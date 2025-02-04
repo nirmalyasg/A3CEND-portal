@@ -473,10 +473,24 @@ export function registerRoutes(app: Express): Server {
       const cohortId = parseInt(req.params.cohortId);
       const coachId = parseInt(req.body.coachId);
 
+      // Validate parsed integers
+      if (isNaN(cohortId) || isNaN(coachId)) {
+        return res.status(400).json({ 
+          message: "Invalid cohort or coach ID format",
+          details: "Both cohort ID and coach ID must be valid numbers"
+        });
+      }
+
       // Get the cohort to verify it exists
       const cohort = await storage.getCoachCohort(cohortId);
       if (!cohort) {
         return res.status(404).json({ message: "Cohort not found" });
+      }
+
+      // Verify coach exists
+      const coach = await storage.getCoach(coachId);
+      if (!coach) {
+        return res.status(404).json({ message: "Coach not found" });
       }
 
       const assignment = await storage.assignCoachToCohort({

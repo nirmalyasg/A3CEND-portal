@@ -694,6 +694,11 @@ export class DatabaseStorage implements IStorage {
 
   async assignCoachToCohort(assignment: { cohortId: number; coachId: number; }): Promise<CohortCoach> {
     try {
+      // Validate inputs
+      if (!Number.isInteger(assignment.cohortId) || !Number.isInteger(assignment.coachId)) {
+        throw new Error("Invalid cohort or coach ID");
+      }
+
       // Create a single coach assignment
       const [created] = await db.insert(cohortCoaches)
         .values({
@@ -702,6 +707,10 @@ export class DatabaseStorage implements IStorage {
           createdAt: new Date()
         })
         .returning();
+
+      if (!created) {
+        throw new Error("Failed to create coach assignment");
+      }
 
       return created;
     } catch (error) {
