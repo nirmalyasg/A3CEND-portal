@@ -17,9 +17,17 @@ import {
 import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { Loader2, Eye } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 interface EmployeeProfile {
   id: number;
@@ -38,6 +46,45 @@ interface EmployeeProfile {
   careerAspirations: string;
   performanceRating: number;
 }
+
+const TalentDetailsDialog = ({ employee }: { employee: EmployeeProfile }) => (
+  <DialogContent className="max-w-2xl">
+    <DialogHeader>
+      <DialogTitle>{employee.firstName} {employee.lastName}'s Talent Profile</DialogTitle>
+      <DialogDescription>
+        Detailed talent and performance information
+      </DialogDescription>
+    </DialogHeader>
+    <div className="grid gap-4">
+      <div>
+        <h3 className="font-semibold mb-2">Skills</h3>
+        <div className="flex flex-wrap gap-2">
+          {employee.skills.map((skill) => (
+            <Badge key={skill.name} variant="secondary">
+              {skill.name} ({skill.level}) - {skill.yearsOfExperience}y
+            </Badge>
+          ))}
+        </div>
+      </div>
+      <div>
+        <h3 className="font-semibold mb-2">Career Aspirations</h3>
+        <p className="text-sm text-muted-foreground">{employee.careerAspirations}</p>
+      </div>
+      <div>
+        <h3 className="font-semibold mb-2">Performance Rating</h3>
+        <div className="flex items-center gap-2">
+          <Badge variant={employee.performanceRating >= 4 ? "default" : "secondary"}>
+            {employee.performanceRating.toFixed(1)}
+          </Badge>
+          <span className="text-sm text-muted-foreground">
+            {employee.performanceRating >= 4 ? "Exceeding Expectations" : 
+             employee.performanceRating >= 3 ? "Meeting Expectations" : "Needs Improvement"}
+          </span>
+        </div>
+      </div>
+    </div>
+  </DialogContent>
+);
 
 export default function EmployeeManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -71,7 +118,6 @@ export default function EmployeeManagementPage() {
     return matchesSearch && matchesDepartment;
   });
 
-  // Filter out null/undefined departments and get unique values
   const departments = Array.from(
     new Set(
       employees
@@ -135,6 +181,21 @@ export default function EmployeeManagementPage() {
           <Badge variant={rating >= 4 ? "default" : "secondary"}>
             {rating.toFixed(1)}
           </Badge>
+        );
+      },
+    },
+    {
+      id: "actions",
+      cell: ({ row }: { row: any }) => {
+        return (
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Eye className="h-4 w-4" />
+              </Button>
+            </DialogTrigger>
+            <TalentDetailsDialog employee={row.original} />
+          </Dialog>
         );
       },
     },
