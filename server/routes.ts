@@ -473,11 +473,23 @@ export function registerRoutes(app: Express): Server {
       const cohortId = parseInt(req.params.cohortId);
       const coachId = parseInt(req.body.coachId);
 
+      console.log("Attempting coach assignment with:", {
+        cohortId,
+        coachId,
+        rawCohortId: req.params.cohortId,
+        rawCoachId: req.body.coachId,
+        body: req.body
+      });
+
       // Validate parsed integers
       if (isNaN(cohortId) || isNaN(coachId)) {
         return res.status(400).json({ 
           message: "Invalid cohort or coach ID format",
-          details: "Both cohort ID and coach ID must be valid numbers"
+          details: "Both cohort ID and coach ID must be valid numbers",
+          received: {
+            cohortId: req.params.cohortId,
+            coachId: req.body.coachId
+          }
         });
       }
 
