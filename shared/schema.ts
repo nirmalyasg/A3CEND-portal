@@ -400,7 +400,33 @@ export const coachingSessions = pgTable("coaching_sessions", {
 
 // Add new insert schemas
 export const insertAssessmentSchema = createInsertSchema(assessments);
-export const insertWebinarSchema = createInsertSchema(webinars);
+export const insertWebinarSchema = createInsertSchema(webinars).extend({
+  scheduledAt: z.coerce.date(),
+  presenterId: z.number(),
+  skillIds: z.array(z.number()).optional().nullable(),
+  format: z.enum(["live", "recorded", "hybrid"]),
+  prerequisites: z
+    .object({
+      requiredSkills: z.array(z.number()),
+      recommendedSkills: z.array(z.number()),
+      requiredLevel: z.number(),
+    })
+    .optional()
+    .nullable(),
+  materials: z
+    .array(
+      z.object({
+        type: z.string(),
+        url: z.string(),
+        name: z.string(),
+      })
+    )
+    .optional()
+    .nullable(),
+  duration: z.number(),
+  maxParticipants: z.number().optional(),
+  isActive: z.boolean().optional(),
+});
 export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
 export const insertCoachTopicSchema = createInsertSchema(coachTopics);
 export const insertUserSchema = createInsertSchema(users);

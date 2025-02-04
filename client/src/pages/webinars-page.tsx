@@ -20,9 +20,11 @@ import { z } from "zod";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"];
 
-// Extend the insert schema to handle the date properly
+// Update the schema definition
 const createWebinarSchema = insertWebinarSchema.extend({
-  scheduledAt: z.string().transform((val) => new Date(val).toISOString()),
+  scheduledAt: z.string()
+    .min(1, "Scheduled date and time is required")
+    .transform((val) => new Date(val)),
 });
 
 export default function WebinarsPage() {
@@ -40,11 +42,11 @@ export default function WebinarsPage() {
       title: "",
       description: "",
       format: "live",
-      presenterId: 0,
+      presenterId: user?.id || 0,
       skillIds: [],
       duration: 60,
       maxParticipants: 100,
-      scheduledAt: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
+      scheduledAt: new Date().toISOString().slice(0, 16),
       prerequisites: {
         requiredSkills: [],
         recommendedSkills: [],
@@ -57,7 +59,10 @@ export default function WebinarsPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof createWebinarSchema>) => {
-      const response = await apiRequest("POST", "/api/webinars", data);
+      const response = await apiRequest("POST", "/api/webinars", {
+        ...data,
+        scheduledAt: new Date(data.scheduledAt).toISOString(),
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to create webinar");
@@ -165,9 +170,11 @@ export default function WebinarsPage() {
                         <FormItem>
                           <FormLabel>Scheduled Date and Time</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="datetime-local" 
+                            <Input
+                              type="datetime-local"
                               {...field}
+                              value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                              onChange={(e) => field.onChange(e.target.value)}
                             />
                           </FormControl>
                           <FormMessage />
@@ -181,9 +188,9 @@ export default function WebinarsPage() {
                         <FormItem>
                           <FormLabel>Duration (minutes)</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="number" 
-                              {...field} 
+                            <Input
+                              type="number"
+                              {...field}
                               onChange={(e) => field.onChange(parseInt(e.target.value))}
                             />
                           </FormControl>
@@ -198,8 +205,8 @@ export default function WebinarsPage() {
                         <FormItem>
                           <FormLabel>Maximum Participants</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="number" 
+                            <Input
+                              type="number"
                               {...field}
                               onChange={(e) => field.onChange(parseInt(e.target.value))}
                             />
@@ -209,7 +216,9 @@ export default function WebinarsPage() {
                       )}
                     />
                     <Button type="submit" disabled={createMutation.isPending}>
-                      {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {createMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
                       Schedule Webinar
                     </Button>
                   </form>

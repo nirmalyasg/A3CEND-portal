@@ -273,13 +273,16 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Only admins can create webinars" });
       }
 
-      const parsed = insertWebinarSchema.parse({
+      // Parse the date string into a Date object
+      const webinarData = {
         ...req.body,
+        scheduledAt: new Date(req.body.scheduledAt),
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
-      });
+      };
 
+      const parsed = insertWebinarSchema.parse(webinarData);
       const webinar = await storage.createWebinar(parsed);
       res.status(201).json(webinar);
     } catch (error) {
