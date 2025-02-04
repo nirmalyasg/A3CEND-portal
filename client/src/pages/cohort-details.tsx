@@ -57,6 +57,7 @@ export default function CohortDetailsPage() {
   const { data: cohort, isLoading: loadingCohort } = useQuery<CoachCohort & { coaches?: Coach[] }>({
     queryKey: ["/api/coach-cohorts", cohortId],
     enabled: !!cohortId,
+    refetchInterval: 1000, // Refetch every second to keep the coaches list updated
   });
 
   // Query for available coaches
@@ -137,7 +138,7 @@ export default function CohortDetailsPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts", cohortId] });
       setAssignCoachDialogOpen(false);
       setSelectedCoaches([]);
       toast({ title: "Coaches assigned successfully" });
@@ -431,35 +432,41 @@ export default function CohortDetailsPage() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4">
-              {cohort.coaches?.map((coach) => (
-                <Card key={coach.id}>
-                  <CardHeader>
-                    <CardTitle>{coach.name}</CardTitle>
-                    <CardDescription>{coach.bio}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2">
-                      <p className="text-sm">
-                        <span className="font-medium">Location:</span>{" "}
-                        {coach.location}
-                      </p>
-                      <p className="text-sm">
-                        <span className="font-medium">Rate:</span>{" "}
-                        {coach.hourlyRate} {coach.currency}/hour
-                      </p>
-                      {coach.expertiseAreas && (
-                        <div className="flex flex-wrap gap-2">
-                          {coach.expertiseAreas.map((area) => (
-                            <Badge key={area} variant="secondary">
-                              {area}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+              {cohort.coaches && cohort.coaches.length > 0 ? (
+                cohort.coaches.map((coach) => (
+                  <Card key={coach.id}>
+                    <CardHeader>
+                      <CardTitle>{coach.name}</CardTitle>
+                      <CardDescription>{coach.bio}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        <p className="text-sm">
+                          <span className="font-medium">Location:</span>{" "}
+                          {coach.location}
+                        </p>
+                        <p className="text-sm">
+                          <span className="font-medium">Rate:</span>{" "}
+                          {coach.hourlyRate} {coach.currency}/hour
+                        </p>
+                        {coach.expertiseAreas && (
+                          <div className="flex flex-wrap gap-2">
+                            {coach.expertiseAreas.map((area) => (
+                              <Badge key={area} variant="secondary">
+                                {area}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              ) : (
+                <p className="text-muted-foreground text-center py-4">
+                  No coaches assigned yet
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
