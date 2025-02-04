@@ -54,13 +54,13 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Detailed error in course creation:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid course data", 
+        return res.status(400).json({
+          message: "Invalid course data",
           errors: error.errors,
           details: "Validation failed for course creation"
         });
       }
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to create course",
         details: error instanceof Error ? error.message : "Unknown error"
       });
@@ -96,9 +96,9 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error creating learning path:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid learning path data", 
-          errors: error.errors 
+        return res.status(400).json({
+          message: "Invalid learning path data",
+          errors: error.errors
         });
       }
       res.status(500).json({ message: "Failed to create learning path" });
@@ -134,9 +134,9 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error creating skill:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid skill data", 
-          errors: error.errors 
+        return res.status(400).json({
+          message: "Invalid skill data",
+          errors: error.errors
         });
       }
       res.status(500).json({ message: "Failed to create skill" });
@@ -237,9 +237,9 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error creating assessment:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid assessment data", 
-          errors: error.errors 
+        return res.status(400).json({
+          message: "Invalid assessment data",
+          errors: error.errors
         });
       }
       res.status(500).json({ message: "Failed to create assessment" });
@@ -288,9 +288,9 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error creating webinar:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid webinar data", 
-          errors: error.errors 
+        return res.status(400).json({
+          message: "Invalid webinar data",
+          errors: error.errors
         });
       }
       res.status(500).json({ message: "Failed to create webinar" });
@@ -326,9 +326,9 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error creating coaching topic:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid coaching topic data", 
-          errors: error.errors 
+        return res.status(400).json({
+          message: "Invalid coaching topic data",
+          errors: error.errors
         });
       }
       res.status(500).json({ message: "Failed to create coaching topic" });
@@ -354,9 +354,9 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error assigning topic to coach:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid coach-topic assignment data", 
-          errors: error.errors 
+        return res.status(400).json({
+          message: "Invalid coach-topic assignment data",
+          errors: error.errors
         });
       }
       res.status(500).json({ message: "Failed to assign topic to coach" });
@@ -454,8 +454,8 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error creating coach cohort:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid coach cohort data", 
+        return res.status(400).json({
+          message: "Invalid coach cohort data",
           errors: error.errors,
           details: "Validation failed for cohort creation"
         });
@@ -471,103 +471,68 @@ export function registerRoutes(app: Express): Server {
       }
 
       const cohortId = parseInt(req.params.cohortId);
+      const { coachId } = req.body;
 
-      // Handle both single coachId and array of coachIds
-      const coachIds = Array.isArray(req.body.coachIds) ? req.body.coachIds : [req.body.coachId];
-
-      console.log("Attempting coach assignment with:", {
-        cohortId,
-        coachIds,
-        rawCohortId: req.params.cohortId,
-        body: req.body
-      });
-
-      // Validate cohort ID
-      if (isNaN(cohortId)) {
-        return res.status(400).json({ 
-          message: "Invalid cohort ID format",
-          details: "Cohort ID must be a valid number",
-          received: { cohortId: req.params.cohortId }
+      if (isNaN(cohortId) || isNaN(coachId)) {
+        return res.status(400).json({
+          message: "Invalid ID format",
+          details: "Both cohort ID and coach ID must be valid numbers"
         });
       }
 
-      // Get the cohort to verify it exists
+      // Verify the cohort exists
       const cohort = await storage.getCoachCohort(cohortId);
       if (!cohort) {
         return res.status(404).json({ message: "Cohort not found" });
       }
 
-      // Validate coach IDs
-      const validCoachIds = coachIds.map(id => parseInt(id)).filter(id => !isNaN(id));
-      if (validCoachIds.length === 0) {
-        return res.status(400).json({
-          message: "Invalid coach ID format",
-          details: "At least one valid coach ID must be provided",
-          received: { coachIds }
-        });
+      // Verify the coach exists
+      const coach = await storage.getCoach(coachId);
+      if (!coach) {
+        return res.status(404).json({ message: "Coach not found" });
       }
 
-      // Verify all coaches exist
-      const coaches = await Promise.all(validCoachIds.map(id => storage.getCoach(id)));
-      const invalidCoaches = coaches.map((coach, index) => (!coach ? validCoachIds[index] : null)).filter(id => id !== null);
+      const assignment = await storage.assignCoachToCohort({
+        cohortId,
+        coachId
+      });
 
-      if (invalidCoaches.length > 0) {
-        return res.status(404).json({
-          message: "Some coaches not found",
-          details: `Coaches with IDs ${invalidCoaches.join(', ')} do not exist`
-        });
-      }
-
-      // Assign all valid coaches to the cohort
-      const assignments = await Promise.all(
-        validCoachIds.map(coachId =>
-          storage.assignCoachToCohort({
-            cohortId,
-            coachId
-          }).catch(error => ({
-            error,
-            coachId
-          }))
-        )
-      );
-
-      // Check for any failed assignments
-      const failedAssignments = assignments.filter(result => 'error' in result);
-      if (failedAssignments.length > 0) {
-        return res.status(500).json({
-          message: "Some coach assignments failed",
-          details: failedAssignments.map(({error, coachId}) => ({
-            coachId,
-            error: error instanceof Error ? error.message : "Unknown error"
-          }))
-        });
-      }
-
-      console.log("Successfully assigned coaches:", assignments);
-      res.status(201).json(assignments);
+      res.status(201).json(assignment);
     } catch (error) {
       console.error("Error in coach assignment:", error);
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ 
-          message: "Invalid coach assignment data", 
-          errors: error.errors,
-          details: "Validation failed for coach assignment"
-        });
+      if (error instanceof Error && error.message === "Coach is already assigned to this cohort") {
+        return res.status(400).json({ message: error.message });
       }
-      res.status(500).json({ 
-        message: "Failed to assign coach to cohort",
-        details: error instanceof Error ? error.message : "Unknown error"
-      });
+      res.status(500).json({ message: "Failed to assign coach to cohort" });
     }
   });
 
   // Get cohort details with assigned coaches
+  app.get("/api/coach-cohorts/:id/coaches", async (req, res) => {
+    try {
+      const cohortId = parseInt(req.params.id);
+
+      if (isNaN(cohortId)) {
+        return res.status(400).json({
+          message: "Invalid cohort ID format",
+          details: "Cohort ID must be a valid number"
+        });
+      }
+
+      const assignedCoaches = await storage.getCohortCoaches(cohortId);
+      res.json(assignedCoaches);
+    } catch (error) {
+      console.error("Error fetching cohort coaches:", error);
+      res.status(500).json({ message: "Failed to fetch cohort coaches" });
+    }
+  });
+
   app.get("/api/coach-cohorts/:id", async (req, res) => {
     try {
       const cohortId = parseInt(req.params.id);
 
       if (isNaN(cohortId)) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           message: "Invalid cohort ID format",
           details: "Cohort ID must be a valid number"
         });

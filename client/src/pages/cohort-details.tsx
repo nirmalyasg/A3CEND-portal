@@ -33,7 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Pencil, UserPlus, X } from "lucide-react";
+import { Loader2, Pencil, UserPlus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -49,7 +49,6 @@ export default function CohortDetailsPage() {
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
-  const [selectedCoaches, setSelectedCoaches] = useState<number[]>([]);
 
   const cohortId = params ? parseInt(params.id) : null;
 
@@ -143,10 +142,9 @@ export default function CohortDetailsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ 
-        queryKey: ["/api/coach-cohorts", cohortId, "coaches"]
+        queryKey: ["/api/coach-cohorts", cohortId, "coaches"] 
       });
       setAssignCoachDialogOpen(false);
-      setSelectedCoaches([]);
       toast({ title: "Coach assigned successfully" });
     },
     onError: (error: Error) => {
@@ -193,6 +191,10 @@ export default function CohortDetailsPage() {
       </DashboardLayout>
     );
   }
+
+  const filteredAvailableCoaches = availableCoaches?.filter(
+    coach => !assignedCoaches?.some(assigned => assigned.id === coach.id)
+  );
 
   return (
     <DashboardLayout>
@@ -379,10 +381,13 @@ export default function CohortDetailsPage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {availableCoaches?.map((coach) => (
+                          {filteredAvailableCoaches?.map((coach) => (
                             <SelectItem
                               key={coach.id}
                               value={coach.id.toString()}
+                              disabled={assignedCoaches?.some(
+                                assigned => assigned.id === coach.id
+                              )}
                             >
                               {coach.name}
                             </SelectItem>
