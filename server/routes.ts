@@ -471,25 +471,23 @@ export function registerRoutes(app: Express): Server {
       }
 
       const cohortId = parseInt(req.params.cohortId);
-      const coachId = parseInt(req.body.coachId);
+
+      // Handle both single coachId and array of coachIds
+      const coachIds = Array.isArray(req.body.coachIds) ? req.body.coachIds : [req.body.coachId];
 
       console.log("Attempting coach assignment with:", {
         cohortId,
-        coachId,
+        coachIds,
         rawCohortId: req.params.cohortId,
-        rawCoachId: req.body.coachId,
         body: req.body
       });
 
-      // Validate parsed integers
-      if (isNaN(cohortId) || isNaN(coachId)) {
+      // Validate cohort ID
+      if (isNaN(cohortId)) {
         return res.status(400).json({ 
-          message: "Invalid cohort or coach ID format",
-          details: "Both cohort ID and coach ID must be valid numbers",
-          received: {
-            cohortId: req.params.cohortId,
-            coachId: req.body.coachId
-          }
+          message: "Invalid cohort ID format",
+          details: "Cohort ID must be a valid number",
+          received: { cohortId: req.params.cohortId }
         });
       }
 
@@ -499,19 +497,54 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ message: "Cohort not found" });
       }
 
-      // Verify coach exists
-      const coach = await storage.getCoach(coachId);
-      if (!coach) {
-        return res.status(404).json({ message: "Coach not found" });
+      // Validate coach IDs
+      const validCoachIds = coachIds.map(id => parseInt(id)).filter(id => !isNaN(id));
+      if (validCoachIds.length === 0) {
+        return res.status(400).json({
+          message: "Invalid coach ID format",
+          details: "At least one valid coach ID must be provided",
+          received: { coachIds }
+        });
       }
 
-      const assignment = await storage.assignCoachToCohort({
-        cohortId,
-        coachId
-      });
+      // Verify all coaches exist
+      const coaches = await Promise.all(validCoachIds.map(id => storage.getCoach(id)));
+      const invalidCoaches = coaches.map((coach, index) => (!coach ? validCoachIds[index] : null)).filter(id => id !== null);
 
-      console.log("Successfully assigned coach:", assignment);
-      res.status(201).json(assignment);
+      if (invalidCoaches.length > 0) {
+        return res.status(404).json({
+          message: "Some coaches not found",
+          details: `Coaches with IDs ${invalidCoaches.join(', ')} do not exist`
+        });
+      }
+
+      // Assign all valid coaches to the cohort
+      const assignments = await Promise.all(
+        validCoachIds.map(coachId =>
+          storage.assignCoachToCohort({
+            cohortId,
+            coachId
+          }).catch(error => ({
+            error,
+            coachId
+          }))
+        )
+      );
+
+      // Check for any failed assignments
+      const failedAssignments = assignments.filter(result => 'error' in result);
+      if (failedAssignments.length > 0) {
+        return res.status(500).json({
+          message: "Some coach assignments failed",
+          details: failedAssignments.map(({error, coachId}) => ({
+            coachId,
+            error: error instanceof Error ? error.message : "Unknown error"
+          }))
+        });
+      }
+
+      console.log("Successfully assigned coaches:", assignments);
+      res.status(201).json(assignments);
     } catch (error) {
       console.error("Error in coach assignment:", error);
       if (error instanceof z.ZodError) {
