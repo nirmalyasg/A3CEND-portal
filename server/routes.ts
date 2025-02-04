@@ -21,28 +21,49 @@ export function registerRoutes(app: Express): Server {
 
   app.post("/api/courses", async (req, res) => {
     try {
+      console.log("Course creation request received:", req.body);
+      console.log("User attempting creation:", req.user);
+
       if (!req.user?.isAdmin) {
+        console.log("Non-admin user attempted course creation");
         return res.status(403).json({ message: "Only admins can create courses" });
       }
 
-      const parsed = insertCourseSchema.parse({
+      // Add default values and validate
+      const courseData = {
         ...req.body,
+        skillIds: req.body.skillIds || [],
+        prerequisites: {
+          requiredSkills: [],
+          requiredCourses: [],
+          recommendedSkills: []
+        },
         isActive: true,
         createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+        updatedAt: new Date()
+      };
+
+      console.log("Attempting to parse course data:", courseData);
+      const parsed = insertCourseSchema.parse(courseData);
+      console.log("Parsed course data:", parsed);
 
       const course = await storage.createCourse(parsed);
+      console.log("Course created successfully:", course);
+
       res.status(201).json(course);
     } catch (error) {
-      console.error("Error creating course:", error);
+      console.error("Detailed error in course creation:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Invalid course data", 
-          errors: error.errors 
+          errors: error.errors,
+          details: "Validation failed for course creation"
         });
       }
-      res.status(500).json({ message: "Failed to create course" });
+      res.status(500).json({ 
+        message: "Failed to create course",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
