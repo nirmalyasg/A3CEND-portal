@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Coach, CoachCohort } from "@shared/schema";
+import { Coach, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -45,21 +45,8 @@ import {
 
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
-// Create a schema for form validation
-const updateCohortSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().optional(),
-  locationPreference: z.enum(LOCATION_PREFERENCES),
-  competencyAreas: z.array(z.string()).default([]),
-  costRange: z.object({
-    min: z.coerce.number().min(0),
-    max: z.coerce.number().min(0),
-    currency: z.string().default("USD"),
-  }),
-  isActive: z.boolean().default(true),
-});
-
-type UpdateCohortInput = z.infer<typeof updateCohortSchema>;
+// Use the insertCoachCohortSchema directly from shared schema
+type UpdateCohortInput = z.infer<typeof insertCoachCohortSchema>;
 
 export default function CohortDetailsPage() {
   const [, params] = useRoute<{ id: string }>("/cohort/:id");
@@ -83,12 +70,12 @@ export default function CohortDetailsPage() {
   });
 
   // Query for all available coaches
-  const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
+  const { data: allCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
 
   const form = useForm<UpdateCohortInput>({
-    resolver: zodResolver(updateCohortSchema),
+    resolver: zodResolver(insertCoachCohortSchema),
     defaultValues: {
       name: "",
       description: "",
@@ -108,9 +95,9 @@ export default function CohortDetailsPage() {
     if (cohort) {
       form.reset({
         name: cohort.name,
-        description: cohort.description || "",
+        description: cohort.description,
         locationPreference: cohort.locationPreference as typeof LOCATION_PREFERENCES[number],
-        competencyAreas: cohort.competencyAreas || [],
+        competencyAreas: cohort.competencyAreas ?? [],
         costRange: {
           min: Number(cohort.costRange?.min) || 0,
           max: Number(cohort.costRange?.max) || 0,
@@ -123,14 +110,14 @@ export default function CohortDetailsPage() {
 
   const updateCohortMutation = useMutation({
     mutationFn: async (data: UpdateCohortInput) => {
-      // Ensure numbers are properly converted
       const formattedData = {
         ...data,
-        costRange: {
-          ...data.costRange,
+        costRange: data.costRange ? {
           min: Number(data.costRange.min),
           max: Number(data.costRange.max),
-        },
+          currency: data.costRange.currency,
+        } : null,
+        competencyAreas: data.competencyAreas || [],
       };
 
       const response = await apiRequest(
@@ -138,10 +125,12 @@ export default function CohortDetailsPage() {
         `/api/coach-cohorts/${cohortId}`,
         formattedData
       );
+
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to update cohort");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || 'Failed to update cohort');
       }
+
       return response.json();
     },
     onSuccess: () => {
@@ -150,6 +139,7 @@ export default function CohortDetailsPage() {
       toast({ title: "Cohort updated successfully" });
     },
     onError: (error: Error) => {
+      console.error("Update error:", error);
       toast({
         title: "Failed to update cohort",
         description: error.message,
