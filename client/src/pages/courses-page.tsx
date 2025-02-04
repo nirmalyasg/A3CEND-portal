@@ -9,11 +9,32 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus } from "lucide-react";
+
+const COURSE_CATEGORIES = [
+  "Programming",
+  "Design",
+  "Business",
+  "Marketing",
+  "Personal Development"
+];
+
+const DIFFICULTY_LEVELS = [
+  "Beginner",
+  "Intermediate",
+  "Advanced"
+];
+
+const COURSE_FORMATS = [
+  "Self-paced",
+  "Instructor-led",
+  "Hybrid"
+];
 
 export default function CoursesPage() {
   const { user } = useAuth();
@@ -24,30 +45,32 @@ export default function CoursesPage() {
     queryKey: ["/api/courses"],
   });
 
-  const enrollMutation = useMutation({
-    mutationFn: async (courseId: number) => {
-      await apiRequest("POST", `/api/courses/${courseId}/enroll`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/enrollments"] });
-      toast({ title: "Successfully enrolled in course" });
-    },
-  });
-
   const form = useForm({
     resolver: zodResolver(insertCourseSchema),
     defaultValues: {
       title: "",
       description: "",
-      content: "",
+      category: "Programming",
+      difficulty: "Beginner",
+      format: "Self-paced",
       skillIds: [],
-      assessmentQuestions: [],
+      prerequisites: {
+        requiredSkills: [],
+        requiredCourses: [],
+        recommendedSkills: []
+      },
+      isActive: true
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
+      console.log("Submitting course data:", data);
       const res = await apiRequest("POST", "/api/courses", data);
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to create course");
+      }
       return res.json();
     },
     onSuccess: () => {
@@ -56,7 +79,20 @@ export default function CoursesPage() {
       form.reset();
       toast({ title: "Course created successfully" });
     },
+    onError: (error: Error) => {
+      console.error("Course creation error:", error);
+      toast({ 
+        title: "Failed to create course", 
+        description: error.message,
+        variant: "destructive"
+      });
+    },
   });
+
+  const onSubmit = (data: any) => {
+    console.log("Form submitted with data:", data);
+    createMutation.mutate(data);
+  };
 
   return (
     <DashboardLayout>
@@ -64,7 +100,7 @@ export default function CoursesPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Courses</h1>
-            <p className="text-muted-foreground">Browse and enroll in available courses</p>
+            <p className="text-muted-foreground">Browse and manage available courses</p>
           </div>
           {user?.isAdmin && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -79,7 +115,7 @@ export default function CoursesPage() {
                   <DialogTitle>Create New Course</DialogTitle>
                 </DialogHeader>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-4">
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
                       control={form.control}
                       name="title"
@@ -108,13 +144,72 @@ export default function CoursesPage() {
                     />
                     <FormField
                       control={form.control}
-                      name="content"
+                      name="category"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Content</FormLabel>
-                          <FormControl>
-                            <Textarea {...field} className="min-h-[200px]" />
-                          </FormControl>
+                          <FormLabel>Category</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select category" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {COURSE_CATEGORIES.map((category) => (
+                                <SelectItem key={category} value={category}>
+                                  {category}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="difficulty"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Difficulty</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select difficulty" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {DIFFICULTY_LEVELS.map((level) => (
+                                <SelectItem key={level} value={level}>
+                                  {level}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="format"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Format</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select format" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {COURSE_FORMATS.map((format) => (
+                                <SelectItem key={format} value={format}>
+                                  {format}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -143,18 +238,12 @@ export default function CoursesPage() {
                   <CardDescription>{course.description}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground line-clamp-3">{course.content}</p>
+                  <div className="space-y-2">
+                    <p className="text-sm">Category: {course.category}</p>
+                    <p className="text-sm">Difficulty: {course.difficulty}</p>
+                    <p className="text-sm">Format: {course.format}</p>
+                  </div>
                 </CardContent>
-                <CardFooter>
-                  <Button
-                    className="w-full"
-                    onClick={() => enrollMutation.mutate(course.id)}
-                    disabled={enrollMutation.isPending}
-                  >
-                    {enrollMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Enroll Now
-                  </Button>
-                </CardFooter>
               </Card>
             ))}
           </div>

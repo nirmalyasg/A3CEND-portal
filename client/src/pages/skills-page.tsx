@@ -46,14 +46,25 @@ export default function SkillsPage() {
     defaultValues: {
       name: "",
       description: "",
-      level: 1,
       category: "Technical",
+      level: 1,
+      prerequisites: [],
+      assessmentCriteria: {
+        criteria: [],
+        minimumScore: 70
+      },
+      learningOutcomes: []
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
+      console.log("Submitting skill data:", data);
       const res = await apiRequest("POST", "/api/skills", data);
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to create skill");
+      }
       return res.json();
     },
     onSuccess: () => {
@@ -62,7 +73,20 @@ export default function SkillsPage() {
       form.reset();
       toast({ title: "Skill created successfully" });
     },
+    onError: (error: Error) => {
+      console.error("Skill creation error:", error);
+      toast({ 
+        title: "Failed to create skill", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
   });
+
+  const onSubmit = (data: any) => {
+    console.log("Form submitted with data:", data);
+    createMutation.mutate(data);
+  };
 
   const getBadgeVariant = (level: number) => {
     switch (level) {
@@ -85,7 +109,7 @@ export default function SkillsPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Skills Framework</h1>
-            <p className="text-muted-foreground">Based on Jadarat Skills Framework</p>
+            <p className="text-muted-foreground">Based on Skills Framework</p>
           </div>
           {user?.isAdmin && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -100,7 +124,7 @@ export default function SkillsPage() {
                   <DialogTitle>Add New Skill</DialogTitle>
                 </DialogHeader>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-4">
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
                       control={form.control}
                       name="name"

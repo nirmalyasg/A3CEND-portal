@@ -13,7 +13,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus, ChevronRight, BookOpen, Award } from "lucide-react";
+
+const DIFFICULTY_LEVELS = [
+  "Beginner",
+  "Intermediate",
+  "Advanced"
+];
 
 export default function LearningPathsPage() {
   const { user } = useAuth();
@@ -37,14 +44,29 @@ export default function LearningPathsPage() {
     defaultValues: {
       title: "",
       description: "",
+      difficulty: "Beginner",
       skillIds: [],
-      courseIds: [],
+      prerequisites: {
+        requiredSkills: [],
+        requiredPaths: [],
+        minimumLevel: 1
+      },
+      completionCriteria: {
+        requiredCourses: [],
+        minimumScore: 70,
+        timeLimit: null
+      }
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
+      console.log("Submitting learning path data:", data);
       const res = await apiRequest("POST", "/api/learning-paths", data);
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to create learning path");
+      }
       return res.json();
     },
     onSuccess: () => {
@@ -53,7 +75,20 @@ export default function LearningPathsPage() {
       form.reset();
       toast({ title: "Learning path created successfully" });
     },
+    onError: (error: Error) => {
+      console.error("Learning path creation error:", error);
+      toast({ 
+        title: "Failed to create learning path", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
   });
+
+  const onSubmit = (data: any) => {
+    console.log("Form submitted with data:", data);
+    createMutation.mutate(data);
+  };
 
   return (
     <DashboardLayout>
@@ -61,7 +96,7 @@ export default function LearningPathsPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Learning Paths</h1>
-            <p className="text-muted-foreground">Structured learning journeys for your career growth</p>
+            <p className="text-muted-foreground">Structured learning journeys for career growth</p>
           </div>
           {user?.isAdmin && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -76,7 +111,7 @@ export default function LearningPathsPage() {
                   <DialogTitle>Create Learning Path</DialogTitle>
                 </DialogHeader>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-4">
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
                       control={form.control}
                       name="title"
@@ -99,6 +134,30 @@ export default function LearningPathsPage() {
                           <FormControl>
                             <Textarea {...field} />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="difficulty"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Difficulty</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select difficulty" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {DIFFICULTY_LEVELS.map((level) => (
+                                <SelectItem key={level} value={level}>
+                                  {level}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -131,7 +190,7 @@ export default function LearningPathsPage() {
                     <div>
                       <h4 className="text-sm font-medium flex items-center mb-2">
                         <BookOpen className="h-4 w-4 mr-2" />
-                        Courses
+                        Associated Courses
                       </h4>
                       <div className="space-y-2">
                         {path.courseIds?.map((courseId) => {
@@ -148,7 +207,7 @@ export default function LearningPathsPage() {
                     <div>
                       <h4 className="text-sm font-medium flex items-center mb-2">
                         <Award className="h-4 w-4 mr-2" />
-                        Skills
+                        Required Skills
                       </h4>
                       <div className="space-y-2">
                         {path.skillIds?.map((skillId) => {
