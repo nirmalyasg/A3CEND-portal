@@ -734,18 +734,32 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log("Fetching coaches for cohort:", cohortId);
 
+      // Using DISTINCT ON to ensure unique coach entries
       const results = await db
         .select({
-          coach: coaches,
+          id: coaches.id,
+          userId: coaches.userId,
+          name: coaches.name,
+          bio: coaches.bio,
+          expertiseAreas: coaches.expertiseAreas,
+          languages: coaches.languages,
+          location: coaches.location,
+          hourlyRate: coaches.hourlyRate,
+          currency: coaches.currency,
+          availabilitySchedule: coaches.availabilitySchedule,
+          isActive: coaches.isActive,
+          createdAt: coaches.createdAt
         })
         .from(cohortCoaches)
         .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
         .where(eq(cohortCoaches.cohortId, cohortId));
 
-      const assignedCoaches = results.map(r => r.coach);
-      console.log("Found assigned coaches:", assignedCoaches);
+      // Remove any potential duplicates using Set
+      const uniqueCoaches = Array.from(new Set(results.map(r => JSON.stringify(r))))
+        .map(str => JSON.parse(str));
 
-      return assignedCoaches;
+      console.log("Found unique assigned coaches:", uniqueCoaches);
+      return uniqueCoaches;
     } catch (error) {
       console.error("Error in getCohortCoaches:", error);
       throw error;
