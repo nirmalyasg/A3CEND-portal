@@ -8,14 +8,14 @@ import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, UserPlus } from "lucide-react";
 
 const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
 const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
@@ -26,6 +26,8 @@ export default function CoachingAdminPage() {
   const { toast } = useToast();
   const [addCoachOpen, setAddCoachOpen] = useState(false);
   const [addCohortOpen, setAddCohortOpen] = useState(false);
+  const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
+  const [selectedCohortId, setSelectedCohortId] = useState<number | null>(null);
 
   // Queries
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
@@ -67,6 +69,15 @@ export default function CoachingAdminPage() {
         currency: "USD"
       },
       isActive: true
+    },
+  });
+
+  // Assign Coach Form
+  const assignCoachForm = useForm({
+    resolver: zodResolver(insertCohortCoachSchema),
+    defaultValues: {
+      coachId: undefined,
+      cohortId: undefined,
     },
   });
 
@@ -154,6 +165,39 @@ export default function CoachingAdminPage() {
     },
   });
 
+  const assignCoachMutation = useMutation({
+    mutationFn: async (data: { cohortId: number; coachId: number }) => {
+      try {
+        const response = await apiRequest(
+          "POST",
+          `/api/coach-cohorts/${data.cohortId}/coaches`,
+          { coachId: data.coachId }
+        );
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || "Failed to assign coach to cohort");
+        }
+        return await response.json();
+      } catch (error: any) {
+        console.error("Coach assignment error:", error);
+        throw new Error(error.message || "Failed to assign coach to cohort");
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts"] });
+      setAssignCoachDialogOpen(false);
+      assignCoachForm.reset();
+      toast({ title: "Coach assigned to cohort successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to assign coach",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmitCoach = async (data: any) => {
     try {
       await createCoachMutation.mutateAsync(data);
@@ -168,6 +212,23 @@ export default function CoachingAdminPage() {
     } catch (error) {
       console.error("Form submission error:", error);
     }
+  };
+
+  const onAssignCoach = async (data: any) => {
+    if (!selectedCohortId) return;
+    try {
+      await assignCoachMutation.mutateAsync({
+        cohortId: selectedCohortId,
+        coachId: parseInt(data.coachId),
+      });
+    } catch (error) {
+      console.error("Coach assignment error:", error);
+    }
+  };
+
+  const openAssignCoachDialog = (cohortId: number) => {
+    setSelectedCohortId(cohortId);
+    setAssignCoachDialogOpen(true);
   };
 
   if (!user?.isAdmin) {
@@ -487,6 +548,48 @@ export default function CoachingAdminPage() {
                 </Form>
               </DialogContent>
             </Dialog>
+
+            <Dialog open={assignCoachDialogOpen} onOpenChange={setAssignCoachDialogOpen}>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Assign Coach to Cohort</DialogTitle>
+                </DialogHeader>
+                <Form {...assignCoachForm}>
+                  <form onSubmit={assignCoachForm.handleSubmit(onAssignCoach)} className="space-y-4">
+                    <FormField
+                      control={assignCoachForm.control}
+                      name="coachId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Select Coach</FormLabel>
+                          <Select onValueChange={field.onChange}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a coach" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {coaches?.map((coach) => (
+                                <SelectItem key={coach.id} value={coach.id.toString()}>
+                                  {coach.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" disabled={assignCoachMutation.isPending}>
+                      {assignCoachMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Assign Coach
+                    </Button>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
@@ -539,7 +642,7 @@ export default function CoachingAdminPage() {
                     <div className="space-y-2">
                       <p className="text-sm">
                         <span className="font-medium">Location Preference:</span>{" "}
-                        {cohort.locationPreference.charAt(0).toUpperCase() + cohort.locationPreference.slice(1)}
+                        {cohort.locationPreference?.charAt(0).toUpperCase() + cohort.locationPreference?.slice(1)}
                       </p>
                       {cohort.costRange && (
                         <p className="text-sm">
@@ -555,6 +658,16 @@ export default function CoachingAdminPage() {
                       </p>
                     </div>
                   </CardContent>
+                  <CardFooter>
+                    <Button
+                      variant="outline"
+                      onClick={() => openAssignCoachDialog(cohort.id)}
+                      className="w-full"
+                    >
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Assign Coach
+                    </Button>
+                  </CardFooter>
                 </Card>
               ))}
             </div>
