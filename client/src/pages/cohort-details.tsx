@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Coach, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
+import { Coach, CoachCohort } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -50,12 +50,12 @@ const updateCohortSchema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().optional(),
   locationPreference: z.enum(LOCATION_PREFERENCES),
+  competencyAreas: z.array(z.string()).default([]),
   costRange: z.object({
-    min: z.number().min(0),
-    max: z.number().min(0),
-    currency: z.string(),
+    min: z.coerce.number().min(0),
+    max: z.coerce.number().min(0),
+    currency: z.string().default("USD"),
   }),
-  competencyAreas: z.array(z.string()).optional(),
   isActive: z.boolean().default(true),
 });
 
@@ -112,8 +112,8 @@ export default function CohortDetailsPage() {
         locationPreference: cohort.locationPreference as typeof LOCATION_PREFERENCES[number],
         competencyAreas: cohort.competencyAreas || [],
         costRange: {
-          min: cohort.costRange?.min || 0,
-          max: cohort.costRange?.max || 0,
+          min: Number(cohort.costRange?.min) || 0,
+          max: Number(cohort.costRange?.max) || 0,
           currency: cohort.costRange?.currency || "USD",
         },
         isActive: cohort.isActive,
@@ -123,10 +123,20 @@ export default function CohortDetailsPage() {
 
   const updateCohortMutation = useMutation({
     mutationFn: async (data: UpdateCohortInput) => {
+      // Ensure numbers are properly converted
+      const formattedData = {
+        ...data,
+        costRange: {
+          ...data.costRange,
+          min: Number(data.costRange.min),
+          max: Number(data.costRange.max),
+        },
+      };
+
       const response = await apiRequest(
         "PATCH",
         `/api/coach-cohorts/${cohortId}`,
-        data
+        formattedData
       );
       if (!response.ok) {
         const errorText = await response.text();
