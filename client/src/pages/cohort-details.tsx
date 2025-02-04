@@ -54,11 +54,13 @@ export default function CohortDetailsPage() {
 
   const cohortId = params ? parseInt(params.id) : null;
 
-  const { data: cohort, isLoading: loadingCohort } = useQuery<CoachCohort>({
+  // Query for cohort details including coaches
+  const { data: cohort, isLoading: loadingCohort } = useQuery<CoachCohort & { coaches?: Coach[] }>({
     queryKey: ["/api/coach-cohorts", cohortId],
     enabled: !!cohortId,
   });
 
+  // Query for available coaches
   const { data: coaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
