@@ -15,13 +15,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus, Calendar, Clock, Users } from "lucide-react";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
+import { z } from "zod";
 
-const WEBINAR_FORMATS = [
-  "live",
-  "recorded",
-  "hybrid"
-];
+const WEBINAR_FORMATS = ["live", "recorded", "hybrid"];
+
+// Extend the insert schema to handle the date properly
+const createWebinarSchema = insertWebinarSchema.extend({
+  scheduledAt: z.string().transform((val) => new Date(val).toISOString()),
+});
 
 export default function WebinarsPage() {
   const { user } = useAuth();
@@ -33,7 +35,7 @@ export default function WebinarsPage() {
   });
 
   const form = useForm({
-    resolver: zodResolver(insertWebinarSchema),
+    resolver: zodResolver(createWebinarSchema),
     defaultValues: {
       title: "",
       description: "",
@@ -42,10 +44,11 @@ export default function WebinarsPage() {
       skillIds: [],
       duration: 60,
       maxParticipants: 100,
+      scheduledAt: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
       prerequisites: {
         requiredSkills: [],
         recommendedSkills: [],
-        requiredLevel: 1
+        requiredLevel: 1,
       },
       materials: [],
       isActive: true,
@@ -53,14 +56,13 @@ export default function WebinarsPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (data: any) => {
-      console.log("Submitting webinar data:", data);
-      const res = await apiRequest("POST", "/api/webinars", data);
-      if (!res.ok) {
-        const error = await res.json();
+    mutationFn: async (data: z.infer<typeof createWebinarSchema>) => {
+      const response = await apiRequest("POST", "/api/webinars", data);
+      if (!response.ok) {
+        const error = await response.json();
         throw new Error(error.message || "Failed to create webinar");
       }
-      return res.json();
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/webinars"] });
@@ -69,22 +71,19 @@ export default function WebinarsPage() {
       toast({ title: "Webinar created successfully" });
     },
     onError: (error: Error) => {
-      console.error("Webinar creation error:", error);
-      toast({ 
-        title: "Failed to create webinar", 
+      toast({
+        title: "Failed to create webinar",
         description: error.message,
-        variant: "destructive" 
+        variant: "destructive",
       });
     },
   });
 
-  const onSubmit = (data: any) => {
-    console.log("Form submitted with data:", data);
-    // Set the current user as presenter if they're an admin
+  const onSubmit = (data: z.infer<typeof createWebinarSchema>) => {
     if (user?.isAdmin) {
       data.presenterId = user.id;
+      createMutation.mutate(data);
     }
-    createMutation.mutate(data);
   };
 
   return (
@@ -166,7 +165,10 @@ export default function WebinarsPage() {
                         <FormItem>
                           <FormLabel>Scheduled Date and Time</FormLabel>
                           <FormControl>
-                            <Input type="datetime-local" {...field} />
+                            <Input 
+                              type="datetime-local" 
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -179,7 +181,11 @@ export default function WebinarsPage() {
                         <FormItem>
                           <FormLabel>Duration (minutes)</FormLabel>
                           <FormControl>
-                            <Input type="number" {...field} value={field.value || ''} />
+                            <Input 
+                              type="number" 
+                              {...field} 
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -192,7 +198,11 @@ export default function WebinarsPage() {
                         <FormItem>
                           <FormLabel>Maximum Participants</FormLabel>
                           <FormControl>
-                            <Input type="number" {...field} value={field.value || ''} />
+                            <Input 
+                              type="number" 
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
