@@ -97,12 +97,13 @@ export default function CohortDetailsPage() {
     },
   });
 
+  // Effect to update form when cohort data is loaded
   useEffect(() => {
     if (cohort) {
       form.reset({
         name: cohort.name,
         description: cohort.description || "",
-        locationPreference: cohort.locationPreference || "remote",
+        locationPreference: cohort.locationPreference as typeof LOCATION_PREFERENCES[number],
         competencyAreas: cohort.competencyAreas || [],
         costRange: cohort.costRange || {
           min: 0,
@@ -364,6 +365,18 @@ export default function CohortDetailsPage() {
                     {cohort.costRange.min} - {cohort.costRange.max}{" "}
                     {cohort.costRange.currency}
                   </p>
+                </div>
+              )}
+              {cohort.competencyAreas && cohort.competencyAreas.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-2">Competency Areas</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {cohort.competencyAreas.map((area) => (
+                      <Badge key={area} variant="secondary">
+                        {area}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
               )}
             </CardContent>
