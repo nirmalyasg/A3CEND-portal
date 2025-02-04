@@ -1,9 +1,19 @@
+import { users, User, InsertUser, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment } from "@shared/schema";
+import { db } from "./db";
+import { eq, and } from "drizzle-orm";
 import session from "express-session";
-import createMemoryStore from "memorystore";
-import { User, InsertUser, Course, LearningPath, Skill, Enrollment } from "@shared/schema";
+import connectPg from "connect-pg-simple";
+import { pool } from "./db";
 import { hashPassword } from "./auth";
 
-const MemoryStore = createMemoryStore(session);
+const PostgresSessionStore = connectPg(session);
+
+const DEFAULT_ADMIN = {
+  username: "admin",
+  password: "admin123", // This will be hashed before storage
+  displayName: "Administrator",
+  isAdmin: true,
+};
 
 export interface IStorage {
   // Session store
@@ -36,40 +46,14 @@ export interface IStorage {
   getUserEnrollments(userId: number): Promise<Enrollment[]>;
 }
 
-const DEFAULT_ADMIN = {
-  username: "admin",
-  password: "admin123", // This will be hashed before storage
-  displayName: "Administrator",
-  isAdmin: true,
-};
-
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private courses: Map<number, Course>;
-  private learningPaths: Map<number, LearningPath>;
-  private skills: Map<number, Skill>;
-  private enrollments: Map<number, Enrollment>;
-  private currentIds: { [key: string]: number };
+export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
 
   constructor() {
-    this.users = new Map();
-    this.courses = new Map();
-    this.learningPaths = new Map();
-    this.skills = new Map();
-    this.enrollments = new Map();
-    this.currentIds = {
-      users: 1,
-      courses: 1,
-      learningPaths: 1,
-      skills: 1,
-      enrollments: 1,
-    };
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000,
+    this.sessionStore = new PostgresSessionStore({
+      pool,
+      createTableIfMissing: true,
     });
-
-    // Initialize with default admin user
     this.createDefaultAdmin();
   }
 
@@ -77,111 +61,102 @@ export class MemStorage implements IStorage {
     const existingAdmin = await this.getUserByUsername(DEFAULT_ADMIN.username);
     if (!existingAdmin) {
       const hashedPassword = await hashPassword(DEFAULT_ADMIN.password);
-      const adminUser: User = {
-        id: this.currentIds.users++,
+      await db.insert(users).values({
         username: DEFAULT_ADMIN.username,
         password: hashedPassword,
         displayName: DEFAULT_ADMIN.displayName,
         isAdmin: true,
-      };
-      this.users.set(adminUser.id, adminUser);
+      });
     }
   }
 
   // User management
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentIds.users++;
-    const user: User = { ...insertUser, id, isAdmin: false };
-    this.users.set(id, user);
-    return user;
+  async createUser(user: InsertUser): Promise<User> {
+    const [created] = await db.insert(users).values(user).returning();
+    return created;
   }
 
   // Courses
   async createCourse(course: Omit<Course, "id">): Promise<Course> {
-    const id = this.currentIds.courses++;
-    const newCourse: Course = { ...course, id };
-    this.courses.set(id, newCourse);
-    return newCourse;
+    const [created] = await db.insert(courses).values(course).returning();
+    return created;
   }
 
   async getCourse(id: number): Promise<Course | undefined> {
-    return this.courses.get(id);
+    const [course] = await db.select().from(courses).where(eq(courses.id, id));
+    return course;
   }
 
   async getAllCourses(): Promise<Course[]> {
-    return Array.from(this.courses.values());
+    return db.select().from(courses);
   }
 
   // Learning paths
   async createLearningPath(path: Omit<LearningPath, "id">): Promise<LearningPath> {
-    const id = this.currentIds.learningPaths++;
-    const newPath: LearningPath = { ...path, id };
-    this.learningPaths.set(id, newPath);
-    return newPath;
+    const [created] = await db.insert(learningPaths).values(path).returning();
+    return created;
   }
 
   async getLearningPath(id: number): Promise<LearningPath | undefined> {
-    return this.learningPaths.get(id);
+    const [path] = await db.select().from(learningPaths).where(eq(learningPaths.id, id));
+    return path;
   }
 
   async getAllLearningPaths(): Promise<LearningPath[]> {
-    return Array.from(this.learningPaths.values());
+    return db.select().from(learningPaths);
   }
 
   // Skills
   async createSkill(skill: Omit<Skill, "id">): Promise<Skill> {
-    const id = this.currentIds.skills++;
-    const newSkill: Skill = { ...skill, id };
-    this.skills.set(id, newSkill);
-    return newSkill;
+    const [created] = await db.insert(skills).values(skill).returning();
+    return created;
   }
 
   async getSkill(id: number): Promise<Skill | undefined> {
-    return this.skills.get(id);
+    const [skill] = await db.select().from(skills).where(eq(skills.id, id));
+    return skill;
   }
 
   async getAllSkills(): Promise<Skill[]> {
-    return Array.from(this.skills.values());
+    return db.select().from(skills);
   }
 
   // Enrollments
   async createEnrollment(enrollment: Omit<Enrollment, "id">): Promise<Enrollment> {
-    const id = this.currentIds.enrollments++;
-    const newEnrollment: Enrollment = { ...enrollment, id };
-    this.enrollments.set(id, newEnrollment);
-    return newEnrollment;
+    const [created] = await db.insert(enrollments).values(enrollment).returning();
+    return created;
   }
 
   async getEnrollment(userId: number, courseId: number): Promise<Enrollment | undefined> {
-    return Array.from(this.enrollments.values()).find(
-      (e) => e.userId === userId && e.courseId === courseId,
-    );
+    const [enrollment] = await db
+      .select()
+      .from(enrollments)
+      .where(and(eq(enrollments.userId, userId), eq(enrollments.courseId, courseId)));
+    return enrollment;
   }
 
   async updateEnrollment(id: number, data: Partial<Enrollment>): Promise<Enrollment> {
-    const enrollment = this.enrollments.get(id);
-    if (!enrollment) throw new Error("Enrollment not found");
-
-    const updated = { ...enrollment, ...data };
-    this.enrollments.set(id, updated);
+    const [updated] = await db
+      .update(enrollments)
+      .set(data)
+      .where(eq(enrollments.id, id))
+      .returning();
     return updated;
   }
 
   async getUserEnrollments(userId: number): Promise<Enrollment[]> {
-    return Array.from(this.enrollments.values()).filter(
-      (e) => e.userId === userId,
-    );
+    return db.select().from(enrollments).where(eq(enrollments.userId, userId));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
