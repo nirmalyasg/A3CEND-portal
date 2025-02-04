@@ -859,9 +859,10 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`Fetching employee with id: ${id}`);
 
-      const [result] = await db
+      // Using raw SQL-like query to debug the exact data we're getting
+      const query = db
         .select({
-          // HRMS fields
+          // HRMS Profile fields
           id: hrmsProfiles.id,
           employeeId: hrmsProfiles.employeeId,
           firstName: hrmsProfiles.firstName,
@@ -873,10 +874,12 @@ export class DatabaseStorage implements IStorage {
           employmentStatus: hrmsProfiles.employmentStatus,
           hireDate: hrmsProfiles.hireDate,
           userId: hrmsProfiles.userId,
-          // TMS fields
-          skills: tmsProfiles.skills,
-          careerAspirations: tmsProfiles.careerAspirations,
-          performanceRating: tmsProfiles.performanceRating,
+          createdAt: hrmsProfiles.createdAt,
+          updatedAt: hrmsProfiles.updatedAt,
+          // TMS Profile fields
+          tmsSkills: tmsProfiles.skills,
+          tmsCareerAspirations: tmsProfiles.careerAspirations,
+          tmsPerformanceRating: tmsProfiles.performanceRating
         })
         .from(hrmsProfiles)
         .leftJoin(
@@ -885,20 +888,22 @@ export class DatabaseStorage implements IStorage {
         )
         .where(eq(hrmsProfiles.id, id));
 
+      const [result] = await query;
+
       if (!result) {
         console.log(`No employee found with id: ${id}`);
         return undefined;
       }
 
-      console.log('Raw employee data:', JSON.stringify(result, null, 2));
+      console.log('Raw query result:', JSON.stringify(result, null, 2));
 
       // Parse skills array
       let parsedSkills = [];
       try {
-        if (result.skills) {
-          const skillsData = typeof result.skills === 'string'
-            ? JSON.parse(result.skills)
-            : result.skills;
+        if (result.tmsSkills) {
+          const skillsData = typeof result.tmsSkills === 'string'
+            ? JSON.parse(result.tmsSkills)
+            : result.tmsSkills;
           parsedSkills = Array.isArray(skillsData) ? skillsData : [];
         }
       } catch (err) {
@@ -917,12 +922,14 @@ export class DatabaseStorage implements IStorage {
         employmentStatus: result.employmentStatus,
         hireDate: result.hireDate,
         userId: result.userId,
+        createdAt: result.createdAt,
+        updatedAt: result.updatedAt,
         skills: parsedSkills,
-        careerAspirations: result.careerAspirations || '',
-        performanceRating: result.performanceRating ? Number(result.performanceRating) : 0
+        careerAspirations: result.tmsCareerAspirations || '',
+        performanceRating: result.tmsPerformanceRating ? Number(result.tmsPerformanceRating) : 0
       };
     } catch (error) {
-      console.error("Error fetching employee:", error);
+      console.error("Error in getEmployee:", error);
       throw error;
     }
   }
