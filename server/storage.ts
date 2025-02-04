@@ -1,4 +1,4 @@
-import { users, User, InsertUser, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import session from "express-session";
@@ -11,8 +11,10 @@ const PostgresSessionStore = connectPg(session);
 const DEFAULT_ADMIN = {
   username: "admin",
   password: "admin123", // This will be hashed before storage
+  email: "admin@example.com",
   displayName: "Administrator",
   isAdmin: true,
+  isActive: true,
 };
 
 export interface IStorage {
@@ -22,28 +24,90 @@ export interface IStorage {
   // User management
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createUser(user: Omit<User, "id">): Promise<User>;
+  updateUser(id: number, data: Partial<User>): Promise<User>;
+  getAllUsers(): Promise<User[]>;
 
-  // Courses
+  // Courses and modules
   createCourse(course: Omit<Course, "id">): Promise<Course>;
   getCourse(id: number): Promise<Course | undefined>;
   getAllCourses(): Promise<Course[]>;
+  updateCourse(id: number, data: Partial<Course>): Promise<Course>;
+  createCourseModule(module: Omit<CourseModule, "id">): Promise<CourseModule>;
+  getCourseModule(id: number): Promise<CourseModule | undefined>;
+  getCourseModules(courseId: number): Promise<CourseModule[]>;
 
   // Learning paths
   createLearningPath(path: Omit<LearningPath, "id">): Promise<LearningPath>;
   getLearningPath(id: number): Promise<LearningPath | undefined>;
   getAllLearningPaths(): Promise<LearningPath[]>;
+  updateLearningPath(id: number, data: Partial<LearningPath>): Promise<LearningPath>;
 
   // Skills
   createSkill(skill: Omit<Skill, "id">): Promise<Skill>;
   getSkill(id: number): Promise<Skill | undefined>;
   getAllSkills(): Promise<Skill[]>;
+  updateSkill(id: number, data: Partial<Skill>): Promise<Skill>;
 
   // Enrollments
   createEnrollment(enrollment: Omit<Enrollment, "id">): Promise<Enrollment>;
   getEnrollment(userId: number, courseId: number): Promise<Enrollment | undefined>;
   updateEnrollment(id: number, data: Partial<Enrollment>): Promise<Enrollment>;
   getUserEnrollments(userId: number): Promise<Enrollment[]>;
+
+  // Assignments and submissions
+  createAssignment(assignment: Omit<Assignment, "id">): Promise<Assignment>;
+  getAssignment(id: number): Promise<Assignment | undefined>;
+  getModuleAssignments(moduleId: number): Promise<Assignment[]>;
+  createSubmission(submission: Omit<Submission, "id">): Promise<Submission>;
+  getSubmission(id: number): Promise<Submission | undefined>;
+  getUserSubmissions(userId: number): Promise<Submission[]>;
+  gradeSubmission(id: number, score: number, feedback: string): Promise<Submission>;
+
+  // Discussions
+  createDiscussion(discussion: Omit<Discussion, "id">): Promise<Discussion>;
+  getDiscussion(id: number): Promise<Discussion | undefined>;
+  getModuleDiscussions(moduleId: number): Promise<Discussion[]>;
+  createDiscussionReply(reply: Omit<DiscussionReply, "id">): Promise<DiscussionReply>;
+  getDiscussionReplies(discussionId: number): Promise<DiscussionReply[]>;
+
+  // Achievements
+  createAchievement(achievement: Omit<Achievement, "id">): Promise<Achievement>;
+  getAchievement(id: number): Promise<Achievement | undefined>;
+  getAllAchievements(): Promise<Achievement[]>;
+  trackUserAchievement(userAchievement: Omit<UserAchievement, "id">): Promise<UserAchievement>;
+  getUserAchievements(userId: number): Promise<UserAchievement[]>;
+
+  // Analytics
+  trackAnalytics(analytics: Omit<Analytics, "id">): Promise<Analytics>;
+  getUserAnalytics(userId: number): Promise<Analytics[]>;
+  getEntityAnalytics(entityType: string, entityId: number): Promise<Analytics[]>;
+
+  // Events
+  createEvent(event: Omit<Event, "id">): Promise<Event>;
+  getEvent(id: number): Promise<Event | undefined>;
+  getAllEvents(): Promise<Event[]>;
+  registerForEvent(registration: Omit<EventRegistration, "id">): Promise<EventRegistration>;
+  getEventRegistrations(eventId: number): Promise<EventRegistration[]>;
+
+  // Coaching
+  createCoach(coach: Omit<Coach, "id">): Promise<Coach>;
+  getCoach(id: number): Promise<Coach | undefined>;
+  getAllCoaches(): Promise<Coach[]>;
+  scheduleCoachingSession(session: Omit<CoachingSession, "id">): Promise<CoachingSession>;
+  getCoachingSessions(coachId: number): Promise<CoachingSession[]>;
+  getUserCoachingSessions(userId: number): Promise<CoachingSession[]>;
+
+  // Assessment Types
+  createAssessmentType(type: Omit<AssessmentType, "id">): Promise<AssessmentType>;
+  getAssessmentType(id: number): Promise<AssessmentType | undefined>;
+  getAllAssessmentTypes(): Promise<AssessmentType[]>;
+
+  // Study Topics
+  createStudyTopic(topic: Omit<StudyTopic, "id">): Promise<StudyTopic>;
+  getStudyTopic(id: number): Promise<StudyTopic | undefined>;
+  getAllStudyTopics(): Promise<StudyTopic[]>;
+  getChildTopics(parentId: number): Promise<StudyTopic[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -61,28 +125,14 @@ export class DatabaseStorage implements IStorage {
     const existingAdmin = await this.getUserByUsername(DEFAULT_ADMIN.username);
     if (!existingAdmin) {
       const hashedPassword = await hashPassword(DEFAULT_ADMIN.password);
-      await db.insert(users).values({
-        username: DEFAULT_ADMIN.username,
+      await this.createUser({
+        ...DEFAULT_ADMIN,
         password: hashedPassword,
-        displayName: DEFAULT_ADMIN.displayName,
-        isAdmin: true,
-      });
-    }
-
-    // Create a test user if it doesn't exist
-    const existingTestUser = await this.getUserByUsername('testuser');
-    if (!existingTestUser) {
-      const hashedPassword = await hashPassword('test123');
-      await db.insert(users).values({
-        username: 'testuser',
-        password: hashedPassword,
-        displayName: 'Test User',
-        isAdmin: false,
       });
     }
   }
 
-  // User management
+  // User Management
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
@@ -93,12 +143,25 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(user: InsertUser): Promise<User> {
+  async createUser(user: Omit<User, "id">): Promise<User> {
     const [created] = await db.insert(users).values(user).returning();
     return created;
   }
 
-  // Courses
+  async updateUser(id: number, data: Partial<User>): Promise<User> {
+    const [updated] = await db
+      .update(users)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return db.select().from(users);
+  }
+
+  // Courses and Modules
   async createCourse(course: Omit<Course, "id">): Promise<Course> {
     const [created] = await db.insert(courses).values(course).returning();
     return created;
@@ -113,7 +176,34 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(courses);
   }
 
-  // Learning paths
+  async updateCourse(id: number, data: Partial<Course>): Promise<Course> {
+    const [updated] = await db
+      .update(courses)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(courses.id, id))
+      .returning();
+    return updated;
+  }
+
+  async createCourseModule(module: Omit<CourseModule, "id">): Promise<CourseModule> {
+    const [created] = await db.insert(courseModules).values(module).returning();
+    return created;
+  }
+
+  async getCourseModule(id: number): Promise<CourseModule | undefined> {
+    const [module] = await db.select().from(courseModules).where(eq(courseModules.id, id));
+    return module;
+  }
+
+  async getCourseModules(courseId: number): Promise<CourseModule[]> {
+    return db
+      .select()
+      .from(courseModules)
+      .where(eq(courseModules.courseId, courseId))
+      .orderBy(courseModules.order);
+  }
+
+  // Learning Paths
   async createLearningPath(path: Omit<LearningPath, "id">): Promise<LearningPath> {
     const [created] = await db.insert(learningPaths).values(path).returning();
     return created;
@@ -126,6 +216,15 @@ export class DatabaseStorage implements IStorage {
 
   async getAllLearningPaths(): Promise<LearningPath[]> {
     return db.select().from(learningPaths);
+  }
+
+  async updateLearningPath(id: number, data: Partial<LearningPath>): Promise<LearningPath> {
+    const [updated] = await db
+      .update(learningPaths)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(learningPaths.id, id))
+      .returning();
+    return updated;
   }
 
   // Skills
@@ -141,6 +240,15 @@ export class DatabaseStorage implements IStorage {
 
   async getAllSkills(): Promise<Skill[]> {
     return db.select().from(skills);
+  }
+
+  async updateSkill(id: number, data: Partial<Skill>): Promise<Skill> {
+    const [updated] = await db
+      .update(skills)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(skills.id, id))
+      .returning();
+    return updated;
   }
 
   // Enrollments
@@ -168,6 +276,213 @@ export class DatabaseStorage implements IStorage {
 
   async getUserEnrollments(userId: number): Promise<Enrollment[]> {
     return db.select().from(enrollments).where(eq(enrollments.userId, userId));
+  }
+
+  // Assignments and Submissions
+  async createAssignment(assignment: Omit<Assignment, "id">): Promise<Assignment> {
+    const [created] = await db.insert(assignments).values(assignment).returning();
+    return created;
+  }
+
+  async getAssignment(id: number): Promise<Assignment | undefined> {
+    const [assignment] = await db.select().from(assignments).where(eq(assignments.id, id));
+    return assignment;
+  }
+
+  async getModuleAssignments(moduleId: number): Promise<Assignment[]> {
+    return db.select().from(assignments).where(eq(assignments.moduleId, moduleId));
+  }
+
+  async createSubmission(submission: Omit<Submission, "id">): Promise<Submission> {
+    const [created] = await db.insert(submissions).values(submission).returning();
+    return created;
+  }
+
+  async getSubmission(id: number): Promise<Submission | undefined> {
+    const [submission] = await db.select().from(submissions).where(eq(submissions.id, id));
+    return submission;
+  }
+
+  async getUserSubmissions(userId: number): Promise<Submission[]> {
+    return db.select().from(submissions).where(eq(submissions.userId, userId));
+  }
+
+  async gradeSubmission(id: number, score: number, feedback: string): Promise<Submission> {
+    const [updated] = await db
+      .update(submissions)
+      .set({
+        score,
+        feedback,
+        status: "graded",
+        gradedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(submissions.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Discussions
+  async createDiscussion(discussion: Omit<Discussion, "id">): Promise<Discussion> {
+    const [created] = await db.insert(discussions).values(discussion).returning();
+    return created;
+  }
+
+  async getDiscussion(id: number): Promise<Discussion | undefined> {
+    const [discussion] = await db.select().from(discussions).where(eq(discussions.id, id));
+    return discussion;
+  }
+
+  async getModuleDiscussions(moduleId: number): Promise<Discussion[]> {
+    return db.select().from(discussions).where(eq(discussions.moduleId, moduleId));
+  }
+
+  async createDiscussionReply(reply: Omit<DiscussionReply, "id">): Promise<DiscussionReply> {
+    const [created] = await db.insert(discussionReplies).values(reply).returning();
+    return created;
+  }
+
+  async getDiscussionReplies(discussionId: number): Promise<DiscussionReply[]> {
+    return db
+      .select()
+      .from(discussionReplies)
+      .where(eq(discussionReplies.discussionId, discussionId));
+  }
+
+  // Achievements
+  async createAchievement(achievement: Omit<Achievement, "id">): Promise<Achievement> {
+    const [created] = await db.insert(achievements).values(achievement).returning();
+    return created;
+  }
+
+  async getAchievement(id: number): Promise<Achievement | undefined> {
+    const [achievement] = await db.select().from(achievements).where(eq(achievements.id, id));
+    return achievement;
+  }
+
+  async getAllAchievements(): Promise<Achievement[]> {
+    return db.select().from(achievements);
+  }
+
+  async trackUserAchievement(userAchievement: Omit<UserAchievement, "id">): Promise<UserAchievement> {
+    const [created] = await db.insert(userAchievements).values(userAchievement).returning();
+    return created;
+  }
+
+  async getUserAchievements(userId: number): Promise<UserAchievement[]> {
+    return db.select().from(userAchievements).where(eq(userAchievements.userId, userId));
+  }
+
+  // Analytics
+  async trackAnalytics(analyticsData: Omit<Analytics, "id">): Promise<Analytics> {
+    const [created] = await db.insert(analytics).values(analyticsData).returning();
+    return created;
+  }
+
+  async getUserAnalytics(userId: number): Promise<Analytics[]> {
+    return db.select().from(analytics).where(eq(analytics.userId, userId));
+  }
+
+  async getEntityAnalytics(entityType: string, entityId: number): Promise<Analytics[]> {
+    return db
+      .select()
+      .from(analytics)
+      .where(and(eq(analytics.entityType, entityType), eq(analytics.entityId, entityId)));
+  }
+
+  // Events
+  async createEvent(event: Omit<Event, "id">): Promise<Event> {
+    const [created] = await db.insert(events).values(event).returning();
+    return created;
+  }
+
+  async getEvent(id: number): Promise<Event | undefined> {
+    const [event] = await db.select().from(events).where(eq(events.id, id));
+    return event;
+  }
+
+  async getAllEvents(): Promise<Event[]> {
+    return db.select().from(events);
+  }
+
+  async registerForEvent(registration: Omit<EventRegistration, "id">): Promise<EventRegistration> {
+    const [created] = await db.insert(eventRegistrations).values(registration).returning();
+    return created;
+  }
+
+  async getEventRegistrations(eventId: number): Promise<EventRegistration[]> {
+    return db
+      .select()
+      .from(eventRegistrations)
+      .where(eq(eventRegistrations.eventId, eventId));
+  }
+
+  // Coaching
+  async createCoach(coach: Omit<Coach, "id">): Promise<Coach> {
+    const [created] = await db.insert(coaches).values(coach).returning();
+    return created;
+  }
+
+  async getCoach(id: number): Promise<Coach | undefined> {
+    const [coach] = await db.select().from(coaches).where(eq(coaches.id, id));
+    return coach;
+  }
+
+  async getAllCoaches(): Promise<Coach[]> {
+    return db.select().from(coaches);
+  }
+
+  async scheduleCoachingSession(session: Omit<CoachingSession, "id">): Promise<CoachingSession> {
+    const [created] = await db.insert(coachingSessions).values(session).returning();
+    return created;
+  }
+
+  async getCoachingSessions(coachId: number): Promise<CoachingSession[]> {
+    return db
+      .select()
+      .from(coachingSessions)
+      .where(eq(coachingSessions.coachId, coachId));
+  }
+
+  async getUserCoachingSessions(userId: number): Promise<CoachingSession[]> {
+    return db
+      .select()
+      .from(coachingSessions)
+      .where(eq(coachingSessions.userId, userId));
+  }
+
+  // Assessment Types
+  async createAssessmentType(type: Omit<AssessmentType, "id">): Promise<AssessmentType> {
+    const [created] = await db.insert(assessmentTypes).values(type).returning();
+    return created;
+  }
+
+  async getAssessmentType(id: number): Promise<AssessmentType | undefined> {
+    const [type] = await db.select().from(assessmentTypes).where(eq(assessmentTypes.id, id));
+    return type;
+  }
+
+  async getAllAssessmentTypes(): Promise<AssessmentType[]> {
+    return db.select().from(assessmentTypes);
+  }
+
+  // Study Topics
+  async createStudyTopic(topic: Omit<StudyTopic, "id">): Promise<StudyTopic> {
+    const [created] = await db.insert(studyTopics).values(topic).returning();
+    return created;
+  }
+
+  async getStudyTopic(id: number): Promise<StudyTopic | undefined> {
+    const [topic] = await db.select().from(studyTopics).where(eq(studyTopics.id, id));
+    return topic;
+  }
+
+  async getAllStudyTopics(): Promise<StudyTopic[]> {
+    return db.select().from(studyTopics);
+  }
+
+  async getChildTopics(parentId: number): Promise<StudyTopic[]> {
+    return db.select().from(studyTopics).where(eq(studyTopics.parentId, parentId));
   }
 }
 

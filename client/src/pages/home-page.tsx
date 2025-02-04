@@ -5,9 +5,11 @@ import { Course, Enrollment, LearningPath } from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, GraduationCap, Award } from "lucide-react";
+import { BookOpen, GraduationCap, Award, CalendarDays } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function HomePage() {
+  const { user } = useAuth();
   const { data: enrollments } = useQuery<Enrollment[]>({
     queryKey: ["/api/enrollments"],
   });
@@ -23,6 +25,52 @@ export default function HomePage() {
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
+        {/* User Profile Section */}
+        <Card>
+          <CardContent className="p-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <h2 className="text-2xl font-bold">{user?.displayName}</h2>
+                <p className="text-muted-foreground">{user?.username}</p>
+                <div className="mt-4">
+                  <div className="text-sm">
+                    <span className="font-medium">Role:</span>{" "}
+                    <span className="text-muted-foreground capitalize">
+                      {user?.isAdmin ? "Admin" : "Learner"}
+                    </span>
+                  </div>
+                  <div className="text-sm mt-1">
+                    <span className="font-medium">Member Since:</span>{" "}
+                    <span className="text-muted-foreground">
+                      {new Date(user?.createdAt ?? "").toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-4">Learning Progress</h3>
+                <div className="space-y-4">
+                  {enrollments?.map((enrollment) => {
+                    const course = courses?.find((c) => c.id === enrollment.courseId);
+                    if (!course) return null;
+
+                    return (
+                      <div key={enrollment.id} className="space-y-1.5">
+                        <div className="flex justify-between text-sm">
+                          <span>{course.title}</span>
+                          <span className="text-muted-foreground">{enrollment.progress}%</span>
+                        </div>
+                        <Progress value={enrollment.progress} className="h-2" />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Stats Overview */}
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -55,57 +103,41 @@ export default function HomePage() {
           </Card>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Your Progress</CardTitle>
-              <CardDescription>Track your course completion</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {enrollments?.map((enrollment) => {
-                const course = courses?.find((c) => c.id === enrollment.courseId);
-                if (!course) return null;
-
-                return (
-                  <div key={enrollment.id} className="mb-4">
-                    <div className="flex justify-between mb-1">
-                      <span className="text-sm font-medium">{course.title}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {enrollment.progress}%
-                      </span>
-                    </div>
-                    <Progress value={enrollment.progress} />
-                  </div>
-                );
-              })}
-              <Button asChild className="w-full mt-4">
-                <Link href="/courses">Browse Courses</Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Learning Paths</CardTitle>
-              <CardDescription>Recommended paths for your career</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {learningPaths?.slice(0, 3).map((path) => (
-                  <div key={path.id} className="flex items-center">
-                    <div className="flex-1">
-                      <h4 className="text-sm font-medium">{path.title}</h4>
-                      <p className="text-sm text-muted-foreground">{path.description}</p>
-                    </div>
-                  </div>
-                ))}
-                <Button asChild variant="outline" className="w-full">
-                  <Link href="/learning-paths">View All Paths</Link>
-                </Button>
+        {/* Upcoming Activities */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CalendarDays className="h-5 w-5" />
+              Upcoming Activities
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {/* Sample activities - these would come from an API */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-medium">Leadership Coaching Session</h4>
+                  <p className="text-sm text-muted-foreground">2024-02-15</p>
+                </div>
+                <span className="text-sm text-muted-foreground">Scheduled</span>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-medium">Complete 360° Assessment</h4>
+                  <p className="text-sm text-muted-foreground">2024-02-22</p>
+                </div>
+                <span className="text-sm text-muted-foreground">Pending</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-medium">Strategic Planning Workshop</h4>
+                  <p className="text-sm text-muted-foreground">2024-03-01</p>
+                </div>
+                <Button size="sm" variant="outline">Register</Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </DashboardLayout>
   );
