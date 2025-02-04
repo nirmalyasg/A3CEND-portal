@@ -54,14 +54,19 @@ export default function CohortDetailsPage() {
   const cohortId = params ? parseInt(params.id) : null;
 
   // Query for cohort details including coaches
-  const { data: cohort, isLoading: loadingCohort } = useQuery<CoachCohort & { coaches?: Coach[] }>({
+  const { data: cohort, isLoading: loadingCohort } = useQuery<CoachCohort>({
     queryKey: ["/api/coach-cohorts", cohortId],
     enabled: !!cohortId,
-    refetchInterval: 1000, // Refetch every second to keep the coaches list updated
+  });
+
+  // Separate query for assigned coaches
+  const { data: assignedCoaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coach-cohorts", cohortId, "coaches"],
+    enabled: !!cohortId,
   });
 
   // Query for available coaches
-  const { data: coaches } = useQuery<Coach[]>({
+  const { data: availableCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
 
@@ -358,7 +363,7 @@ export default function CohortDetailsPage() {
                     Assign Coaches
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-2xl">
+                <DialogContent>
                   <DialogHeader>
                     <DialogTitle>Assign Coaches to Cohort</DialogTitle>
                   </DialogHeader>
@@ -370,7 +375,7 @@ export default function CohortDetailsPage() {
                           <SelectValue placeholder="Select coaches" />
                         </SelectTrigger>
                         <SelectContent>
-                          {coaches?.map((coach) => (
+                          {availableCoaches?.map((coach) => (
                             <SelectItem
                               key={coach.id}
                               value={coach.id.toString()}
@@ -383,9 +388,9 @@ export default function CohortDetailsPage() {
                     </div>
 
                     {selectedCoaches.length > 0 && (
-                      <div className="flex flex-wrap gap-2 mt-2">
+                      <div className="flex flex-wrap gap-2">
                         {selectedCoaches.map((coachId) => {
-                          const coach = coaches?.find((c) => c.id === coachId);
+                          const coach = availableCoaches?.find((c) => c.id === coachId);
                           return (
                             <Badge
                               key={coachId}
@@ -432,8 +437,12 @@ export default function CohortDetailsPage() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4">
-              {cohort.coaches && cohort.coaches.length > 0 ? (
-                cohort.coaches.map((coach) => (
+              {loadingCoaches ? (
+                <div className="flex justify-center py-4">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : assignedCoaches && assignedCoaches.length > 0 ? (
+                assignedCoaches.map((coach) => (
                   <Card key={coach.id}>
                     <CardHeader>
                       <CardTitle>{coach.name}</CardTitle>
