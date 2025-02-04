@@ -446,7 +446,7 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
 
 export const tmsProfiles = pgTable("tms_profiles", {
   id: serial("id").primaryKey(),
-  employeeId: text("employee_id").notNull().references(() => hrmsProfiles.employeeId), // Reference HRMS profile
+  hrmsEmployeeId: text("hrms_employee_id").notNull().references(() => hrmsProfiles.employeeId),
   skills: jsonb("skills").default('[]'),
   careerAspirations: text("career_aspirations"),
   certifications: jsonb("certifications").default('[]'),
@@ -459,7 +459,7 @@ export const tmsProfiles = pgTable("tms_profiles", {
 export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
   tmsProfile: one(tmsProfiles, {
     fields: [hrmsProfiles.employeeId],
-    references: [tmsProfiles.employeeId],
+    references: [tmsProfiles.hrmsEmployeeId],
   }),
   user: one(users, {
     fields: [hrmsProfiles.userId],
@@ -469,11 +469,10 @@ export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
 
 export const tmsProfilesRelations = relations(tmsProfiles, ({ one }) => ({
   hrmsProfile: one(hrmsProfiles, {
-    fields: [tmsProfiles.employeeId],
+    fields: [tmsProfiles.hrmsEmployeeId],
     references: [hrmsProfiles.employeeId],
   }),
 }));
-
 
 // Single definition of usersRelations that includes all relationships
 export const usersRelations = relations(users, ({ many, one }) => ({
