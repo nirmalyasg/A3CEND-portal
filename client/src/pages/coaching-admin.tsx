@@ -23,7 +23,9 @@ export default function CoachingAdminPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [addCoachOpen, setAddCoachOpen] = useState(false);
 
+  // Queries
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
@@ -36,7 +38,8 @@ export default function CoachingAdminPage() {
     queryKey: ["/api/coach-cohorts"],
   });
 
-  const form = useForm({
+  // Forms
+  const cohortForm = useForm({
     resolver: zodResolver(insertCoachCohortSchema),
     defaultValues: {
       name: "",
@@ -52,6 +55,7 @@ export default function CoachingAdminPage() {
     },
   });
 
+  // Mutations
   const createCohortMutation = useMutation({
     mutationFn: async (data: any) => {
       const response = await apiRequest("POST", "/api/coach-cohorts", data);
@@ -64,12 +68,35 @@ export default function CoachingAdminPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts"] });
       setOpen(false);
-      form.reset();
+      cohortForm.reset();
       toast({ title: "Coach cohort created successfully" });
     },
     onError: (error: Error) => {
       toast({
         title: "Failed to create cohort",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createCoachMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/coaches", data);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create coach");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coaches"] });
+      setAddCoachOpen(false);
+      toast({ title: "Coach profile created successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to create coach profile",
         description: error.message,
         variant: "destructive",
       });
@@ -105,143 +132,188 @@ export default function CoachingAdminPage() {
             <h1 className="text-2xl font-bold">Coaching Administration</h1>
             <p className="text-muted-foreground">Manage coach cohorts and assignments</p>
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Create Cohort
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Create Coach Cohort</DialogTitle>
-              </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit((data) => createCohortMutation.mutate(data))} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Cohort Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="competencyAreas"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Competency Areas</FormLabel>
-                        <Select
-                          multiple
-                          value={field.value?.map(String)}
-                          onValueChange={(values) => field.onChange(values.map(Number))}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select skills" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {skills?.map((skill) => (
-                              <SelectItem key={skill.id} value={String(skill.id)}>
-                                {skill.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="locationPreference"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Location Preference</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select location preference" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {LOCATION_PREFERENCES.map((loc) => (
-                              <SelectItem key={loc} value={loc}>
-                                {loc.charAt(0).toUpperCase() + loc.slice(1)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="costRange.min"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Minimum Cost</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="costRange.max"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Maximum Cost</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  <Button type="submit" disabled={createCohortMutation.isPending}>
-                    {createCohortMutation.isPending && (
+          <div className="space-x-2">
+            <Dialog open={addCoachOpen} onOpenChange={setAddCoachOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Coach
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Add New Coach</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  // Add dummy coach data for testing
+                  createCoachMutation.mutate({
+                    userId: Math.floor(Math.random() * 1000), // Random user ID for testing
+                    bio: "Experienced coach with expertise in leadership development",
+                    location: "New York",
+                    languages: ["English", "Spanish"],
+                    expertise: ["Leadership", "Communication"],
+                    hourlyRate: 150,
+                    currency: "USD",
+                    availability: {
+                      monday: true,
+                      tuesday: true,
+                      wednesday: true,
+                      thursday: true,
+                      friday: true
+                    },
+                    isActive: true
+                  });
+                }} className="space-y-4">
+                  <Button type="submit" disabled={createCoachMutation.isPending}>
+                    {createCoachMutation.isPending && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Create Cohort
+                    Add Test Coach
                   </Button>
                 </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
+              </DialogContent>
+            </Dialog>
+
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create Cohort
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Create Coach Cohort</DialogTitle>
+                </DialogHeader>
+                <Form {...cohortForm}>
+                  <form onSubmit={cohortForm.handleSubmit((data) => createCohortMutation.mutate(data))} className="space-y-4">
+                    <FormField
+                      control={cohortForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Cohort Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={cohortForm.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={cohortForm.control}
+                      name="competencyAreas"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Competency Areas</FormLabel>
+                          <Select
+                            onValueChange={(value) => {
+                              const selectedValues = value.split(',').map(Number);
+                              field.onChange(selectedValues);
+                            }}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select skills" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {skills?.map((skill) => (
+                                <SelectItem key={skill.id} value={String(skill.id)}>
+                                  {skill.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={cohortForm.control}
+                      name="locationPreference"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Location Preference</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select location preference" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {LOCATION_PREFERENCES.map((loc) => (
+                                <SelectItem key={loc} value={loc}>
+                                  {loc.charAt(0).toUpperCase() + loc.slice(1)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={cohortForm.control}
+                        name="costRange.min"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Minimum Cost</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={cohortForm.control}
+                        name="costRange.max"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Maximum Cost</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <Button type="submit" disabled={createCohortMutation.isPending}>
+                      {createCohortMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Create Cohort
+                    </Button>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         <Tabs defaultValue="cohorts" className="space-y-4">
@@ -284,7 +356,7 @@ export default function CoachingAdminPage() {
               {coaches?.map((coach) => (
                 <Card key={coach.id}>
                   <CardHeader>
-                    <CardTitle>Coach {coach.userId}</CardTitle>
+                    <CardTitle>Coach Profile</CardTitle>
                     <CardDescription>{coach.bio}</CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -298,6 +370,10 @@ export default function CoachingAdminPage() {
                       <p className="text-sm">
                         <span className="font-medium">Languages:</span>{" "}
                         {coach.languages?.join(", ") || "Not specified"}
+                      </p>
+                      <p className="text-sm">
+                        <span className="font-medium">Expertise:</span>{" "}
+                        {coach.expertise?.join(", ") || "Not specified"}
                       </p>
                     </div>
                   </CardContent>
