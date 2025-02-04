@@ -663,8 +663,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
-    const [created] = await db.insert(coachCohorts).values(cohort).returning();
-    return created;
+    try {
+      console.log("Creating coach cohort with data:", cohort);
+      const [created] = await db.insert(coachCohorts).values({
+        name: cohort.name,
+        description: cohort.description,
+        competencyAreas: cohort.competencyAreas || [],
+        locationPreference: cohort.locationPreference,
+        costRange: cohort.costRange || null,
+        isActive: cohort.isActive,
+        createdAt: cohort.createdAt || new Date(),
+        updatedAt: cohort.updatedAt || new Date(),
+      }).returning();
+      console.log("Successfully created coach cohort:", created);
+      return created;
+    } catch (error) {
+      console.error("Error in createCoachCohort:", error);
+      throw error;
+    }
   }
 
   async updateCoachCohort(id: number, data: Partial<CoachCohort>): Promise<CoachCohort> {
@@ -677,7 +693,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async assignCoachToCohort(assignment: Omit<CohortCoach, "id">): Promise<CohortCoach> {
-    const [created] = await db.insert(cohortCoaches).values(assignment).returning();
+    const [created] = await db.insert(cohortCoaches).values({
+      ...assignment,
+      createdAt: assignment.createdAt || new Date(),
+    }).returning();
     return created;
   }
 

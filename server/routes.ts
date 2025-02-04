@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema, insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, insertCoachTopicSchema } from "@shared/schema";
+import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema, insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema } from "@shared/schema";
 import { z } from "zod";
 
 export function registerRoutes(app: Express): Server {
@@ -375,7 +375,7 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  // Add new routes for coach cohorts
+  // Coach Cohorts
   app.get("/api/coach-cohorts", async (_req, res) => {
     try {
       const cohorts = await storage.getAllCoachCohorts();
@@ -392,21 +392,28 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Only admins can create coach cohorts" });
       }
 
-      const parsed = insertCoachCohortSchema.parse({
+      const cohortData = {
         ...req.body,
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
-      });
+      };
+
+      console.log("Attempting to parse cohort data:", cohortData);
+      const parsed = insertCoachCohortSchema.parse(cohortData);
+      console.log("Parsed cohort data:", parsed);
 
       const cohort = await storage.createCoachCohort(parsed);
+      console.log("Cohort created successfully:", cohort);
+
       res.status(201).json(cohort);
     } catch (error) {
       console.error("Error creating coach cohort:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Invalid coach cohort data", 
-          errors: error.errors 
+          errors: error.errors,
+          details: "Validation failed for cohort creation"
         });
       }
       res.status(500).json({ message: "Failed to create coach cohort" });
