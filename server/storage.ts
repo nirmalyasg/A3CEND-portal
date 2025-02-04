@@ -149,7 +149,7 @@ export interface IStorage {
   getCoachCohort(id: number): Promise<CoachCohort | undefined>;
   createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort>;
   updateCoachCohort(id: number, data: Partial<CoachCohort>): Promise<CoachCohort>;
-  assignCoachToCohort(assignment: Omit<CohortCoach, "id">): Promise<CohortCoach>;
+  assignCoachToCohort(assignment: { cohortId: number; coachId: number; }): Promise<CohortCoach>;
   getCohortCoaches(cohortId: number): Promise<CohortCoach[]>;
   getAllCoachingSessions(): Promise<CoachingSession[]>;
 }
@@ -692,12 +692,22 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async assignCoachToCohort(assignment: Omit<CohortCoach, "id">): Promise<CohortCoach> {
-    const [created] = await db.insert(cohortCoaches).values({
-      ...assignment,
-      createdAt: assignment.createdAt || new Date(),
-    }).returning();
-    return created;
+  async assignCoachToCohort(assignment: { cohortId: number; coachId: number; }): Promise<CohortCoach> {
+    try {
+      // Create a single coach assignment
+      const [created] = await db.insert(cohortCoaches)
+        .values({
+          cohortId: assignment.cohortId,
+          coachId: assignment.coachId,
+          createdAt: new Date()
+        })
+        .returning();
+
+      return created;
+    } catch (error) {
+      console.error("Error in assignCoachToCohort:", error);
+      throw error;
+    }
   }
 
   async getCohortCoaches(cohortId: number): Promise<CohortCoach[]> {

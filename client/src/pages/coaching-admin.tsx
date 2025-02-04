@@ -80,15 +80,6 @@ export default function CoachingAdminPage() {
     },
   });
 
-  // Assign Coach Form
-  const assignCoachForm = useForm({
-    resolver: zodResolver(insertCohortCoachSchema),
-    defaultValues: {
-      coachId: undefined,
-      cohortId: undefined,
-    },
-  });
-
   // Mutations
   const createCoachMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -623,7 +614,13 @@ export default function CoachingAdminPage() {
                   )}
 
                   <Button
-                    onClick={onAssignCoaches}
+                    onClick={() => {
+                      if (!selectedCohortId || !selectedCoaches.length) return;
+                      assignCoachMutation.mutate({
+                        cohortId: selectedCohortId,
+                        coachIds: selectedCoaches
+                      });
+                    }}
                     disabled={assignCoachMutation.isPending || !selectedCoaches.length}
                   >
                     {assignCoachMutation.isPending && (

@@ -534,7 +534,15 @@ export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
   }).optional().nullable(),
   isActive: z.boolean().default(true),
 });
-export const insertCohortCoachSchema = createInsertSchema(cohortCoaches);
+
+// Update the cohort coach schema to handle single coach assignment
+export const insertCohortCoachSchema = z.object({
+  cohortId: z.number(),
+  coachId: z.number(), // Changed from coachIds array to single coachId
+  createdAt: z.date().optional(),
+});
+
+export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
 
 
 // Relations

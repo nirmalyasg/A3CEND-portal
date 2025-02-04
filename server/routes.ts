@@ -467,23 +467,42 @@ export function registerRoutes(app: Express): Server {
       }
 
       const cohortId = parseInt(req.params.cohortId);
+
+      // Get the cohort to verify it exists
+      const cohort = await storage.getCoachCohort(cohortId);
+      if (!cohort) {
+        return res.status(404).json({ message: "Cohort not found" });
+      }
+
+      // Validate the request body against our schema
       const parsed = insertCohortCoachSchema.parse({
         ...req.body,
         cohortId,
         createdAt: new Date(),
       });
 
-      const assignment = await storage.assignCoachToCohort(parsed);
+      console.log("Attempting to assign coach with data:", parsed);
+
+      const assignment = await storage.assignCoachToCohort({
+        cohortId: parsed.cohortId,
+        coachId: parsed.coachId,
+      });
+
+      console.log("Successfully assigned coach:", assignment);
       res.status(201).json(assignment);
     } catch (error) {
-      console.error("Error assigning coach to cohort:", error);
+      console.error("Error in coach assignment:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
           message: "Invalid coach assignment data", 
-          errors: error.errors 
+          errors: error.errors,
+          details: "Validation failed for coach assignment"
         });
       }
-      res.status(500).json({ message: "Failed to assign coach to cohort" });
+      res.status(500).json({ 
+        message: "Failed to assign coach to cohort",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
