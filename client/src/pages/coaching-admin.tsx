@@ -55,10 +55,10 @@ export default function CoachingAdminPage() {
         bio: data.bio,
         location: data.location,
         profileImage: data.profileImage || "",
-        certifications: data.certifications,
+        certifications: data.certifications || [],
         accreditations: data.accreditations.split(',').map((s: string) => s.trim()).filter(Boolean),
-        languages: data.languages,
-        expertiseAreas: data.expertise,
+        languages: data.languages || [],
+        expertiseAreas: data.expertise || [],
         hourlyRate: Number(data.hourlyRate),
         currency: "USD",
         isActive: true
@@ -187,13 +187,15 @@ export default function CoachingAdminPage() {
                     <FormField
                       control={form.control}
                       name="certifications"
-                      render={({ field }) => (
+                      render={({ field: { onChange, value, ...field } }) => (
                         <FormItem>
                           <FormLabel>Certifications</FormLabel>
-                          <Select 
-                            onValueChange={(value) => field.onChange([...field.value || [], value])}
-                            value={field.value || []}
-                            multiple
+                          <Select
+                            {...field}
+                            value={value?.[0] || ""}
+                            onValueChange={(newValue) => {
+                              onChange([newValue]);
+                            }}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -228,13 +230,15 @@ export default function CoachingAdminPage() {
                     <FormField
                       control={form.control}
                       name="languages"
-                      render={({ field }) => (
+                      render={({ field: { onChange, value, ...field } }) => (
                         <FormItem>
                           <FormLabel>Languages</FormLabel>
-                          <Select 
-                            onValueChange={(value) => field.onChange([...field.value || [], value])}
-                            value={field.value || []}
-                            multiple
+                          <Select
+                            {...field}
+                            value={value?.[0] || ""}
+                            onValueChange={(newValue) => {
+                              onChange([newValue]);
+                            }}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -256,13 +260,15 @@ export default function CoachingAdminPage() {
                     <FormField
                       control={form.control}
                       name="expertise"
-                      render={({ field }) => (
+                      render={({ field: { onChange, value, ...field } }) => (
                         <FormItem>
                           <FormLabel>Areas of Expertise</FormLabel>
-                          <Select 
-                            onValueChange={(value) => field.onChange([...field.value || [], value])}
-                            value={field.value || []}
-                            multiple
+                          <Select
+                            {...field}
+                            value={value?.[0] || ""}
+                            onValueChange={(newValue) => {
+                              onChange([newValue]);
+                            }}
                           >
                             <FormControl>
                               <SelectTrigger>
