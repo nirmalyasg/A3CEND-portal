@@ -156,7 +156,7 @@ export interface IStorage {
 
   // Employee Management
   getAllEmployees(): Promise<(HrmsProfile & { tmsProfile?: TmsProfile })[]>;
-  getEmployee(id: number): Promise<(HrmsProfile & { tmsProfile?: TmsProfile }) | undefined>;
+  getEmployee(id: number): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number }) | undefined>;
   getAllEmployeeProfiles(): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number })[]>;
 }
 
@@ -839,9 +839,26 @@ export class DatabaseStorage implements IStorage {
 
       if (!result) return undefined;
 
+      let skillsArray = [];
+      if (result.tms?.skills) {
+        try {
+          const skillsData = typeof result.tms.skills === 'string' 
+            ? JSON.parse(result.tms.skills) 
+            : result.tms.skills;
+
+          // Handle both formats: direct array or nested under 'skills' key
+          skillsArray = Array.isArray(skillsData) 
+            ? skillsData 
+            : (skillsData.skills || []);
+        } catch (err) {
+          console.error('Error parsing skills:', err);
+          skillsArray = [];
+        }
+      }
+
       return {
         ...result.hrms,
-        skills: result.tms?.skills ? JSON.parse(result.tms.skills as string) : [],
+        skills: skillsArray,
         careerAspirations: result.tms?.careerAspirations || '',
         performanceRating: Number(result.tms?.performanceRating) || 0,
       };
@@ -860,12 +877,31 @@ export class DatabaseStorage implements IStorage {
         .from(hrmsProfiles)
         .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId));
 
-      return results.map(({ hrms, tms }) => ({
-        ...hrms,
-        skills: tms?.skills ? JSON.parse(tms.skills as string) : [],
-        careerAspirations: tms?.careerAspirations || '',
-        performanceRating: Number(tms?.performanceRating) || 0,
-      }));
+      return results.map(({ hrms, tms }) => {
+        let skillsArray = [];
+        if (tms?.skills) {
+          try {
+            const skillsData = typeof tms.skills === 'string' 
+              ? JSON.parse(tms.skills) 
+              : tms.skills;
+
+            // Handle both formats: direct array or nested under 'skills' key
+            skillsArray = Array.isArray(skillsData) 
+              ? skillsData 
+              : (skillsData.skills || []);
+          } catch (err) {
+            console.error('Error parsing skills:', err);
+            skillsArray = [];
+          }
+        }
+
+        return {
+          ...hrms,
+          skills: skillsArray,
+          careerAspirations: tms?.careerAspirations || '',
+          performanceRating: Number(tms?.performanceRating) || 0,
+        };
+      });
     } catch (error) {
       console.error("Error in getAllEmployeeProfiles:", error);
       throw error;
