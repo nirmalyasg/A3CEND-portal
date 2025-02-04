@@ -21,7 +21,7 @@ import { format } from "date-fns";
 export default function CoachingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [selectedSkill, setSelectedSkill] = useState<string>("");
+  const [selectedSkill, setSelectedSkill] = useState<string>("all");
   const [selectedCoach, setSelectedCoach] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -91,13 +91,22 @@ export default function CoachingPage() {
 
   const getCoachName = (coachId: number) => {
     const coach = coaches?.find((c) => c.id === coachId);
-    return coach ? `${coach.user?.displayName || coach.userId}` : "Unknown Coach";
+    return coach ? `${coach.userId}` : "Unknown Coach";
   };
 
   const getCoachExpertise = (coachId: number) => {
     const topics = coachTopics?.filter((topic) => topic.coachId === coachId);
     return topics?.map((topic) => topic.expertise).join(", ") || "No expertise listed";
   };
+
+  // Filter coaches based on selected skill
+  const filteredCoaches = coaches?.filter((coach) => {
+    if (selectedSkill === "all") return true;
+    const coachSkills = coachTopics
+      ?.filter((topic) => topic.coachId === coach.id)
+      ?.map((topic) => topic.topicId.toString());
+    return coachSkills?.includes(selectedSkill);
+  });
 
   if (loadingCoaches || loadingSkills || loadingTopics || loadingSessions) {
     return (
@@ -135,7 +144,7 @@ export default function CoachingPage() {
                   <SelectValue placeholder="Filter by skill" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Skills</SelectItem>
+                  <SelectItem value="all">All Skills</SelectItem>
                   {skills?.map((skill) => (
                     <SelectItem key={skill.id} value={skill.id.toString()}>
                       {skill.name}
@@ -146,10 +155,10 @@ export default function CoachingPage() {
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {coaches?.map((coach) => (
+              {filteredCoaches?.map((coach) => (
                 <Card key={coach.id} className="flex flex-col">
                   <CardHeader>
-                    <CardTitle>{coach.user?.displayName || `Coach ${coach.userId}`}</CardTitle>
+                    <CardTitle>Coach {coach.userId}</CardTitle>
                     <CardDescription>{coach.bio}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex-1">
