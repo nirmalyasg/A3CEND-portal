@@ -826,7 +826,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getEmployee(id: number): Promise<(HrmsProfile & { tmsProfile?: TmsProfile }) | undefined> {
+  async getEmployee(id: number): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number }) | undefined> {
     try {
       const [result] = await db
         .select({
@@ -841,7 +841,9 @@ export class DatabaseStorage implements IStorage {
 
       return {
         ...result.hrms,
-        tmsProfile: result.tms || undefined,
+        skills: result.tms?.skills ? JSON.parse(result.tms.skills as string) : [],
+        careerAspirations: result.tms?.careerAspirations || '',
+        performanceRating: Number(result.tms?.performanceRating) || 0,
       };
     } catch (error) {
       console.error("Error fetching employee:", error);
@@ -859,15 +861,8 @@ export class DatabaseStorage implements IStorage {
         .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId));
 
       return results.map(({ hrms, tms }) => ({
-        id: hrms.id,
-        employeeId: hrms.employeeId,
-        firstName: hrms.firstName,
-        lastName: hrms.lastName,
-        email: hrms.email || '',
-        jobTitle: hrms.jobTitle || '',
-        department: hrms.department || '',
-        employmentStatus: hrms.employmentStatus || '',
-        skills: tms?.skills?.skills || [],
+        ...hrms,
+        skills: tms?.skills ? JSON.parse(tms.skills as string) : [],
         careerAspirations: tms?.careerAspirations || '',
         performanceRating: Number(tms?.performanceRating) || 0,
       }));
