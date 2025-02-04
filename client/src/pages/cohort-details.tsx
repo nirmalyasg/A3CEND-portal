@@ -58,7 +58,7 @@ export default function CohortDetailsPage() {
     enabled: !!cohortId,
   });
 
-  // Query for assigned coaches to this cohort
+  // Query for assigned coaches
   const { data: assignedCoaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: [`/api/coach-cohorts/${cohortId}/coaches`],
     enabled: !!cohortId,
@@ -82,8 +82,6 @@ export default function CohortDetailsPage() {
         currency: "USD",
       },
       isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
     },
   });
 
@@ -100,14 +98,12 @@ export default function CohortDetailsPage() {
           currency: "USD",
         },
         isActive: cohort.isActive,
-        createdAt: cohort.createdAt || new Date(),
-        updatedAt: cohort.updatedAt || new Date(),
       });
     }
-  }, [cohort]);
+  }, [cohort, form]);
 
   const updateCohortMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: Partial<CoachCohort>) => {
       const response = await apiRequest(
         "PATCH",
         `/api/coach-cohorts/${cohortId}`,
