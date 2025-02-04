@@ -1,39 +1,47 @@
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import { User, InsertUser, Course, LearningPath, Skill, Enrollment } from "@shared/schema";
+import { hashPassword } from "./auth";
 
 const MemoryStore = createMemoryStore(session);
 
 export interface IStorage {
   // Session store
   sessionStore: session.Store;
-  
+
   // User management
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  
+
   // Courses
   createCourse(course: Omit<Course, "id">): Promise<Course>;
   getCourse(id: number): Promise<Course | undefined>;
   getAllCourses(): Promise<Course[]>;
-  
+
   // Learning paths
   createLearningPath(path: Omit<LearningPath, "id">): Promise<LearningPath>;
   getLearningPath(id: number): Promise<LearningPath | undefined>;
   getAllLearningPaths(): Promise<LearningPath[]>;
-  
+
   // Skills
   createSkill(skill: Omit<Skill, "id">): Promise<Skill>;
   getSkill(id: number): Promise<Skill | undefined>;
   getAllSkills(): Promise<Skill[]>;
-  
+
   // Enrollments
   createEnrollment(enrollment: Omit<Enrollment, "id">): Promise<Enrollment>;
   getEnrollment(userId: number, courseId: number): Promise<Enrollment | undefined>;
   updateEnrollment(id: number, data: Partial<Enrollment>): Promise<Enrollment>;
   getUserEnrollments(userId: number): Promise<Enrollment[]>;
 }
+
+const DEFAULT_ADMIN = {
+  username: "admin",
+  password: "admin123", // This will be hashed before storage
+  displayName: "Administrator",
+  isAdmin: true,
+};
 
 export class MemStorage implements IStorage {
   private users: Map<number, User>;
@@ -60,6 +68,24 @@ export class MemStorage implements IStorage {
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000,
     });
+
+    // Initialize with default admin user
+    this.createDefaultAdmin();
+  }
+
+  private async createDefaultAdmin() {
+    const existingAdmin = await this.getUserByUsername(DEFAULT_ADMIN.username);
+    if (!existingAdmin) {
+      const hashedPassword = await hashPassword(DEFAULT_ADMIN.password);
+      const adminUser: User = {
+        id: this.currentIds.users++,
+        username: DEFAULT_ADMIN.username,
+        password: hashedPassword,
+        displayName: DEFAULT_ADMIN.displayName,
+        isAdmin: true,
+      };
+      this.users.set(adminUser.id, adminUser);
+    }
   }
 
   // User management
@@ -145,7 +171,7 @@ export class MemStorage implements IStorage {
   async updateEnrollment(id: number, data: Partial<Enrollment>): Promise<Enrollment> {
     const enrollment = this.enrollments.get(id);
     if (!enrollment) throw new Error("Enrollment not found");
-    
+
     const updated = { ...enrollment, ...data };
     this.enrollments.set(id, updated);
     return updated;
