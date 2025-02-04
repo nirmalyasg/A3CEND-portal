@@ -20,6 +20,7 @@ import { Loader2, Plus, Users } from "lucide-react";
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
 const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
+const CERTIFICATION_TYPES = ["ICF", "EMCC", "AC", "Other"] as const;
 
 export default function CoachingAdminPage() {
   const { user } = useAuth();
@@ -61,8 +62,12 @@ export default function CoachingAdminPage() {
     resolver: zodResolver(insertCoachSchema),
     defaultValues: {
       userId: Math.floor(Math.random() * 1000), // For testing only
+      name: "",
       bio: "",
       location: "",
+      profileImage: "",
+      certifications: [],
+      accreditations: [],
       languages: [],
       expertise: [],
       hourlyRate: 0,
@@ -176,6 +181,32 @@ export default function CoachingAdminPage() {
                   <form onSubmit={coachForm.handleSubmit((data) => createCoachMutation.mutate(data))} className="space-y-4">
                     <FormField
                       control={coachForm.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Enter coach's full name" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={coachForm.control}
+                      name="profileImage"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Profile Image URL</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="https://example.com/profile-image.jpg" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={coachForm.control}
                       name="bio"
                       render={({ field }) => (
                         <FormItem>
@@ -195,6 +226,47 @@ export default function CoachingAdminPage() {
                           <FormLabel>Location</FormLabel>
                           <FormControl>
                             <Input {...field} placeholder="City, Country" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={coachForm.control}
+                      name="certifications"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Certifications</FormLabel>
+                          <Select
+                            onValueChange={(value) => field.onChange([value])}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select certification" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {CERTIFICATION_TYPES.map((cert) => (
+                                <SelectItem key={cert} value={cert}>
+                                  {cert}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={coachForm.control}
+                      name="accreditations"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Accreditations</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Enter accreditations (comma-separated)"
+                              onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()))}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
