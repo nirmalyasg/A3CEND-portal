@@ -7,6 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 import {
   Card,
   CardContent,
@@ -44,6 +45,17 @@ import {
 
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
+// Create a custom schema for the form that extends the insert schema
+const updateCohortSchema = insertCoachCohortSchema.extend({
+  costRange: z.object({
+    min: z.number(),
+    max: z.number(),
+    currency: z.string(),
+  }),
+}).omit({ createdAt: true, updatedAt: true });
+
+type UpdateCohortInput = z.infer<typeof updateCohortSchema>;
+
 export default function CohortDetailsPage() {
   const [, params] = useRoute<{ id: string }>("/cohort/:id");
   const { toast } = useToast();
@@ -69,12 +81,12 @@ export default function CohortDetailsPage() {
     queryKey: ["/api/coaches"],
   });
 
-  const form = useForm({
-    resolver: zodResolver(insertCoachCohortSchema),
+  const form = useForm<UpdateCohortInput>({
+    resolver: zodResolver(updateCohortSchema),
     defaultValues: {
       name: "",
       description: "",
-      locationPreference: "remote" as const,
+      locationPreference: "remote",
       competencyAreas: [],
       costRange: {
         min: 0,
@@ -103,7 +115,8 @@ export default function CohortDetailsPage() {
   }, [cohort, form]);
 
   const updateCohortMutation = useMutation({
-    mutationFn: async (data: Partial<CoachCohort>) => {
+    mutationFn: async (data: UpdateCohortInput) => {
+      console.log("Updating cohort with data:", data);
       const response = await apiRequest(
         "PATCH",
         `/api/coach-cohorts/${cohortId}`,
@@ -166,7 +179,7 @@ export default function CohortDetailsPage() {
     }
   };
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: UpdateCohortInput) => {
     try {
       await updateCohortMutation.mutateAsync(data);
     } catch (error) {
