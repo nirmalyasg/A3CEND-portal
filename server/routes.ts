@@ -549,6 +549,46 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add this PATCH endpoint after the GET /api/coach-cohorts/:id endpoint
+  app.patch("/api/coach-cohorts/:id", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can update cohorts" });
+      }
+
+      const cohortId = parseInt(req.params.id);
+      if (isNaN(cohortId)) {
+        return res.status(400).json({
+          message: "Invalid cohort ID format",
+          details: "Cohort ID must be a valid number"
+        });
+      }
+
+      // Add default values and validate
+      const cohortData = {
+        ...req.body,
+        competencyAreas: req.body.competencyAreas || [],
+        isActive: true,
+        updatedAt: new Date()
+      };
+
+      const parsed = insertCoachCohortSchema.parse(cohortData);
+      const cohort = await storage.updateCoachCohort(cohortId, parsed);
+
+      res.json(cohort);
+    } catch (error) {
+      console.error("Error updating cohort:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid cohort data",
+          errors: error.errors,
+          details: "Validation failed for cohort update"
+        });
+      }
+      res.status(500).json({ message: "Failed to update cohort" });
+    }
+  });
+
   // Update the coaching sessions endpoint to work with cohorts
   app.get("/api/coaching-sessions", async (req, res) => {
     try {
