@@ -374,6 +374,91 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+
+  // Add new routes for coach cohorts
+  app.get("/api/coach-cohorts", async (_req, res) => {
+    try {
+      const cohorts = await storage.getAllCoachCohorts();
+      res.json(cohorts);
+    } catch (error) {
+      console.error("Error fetching coach cohorts:", error);
+      res.status(500).json({ message: "Failed to fetch coach cohorts" });
+    }
+  });
+
+  app.post("/api/coach-cohorts", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can create coach cohorts" });
+      }
+
+      const parsed = insertCoachCohortSchema.parse({
+        ...req.body,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const cohort = await storage.createCoachCohort(parsed);
+      res.status(201).json(cohort);
+    } catch (error) {
+      console.error("Error creating coach cohort:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid coach cohort data", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to create coach cohort" });
+    }
+  });
+
+  app.post("/api/coach-cohorts/:cohortId/coaches", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can assign coaches to cohorts" });
+      }
+
+      const cohortId = parseInt(req.params.cohortId);
+      const parsed = insertCohortCoachSchema.parse({
+        ...req.body,
+        cohortId,
+        createdAt: new Date(),
+      });
+
+      const assignment = await storage.assignCoachToCohort(parsed);
+      res.status(201).json(assignment);
+    } catch (error) {
+      console.error("Error assigning coach to cohort:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid coach assignment data", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to assign coach to cohort" });
+    }
+  });
+
+  // Update the coaching sessions endpoint to work with cohorts
+  app.get("/api/coaching-sessions", async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      let sessions;
+      if (req.user.isAdmin) {
+        sessions = await storage.getAllCoachingSessions();
+      } else {
+        sessions = await storage.getUserCoachingSessions(req.user.id);
+      }
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching coaching sessions:", error);
+      res.status(500).json({ message: "Failed to fetch coaching sessions" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -1,0 +1,313 @@
+import { useState } from "react";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Coach, Skill, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Loader2, Plus, Users } from "lucide-react";
+
+const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"];
+
+export default function CoachingAdminPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [selectedCohort, setSelectedCohort] = useState<number | null>(null);
+
+  const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coaches"],
+  });
+
+  const { data: skills, isLoading: loadingSkills } = useQuery<Skill[]>({
+    queryKey: ["/api/skills"],
+  });
+
+  const { data: cohorts, isLoading: loadingCohorts } = useQuery<CoachCohort[]>({
+    queryKey: ["/api/coach-cohorts"],
+  });
+
+  const form = useForm({
+    resolver: zodResolver(insertCoachCohortSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      competencyAreas: [],
+      locationPreference: "remote",
+      costRange: {
+        min: 0,
+        max: 0,
+        currency: "USD"
+      },
+      isActive: true,
+    },
+  });
+
+  const createCohortMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("POST", "/api/coach-cohorts", data);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create cohort");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts"] });
+      setOpen(false);
+      form.reset();
+      toast({ title: "Coach cohort created successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to create cohort",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (!user?.isAdmin) {
+    return (
+      <DashboardLayout>
+        <div className="p-6">
+          <h1 className="text-2xl font-bold">Access Denied</h1>
+          <p>You must be an administrator to view this page.</p>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (loadingCoaches || loadingSkills || loadingCohorts) {
+    return (
+      <DashboardLayout>
+        <div className="flex justify-center items-center min-h-screen">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-2xl font-bold">Coaching Administration</h1>
+            <p className="text-muted-foreground">Manage coach cohorts and assignments</p>
+          </div>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Cohort
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Create Coach Cohort</DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(createCohortMutation.mutate)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Cohort Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="competencyAreas"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Competency Areas</FormLabel>
+                        <Select
+                          multiple
+                          value={field.value?.map(String)}
+                          onValueChange={(values) => field.onChange(values.map(Number))}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select skills" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {skills?.map((skill) => (
+                              <SelectItem key={skill.id} value={String(skill.id)}>
+                                {skill.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="locationPreference"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Location Preference</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select location preference" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {LOCATION_PREFERENCES.map((loc) => (
+                              <SelectItem key={loc} value={loc}>
+                                {loc.charAt(0).toUpperCase() + loc.slice(1)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="costRange.min"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Minimum Cost</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="costRange.max"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Maximum Cost</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <Button type="submit" disabled={createCohortMutation.isPending}>
+                    {createCohortMutation.isPending && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    Create Cohort
+                  </Button>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <Tabs defaultValue="cohorts" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="cohorts">Cohorts</TabsTrigger>
+            <TabsTrigger value="coaches">Coaches</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="cohorts">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {cohorts?.map((cohort) => (
+                <Card key={cohort.id} className="flex flex-col">
+                  <CardHeader>
+                    <CardTitle>{cohort.name}</CardTitle>
+                    <CardDescription>{cohort.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <p className="text-sm">
+                        <span className="font-medium">Location:</span>{" "}
+                        {cohort.locationPreference}
+                      </p>
+                      <p className="text-sm">
+                        <span className="font-medium">Cost Range:</span>{" "}
+                        {cohort.costRange.min} - {cohort.costRange.max} {cohort.costRange.currency}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4" />
+                        <span className="text-sm">0 Coaches Assigned</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="coaches">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {coaches?.map((coach) => (
+                <Card key={coach.id}>
+                  <CardHeader>
+                    <CardTitle>Coach {coach.userId}</CardTitle>
+                    <CardDescription>{coach.bio}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <p className="text-sm">
+                        <span className="font-medium">Location:</span> {coach.location}
+                      </p>
+                      <p className="text-sm">
+                        <span className="font-medium">Rate:</span> {coach.hourlyRate} {coach.currency}/hour
+                      </p>
+                      <p className="text-sm">
+                        <span className="font-medium">Languages:</span>{" "}
+                        {coach.languages?.join(", ") || "Not specified"}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+}

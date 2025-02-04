@@ -14,6 +14,8 @@ import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
 import CoachingPage from "@/pages/coaching-page";
 import NotFound from "@/pages/not-found";
+// Import the new admin page
+import CoachingAdminPage from "@/pages/coaching-admin";
 
 function Router() {
   return (
@@ -26,6 +28,7 @@ function Router() {
       <ProtectedRoute path="/assessments" component={AssessmentsPage} />
       <ProtectedRoute path="/webinars" component={WebinarsPage} />
       <ProtectedRoute path="/coaching" component={CoachingPage} />
+      <ProtectedRoute path="/coaching/admin" component={CoachingAdminPage} />
       <Route component={NotFound} />
     </Switch>
   );

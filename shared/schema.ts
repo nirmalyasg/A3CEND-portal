@@ -327,6 +327,9 @@ export const coaches = pgTable("coaches", {
   bio: text("bio").notNull(),
   expertiseAreas: text("expertise_areas").array(),
   languages: text("languages").array(),
+  location: text("location").notNull(),
+  hourlyRate: integer("hourly_rate").notNull(),
+  currency: text("currency").notNull().default("USD"),
   availabilitySchedule: jsonb("availability_schedule").$type<{
     day: string;
     slots: { start: string; end: string }[];
@@ -398,6 +401,59 @@ export const coachingSessions = pgTable("coaching_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Add new tables for coach cohorts and enhanced coach profiles
+export const coachCohorts = pgTable("coach_cohorts", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  competencyAreas: integer("competency_areas").array(), // References skill IDs
+  locationPreference: text("location_preference"), // "remote", "in-person", "hybrid"
+  costRange: jsonb("cost_range").$type<{
+    min: number;
+    max: number;
+    currency: string;
+  }>(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+
+// Add cohort-coach association table
+export const cohortCoaches = pgTable("cohort_coaches", {
+  id: serial("id").primaryKey(),
+  cohortId: integer("cohort_id").notNull(),
+  coachId: integer("coach_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Add new relation types
+export type Assessment = typeof assessments.$inferSelect;
+export type Webinar = typeof webinars.$inferSelect;
+export type CoachingTopic = typeof coachingTopics.$inferSelect;
+export type CoachTopic = typeof coachTopics.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type LearningPath = typeof learningPaths.$inferSelect;
+export type Skill = typeof skills.$inferSelect;
+export type Course = typeof courses.$inferSelect;
+export type CourseModule = typeof courseModules.$inferSelect;
+export type Assignment = typeof assignments.$inferSelect;
+export type Submission = typeof submissions.$inferSelect;
+export type Discussion = typeof discussions.$inferSelect;
+export type DiscussionReply = typeof discussionReplies.$inferSelect;
+export type Achievement = typeof achievements.$inferSelect;
+export type UserAchievement = typeof userAchievements.$inferSelect;
+export type Analytics = typeof analytics.$inferSelect;
+export type Event = typeof events.$inferSelect;
+export type Coach = typeof coaches.$inferSelect;
+export type AssessmentType = typeof assessmentTypes.$inferSelect;
+export type StudyTopic = typeof studyTopics.$inferSelect;
+export type Enrollment = typeof enrollments.$inferSelect;
+export type EventRegistration = typeof eventRegistrations.$inferSelect;
+export type CoachingSession = typeof coachingSessions.$inferSelect;
+export type CoachCohort = typeof coachCohorts.$inferSelect;
+export type CohortCoach = typeof cohortCoaches.$inferSelect;
+
 // Add new insert schemas
 export const insertAssessmentSchema = createInsertSchema(assessments);
 export const insertWebinarSchema = createInsertSchema(webinars).extend({
@@ -448,32 +504,9 @@ export const insertStudyTopicSchema = createInsertSchema(studyTopics);
 export const insertEnrollmentSchema = createInsertSchema(enrollments);
 export const insertEventRegistrationSchema = createInsertSchema(eventRegistrations);
 export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
+export const insertCoachCohortSchema = createInsertSchema(coachCohorts);
+export const insertCohortCoachSchema = createInsertSchema(cohortCoaches);
 
-
-// Add new types
-export type Assessment = typeof assessments.$inferSelect;
-export type Webinar = typeof webinars.$inferSelect;
-export type CoachingTopic = typeof coachingTopics.$inferSelect;
-export type CoachTopic = typeof coachTopics.$inferSelect;
-export type User = typeof users.$inferSelect;
-export type LearningPath = typeof learningPaths.$inferSelect;
-export type Skill = typeof skills.$inferSelect;
-export type Course = typeof courses.$inferSelect;
-export type CourseModule = typeof courseModules.$inferSelect;
-export type Assignment = typeof assignments.$inferSelect;
-export type Submission = typeof submissions.$inferSelect;
-export type Discussion = typeof discussions.$inferSelect;
-export type DiscussionReply = typeof discussionReplies.$inferSelect;
-export type Achievement = typeof achievements.$inferSelect;
-export type UserAchievement = typeof userAchievements.$inferSelect;
-export type Analytics = typeof analytics.$inferSelect;
-export type Event = typeof events.$inferSelect;
-export type Coach = typeof coaches.$inferSelect;
-export type AssessmentType = typeof assessmentTypes.$inferSelect;
-export type StudyTopic = typeof studyTopics.$inferSelect;
-export type Enrollment = typeof enrollments.$inferSelect;
-export type EventRegistration = typeof eventRegistrations.$inferSelect;
-export type CoachingSession = typeof coachingSessions.$inferSelect;
 
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
@@ -575,5 +608,20 @@ export const coachTopicsRelations = relations(coachTopics, ({ one }) => ({
   topic: one(coachingTopics, {
     fields: [coachTopics.topicId],
     references: [coachingTopics.id],
+  }),
+}));
+
+export const coachCohortsRelations = relations(coachCohorts, ({ many }) => ({
+  cohortCoaches: many(cohortCoaches),
+}));
+
+export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
+  cohort: one(coachCohorts, {
+    fields: [cohortCoaches.cohortId],
+    references: [coachCohorts.id],
+  }),
+  coach: one(coaches, {
+    fields: [cohortCoaches.coachId],
+    references: [coaches.id],
   }),
 }));
