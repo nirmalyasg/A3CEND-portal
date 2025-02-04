@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -27,13 +27,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -42,6 +35,13 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Pencil, UserPlus, X } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
@@ -66,10 +66,10 @@ export default function CohortDetailsPage() {
   const cohortForm = useForm({
     resolver: zodResolver(insertCoachCohortSchema),
     defaultValues: {
-      name: cohort?.name || "",
-      description: cohort?.description || "",
-      locationPreference: cohort?.locationPreference || "remote",
-      costRange: cohort?.costRange || {
+      name: "",
+      description: "",
+      locationPreference: "remote" as const,
+      costRange: {
         min: 0,
         max: 0,
         currency: "USD",
@@ -79,13 +79,17 @@ export default function CohortDetailsPage() {
   });
 
   // Update form values when cohort data is loaded
-  React.useEffect(() => {
+  useEffect(() => {
     if (cohort) {
       cohortForm.reset({
         name: cohort.name,
-        description: cohort.description,
-        locationPreference: cohort.locationPreference,
-        costRange: cohort.costRange,
+        description: cohort.description || "",
+        locationPreference: cohort.locationPreference || "remote",
+        costRange: cohort.costRange || {
+          min: 0,
+          max: 0,
+          currency: "USD",
+        },
         isActive: cohort.isActive,
       });
     }
@@ -187,7 +191,9 @@ export default function CohortDetailsPage() {
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-bold">{cohort.name}</h1>
-            <p className="text-muted-foreground">Manage cohort details and assigned coaches</p>
+            <p className="text-muted-foreground">
+              Manage cohort details and assigned coaches
+            </p>
           </div>
           <Button onClick={() => setIsEditing(!isEditing)}>
             <Pencil className="mr-2 h-4 w-4" />
@@ -202,7 +208,10 @@ export default function CohortDetailsPage() {
             </CardHeader>
             <CardContent>
               <Form {...cohortForm}>
-                <form onSubmit={cohortForm.handleSubmit(onSubmit)} className="space-y-4">
+                <form
+                  onSubmit={cohortForm.handleSubmit(onSubmit)}
+                  className="space-y-4"
+                >
                   <FormField
                     control={cohortForm.control}
                     name="name"
