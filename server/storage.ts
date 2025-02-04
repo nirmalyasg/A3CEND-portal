@@ -13,8 +13,19 @@ const DEFAULT_ADMIN = {
   password: "admin123", // This will be hashed before storage
   email: "admin@example.com",
   displayName: "Administrator",
+  bio: "System Administrator",
+  profileImage: null,
+  preferences: {
+    notifications: true,
+    emailUpdates: true,
+    language: "en",
+    timezone: "UTC"
+  },
   isAdmin: true,
   isActive: true,
+  lastLoginAt: new Date(),
+  createdAt: new Date(),
+  updatedAt: new Date(),
 };
 
 export interface IStorage {
