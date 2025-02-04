@@ -19,7 +19,6 @@ import { Loader2, Plus } from "lucide-react";
 
 const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
 const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
-const CERTIFICATION_TYPES = ["ICF", "EMCC", "AC", "Other"] as const;
 
 export default function CoachingAdminPage() {
   const { user } = useAuth();
@@ -35,14 +34,13 @@ export default function CoachingAdminPage() {
   const form = useForm({
     resolver: zodResolver(insertCoachSchema),
     defaultValues: {
-      name: "",
       bio: "",
       location: "",
-      certifications: [],
-      accreditations: "",
       languages: [],
-      expertise: [],
+      expertiseAreas: [],
       hourlyRate: 0,
+      currency: "USD",
+      isActive: true,
     },
   });
 
@@ -50,17 +48,20 @@ export default function CoachingAdminPage() {
   const createCoachMutation = useMutation({
     mutationFn: async (data: any) => {
       try {
+        if (!user?.id) {
+          throw new Error("User not authenticated");
+        }
+
         const coachData = {
-          name: data.name,
+          userId: user.id,
           bio: data.bio,
           location: data.location,
-          certifications: data.certifications || [],
-          accreditations: data.accreditations.split(',').map((s: string) => s.trim()).filter(Boolean),
           languages: data.languages || [],
-          expertiseAreas: data.expertise || [],
+          expertiseAreas: data.expertiseAreas || [],
           hourlyRate: Number(data.hourlyRate),
           currency: "USD",
-          isActive: true
+          isActive: true,
+          availabilitySchedule: [] // Empty initial schedule
         };
 
         console.log("Submitting coach data:", coachData);
@@ -149,19 +150,6 @@ export default function CoachingAdminPage() {
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
                       control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Full Name</FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="Enter coach's full name" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
                       name="bio"
                       render={({ field }) => (
                         <FormItem>
@@ -188,63 +176,21 @@ export default function CoachingAdminPage() {
                     />
                     <FormField
                       control={form.control}
-                      name="certifications"
-                      render={({ field: { onChange, value, ...field } }) => (
-                        <FormItem>
-                          <FormLabel>Certifications</FormLabel>
-                          <Select
-                            {...field}
-                            value={value?.[0] || ""}
-                            onValueChange={(newValue) => {
-                              onChange([newValue]);
-                            }}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select certification" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {CERTIFICATION_TYPES.map((cert) => (
-                                <SelectItem key={cert} value={cert}>
-                                  {cert}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="accreditations"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Accreditations</FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="PCC, ACC (comma-separated)" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
                       name="languages"
-                      render={({ field: { onChange, value, ...field } }) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Languages</FormLabel>
                           <Select
-                            {...field}
-                            value={value?.[0] || ""}
-                            onValueChange={(newValue) => {
-                              onChange([newValue]);
+                            onValueChange={(value) => {
+                              const currentValues = field.value || [];
+                              if (!currentValues.includes(value)) {
+                                field.onChange([...currentValues, value]);
+                              }
                             }}
                           >
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select language" />
+                                <SelectValue placeholder="Select languages" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
@@ -255,21 +201,40 @@ export default function CoachingAdminPage() {
                               ))}
                             </SelectContent>
                           </Select>
+                          {field.value && field.value.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {field.value.map((lang) => (
+                                <div key={lang} className="bg-secondary rounded-full px-3 py-1 text-sm">
+                                  {lang}
+                                  <button
+                                    type="button"
+                                    className="ml-2"
+                                    onClick={() => {
+                                      field.onChange(field.value.filter((l) => l !== lang));
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                     <FormField
                       control={form.control}
-                      name="expertise"
-                      render={({ field: { onChange, value, ...field } }) => (
+                      name="expertiseAreas"
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Areas of Expertise</FormLabel>
                           <Select
-                            {...field}
-                            value={value?.[0] || ""}
-                            onValueChange={(newValue) => {
-                              onChange([newValue]);
+                            onValueChange={(value) => {
+                              const currentValues = field.value || [];
+                              if (!currentValues.includes(value)) {
+                                field.onChange([...currentValues, value]);
+                              }
                             }}
                           >
                             <FormControl>
@@ -285,6 +250,24 @@ export default function CoachingAdminPage() {
                               ))}
                             </SelectContent>
                           </Select>
+                          {field.value && field.value.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {field.value.map((area) => (
+                                <div key={area} className="bg-secondary rounded-full px-3 py-1 text-sm">
+                                  {area}
+                                  <button
+                                    type="button"
+                                    className="ml-2"
+                                    onClick={() => {
+                                      field.onChange(field.value.filter((a) => a !== area));
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           <FormMessage />
                         </FormItem>
                       )}
