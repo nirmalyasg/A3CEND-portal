@@ -34,6 +34,7 @@ export default function CoachingAdminPage() {
   const form = useForm({
     resolver: zodResolver(insertCoachSchema),
     defaultValues: {
+      userId: user?.id,
       bio: "",
       location: "",
       languages: [],
@@ -41,6 +42,7 @@ export default function CoachingAdminPage() {
       hourlyRate: 0,
       currency: "USD",
       isActive: true,
+      availabilitySchedule: []
     },
   });
 
@@ -312,8 +314,8 @@ export default function CoachingAdminPage() {
               {coaches?.map((coach) => (
                 <Card key={coach.id}>
                   <CardHeader>
-                    <CardTitle>{coach.name}</CardTitle>
-                    <CardDescription>{coach.bio}</CardDescription>
+                    <CardTitle>{coach.bio}</CardTitle>
+                    <CardDescription>Coach Profile #{coach.id}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">

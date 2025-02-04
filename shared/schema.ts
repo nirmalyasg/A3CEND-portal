@@ -503,8 +503,8 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   bio: z.string().min(1, "Bio is required"),
   expertiseAreas: z.array(z.string()).optional().nullable(),
   languages: z.array(z.string()).optional().nullable(),
-  location: z.string(),
-  hourlyRate: z.number().min(0),
+  location: z.string().min(1, "Location is required"),
+  hourlyRate: z.number().min(0, "Hourly rate must be greater than 0"),
   currency: z.string().default("USD"),
   availabilitySchedule: z.array(z.object({
     day: z.string(),

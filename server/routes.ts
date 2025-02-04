@@ -375,6 +375,46 @@ export function registerRoutes(app: Express): Server {
   });
 
 
+  // Coach Management
+  app.post("/api/coaches", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can create coaches" });
+      }
+
+      console.log("Coach creation request received:", req.body);
+      console.log("User attempting creation:", req.user);
+
+      const coach = await storage.createCoach({
+        ...req.body,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      console.log("Coach created successfully:", coach);
+      res.status(201).json(coach);
+    } catch (error) {
+      console.error("Error creating coach:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid coach data",
+          errors: error.errors,
+        });
+      }
+      res.status(500).json({ message: "Failed to create coach" });
+    }
+  });
+
+  app.get("/api/coaches", async (_req, res) => {
+    try {
+      const coaches = await storage.getAllCoaches();
+      res.json(coaches);
+    } catch (error) {
+      console.error("Error fetching coaches:", error);
+      res.status(500).json({ message: "Failed to fetch coaches" });
+    }
+  });
+
   // Coach Cohorts
   app.get("/api/coach-cohorts", async (_req, res) => {
     try {
