@@ -1,0 +1,55 @@
+import { Link, useLocation } from "wouter";
+import { cn } from "@/lib/utils";
+import { BookOpen, GraduationCap, Award, Home } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+
+const items = [
+  {
+    title: "Home",
+    icon: Home,
+    href: "/",
+  },
+  {
+    title: "Courses",
+    icon: BookOpen,
+    href: "/courses",
+  },
+  {
+    title: "Learning Paths",
+    icon: GraduationCap,
+    href: "/learning-paths",
+  },
+  {
+    title: "Skills",
+    icon: Award,
+    href: "/skills",
+  },
+];
+
+export default function Sidebar() {
+  const [location] = useLocation();
+
+  return (
+    <div className="border-r bg-card w-[200px] h-full">
+      <ScrollArea className="h-full">
+        <div className="space-y-2 p-4">
+          {items.map((item) => (
+            <Button
+              key={item.href}
+              variant={location === item.href ? "secondary" : "ghost"}
+              className={cn("w-full justify-start")}
+              size="sm"
+              asChild
+            >
+              <Link href={item.href}>
+                <item.icon className="mr-2 h-4 w-4" />
+                {item.title}
+              </Link>
+            </Button>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}
