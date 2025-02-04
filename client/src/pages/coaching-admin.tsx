@@ -55,10 +55,10 @@ export default function CoachingAdminPage() {
         bio: data.bio,
         location: data.location,
         profileImage: data.profileImage || "",
-        certifications: [data.certifications].filter(Boolean),
+        certifications: data.certifications,
         accreditations: data.accreditations.split(',').map((s: string) => s.trim()).filter(Boolean),
-        languages: [data.languages].filter(Boolean),
-        expertiseAreas: [data.expertise].filter(Boolean),
+        languages: data.languages,
+        expertiseAreas: data.expertise,
         hourlyRate: Number(data.hourlyRate),
         currency: "USD",
         isActive: true
@@ -66,13 +66,18 @@ export default function CoachingAdminPage() {
 
       console.log("Submitting coach data:", coachData);
 
-      const response = await apiRequest("POST", "/api/coaches", coachData);
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Server error:", errorText);
-        throw new Error(errorText || "Failed to create coach profile");
+      try {
+        const response = await apiRequest("POST", "/api/coaches", coachData);
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Server error:", errorText);
+          throw new Error(errorText || "Failed to create coach profile");
+        }
+        return response.json();
+      } catch (error: any) {
+        console.error("Coach creation error:", error);
+        throw error;
       }
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaches"] });
@@ -81,7 +86,6 @@ export default function CoachingAdminPage() {
       toast({ title: "Coach profile created successfully" });
     },
     onError: (error: Error) => {
-      console.error("Coach creation error:", error);
       toast({
         title: "Failed to create coach profile",
         description: error.message,
@@ -186,7 +190,11 @@ export default function CoachingAdminPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Certifications</FormLabel>
-                          <Select onValueChange={field.onChange}>
+                          <Select 
+                            onValueChange={(value) => field.onChange([...field.value || [], value])}
+                            value={field.value || []}
+                            multiple
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select certification" />
@@ -223,7 +231,11 @@ export default function CoachingAdminPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Languages</FormLabel>
-                          <Select onValueChange={field.onChange}>
+                          <Select 
+                            onValueChange={(value) => field.onChange([...field.value || [], value])}
+                            value={field.value || []}
+                            multiple
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select language" />
@@ -247,7 +259,11 @@ export default function CoachingAdminPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Areas of Expertise</FormLabel>
-                          <Select onValueChange={field.onChange}>
+                          <Select 
+                            onValueChange={(value) => field.onChange([...field.value || [], value])}
+                            value={field.value || []}
+                            multiple
+                          >
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select expertise" />
