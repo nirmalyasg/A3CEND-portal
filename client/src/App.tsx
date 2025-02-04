@@ -14,9 +14,9 @@ import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
 import CoachingPage from "@/pages/coaching-page";
 import NotFound from "@/pages/not-found";
-// Import the admin and cohort details pages
 import CoachingAdminPage from "@/pages/coaching-admin";
 import CohortDetailsPage from "@/pages/cohort-details";
+import EmployeeManagementPage from "@/pages/employee-management";
 
 function Router() {
   return (
@@ -31,6 +31,7 @@ function Router() {
       <ProtectedRoute path="/coaching" component={CoachingPage} />
       <ProtectedRoute path="/coaching/admin" component={CoachingAdminPage} />
       <ProtectedRoute path="/cohort/:id" component={CohortDetailsPage} />
+      <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
       <Route component={NotFound} />
     </Switch>
   );

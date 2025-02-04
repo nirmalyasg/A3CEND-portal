@@ -8,6 +8,33 @@ import { z } from "zod";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
+  // Employee Management Routes
+  app.get("/api/employees", async (_req, res) => {
+    try {
+      const employees = await storage.getAllEmployees();
+      res.json(employees);
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+      res.status(500).json({ message: "Failed to fetch employees" });
+    }
+  });
+
+  app.get("/api/employees/:id", async (req, res) => {
+    try {
+      const employeeId = parseInt(req.params.id);
+      const employee = await storage.getEmployee(employeeId);
+
+      if (!employee) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+
+      res.json(employee);
+    } catch (error) {
+      console.error("Error fetching employee:", error);
+      res.status(500).json({ message: "Failed to fetch employee details" });
+    }
+  });
+
   // Courses
   app.get("/api/courses", async (_req, res) => {
     try {

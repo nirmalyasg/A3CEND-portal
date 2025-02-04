@@ -133,7 +133,6 @@ export const users = pgTable("users", {
 });
 
 // Learning paths with prerequisites and completion criteria
-
 // Skills framework with detailed progression tracking
 export const skills = pgTable("skills", {
   id: serial("id").primaryKey(),
@@ -428,129 +427,178 @@ export const cohortCoaches = pgTable("cohort_coaches", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Add new relation types
-export type Assessment = typeof assessments.$inferSelect;
-export type Webinar = typeof webinars.$inferSelect;
-export type CoachingTopic = typeof coachingTopics.$inferSelect;
-export type CoachTopic = typeof coachTopics.$inferSelect;
-export type User = typeof users.$inferSelect;
-export type LearningPath = typeof learningPaths.$inferSelect;
-export type Skill = typeof skills.$inferSelect;
-export type Course = typeof courses.$inferSelect;
-export type CourseModule = typeof courseModules.$inferSelect;
-export type Assignment = typeof assignments.$inferSelect;
-export type Submission = typeof submissions.$inferSelect;
-export type Discussion = typeof discussions.$inferSelect;
-export type DiscussionReply = typeof discussionReplies.$inferSelect;
-export type Achievement = typeof achievements.$inferSelect;
-export type UserAchievement = typeof userAchievements.$inferSelect;
-export type Analytics = typeof analytics.$inferSelect;
-export type Event = typeof events.$inferSelect;
-export type Coach = typeof coaches.$inferSelect;
-export type AssessmentType = typeof assessmentTypes.$inferSelect;
-export type StudyTopic = typeof studyTopics.$inferSelect;
-export type Enrollment = typeof enrollments.$inferSelect;
-export type EventRegistration = typeof eventRegistrations.$inferSelect;
-export type CoachingSession = typeof coachingSessions.$inferSelect;
-export type CoachCohort = typeof coachCohorts.$inferSelect;
-export type CohortCoach = typeof cohortCoaches.$inferSelect;
-
-// Add new insert schemas
-export const insertAssessmentSchema = createInsertSchema(assessments);
-export const insertWebinarSchema = createInsertSchema(webinars).extend({
-  scheduledAt: z.coerce.date(),
-  presenterId: z.number(),
-  skillIds: z.array(z.number()).optional().nullable(),
-  format: z.enum(["live", "recorded", "hybrid"]),
-  prerequisites: z
-    .object({
-      requiredSkills: z.array(z.number()),
-      recommendedSkills: z.array(z.number()),
-      requiredLevel: z.number(),
-    })
-    .optional()
-    .nullable(),
-  materials: z
-    .array(
-      z.object({
-        type: z.string(),
-        url: z.string(),
-        name: z.string(),
-      })
-    )
-    .optional()
-    .nullable(),
-  duration: z.number(),
-  maxParticipants: z.number().optional(),
-  isActive: z.boolean().optional(),
-});
-export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
-export const insertCoachTopicSchema = createInsertSchema(coachTopics);
-export const insertUserSchema = createInsertSchema(users);
-export const insertLearningPathSchema = createInsertSchema(learningPaths);
-export const insertSkillSchema = createInsertSchema(skills);
-export const insertCourseSchema = createInsertSchema(courses);
-export const insertCourseModuleSchema = createInsertSchema(courseModules);
-export const insertAssignmentSchema = createInsertSchema(assignments);
-export const insertSubmissionSchema = createInsertSchema(submissions);
-export const insertDiscussionSchema = createInsertSchema(discussions);
-export const insertDiscussionReplySchema = createInsertSchema(discussionReplies);
-export const insertAchievementSchema = createInsertSchema(achievements);
-export const insertUserAchievementSchema = createInsertSchema(userAchievements);
-export const insertAnalyticsSchema = createInsertSchema(analytics);
-export const insertEventSchema = createInsertSchema(events);
-export const insertCoachSchema = createInsertSchema(coaches).extend({
-  userId: z.number(),
-  name: z.string().min(1, "Name is required"),
-  bio: z.string().min(1, "Bio is required"),
-  expertiseAreas: z.array(z.string()).optional().nullable(),
-  languages: z.array(z.string()).optional().nullable(),
-  location: z.string().min(1, "Location is required"),
-  hourlyRate: z.number().min(0, "Hourly rate must be greater than 0"),
-  currency: z.string().default("USD"),
-  availabilitySchedule: z.array(z.object({
-    day: z.string(),
-    slots: z.array(z.object({
-      start: z.string(),
-      end: z.string()
-    }))
-  })).optional().nullable(),
-  isActive: z.boolean().default(true),
-});
-export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
-export const insertStudyTopicSchema = createInsertSchema(studyTopics);
-export const insertEnrollmentSchema = createInsertSchema(enrollments);
-export const insertEventRegistrationSchema = createInsertSchema(eventRegistrations);
-export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
-export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
-  competencyAreas: z.array(z.number()).optional().nullable(),
-  locationPreference: z.enum(["remote", "in-person", "hybrid"]),
-  costRange: z.object({
-    min: z.number().min(0),
-    max: z.number().min(0),
-    currency: z.string().default("USD"),
-  }).optional().nullable(),
-  isActive: z.boolean().default(true),
+// HRMS Profile Table
+export const hrmsProfiles = pgTable("hrms_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  firstName: text("first_name").notNull(),
+  middleName: text("middle_name"),
+  lastName: text("last_name").notNull(),
+  dateOfBirth: timestamp("date_of_birth").notNull(),
+  gender: text("gender").notNull(),
+  nationality: text("nationality").notNull(),
+  maritalStatus: text("marital_status").notNull(),
+  phoneNumber: text("phone_number").notNull(),
+  residentialAddress: text("residential_address").notNull(),
+  emergencyContact: jsonb("emergency_contact").$type<{
+    name: string;
+    relationship: string;
+    phoneNumber: string;
+    email?: string;
+  }>().notNull(),
+  employeeId: text("employee_id").notNull().unique(),
+  jobTitle: text("job_title").notNull(),
+  department: text("department").notNull(),
+  employmentType: text("employment_type").notNull(), // Full-time, Part-time, Contractual, Intern
+  dateOfHire: timestamp("date_of_hire").notNull(),
+  reportingManagerId: integer("reporting_manager_id").references(() => users.id),
+  workLocation: text("work_location").notNull(),
+  employmentStatus: text("employment_status").notNull().default('active'), // Active, On Leave, Terminated
+  workSchedule: jsonb("work_schedule").$type<{
+    shift: string;
+    startTime: string;
+    endTime: string;
+    workDays: string[];
+  }>(),
+  documents: jsonb("documents").$type<{
+    type: string; // contract, offer_letter, id_proof, certification, appraisal
+    name: string;
+    url: string;
+    uploadedAt: string;
+  }[]>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
 });
 
-// Update the cohort coach schema to handle single coach assignment
-export const insertCohortCoachSchema = z.object({
-  cohortId: z.number(),
-  coachId: z.number(), // Changed from coachIds array to single coachId
-  createdAt: z.date().optional(),
+// TMS Profile Table
+export const tmsProfiles = pgTable("tms_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  professionalLinks: jsonb("professional_links").$type<{
+    type: string;
+    url: string;
+  }[]>(),
+  jobHistory: jsonb("job_history").$type<{
+    role: string;
+    employer: string;
+    startDate: string;
+    endDate?: string;
+    responsibilities: string[];
+  }[]>(),
+  careerAspirations: text("career_aspirations"),
+  skills: jsonb("skills").$type<{
+    name: string;
+    level: string;
+    yearsOfExperience: number;
+  }[]>(),
+  languages: jsonb("languages").$type<{
+    name: string;
+    proficiency: string;
+  }[]>(),
+  performanceHistory: jsonb("performance_history").$type<{
+    period: string;
+    rating: number;
+    achievements: string[];
+    feedback: string;
+    reviewerId: number;
+  }[]>(),
+  learningActivities: jsonb("learning_activities").$type<{
+    type: string;
+    name: string;
+    completionDate: string;
+    status: string;
+    score?: number;
+  }[]>(),
+  certifications: jsonb("certifications").$type<{
+    name: string;
+    issuingAuthority: string;
+    issueDate: string;
+    expiryDate?: string;
+    credentialUrl?: string;
+  }[]>(),
+  mentorshipHistory: jsonb("mentorship_history").$type<{
+    type: string; // mentor or mentee
+    partnerId: number;
+    startDate: string;
+    endDate?: string;
+    goals: string[];
+    status: string;
+  }[]>(),
+  successionPlanning: jsonb("succession_planning").$type<{
+    isHighPotential: boolean;
+    potentialRoles: string[];
+    readinessLevel: string;
+    developmentNeeds: string[];
+  }>(),
+  engagementMetrics: jsonb("engagement_metrics").$type<{
+    surveyDate: string;
+    scores: {
+      category: string;
+      score: number;
+    }[];
+    retentionRiskScore?: number;
+  }[]>(),
+  competencyAssessments: jsonb("competency_assessments").$type<{
+    date: string;
+    competencies: {
+      name: string;
+      currentLevel: number;
+      targetLevel: number;
+      gaps: string[];
+    }[];
+    recommendations: string[];
+  }[]>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
 });
 
-export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
+// Add types and insert schemas after all table definitions
+export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
+export type TmsProfile = typeof tmsProfiles.$inferSelect;
 
+// Add insert schemas
+export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles).extend({
+  dateOfBirth: z.coerce.date(),
+  dateOfHire: z.coerce.date(),
+  employmentType: z.enum(['full-time', 'part-time', 'contractual', 'intern']),
+  employmentStatus: z.enum(['active', 'on-leave', 'terminated']).default('active'),
+});
 
-// Relations
-export const usersRelations = relations(users, ({ many }) => ({
+export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
+
+// Add relations after all insert schemas
+export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
+  user: one(users, {
+    fields: [hrmsProfiles.userId],
+    references: [users.id],
+  }),
+  reportingManager: one(users, {
+    fields: [hrmsProfiles.reportingManagerId],
+    references: [users.id],
+  }),
+}));
+
+export const tmsProfilesRelations = relations(tmsProfiles, ({ one }) => ({
+  user: one(users, {
+    fields: [tmsProfiles.userId],
+    references: [users.id],
+  }),
+}));
+
+// Single definition of usersRelations that includes all relationships
+export const usersRelations = relations(users, ({ many, one }) => ({
   enrollments: many(enrollments),
   coachingSessions: many(coachingSessions),
   eventRegistrations: many(eventRegistrations),
   userAchievements: many(userAchievements),
+  hrmsProfile: one(hrmsProfiles, {
+    fields: [users.id],
+    references: [hrmsProfiles.userId],
+  }),
+  tmsProfile: one(tmsProfiles, {
+    fields: [users.id],
+    references: [tmsProfiles.userId],
+  }),
 }));
 
 export const coursesRelations = relations(courses, ({ many }) => ({
@@ -663,3 +711,121 @@ export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
     references: [coaches.id],
   }),
 }));
+
+// Add new relation types
+export type Assessment = typeof assessments.$inferSelect;
+export type Webinar = typeof webinars.$inferSelect;
+export type CoachingTopic = typeof coachingTopics.$inferSelect;
+export type CoachTopic = typeof coachTopics.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type LearningPath = typeof learningPaths.$inferSelect;
+export type Skill = typeof skills.$inferSelect;
+export type Course = typeof courses.$inferSelect;
+export type CourseModule = typeof courseModules.$inferSelect;
+export type Assignment = typeof assignments.$inferSelect;
+export type Submission = typeof submissions.$inferSelect;
+export type Discussion = typeof discussions.$inferSelect;
+export type DiscussionReply = typeof discussionReplies.$inferSelect;
+export type Achievement = typeof achievements.$inferSelect;
+export type UserAchievement = typeof userAchievements.$inferSelect;
+export type Analytics = typeof analytics.$inferSelect;
+export type Event = typeof events.$inferSelect;
+export type Coach = typeof coaches.$inferSelect;
+export type AssessmentType = typeof assessmentTypes.$inferSelect;
+export type StudyTopic = typeof studyTopics.$inferSelect;
+export type Enrollment = typeof enrollments.$inferSelect;
+export type EventRegistration = typeof eventRegistrations.$inferSelect;
+export type CoachingSession = typeof coachingSessions.$inferSelect;
+export type CoachCohort = typeof coachCohorts.$inferSelect;
+export type CohortCoach = typeof cohortCoaches.$inferSelect;
+export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
+export type TmsProfile = typeof tmsProfiles.$inferSelect;
+
+// Add new insert schemas
+export const insertAssessmentSchema = createInsertSchema(assessments);
+export const insertWebinarSchema = createInsertSchema(webinars).extend({
+  scheduledAt: z.coerce.date(),
+  presenterId: z.number(),
+  skillIds: z.array(z.number()).optional().nullable(),
+  format: z.enum(["live", "recorded", "hybrid"]),
+  prerequisites: z
+    .object({
+      requiredSkills: z.array(z.number()),
+      recommendedSkills: z.array(z.number()),
+      requiredLevel: z.number(),
+    })
+    .optional()
+    .nullable(),
+  materials: z
+    .array(
+      z.object({
+        type: z.string(),
+        url: z.string(),
+        name: z.string(),
+      })
+    )
+    .optional()
+    .nullable(),
+  duration: z.number(),
+  maxParticipants: z.number().optional(),
+  isActive: z.boolean().optional(),
+});
+export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
+export const insertCoachTopicSchema = createInsertSchema(coachTopics);
+export const insertUserSchema = createInsertSchema(users);
+export const insertLearningPathSchema = createInsertSchema(learningPaths);
+export const insertSkillSchema = createInsertSchema(skills);
+export const insertCourseSchema = createInsertSchema(courses);
+export const insertCourseModuleSchema = createInsertSchema(courseModules);
+export const insertAssignmentSchema = createInsertSchema(assignments);
+export const insertSubmissionSchema = createInsertSchema(submissions);
+export const insertDiscussionSchema = createInsertSchema(discussions);
+export const insertDiscussionReplySchema = createInsertSchema(discussionReplies);
+export const insertAchievementSchema = createInsertSchema(achievements);
+export const insertUserAchievementSchema = createInsertSchema(userAchievements);
+export const insertAnalyticsSchema = createInsertSchema(analytics);
+export const insertEventSchema = createInsertSchema(events);
+export const insertCoachSchema = createInsertSchema(coaches).extend({
+  userId: z.number(),
+  name: z.string().min(1, "Name is required"),
+  bio: z.string().min(1, "Bio is required"),
+  expertiseAreas: z.array(z.string()).optional().nullable(),
+  languages: z.array(z.string()).optional().nullable(),
+  location: z.string().min(1, "Location is required"),
+  hourlyRate: z.number().min(0, "Hourly rate must be greater than 0"),
+  currency: z.string().default("USD"),
+  availabilitySchedule: z.array(z.object({
+    day: z.string(),
+    slots: z.array(z.object({
+      start: z.string(),
+      end: z.string()
+    }))
+  })).optional().nullable(),
+  isActive: z.boolean().default(true),
+});
+export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
+export const insertStudyTopicSchema = createInsertSchema(studyTopics);
+export const insertEnrollmentSchema = createInsertSchema(enrollments);
+export const insertEventRegistrationSchema = createInsertSchema(eventRegistrations);
+export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
+export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  competencyAreas: z.array(z.number()).optional().nullable(),
+  locationPreference: z.enum(["remote", "in-person", "hybrid"]),
+  costRange: z.object({
+    min: z.number().min(0),
+    max: z.number().min(0),
+    currency: z.string().default("USD"),
+  }).optional().nullable(),
+  isActive: z.boolean().default(true),
+});
+
+// Update the cohort coach schema to handle single coach assignment
+export const insertCohortCoachSchema = z.object({
+  cohortId: z.number(),
+  coachId: z.number(), // Changed from coachIds array to single coachId
+  createdAt: z.date().optional(),
+});
+
+export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
