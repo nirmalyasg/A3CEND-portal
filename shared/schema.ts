@@ -569,6 +569,7 @@ export const coachesRelations = relations(coaches, ({ one, many }) => ({
   }),
   sessions: many(coachingSessions),
   coachTopics: many(coachTopics),
+  cohortAssignments: many(cohortCoaches),
 }));
 
 export const courseModulesRelations = relations(courseModules, ({ one, many }) => ({
