@@ -857,12 +857,32 @@ export class DatabaseStorage implements IStorage {
     userId?: number 
   }) | undefined> {
     try {
+      console.log(`Fetching employee with id: ${id}`);
+
       const [result] = await db
         .select({
-          hrms: hrmsProfiles,
-          tms: tmsProfiles,
+          // HRMS fields
+          id: hrmsProfiles.id,
+          employeeId: hrmsProfiles.employeeId,
+          firstName: hrmsProfiles.firstName,
+          lastName: hrmsProfiles.lastName,
+          email: hrmsProfiles.email,
+          phone: hrmsProfiles.phone,
+          jobTitle: hrmsProfiles.jobTitle,
+          department: hrmsProfiles.department,
+          employmentStatus: hrmsProfiles.employmentStatus,
+          hireDate: hrmsProfiles.hireDate,
+          userId: hrmsProfiles.userId,
+          // TMS fields
+          skills: tmsProfiles.skills,
+          careerAspirations: tmsProfiles.careerAspirations,
+          performanceRating: tmsProfiles.performanceRating,
         })
-        .from(hrmsProfiles)        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.employeeId))
+        .from(hrmsProfiles)
+        .leftJoin(
+          tmsProfiles,
+          eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId)
+        )
         .where(eq(hrmsProfiles.id, id));
 
       if (!result) {
@@ -870,29 +890,36 @@ export class DatabaseStorage implements IStorage {
         return undefined;
       }
 
-      console.log('Raw employee data:', result);
+      console.log('Raw employee data:', JSON.stringify(result, null, 2));
 
-      let skillsArray = [];
-      if (result.tms?.skills) {
-        try {
-          let skillsData = result.tms.skills;
-          if (typeof skillsData === 'string') {
-            skillsData = JSON.parse(skillsData);
-          }
-          skillsArray = Array.isArray(skillsData) ? skillsData : 
-                       (skillsData.skills || []);
-        } catch (err) {
-          console.error('Error parsing skills:', err);
-          skillsArray = [];
+      // Parse skills array
+      let parsedSkills = [];
+      try {
+        if (result.skills) {
+          const skillsData = typeof result.skills === 'string'
+            ? JSON.parse(result.skills)
+            : result.skills;
+          parsedSkills = Array.isArray(skillsData) ? skillsData : [];
         }
+      } catch (err) {
+        console.error('Error parsing skills:', err);
       }
 
       return {
-        ...result.hrms,
-        skills: skillsArray,
-        careerAspirations: result.tms?.careerAspirations || '',
-        performanceRating: result.tms?.performanceRating ? Number(result.tms.performanceRating) : 0,
-        userId: result.hrms.userId
+        id: result.id,
+        employeeId: result.employeeId,
+        firstName: result.firstName,
+        lastName: result.lastName,
+        email: result.email,
+        phone: result.phone,
+        jobTitle: result.jobTitle,
+        department: result.department,
+        employmentStatus: result.employmentStatus,
+        hireDate: result.hireDate,
+        userId: result.userId,
+        skills: parsedSkills,
+        careerAspirations: result.careerAspirations || '',
+        performanceRating: result.performanceRating ? Number(result.performanceRating) : 0
       };
     } catch (error) {
       console.error("Error fetching employee:", error);
@@ -941,7 +968,7 @@ export class DatabaseStorage implements IStorage {
         let parsedSkills = [];
         try {
           if (row.tms_skills) {
-            const skillsData = typeof row.tms_skills === 'string' 
+            const skillsData = typeof row.tms_skills === 'string'
               ? JSON.parse(row.tms_skills)
               : row.tms_skills;
             parsedSkills = Array.isArray(skillsData) ? skillsData : [];
