@@ -41,7 +41,7 @@ interface EmployeeProfile {
 
 export default function EmployeeManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [departmentFilter, setDepartmentFilter] = useState<string>("");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
 
   const { data: employees, isLoading } = useQuery<EmployeeProfile[]>({
     queryKey: ["/api/employees/profiles"],
@@ -66,14 +66,19 @@ export default function EmployeeManagementPage() {
       employee.email.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesDepartment =
-      departmentFilter === "" || employee.department === departmentFilter;
+      departmentFilter === "all" || employee.department === departmentFilter;
 
     return matchesSearch && matchesDepartment;
   });
 
+  // Filter out null/undefined departments and get unique values
   const departments = Array.from(
-    new Set(employees?.map((emp) => emp.department) || [])
-  );
+    new Set(
+      employees
+        ?.map((emp) => emp.department)
+        .filter((dept): dept is string => !!dept) || []
+    )
+  ).sort();
 
   const columns = [
     {
@@ -163,7 +168,7 @@ export default function EmployeeManagementPage() {
                     <SelectValue placeholder="Filter by department" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Departments</SelectItem>
+                    <SelectItem value="all">All Departments</SelectItem>
                     {departments.map((dept) => (
                       <SelectItem key={dept} value={dept}>
                         {dept}
