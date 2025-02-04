@@ -35,6 +35,7 @@ export default function CoachingAdminPage() {
     resolver: zodResolver(insertCoachSchema),
     defaultValues: {
       userId: user?.id,
+      name: user?.displayName || "",
       bio: "",
       location: "",
       languages: [],
@@ -56,6 +57,7 @@ export default function CoachingAdminPage() {
 
         const coachData = {
           userId: user.id,
+          name: data.name,
           bio: data.bio,
           location: data.location,
           languages: data.languages || [],
@@ -150,6 +152,19 @@ export default function CoachingAdminPage() {
                 </DialogHeader>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Coach Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Enter coach's name" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name="bio"
@@ -314,8 +329,8 @@ export default function CoachingAdminPage() {
               {coaches?.map((coach) => (
                 <Card key={coach.id}>
                   <CardHeader>
-                    <CardTitle>{coach.bio}</CardTitle>
-                    <CardDescription>Coach Profile #{coach.id}</CardDescription>
+                    <CardTitle>{coach.name}</CardTitle>
+                    <CardDescription>{coach.bio}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">

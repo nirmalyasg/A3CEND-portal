@@ -324,6 +324,7 @@ export const events = pgTable("events", {
 export const coaches = pgTable("coaches", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
+  name: text("name").notNull(),
   bio: text("bio").notNull(),
   expertiseAreas: text("expertise_areas").array(),
   languages: text("languages").array(),
@@ -500,6 +501,7 @@ export const insertAnalyticsSchema = createInsertSchema(analytics);
 export const insertEventSchema = createInsertSchema(events);
 export const insertCoachSchema = createInsertSchema(coaches).extend({
   userId: z.number(),
+  name: z.string().min(1, "Name is required"),
   bio: z.string().min(1, "Bio is required"),
   expertiseAreas: z.array(z.string()).optional().nullable(),
   languages: z.array(z.string()).optional().nullable(),
