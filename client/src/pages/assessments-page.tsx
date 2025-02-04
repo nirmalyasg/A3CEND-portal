@@ -1,0 +1,224 @@
+import { useState } from "react";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Assessment, insertAssessmentSchema } from "@shared/schema";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, Plus, Timer, Award } from "lucide-react";
+
+const ASSESSMENT_TYPES = [
+  "quiz",
+  "project",
+  "peer-review"
+];
+
+export default function AssessmentsPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+
+  const { data: assessments, isLoading } = useQuery<Assessment[]>({
+    queryKey: ["/api/assessments"],
+  });
+
+  const form = useForm({
+    resolver: zodResolver(insertAssessmentSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      type: "quiz",
+      skillIds: [],
+      duration: 60,
+      passingScore: 70,
+      questions: [],
+      isActive: true,
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      console.log("Submitting assessment data:", data);
+      const res = await apiRequest("POST", "/api/assessments", data);
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || "Failed to create assessment");
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/assessments"] });
+      setOpen(false);
+      form.reset();
+      toast({ title: "Assessment created successfully" });
+    },
+    onError: (error: Error) => {
+      console.error("Assessment creation error:", error);
+      toast({ 
+        title: "Failed to create assessment", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const onSubmit = (data: any) => {
+    console.log("Form submitted with data:", data);
+    createMutation.mutate(data);
+  };
+
+  return (
+    <DashboardLayout>
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-2xl font-bold">Assessments</h1>
+            <p className="text-muted-foreground">Create and manage learning assessments</p>
+          </div>
+          {user?.isAdmin && (
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create Assessment
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Create Assessment</DialogTitle>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Title</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="type"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Assessment Type</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {ASSESSMENT_TYPES.map((type) => (
+                                <SelectItem key={type} value={type}>
+                                  {type.charAt(0).toUpperCase() + type.slice(1)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="duration"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Duration (minutes)</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} value={field.value || ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="passingScore"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Passing Score (%)</FormLabel>
+                          <FormControl>
+                            <Input type="number" {...field} value={field.value || ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" disabled={createMutation.isPending}>
+                      {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Create Assessment
+                    </Button>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            {assessments?.map((assessment) => (
+              <Card key={assessment.id} className="flex flex-col">
+                <CardHeader>
+                  <CardTitle>{assessment.title}</CardTitle>
+                  <CardDescription>{assessment.description}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center text-sm">
+                        <Timer className="h-4 w-4 mr-2" />
+                        {assessment.duration} minutes
+                      </div>
+                      <div className="flex items-center text-sm">
+                        <Award className="h-4 w-4 mr-2" />
+                        Pass: {assessment.passingScore}%
+                      </div>
+                    </div>
+                    <div className="text-sm">
+                      Type: {assessment.type.charAt(0).toUpperCase() + assessment.type.slice(1)}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </DashboardLayout>
+  );
+}

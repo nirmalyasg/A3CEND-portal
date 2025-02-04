@@ -3,6 +3,113 @@ import { createInsertSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 import { z } from "zod";
 
+// Assessment Management
+export const assessments = pgTable("assessments", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  type: text("type").notNull(), // quiz, project, peer-review
+  skillIds: integer("skill_ids").array(),
+  duration: integer("duration"), // in minutes
+  passingScore: integer("passing_score").notNull(),
+  questions: jsonb("questions").$type<{
+    id: number;
+    question: string;
+    type: 'multiple-choice' | 'open-ended' | 'true-false';
+    options?: string[];
+    correctAnswer?: string | number;
+    points: number;
+  }[]>(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Webinars/Events with detailed scheduling
+export const webinars = pgTable("webinars", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  skillIds: integer("skill_ids").array(),
+  presenterId: integer("presenter_id").notNull(), // references users
+  scheduledAt: timestamp("scheduled_at").notNull(),
+  duration: integer("duration").notNull(), // in minutes
+  maxParticipants: integer("max_participants"),
+  registrationDeadline: timestamp("registration_deadline"),
+  format: text("format").notNull(), // 'live', 'recorded', 'hybrid'
+  prerequisites: jsonb("prerequisites").$type<{
+    requiredSkills: number[];
+    recommendedSkills: number[];
+    requiredLevel: number;
+  }>(),
+  materials: jsonb("materials").$type<{
+    type: string;
+    url: string;
+    name: string;
+  }[]>(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Coaching Topics
+export const coachingTopics = pgTable("coaching_topics", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  skillIds: integer("skill_ids").array(),
+  learningObjectives: text("learning_objectives").array(),
+  suggestedDuration: integer("suggested_duration"), // in minutes
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Coach-Topic Association
+export const coachTopics = pgTable("coach_topics", {
+  id: serial("id").primaryKey(),
+  coachId: integer("coach_id").notNull(),
+  topicId: integer("topic_id").notNull(),
+  expertise: text("expertise").notNull(), // 'beginner', 'intermediate', 'expert'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Update the learning paths table to include new components
+export const learningPaths = pgTable("learning_paths", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  primarySkillId: integer("primary_skill_id").notNull(), // The main skill this path develops
+  supportingSkillIds: integer("supporting_skill_ids").array(),
+  courseIds: integer("course_ids").array(),
+  assessmentIds: integer("assessment_ids").array(),
+  webinarIds: integer("webinar_ids").array(),
+  coachingTopicIds: integer("coaching_topic_ids").array(),
+  schedule: jsonb("schedule").$type<{
+    steps: {
+      order: number;
+      type: 'course' | 'assessment' | 'webinar' | 'coaching';
+      itemId: number;
+      requiredForCompletion: boolean;
+      estimatedDuration: number; // in minutes
+    }[];
+  }>(),
+  prerequisites: jsonb("prerequisites").$type<{
+    requiredSkills: number[];
+    minimumLevel: number;
+  }>(),
+  completionCriteria: jsonb("completion_criteria").$type<{
+    minimumScore: number;
+    mandatorySteps: number[];
+    timeLimit?: number; // in days
+  }>(),
+  estimatedDuration: integer("estimated_duration"), // in hours
+  difficulty: text("difficulty").notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Base user model with extended profile
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -26,29 +133,6 @@ export const users = pgTable("users", {
 });
 
 // Learning paths with prerequisites and completion criteria
-export const learningPaths = pgTable("learning_paths", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  description: text("description").notNull(),
-  skillIds: integer("skill_ids").array(),
-  courseIds: integer("course_ids").array(),
-  prerequisites: jsonb("prerequisites").$type<{
-    requiredSkills: number[];
-    requiredPaths: number[];
-    minimumLevel: number;
-  }>(),
-  completionCriteria: jsonb("completion_criteria").$type<{
-    requiredScore: number;
-    mandatoryCourses: number[];
-    timeLimit?: number;
-  }>(),
-  category: text("category").notNull(),
-  difficulty: text("difficulty").notNull(),
-  estimatedDuration: integer("estimated_duration"), // in hours
-  isActive: boolean("is_active").notNull().default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
-});
 
 // Skills framework with detailed progression tracking
 export const skills = pgTable("skills", {
@@ -314,6 +398,57 @@ export const coachingSessions = pgTable("coaching_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Add new insert schemas
+export const insertAssessmentSchema = createInsertSchema(assessments);
+export const insertWebinarSchema = createInsertSchema(webinars);
+export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
+export const insertCoachTopicSchema = createInsertSchema(coachTopics);
+export const insertUserSchema = createInsertSchema(users);
+export const insertLearningPathSchema = createInsertSchema(learningPaths);
+export const insertSkillSchema = createInsertSchema(skills);
+export const insertCourseSchema = createInsertSchema(courses);
+export const insertCourseModuleSchema = createInsertSchema(courseModules);
+export const insertAssignmentSchema = createInsertSchema(assignments);
+export const insertSubmissionSchema = createInsertSchema(submissions);
+export const insertDiscussionSchema = createInsertSchema(discussions);
+export const insertDiscussionReplySchema = createInsertSchema(discussionReplies);
+export const insertAchievementSchema = createInsertSchema(achievements);
+export const insertUserAchievementSchema = createInsertSchema(userAchievements);
+export const insertAnalyticsSchema = createInsertSchema(analytics);
+export const insertEventSchema = createInsertSchema(events);
+export const insertCoachSchema = createInsertSchema(coaches);
+export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
+export const insertStudyTopicSchema = createInsertSchema(studyTopics);
+export const insertEnrollmentSchema = createInsertSchema(enrollments);
+export const insertEventRegistrationSchema = createInsertSchema(eventRegistrations);
+export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
+
+
+// Add new types
+export type Assessment = typeof assessments.$inferSelect;
+export type Webinar = typeof webinars.$inferSelect;
+export type CoachingTopic = typeof coachingTopics.$inferSelect;
+export type CoachTopic = typeof coachTopics.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type LearningPath = typeof learningPaths.$inferSelect;
+export type Skill = typeof skills.$inferSelect;
+export type Course = typeof courses.$inferSelect;
+export type CourseModule = typeof courseModules.$inferSelect;
+export type Assignment = typeof assignments.$inferSelect;
+export type Submission = typeof submissions.$inferSelect;
+export type Discussion = typeof discussions.$inferSelect;
+export type DiscussionReply = typeof discussionReplies.$inferSelect;
+export type Achievement = typeof achievements.$inferSelect;
+export type UserAchievement = typeof userAchievements.$inferSelect;
+export type Analytics = typeof analytics.$inferSelect;
+export type Event = typeof events.$inferSelect;
+export type Coach = typeof coaches.$inferSelect;
+export type AssessmentType = typeof assessmentTypes.$inferSelect;
+export type StudyTopic = typeof studyTopics.$inferSelect;
+export type Enrollment = typeof enrollments.$inferSelect;
+export type EventRegistration = typeof eventRegistrations.$inferSelect;
+export type CoachingSession = typeof coachingSessions.$inferSelect;
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   enrollments: many(enrollments),
@@ -337,6 +472,7 @@ export const coachesRelations = relations(coaches, ({ one, many }) => ({
     references: [users.id],
   }),
   sessions: many(coachingSessions),
+  coachTopics: many(coachTopics),
 }));
 
 export const courseModulesRelations = relations(courseModules, ({ one, many }) => ({
@@ -388,45 +524,30 @@ export const userAchievementsRelations = relations(userAchievements, ({ one }) =
   achievement: one(achievements, { fields: [userAchievements.achievementId], references: [achievements.id] }),
 }));
 
+export const assessmentsRelations = relations(assessments, ({ many }) => ({
+  learningPaths: many(learningPaths),
+}));
 
-// Insert schemas
-export const insertUserSchema = createInsertSchema(users);
-export const insertLearningPathSchema = createInsertSchema(learningPaths);
-export const insertSkillSchema = createInsertSchema(skills);
-export const insertCourseSchema = createInsertSchema(courses);
-export const insertCourseModuleSchema = createInsertSchema(courseModules);
-export const insertAssignmentSchema = createInsertSchema(assignments);
-export const insertSubmissionSchema = createInsertSchema(submissions);
-export const insertDiscussionSchema = createInsertSchema(discussions);
-export const insertDiscussionReplySchema = createInsertSchema(discussionReplies);
-export const insertAchievementSchema = createInsertSchema(achievements);
-export const insertUserAchievementSchema = createInsertSchema(userAchievements);
-export const insertAnalyticsSchema = createInsertSchema(analytics);
-export const insertEventSchema = createInsertSchema(events);
-export const insertCoachSchema = createInsertSchema(coaches);
-export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
-export const insertStudyTopicSchema = createInsertSchema(studyTopics);
-export const insertEnrollmentSchema = createInsertSchema(enrollments);
-export const insertEventRegistrationSchema = createInsertSchema(eventRegistrations);
-export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
+export const webinarsRelations = relations(webinars, ({ one, many }) => ({
+  presenter: one(users, {
+    fields: [webinars.presenterId],
+    references: [users.id],
+  }),
+  learningPaths: many(learningPaths),
+}));
 
-// Types
-export type User = typeof users.$inferSelect;
-export type LearningPath = typeof learningPaths.$inferSelect;
-export type Skill = typeof skills.$inferSelect;
-export type Course = typeof courses.$inferSelect;
-export type CourseModule = typeof courseModules.$inferSelect;
-export type Assignment = typeof assignments.$inferSelect;
-export type Submission = typeof submissions.$inferSelect;
-export type Discussion = typeof discussions.$inferSelect;
-export type DiscussionReply = typeof discussionReplies.$inferSelect;
-export type Achievement = typeof achievements.$inferSelect;
-export type UserAchievement = typeof userAchievements.$inferSelect;
-export type Analytics = typeof analytics.$inferSelect;
-export type Event = typeof events.$inferSelect;
-export type Coach = typeof coaches.$inferSelect;
-export type AssessmentType = typeof assessmentTypes.$inferSelect;
-export type StudyTopic = typeof studyTopics.$inferSelect;
-export type Enrollment = typeof enrollments.$inferSelect;
-export type EventRegistration = typeof eventRegistrations.$inferSelect;
-export type CoachingSession = typeof coachingSessions.$inferSelect;
+export const coachingTopicsRelations = relations(coachingTopics, ({ many }) => ({
+  coachTopics: many(coachTopics),
+  learningPaths: many(learningPaths),
+}));
+
+export const coachTopicsRelations = relations(coachTopics, ({ one }) => ({
+  coach: one(coaches, {
+    fields: [coachTopics.coachId],
+    references: [coaches.id],
+  }),
+  topic: one(coachingTopics, {
+    fields: [coachTopics.topicId],
+    references: [coachingTopics.id],
+  }),
+}));

@@ -2,14 +2,16 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { Switch, Route } from "wouter";
-import { AuthProvider } from "./hooks/use-auth";
-import { ProtectedRoute } from "./lib/protected-route";
+import { AuthProvider } from "@/hooks/use-auth";
+import { ProtectedRoute } from "@/lib/protected-route";
 
 import AuthPage from "@/pages/auth-page";
 import HomePage from "@/pages/home-page";
 import CoursesPage from "@/pages/courses-page";
 import LearningPathsPage from "@/pages/learning-paths-page";
 import SkillsPage from "@/pages/skills-page";
+import AssessmentsPage from "@/pages/assessments-page";
+import WebinarsPage from "@/pages/webinars-page";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -20,6 +22,8 @@ function Router() {
       <ProtectedRoute path="/courses" component={CoursesPage} />
       <ProtectedRoute path="/learning-paths" component={LearningPathsPage} />
       <ProtectedRoute path="/skills" component={SkillsPage} />
+      <ProtectedRoute path="/assessments" component={AssessmentsPage} />
+      <ProtectedRoute path="/webinars" component={WebinarsPage} />
       <Route component={NotFound} />
     </Switch>
   );

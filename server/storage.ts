@@ -1,6 +1,6 @@
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic } from "@shared/schema";
 import { db } from "./db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, gt } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -119,6 +119,30 @@ export interface IStorage {
   getStudyTopic(id: number): Promise<StudyTopic | undefined>;
   getAllStudyTopics(): Promise<StudyTopic[]>;
   getChildTopics(parentId: number): Promise<StudyTopic[]>;
+
+  // Assessment Management
+  createAssessment(assessment: Omit<Assessment, "id">): Promise<Assessment>;
+  getAssessment(id: number): Promise<Assessment | undefined>;
+  getAllAssessments(): Promise<Assessment[]>;
+  updateAssessment(id: number, data: Partial<Assessment>): Promise<Assessment>;
+
+  // Webinar Management
+  createWebinar(webinar: Omit<Webinar, "id">): Promise<Webinar>;
+  getWebinar(id: number): Promise<Webinar | undefined>;
+  getAllWebinars(): Promise<Webinar[]>;
+  updateWebinar(id: number, data: Partial<Webinar>): Promise<Webinar>;
+  getUpcomingWebinars(): Promise<Webinar[]>;
+
+  // Coaching Topics Management
+  createCoachingTopic(topic: Omit<CoachingTopic, "id">): Promise<CoachingTopic>;
+  getCoachingTopic(id: number): Promise<CoachingTopic | undefined>;
+  getAllCoachingTopics(): Promise<CoachingTopic[]>;
+  updateCoachingTopic(id: number, data: Partial<CoachingTopic>): Promise<CoachingTopic>;
+
+  // Coach Topics Management
+  assignTopicToCoach(coachTopic: Omit<CoachTopic, "id">): Promise<CoachTopic>;
+  getCoachTopics(coachId: number): Promise<CoachTopic[]>;
+  getTopicCoaches(topicId: number): Promise<CoachTopic[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -518,6 +542,105 @@ export class DatabaseStorage implements IStorage {
 
   async getChildTopics(parentId: number): Promise<StudyTopic[]> {
     return db.select().from(studyTopics).where(eq(studyTopics.parentId, parentId));
+  }
+
+  // Assessment Management
+  async createAssessment(assessment: Omit<Assessment, "id">): Promise<Assessment> {
+    const [created] = await db.insert(assessments).values(assessment).returning();
+    return created;
+  }
+
+  async getAssessment(id: number): Promise<Assessment | undefined> {
+    const [assessment] = await db.select().from(assessments).where(eq(assessments.id, id));
+    return assessment;
+  }
+
+  async getAllAssessments(): Promise<Assessment[]> {
+    return db.select().from(assessments);
+  }
+
+  async updateAssessment(id: number, data: Partial<Assessment>): Promise<Assessment> {
+    const [updated] = await db
+      .update(assessments)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(assessments.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Webinar Management
+  async createWebinar(webinar: Omit<Webinar, "id">): Promise<Webinar> {
+    const [created] = await db.insert(webinars).values(webinar).returning();
+    return created;
+  }
+
+  async getWebinar(id: number): Promise<Webinar | undefined> {
+    const [webinar] = await db.select().from(webinars).where(eq(webinars.id, id));
+    return webinar;
+  }
+
+  async getAllWebinars(): Promise<Webinar[]> {
+    return db.select().from(webinars);
+  }
+
+  async updateWebinar(id: number, data: Partial<Webinar>): Promise<Webinar> {
+    const [updated] = await db
+      .update(webinars)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(webinars.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getUpcomingWebinars(): Promise<Webinar[]> {
+    return db
+      .select()
+      .from(webinars)
+      .where(
+        and(
+          eq(webinars.isActive, true),
+          gt(webinars.scheduledAt, new Date())
+        )
+      )
+      .orderBy(webinars.scheduledAt);
+  }
+
+  // Coaching Topics Management
+  async createCoachingTopic(topic: Omit<CoachingTopic, "id">): Promise<CoachingTopic> {
+    const [created] = await db.insert(coachingTopics).values(topic).returning();
+    return created;
+  }
+
+  async getCoachingTopic(id: number): Promise<CoachingTopic | undefined> {
+    const [topic] = await db.select().from(coachingTopics).where(eq(coachingTopics.id, id));
+    return topic;
+  }
+
+  async getAllCoachingTopics(): Promise<CoachingTopic[]> {
+    return db.select().from(coachingTopics);
+  }
+
+  async updateCoachingTopic(id: number, data: Partial<CoachingTopic>): Promise<CoachingTopic> {
+    const [updated] = await db
+      .update(coachingTopics)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(coachingTopics.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Coach Topics Management
+  async assignTopicToCoach(coachTopic: Omit<CoachTopic, "id">): Promise<CoachTopic> {
+    const [created] = await db.insert(coachTopics).values(coachTopic).returning();
+    return created;
+  }
+
+  async getCoachTopics(coachId: number): Promise<CoachTopic[]> {
+    return db.select().from(coachTopics).where(eq(coachTopics.coachId, coachId));
+  }
+
+  async getTopicCoaches(topicId: number): Promise<CoachTopic[]> {
+    return db.select().from(coachTopics).where(eq(coachTopics.topicId, topicId));
   }
 }
 

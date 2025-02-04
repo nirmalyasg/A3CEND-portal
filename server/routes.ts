@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema } from "@shared/schema";
+import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema, insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, insertCoachTopicSchema } from "@shared/schema";
 import { z } from "zod";
 
 export function registerRoutes(app: Express): Server {
@@ -205,6 +205,169 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error updating enrollment:", error);
       res.status(500).json({ message: "Failed to update enrollment" });
+    }
+  });
+
+  // Assessments
+  app.get("/api/assessments", async (_req, res) => {
+    try {
+      const assessments = await storage.getAllAssessments();
+      res.json(assessments);
+    } catch (error) {
+      console.error("Error fetching assessments:", error);
+      res.status(500).json({ message: "Failed to fetch assessments" });
+    }
+  });
+
+  app.post("/api/assessments", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can create assessments" });
+      }
+
+      const parsed = insertAssessmentSchema.parse({
+        ...req.body,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const assessment = await storage.createAssessment(parsed);
+      res.status(201).json(assessment);
+    } catch (error) {
+      console.error("Error creating assessment:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid assessment data", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to create assessment" });
+    }
+  });
+
+  // Webinars
+  app.get("/api/webinars", async (_req, res) => {
+    try {
+      const webinars = await storage.getAllWebinars();
+      res.json(webinars);
+    } catch (error) {
+      console.error("Error fetching webinars:", error);
+      res.status(500).json({ message: "Failed to fetch webinars" });
+    }
+  });
+
+  app.get("/api/webinars/upcoming", async (_req, res) => {
+    try {
+      const webinars = await storage.getUpcomingWebinars();
+      res.json(webinars);
+    } catch (error) {
+      console.error("Error fetching upcoming webinars:", error);
+      res.status(500).json({ message: "Failed to fetch upcoming webinars" });
+    }
+  });
+
+  app.post("/api/webinars", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can create webinars" });
+      }
+
+      const parsed = insertWebinarSchema.parse({
+        ...req.body,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const webinar = await storage.createWebinar(parsed);
+      res.status(201).json(webinar);
+    } catch (error) {
+      console.error("Error creating webinar:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid webinar data", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to create webinar" });
+    }
+  });
+
+  // Coaching Topics
+  app.get("/api/coaching-topics", async (_req, res) => {
+    try {
+      const topics = await storage.getAllCoachingTopics();
+      res.json(topics);
+    } catch (error) {
+      console.error("Error fetching coaching topics:", error);
+      res.status(500).json({ message: "Failed to fetch coaching topics" });
+    }
+  });
+
+  app.post("/api/coaching-topics", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can create coaching topics" });
+      }
+
+      const parsed = insertCoachingTopicSchema.parse({
+        ...req.body,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const topic = await storage.createCoachingTopic(parsed);
+      res.status(201).json(topic);
+    } catch (error) {
+      console.error("Error creating coaching topic:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid coaching topic data", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to create coaching topic" });
+    }
+  });
+
+  // Coach-Topic Assignment
+  app.post("/api/coaches/:coachId/topics", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can assign topics to coaches" });
+      }
+
+      const coachId = parseInt(req.params.coachId);
+      const parsed = insertCoachTopicSchema.parse({
+        ...req.body,
+        coachId,
+        createdAt: new Date(),
+      });
+
+      const assignment = await storage.assignTopicToCoach(parsed);
+      res.status(201).json(assignment);
+    } catch (error) {
+      console.error("Error assigning topic to coach:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid coach-topic assignment data", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to assign topic to coach" });
+    }
+  });
+
+  app.get("/api/coaches/:coachId/topics", async (req, res) => {
+    try {
+      const coachId = parseInt(req.params.coachId);
+      const topics = await storage.getCoachTopics(coachId);
+      res.json(topics);
+    } catch (error) {
+      console.error("Error fetching coach topics:", error);
+      res.status(500).json({ message: "Failed to fetch coach topics" });
     }
   });
 
