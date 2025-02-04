@@ -157,6 +157,7 @@ export interface IStorage {
   // Employee Management
   getAllEmployees(): Promise<(HrmsProfile & { tmsProfile?: TmsProfile })[]>;
   getEmployee(id: number): Promise<(HrmsProfile & { tmsProfile?: TmsProfile }) | undefined>;
+  getAllEmployeeProfiles(): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number })[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -844,6 +845,34 @@ export class DatabaseStorage implements IStorage {
       };
     } catch (error) {
       console.error("Error fetching employee:", error);
+      throw error;
+    }
+  }
+  async getAllEmployeeProfiles(): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number })[]> {
+    try {
+      const results = await db
+        .select({
+          hrms: hrmsProfiles,
+          tms: tmsProfiles,
+        })
+        .from(hrmsProfiles)
+        .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId));
+
+      return results.map(({ hrms, tms }) => ({
+        id: hrms.id,
+        employeeId: hrms.employeeId,
+        firstName: hrms.firstName,
+        lastName: hrms.lastName,
+        email: hrms.email || '',
+        jobTitle: hrms.jobTitle || '',
+        department: hrms.department || '',
+        employmentStatus: hrms.employmentStatus || '',
+        skills: tms?.skills?.skills || [],
+        careerAspirations: tms?.careerAspirations || '',
+        performanceRating: Number(tms?.performanceRating) || 0,
+      }));
+    } catch (error) {
+      console.error("Error in getAllEmployeeProfiles:", error);
       throw error;
     }
   }

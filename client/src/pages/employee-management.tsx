@@ -19,34 +19,32 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import { Badge } from "@/components/ui/badge";
 
-interface HrmsProfile {
+interface EmployeeProfile {
   id: number;
+  employeeId: string;
   firstName: string;
   lastName: string;
-  employeeId: string;
+  email: string;
   jobTitle: string;
   department: string;
   employmentStatus: string;
-}
-
-interface TmsProfile {
-  id: number;
-  userId: number;
-  careerAspirations: string;
   skills: {
     name: string;
     level: string;
     yearsOfExperience: number;
   }[];
+  careerAspirations: string;
+  performanceRating: number;
 }
 
 export default function EmployeeManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState<string>("");
 
-  const { data: employees, isLoading } = useQuery<HrmsProfile[]>({
-    queryKey: ["/api/employees"],
+  const { data: employees, isLoading } = useQuery<EmployeeProfile[]>({
+    queryKey: ["/api/employees/profiles"],
   });
 
   if (isLoading) {
@@ -64,7 +62,8 @@ export default function EmployeeManagementPage() {
       searchTerm === "" ||
       employee.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       employee.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employee.employeeId.toLowerCase().includes(searchTerm.toLowerCase());
+      employee.employeeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      employee.email.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesDepartment =
       departmentFilter === "" || employee.department === departmentFilter;
@@ -90,6 +89,10 @@ export default function EmployeeManagementPage() {
       header: "Last Name",
     },
     {
+      accessorKey: "email",
+      header: "Email",
+    },
+    {
       accessorKey: "jobTitle",
       header: "Job Title",
     },
@@ -98,8 +101,37 @@ export default function EmployeeManagementPage() {
       header: "Department",
     },
     {
-      accessorKey: "employmentStatus",
-      header: "Status",
+      accessorKey: "skills",
+      header: "Skills",
+      cell: ({ row }: { row: any }) => {
+        const skills = row.original.skills || [];
+        return (
+          <div className="flex flex-wrap gap-1">
+            {skills.slice(0, 2).map((skill: any) => (
+              <Badge key={skill.name} variant="secondary" className="text-xs">
+                {skill.name} ({skill.level})
+              </Badge>
+            ))}
+            {skills.length > 2 && (
+              <Badge variant="outline" className="text-xs">
+                +{skills.length - 2} more
+              </Badge>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "performanceRating",
+      header: "Performance",
+      cell: ({ row }: { row: any }) => {
+        const rating = row.original.performanceRating;
+        return (
+          <Badge variant={rating >= 4 ? "default" : "secondary"}>
+            {rating.toFixed(1)}
+          </Badge>
+        );
+      },
     },
   ];
 
@@ -110,14 +142,14 @@ export default function EmployeeManagementPage() {
           <CardHeader>
             <CardTitle>Employee Management</CardTitle>
             <CardDescription>
-              View and manage employee profiles across the organization
+              View and manage employee profiles, skills, and performance
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="mb-6 flex gap-4">
               <div className="flex-1">
                 <Input
-                  placeholder="Search by name or employee ID..."
+                  placeholder="Search by name, email, or employee ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
