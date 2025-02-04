@@ -18,6 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Plus, Users } from "lucide-react";
 
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
+const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
+const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
 
 export default function CoachingAdminPage() {
   const { user } = useAuth();
@@ -51,6 +53,20 @@ export default function CoachingAdminPage() {
         max: 0,
         currency: "USD"
       },
+      isActive: true,
+    },
+  });
+
+  const coachForm = useForm({
+    resolver: zodResolver(insertCoachSchema),
+    defaultValues: {
+      userId: Math.floor(Math.random() * 1000), // For testing only
+      bio: "",
+      location: "",
+      languages: [],
+      expertise: [],
+      hourlyRate: 0,
+      currency: "USD",
       isActive: true,
     },
   });
@@ -102,6 +118,7 @@ export default function CoachingAdminPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaches"] });
       setAddCoachOpen(false);
+      coachForm.reset();
       toast({ title: "Coach profile created successfully" });
     },
     onError: (error: Error) => {
@@ -155,27 +172,111 @@ export default function CoachingAdminPage() {
                 <DialogHeader>
                   <DialogTitle>Add New Coach</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={(e) => {
-                  e.preventDefault();
-                  // Add dummy coach data for testing
-                  createCoachMutation.mutate({
-                    userId: Math.floor(Math.random() * 1000), // Random user ID for testing
-                    bio: "Experienced coach with expertise in leadership development",
-                    location: "New York",
-                    languages: ["English", "Spanish"],
-                    expertise: ["Leadership", "Communication"],
-                    hourlyRate: 150,
-                    currency: "USD",
-                    isActive: true
-                  });
-                }} className="space-y-4">
-                  <Button type="submit" disabled={createCoachMutation.isPending}>
-                    {createCoachMutation.isPending && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    Add Test Coach
-                  </Button>
-                </form>
+                <Form {...coachForm}>
+                  <form onSubmit={coachForm.handleSubmit((data) => createCoachMutation.mutate(data))} className="space-y-4">
+                    <FormField
+                      control={coachForm.control}
+                      name="bio"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bio</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} placeholder="Coach's professional background and expertise..." />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={coachForm.control}
+                      name="location"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Location</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="City, Country" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={coachForm.control}
+                      name="languages"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Languages</FormLabel>
+                          <Select
+                            onValueChange={(value) => field.onChange(value.split(','))}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select languages" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {LANGUAGES.map((lang) => (
+                                <SelectItem key={lang} value={lang}>
+                                  {lang}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={coachForm.control}
+                      name="expertise"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Areas of Expertise</FormLabel>
+                          <Select
+                            onValueChange={(value) => field.onChange(value.split(','))}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select expertise areas" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {EXPERTISE_AREAS.map((area) => (
+                                <SelectItem key={area} value={area}>
+                                  {area}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={coachForm.control}
+                      name="hourlyRate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Hourly Rate</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              {...field}
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" disabled={createCoachMutation.isPending}>
+                      {createCoachMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Create Coach Profile
+                    </Button>
+                  </form>
+                </Form>
               </DialogContent>
             </Dialog>
 
