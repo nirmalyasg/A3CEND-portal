@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Coach, CoachCohort, insertCoachCohortSchema, insertCohortCoachSchema } from "@shared/schema";
+import { Coach, CoachCohort, insertCoachSchema, insertCoachCohortSchema, insertCohortCoachSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
