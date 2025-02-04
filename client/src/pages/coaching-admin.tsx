@@ -105,56 +105,31 @@ export default function CoachingAdminPage() {
 
   const createCoachMutation = useMutation({
     mutationFn: async (data: any) => {
-      // Transform the data to match the expected format
       const coachData = {
-        userId: data.userId,
         name: data.name,
         bio: data.bio,
         location: data.location,
-        profileImage: data.profileImage,
-        certifications: data.certifications || [],
-        accreditations: data.accreditations || [],
-        languages: data.languages || [],
-        expertiseAreas: data.expertise || [],
+        profileImage: data.profileImage || "",
+        certifications: Array.isArray(data.certifications) ? data.certifications : [],
+        accreditations: Array.isArray(data.accreditations) ? data.accreditations : [],
+        languages: Array.isArray(data.languages) ? data.languages : [],
+        expertise: Array.isArray(data.expertise) ? data.expertise : [],
         hourlyRate: Number(data.hourlyRate),
-        currency: data.currency,
-        isActive: true,
-        availabilitySchedule: [{
-          day: "monday",
-          slots: [{ start: "09:00", end: "17:00" }]
-        }]
+        currency: "USD",
+        isActive: true
       };
 
-      console.log("Creating coach with data:", coachData);
+      console.log("Submitting coach data:", coachData);
 
-      try {
-        const response = await fetch('/api/coaches', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(coachData),
-        });
+      const response = await apiRequest("POST", "/api/coaches", coachData);
 
-        // Log the raw response for debugging
-        const responseText = await response.text();
-        console.log('Raw server response:', responseText);
-
-        if (!response.ok) {
-          throw new Error(responseText || 'Failed to create coach');
-        }
-
-        // Try to parse the response as JSON
-        try {
-          return JSON.parse(responseText);
-        } catch (parseError) {
-          console.error('JSON parse error:', parseError);
-          throw new Error('Invalid server response format');
-        }
-      } catch (error: any) {
-        console.error('Coach creation error:', error);
-        throw new Error(error.message || 'Failed to create coach');
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Server error:", errorText);
+        throw new Error(errorText || "Failed to create coach");
       }
+
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaches"] });
