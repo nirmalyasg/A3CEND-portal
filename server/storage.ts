@@ -857,76 +857,46 @@ export class DatabaseStorage implements IStorage {
     userId?: number 
   }) | undefined> {
     try {
-      console.log(`Fetching employee with id: ${id}`);
+      console.log(`Fetching employeewith id: ${id}`);
 
-      // Using raw SQL-like query to debug the exact data we're getting
-      const query = db
-        .select({
-          // HRMS Profile fields
-          id: hrmsProfiles.id,
-          employeeId: hrmsProfiles.employeeId,
-          firstName: hrmsProfiles.firstName,
-          lastName: hrmsProfiles.lastName,
-          email: hrmsProfiles.email,
-          phone: hrmsProfiles.phone,
-          jobTitle: hrmsProfiles.jobTitle,
-          department: hrmsProfiles.department,
-          employmentStatus: hrmsProfiles.employmentStatus,
-          hireDate: hrmsProfiles.hireDate,
-          userId: hrmsProfiles.userId,
-          createdAt: hrmsProfiles.createdAt,
-          updatedAt: hrmsProfiles.updatedAt,
-          // TMS Profile fields
-          tmsSkills: tmsProfiles.skills,
-          tmsCareerAspirations: tmsProfiles.careerAspirations,
-          tmsPerformanceRating: tmsProfiles.performanceRating
-        })
+      // First get the HRMS profile
+      const [hrmsProfile] = await db
+        .select()
         .from(hrmsProfiles)
-        .leftJoin(
-          tmsProfiles,
-          eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId)
-        )
         .where(eq(hrmsProfiles.id, id));
 
-      const [result] = await query;
-
-      if (!result) {
-        console.log(`No employee found with id: ${id}`);
+      if (!hrmsProfile) {
+        console.log(`No HRMS profile found with id: ${id}`);
         return undefined;
       }
 
-      console.log('Raw query result:', JSON.stringify(result, null, 2));
+      // Then get the corresponding TMS profile
+      const [tmsProfile] = await db
+        .select()
+        .from(tmsProfiles)
+        .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId));
+
+      console.log('HRMS Profile:', hrmsProfile);
+      console.log('TMS Profile:', tmsProfile);
 
       // Parse skills array
       let parsedSkills = [];
       try {
-        if (result.tmsSkills) {
-          const skillsData = typeof result.tmsSkills === 'string'
-            ? JSON.parse(result.tmsSkills)
-            : result.tmsSkills;
-          parsedSkills = Array.isArray(skillsData) ? skillsData : [];
+        if (tmsProfile?.skills) {
+          parsedSkills = typeof tmsProfile.skills === 'string'
+            ? JSON.parse(tmsProfile.skills)
+            : tmsProfile.skills;
         }
       } catch (err) {
         console.error('Error parsing skills:', err);
       }
 
+      // Combine the data
       return {
-        id: result.id,
-        employeeId: result.employeeId,
-        firstName: result.firstName,
-        lastName: result.lastName,
-        email: result.email,
-        phone: result.phone,
-        jobTitle: result.jobTitle,
-        department: result.department,
-        employmentStatus: result.employmentStatus,
-        hireDate: result.hireDate,
-        userId: result.userId,
-        createdAt: result.createdAt,
-        updatedAt: result.updatedAt,
+        ...hrmsProfile,
         skills: parsedSkills,
-        careerAspirations: result.tmsCareerAspirations || '',
-        performanceRating: result.tmsPerformanceRating ? Number(result.tmsPerformanceRating) : 0
+        careerAspirations: tmsProfile?.careerAspirations || '',
+        performanceRating: tmsProfile?.performanceRating ? Number(tmsProfile.performanceRating) : 0,
       };
     } catch (error) {
       console.error("Error in getEmployee:", error);
