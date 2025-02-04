@@ -29,11 +29,9 @@ const FormFieldContext = React.createContext<FormFieldContextValue>(
 const FormField = <
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
->(
-  {
-    ...props
-  }: ControllerProps<TFieldValues, TName>
-) => {
+>({
+  ...props
+}: ControllerProps<TFieldValues, TName>) => {
   return (
     <FormFieldContext.Provider value={{ name: props.name }}>
       <Controller {...props} />
@@ -46,15 +44,23 @@ const useFormField = () => {
   const itemContext = React.useContext(FormItemContext)
   const formContext = useFormContext()
 
-  if (!formContext) {
+  // Only validate form context if we're inside a form field
+  if (fieldContext && !formContext) {
     throw new Error("useFormField must be used within a Form component")
   }
 
-  const { getFieldState, formState } = formContext
-
   if (!fieldContext) {
-    throw new Error("useFormField should be used within <FormField>")
+    return {
+      id: itemContext?.id,
+      name: "",
+      formItemId: "",
+      formDescriptionId: "",
+      formMessageId: "",
+      error: undefined
+    }
   }
+
+  const { getFieldState, formState } = formContext!
 
   const { id } = itemContext
 
