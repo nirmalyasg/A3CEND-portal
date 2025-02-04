@@ -155,9 +155,24 @@ export interface IStorage {
   getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}>;
 
   // Employee Management
-  getAllEmployees(): Promise<(HrmsProfile & { tmsProfile?: TmsProfile })[]>;
-  getEmployee(id: number): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number }) | undefined>;
-  getAllEmployeeProfiles(): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number })[]>;
+  getAllEmployees(): Promise<(HrmsProfile & { 
+    skills: any[], 
+    careerAspirations: string, 
+    performanceRating: number,
+    userId?: number 
+  })[]>;
+  getEmployee(id: number): Promise<(HrmsProfile & { 
+    skills: any[], 
+    careerAspirations: string, 
+    performanceRating: number,
+    userId?: number 
+  }) | undefined>;
+  getAllEmployeeProfiles(): Promise<(HrmsProfile & { 
+    skills: any[], 
+    careerAspirations: string, 
+    performanceRating: number,
+    userId?: number 
+  })[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -806,7 +821,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Employee Management
-  async getAllEmployees(): Promise<(HrmsProfile & { tmsProfile?: TmsProfile })[]> {
+  async getAllEmployees(): Promise<(HrmsProfile & { 
+    skills: any[], 
+    careerAspirations: string, 
+    performanceRating: number,
+    userId?: number 
+  })[]> {
     try {
       const results = await db
         .select({
@@ -814,11 +834,15 @@ export class DatabaseStorage implements IStorage {
           tms: tmsProfiles,
         })
         .from(hrmsProfiles)
-        .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId));
+        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.employeeId));
 
       return results.map(({ hrms, tms }) => ({
         ...hrms,
         tmsProfile: tms || undefined,
+        skills: tms?.skills || [],
+        careerAspirations: tms?.careerAspirations || '',
+        performanceRating: tms?.performanceRating ? Number(tms.performanceRating) : 0,
+        userId: tms?.userId
       }));
     } catch (error) {
       console.error("Error fetching all employees:", error);
@@ -826,16 +850,19 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getEmployee(id: number): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number }) | undefined> {
+  async getEmployee(id: number): Promise<(HrmsProfile & { 
+    skills: any[], 
+    careerAspirations: string, 
+    performanceRating: number,
+    userId?: number 
+  }) | undefined> {
     try {
-      // Query both HRMS and TMS profiles
       const [result] = await db
         .select({
           hrms: hrmsProfiles,
           tms: tmsProfiles,
         })
-        .from(hrmsProfiles)
-        .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId))
+        .from(hrmsProfiles)        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.employeeId))
         .where(eq(hrmsProfiles.id, id));
 
       if (!result) {
@@ -843,24 +870,17 @@ export class DatabaseStorage implements IStorage {
         return undefined;
       }
 
-      console.log('Raw employee data:', result); // Debug log
+      console.log('Raw employee data:', result);
 
       let skillsArray = [];
       if (result.tms?.skills) {
         try {
-          let skillsData;
-          if (typeof result.tms.skills === 'string') {
-            skillsData = JSON.parse(result.tms.skills);
-          } else {
-            skillsData = result.tms.skills;
+          let skillsData = result.tms.skills;
+          if (typeof skillsData === 'string') {
+            skillsData = JSON.parse(skillsData);
           }
-
-          // Handle both array format and nested skills format
-          if (Array.isArray(skillsData)) {
-            skillsArray = skillsData;
-          } else if (skillsData.skills && Array.isArray(skillsData.skills)) {
-            skillsArray = skillsData.skills;
-          }
+          skillsArray = Array.isArray(skillsData) ? skillsData : 
+                       (skillsData.skills || []);
         } catch (err) {
           console.error('Error parsing skills:', err);
           skillsArray = [];
@@ -872,6 +892,7 @@ export class DatabaseStorage implements IStorage {
         skills: skillsArray,
         careerAspirations: result.tms?.careerAspirations || '',
         performanceRating: result.tms?.performanceRating ? Number(result.tms.performanceRating) : 0,
+        userId: result.hrms.userId
       };
     } catch (error) {
       console.error("Error fetching employee:", error);
@@ -879,7 +900,12 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAllEmployeeProfiles(): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number })[]> {
+  async getAllEmployeeProfiles(): Promise<(HrmsProfile & { 
+    skills: any[], 
+    careerAspirations: string, 
+    performanceRating: number,
+    userId?: number 
+  })[]> {
     try {
       const results = await db
         .select({
@@ -887,20 +913,18 @@ export class DatabaseStorage implements IStorage {
           tms: tmsProfiles,
         })
         .from(hrmsProfiles)
-        .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId));
+        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.employeeId));
 
       return results.map(({ hrms, tms }) => {
         let skillsArray = [];
         if (tms?.skills) {
           try {
-            const skillsData = typeof tms.skills === 'string'
-              ? JSON.parse(tms.skills)
-              : tms.skills;
-
-            // Handle both formats: direct array or nested under 'skills' key
-            skillsArray = Array.isArray(skillsData)
-              ? skillsData
-              : (skillsData.skills || []);
+            let skillsData = tms.skills;
+            if (typeof skillsData === 'string') {
+              skillsData = JSON.parse(skillsData);
+            }
+            skillsArray = Array.isArray(skillsData) ? skillsData : 
+                         (skillsData.skills || []);
           } catch (err) {
             console.error('Error parsing skills:', err);
             skillsArray = [];
@@ -911,7 +935,8 @@ export class DatabaseStorage implements IStorage {
           ...hrms,
           skills: skillsArray,
           careerAspirations: tms?.careerAspirations || '',
-          performanceRating: Number(tms?.performanceRating) || 0,
+          performanceRating: tms?.performanceRating ? Number(tms.performanceRating) : 0,
+          userId: hrms.userId
         };
       });
     } catch (error) {

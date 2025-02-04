@@ -430,7 +430,7 @@ export const cohortCoaches = pgTable("cohort_coaches", {
 // Update the HRMS Profile type and schema
 export const hrmsProfiles = pgTable("hrms_profiles", {
   id: serial("id").primaryKey(),
-  employeeId: text("employee_id").notNull(),
+  employeeId: text("employee_id").notNull().unique(), // Making employeeId unique
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   email: text("email"),
@@ -439,13 +439,14 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
   department: text("department"),
   employmentStatus: text("employment_status"),
   hireDate: timestamp("hire_date"),
+  userId: integer("user_id"), // Link to users table
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const tmsProfiles = pgTable("tms_profiles", {
   id: serial("id").primaryKey(),
-  hrmsProfileId: integer("hrms_profile_id").references(() => hrmsProfiles.id),
+  employeeId: text("employee_id").notNull(), // Add employeeId for direct linking
   skills: jsonb("skills").default('[]'),
   careerAspirations: text("career_aspirations"),
   certifications: jsonb("certifications").default('[]'),
@@ -457,15 +458,19 @@ export const tmsProfiles = pgTable("tms_profiles", {
 // Add relations
 export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
   tmsProfile: one(tmsProfiles, {
-    fields: [hrmsProfiles.id],
-    references: [tmsProfiles.hrmsProfileId],
+    fields: [hrmsProfiles.employeeId],
+    references: [tmsProfiles.employeeId],
+  }),
+  user: one(users, {
+    fields: [hrmsProfiles.userId],
+    references: [users.id],
   }),
 }));
 
 export const tmsProfilesRelations = relations(tmsProfiles, ({ one }) => ({
   hrmsProfile: one(hrmsProfiles, {
-    fields: [tmsProfiles.hrmsProfileId],
-    references: [hrmsProfiles.id],
+    fields: [tmsProfiles.employeeId],
+    references: [hrmsProfiles.employeeId],
   }),
 }));
 
