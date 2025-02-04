@@ -907,36 +907,42 @@ export class DatabaseStorage implements IStorage {
     userId?: number 
   })[]> {
     try {
+      console.log("Getting all employee profiles...");
       const results = await db
-        .select({
-          hrms: hrmsProfiles,
-          tms: tmsProfiles,
-        })
+        .select()
         .from(hrmsProfiles)
-        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.employeeId));
+        .leftJoin(
+          tmsProfiles,
+          eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId)
+        );
 
-      return results.map(({ hrms, tms }) => {
-        let skillsArray = [];
-        if (tms?.skills) {
-          try {
-            let skillsData = tms.skills;
-            if (typeof skillsData === 'string') {
-              skillsData = JSON.parse(skillsData);
-            }
-            skillsArray = Array.isArray(skillsData) ? skillsData : 
-                         (skillsData.skills || []);
-          } catch (err) {
-            console.error('Error parsing skills:', err);
-            skillsArray = [];
+      console.log("Raw query results:", results);
+
+      return results.map(result => {
+        let skills = [];
+        try {
+          if (result.skills) {
+            skills = typeof result.skills === 'string' 
+              ? JSON.parse(result.skills) 
+              : (Array.isArray(result.skills) ? result.skills : []);
           }
+        } catch (err) {
+          console.error('Error parsing skills:', err);
         }
 
         return {
-          ...hrms,
-          skills: skillsArray,
-          careerAspirations: tms?.careerAspirations || '',
-          performanceRating: tms?.performanceRating ? Number(tms.performanceRating) : 0,
-          userId: hrms.userId
+          id: result.id,
+          employeeId: result.employeeId,
+          firstName: result.firstName,
+          lastName: result.lastName,
+          email: result.email,
+          jobTitle: result.jobTitle,
+          department: result.department,
+          employmentStatus: result.employmentStatus,
+          skills: skills,
+          careerAspirations: result.careerAspirations || '',
+          performanceRating: result.performanceRating ? Number(result.performanceRating) : 0,
+          userId: result.userId
         };
       });
     } catch (error) {

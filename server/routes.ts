@@ -8,10 +8,12 @@ import { z } from "zod";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
-  // Add this new endpoint before the existing employee routes
+  // Update this endpoint to properly fetch employee profiles
   app.get("/api/employees/profiles", async (_req, res) => {
     try {
+      console.log("Fetching employee profiles...");
       const profiles = await storage.getAllEmployeeProfiles();
+      console.log("Fetched profiles:", profiles);
       res.json(profiles);
     } catch (error) {
       console.error("Error fetching employee profiles:", error);
