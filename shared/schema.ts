@@ -498,13 +498,40 @@ export const insertAchievementSchema = createInsertSchema(achievements);
 export const insertUserAchievementSchema = createInsertSchema(userAchievements);
 export const insertAnalyticsSchema = createInsertSchema(analytics);
 export const insertEventSchema = createInsertSchema(events);
-export const insertCoachSchema = createInsertSchema(coaches);
+export const insertCoachSchema = createInsertSchema(coaches).extend({
+  userId: z.number(),
+  bio: z.string().min(1, "Bio is required"),
+  expertiseAreas: z.array(z.string()).optional().nullable(),
+  languages: z.array(z.string()).optional().nullable(),
+  location: z.string(),
+  hourlyRate: z.number().min(0),
+  currency: z.string().default("USD"),
+  availabilitySchedule: z.array(z.object({
+    day: z.string(),
+    slots: z.array(z.object({
+      start: z.string(),
+      end: z.string()
+    }))
+  })).optional().nullable(),
+  isActive: z.boolean().default(true),
+});
 export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
 export const insertStudyTopicSchema = createInsertSchema(studyTopics);
 export const insertEnrollmentSchema = createInsertSchema(enrollments);
 export const insertEventRegistrationSchema = createInsertSchema(eventRegistrations);
 export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
-export const insertCoachCohortSchema = createInsertSchema(coachCohorts);
+export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  competencyAreas: z.array(z.number()).optional().nullable(),
+  locationPreference: z.enum(["remote", "in-person", "hybrid"]),
+  costRange: z.object({
+    min: z.number().min(0),
+    max: z.number().min(0),
+    currency: z.string().default("USD"),
+  }).optional().nullable(),
+  isActive: z.boolean().default(true),
+});
 export const insertCohortCoachSchema = createInsertSchema(cohortCoaches);
 
 

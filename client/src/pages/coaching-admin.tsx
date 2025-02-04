@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Coach, Skill, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
+import { Coach, Skill, CoachCohort, insertCoachCohortSchema, insertCoachSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Plus, Users } from "lucide-react";
 
-const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"];
+const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
 export default function CoachingAdminPage() {
   const { user } = useAuth();
@@ -58,6 +58,7 @@ export default function CoachingAdminPage() {
   // Mutations
   const createCohortMutation = useMutation({
     mutationFn: async (data: any) => {
+      console.log("Creating cohort with data:", data);
       const response = await apiRequest("POST", "/api/coach-cohorts", data);
       if (!response.ok) {
         const error = await response.json();
@@ -72,6 +73,7 @@ export default function CoachingAdminPage() {
       toast({ title: "Coach cohort created successfully" });
     },
     onError: (error: Error) => {
+      console.error("Cohort creation error:", error);
       toast({
         title: "Failed to create cohort",
         description: error.message,
@@ -82,7 +84,15 @@ export default function CoachingAdminPage() {
 
   const createCoachMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest("POST", "/api/coaches", data);
+      console.log("Creating coach with data:", data);
+      const response = await apiRequest("POST", "/api/coaches", {
+        ...data,
+        availabilitySchedule: [{
+          day: "monday",
+          slots: [{ start: "09:00", end: "17:00" }]
+        }],
+        expertiseAreas: data.expertise,
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to create coach");
@@ -95,6 +105,7 @@ export default function CoachingAdminPage() {
       toast({ title: "Coach profile created successfully" });
     },
     onError: (error: Error) => {
+      console.error("Coach creation error:", error);
       toast({
         title: "Failed to create coach profile",
         description: error.message,
@@ -155,13 +166,6 @@ export default function CoachingAdminPage() {
                     expertise: ["Leadership", "Communication"],
                     hourlyRate: 150,
                     currency: "USD",
-                    availability: {
-                      monday: true,
-                      tuesday: true,
-                      wednesday: true,
-                      thursday: true,
-                      friday: true
-                    },
                     isActive: true
                   });
                 }} className="space-y-4">
@@ -278,7 +282,7 @@ export default function CoachingAdminPage() {
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                onChange={(e) => field.onChange(Number(e.target.value))}
                               />
                             </FormControl>
                             <FormMessage />
@@ -295,7 +299,7 @@ export default function CoachingAdminPage() {
                               <Input
                                 type="number"
                                 {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                onChange={(e) => field.onChange(Number(e.target.value))}
                               />
                             </FormControl>
                             <FormMessage />
@@ -336,10 +340,12 @@ export default function CoachingAdminPage() {
                         <span className="font-medium">Location:</span>{" "}
                         {cohort.locationPreference}
                       </p>
-                      <p className="text-sm">
-                        <span className="font-medium">Cost Range:</span>{" "}
-                        {cohort.costRange?.min} - {cohort.costRange?.max} {cohort.costRange?.currency}
-                      </p>
+                      {cohort.costRange && (
+                        <p className="text-sm">
+                          <span className="font-medium">Cost Range:</span>{" "}
+                          {cohort.costRange.min} - {cohort.costRange.max} {cohort.costRange.currency}
+                        </p>
+                      )}
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4" />
                         <span className="text-sm">0 Coaches Assigned</span>
@@ -373,7 +379,7 @@ export default function CoachingAdminPage() {
                       </p>
                       <p className="text-sm">
                         <span className="font-medium">Expertise:</span>{" "}
-                        {coach.expertise?.join(", ") || "Not specified"}
+                        {coach.expertiseAreas?.join(", ") || "Not specified"}
                       </p>
                     </div>
                   </CardContent>
