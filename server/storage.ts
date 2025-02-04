@@ -149,8 +149,8 @@ export interface IStorage {
   getCoachCohort(id: number): Promise<CoachCohort | undefined>;
   createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort>;
   updateCoachCohort(id: number, data: Partial<CoachCohort>): Promise<CoachCohort>;
-  assignCoachToCohort(assignment: { cohortId: number; coachId: number; }): Promise<CohortCoach>;
-  getCohortCoaches(cohortId: number): Promise<CohortCoach[]>;
+  assignCoachToCohort(assignment: { cohortId: number; coachId: number }): Promise<CohortCoach>;
+  getCohortCoaches(cohortId: number): Promise<Coach[]>;
   getAllCoachingSessions(): Promise<CoachingSession[]>;
   getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}>;
 }
@@ -695,6 +695,8 @@ export class DatabaseStorage implements IStorage {
 
   async assignCoachToCohort(assignment: { cohortId: number; coachId: number }): Promise<CohortCoach> {
     try {
+      console.log("Assigning coach to cohort:", assignment);
+
       // Check if the assignment already exists
       const existing = await db
         .select()
@@ -716,10 +718,11 @@ export class DatabaseStorage implements IStorage {
         .values({
           cohortId: assignment.cohortId,
           coachId: assignment.coachId,
-          createdAt: new Date()
+          createdAt: new Date(),
         })
         .returning();
 
+      console.log("Successfully created coach assignment:", created);
       return created;
     } catch (error) {
       console.error("Error in assignCoachToCohort:", error);
@@ -727,11 +730,26 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getCohortCoaches(cohortId: number): Promise<CohortCoach[]> {
-    return db
-      .select()
-      .from(cohortCoaches)
-      .where(eq(cohortCoaches.cohortId, cohortId));
+  async getCohortCoaches(cohortId: number): Promise<Coach[]> {
+    try {
+      console.log("Fetching coaches for cohort:", cohortId);
+
+      const results = await db
+        .select({
+          coach: coaches,
+        })
+        .from(cohortCoaches)
+        .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
+        .where(eq(cohortCoaches.cohortId, cohortId));
+
+      const assignedCoaches = results.map(r => r.coach);
+      console.log("Found assigned coaches:", assignedCoaches);
+
+      return assignedCoaches;
+    } catch (error) {
+      console.error("Error in getCohortCoaches:", error);
+      throw error;
+    }
   }
 
   async getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}> {

@@ -53,19 +53,19 @@ export default function CohortDetailsPage() {
 
   const cohortId = params ? parseInt(params.id) : null;
 
-  // Query for cohort details including coaches
+  // Query for cohort details
   const { data: cohort, isLoading: loadingCohort } = useQuery<CoachCohort>({
     queryKey: ["/api/coach-cohorts", cohortId],
     enabled: !!cohortId,
   });
 
-  // Separate query for assigned coaches
+  // Query for assigned coaches
   const { data: assignedCoaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coach-cohorts", cohortId, "coaches"],
     enabled: !!cohortId,
   });
 
-  // Query for available coaches
+  // Query for all available coaches
   const { data: availableCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
@@ -85,7 +85,6 @@ export default function CohortDetailsPage() {
     },
   });
 
-  // Update form values when cohort data is loaded
   useEffect(() => {
     if (cohort) {
       form.reset({
@@ -130,7 +129,7 @@ export default function CohortDetailsPage() {
   });
 
   const assignCoachMutation = useMutation({
-    mutationFn: async (data: { coachIds: number[] }) => {
+    mutationFn: async (data: { coachId: number }) => {
       const response = await apiRequest(
         "POST",
         `/api/coach-cohorts/${cohortId}/coaches`,
@@ -138,30 +137,33 @@ export default function CohortDetailsPage() {
       );
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(errorText || "Failed to assign coaches");
+        throw new Error(errorText || "Failed to assign coach");
       }
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts", cohortId] });
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/coach-cohorts", cohortId, "coaches"]
+      });
       setAssignCoachDialogOpen(false);
       setSelectedCoaches([]);
-      toast({ title: "Coaches assigned successfully" });
+      toast({ title: "Coach assigned successfully" });
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to assign coaches",
+        title: "Failed to assign coach",
         description: error.message,
         variant: "destructive",
       });
     },
   });
 
-  const handleCoachSelection = (coachId: string) => {
-    const id = parseInt(coachId);
-    setSelectedCoaches((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
-    );
+  const handleCoachAssignment = async (coachId: number) => {
+    try {
+      await assignCoachMutation.mutateAsync({ coachId });
+    } catch (error) {
+      console.error("Failed to assign coach:", error);
+    }
   };
 
   const onSubmit = async (data: any) => {
@@ -360,20 +362,22 @@ export default function CohortDetailsPage() {
                 <DialogTrigger asChild>
                   <Button>
                     <UserPlus className="mr-2 h-4 w-4" />
-                    Assign Coaches
+                    Assign Coach
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Assign Coaches to Cohort</DialogTitle>
+                    <DialogTitle>Assign Coach to Cohort</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
-                      <FormLabel>Select Coaches</FormLabel>
-                      <Select onValueChange={handleCoachSelection}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select coaches" />
-                        </SelectTrigger>
+                      <FormLabel>Select Coach</FormLabel>
+                      <Select onValueChange={(value) => handleCoachAssignment(parseInt(value))}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a coach" />
+                          </SelectTrigger>
+                        </FormControl>
                         <SelectContent>
                           {availableCoaches?.map((coach) => (
                             <SelectItem
@@ -386,50 +390,6 @@ export default function CohortDetailsPage() {
                         </SelectContent>
                       </Select>
                     </div>
-
-                    {selectedCoaches.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {selectedCoaches.map((coachId) => {
-                          const coach = availableCoaches?.find((c) => c.id === coachId);
-                          return (
-                            <Badge
-                              key={coachId}
-                              variant="secondary"
-                              className="flex items-center gap-1"
-                            >
-                              {coach?.name}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleCoachSelection(coachId.toString())
-                                }
-                                className="ml-1 hover:text-destructive"
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
-                            </Badge>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    <Button
-                      onClick={() => {
-                        if (selectedCoaches.length) {
-                          assignCoachMutation.mutate({
-                            coachIds: selectedCoaches,
-                          });
-                        }
-                      }}
-                      disabled={
-                        assignCoachMutation.isPending || !selectedCoaches.length
-                      }
-                    >
-                      {assignCoachMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Assign Selected Coaches
-                    </Button>
                   </div>
                 </DialogContent>
               </Dialog>
