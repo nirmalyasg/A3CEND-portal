@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Plus, Users } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 
 const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
 const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
@@ -32,7 +32,7 @@ export default function CoachingAdminPage() {
   });
 
   // Form
-  const coachForm = useForm({
+  const form = useForm({
     resolver: zodResolver(insertCoachSchema),
     defaultValues: {
       name: "",
@@ -40,7 +40,7 @@ export default function CoachingAdminPage() {
       location: "",
       profileImage: "",
       certifications: [],
-      accreditations: [],
+      accreditations: "",
       languages: [],
       expertise: [],
       hourlyRate: 0,
@@ -55,10 +55,10 @@ export default function CoachingAdminPage() {
         bio: data.bio,
         location: data.location,
         profileImage: data.profileImage || "",
-        certifications: Array.isArray(data.certifications) ? data.certifications : [data.certifications],
-        accreditations: Array.isArray(data.accreditations) ? data.accreditations : data.accreditations.split(',').map((s: string) => s.trim()),
-        languages: Array.isArray(data.languages) ? data.languages : [data.languages],
-        expertiseAreas: Array.isArray(data.expertise) ? data.expertise : [data.expertise],
+        certifications: [data.certifications].filter(Boolean),
+        accreditations: data.accreditations.split(',').map((s: string) => s.trim()).filter(Boolean),
+        languages: [data.languages].filter(Boolean),
+        expertiseAreas: [data.expertise].filter(Boolean),
         hourlyRate: Number(data.hourlyRate),
         currency: "USD",
         isActive: true
@@ -66,37 +66,18 @@ export default function CoachingAdminPage() {
 
       console.log("Submitting coach data:", coachData);
 
-      try {
-        const response = await fetch('/api/coaches', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(coachData)
-        });
-
-        const responseText = await response.text();
-        console.log("Server response:", responseText);
-
-        if (!response.ok) {
-          throw new Error(responseText || "Failed to create coach");
-        }
-
-        try {
-          return JSON.parse(responseText);
-        } catch (e) {
-          console.error("Failed to parse response:", e);
-          throw new Error("Invalid response format from server");
-        }
-      } catch (error: any) {
-        console.error("Coach creation error:", error);
-        throw new Error(error.message || "Failed to create coach");
+      const response = await apiRequest("POST", "/api/coaches", coachData);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Server error:", errorText);
+        throw new Error(errorText || "Failed to create coach profile");
       }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaches"] });
       setAddCoachOpen(false);
-      coachForm.reset();
+      form.reset();
       toast({ title: "Coach profile created successfully" });
     },
     onError: (error: Error) => {
@@ -149,7 +130,7 @@ export default function CoachingAdminPage() {
           <div className="space-x-2">
             <Dialog open={addCoachOpen} onOpenChange={setAddCoachOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline">
+                <Button>
                   <Plus className="mr-2 h-4 w-4" />
                   Add Coach
                 </Button>
@@ -158,10 +139,10 @@ export default function CoachingAdminPage() {
                 <DialogHeader>
                   <DialogTitle>Add New Coach</DialogTitle>
                 </DialogHeader>
-                <Form {...coachForm}>
-                  <form onSubmit={coachForm.handleSubmit(onSubmit)} className="space-y-4">
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
-                      control={coachForm.control}
+                      control={form.control}
                       name="name"
                       render={({ field }) => (
                         <FormItem>
@@ -174,7 +155,7 @@ export default function CoachingAdminPage() {
                       )}
                     />
                     <FormField
-                      control={coachForm.control}
+                      control={form.control}
                       name="bio"
                       render={({ field }) => (
                         <FormItem>
@@ -187,7 +168,7 @@ export default function CoachingAdminPage() {
                       )}
                     />
                     <FormField
-                      control={coachForm.control}
+                      control={form.control}
                       name="location"
                       render={({ field }) => (
                         <FormItem>
@@ -200,12 +181,12 @@ export default function CoachingAdminPage() {
                       )}
                     />
                     <FormField
-                      control={coachForm.control}
+                      control={form.control}
                       name="certifications"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Certifications</FormLabel>
-                          <Select onValueChange={(value) => field.onChange([value])}>
+                          <Select onValueChange={field.onChange}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select certification" />
@@ -224,29 +205,25 @@ export default function CoachingAdminPage() {
                       )}
                     />
                     <FormField
-                      control={coachForm.control}
+                      control={form.control}
                       name="accreditations"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Accreditations</FormLabel>
                           <FormControl>
-                            <Input 
-                              {...field} 
-                              placeholder="PCC, ACC (comma-separated)"
-                              onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()))}
-                            />
+                            <Input {...field} placeholder="PCC, ACC (comma-separated)" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                     <FormField
-                      control={coachForm.control}
+                      control={form.control}
                       name="languages"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Languages</FormLabel>
-                          <Select onValueChange={(value) => field.onChange([value])}>
+                          <Select onValueChange={field.onChange}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select language" />
@@ -265,12 +242,12 @@ export default function CoachingAdminPage() {
                       )}
                     />
                     <FormField
-                      control={coachForm.control}
+                      control={form.control}
                       name="expertise"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Areas of Expertise</FormLabel>
-                          <Select onValueChange={(value) => field.onChange([value])}>
+                          <Select onValueChange={field.onChange}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select expertise" />
@@ -289,7 +266,7 @@ export default function CoachingAdminPage() {
                       )}
                     />
                     <FormField
-                      control={coachForm.control}
+                      control={form.control}
                       name="hourlyRate"
                       render={({ field }) => (
                         <FormItem>
@@ -328,7 +305,7 @@ export default function CoachingAdminPage() {
               {coaches?.map((coach) => (
                 <Card key={coach.id}>
                   <CardHeader>
-                    <CardTitle>{coach.name || 'Unnamed Coach'}</CardTitle>
+                    <CardTitle>{coach.name}</CardTitle>
                     <CardDescription>{coach.bio}</CardDescription>
                   </CardHeader>
                   <CardContent>
