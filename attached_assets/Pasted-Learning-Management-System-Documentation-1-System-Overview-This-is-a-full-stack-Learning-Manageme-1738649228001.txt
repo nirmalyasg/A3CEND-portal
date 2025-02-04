@@ -1,0 +1,129 @@
+Learning Management System Documentation
+1. System Overview
+This is a full-stack Learning Management System built with:
+
+Frontend: React + TypeScript + Material UI
+Backend: Node.js + Express + Sequelize
+Database: PostgreSQL
+2. Project Structure
+Backend Structure (/server)
+/server
+├── src/
+│   ├── config/         # Database and app configuration
+│   ├── controllers/    # Business logic
+│   ├── middleware/     # Auth and validation middleware
+│   ├── migrations/     # Database migrations
+│   ├── models/        # Sequelize models
+│   ├── routes/        # API routes
+│   └── seeders/       # Sample data seeders
+Frontend Structure (/client)
+/client
+├── src/
+│   ├── components/    # React components
+│   ├── contexts/      # Context providers
+│   ├── hooks/         # Custom hooks
+│   ├── lib/          # Utilities
+│   └── pages/        # Page components
+3. Key Features
+User Management
+User authentication and authorization
+Role-based access control (Admin/User)
+Profile management
+Learning Path Management
+Create and manage learning paths
+Map courses to learning paths
+Track user progress
+Skills Framework
+Based on Jadarat Skills Framework
+Skill mapping to courses
+Skill assessment and tracking
+Course Management
+Course creation and management
+Course enrollment
+Progress tracking
+Assessment System
+Create and manage assessments
+Track submission and results
+Automated grading
+4. Database Models
+Core Models:
+User Model:
+Handles user authentication and profile
+Manages roles and permissions
+Tracks progress and achievements
+Skill Model:
+Maps to Jadarat framework
+Tracks competency levels
+Links to courses and assessments
+Learning Path Model:
+Defines career progression paths
+Groups related courses
+Maps to target roles
+Course Model:
+Contains course content
+Links to skills and assessments
+Tracks completion criteria
+5. Setup Instructions
+Initial Setup:
+# Clone and install dependencies
+npm install
+cd server && npm install
+cd ../client && npm install
+Database Setup:
+cd server
+npx sequelize-cli db:migrate
+npx sequelize-cli db:seed:all
+Environment Configuration:
+Create .env files in both server and client directories:
+
+Server (.env):
+
+DB_USERNAME=your_username
+DB_PASSWORD=your_password
+DB_NAME=your_db_name
+JWT_SECRET=your_secret
+Client (.env):
+
+VITE_API_URL=http://localhost:3000
+Start Development Servers:
+# Start backend
+cd server
+npm run dev
+# Start frontend
+cd client
+npm run dev
+6. API Documentation
+Authentication
+POST /api/auth/login
+POST /api/auth/register
+GET /api/auth/profile
+Learning Paths
+GET /api/learning-paths
+POST /api/learning-paths
+PUT /api/learning-paths/:id
+Skills
+GET /api/skills
+POST /api/skills
+PUT /api/skills/:id
+Courses
+GET /api/courses
+POST /api/courses
+PUT /api/courses/:id
+7. Deployment
+Initialize project on Replit
+Set up environment variables in Replit's Secrets tab
+Configure the database connection
+Deploy using Replit's deployment features
+8. Security Considerations
+Authentication using JWT
+Role-based access control
+Input validation and sanitization
+Secure password hashing
+Protected API endpoints
+9. Testing
+Run tests using:
+
+# Backend tests
+cd server && npm test
+# Frontend tests
+cd client && npm test
