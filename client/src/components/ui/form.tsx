@@ -44,32 +44,27 @@ const useFormField = () => {
   const itemContext = React.useContext(FormItemContext)
   const formContext = useFormContext()
 
-  // Only validate form context if we're inside a form field
-  if (fieldContext && !formContext) {
-    throw new Error("useFormField must be used within a Form component")
-  }
-
-  if (!fieldContext) {
+  // Return default values if no context is available
+  if (!formContext || !fieldContext) {
     return {
       id: itemContext?.id,
       name: "",
-      formItemId: "",
-      formDescriptionId: "",
-      formMessageId: "",
+      formItemId: itemContext?.id ? `${itemContext.id}-form-item` : "",
+      formDescriptionId: itemContext?.id ? `${itemContext.id}-form-item-description` : "",
+      formMessageId: itemContext?.id ? `${itemContext.id}-form-item-message` : "",
       error: undefined
     }
   }
 
-  const { getFieldState, formState } = formContext!
-
-  const { id } = itemContext
+  const { getFieldState, formState } = formContext
+  const { id } = itemContext || {}
 
   return {
     id,
     name: fieldContext.name,
-    formItemId: `${id}-form-item`,
-    formDescriptionId: `${id}-form-item-description`,
-    formMessageId: `${id}-form-item-message`,
+    formItemId: id ? `${id}-form-item` : "",
+    formDescriptionId: id ? `${id}-form-item-description` : "",
+    formMessageId: id ? `${id}-form-item-message` : "",
     ...getFieldState(fieldContext.name, formState),
   }
 }
