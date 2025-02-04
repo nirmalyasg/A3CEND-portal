@@ -152,6 +152,7 @@ export interface IStorage {
   assignCoachToCohort(assignment: { cohortId: number; coachId: number; }): Promise<CohortCoach>;
   getCohortCoaches(cohortId: number): Promise<CohortCoach[]>;
   getAllCoachingSessions(): Promise<CoachingSession[]>;
+  getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -724,6 +725,35 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(cohortCoaches)
       .where(eq(cohortCoaches.cohortId, cohortId));
+  }
+
+  async getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}> {
+    try {
+      // Get the cohort
+      const cohort = await this.getCoachCohort(cohortId);
+      if (!cohort) {
+        throw new Error("Cohort not found");
+      }
+
+      // Get coach assignments for this cohort
+      const cohortCoaches = await this.getCohortCoaches(cohortId);
+
+      // Get full coach details for each assigned coach
+      const coaches = await Promise.all(
+        cohortCoaches.map(assignment => this.getCoach(assignment.coachId))
+      );
+
+      // Filter out any undefined coaches
+      const validCoaches = coaches.filter((coach): coach is Coach => coach !== undefined);
+
+      return {
+        cohort,
+        coaches: validCoaches
+      };
+    } catch (error) {
+      console.error("Error in getCohortWithCoaches:", error);
+      throw error;
+    }
   }
 
   async getAllCoachingSessions(): Promise<CoachingSession[]> {

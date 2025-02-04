@@ -561,6 +561,29 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get cohort details with assigned coaches
+  app.get("/api/coach-cohorts/:id", async (req, res) => {
+    try {
+      const cohortId = parseInt(req.params.id);
+
+      if (isNaN(cohortId)) {
+        return res.status(400).json({ 
+          message: "Invalid cohort ID format",
+          details: "Cohort ID must be a valid number"
+        });
+      }
+
+      const cohortWithCoaches = await storage.getCohortWithCoaches(cohortId);
+      res.json(cohortWithCoaches);
+    } catch (error) {
+      console.error("Error fetching cohort details:", error);
+      if (error instanceof Error && error.message === "Cohort not found") {
+        return res.status(404).json({ message: "Cohort not found" });
+      }
+      res.status(500).json({ message: "Failed to fetch cohort details" });
+    }
+  });
+
   // Update the coaching sessions endpoint to work with cohorts
   app.get("/api/coaching-sessions", async (req, res) => {
     try {
