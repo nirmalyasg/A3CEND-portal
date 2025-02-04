@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Coach, CoachCohort } from "@shared/schema";
+import { Coach, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -75,12 +75,15 @@ export default function CohortDetailsPage() {
       name: "",
       description: "",
       locationPreference: "remote" as const,
+      competencyAreas: [],
       costRange: {
         min: 0,
         max: 0,
         currency: "USD",
       },
       isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     },
   });
 
@@ -90,12 +93,15 @@ export default function CohortDetailsPage() {
         name: cohort.name,
         description: cohort.description || "",
         locationPreference: cohort.locationPreference || "remote",
+        competencyAreas: cohort.competencyAreas || [],
         costRange: cohort.costRange || {
           min: 0,
           max: 0,
           currency: "USD",
         },
         isActive: cohort.isActive,
+        createdAt: cohort.createdAt || new Date(),
+        updatedAt: cohort.updatedAt || new Date(),
       });
     }
   }, [cohort]);
