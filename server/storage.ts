@@ -68,6 +68,18 @@ export class DatabaseStorage implements IStorage {
         isAdmin: true,
       });
     }
+
+    // Create a test user if it doesn't exist
+    const existingTestUser = await this.getUserByUsername('testuser');
+    if (!existingTestUser) {
+      const hashedPassword = await hashPassword('test123');
+      await db.insert(users).values({
+        username: 'testuser',
+        password: hashedPassword,
+        displayName: 'Test User',
+        isAdmin: false,
+      });
+    }
   }
 
   // User management
