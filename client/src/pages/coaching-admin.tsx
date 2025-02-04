@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, UserPlus } from "lucide-react";
+import { Loader2, Plus, UserPlus, X } from "lucide-react";
 import { Label } from "@/components/ui/label";
 
 const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
@@ -683,8 +683,8 @@ export default function CoachingAdminPage() {
               {cohorts?.map((cohort) => {
                 const assignedCoaches = getCoachesForCohort(cohort.id);
                 return (
-                  <Card 
-                    key={cohort.id} 
+                  <Card
+                    key={cohort.id}
                     className="cursor-pointer hover:bg-muted/50 transition-colors"
                     onClick={(e) => {
                       e.stopPropagation();
