@@ -38,7 +38,6 @@ export default function CoachingAdminPage() {
       name: "",
       bio: "",
       location: "",
-      profileImage: "",
       certifications: [],
       accreditations: "",
       languages: [],
@@ -50,33 +49,35 @@ export default function CoachingAdminPage() {
   // Mutation
   const createCoachMutation = useMutation({
     mutationFn: async (data: any) => {
-      const coachData = {
-        name: data.name,
-        bio: data.bio,
-        location: data.location,
-        profileImage: data.profileImage || "",
-        certifications: data.certifications || [],
-        accreditations: data.accreditations.split(',').map((s: string) => s.trim()).filter(Boolean),
-        languages: data.languages || [],
-        expertiseAreas: data.expertise || [],
-        hourlyRate: Number(data.hourlyRate),
-        currency: "USD",
-        isActive: true
-      };
-
-      console.log("Submitting coach data:", coachData);
-
       try {
+        const coachData = {
+          name: data.name,
+          bio: data.bio,
+          location: data.location,
+          certifications: data.certifications || [],
+          accreditations: data.accreditations.split(',').map((s: string) => s.trim()).filter(Boolean),
+          languages: data.languages || [],
+          expertiseAreas: data.expertise || [],
+          hourlyRate: Number(data.hourlyRate),
+          currency: "USD",
+          isActive: true
+        };
+
+        console.log("Submitting coach data:", coachData);
+
         const response = await apiRequest("POST", "/api/coaches", coachData);
         if (!response.ok) {
           const errorText = await response.text();
           console.error("Server error:", errorText);
           throw new Error(errorText || "Failed to create coach profile");
         }
-        return response.json();
+
+        const result = await response.json();
+        console.log("Server response:", result);
+        return result;
       } catch (error: any) {
         console.error("Coach creation error:", error);
-        throw error;
+        throw new Error(error.message || "Failed to create coach profile");
       }
     },
     onSuccess: () => {
@@ -93,6 +94,15 @@ export default function CoachingAdminPage() {
       });
     },
   });
+
+  const onSubmit = async (data: any) => {
+    console.log("Form data submitted:", data);
+    try {
+      await createCoachMutation.mutateAsync(data);
+    } catch (error) {
+      console.error("Form submission error:", error);
+    }
+  };
 
   if (!user?.isAdmin) {
     return (
@@ -114,14 +124,6 @@ export default function CoachingAdminPage() {
       </DashboardLayout>
     );
   }
-
-  const onSubmit = async (data: any) => {
-    try {
-      await createCoachMutation.mutateAsync(data);
-    } catch (error) {
-      console.error("Form submission error:", error);
-    }
-  };
 
   return (
     <DashboardLayout>
@@ -165,7 +167,7 @@ export default function CoachingAdminPage() {
                         <FormItem>
                           <FormLabel>Bio</FormLabel>
                           <FormControl>
-                            <Textarea {...field} placeholder="Coach's professional background and expertise..." />
+                            <Textarea {...field} placeholder="Coach's professional background..." />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
