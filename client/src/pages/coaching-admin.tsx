@@ -105,20 +105,41 @@ export default function CoachingAdminPage() {
 
   const createCoachMutation = useMutation({
     mutationFn: async (data: any) => {
-      console.log("Creating coach with data:", data);
-      const response = await apiRequest("POST", "/api/coaches", {
-        ...data,
+      // Transform the data to match the expected format
+      const coachData = {
+        userId: data.userId,
+        name: data.name,
+        bio: data.bio,
+        location: data.location,
+        profileImage: data.profileImage,
+        certifications: data.certifications || [],
+        accreditations: data.accreditations || [],
+        languages: data.languages || [],
+        expertiseAreas: data.expertise || [],
+        hourlyRate: Number(data.hourlyRate),
+        currency: data.currency,
+        isActive: true,
         availabilitySchedule: [{
           day: "monday",
           slots: [{ start: "09:00", end: "17:00" }]
-        }],
-        expertiseAreas: data.expertise,
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create coach");
+        }]
+      };
+
+      console.log("Creating coach with data:", coachData);
+
+      try {
+        const response = await apiRequest("POST", "/api/coaches", coachData);
+        if (!response.ok) {
+          const errorData = await response.text();
+          console.error("Server error response:", errorData);
+          throw new Error(errorData || "Failed to create coach");
+        }
+        const result = await response.json();
+        return result;
+      } catch (error) {
+        console.error("Coach creation error:", error);
+        throw error;
       }
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaches"] });
@@ -225,7 +246,7 @@ export default function CoachingAdminPage() {
                         <FormItem>
                           <FormLabel>Location</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="City, Country" />
+                            <Input {...field} placeholder="City, State, Country" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -264,7 +285,7 @@ export default function CoachingAdminPage() {
                         <FormItem>
                           <FormLabel>Accreditations</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="Enter accreditations (comma-separated)"
+                            <Input {...field} placeholder="PCC, ACC (comma-separated)"
                               onChange={(e) => field.onChange(e.target.value.split(',').map(s => s.trim()))}
                             />
                           </FormControl>
