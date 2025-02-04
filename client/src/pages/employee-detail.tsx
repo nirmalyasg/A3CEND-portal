@@ -33,7 +33,8 @@ export default function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
 
   const { data: employee, isLoading, error } = useQuery<EmployeeProfile>({
-    queryKey: [`/api/employees/profiles/${id}`],
+    queryKey: [`/api/employees/${id}`], // Updated endpoint path
+    enabled: !!id,
   });
 
   if (isLoading) {
