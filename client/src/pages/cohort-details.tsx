@@ -6,7 +6,7 @@ import { Coach, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, FormProvider } from "react-hook-form";
 import {
   Card,
   CardContent,
@@ -64,7 +64,7 @@ export default function CohortDetailsPage() {
     queryKey: ["/api/coaches"],
   });
 
-  const cohortForm = useForm({
+  const methods = useForm({
     resolver: zodResolver(insertCoachCohortSchema),
     defaultValues: {
       name: "",
@@ -82,7 +82,7 @@ export default function CohortDetailsPage() {
   // Update form values when cohort data is loaded
   useEffect(() => {
     if (cohort) {
-      cohortForm.reset({
+      methods.reset({
         name: cohort.name,
         description: cohort.description || "",
         locationPreference: cohort.locationPreference || "remote",
@@ -122,41 +122,6 @@ export default function CohortDetailsPage() {
       });
     },
   });
-
-  const assignCoachMutation = useMutation({
-    mutationFn: async (data: { coachIds: number[] }) => {
-      const response = await apiRequest(
-        "POST",
-        `/api/coach-cohorts/${cohortId}/coaches`,
-        data
-      );
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to assign coaches");
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts"] });
-      setAssignCoachDialogOpen(false);
-      setSelectedCoaches([]);
-      toast({ title: "Coaches assigned successfully" });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to assign coaches",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleCoachSelection = (coachId: string) => {
-    const id = parseInt(coachId);
-    setSelectedCoaches((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
-    );
-  };
 
   const onSubmit = async (data: any) => {
     try {
@@ -208,13 +173,13 @@ export default function CohortDetailsPage() {
               <CardTitle>Edit Cohort Details</CardTitle>
             </CardHeader>
             <CardContent>
-              <Form {...cohortForm}>
+              <FormProvider {...methods}>
                 <form
-                  onSubmit={cohortForm.handleSubmit(onSubmit)}
+                  onSubmit={methods.handleSubmit(onSubmit)}
                   className="space-y-4"
                 >
                   <FormField
-                    control={cohortForm.control}
+                    control={methods.control}
                     name="name"
                     render={({ field }) => (
                       <FormItem>
@@ -227,7 +192,7 @@ export default function CohortDetailsPage() {
                     )}
                   />
                   <FormField
-                    control={cohortForm.control}
+                    control={methods.control}
                     name="description"
                     render={({ field }) => (
                       <FormItem>
@@ -240,7 +205,7 @@ export default function CohortDetailsPage() {
                     )}
                   />
                   <FormField
-                    control={cohortForm.control}
+                    control={methods.control}
                     name="locationPreference"
                     render={({ field }) => (
                       <FormItem>
@@ -268,7 +233,7 @@ export default function CohortDetailsPage() {
                   />
                   <div className="grid grid-cols-2 gap-4">
                     <FormField
-                      control={cohortForm.control}
+                      control={methods.control}
                       name="costRange.min"
                       render={({ field }) => (
                         <FormItem>
@@ -287,7 +252,7 @@ export default function CohortDetailsPage() {
                       )}
                     />
                     <FormField
-                      control={cohortForm.control}
+                      control={methods.control}
                       name="costRange.max"
                       render={({ field }) => (
                         <FormItem>
@@ -316,7 +281,7 @@ export default function CohortDetailsPage() {
                     Save Changes
                   </Button>
                 </form>
-              </Form>
+              </FormProvider>
             </CardContent>
           </Card>
         ) : (
