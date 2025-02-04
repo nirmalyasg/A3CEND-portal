@@ -28,6 +28,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useLocation } from "wouter";
 
 interface EmployeeProfile {
   id: number;
@@ -89,6 +90,7 @@ const TalentDetailsDialog = ({ employee }: { employee: EmployeeProfile }) => (
 export default function EmployeeManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [, setLocation] = useLocation();
 
   const { data: employees, isLoading } = useQuery<EmployeeProfile[]>({
     queryKey: ["/api/employees/profiles"],
@@ -243,6 +245,7 @@ export default function EmployeeManagementPage() {
               columns={columns}
               data={filteredEmployees || []}
               pagination
+              onRowClick={(row) => setLocation(`/employee/${row.id}`)}
             />
           </CardContent>
         </Card>
