@@ -1,10 +1,11 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { BookOpen, GraduationCap, Award, Home, FileCheck, Video, Users } from "lucide-react";
+import { BookOpen, GraduationCap, Award, Home, FileCheck, Video, Users, Settings } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
 
-const items = [
+const baseItems = [
   {
     title: "Home",
     icon: Home,
@@ -44,6 +45,18 @@ const items = [
 
 export default function Sidebar() {
   const [location] = useLocation();
+  const { user } = useAuth();
+
+  const items = [...baseItems];
+
+  // Add admin-only items
+  if (user?.isAdmin) {
+    items.push({
+      title: "Coaching Admin",
+      icon: Settings,
+      href: "/coaching/admin",
+    });
+  }
 
   return (
     <div className="border-r bg-card w-[200px] h-full">

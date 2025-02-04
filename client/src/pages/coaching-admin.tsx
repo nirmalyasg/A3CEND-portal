@@ -23,7 +23,6 @@ export default function CoachingAdminPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [selectedCohort, setSelectedCohort] = useState<number | null>(null);
 
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
@@ -118,7 +117,7 @@ export default function CoachingAdminPage() {
                 <DialogTitle>Create Coach Cohort</DialogTitle>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(createCohortMutation.mutate)} className="space-y-4">
+                <form onSubmit={form.handleSubmit((data) => createCohortMutation.mutate(data))} className="space-y-4">
                   <FormField
                     control={form.control}
                     name="name"
@@ -267,7 +266,7 @@ export default function CoachingAdminPage() {
                       </p>
                       <p className="text-sm">
                         <span className="font-medium">Cost Range:</span>{" "}
-                        {cohort.costRange.min} - {cohort.costRange.max} {cohort.costRange.currency}
+                        {cohort.costRange?.min} - {cohort.costRange?.max} {cohort.costRange?.currency}
                       </p>
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4" />
