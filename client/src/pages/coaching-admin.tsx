@@ -221,7 +221,7 @@ export default function CoachingAdminPage() {
   };
 
   const handleCoachSelection = (coachId: string) => {
-    if (!coachId) return; // Guard against empty values
+    if (!coachId?.trim()) return; // Guard against empty or whitespace-only values
     const id = parseInt(coachId);
     if (isNaN(id)) return; // Guard against invalid numbers
     setSelectedCoaches(prev => {
@@ -590,12 +590,14 @@ export default function CoachingAdminPage() {
                       </SelectTrigger>
                       <SelectContent>
                         {coaches?.map((coach) => (
-                          <SelectItem
-                            key={coach.id}
-                            value={String(coach.id)}
-                          >
-                            {coach.name}
-                          </SelectItem>
+                          coach.id && (
+                            <SelectItem
+                              key={coach.id}
+                              value={String(coach.id)}
+                            >
+                              {coach.name}
+                            </SelectItem>
+                          )
                         ))}
                       </SelectContent>
                     </Select>

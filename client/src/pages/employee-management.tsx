@@ -18,6 +18,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import DashboardLayout from "@/components/layout/dashboard-layout";
 
 interface HrmsProfile {
   id: number;
@@ -50,9 +51,11 @@ export default function EmployeeManagementPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
+      <DashboardLayout>
+        <div className="flex h-screen items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </DashboardLayout>
     );
   }
 
@@ -101,49 +104,51 @@ export default function EmployeeManagementPage() {
   ];
 
   return (
-    <div className="container mx-auto py-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Employee Management</CardTitle>
-          <CardDescription>
-            View and manage employee profiles across the organization
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-6 flex gap-4">
-            <div className="flex-1">
-              <Input
-                placeholder="Search by name or employee ID..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+    <DashboardLayout>
+      <div className="container mx-auto py-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Employee Management</CardTitle>
+            <CardDescription>
+              View and manage employee profiles across the organization
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="mb-6 flex gap-4">
+              <div className="flex-1">
+                <Input
+                  placeholder="Search by name or employee ID..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <div className="w-[200px]">
+                <Select
+                  value={departmentFilter}
+                  onValueChange={setDepartmentFilter}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Filter by department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">All Departments</SelectItem>
+                    {departments.map((dept) => (
+                      <SelectItem key={dept} value={dept}>
+                        {dept}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="w-[200px]">
-              <Select
-                value={departmentFilter}
-                onValueChange={setDepartmentFilter}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Filter by department" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All Departments</SelectItem>
-                  {departments.map((dept) => (
-                    <SelectItem key={dept} value={dept}>
-                      {dept}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DataTable
-            columns={columns}
-            data={filteredEmployees || []}
-            pagination
-          />
-        </CardContent>
-      </Card>
-    </div>
+            <DataTable
+              columns={columns}
+              data={filteredEmployees || []}
+              pagination
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </DashboardLayout>
   );
 }
