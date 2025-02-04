@@ -20,12 +20,14 @@ interface DataTableProps<TData> {
   columns: any[];
   data: TData[];
   pagination?: boolean;
+  onRowClick?: (row: any) => void;
 }
 
 export function DataTable<TData>({
   columns,
   data,
   pagination = false,
+  onRowClick,
 }: DataTableProps<TData>) {
   const table = useReactTable({
     data,
@@ -62,6 +64,8 @@ export function DataTable<TData>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  onClick={() => onRowClick?.(row)}
+                  className={onRowClick ? "cursor-pointer hover:bg-muted" : undefined}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>

@@ -186,7 +186,6 @@ export default function EmployeeManagementPage() {
               columns={columns}
               data={filteredEmployees || []}
               pagination
-              className="cursor-pointer"
               onRowClick={handleRowClick}
             />
           </CardContent>
