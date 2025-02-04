@@ -18,10 +18,12 @@ import { Loader2, Plus, Calendar, Clock, Users } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { z } from "zod";
 
-const WEBINAR_FORMATS = ["live", "recorded", "hybrid"];
+const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
+type WebinarFormat = typeof WEBINAR_FORMATS[number];
 
 // Update the schema definition
 const createWebinarSchema = insertWebinarSchema.extend({
+  format: z.enum(WEBINAR_FORMATS),
   scheduledAt: z.string()
     .min(1, "Scheduled date and time is required")
     .transform((val) => new Date(val)),

@@ -587,7 +587,7 @@ export default function CoachingAdminPage() {
                         {coaches?.map((coach) => (
                           <SelectItem
                             key={coach.id}
-                            value={coach.id.toString()}
+                            value={String(coach.id)}
                           >
                             {coach.name}
                           </SelectItem>
@@ -668,8 +668,7 @@ export default function CoachingAdminPage() {
                         {coach.languages?.join(", ") || "Not specified"}
                       </p>
                       <p className="text-sm">
-                        <span className="font-medium">Expertise:</span>{" "}
-                        {coach.expertiseAreas?.join(", ") || "Not specified"}
+                        <span className="font-medium">Expertise:</span>{" "}                        {coach.expertiseAreas?.join(", ") || "Not specified"}
                       </p>
                     </div>
                   </CardContent>
