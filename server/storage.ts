@@ -1,4 +1,4 @@
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gt } from "drizzle-orm";
 import session from "express-session";
@@ -143,6 +143,15 @@ export interface IStorage {
   assignTopicToCoach(coachTopic: Omit<CoachTopic, "id">): Promise<CoachTopic>;
   getCoachTopics(coachId: number): Promise<CoachTopic[]>;
   getTopicCoaches(topicId: number): Promise<CoachTopic[]>;
+
+  // Coach Cohort Management
+  getAllCoachCohorts(): Promise<CoachCohort[]>;
+  getCoachCohort(id: number): Promise<CoachCohort | undefined>;
+  createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort>;
+  updateCoachCohort(id: number, data: Partial<CoachCohort>): Promise<CoachCohort>;
+  assignCoachToCohort(assignment: Omit<CohortCoach, "id">): Promise<CohortCoach>;
+  getCohortCoaches(cohortId: number): Promise<CohortCoach[]>;
+  getAllCoachingSessions(): Promise<CoachingSession[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -641,6 +650,46 @@ export class DatabaseStorage implements IStorage {
 
   async getTopicCoaches(topicId: number): Promise<CoachTopic[]> {
     return db.select().from(coachTopics).where(eq(coachTopics.topicId, topicId));
+  }
+
+  // Coach Cohort Management
+  async getAllCoachCohorts(): Promise<CoachCohort[]> {
+    return db.select().from(coachCohorts);
+  }
+
+  async getCoachCohort(id: number): Promise<CoachCohort | undefined> {
+    const [cohort] = await db.select().from(coachCohorts).where(eq(coachCohorts.id, id));
+    return cohort;
+  }
+
+  async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
+    const [created] = await db.insert(coachCohorts).values(cohort).returning();
+    return created;
+  }
+
+  async updateCoachCohort(id: number, data: Partial<CoachCohort>): Promise<CoachCohort> {
+    const [updated] = await db
+      .update(coachCohorts)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(coachCohorts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async assignCoachToCohort(assignment: Omit<CohortCoach, "id">): Promise<CohortCoach> {
+    const [created] = await db.insert(cohortCoaches).values(assignment).returning();
+    return created;
+  }
+
+  async getCohortCoaches(cohortId: number): Promise<CohortCoach[]> {
+    return db
+      .select()
+      .from(cohortCoaches)
+      .where(eq(cohortCoaches.cohortId, cohortId));
+  }
+
+  async getAllCoachingSessions(): Promise<CoachingSession[]> {
+    return db.select().from(coachingSessions);
   }
 }
 
