@@ -31,16 +31,33 @@ interface EmployeeProfile {
 
 export default function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
-  
-  const { data: employee, isLoading } = useQuery<EmployeeProfile>({
+
+  const { data: employee, isLoading, error } = useQuery<EmployeeProfile>({
     queryKey: [`/api/employees/profiles/${id}`],
   });
 
-  if (isLoading || !employee) {
+  if (isLoading) {
     return (
       <DashboardLayout>
         <div className="flex h-screen items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (error || !employee) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Error</CardTitle>
+              <CardDescription>
+                Failed to load employee profile. Please try again later.
+              </CardDescription>
+            </CardHeader>
+          </Card>
         </div>
       </DashboardLayout>
     );
@@ -99,16 +116,16 @@ export default function EmployeeDetailPage() {
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground mb-2">Skills</h3>
                   <div className="flex flex-wrap gap-2">
-                    {employee.skills.map((skill) => (
+                    {employee.skills?.map((skill) => (
                       <Badge key={skill.name} variant="secondary">
                         {skill.name} ({skill.level}) - {skill.yearsOfExperience}y
                       </Badge>
-                    ))}
+                    )) ?? <p className="text-muted-foreground">No skills listed</p>}
                   </div>
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground mb-2">Career Aspirations</h3>
-                  <p className="text-muted-foreground">{employee.careerAspirations}</p>
+                  <p className="text-muted-foreground">{employee.careerAspirations || 'No career aspirations listed'}</p>
                 </div>
               </div>
             </CardContent>
@@ -126,7 +143,7 @@ export default function EmployeeDetailPage() {
                   <h3 className="text-sm font-medium text-muted-foreground mb-2">Performance Rating</h3>
                   <div className="flex items-center gap-2">
                     <Badge variant={employee.performanceRating >= 4 ? "default" : "secondary"}>
-                      {employee.performanceRating.toFixed(1)}
+                      {employee.performanceRating?.toFixed(1) ?? 'N/A'}
                     </Badge>
                     <span className="text-sm text-muted-foreground">
                       {employee.performanceRating >= 4 ? "Exceeding Expectations" : 
