@@ -128,17 +128,32 @@ export default function CoachingAdminPage() {
       console.log("Creating coach with data:", coachData);
 
       try {
-        const response = await apiRequest("POST", "/api/coaches", coachData);
+        const response = await fetch('/api/coaches', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(coachData),
+        });
+
+        // Log the raw response for debugging
+        const responseText = await response.text();
+        console.log('Raw server response:', responseText);
+
         if (!response.ok) {
-          const errorData = await response.text();
-          console.error("Server error response:", errorData);
-          throw new Error(errorData || "Failed to create coach");
+          throw new Error(responseText || 'Failed to create coach');
         }
-        const result = await response.json();
-        return result;
-      } catch (error) {
-        console.error("Coach creation error:", error);
-        throw error;
+
+        // Try to parse the response as JSON
+        try {
+          return JSON.parse(responseText);
+        } catch (parseError) {
+          console.error('JSON parse error:', parseError);
+          throw new Error('Invalid server response format');
+        }
+      } catch (error: any) {
+        console.error('Coach creation error:', error);
+        throw new Error(error.message || 'Failed to create coach');
       }
     },
     onSuccess: () => {
