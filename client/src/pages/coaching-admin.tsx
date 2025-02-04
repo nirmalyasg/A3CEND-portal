@@ -279,7 +279,7 @@ export default function CoachingAdminPage() {
                         <FormItem>
                           <FormLabel>Languages</FormLabel>
                           <Select
-                            onValueChange={(value) => field.onChange(value.split(','))}
+                            onValueChange={(value) => field.onChange([value])}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -305,7 +305,7 @@ export default function CoachingAdminPage() {
                         <FormItem>
                           <FormLabel>Areas of Expertise</FormLabel>
                           <Select
-                            onValueChange={(value) => field.onChange(value.split(','))}
+                            onValueChange={(value) => field.onChange([value])}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -535,7 +535,7 @@ export default function CoachingAdminPage() {
               {coaches?.map((coach) => (
                 <Card key={coach.id}>
                   <CardHeader>
-                    <CardTitle>Coach Profile</CardTitle>
+                    <CardTitle>{coach.name}</CardTitle>
                     <CardDescription>{coach.bio}</CardDescription>
                   </CardHeader>
                   <CardContent>
