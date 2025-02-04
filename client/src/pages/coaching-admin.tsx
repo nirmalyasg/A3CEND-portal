@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Coach, CoachCohort, insertCoachSchema, insertCoachCohortSchema, insertCohortCoachSchema } from "@shared/schema";
+import { Coach, CoachCohort, insertCoachSchema, insertCoachCohortSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +23,80 @@ const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanes
 const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
+// Add CohortDetailsDialog component
+function CohortDetailsDialog({ 
+  cohort, 
+  open, 
+  onOpenChange 
+}: { 
+  cohort: CoachCohort | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { data: cohortDetails, isLoading } = useQuery({
+    queryKey: ["/api/coach-cohorts", cohort?.id],
+    enabled: !!cohort?.id,
+  });
+
+  if (!cohort) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{cohort.name}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          {isLoading ? (
+            <div className="flex justify-center p-4">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+          ) : (
+            <>
+              <div>
+                <h3 className="font-semibold mb-2">Description</h3>
+                <p className="text-muted-foreground">{cohort.description}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-2">Location Preference</h3>
+                <p className="capitalize">{cohort.locationPreference}</p>
+              </div>
+              {cohort.costRange && (
+                <div>
+                  <h3 className="font-semibold mb-2">Cost Range</h3>
+                  <p>
+                    {cohort.costRange.min} - {cohort.costRange.max} {cohort.costRange.currency}
+                  </p>
+                </div>
+              )}
+              {cohortDetails?.coaches?.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-2">Assigned Coaches</h3>
+                  <div className="grid gap-2">
+                    {cohortDetails.coaches.map((coach) => (
+                      <div key={coach.id} className="p-3 bg-muted rounded-lg">
+                        <div className="font-medium">{coach.name}</div>
+                        <div className="text-sm text-muted-foreground">{coach.bio}</div>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {coach.expertiseAreas?.map((area) => (
+                            <Badge key={area} variant="secondary">
+                              {area}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function CoachingAdminPage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -31,6 +105,8 @@ export default function CoachingAdminPage() {
   const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
   const [selectedCohortId, setSelectedCohortId] = useState<number | null>(null);
   const [selectedCoaches, setSelectedCoaches] = useState<number[]>([]);
+  const [selectedCohort, setSelectedCohort] = useState<CoachCohort | null>(null);
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
 
   // Queries
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
@@ -244,6 +320,11 @@ export default function CoachingAdminPage() {
 
   const getCoachesForCohort = (cohortId: number) => {
     return cohortCoaches?.find(cc => cc.cohortId === cohortId)?.coaches || [];
+  };
+
+  const handleCohortClick = (cohort: CoachCohort) => {
+    setSelectedCohort(cohort);
+    setDetailsDialogOpen(true);
   };
 
   if (!user?.isAdmin) {
@@ -676,7 +757,14 @@ export default function CoachingAdminPage() {
               {cohorts?.map((cohort) => {
                 const assignedCoaches = getCoachesForCohort(cohort.id);
                 return (
-                  <Card key={cohort.id}>
+                  <Card 
+                    key={cohort.id} 
+                    className="cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCohortClick(cohort)
+                    }}
+                  >
                     <CardHeader>
                       <CardTitle>{cohort.name}</CardTitle>
                       <CardDescription>{cohort.description}</CardDescription>
@@ -710,7 +798,10 @@ export default function CoachingAdminPage() {
                     <CardFooter>
                       <Button
                         variant="outline"
-                        onClick={() => openAssignCoachDialog(cohort.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openAssignCoachDialog(cohort.id);
+                        }}
                         className="w-full"
                       >
                         <UserPlus className="mr-2 h-4 w-4" />
@@ -724,6 +815,12 @@ export default function CoachingAdminPage() {
           </TabsContent>
         </Tabs>
       </div>
+      {/* Add CohortDetailsDialog */}
+      <CohortDetailsDialog
+        cohort={selectedCohort}
+        open={detailsDialogOpen}
+        onOpenChange={setDetailsDialogOpen}
+      />
     </DashboardLayout>
   );
 }
