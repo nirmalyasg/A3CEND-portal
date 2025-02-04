@@ -1,4 +1,4 @@
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gt } from "drizzle-orm";
 import session from "express-session";
@@ -153,6 +153,10 @@ export interface IStorage {
   getCohortCoaches(cohortId: number): Promise<Coach[]>;
   getAllCoachingSessions(): Promise<CoachingSession[]>;
   getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}>;
+
+  // Employee Management
+  getAllEmployees(): Promise<(HrmsProfile & { tmsProfile?: TmsProfile })[]>;
+  getEmployee(id: number): Promise<(HrmsProfile & { tmsProfile?: TmsProfile }) | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -798,6 +802,50 @@ export class DatabaseStorage implements IStorage {
 
   async getAllCoachingSessions(): Promise<CoachingSession[]> {
     return db.select().from(coachingSessions);
+  }
+
+  // Employee Management
+  async getAllEmployees(): Promise<(HrmsProfile & { tmsProfile?: TmsProfile })[]> {
+    try {
+      const results = await db
+        .select({
+          hrms: hrmsProfiles,
+          tms: tmsProfiles,
+        })
+        .from(hrmsProfiles)
+        .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId));
+
+      return results.map(({ hrms, tms }) => ({
+        ...hrms,
+        tmsProfile: tms || undefined,
+      }));
+    } catch (error) {
+      console.error("Error fetching all employees:", error);
+      throw error;
+    }
+  }
+
+  async getEmployee(id: number): Promise<(HrmsProfile & { tmsProfile?: TmsProfile }) | undefined> {
+    try {
+      const [result] = await db
+        .select({
+          hrms: hrmsProfiles,
+          tms: tmsProfiles,
+        })
+        .from(hrmsProfiles)
+        .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId))
+        .where(eq(hrmsProfiles.id, id));
+
+      if (!result) return undefined;
+
+      return {
+        ...result.hrms,
+        tmsProfile: result.tms || undefined,
+      };
+    } catch (error) {
+      console.error("Error fetching employee:", error);
+      throw error;
+    }
   }
 }
 

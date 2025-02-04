@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, jsonb, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, jsonb, timestamp, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 import { z } from "zod";
@@ -427,163 +427,48 @@ export const cohortCoaches = pgTable("cohort_coaches", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// HRMS Profile Table
+// Update the HRMS Profile type and schema
 export const hrmsProfiles = pgTable("hrms_profiles", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  employeeId: text("employee_id").notNull(),
   firstName: text("first_name").notNull(),
-  middleName: text("middle_name"),
   lastName: text("last_name").notNull(),
-  dateOfBirth: timestamp("date_of_birth").notNull(),
-  gender: text("gender").notNull(),
-  nationality: text("nationality").notNull(),
-  maritalStatus: text("marital_status").notNull(),
-  phoneNumber: text("phone_number").notNull(),
-  residentialAddress: text("residential_address").notNull(),
-  emergencyContact: jsonb("emergency_contact").$type<{
-    name: string;
-    relationship: string;
-    phoneNumber: string;
-    email?: string;
-  }>().notNull(),
-  employeeId: text("employee_id").notNull().unique(),
-  jobTitle: text("job_title").notNull(),
-  department: text("department").notNull(),
-  employmentType: text("employment_type").notNull(), // Full-time, Part-time, Contractual, Intern
-  dateOfHire: timestamp("date_of_hire").notNull(),
-  reportingManagerId: integer("reporting_manager_id").references(() => users.id),
-  workLocation: text("work_location").notNull(),
-  employmentStatus: text("employment_status").notNull().default('active'), // Active, On Leave, Terminated
-  workSchedule: jsonb("work_schedule").$type<{
-    shift: string;
-    startTime: string;
-    endTime: string;
-    workDays: string[];
-  }>(),
-  documents: jsonb("documents").$type<{
-    type: string; // contract, offer_letter, id_proof, certification, appraisal
-    name: string;
-    url: string;
-    uploadedAt: string;
-  }[]>(),
+  email: text("email"),
+  phone: text("phone"),
+  jobTitle: text("job_title"),
+  department: text("department"),
+  employmentStatus: text("employment_status"),
+  hireDate: timestamp("hire_date"),
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// TMS Profile Table
 export const tmsProfiles = pgTable("tms_profiles", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  professionalLinks: jsonb("professional_links").$type<{
-    type: string;
-    url: string;
-  }[]>(),
-  jobHistory: jsonb("job_history").$type<{
-    role: string;
-    employer: string;
-    startDate: string;
-    endDate?: string;
-    responsibilities: string[];
-  }[]>(),
+  hrmsProfileId: integer("hrms_profile_id").references(() => hrmsProfiles.id),
+  skills: jsonb("skills").default('[]'),
   careerAspirations: text("career_aspirations"),
-  skills: jsonb("skills").$type<{
-    name: string;
-    level: string;
-    yearsOfExperience: number;
-  }[]>(),
-  languages: jsonb("languages").$type<{
-    name: string;
-    proficiency: string;
-  }[]>(),
-  performanceHistory: jsonb("performance_history").$type<{
-    period: string;
-    rating: number;
-    achievements: string[];
-    feedback: string;
-    reviewerId: number;
-  }[]>(),
-  learningActivities: jsonb("learning_activities").$type<{
-    type: string;
-    name: string;
-    completionDate: string;
-    status: string;
-    score?: number;
-  }[]>(),
-  certifications: jsonb("certifications").$type<{
-    name: string;
-    issuingAuthority: string;
-    issueDate: string;
-    expiryDate?: string;
-    credentialUrl?: string;
-  }[]>(),
-  mentorshipHistory: jsonb("mentorship_history").$type<{
-    type: string; // mentor or mentee
-    partnerId: number;
-    startDate: string;
-    endDate?: string;
-    goals: string[];
-    status: string;
-  }[]>(),
-  successionPlanning: jsonb("succession_planning").$type<{
-    isHighPotential: boolean;
-    potentialRoles: string[];
-    readinessLevel: string;
-    developmentNeeds: string[];
-  }>(),
-  engagementMetrics: jsonb("engagement_metrics").$type<{
-    surveyDate: string;
-    scores: {
-      category: string;
-      score: number;
-    }[];
-    retentionRiskScore?: number;
-  }[]>(),
-  competencyAssessments: jsonb("competency_assessments").$type<{
-    date: string;
-    competencies: {
-      name: string;
-      currentLevel: number;
-      targetLevel: number;
-      gaps: string[];
-    }[];
-    recommendations: string[];
-  }[]>(),
+  certifications: jsonb("certifications").default('[]'),
+  performanceRating: numeric("performance_rating", { precision: 3, scale: 2 }),
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Add types and insert schemas after all table definitions
-export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
-export type TmsProfile = typeof tmsProfiles.$inferSelect;
-
-// Add insert schemas
-export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles).extend({
-  dateOfBirth: z.coerce.date(),
-  dateOfHire: z.coerce.date(),
-  employmentType: z.enum(['full-time', 'part-time', 'contractual', 'intern']),
-  employmentStatus: z.enum(['active', 'on-leave', 'terminated']).default('active'),
-});
-
-export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
-
-// Add relations after all insert schemas
+// Add relations
 export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
-  user: one(users, {
-    fields: [hrmsProfiles.userId],
-    references: [users.id],
-  }),
-  reportingManager: one(users, {
-    fields: [hrmsProfiles.reportingManagerId],
-    references: [users.id],
+  tmsProfile: one(tmsProfiles, {
+    fields: [hrmsProfiles.id],
+    references: [tmsProfiles.hrmsProfileId],
   }),
 }));
 
 export const tmsProfilesRelations = relations(tmsProfiles, ({ one }) => ({
-  user: one(users, {
-    fields: [tmsProfiles.userId],
-    references: [users.id],
+  hrmsProfile: one(hrmsProfiles, {
+    fields: [tmsProfiles.hrmsProfileId],
+    references: [hrmsProfiles.id],
   }),
 }));
+
 
 // Single definition of usersRelations that includes all relationships
 export const usersRelations = relations(users, ({ many, one }) => ({
@@ -829,3 +714,6 @@ export const insertCohortCoachSchema = z.object({
 });
 
 export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
+
+export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
+export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);

@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { BookOpen, GraduationCap, Award, Home, FileCheck, Video, Users, Settings } from "lucide-react";
+import { BookOpen, GraduationCap, Award, Home, FileCheck, Video, Users, Settings, UserCog } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -51,11 +51,18 @@ export default function Sidebar() {
 
   // Add admin-only items
   if (user?.isAdmin) {
-    items.push({
-      title: "Coaching Admin",
-      icon: Settings,
-      href: "/coaching/admin",
-    });
+    items.push(
+      {
+        title: "Coaching Admin",
+        icon: Settings,
+        href: "/coaching/admin",
+      },
+      {
+        title: "Employee Management",
+        icon: UserCog,
+        href: "/admin/employees",
+      }
+    );
   }
 
   return (
