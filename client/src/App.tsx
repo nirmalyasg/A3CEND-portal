@@ -12,6 +12,7 @@ import LearningPathsPage from "@/pages/learning-paths-page";
 import SkillsPage from "@/pages/skills-page";
 import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
+import CoachingPage from "@/pages/coaching-page";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -24,6 +25,7 @@ function Router() {
       <ProtectedRoute path="/skills" component={SkillsPage} />
       <ProtectedRoute path="/assessments" component={AssessmentsPage} />
       <ProtectedRoute path="/webinars" component={WebinarsPage} />
+      <ProtectedRoute path="/coaching" component={CoachingPage} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { BookOpen, GraduationCap, Award, Home } from "lucide-react";
+import { BookOpen, GraduationCap, Award, Home, FileCheck, Video, Users } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 
@@ -24,6 +24,21 @@ const items = [
     title: "Skills",
     icon: Award,
     href: "/skills",
+  },
+  {
+    title: "Assessments",
+    icon: FileCheck,
+    href: "/assessments",
+  },
+  {
+    title: "Webinars",
+    icon: Video,
+    href: "/webinars",
+  },
+  {
+    title: "Coaching",
+    icon: Users,
+    href: "/coaching",
   },
 ];
 
