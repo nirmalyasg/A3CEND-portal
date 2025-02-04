@@ -433,7 +433,11 @@ export function registerRoutes(app: Express): Server {
       }
 
       const cohortData = {
-        ...req.body,
+        name: req.body.name,
+        description: req.body.description,
+        competencyAreas: req.body.competencyAreas || [],
+        locationPreference: req.body.locationPreference,
+        costRange: req.body.costRange || null,
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -467,6 +471,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const cohortId = parseInt(req.params.cohortId);
+      const coachId = parseInt(req.body.coachId);
 
       // Get the cohort to verify it exists
       const cohort = await storage.getCoachCohort(cohortId);
@@ -474,18 +479,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ message: "Cohort not found" });
       }
 
-      // Validate the request body against our schema
-      const parsed = insertCohortCoachSchema.parse({
-        ...req.body,
-        cohortId,
-        createdAt: new Date(),
-      });
-
-      console.log("Attempting to assign coach with data:", parsed);
-
       const assignment = await storage.assignCoachToCohort({
-        cohortId: parsed.cohortId,
-        coachId: parsed.coachId,
+        cohortId,
+        coachId
       });
 
       console.log("Successfully assigned coach:", assignment);
