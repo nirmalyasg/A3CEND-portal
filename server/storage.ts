@@ -828,6 +828,7 @@ export class DatabaseStorage implements IStorage {
 
   async getEmployee(id: number): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number }) | undefined> {
     try {
+      // Query both HRMS and TMS profiles
       const [result] = await db
         .select({
           hrms: hrmsProfiles,
@@ -837,19 +838,29 @@ export class DatabaseStorage implements IStorage {
         .leftJoin(tmsProfiles, eq(hrmsProfiles.id, tmsProfiles.hrmsProfileId))
         .where(eq(hrmsProfiles.id, id));
 
-      if (!result) return undefined;
+      if (!result) {
+        console.log(`No employee found with id: ${id}`);
+        return undefined;
+      }
+
+      console.log('Raw employee data:', result); // Debug log
 
       let skillsArray = [];
       if (result.tms?.skills) {
         try {
-          const skillsData = typeof result.tms.skills === 'string' 
-            ? JSON.parse(result.tms.skills) 
-            : result.tms.skills;
+          let skillsData;
+          if (typeof result.tms.skills === 'string') {
+            skillsData = JSON.parse(result.tms.skills);
+          } else {
+            skillsData = result.tms.skills;
+          }
 
-          // Handle both formats: direct array or nested under 'skills' key
-          skillsArray = Array.isArray(skillsData) 
-            ? skillsData 
-            : (skillsData.skills || []);
+          // Handle both array format and nested skills format
+          if (Array.isArray(skillsData)) {
+            skillsArray = skillsData;
+          } else if (skillsData.skills && Array.isArray(skillsData.skills)) {
+            skillsArray = skillsData.skills;
+          }
         } catch (err) {
           console.error('Error parsing skills:', err);
           skillsArray = [];
@@ -860,13 +871,14 @@ export class DatabaseStorage implements IStorage {
         ...result.hrms,
         skills: skillsArray,
         careerAspirations: result.tms?.careerAspirations || '',
-        performanceRating: Number(result.tms?.performanceRating) || 0,
+        performanceRating: result.tms?.performanceRating ? Number(result.tms.performanceRating) : 0,
       };
     } catch (error) {
       console.error("Error fetching employee:", error);
       throw error;
     }
   }
+
   async getAllEmployeeProfiles(): Promise<(HrmsProfile & { skills: any[], careerAspirations: string, performanceRating: number })[]> {
     try {
       const results = await db
@@ -881,13 +893,13 @@ export class DatabaseStorage implements IStorage {
         let skillsArray = [];
         if (tms?.skills) {
           try {
-            const skillsData = typeof tms.skills === 'string' 
-              ? JSON.parse(tms.skills) 
+            const skillsData = typeof tms.skills === 'string'
+              ? JSON.parse(tms.skills)
               : tms.skills;
 
             // Handle both formats: direct array or nested under 'skills' key
-            skillsArray = Array.isArray(skillsData) 
-              ? skillsData 
+            skillsArray = Array.isArray(skillsData)
+              ? skillsData
               : (skillsData.skills || []);
           } catch (err) {
             console.error('Error parsing skills:', err);
