@@ -13,7 +13,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
 import {
   Form,
@@ -34,25 +33,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Pencil, UserPlus } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Loader2, Pencil } from "lucide-react";
 
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
-// Create a custom schema for the form that extends the insert schema
-const updateCohortSchema = insertCoachCohortSchema.extend({
+// Create a schema for form validation
+const updateCohortSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().optional(),
+  locationPreference: z.enum(LOCATION_PREFERENCES),
   costRange: z.object({
-    min: z.number(),
-    max: z.number(),
+    min: z.number().min(0),
+    max: z.number().min(0),
     currency: z.string(),
   }),
-}).omit({ createdAt: true, updatedAt: true });
+  competencyAreas: z.array(z.string()).optional(),
+  isActive: z.boolean().default(true),
+});
 
 type UpdateCohortInput = z.infer<typeof updateCohortSchema>;
 
@@ -60,28 +57,15 @@ export default function CohortDetailsPage() {
   const [, params] = useRoute<{ id: string }>("/cohort/:id");
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
-  const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
 
   const cohortId = params ? parseInt(params.id) : null;
 
-  // Query for cohort details
-  const { data: cohortData, isLoading: loadingCohort } = useQuery<{cohort: CoachCohort, coaches: Coach[]}>({
+  const { data: cohortData, isLoading: loadingCohort } = useQuery<{cohort: CoachCohort}>({
     queryKey: [`/api/coach-cohorts/${cohortId}`],
     enabled: !!cohortId,
   });
 
   const cohort = cohortData?.cohort;
-
-  // Query for assigned coaches
-  const { data: assignedCoaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
-    queryKey: [`/api/coach-cohorts/${cohortId}/coaches`],
-    enabled: !!cohortId,
-  });
-
-  // Query for all available coaches
-  const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
-    queryKey: ["/api/coaches"],
-  });
 
   const form = useForm<UpdateCohortInput>({
     resolver: zodResolver(updateCohortSchema),
@@ -102,16 +86,15 @@ export default function CohortDetailsPage() {
   // Effect to update form when cohort data is loaded
   useEffect(() => {
     if (cohort) {
-      console.log("Setting form data with cohort:", cohort);
       form.reset({
         name: cohort.name,
         description: cohort.description || "",
         locationPreference: cohort.locationPreference as typeof LOCATION_PREFERENCES[number],
         competencyAreas: cohort.competencyAreas || [],
-        costRange: cohort.costRange || {
-          min: 0,
-          max: 0,
-          currency: "USD",
+        costRange: {
+          min: cohort.costRange?.min || 0,
+          max: cohort.costRange?.max || 0,
+          currency: cohort.costRange?.currency || "USD",
         },
         isActive: cohort.isActive,
       });
@@ -120,7 +103,6 @@ export default function CohortDetailsPage() {
 
   const updateCohortMutation = useMutation({
     mutationFn: async (data: UpdateCohortInput) => {
-      console.log("Updating cohort with data:", data);
       const response = await apiRequest(
         "PATCH",
         `/api/coach-cohorts/${cohortId}`,
@@ -146,43 +128,6 @@ export default function CohortDetailsPage() {
     },
   });
 
-  const assignCoachMutation = useMutation({
-    mutationFn: async (data: { coachId: number }) => {
-      const response = await apiRequest(
-        "POST",
-        `/api/coach-cohorts/${cohortId}/coaches`,
-        data
-      );
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to assign coach");
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ 
-        queryKey: [`/api/coach-cohorts/${cohortId}/coaches`]
-      });
-      setAssignCoachDialogOpen(false);
-      toast({ title: "Coach assigned successfully" });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to assign coach",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleCoachAssignment = async (coachId: number) => {
-    try {
-      await assignCoachMutation.mutateAsync({ coachId });
-    } catch (error) {
-      console.error("Failed to assign coach:", error);
-    }
-  };
-
   const onSubmit = async (data: UpdateCohortInput) => {
     try {
       await updateCohortMutation.mutateAsync(data);
@@ -190,11 +135,6 @@ export default function CohortDetailsPage() {
       console.error("Form submission error:", error);
     }
   };
-
-  // Filter out already assigned coaches from available coaches
-  const availableCoaches = allCoaches?.filter(
-    coach => !assignedCoaches?.some(assigned => assigned.id === coach.id)
-  ) || [];
 
   if (loadingCohort) {
     return (
@@ -223,7 +163,7 @@ export default function CohortDetailsPage() {
           <div>
             <h1 className="text-2xl font-bold">{cohort.name}</h1>
             <p className="text-muted-foreground">
-              Manage cohort details and assigned coaches
+              Manage cohort details
             </p>
           </div>
           <Button onClick={() => setIsEditing(!isEditing)}>
@@ -232,7 +172,6 @@ export default function CohortDetailsPage() {
           </Button>
         </div>
 
-        {/* Cohort Details Card */}
         {isEditing ? (
           <Card>
             <CardHeader>
@@ -275,7 +214,7 @@ export default function CohortDetailsPage() {
                         <FormLabel>Location Preference</FormLabel>
                         <Select
                           onValueChange={field.onChange}
-                          defaultValue={field.value}
+                          value={field.value}
                         >
                           <FormControl>
                             <SelectTrigger>
@@ -385,98 +324,6 @@ export default function CohortDetailsPage() {
             </CardContent>
           </Card>
         )}
-
-        {/* Assigned Coaches Card */}
-        <Card>
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle>Assigned Coaches</CardTitle>
-              <Dialog
-                open={assignCoachDialogOpen}
-                onOpenChange={setAssignCoachDialogOpen}
-              >
-                <DialogTrigger asChild>
-                  <Button>
-                    <UserPlus className="mr-2 h-4 w-4" />
-                    Assign Coach
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Assign Coach to Cohort</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <FormLabel>Select Coach</FormLabel>
-                      <Select
-                        onValueChange={(value) => handleCoachAssignment(parseInt(value))}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a coach" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {availableCoaches.map((coach) => (
-                            <SelectItem
-                              key={coach.id}
-                              value={coach.id.toString()}
-                            >
-                              {coach.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4">
-              {loadingCoaches ? (
-                <div className="flex justify-center py-4">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : assignedCoaches && assignedCoaches.length > 0 ? (
-                assignedCoaches.map((coach) => (
-                  <Card key={coach.id}>
-                    <CardHeader>
-                      <CardTitle>{coach.name}</CardTitle>
-                      <CardDescription>{coach.bio}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2">
-                        <p className="text-sm">
-                          <span className="font-medium">Location:</span>{" "}
-                          {coach.location}
-                        </p>
-                        <p className="text-sm">
-                          <span className="font-medium">Rate:</span>{" "}
-                          {coach.hourlyRate} {coach.currency}/hour
-                        </p>
-                        {coach.expertiseAreas && (
-                          <div className="flex flex-wrap gap-2">
-                            {coach.expertiseAreas.map((area) => (
-                              <Badge key={area} variant="secondary">
-                                {area}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
-              ) : (
-                <p className="text-muted-foreground text-center py-4">
-                  No coaches assigned yet
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </DashboardLayout>
   );
