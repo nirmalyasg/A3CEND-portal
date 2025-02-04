@@ -22,19 +22,19 @@ const COURSE_CATEGORIES = [
   "Business",
   "Marketing",
   "Personal Development"
-];
+] as const;
 
 const DIFFICULTY_LEVELS = [
   "Beginner",
   "Intermediate",
   "Advanced"
-];
+] as const;
 
 const COURSE_FORMATS = [
   "Self-paced",
   "Instructor-led",
   "Hybrid"
-];
+] as const;
 
 export default function CoursesPage() {
   const { user } = useAuth();
@@ -50,9 +50,9 @@ export default function CoursesPage() {
     defaultValues: {
       title: "",
       description: "",
-      category: "Programming",
-      difficulty: "Beginner",
-      format: "Self-paced",
+      category: COURSE_CATEGORIES[0],
+      difficulty: DIFFICULTY_LEVELS[0],
+      format: COURSE_FORMATS[0],
       skillIds: [],
       prerequisites: {
         requiredSkills: [],

@@ -26,7 +26,7 @@ const createWebinarSchema = insertWebinarSchema.extend({
   format: z.enum(WEBINAR_FORMATS),
   scheduledAt: z.string()
     .min(1, "Scheduled date and time is required")
-    .transform((val) => new Date(val)),
+    .transform((val) => new Date(val))
 });
 
 export default function WebinarsPage() {

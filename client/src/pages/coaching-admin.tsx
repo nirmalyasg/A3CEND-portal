@@ -24,6 +24,9 @@ const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanes
 const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
+type Language = typeof LANGUAGES[number];
+type ExpertiseArea = typeof EXPERTISE_AREAS[number];
+type LocationPreference = typeof LOCATION_PREFERENCES[number];
 
 export default function CoachingAdminPage() {
   const [, setLocation] = useLocation();
@@ -218,7 +221,9 @@ export default function CoachingAdminPage() {
   };
 
   const handleCoachSelection = (coachId: string) => {
+    if (!coachId) return; // Guard against empty values
     const id = parseInt(coachId);
+    if (isNaN(id)) return; // Guard against invalid numbers
     setSelectedCoaches(prev => {
       if (prev.includes(id)) {
         return prev.filter(c => c !== id);
@@ -342,8 +347,8 @@ export default function CoachingAdminPage() {
                         <FormItem>
                           <FormLabel>Languages</FormLabel>
                           <Select
-                            onValueChange={(value) => {
-                              const currentValues = field.value || [];
+                            onValueChange={(value: Language) => {
+                              const currentValues = field.value as Language[] || [];
                               if (!currentValues.includes(value)) {
                                 field.onChange([...currentValues, value]);
                               }
@@ -362,7 +367,7 @@ export default function CoachingAdminPage() {
                               ))}
                             </SelectContent>
                           </Select>
-                          {field.value && field.value.length > 0 && (
+                          {field.value && Array.isArray(field.value) && field.value.length > 0 && (
                             <div className="flex flex-wrap gap-2 mt-2">
                               {field.value.map((lang) => (
                                 <div key={lang} className="bg-secondary rounded-full px-3 py-1 text-sm">
@@ -391,8 +396,8 @@ export default function CoachingAdminPage() {
                         <FormItem>
                           <FormLabel>Areas of Expertise</FormLabel>
                           <Select
-                            onValueChange={(value) => {
-                              const currentValues = field.value || [];
+                            onValueChange={(value: ExpertiseArea) => {
+                              const currentValues = field.value as ExpertiseArea[] || [];
                               if (!currentValues.includes(value)) {
                                 field.onChange([...currentValues, value]);
                               }
@@ -411,7 +416,7 @@ export default function CoachingAdminPage() {
                               ))}
                             </SelectContent>
                           </Select>
-                          {field.value && field.value.length > 0 && (
+                          {field.value && Array.isArray(field.value) && field.value.length > 0 && (
                             <div className="flex flex-wrap gap-2 mt-2">
                               {field.value.map((area) => (
                                 <div key={area} className="bg-secondary rounded-full px-3 py-1 text-sm">
@@ -506,7 +511,7 @@ export default function CoachingAdminPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Location Preference</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange as (value: LocationPreference) => void} defaultValue={field.value as LocationPreference}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select location preference" />
@@ -668,7 +673,8 @@ export default function CoachingAdminPage() {
                         {coach.languages?.join(", ") || "Not specified"}
                       </p>
                       <p className="text-sm">
-                        <span className="font-medium">Expertise:</span>{" "}                        {coach.expertiseAreas?.join(", ") || "Not specified"}
+                        <span className="font-medium">Expertise:</span>{" "}
+                        {coach.expertiseAreas?.join(", ") || "Not specified"}
                       </p>
                     </div>
                   </CardContent>
