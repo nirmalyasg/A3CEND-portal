@@ -65,10 +65,12 @@ export default function CohortDetailsPage() {
   const cohortId = params ? parseInt(params.id) : null;
 
   // Query for cohort details
-  const { data: cohort, isLoading: loadingCohort } = useQuery<CoachCohort>({
+  const { data: cohortData, isLoading: loadingCohort } = useQuery<{cohort: CoachCohort, coaches: Coach[]}>({
     queryKey: [`/api/coach-cohorts/${cohortId}`],
     enabled: !!cohortId,
   });
+
+  const cohort = cohortData?.cohort;
 
   // Query for assigned coaches
   const { data: assignedCoaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
@@ -100,6 +102,7 @@ export default function CohortDetailsPage() {
   // Effect to update form when cohort data is loaded
   useEffect(() => {
     if (cohort) {
+      console.log("Setting form data with cohort:", cohort);
       form.reset({
         name: cohort.name,
         description: cohort.description || "",
@@ -352,11 +355,11 @@ export default function CohortDetailsPage() {
             <CardContent className="space-y-4">
               <div>
                 <h3 className="font-semibold mb-2">Description</h3>
-                <p className="text-muted-foreground">{cohort.description}</p>
+                <p className="text-muted-foreground">{cohort.description || "No description provided"}</p>
               </div>
               <div>
                 <h3 className="font-semibold mb-2">Location Preference</h3>
-                <p className="capitalize">{cohort.locationPreference}</p>
+                <p className="capitalize">{cohort.locationPreference || "Not specified"}</p>
               </div>
               {cohort.costRange && (
                 <div>
