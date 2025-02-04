@@ -439,14 +439,14 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
   department: text("department"),
   employmentStatus: text("employment_status"),
   hireDate: timestamp("hire_date"),
-  userId: integer("user_id"), // Link to users table
+  userId: integer("user_id").references(() => users.id), // Add user_id reference
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const tmsProfiles = pgTable("tms_profiles", {
   id: serial("id").primaryKey(),
-  employeeId: text("employee_id").notNull(), // Add employeeId for direct linking
+  employeeId: text("employee_id").notNull().references(() => hrmsProfiles.employeeId), // Reference HRMS profile
   skills: jsonb("skills").default('[]'),
   careerAspirations: text("career_aspirations"),
   certifications: jsonb("certifications").default('[]'),
