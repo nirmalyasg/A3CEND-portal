@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { ComponentSequenceBuilder } from "@/components/learning-paths/ComponentSequenceBuilder";
 
@@ -96,106 +96,115 @@ export function CreateLearningPath() {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            {/* Basic Information Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Title</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Enter learning path title" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            <Tabs defaultValue="basic" className="space-y-6">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="basic">Basic Information</TabsTrigger>
+                <TabsTrigger value="components">Learning Path Components</TabsTrigger>
+              </TabsList>
 
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} placeholder="Describe the learning path" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <TabsContent value="basic">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Basic Information</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Title</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Enter learning path title" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                <FormField
-                  control={form.control}
-                  name="objectives"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Learning Objectives</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          {...field} 
-                          placeholder="Enter objectives (one per line)"
-                          onChange={(e) => {
-                            const objectives = e.target.value.split('\n').filter(Boolean);
-                            field.onChange(objectives);
-                          }}
-                          value={field.value?.join('\n') || ''}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} placeholder="Describe the learning path" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                <FormField
-                  control={form.control}
-                  name="targetAudience"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Target Audience</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select target audience" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {employeeCohorts.map((cohort: any) => (
-                            <SelectItem key={cohort.id} value={cohort.name}>
-                              {cohort.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
+                    <FormField
+                      control={form.control}
+                      name="objectives"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Learning Objectives</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              placeholder="Enter objectives (one per line)"
+                              onChange={(e) => {
+                                const objectives = e.target.value.split('\n').filter(Boolean);
+                                field.onChange(objectives);
+                              }}
+                              value={field.value?.join('\n') || ''}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-            {/* Learning Path Components Section */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Learning Path Components</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ComponentSequenceBuilder
-                  courses={courses}
-                  webinars={webinars}
-                  assessments={assessments}
-                  coachCohorts={coachCohorts}
-                />
-              </CardContent>
-            </Card>
+                    <FormField
+                      control={form.control}
+                      name="targetAudience"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Target Audience</FormLabel>
+                          <Select 
+                            onValueChange={field.onChange} 
+                            value={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select target audience" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {employeeCohorts.map((cohort: any) => (
+                                <SelectItem key={cohort.id} value={cohort.name}>
+                                  {cohort.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="components">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Learning Path Components</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ComponentSequenceBuilder
+                      courses={courses}
+                      webinars={webinars}
+                      assessments={assessments}
+                      coachCohorts={coachCohorts}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
 
             <div className="flex justify-end gap-4">
               <Button type="button" variant="outline" onClick={() => navigate("/learning-paths")}>

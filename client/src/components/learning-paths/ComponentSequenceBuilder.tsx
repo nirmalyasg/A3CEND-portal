@@ -11,6 +11,13 @@ import type { Course, Webinar, Assessment, CoachCohort } from "@shared/schema";
 
 type ComponentType = 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
 
+interface ComponentItem {
+  id: number;
+  title?: string;
+  name?: string;
+  description: string;
+}
+
 interface ComponentSequenceBuilderProps {
   courses: Course[];
   webinars: Webinar[];
@@ -53,16 +60,32 @@ export function ComponentSequenceBuilder({
     }
   };
 
-  const getItemsByType = (type: ComponentType) => {
+  const getItemsByType = (type: ComponentType): ComponentItem[] => {
     switch (type) {
       case 'course':
-        return courses;
+        return courses.map(course => ({
+          id: course.id,
+          title: course.title,
+          description: course.description
+        }));
       case 'webinar':
-        return webinars;
+        return webinars.map(webinar => ({
+          id: webinar.id,
+          title: webinar.title,
+          description: webinar.description
+        }));
       case 'assessment':
-        return assessments;
+        return assessments.map(assessment => ({
+          id: assessment.id,
+          title: assessment.title,
+          description: assessment.description
+        }));
       case 'coaching_cohort':
-        return coachCohorts;
+        return coachCohorts.map(cohort => ({
+          id: cohort.id,
+          name: cohort.name,
+          description: cohort.description
+        }));
       default:
         return [];
     }
