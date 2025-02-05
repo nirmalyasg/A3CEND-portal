@@ -17,6 +17,10 @@ export default function LearningPathsPage() {
     queryKey: ["/api/learning-paths"],
   });
 
+  const handleCardClick = (id: number) => {
+    navigate(`/learning-paths/${id}`);
+  };
+
   return (
     <DashboardLayout>
       <div className="container mx-auto py-8">
@@ -47,7 +51,7 @@ export default function LearningPathsPage() {
               <Card 
                 key={path.id}
                 className="cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => navigate(`/learning-paths/${path.id}`)}
+                onClick={() => handleCardClick(path.id)}
               >
                 <CardHeader>
                   <CardTitle className="flex justify-between items-start">
@@ -63,10 +67,6 @@ export default function LearningPathsPage() {
                     <div className="flex items-center text-sm">
                       <Users className="h-4 w-4 mr-2 text-muted-foreground" />
                       <span>{path.targetAudience}</span>
-                    </div>
-                    <div className="flex items-center text-sm">
-                      <Award className="h-4 w-4 mr-2 text-muted-foreground" />
-                      <span className="capitalize">{path.difficulty}</span>
                     </div>
                     {path.estimatedDuration && (
                       <div className="flex items-center text-sm">
