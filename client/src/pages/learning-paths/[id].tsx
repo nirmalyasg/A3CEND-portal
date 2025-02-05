@@ -1,0 +1,142 @@
+import { useQuery } from "@tanstack/react-query";
+import { useParams } from "wouter";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LearningPath } from "@shared/schema";
+import { ArrowLeft, BookOpen, Users, Award, Calendar } from "lucide-react";
+import { useLocation } from "wouter";
+
+export default function LearningPathDetails() {
+  const { id } = useParams();
+  const [, navigate] = useLocation();
+
+  const { data: path, isLoading } = useQuery<LearningPath>({
+    queryKey: ["/api/learning-paths", id],
+  });
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-8">
+          <div className="animate-pulse space-y-4">
+            <div className="h-8 bg-muted rounded w-1/4"></div>
+            <div className="h-4 bg-muted rounded w-2/3"></div>
+            <div className="grid grid-cols-3 gap-4 mt-8">
+              <div className="h-32 bg-muted rounded"></div>
+              <div className="h-32 bg-muted rounded"></div>
+              <div className="h-32 bg-muted rounded"></div>
+            </div>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!path) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-8">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold">Learning Path Not Found</h1>
+            <p className="text-muted-foreground mt-2">The requested learning path could not be found.</p>
+            <Button onClick={() => navigate("/learning-paths")} className="mt-4">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Learning Paths
+            </Button>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="container mx-auto py-8">
+        <div className="flex items-center mb-8">
+          <Button variant="ghost" onClick={() => navigate("/learning-paths")} className="mr-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">{path.title}</h1>
+            <p className="text-muted-foreground">{path.description}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card>
+            <CardHeader className="flex flex-row items-center space-x-4">
+              <Users className="h-5 w-5 text-primary" />
+              <CardTitle>Target Audience</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p>{path.targetAudience}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center space-x-4">
+              <Award className="h-5 w-5 text-primary" />
+              <CardTitle>Difficulty</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="capitalize">{path.difficulty}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center space-x-4">
+              <Calendar className="h-5 w-5 text-primary" />
+              <CardTitle>Duration</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p>{path.estimatedDuration} hours</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {path.objectives && path.objectives.length > 0 && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle>Learning Objectives</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="list-disc list-inside space-y-2">
+                {path.objectives.map((objective, index) => (
+                  <li key={index}>{objective}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
+
+        {path.components?.sequence && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Learning Path Components</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {path.components.sequence.map((component, index) => (
+                  <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
+                    <div className="flex-shrink-0">
+                      <BookOpen className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <div className="font-medium capitalize">{component.type}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {component.estimatedDuration} minutes
+                        {component.requiredForCompletion && " • Required"}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </DashboardLayout>
+  );
+}

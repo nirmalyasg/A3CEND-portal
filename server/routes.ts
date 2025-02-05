@@ -118,6 +118,27 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add single learning path route
+  app.get("/api/learning-paths/:id", async (req, res) => {
+    try {
+      const pathId = parseInt(req.params.id);
+      if (isNaN(pathId)) {
+        return res.status(400).json({ message: "Invalid learning path ID" });
+      }
+
+      const path = await storage.getLearningPath(pathId);
+      if (!path) {
+        return res.status(404).json({ message: "Learning path not found" });
+      }
+
+      res.json(path);
+    } catch (error) {
+      console.error("Error fetching learning path:", error);
+      res.status(500).json({ message: "Failed to fetch learning path" });
+    }
+  });
+
+  // Update the create learning path route to handle the new schema
   app.post("/api/learning-paths", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -126,12 +147,16 @@ export function registerRoutes(app: Express): Server {
 
       const parsed = insertLearningPathSchema.parse({
         ...req.body,
+        status: 'draft',
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
       });
 
+      console.log("Creating learning path with data:", parsed);
       const path = await storage.createLearningPath(parsed);
+      console.log("Learning path created:", path);
+
       res.status(201).json(path);
     } catch (error) {
       console.error("Error creating learning path:", error);
@@ -144,6 +169,7 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({ message: "Failed to create learning path" });
     }
   });
+
 
   // Skills
   app.get("/api/skills", async (_req, res) => {
