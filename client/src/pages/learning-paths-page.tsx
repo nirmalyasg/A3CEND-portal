@@ -18,6 +18,7 @@ export default function LearningPathsPage() {
   });
 
   const handleCardClick = (id: number) => {
+    console.log("Navigating to learning path:", id);
     navigate(`/learning-paths/${id}`);
   };
 
@@ -66,7 +67,7 @@ export default function LearningPathsPage() {
                   <div className="space-y-4">
                     <div className="flex items-center text-sm">
                       <Users className="h-4 w-4 mr-2 text-muted-foreground" />
-                      <span>{path.targetAudience}</span>
+                      <span>{path.targetAudience || "Not specified"}</span>
                     </div>
                     {path.estimatedDuration && (
                       <div className="flex items-center text-sm">

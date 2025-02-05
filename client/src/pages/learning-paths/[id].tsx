@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "wouter";
+import { useParams, useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
 import { ArrowLeft, BookOpen, Users, Award, Clock } from "lucide-react";
-import { useLocation } from "wouter";
 
 export default function LearningPathDetails() {
-  const { id } = useParams();
+  const params = useParams();
   const [, navigate] = useLocation();
+  const id = params?.id;
 
   const { data: path, isLoading } = useQuery<LearningPath>({
-    queryKey: ["/api/learning-paths", parseInt(id)],
+    queryKey: ["/api/learning-paths", parseInt(id!)],
+    enabled: !!id
   });
 
   if (isLoading) {
