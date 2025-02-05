@@ -79,7 +79,7 @@ export default function EmployeeManagementPage() {
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [performanceFilter, setPerformanceFilter] = useState<string>("all");
   const [skillFilter, setSkillFilter] = useState<string>("all");
-  const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([]);
   const [createCohortOpen, setCreateCohortOpen] = useState(false);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -112,7 +112,7 @@ export default function EmployeeManagementPage() {
     mutationFn: async (data: UpdateCohortInput) => {
       const cohortData = {
         ...data,
-        employeeIds: selectedEmployees,
+        employeeIds: selectedEmployeeIds,
       };
 
       const response = await apiRequest("POST", "/api/coach-cohorts", cohortData);
@@ -127,7 +127,7 @@ export default function EmployeeManagementPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts"] });
       setCreateCohortOpen(false);
       form.reset();
-      setSelectedEmployees([]);
+      setSelectedEmployeeIds([]);
       toast({ title: "Learning cohort created successfully" });
     },
     onError: (error: Error) => {
@@ -174,14 +174,28 @@ export default function EmployeeManagementPage() {
       header: ({ table }: any) => (
         <Checkbox
           checked={table.getIsAllPageRowsSelected()}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          onCheckedChange={(value) => {
+            table.toggleAllPageRowsSelected(!!value);
+            const ids = value
+              ? table.getFilteredRowModel().rows.map((row) => row.original.id)
+              : [];
+            setSelectedEmployeeIds(ids);
+          }}
           aria-label="Select all"
         />
       ),
       cell: ({ row }: any) => (
         <Checkbox
           checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          onCheckedChange={(value) => {
+            row.toggleSelected(!!value);
+            setSelectedEmployeeIds((prev) => {
+              if (value) {
+                return [...prev, row.original.id];
+              }
+              return prev.filter((id) => id !== row.original.id);
+            });
+          }}
           aria-label="Select row"
         />
       ),
@@ -281,12 +295,12 @@ export default function EmployeeManagementPage() {
                   View, filter, and manage employee profiles, skills, and performance
                 </CardDescription>
               </div>
-              {selectedEmployees.length > 0 && (
+              {selectedEmployeeIds.length > 0 && (
                 <Dialog open={createCohortOpen} onOpenChange={setCreateCohortOpen}>
                   <DialogTrigger asChild>
                     <Button>
                       <Plus className="mr-2 h-4 w-4" />
-                      Create Learning Cohort
+                      Create Learning Cohort ({selectedEmployeeIds.length})
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
@@ -355,8 +369,8 @@ export default function EmployeeManagementPage() {
                           {createCohortMutation.isPending && (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           )}
-                          Create Cohort with {selectedEmployees.length} Employee
-                          {selectedEmployees.length !== 1 ? "s" : ""}
+                          Create Cohort with {selectedEmployeeIds.length} Employee
+                          {selectedEmployeeIds.length !== 1 ? "s" : ""}
                         </Button>
                       </form>
                     </Form>
@@ -437,7 +451,14 @@ export default function EmployeeManagementPage() {
               data={filteredEmployees || []}
               pagination
               onRowClick={handleRowClick}
-              onRowSelectionChange={setSelectedEmployees}
+              enableRowSelection={true}
+              enableMultiRowSelection={true}
+              state={{
+                rowSelection: selectedEmployeeIds.reduce((acc, id) => {
+                  acc[id] = true;
+                  return acc;
+                }, {} as Record<number, boolean>),
+              }}
             />
           </CardContent>
         </Card>
