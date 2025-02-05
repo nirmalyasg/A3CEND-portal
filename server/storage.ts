@@ -1,4 +1,4 @@
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gt } from "drizzle-orm";
 import session from "express-session";
@@ -155,24 +155,30 @@ export interface IStorage {
   getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}>;
 
   // Employee Management
-  getAllEmployees(): Promise<(HrmsProfile & { 
-    skills: any[], 
-    careerAspirations: string, 
+  getAllEmployees(): Promise<(HrmsProfile & {
+    skills: any[],
+    careerAspirations: string,
     performanceRating: number,
-    userId?: number 
+    userId?: number
   })[]>;
-  getEmployee(id: number): Promise<(HrmsProfile & { 
-    skills: any[], 
-    careerAspirations: string, 
+  getEmployee(id: number): Promise<(HrmsProfile & {
+    skills: any[],
+    careerAspirations: string,
     performanceRating: number,
-    userId?: number 
+    userId?: number
   }) | undefined>;
-  getAllEmployeeProfiles(): Promise<(HrmsProfile & { 
-    skills: any[], 
-    careerAspirations: string, 
+  getAllEmployeeProfiles(): Promise<(HrmsProfile & {
+    skills: any[],
+    careerAspirations: string,
     performanceRating: number,
-    userId?: number 
+    userId?: number
   })[]>;
+
+  // Employee Cohorts
+  getAllEmployeeCohorts(): Promise<EmployeeCohort[]>;
+  getEmployeeCohort(id: number): Promise<EmployeeCohort | undefined>;
+  createEmployeeCohort(cohort: Omit<EmployeeCohort, "id">): Promise<EmployeeCohort>;
+  updateEmployeeCohort(id: number, data: Partial<EmployeeCohort>): Promise<EmployeeCohort>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -821,11 +827,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Employee Management
-  async getAllEmployees(): Promise<(HrmsProfile & { 
-    skills: any[], 
-    careerAspirations: string, 
+  async getAllEmployees(): Promise<(HrmsProfile & {
+    skills: any[],
+    careerAspirations: string,
     performanceRating: number,
-    userId?: number 
+    userId?: number
   })[]> {
     try {
       const results = await db
@@ -850,11 +856,11 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getEmployee(id: number): Promise<(HrmsProfile & { 
-    skills: any[], 
-    careerAspirations: string, 
+  async getEmployee(id: number): Promise<(HrmsProfile & {
+    skills: any[],
+    careerAspirations: string,
     performanceRating: number,
-    userId?: number 
+    userId?: number
   }) | undefined> {
     try {
       console.log(`Fetching employeewith id: ${id}`);
@@ -904,11 +910,11 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getAllEmployeeProfiles(): Promise<(HrmsProfile & { 
-    skills: any[], 
-    careerAspirations: string, 
+  async getAllEmployeeProfiles(): Promise<(HrmsProfile & {
+    skills: any[],
+    careerAspirations: string,
     performanceRating: number,
-    userId?: number 
+    userId?: number
   })[]> {
     try {
       // First, get all HRMS profiles with their TMS data
@@ -977,6 +983,62 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Employee Cohorts
+  async getAllEmployeeCohorts(): Promise<EmployeeCohort[]> {
+    try {
+      return db.select().from(employeeCohorts);
+    } catch (error) {
+      console.error("Error in getAllEmployeeCohorts:", error);
+      throw error;
+    }
+  }
+
+  async getEmployeeCohort(id: number): Promise<EmployeeCohort | undefined> {
+    try {
+      const [cohort] = await db
+        .select()
+        .from(employeeCohorts)
+        .where(eq(employeeCohorts.id, id));
+      return cohort;
+    } catch (error) {
+      console.error("Error in getEmployeeCohort:", error);
+      throw error;
+    }
+  }
+
+  async createEmployeeCohort(cohort: Omit<EmployeeCohort, "id">): Promise<EmployeeCohort> {
+    try {
+      const [created] = await db
+        .insert(employeeCohorts)
+        .values({
+          name: cohort.name,
+          description: cohort.description,
+          locationPreference: cohort.locationPreference,
+          employeeIds: cohort.employeeIds || [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error in createEmployeeCohort:", error);
+      throw error;
+    }
+  }
+
+  async updateEmployeeCohort(id: number, data: Partial<EmployeeCohort>): Promise<EmployeeCohort> {
+    try {
+      const [updated] = await db
+        .update(employeeCohorts)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(employeeCohorts.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error in updateEmployeeCohort:", error);
+      throw error;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema, insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema } from "@shared/schema";
+import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema, insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, insertEmployeeCohortSchema } from "@shared/schema";
 import { z } from "zod";
 
 export function registerRoutes(app: Express): Server {
@@ -589,7 +589,76 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this PATCH endpoint after the GET /api/coach-cohorts/:id endpoint
+  // Add these endpoints after the coach cohort endpoints
+  // Employee Cohorts
+  app.get("/api/employee-cohorts", async (_req, res) => {
+    try {
+      const cohorts = await storage.getAllEmployeeCohorts();
+      res.json(cohorts);
+    } catch (error) {
+      console.error("Error fetching employee cohorts:", error);
+      res.status(500).json({ message: "Failed to fetch employee cohorts" });
+    }
+  });
+
+  app.post("/api/employee-cohorts", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can create employee cohorts" });
+      }
+
+      const cohortData = {
+        name: req.body.name,
+        description: req.body.description,
+        locationPreference: req.body.locationPreference,
+        employeeIds: req.body.employeeIds || [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      console.log("Attempting to parse cohort data:", cohortData);
+      const parsed = insertEmployeeCohortSchema.parse(cohortData);
+      console.log("Parsed cohort data:", parsed);
+
+      const cohort = await storage.createEmployeeCohort(parsed);
+      console.log("Cohort created successfully:", cohort);
+
+      res.status(201).json(cohort);
+    } catch (error) {
+      console.error("Error creating employee cohort:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: "Invalid employee cohort data",
+          errors: error.errors,
+          details: "Validation failed for cohort creation"
+        });
+      }
+      res.status(500).json({ message: "Failed to create employee cohort" });
+    }
+  });
+
+  app.get("/api/employee-cohorts/:id", async (req, res) => {
+    try {
+      const cohortId = parseInt(req.params.id);
+      if (isNaN(cohortId)) {
+        return res.status(400).json({
+          message: "Invalid cohort ID format",
+          details: "Cohort ID must be a valid number"
+        });
+      }
+
+      const cohort = await storage.getEmployeeCohort(cohortId);
+      if (!cohort) {
+        return res.status(404).json({ message: "Employee cohort not found" });
+      }
+
+      res.json(cohort);
+    } catch (error) {
+      console.error("Error fetching employee cohort details:", error);
+      res.status(500).json({ message: "Failed to fetch employee cohort details" });
+    }
+  });
+
   app.patch("/api/coach-cohorts/:id", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
