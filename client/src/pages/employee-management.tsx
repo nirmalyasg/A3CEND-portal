@@ -261,7 +261,7 @@ export default function EmployeeManagementPage() {
     },
   ];
 
-  const handleRowClick = (row: any, event: any) => {
+  const handleRowClick = (row: any, event: React.MouseEvent<HTMLElement>) => {
     // Check if the click was on a checkbox or in the select column
     const isCheckboxClick = (event.target as HTMLElement).closest('[role="checkbox"]');
     const isSelectColumnClick = (event.target as HTMLElement).closest('[data-column-id="select"]');
