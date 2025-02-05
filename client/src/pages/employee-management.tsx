@@ -185,19 +185,21 @@ export default function EmployeeManagementPage() {
         />
       ),
       cell: ({ row }: any) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => {
-            row.toggleSelected(!!value);
-            setSelectedEmployeeIds((prev) => {
-              if (value) {
-                return [...prev, row.original.id];
-              }
-              return prev.filter((id) => id !== row.original.id);
-            });
-          }}
-          aria-label="Select row"
-        />
+        <div className="px-1" onClick={(e) => e.stopPropagation()}>
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => {
+              row.toggleSelected(!!value);
+              setSelectedEmployeeIds((prev) => {
+                if (value) {
+                  return [...prev, row.original.id];
+                }
+                return prev.filter((id) => id !== row.original.id);
+              });
+            }}
+            aria-label="Select row"
+          />
+        </div>
       ),
       enableSorting: false,
       enableHiding: false,
@@ -261,15 +263,8 @@ export default function EmployeeManagementPage() {
     },
   ];
 
-  const handleRowClick = (row: any, event: React.MouseEvent<HTMLElement>) => {
-    // Check if the click was on a checkbox or in the select column
-    const isCheckboxClick = (event.target as HTMLElement).closest('[role="checkbox"]');
-    const isSelectColumnClick = (event.target as HTMLElement).closest('[data-column-id="select"]');
-
-    // Only navigate if the click was not on the checkbox or select column
-    if (!isCheckboxClick && !isSelectColumnClick) {
-      setLocation(`/employee/${row.original.id}`);
-    }
+  const handleRowClick = (row: any) => {
+    setLocation(`/employee/${row.original.id}`);
   };
 
   const onSubmit = async (data: UpdateCohortInput) => {
@@ -458,8 +453,6 @@ export default function EmployeeManagementPage() {
               data={filteredEmployees || []}
               pagination
               onRowClick={handleRowClick}
-              enableRowSelection={true}
-              enableMultiRowSelection={true}
               state={{
                 rowSelection: selectedEmployeeIds.reduce((acc, id) => {
                   acc[id] = true;
