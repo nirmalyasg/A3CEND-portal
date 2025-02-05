@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { DragHandleDots2Icon } from "@radix-ui/react-icons";
+import { GripVertical } from "lucide-react";
 import type { Course, Webinar, Assessment, CoachCohort } from "@shared/schema";
 
 type ComponentType = 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
@@ -80,7 +80,7 @@ export function ComponentSequenceBuilder({
           onDragEnd={() => setDraggedIndex(null)}
         >
           <div className="flex items-center gap-4">
-            <DragHandleDots2Icon className="h-5 w-5 cursor-move" />
+            <GripVertical className="h-5 w-5 cursor-move text-muted-foreground" />
             <div className="flex-1 grid grid-cols-4 gap-4">
               <FormField
                 control={control}
@@ -122,7 +122,7 @@ export function ComponentSequenceBuilder({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {getItemsByType(fields[index].type as ComponentType).map((item) => (
+                        {getItemsByType(fields[index].type as ComponentType).map((item: any) => (
                           <SelectItem key={item.id} value={item.id.toString()}>
                             {item.title || item.name}
                           </SelectItem>

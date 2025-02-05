@@ -42,27 +42,27 @@ export function CreateLearningPath() {
     }
   });
 
-  const { data: employeeCohorts } = useQuery({
+  const { data: employeeCohorts = [] } = useQuery({
     queryKey: ["/api/employee-cohorts"],
   });
 
-  const { data: skills } = useQuery({
+  const { data: skills = [] } = useQuery({
     queryKey: ["/api/skills"],
   });
 
-  const { data: courses } = useQuery({
+  const { data: courses = [] } = useQuery({
     queryKey: ["/api/courses"],
   });
 
-  const { data: webinars } = useQuery({
+  const { data: webinars = [] } = useQuery({
     queryKey: ["/api/webinars"],
   });
 
-  const { data: assessments } = useQuery({
+  const { data: assessments = [] } = useQuery({
     queryKey: ["/api/assessments"],
   });
 
-  const { data: coachCohorts } = useQuery({
+  const { data: coachCohorts = [] } = useQuery({
     queryKey: ["/api/coach-cohorts"],
   });
 
@@ -164,7 +164,7 @@ export function CreateLearningPath() {
                             if (value === 'custom') {
                               field.onChange('');
                             } else {
-                              const cohort = employeeCohorts?.find(c => c.id.toString() === value);
+                              const cohort = employeeCohorts?.find((c: any) => c.id.toString() === value);
                               field.onChange(cohort?.name || '');
                             }
                           }}
@@ -187,7 +187,7 @@ export function CreateLearningPath() {
                                 <SelectValue placeholder="Select employee cohort" />
                               </SelectTrigger>
                               <SelectContent>
-                                {employeeCohorts?.map((cohort) => (
+                                {employeeCohorts?.map((cohort: any) => (
                                   <SelectItem key={cohort.id} value={cohort.name}>
                                     {cohort.name}
                                   </SelectItem>
@@ -234,14 +234,17 @@ export function CreateLearningPath() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Main Skill</FormLabel>
-                      <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value?.toString()}>
+                      <Select 
+                        onValueChange={(value) => field.onChange(parseInt(value))} 
+                        value={field.value?.toString()}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select main skill" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {skills?.map((skill) => (
+                          {skills?.map((skill: any) => (
                             <SelectItem key={skill.id} value={skill.id.toString()}>
                               {skill.name}
                             </SelectItem>
@@ -261,10 +264,10 @@ export function CreateLearningPath() {
               </CardHeader>
               <CardContent>
                 <ComponentSequenceBuilder
-                  courses={courses || []}
-                  webinars={webinars || []}
-                  assessments={assessments || []}
-                  coachCohorts={coachCohorts || []}
+                  courses={courses}
+                  webinars={webinars}
+                  assessments={assessments}
+                  coachCohorts={coachCohorts}
                 />
               </CardContent>
             </Card>
