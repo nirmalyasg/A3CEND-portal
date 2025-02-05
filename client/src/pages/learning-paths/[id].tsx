@@ -12,11 +12,12 @@ export default function LearningPathDetails() {
   const id = params?.id;
 
   const { data: path, isLoading, error } = useQuery<LearningPath>({
-    queryKey: ["/api/learning-paths", parseInt(id!)],
-    enabled: !!id && !isNaN(parseInt(id))
+    queryKey: ["/api/learning-paths", id],
+    enabled: !!id,
   });
 
-  console.log("Learning path data:", path); // Debug log
+  console.log("Learning path details - ID:", id);
+  console.log("Learning path data:", path);
 
   if (isLoading) {
     return (
