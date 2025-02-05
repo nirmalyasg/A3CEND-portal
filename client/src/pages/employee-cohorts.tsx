@@ -53,7 +53,7 @@ export default function EmployeeCohortsPage() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setLocation(`/cohort/${row.original.id}`)}
+          onClick={() => setLocation(`/employee-cohorts/${row.original.id}`)}
         >
           View Details
         </Button>
