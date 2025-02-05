@@ -9,14 +9,14 @@ import { ArrowLeft, BookOpen, Users, Award, Clock } from "lucide-react";
 export default function LearningPathDetails() {
   const params = useParams();
   const [, navigate] = useLocation();
-  const id = params?.id;
+  const pathId = params?.id ? parseInt(params.id) : null;
 
   const { data: path, isLoading, error } = useQuery<LearningPath>({
-    queryKey: ["/api/learning-paths", id],
-    enabled: !!id,
+    queryKey: [`/api/learning-paths/${pathId}`],
+    enabled: !!pathId && !isNaN(pathId),
   });
 
-  console.log("Learning path details - ID:", id);
+  console.log("Learning path details - PathId:", pathId);
   console.log("Learning path data:", path);
 
   if (isLoading) {

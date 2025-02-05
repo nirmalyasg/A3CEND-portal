@@ -19,6 +19,7 @@ export default function LearningPathsPage() {
 
   const handleCardClick = (id: number) => {
     console.log("Navigating to learning path:", id);
+    // Use template string to ensure id is properly concatenated
     navigate(`/learning-paths/${id}`);
   };
 
