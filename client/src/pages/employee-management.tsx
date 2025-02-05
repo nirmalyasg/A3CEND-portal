@@ -79,7 +79,7 @@ export default function EmployeeManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [performanceFilter, setPerformanceFilter] = useState<string>("all");
-  const [skillFilter, setSkillFilter] = useState<string>("");
+  const [skillFilter, setSkillFilter] = useState<string>("all");
   const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
   const [createCohortOpen, setCreateCohortOpen] = useState(false);
   const [, setLocation] = useLocation();
@@ -153,7 +153,7 @@ export default function EmployeeManagementPage() {
       employee.performanceRating >= Number(performanceFilter);
 
     const matchesSkill =
-      skillFilter === "" ||
+      skillFilter === "all" ||
       employee.skills?.some((skill) =>
         skill.name.toLowerCase().includes(skillFilter.toLowerCase())
       );
@@ -426,7 +426,7 @@ export default function EmployeeManagementPage() {
                       <SelectValue placeholder="Filter by skill" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All Skills</SelectItem>
+                      <SelectItem value="all">All Skills</SelectItem>
                       {allSkills.map((skill) => (
                         <SelectItem key={skill} value={skill}>
                           {skill}
