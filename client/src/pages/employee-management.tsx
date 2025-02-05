@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Coach, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
+import { Coach, CoachCohort, insertCoachCohortSchema, Skill } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -72,7 +72,6 @@ const PERFORMANCE_RANGES = [
   { label: "3.0 and above", value: "3.0" },
 ];
 
-// Use the insertCoachCohortSchema directly from shared schema
 type UpdateCohortInput = z.infer<typeof insertCoachCohortSchema>;
 
 export default function EmployeeManagementPage() {
@@ -85,8 +84,12 @@ export default function EmployeeManagementPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const { data: employees, isLoading } = useQuery<EmployeeProfile[]>({
+  const { data: employees, isLoading: employeesLoading } = useQuery<EmployeeProfile[]>({
     queryKey: ["/api/employees"],
+  });
+
+  const { data: skills, isLoading: skillsLoading } = useQuery<Skill[]>({
+    queryKey: ["/api/skills"],
   });
 
   const form = useForm<UpdateCohortInput>({
@@ -155,7 +158,7 @@ export default function EmployeeManagementPage() {
     const matchesSkill =
       skillFilter === "all" ||
       employee.skills?.some((skill) =>
-        skill.name.toLowerCase().includes(skillFilter.toLowerCase())
+        skill.name.toLowerCase() === skillFilter.toLowerCase()
       );
 
     return matchesSearch && matchesDepartment && matchesPerformance && matchesSkill;
@@ -163,14 +166,6 @@ export default function EmployeeManagementPage() {
 
   const departments = Array.from(
     new Set(employees?.map((emp) => emp.department).filter((dept): dept is string => !!dept) || [])
-  ).sort();
-
-  const allSkills = Array.from(
-    new Set(
-      employees
-        ?.flatMap((emp) => emp.skills?.map((skill) => skill.name) || [])
-        .filter(Boolean) || []
-    )
   ).sort();
 
   const columns = [
@@ -264,7 +259,7 @@ export default function EmployeeManagementPage() {
     }
   };
 
-  if (isLoading) {
+  if (employeesLoading || skillsLoading) {
     return (
       <DashboardLayout>
         <div className="flex h-screen items-center justify-center">
@@ -427,9 +422,9 @@ export default function EmployeeManagementPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Skills</SelectItem>
-                      {allSkills.map((skill) => (
-                        <SelectItem key={skill} value={skill}>
-                          {skill}
+                      {skills?.map((skill) => (
+                        <SelectItem key={skill.id} value={skill.name}>
+                          {skill.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
