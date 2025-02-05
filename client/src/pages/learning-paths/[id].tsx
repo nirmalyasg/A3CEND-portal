@@ -4,7 +4,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
-import { ArrowLeft, BookOpen, Users, Award, Calendar } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Award, Clock } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function LearningPathDetails() {
@@ -12,7 +12,7 @@ export default function LearningPathDetails() {
   const [, navigate] = useLocation();
 
   const { data: path, isLoading } = useQuery<LearningPath>({
-    queryKey: ["/api/learning-paths", id],
+    queryKey: ["/api/learning-paths", parseInt(id)],
   });
 
   if (isLoading) {
@@ -71,27 +71,27 @@ export default function LearningPathDetails() {
               <CardTitle>Target Audience</CardTitle>
             </CardHeader>
             <CardContent>
-              <p>{path.targetAudience}</p>
+              <p>{path.targetAudience || "Not specified"}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center space-x-4">
+              <Clock className="h-5 w-5 text-primary" />
+              <CardTitle>Duration</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p>{path.estimatedDuration ? `${path.estimatedDuration} hours` : "Not specified"}</p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center space-x-4">
               <Award className="h-5 w-5 text-primary" />
-              <CardTitle>Difficulty</CardTitle>
+              <CardTitle>Status</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="capitalize">{path.difficulty}</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center space-x-4">
-              <Calendar className="h-5 w-5 text-primary" />
-              <CardTitle>Duration</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>{path.estimatedDuration} hours</p>
+              <p className="capitalize">{path.status || "Not specified"}</p>
             </CardContent>
           </Card>
         </div>
@@ -111,7 +111,7 @@ export default function LearningPathDetails() {
           </Card>
         )}
 
-        {path.components?.sequence && (
+        {path.components?.sequence && path.components.sequence.length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle>Learning Path Components</CardTitle>

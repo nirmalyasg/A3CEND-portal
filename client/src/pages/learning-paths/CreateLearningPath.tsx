@@ -88,8 +88,28 @@ export function CreateLearningPath() {
 
   async function onSubmit(data: FormData) {
     try {
-      console.log("Submitting learning path:", data);
-      await apiRequest("POST", "/api/learning-paths", data);
+      // First validate all fields
+      const isBasicInfoValid = validateBasicInfo();
+      if (!isBasicInfoValid) {
+        setActiveTab("basic");
+        return;
+      }
+
+      // Ensure components are properly structured
+      const formData = {
+        ...data,
+        status: "draft" as const,
+        components: {
+          sequence: form.getValues("components.sequence") || []
+        }
+      };
+
+      console.log("Submitting learning path:", formData);
+      const response = await apiRequest("POST", "/api/learning-paths", formData);
+
+      if (!response.ok) {
+        throw new Error('Failed to create learning path');
+      }
 
       queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
       toast({
@@ -166,8 +186,8 @@ export function CreateLearningPath() {
                         <FormItem>
                           <FormLabel>Learning Objectives</FormLabel>
                           <FormControl>
-                            <Textarea 
-                              {...field} 
+                            <Textarea
+                              {...field}
                               placeholder="Enter objectives (one per line)"
                               onChange={(e) => {
                                 const objectives = e.target.value.split('\n').filter(Boolean);
@@ -187,8 +207,8 @@ export function CreateLearningPath() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Target Audience</FormLabel>
-                          <Select 
-                            onValueChange={field.onChange} 
+                          <Select
+                            onValueChange={field.onChange}
                             value={field.value}
                           >
                             <FormControl>
@@ -210,8 +230,8 @@ export function CreateLearningPath() {
                     />
 
                     <div className="flex justify-end">
-                      <Button 
-                        type="button" 
+                      <Button
+                        type="button"
                         onClick={() => handleTabChange("components")}
                       >
                         Next: Add Components
