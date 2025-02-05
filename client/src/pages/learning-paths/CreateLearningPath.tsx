@@ -15,12 +15,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { ComponentSequenceBuilder } from "@/components/learning-paths/ComponentSequenceBuilder";
+import { useState } from "react";
 
 type FormData = z.infer<typeof insertLearningPathSchema>;
 
 export function CreateLearningPath() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const [activeTab, setActiveTab] = useState("basic");
 
   const form = useForm<FormData>({
     resolver: zodResolver(insertLearningPathSchema),
@@ -63,10 +65,31 @@ export function CreateLearningPath() {
     queryKey: ["/api/coach-cohorts"],
   });
 
+  const validateBasicInfo = () => {
+    const basicFields = ['title', 'description', 'objectives', 'targetAudience'];
+    const result = basicFields.every(field => !form.formState.errors[field]);
+    if (!result) {
+      form.trigger(basicFields);
+    }
+    return result;
+  };
+
+  const handleTabChange = (value: string) => {
+    if (value === "components" && !validateBasicInfo()) {
+      toast({
+        title: "Required Fields Missing",
+        description: "Please fill in all required fields in Basic Information",
+        variant: "destructive"
+      });
+      return;
+    }
+    setActiveTab(value);
+  };
+
   async function onSubmit(data: FormData) {
     try {
       console.log("Submitting learning path:", data);
-      const response = await apiRequest("POST", "/api/learning-paths", data);
+      await apiRequest("POST", "/api/learning-paths", data);
 
       queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
       toast({
@@ -96,7 +119,7 @@ export function CreateLearningPath() {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <Tabs defaultValue="basic" className="space-y-6">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="basic">Basic Information</TabsTrigger>
                 <TabsTrigger value="components">Learning Path Components</TabsTrigger>
@@ -185,6 +208,15 @@ export function CreateLearningPath() {
                         </FormItem>
                       )}
                     />
+
+                    <div className="flex justify-end">
+                      <Button 
+                        type="button" 
+                        onClick={() => handleTabChange("components")}
+                      >
+                        Next: Add Components
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               </TabsContent>

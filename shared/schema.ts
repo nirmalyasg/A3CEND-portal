@@ -446,6 +446,17 @@ export const tmsProfiles = pgTable("tms_profiles", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Add new table for employee cohorts
+export const employeeCohorts = pgTable("employee_cohorts", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  locationPreference: text("location_preference").notNull(), // "remote", "in-person", "hybrid"
+  employeeIds: integer("employee_ids").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Add relations
 export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
   tmsProfile: one(tmsProfiles, {
@@ -592,16 +603,6 @@ export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
   }),
 }));
 
-// Add new table for employee cohorts
-export const employeeCohorts = pgTable("employee_cohorts", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  description: text("description").notNull(),
-  locationPreference: text("location_preference").notNull(), // "remote", "in-person", "hybrid"
-  employeeIds: integer("employee_ids").array(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
-});
 
 // Add the type and insert schema
 export type EmployeeCohort = typeof employeeCohorts.$inferSelect;
@@ -612,7 +613,6 @@ export const insertEmployeeCohortSchema = createInsertSchema(employeeCohorts).ex
   employeeIds: z.array(z.number()).optional().nullable(),
 });
 
-// Add relations
 export const employeeCohortsRelations = relations(employeeCohorts, ({ many }) => ({
   employees: many(hrmsProfiles),
 }));
