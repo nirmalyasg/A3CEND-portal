@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "wouter";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,7 @@ type FormData = z.infer<typeof insertLearningPathSchema>;
 
 export function CreateLearningPath() {
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
 
   const form = useForm<FormData>({
     resolver: zodResolver(insertLearningPathSchema),
@@ -34,8 +34,9 @@ export function CreateLearningPath() {
         sequence: []
       },
       completionCriteria: {
-        requiredScore: 0,
-        minimumTimeSpent: 0
+        minimumScore: 70,
+        mandatoryComponents: [],
+        timeLimit: 30 // default 30 days
       }
     }
   });
@@ -219,10 +220,10 @@ export function CreateLearningPath() {
                 <CardContent className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="completionCriteria.requiredScore"
+                    name="completionCriteria.minimumScore"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Required Score (%)</FormLabel>
+                        <FormLabel>Minimum Score (%)</FormLabel>
                         <FormControl>
                           <Input 
                             type="number" 
@@ -239,10 +240,10 @@ export function CreateLearningPath() {
 
                   <FormField
                     control={form.control}
-                    name="completionCriteria.minimumTimeSpent"
+                    name="completionCriteria.timeLimit"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Minimum Time Required (minutes)</FormLabel>
+                        <FormLabel>Time Limit (days)</FormLabel>
                         <FormControl>
                           <Input 
                             type="number" 
