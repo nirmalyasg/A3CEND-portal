@@ -1,13 +1,30 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { Coach, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -15,22 +32,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DataTable } from "@/components/ui/data-table";
-import { useState } from "react";
-import { Loader2, Plus, Filter } from "lucide-react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
+import { Loader2, Plus } from "lucide-react";
 import { useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { insertCoachCohortSchema } from "@shared/schema";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { DataTable } from "@/components/ui/data-table";
 
 interface EmployeeProfile {
   id: number;
@@ -50,6 +63,7 @@ interface EmployeeProfile {
   performanceRating: number;
 }
 
+const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 const PERFORMANCE_RANGES = [
   { label: "All Ratings", value: "all" },
   { label: "4.5 and above", value: "4.5" },
@@ -57,6 +71,9 @@ const PERFORMANCE_RANGES = [
   { label: "3.5 and above", value: "3.5" },
   { label: "3.0 and above", value: "3.0" },
 ];
+
+// Use the insertCoachCohortSchema directly from shared schema
+type UpdateCohortInput = z.infer<typeof insertCoachCohortSchema>;
 
 export default function EmployeeManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -72,7 +89,7 @@ export default function EmployeeManagementPage() {
     queryKey: ["/api/employees"],
   });
 
-  const form = useForm({
+  const form = useForm<UpdateCohortInput>({
     resolver: zodResolver(insertCoachCohortSchema),
     defaultValues: {
       name: "",
@@ -82,14 +99,14 @@ export default function EmployeeManagementPage() {
       costRange: {
         min: 0,
         max: 0,
-        currency: "USD"
+        currency: "USD",
       },
-      isActive: true
+      isActive: true,
     },
   });
 
   const createCohortMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: UpdateCohortInput) => {
       const cohortData = {
         ...data,
         employeeIds: selectedEmployees,
@@ -97,9 +114,10 @@ export default function EmployeeManagementPage() {
 
       const response = await apiRequest("POST", "/api/coach-cohorts", cohortData);
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to create cohort");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || 'Failed to create cohort');
       }
+
       return response.json();
     },
     onSuccess: () => {
@@ -110,6 +128,7 @@ export default function EmployeeManagementPage() {
       toast({ title: "Learning cohort created successfully" });
     },
     onError: (error: Error) => {
+      console.error("Create cohort error:", error);
       toast({
         title: "Failed to create cohort",
         description: error.message,
@@ -237,13 +256,23 @@ export default function EmployeeManagementPage() {
     setLocation(`/employee/${row.original.id}`);
   };
 
-  const onSubmitCohort = async (data: any) => {
+  const onSubmit = async (data: UpdateCohortInput) => {
     try {
       await createCohortMutation.mutateAsync(data);
     } catch (error) {
       console.error("Form submission error:", error);
     }
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex h-screen items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -270,7 +299,7 @@ export default function EmployeeManagementPage() {
                       <DialogTitle>Create Learning Cohort</DialogTitle>
                     </DialogHeader>
                     <Form {...form}>
-                      <form onSubmit={form.handleSubmit(onSubmitCohort)} className="space-y-4">
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                         <FormField
                           control={form.control}
                           name="name"
@@ -278,7 +307,7 @@ export default function EmployeeManagementPage() {
                             <FormItem>
                               <FormLabel>Cohort Name</FormLabel>
                               <FormControl>
-                                <Input {...field} placeholder="Enter cohort name" />
+                                <Input {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -291,8 +320,35 @@ export default function EmployeeManagementPage() {
                             <FormItem>
                               <FormLabel>Description</FormLabel>
                               <FormControl>
-                                <Textarea {...field} placeholder="Describe the cohort's focus and objectives..." />
+                                <Textarea {...field} />
                               </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="locationPreference"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Location Preference</FormLabel>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select location preference" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {LOCATION_PREFERENCES.map((pref) => (
+                                    <SelectItem key={pref} value={pref}>
+                                      {pref.charAt(0).toUpperCase() + pref.slice(1)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                               <FormMessage />
                             </FormItem>
                           )}
