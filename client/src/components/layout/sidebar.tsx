@@ -39,16 +39,6 @@ const baseItems = [
         href: "/courses",
       },
       {
-        title: "Learning Paths",
-        icon: GraduationCap,
-        href: "/learning-paths",
-      },
-      {
-        title: "Skills",
-        icon: Award,
-        href: "/skills",
-      },
-      {
         title: "Assessments",
         icon: FileCheck,
         href: "/assessments",
@@ -59,6 +49,16 @@ const baseItems = [
         href: "/webinars",
       },
     ]
+  },
+  {
+    title: "Learning Paths",
+    icon: GraduationCap,
+    href: "/learning-paths",
+  },
+  {
+    title: "Skills",
+    icon: Award,
+    href: "/skills",
   },
   {
     title: "Coaching",
