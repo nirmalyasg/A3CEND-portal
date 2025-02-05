@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, jsonb, timestamp, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, jsonb, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 import { z } from "zod";
@@ -81,11 +81,8 @@ export const learningPaths = pgTable("learning_paths", {
   description: text("description").notNull(),
   objectives: text("objectives").array(),
   targetAudience: text("target_audience").notNull(),
-  skillId: integer("skill_id"), // Main skill this journey develops
-  supportingSkillIds: integer("supporting_skill_ids").array(),
   components: jsonb("components").$type<{
     sequence: {
-      order: number;
       type: 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
       itemId: number;
       requiredForCompletion: boolean;
@@ -132,7 +129,6 @@ export const skills = pgTable("skills", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull(),
-  category: text("category").notNull(),
   level: integer("level").notNull(),
   parentSkillId: integer("parent_skill_id"), // For skill hierarchies
   prerequisites: integer("prerequisites").array(),
@@ -438,13 +434,14 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Update the numeric field in tmsProfiles to use decimal type
 export const tmsProfiles = pgTable("tms_profiles", {
   id: serial("id").primaryKey(),
   hrmsEmployeeId: text("hrms_employee_id").notNull().references(() => hrmsProfiles.employeeId),
   skills: jsonb("skills").default('[]'),
   careerAspirations: text("career_aspirations"),
   certifications: jsonb("certifications").default('[]'),
-  performanceRating: numeric("performance_rating", { precision: 3, scale: 2 }),
+  performanceRating: integer("performance_rating"), // Changed from numeric to integer
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -648,6 +645,8 @@ export type CoachCohort = typeof coachCohorts.$inferSelect;
 export type CohortCoach = typeof cohortCoaches.$inferSelect;
 export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
 export type TmsProfile = typeof tmsProfiles.$inferSelect;
+export type InsertLearningPath = z.infer<typeof insertLearningPathSchema>;
+
 
 // Add new insert schemas
 export const insertAssessmentSchema = createInsertSchema(assessments);
@@ -690,7 +689,6 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
   targetAudience: z.string().min(1, "Target audience is required"),
   components: z.object({
     sequence: z.array(z.object({
-      order: z.number(),
       type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
       itemId: z.number(),
       requiredForCompletion: z.boolean(),

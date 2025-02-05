@@ -42,24 +42,24 @@ export function CreateLearningPath() {
   });
 
   // Fetch employee cohorts for target audience selection
-  const { data: employeeCohorts = [] } = useQuery<any[]>({
+  const { data: employeeCohorts } = useQuery<any[]>({
     queryKey: ["/api/employee-cohorts"],
   });
 
   // Fetch components for sequence builder
-  const { data: courses = [] } = useQuery<any[]>({
+  const { data: courses } = useQuery<any[]>({
     queryKey: ["/api/courses"],
   });
 
-  const { data: webinars = [] } = useQuery<any[]>({
+  const { data: webinars } = useQuery<any[]>({
     queryKey: ["/api/webinars"],
   });
 
-  const { data: assessments = [] } = useQuery<any[]>({
+  const { data: assessments } = useQuery<any[]>({
     queryKey: ["/api/assessments"],
   });
 
-  const { data: coachCohorts = [] } = useQuery<any[]>({
+  const { data: coachCohorts } = useQuery<any[]>({
     queryKey: ["/api/coach-cohorts"],
   });
 
@@ -174,7 +174,7 @@ export function CreateLearningPath() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {employeeCohorts.map((cohort: any) => (
+                              {employeeCohorts?.map((cohort: any) => (
                                 <SelectItem key={cohort.id} value={cohort.name}>
                                   {cohort.name}
                                 </SelectItem>
@@ -196,10 +196,10 @@ export function CreateLearningPath() {
                   </CardHeader>
                   <CardContent>
                     <ComponentSequenceBuilder
-                      courses={courses}
-                      webinars={webinars}
-                      assessments={assessments}
-                      coachCohorts={coachCohorts}
+                      courses={courses || []}
+                      webinars={webinars || []}
+                      assessments={assessments || []}
+                      coachCohorts={coachCohorts || []}
                     />
                   </CardContent>
                 </Card>

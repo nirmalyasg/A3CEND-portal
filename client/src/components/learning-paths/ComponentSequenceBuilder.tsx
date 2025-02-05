@@ -7,7 +7,6 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { GripVertical } from "lucide-react";
-import type { Course, Webinar, Assessment, CoachCohort } from "@shared/schema";
 
 type ComponentType = 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
 
@@ -19,10 +18,10 @@ interface ComponentItem {
 }
 
 interface ComponentSequenceBuilderProps {
-  courses: Course[];
-  webinars: Webinar[];
-  assessments: Assessment[];
-  coachCohorts: CoachCohort[];
+  courses: any[];
+  webinars: any[];
+  assessments: any[];
+  coachCohorts: any[];
 }
 
 export function ComponentSequenceBuilder({
@@ -31,7 +30,7 @@ export function ComponentSequenceBuilder({
   assessments,
   coachCohorts
 }: ComponentSequenceBuilderProps) {
-  const { control } = useFormContext();
+  const { control, getValues } = useFormContext();
   const { fields, append, remove, move } = useFieldArray({
     control,
     name: "components.sequence"
@@ -138,6 +137,7 @@ export function ComponentSequenceBuilder({
                     <Select 
                       onValueChange={(value) => field.onChange(parseInt(value))}
                       value={field.value?.toString()}
+                      disabled={!getValues(`components.sequence.${index}.type`)}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -145,7 +145,7 @@ export function ComponentSequenceBuilder({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {getItemsByType(fields[index].type as ComponentType).map((item) => (
+                        {getItemsByType(getValues(`components.sequence.${index}.type`) as ComponentType).map((item) => (
                           <SelectItem key={item.id} value={item.id.toString()}>
                             {item.title || item.name}
                           </SelectItem>
@@ -164,7 +164,12 @@ export function ComponentSequenceBuilder({
                   <FormItem>
                     <FormLabel>Duration (minutes)</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
+                      <Input 
+                        type="number" 
+                        {...field} 
+                        onChange={e => field.onChange(parseInt(e.target.value))}
+                        min={1}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -205,8 +210,7 @@ export function ComponentSequenceBuilder({
         type="button"
         variant="outline"
         onClick={() => append({
-          order: fields.length + 1,
-          type: 'course',
+          type: undefined,
           itemId: 0,
           requiredForCompletion: false,
           estimatedDuration: 60
