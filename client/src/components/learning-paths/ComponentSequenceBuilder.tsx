@@ -1,0 +1,196 @@
+import { useState } from "react";
+import { useFieldArray, useFormContext } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { DragHandleDots2Icon } from "@radix-ui/react-icons";
+import type { Course, Webinar, Assessment, CoachCohort } from "@shared/schema";
+
+type ComponentType = 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
+
+interface ComponentSequenceBuilderProps {
+  courses: Course[];
+  webinars: Webinar[];
+  assessments: Assessment[];
+  coachCohorts: CoachCohort[];
+}
+
+export function ComponentSequenceBuilder({
+  courses,
+  webinars,
+  assessments,
+  coachCohorts
+}: ComponentSequenceBuilderProps) {
+  const { control } = useFormContext();
+  const { fields, append, remove, move } = useFieldArray({
+    control,
+    name: "components.sequence"
+  });
+
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  const handleDragStart = (index: number) => {
+    setDraggedIndex(index);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggedIndex === null) return;
+
+    const rect = (e.target as HTMLElement).getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    const threshold = rect.height / 2;
+
+    if (y > threshold && index < fields.length - 1) {
+      move(draggedIndex, index + 1);
+      setDraggedIndex(index + 1);
+    } else if (y <= threshold && index > 0) {
+      move(draggedIndex, index - 1);
+      setDraggedIndex(index - 1);
+    }
+  };
+
+  const getItemsByType = (type: ComponentType) => {
+    switch (type) {
+      case 'course':
+        return courses;
+      case 'webinar':
+        return webinars;
+      case 'assessment':
+        return assessments;
+      case 'coaching_cohort':
+        return coachCohorts;
+      default:
+        return [];
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {fields.map((field, index) => (
+        <Card
+          key={field.id}
+          className="p-4"
+          draggable
+          onDragStart={() => handleDragStart(index)}
+          onDragOver={(e) => handleDragOver(e, index)}
+          onDragEnd={() => setDraggedIndex(null)}
+        >
+          <div className="flex items-center gap-4">
+            <DragHandleDots2Icon className="h-5 w-5 cursor-move" />
+            <div className="flex-1 grid grid-cols-4 gap-4">
+              <FormField
+                control={control}
+                name={`components.sequence.${index}.type`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="course">Course</SelectItem>
+                        <SelectItem value="webinar">Webinar</SelectItem>
+                        <SelectItem value="assessment">Assessment</SelectItem>
+                        <SelectItem value="coaching_cohort">Coaching Cohort</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={control}
+                name={`components.sequence.${index}.itemId`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Item</FormLabel>
+                    <Select 
+                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      value={field.value?.toString()}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select item" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {getItemsByType(fields[index].type as ComponentType).map((item) => (
+                          <SelectItem key={item.id} value={item.id.toString()}>
+                            {item.title || item.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={control}
+                name={`components.sequence.${index}.estimatedDuration`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Duration (minutes)</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value))} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={control}
+                name={`components.sequence.${index}.requiredForCompletion`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Required</FormLabel>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="shrink-0"
+              onClick={() => remove(index)}
+            >
+              ✕
+            </Button>
+          </div>
+        </Card>
+      ))}
+
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => append({
+          order: fields.length + 1,
+          type: 'course',
+          itemId: 0,
+          requiredForCompletion: false,
+          estimatedDuration: 60
+        })}
+      >
+        Add Component
+      </Button>
+    </div>
+  );
+}
