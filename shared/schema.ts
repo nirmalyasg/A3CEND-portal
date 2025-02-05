@@ -79,16 +79,14 @@ export const learningPaths = pgTable("learning_paths", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  primarySkillId: integer("primary_skill_id").notNull(), // The main skill this path develops
+  objectives: text("objectives").array(),
+  targetAudience: text("target_audience").notNull(),
+  skillId: integer("skill_id"), // Main skill this journey develops
   supportingSkillIds: integer("supporting_skill_ids").array(),
-  courseIds: integer("course_ids").array(),
-  assessmentIds: integer("assessment_ids").array(),
-  webinarIds: integer("webinar_ids").array(),
-  coachingTopicIds: integer("coaching_topic_ids").array(),
-  schedule: jsonb("schedule").$type<{
-    steps: {
+  components: jsonb("components").$type<{
+    sequence: {
       order: number;
-      type: 'course' | 'assessment' | 'webinar' | 'coaching';
+      type: 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
       itemId: number;
       requiredForCompletion: boolean;
       estimatedDuration: number; // in minutes
@@ -100,11 +98,12 @@ export const learningPaths = pgTable("learning_paths", {
   }>(),
   completionCriteria: jsonb("completion_criteria").$type<{
     minimumScore: number;
-    mandatorySteps: number[];
+    mandatoryComponents: number[];
     timeLimit?: number; // in days
   }>(),
   estimatedDuration: integer("estimated_duration"), // in hours
   difficulty: text("difficulty").notNull(),
+  status: text("status").notNull().default('draft'), // draft, published, archived
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -687,7 +686,37 @@ export const insertWebinarSchema = createInsertSchema(webinars).extend({
 export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
 export const insertCoachTopicSchema = createInsertSchema(coachTopics);
 export const insertUserSchema = createInsertSchema(users);
-export const insertLearningPathSchema = createInsertSchema(learningPaths);
+
+// Update the learning path insert schema
+export const insertLearningPathSchema = createInsertSchema(learningPaths).extend({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  objectives: z.array(z.string()).optional().nullable(),
+  targetAudience: z.string().min(1, "Target audience is required"),
+  skillId: z.number().optional().nullable(),
+  supportingSkillIds: z.array(z.number()).optional().nullable(),
+  components: z.object({
+    sequence: z.array(z.object({
+      order: z.number(),
+      type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
+      itemId: z.number(),
+      requiredForCompletion: z.boolean(),
+      estimatedDuration: z.number()
+    }))
+  }).optional().nullable(),
+  prerequisites: z.object({
+    requiredSkills: z.array(z.number()),
+    minimumLevel: z.number()
+  }).optional().nullable(),
+  completionCriteria: z.object({
+    minimumScore: z.number(),
+    mandatoryComponents: z.array(z.number()),
+    timeLimit: z.number().optional()
+  }).optional().nullable(),
+  difficulty: z.enum(['beginner', 'intermediate', 'advanced', 'expert']),
+  status: z.enum(['draft', 'published', 'archived']).default('draft'),
+});
+
 export const insertSkillSchema = createInsertSchema(skills);
 export const insertCourseSchema = createInsertSchema(courses);
 export const insertCourseModuleSchema = createInsertSchema(courseModules);
