@@ -21,7 +21,7 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
     queryKey: ["/api/employees"],
   });
 
-  const cohortEmployees = employees?.filter(emp => 
+  const assignedEmployees = employees?.filter(emp => 
     cohort?.employeeIds?.includes(emp.id)
   ) || [];
 
@@ -78,11 +78,17 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
                 <h3 className="font-semibold mb-2">Location Preference</h3>
                 <Badge>{cohort.locationPreference}</Badge>
               </div>
-              
+
               <div>
-                <h3 className="font-semibold mb-4">Assigned Employees ({cohortEmployees.length})</h3>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-semibold">Assigned Employees ({assignedEmployees.length})</h3>
+                  <Button variant="outline" onClick={() => setLocation(`/employee-cohorts/${cohortId}/assign`)}>
+                    <Users className="w-4 h-4 mr-2" /> Assign Employees
+                  </Button>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {cohortEmployees.map((employee) => (
+                  {assignedEmployees.map((employee) => (
                     <Card key={employee.id} className="cursor-pointer hover:bg-accent" onClick={() => setLocation(`/employees/${employee.id}`)}>
                       <CardHeader>
                         <CardTitle className="text-lg">{employee.firstName} {employee.lastName}</CardTitle>
@@ -104,7 +110,7 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
                       </CardFooter>
                     </Card>
                   ))}
-                  {cohortEmployees.length === 0 && (
+                  {assignedEmployees.length === 0 && (
                     <div className="col-span-full text-center py-8 text-muted-foreground">
                       <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
                       <p>No employees assigned to this cohort yet</p>
