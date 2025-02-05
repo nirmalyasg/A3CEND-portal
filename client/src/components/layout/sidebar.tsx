@@ -11,7 +11,12 @@ import {
   Settings, 
   UserCog,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Layout,
+  Library,
+  BookMarked,
+  Book,
+  Layers
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -25,13 +30,23 @@ import { useState } from "react";
 
 const baseItems = [
   {
-    title: "Home",
-    icon: Home,
+    title: "Dashboard",
+    icon: Layout,
     href: "/",
   },
   {
-    title: "Learning",
-    icon: GraduationCap,
+    title: "Skills Library",
+    icon: Library,
+    href: "/skills",
+  },
+  {
+    title: "Learning Paths",
+    icon: BookMarked,
+    href: "/learning-paths",
+  },
+  {
+    title: "Development",
+    icon: Book,
     items: [
       {
         title: "Courses",
@@ -39,56 +54,39 @@ const baseItems = [
         href: "/courses",
       },
       {
+        title: "Webinars",
+        icon: Video,
+        href: "/webinars",
+      },
+      {
         title: "Assessments",
         icon: FileCheck,
         href: "/assessments",
       },
       {
-        title: "Webinars",
-        icon: Video,
-        href: "/webinars",
+        title: "Coaching",
+        icon: Users,
+        href: "/coaching",
       },
     ]
   },
   {
-    title: "Learning Paths",
-    icon: GraduationCap,
-    href: "/learning-paths",
-  },
-  {
-    title: "Skills",
-    icon: Award,
-    href: "/skills",
-  },
-  {
-    title: "Coaching",
-    icon: Users,
+    title: "Talent Admin",
+    icon: Layers,
+    adminOnly: true,
     items: [
-      {
-        title: "My Coaching",
-        icon: Users,
-        href: "/coaching",
-      },
       {
         title: "Coaching Admin",
         icon: Settings,
         href: "/coaching/admin",
-        adminOnly: true,
       },
-    ]
-  },
-  {
-    title: "Employee Management",
-    icon: UserCog,
-    adminOnly: true,
-    items: [
       {
-        title: "Employees",
-        icon: Users,
+        title: "Employee Management",
+        icon: UserCog,
         href: "/admin/employees",
       },
       {
-        title: "Learning Cohorts",
+        title: "Employee Cohorts",
         icon: Users,
         href: "/employee-cohorts",
       },
