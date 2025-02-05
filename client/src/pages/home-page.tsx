@@ -1,17 +1,29 @@
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { Course, Enrollment, LearningPath } from "@shared/schema";
+import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort } from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, GraduationCap, Award, CalendarDays } from "lucide-react";
+import { BookOpen, GraduationCap, Award, CalendarDays, Users, Briefcase, BookMarked, Library } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 
 export default function HomePage() {
   const { user } = useAuth();
+
+  // Regular user queries
   const { data: enrollments } = useQuery<Enrollment[]>({
     queryKey: ["/api/enrollments"],
+    enabled: !user?.isAdmin,
   });
 
   const { data: courses } = useQuery<Course[]>({
@@ -22,6 +34,154 @@ export default function HomePage() {
     queryKey: ["/api/learning-paths"],
   });
 
+  // Admin-specific queries
+  const { data: employees } = useQuery<HrmsProfile[]>({
+    queryKey: ["/api/employees"],
+    enabled: user?.isAdmin,
+  });
+
+  const { data: cohorts } = useQuery<CoachCohort[]>({
+    queryKey: ["/api/coach-cohorts"],
+    enabled: user?.isAdmin,
+  });
+
+  // Calculate department statistics
+  const departmentStats = employees?.reduce((acc: Record<string, number>, emp) => {
+    if (emp.department) {
+      acc[emp.department] = (acc[emp.department] || 0) + 1;
+    }
+    return acc;
+  }, {});
+
+  const departmentData = Object.entries(departmentStats || {}).map(([name, value]) => ({
+    name,
+    value,
+  }));
+
+  if (user?.isAdmin) {
+    return (
+      <DashboardLayout>
+        <div className="p-6 space-y-6">
+          <div>
+            <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+            <p className="text-muted-foreground">Overview of your learning management system</p>
+          </div>
+
+          {/* Stats Overview */}
+          <div className="grid gap-4 md:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{employees?.length ?? 0}</div>
+                <p className="text-xs text-muted-foreground">
+                  Across {Object.keys(departmentStats || {}).length} departments
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Cohorts</CardTitle>
+                <Briefcase className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {cohorts?.filter(c => c.isActive).length ?? 0}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Total {cohorts?.length ?? 0} cohorts
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Learning Paths</CardTitle>
+                <BookMarked className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{learningPaths?.length ?? 0}</div>
+                <p className="text-xs text-muted-foreground">
+                  Active learning paths
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Available Courses</CardTitle>
+                <Library className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{courses?.length ?? 0}</div>
+                <p className="text-xs text-muted-foreground">
+                  Total courses available
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Department Distribution Chart */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Employee Distribution by Department</CardTitle>
+              <CardDescription>
+                Overview of employee distribution across departments
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={departmentData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#8884d8" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Quick Actions */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+              <CardDescription>Common administrative tasks</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-3">
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/admin/employees" className="flex flex-col items-center justify-center space-y-2">
+                    <Users className="h-6 w-6" />
+                    <span>Manage Employees</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/employee-cohorts" className="flex flex-col items-center justify-center space-y-2">
+                    <Briefcase className="h-6 w-6" />
+                    <span>Manage Cohorts</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/coaching/admin" className="flex flex-col items-center justify-center space-y-2">
+                    <BookOpen className="h-6 w-6" />
+                    <span>Coaching Admin</span>
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  // Regular user view
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
