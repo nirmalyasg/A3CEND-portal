@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Coach, CoachCohort, insertCoachCohortSchema, Skill } from "@shared/schema";
+import { Coach, CoachCohort,  Skill, EmployeeCohort, insertEmployeeCohortSchema } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -72,7 +72,7 @@ const PERFORMANCE_RANGES = [
   { label: "3.0 and above", value: "3.0" },
 ];
 
-type UpdateCohortInput = z.infer<typeof insertCoachCohortSchema>;
+type UpdateCohortInput = z.infer<typeof insertEmployeeCohortSchema>;
 
 export default function EmployeeManagementPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -92,23 +92,17 @@ export default function EmployeeManagementPage() {
     queryKey: ["/api/skills"],
   });
 
-  const { data: cohorts, isLoading: cohortsLoading } = useQuery<CoachCohort[]>({
-    queryKey: ["/api/coach-cohorts"],
+  const { data: cohorts, isLoading: cohortsLoading } = useQuery<EmployeeCohort[]>({
+    queryKey: ["/api/employee-cohorts"],
   });
 
   const form = useForm<UpdateCohortInput>({
-    resolver: zodResolver(insertCoachCohortSchema),
+    resolver: zodResolver(insertEmployeeCohortSchema),
     defaultValues: {
       name: "",
       description: "",
       locationPreference: "remote",
-      competencyAreas: [],
-      costRange: {
-        min: 0,
-        max: 0,
-        currency: "USD",
-      },
-      isActive: true,
+      employeeIds: [],
     },
   });
 
@@ -119,7 +113,7 @@ export default function EmployeeManagementPage() {
         employeeIds: selectedEmployeeIds,
       };
 
-      const response = await apiRequest("POST", "/api/coach-cohorts", cohortData);
+      const response = await apiRequest("POST", "/api/employee-cohorts", cohortData);
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
         throw new Error(errorData?.message || 'Failed to create cohort');
@@ -128,7 +122,7 @@ export default function EmployeeManagementPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/coach-cohorts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/employee-cohorts"] });
       setCreateCohortOpen(false);
       form.reset();
       setSelectedEmployeeIds([]);

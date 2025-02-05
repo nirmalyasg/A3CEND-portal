@@ -601,6 +601,31 @@ export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
   }),
 }));
 
+// Add new table for employee cohorts
+export const employeeCohorts = pgTable("employee_cohorts", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  locationPreference: text("location_preference").notNull(), // "remote", "in-person", "hybrid"
+  employeeIds: integer("employee_ids").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Add the type and insert schema
+export type EmployeeCohort = typeof employeeCohorts.$inferSelect;
+export const insertEmployeeCohortSchema = createInsertSchema(employeeCohorts).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  locationPreference: z.enum(["remote", "in-person", "hybrid"]),
+  employeeIds: z.array(z.number()).optional().nullable(),
+});
+
+// Add relations
+export const employeeCohortsRelations = relations(employeeCohorts, ({ many }) => ({
+  employees: many(hrmsProfiles),
+}));
+
 // Add new relation types
 export type Assessment = typeof assessments.$inferSelect;
 export type Webinar = typeof webinars.$inferSelect;

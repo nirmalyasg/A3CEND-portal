@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { CoachCohort } from "@shared/schema";
+import { EmployeeCohort } from "@shared/schema";
 import { Loader2 } from "lucide-react";
 import {
   Card,
@@ -17,9 +17,9 @@ import { useLocation } from "wouter";
 
 export default function EmployeeCohortsPage() {
   const [, setLocation] = useLocation();
-  
-  const { data: cohorts, isLoading: cohortsLoading } = useQuery<CoachCohort[]>({
-    queryKey: ["/api/coach-cohorts"],
+
+  const { data: cohorts, isLoading: cohortsLoading } = useQuery<EmployeeCohort[]>({
+    queryKey: ["/api/employee-cohorts"],
   });
 
   const columns = [
@@ -78,7 +78,7 @@ export default function EmployeeCohortsPage() {
           <CardHeader>
             <div className="flex justify-between items-center">
               <div>
-                <CardTitle>Employee Cohorts</CardTitle>
+                <CardTitle>Employee Learning Cohorts</CardTitle>
                 <CardDescription>
                   View and manage employee learning cohorts
                 </CardDescription>
