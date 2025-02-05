@@ -5,7 +5,7 @@ import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort } from "@sha
 import { Progress } from "@/components/ui/progress";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, GraduationCap, Award, CalendarDays, Users, Briefcase, BookMarked, Library } from "lucide-react";
+import { BookOpen, GraduationCap, Award, CalendarDays, Users, Briefcase, BookMarked, Library, Video, FileCheck, Settings } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
   BarChart,
@@ -69,59 +69,67 @@ export default function HomePage() {
 
           {/* Stats Overview */}
           <div className="grid gap-4 md:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{employees?.length ?? 0}</div>
-                <p className="text-xs text-muted-foreground">
-                  Across {Object.keys(departmentStats || {}).length} departments
-                </p>
-              </CardContent>
-            </Card>
+            <Link href="/admin/employees">
+              <Card className="hover:bg-accent transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{employees?.length ?? 0}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Across {Object.keys(departmentStats || {}).length} departments
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active Cohorts</CardTitle>
-                <Briefcase className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {cohorts?.filter(c => c.isActive).length ?? 0}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Total {cohorts?.length ?? 0} cohorts
-                </p>
-              </CardContent>
-            </Card>
+            <Link href="/employee-cohorts">
+              <Card className="hover:bg-accent transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Cohorts</CardTitle>
+                  <Briefcase className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {cohorts?.filter(c => c.isActive).length ?? 0}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Total {cohorts?.length ?? 0} cohorts
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Learning Paths</CardTitle>
-                <BookMarked className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{learningPaths?.length ?? 0}</div>
-                <p className="text-xs text-muted-foreground">
-                  Active learning paths
-                </p>
-              </CardContent>
-            </Card>
+            <Link href="/learning-paths">
+              <Card className="hover:bg-accent transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Learning Paths</CardTitle>
+                  <BookMarked className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{learningPaths?.length ?? 0}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Active learning paths
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Available Courses</CardTitle>
-                <Library className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{courses?.length ?? 0}</div>
-                <p className="text-xs text-muted-foreground">
-                  Total courses available
-                </p>
-              </CardContent>
-            </Card>
+            <Link href="/courses">
+              <Card className="hover:bg-accent transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Available Courses</CardTitle>
+                  <Library className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{courses?.length ?? 0}</div>
+                  <p className="text-xs text-muted-foreground">
+                    Total courses available
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
           </div>
 
           {/* Department Distribution Chart */}
@@ -147,30 +155,96 @@ export default function HomePage() {
             </CardContent>
           </Card>
 
-          {/* Quick Actions */}
+          {/* Employee Admin Quick Links */}
           <Card>
             <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-              <CardDescription>Common administrative tasks</CardDescription>
+              <CardTitle>Employee Administration</CardTitle>
+              <CardDescription>Employee and cohort management tasks</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button asChild variant="outline" className="h-24">
                   <Link href="/admin/employees" className="flex flex-col items-center justify-center space-y-2">
                     <Users className="h-6 w-6" />
-                    <span>Manage Employees</span>
+                    <span>Employee Directory</span>
                   </Link>
                 </Button>
                 <Button asChild variant="outline" className="h-24">
                   <Link href="/employee-cohorts" className="flex flex-col items-center justify-center space-y-2">
                     <Briefcase className="h-6 w-6" />
-                    <span>Manage Cohorts</span>
+                    <span>Employee Cohorts</span>
                   </Link>
                 </Button>
                 <Button asChild variant="outline" className="h-24">
-                  <Link href="/coaching/admin" className="flex flex-col items-center justify-center space-y-2">
+                  <Link href="/skills" className="flex flex-col items-center justify-center space-y-2">
+                    <Award className="h-6 w-6" />
+                    <span>Skills Management</span>
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Learning Management Quick Links */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Learning Management</CardTitle>
+              <CardDescription>Course and learning path administration</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-4">
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/courses" className="flex flex-col items-center justify-center space-y-2">
                     <BookOpen className="h-6 w-6" />
-                    <span>Coaching Admin</span>
+                    <span>Manage Courses</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/webinars" className="flex flex-col items-center justify-center space-y-2">
+                    <Video className="h-6 w-6" />
+                    <span>Manage Webinars</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/assessments" className="flex flex-col items-center justify-center space-y-2">
+                    <FileCheck className="h-6 w-6" />
+                    <span>Manage Assessments</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/learning-paths" className="flex flex-col items-center justify-center space-y-2">
+                    <BookMarked className="h-6 w-6" />
+                    <span>Learning Paths</span>
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Coaching Admin Quick Links */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Coaching Administration</CardTitle>
+              <CardDescription>Manage coaching programs and assignments</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-3">
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/coaching/admin" className="flex flex-col items-center justify-center space-y-2">
+                    <Settings className="h-6 w-6" />
+                    <span>Coaching Settings</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/coaching" className="flex flex-col items-center justify-center space-y-2">
+                    <Users className="h-6 w-6" />
+                    <span>Coach Directory</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-24">
+                  <Link href="/coaching/sessions" className="flex flex-col items-center justify-center space-y-2">
+                    <CalendarDays className="h-6 w-6" />
+                    <span>Session Management</span>
                   </Link>
                 </Button>
               </div>
