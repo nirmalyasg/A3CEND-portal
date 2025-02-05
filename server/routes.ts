@@ -123,14 +123,18 @@ export function registerRoutes(app: Express): Server {
     try {
       const pathId = parseInt(req.params.id);
       if (isNaN(pathId)) {
+        console.error("Invalid learning path ID format:", req.params.id);
         return res.status(400).json({ message: "Invalid learning path ID" });
       }
 
+      console.log("Fetching learning path with ID:", pathId);
       const path = await storage.getLearningPath(pathId);
       if (!path) {
+        console.log("Learning path not found for ID:", pathId);
         return res.status(404).json({ message: "Learning path not found" });
       }
 
+      console.log("Successfully retrieved learning path:", path);
       res.json(path);
     } catch (error) {
       console.error("Error fetching learning path:", error);

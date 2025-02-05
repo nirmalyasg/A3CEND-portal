@@ -11,10 +11,12 @@ export default function LearningPathDetails() {
   const [, navigate] = useLocation();
   const id = params?.id;
 
-  const { data: path, isLoading } = useQuery<LearningPath>({
+  const { data: path, isLoading, error } = useQuery<LearningPath>({
     queryKey: ["/api/learning-paths", parseInt(id!)],
-    enabled: !!id
+    enabled: !!id && !isNaN(parseInt(id))
   });
+
+  console.log("Learning path data:", path); // Debug log
 
   if (isLoading) {
     return (
@@ -34,7 +36,7 @@ export default function LearningPathDetails() {
     );
   }
 
-  if (!path) {
+  if (error || !path) {
     return (
       <DashboardLayout>
         <div className="container mx-auto py-8">
