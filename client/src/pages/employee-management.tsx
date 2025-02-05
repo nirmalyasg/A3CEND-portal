@@ -33,7 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, Users } from "lucide-react";
 import { useLocation } from "wouter";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -90,6 +90,10 @@ export default function EmployeeManagementPage() {
 
   const { data: skills, isLoading: skillsLoading } = useQuery<Skill[]>({
     queryKey: ["/api/skills"],
+  });
+
+  const { data: cohorts, isLoading: cohortsLoading } = useQuery<CoachCohort[]>({
+    queryKey: ["/api/coach-cohorts"],
   });
 
   const form = useForm<UpdateCohortInput>({
@@ -275,7 +279,7 @@ export default function EmployeeManagementPage() {
     }
   };
 
-  if (employeesLoading || skillsLoading) {
+  if (employeesLoading || skillsLoading || cohortsLoading) {
     return (
       <DashboardLayout>
         <div className="flex h-screen items-center justify-center">
@@ -287,7 +291,7 @@ export default function EmployeeManagementPage() {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto py-6">
+      <div className="container mx-auto py-6 space-y-6">
         <Card>
           <CardHeader>
             <div className="flex justify-between items-center">
@@ -297,88 +301,97 @@ export default function EmployeeManagementPage() {
                   View, filter, and manage employee profiles, skills, and performance
                 </CardDescription>
               </div>
-              {selectedEmployeeIds.length > 0 && (
-                <Dialog open={createCohortOpen} onOpenChange={setCreateCohortOpen}>
-                  <DialogTrigger asChild>
-                    <Button>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Create Learning Cohort ({selectedEmployeeIds.length})
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Create Learning Cohort</DialogTitle>
-                    </DialogHeader>
-                    <Form {...form}>
-                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField
-                          control={form.control}
-                          name="name"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Cohort Name</FormLabel>
-                              <FormControl>
-                                <Input {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="description"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Description</FormLabel>
-                              <FormControl>
-                                <Textarea {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="locationPreference"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Location Preference</FormLabel>
-                              <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                              >
+              <div className="flex gap-4">
+                {selectedEmployeeIds.length > 0 && (
+                  <Dialog open={createCohortOpen} onOpenChange={setCreateCohortOpen}>
+                    <DialogTrigger asChild>
+                      <Button>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Create Learning Cohort ({selectedEmployeeIds.length})
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Create Learning Cohort</DialogTitle>
+                      </DialogHeader>
+                      <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Cohort Name</FormLabel>
                                 <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select location preference" />
-                                  </SelectTrigger>
+                                  <Input {...field} />
                                 </FormControl>
-                                <SelectContent>
-                                  {LOCATION_PREFERENCES.map((pref) => (
-                                    <SelectItem key={pref} value={pref}>
-                                      {pref.charAt(0).toUpperCase() + pref.slice(1)}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <Button
-                          type="submit"
-                          disabled={createCohortMutation.isPending}
-                        >
-                          {createCohortMutation.isPending && (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          )}
-                          Create Cohort with {selectedEmployeeIds.length} Employee
-                          {selectedEmployeeIds.length !== 1 ? "s" : ""}
-                        </Button>
-                      </form>
-                    </Form>
-                  </DialogContent>
-                </Dialog>
-              )}
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="description"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Description</FormLabel>
+                                <FormControl>
+                                  <Textarea {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="locationPreference"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Location Preference</FormLabel>
+                                <Select
+                                  onValueChange={field.onChange}
+                                  value={field.value}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select location preference" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {LOCATION_PREFERENCES.map((pref) => (
+                                      <SelectItem key={pref} value={pref}>
+                                        {pref.charAt(0).toUpperCase() + pref.slice(1)}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <Button
+                            type="submit"
+                            disabled={createCohortMutation.isPending}
+                          >
+                            {createCohortMutation.isPending && (
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            )}
+                            Create Cohort with {selectedEmployeeIds.length} Employee
+                            {selectedEmployeeIds.length !== 1 ? "s" : ""}
+                          </Button>
+                        </form>
+                      </Form>
+                    </DialogContent>
+                  </Dialog>
+                )}
+                <Button
+                  variant="outline"
+                  onClick={() => setLocation("/employee-cohorts")}
+                >
+                  <Users className="mr-2 h-4 w-4" />
+                  View Cohorts
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent>

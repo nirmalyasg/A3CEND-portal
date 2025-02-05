@@ -17,6 +17,7 @@ import NotFound from "@/pages/not-found";
 import CoachingAdminPage from "@/pages/coaching-admin";
 import CohortDetailsPage from "@/pages/cohort-details";
 import EmployeeManagementPage from "@/pages/employee-management";
+import EmployeeCohortsPage from "@/pages/employee-cohorts";
 import EmployeeDetailPage from "@/pages/employee-detail";
 
 function Router() {
@@ -33,6 +34,7 @@ function Router() {
       <ProtectedRoute path="/coaching/admin" component={CoachingAdminPage} />
       <ProtectedRoute path="/cohort/:id" component={CohortDetailsPage} />
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
+      <ProtectedRoute path="/employee-cohorts" component={EmployeeCohortsPage} />
       <ProtectedRoute path="/employee/:id" component={EmployeeDetailPage} />
       <Route component={NotFound} />
     </Switch>
