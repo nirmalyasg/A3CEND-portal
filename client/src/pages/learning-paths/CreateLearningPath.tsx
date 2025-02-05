@@ -29,7 +29,6 @@ export function CreateLearningPath() {
       description: "",
       objectives: [],
       targetAudience: "",
-      difficulty: "beginner",
       status: "draft",
       components: {
         sequence: []
@@ -42,32 +41,31 @@ export function CreateLearningPath() {
     }
   });
 
-  const { data: employeeCohorts = [] } = useQuery({
+  // Fetch employee cohorts for target audience selection
+  const { data: employeeCohorts = [] } = useQuery<any[]>({
     queryKey: ["/api/employee-cohorts"],
   });
 
-  const { data: skills = [] } = useQuery({
-    queryKey: ["/api/skills"],
-  });
-
-  const { data: courses = [] } = useQuery({
+  // Fetch components for sequence builder
+  const { data: courses = [] } = useQuery<any[]>({
     queryKey: ["/api/courses"],
   });
 
-  const { data: webinars = [] } = useQuery({
+  const { data: webinars = [] } = useQuery<any[]>({
     queryKey: ["/api/webinars"],
   });
 
-  const { data: assessments = [] } = useQuery({
+  const { data: assessments = [] } = useQuery<any[]>({
     queryKey: ["/api/assessments"],
   });
 
-  const { data: coachCohorts = [] } = useQuery({
+  const { data: coachCohorts = [] } = useQuery<any[]>({
     queryKey: ["/api/coach-cohorts"],
   });
 
   async function onSubmit(data: FormData) {
     try {
+      console.log("Submitting learning path:", data);
       const response = await apiRequest("POST", "/api/learning-paths", data);
 
       queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
@@ -77,6 +75,7 @@ export function CreateLearningPath() {
       });
       navigate("/learning-paths");
     } catch (error) {
+      console.error("Error creating learning path:", error);
       toast({
         title: "Error",
         description: "Failed to create learning path",
@@ -97,6 +96,7 @@ export function CreateLearningPath() {
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+            {/* Basic Information Section */}
             <Card>
               <CardHeader>
                 <CardTitle>Basic Information</CardTitle>
@@ -158,95 +158,19 @@ export function CreateLearningPath() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Target Audience</FormLabel>
-                      <div className="space-y-4">
-                        <RadioGroup
-                          onValueChange={(value) => {
-                            if (value === 'custom') {
-                              field.onChange('');
-                            } else {
-                              const cohort = employeeCohorts?.find((c: any) => c.id.toString() === value);
-                              field.onChange(cohort?.name || '');
-                            }
-                          }}
-                          defaultValue="custom"
-                        >
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="custom" id="custom" />
-                            <label htmlFor="custom">Custom Audience</label>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="cohort" id="cohort" />
-                            <label htmlFor="cohort">Employee Cohort</label>
-                          </div>
-                        </RadioGroup>
-
-                        <FormControl>
-                          {form.watch("targetAudience") === 'cohort' ? (
-                            <Select onValueChange={(value) => field.onChange(value)}>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select employee cohort" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {employeeCohorts?.map((cohort: any) => (
-                                  <SelectItem key={cohort.id} value={cohort.name}>
-                                    {cohort.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <Input {...field} placeholder="Define target audience" />
-                          )}
-                        </FormControl>
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="difficulty"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Difficulty Level</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select difficulty" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="beginner">Beginner</SelectItem>
-                          <SelectItem value="intermediate">Intermediate</SelectItem>
-                          <SelectItem value="advanced">Advanced</SelectItem>
-                          <SelectItem value="expert">Expert</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="skillId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Main Skill</FormLabel>
                       <Select 
-                        onValueChange={(value) => field.onChange(parseInt(value))} 
-                        value={field.value?.toString()}
+                        onValueChange={field.onChange} 
+                        value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select main skill" />
+                            <SelectValue placeholder="Select target audience" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {skills?.map((skill: any) => (
-                            <SelectItem key={skill.id} value={skill.id.toString()}>
-                              {skill.name}
+                          {employeeCohorts.map((cohort: any) => (
+                            <SelectItem key={cohort.id} value={cohort.name}>
+                              {cohort.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -258,6 +182,7 @@ export function CreateLearningPath() {
               </CardContent>
             </Card>
 
+            {/* Learning Path Components Section */}
             <Card>
               <CardHeader>
                 <CardTitle>Learning Path Components</CardTitle>

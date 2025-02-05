@@ -92,17 +92,12 @@ export const learningPaths = pgTable("learning_paths", {
       estimatedDuration: number; // in minutes
     }[];
   }>(),
-  prerequisites: jsonb("prerequisites").$type<{
-    requiredSkills: number[];
-    minimumLevel: number;
-  }>(),
   completionCriteria: jsonb("completion_criteria").$type<{
     minimumScore: number;
     mandatoryComponents: number[];
     timeLimit?: number; // in days
   }>(),
   estimatedDuration: integer("estimated_duration"), // in hours
-  difficulty: text("difficulty").notNull(),
   status: text("status").notNull().default('draft'), // draft, published, archived
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -693,8 +688,6 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
   description: z.string().min(1, "Description is required"),
   objectives: z.array(z.string()).optional().nullable(),
   targetAudience: z.string().min(1, "Target audience is required"),
-  skillId: z.number().optional().nullable(),
-  supportingSkillIds: z.array(z.number()).optional().nullable(),
   components: z.object({
     sequence: z.array(z.object({
       order: z.number(),
@@ -704,16 +697,11 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
       estimatedDuration: z.number()
     }))
   }).optional().nullable(),
-  prerequisites: z.object({
-    requiredSkills: z.array(z.number()),
-    minimumLevel: z.number()
-  }).optional().nullable(),
   completionCriteria: z.object({
     minimumScore: z.number(),
     mandatoryComponents: z.array(z.number()),
     timeLimit: z.number().optional()
   }).optional().nullable(),
-  difficulty: z.enum(['beginner', 'intermediate', 'advanced', 'expert']),
   status: z.enum(['draft', 'published', 'archived']).default('draft'),
 });
 

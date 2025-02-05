@@ -122,7 +122,7 @@ export function ComponentSequenceBuilder({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {getItemsByType(fields[index].type as ComponentType).map((item: any) => (
+                        {getItemsByType(fields[index].type as ComponentType).map((item) => (
                           <SelectItem key={item.id} value={item.id.toString()}>
                             {item.title || item.name}
                           </SelectItem>
