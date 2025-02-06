@@ -862,7 +862,7 @@ export class DatabaseStorage implements IStorage {
         careerAspirations: tms?.careerAspirations || '',
         performanceRating: tms?.performanceRating ? Number(tms.performanceRating) : 0,
         userId: tms?.userId,
-                tmsProfile: tms
+        tmsProfile: tms
       }));
     } catch (error) {
       console.error("Error in getAllEmployees:", error);
@@ -1047,35 +1047,34 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log("Fetching user profile for userId:", userId);
 
-      // First get the HRMS profile for the user
-      const [hrmsResult] = await db
-        .select()
+      // Join users with HRMS profiles and TMS profiles
+      const [result] = await db
+        .select({
+          hrms: hrmsProfiles,
+          tms: tmsProfiles
+        })
         .from(hrmsProfiles)
-        .where(eq(hrmsProfiles.userId, userId));
+        .where(eq(hrmsProfiles.userId, userId))
+        .leftJoin(
+          tmsProfiles,
+          eq(tmsProfiles.hrmsEmployeeId, hrmsProfiles.employeeId)
+        );
 
-      if (!hrmsResult) {
+      if (!result?.hrms) {
         console.log("No HRMS profile found for userId:", userId);
         return undefined;
       }
 
-      console.log("Found HRMS profile:", hrmsResult);
-
-      // Then get the corresponding TMS profile
-      const [tmsResult] = await db
-        .select()
-        .from(tmsProfiles)
-        .where(eq(tmsProfiles.employeeId, hrmsResult.employeeId));
-
-      if (!tmsResult) {
-        console.log("No TMS profile found for employeeId:", hrmsResult.employeeId);
+      if (!result?.tms) {
+        console.log("No TMS profile found for employeeId:", result.hrms.employeeId);
         return undefined;
       }
 
-      console.log("Found TMS profile:", tmsResult);
+      console.log("Found profile data:", result);
 
       return {
-        hrms: hrmsResult,
-        tms: tmsResult
+        hrms: result.hrms,
+        tms: result.tms
       };
     } catch (error) {
       console.error("Error in getUserProfile:", error);
