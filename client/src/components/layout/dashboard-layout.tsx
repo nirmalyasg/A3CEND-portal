@@ -20,14 +20,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen">
-      <div className="flex h-screen">
+      {/* Top Navigation Bar */}
+      <div className="h-16 border-b bg-background flex items-center justify-between px-6">
+        <div className="text-xl font-bold">LMS Dashboard</div>
+        {user && (
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-muted-foreground">
+              Welcome, {user.displayName || user.username}
+            </span>
+            <button
+              onClick={logout}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
+            >
+              <LogOut className="h-4 w-4" />
+              Logout
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="flex h-[calc(100vh-4rem)]">
         {/* Left Sidebar */}
         <div className="w-64 bg-background border-r">
-          <div className="p-4">
-            <Link href="/">
-              <a className="text-xl font-bold">LMS Dashboard</a>
-            </Link>
-          </div>
           <nav className="mt-4">
             <div className="px-4 space-y-6">
               {/* Main Navigation */}
@@ -40,21 +54,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </a>
                 </Link>
                 {user?.id && (
-                  <>
-                    <Link href="/user-profile">
-                      <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
-                        <User className="h-4 w-4" />
-                        My Profile
-                      </a>
-                    </Link>
-                    <button
-                      onClick={logout}
-                      className="flex items-center gap-2 w-full p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      Logout
-                    </button>
-                  </>
+                  <Link href="/user-profile">
+                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                      <User className="h-4 w-4" />
+                      My Profile
+                    </a>
+                  </Link>
                 )}
               </div>
 
