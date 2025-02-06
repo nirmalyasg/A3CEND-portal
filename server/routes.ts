@@ -184,6 +184,113 @@ export function registerRoutes(app: Express): Server {
   });
 
 
+  // Add the new endpoint for assigned learning paths
+  app.get("/api/learning-paths/assigned/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (!req.user || req.user.id !== userId) {
+        return res.status(403).json({ message: "Unauthorized access to user assignments" });
+      }
+
+      // Get employee profile for the user
+      const employee = await storage.getEmployee(userId);
+      if (!employee) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+
+      // Get directly assigned paths
+      const directAssignments = await storage.getLearningPathAssignments(employee.employeeId);
+
+      // Get cohort assignments
+      const cohortAssignments = await storage.getCohortLearningPathAssignments(employee.employeeId);
+
+      // Combine and deduplicate learning paths
+      const assignedPaths = [...directAssignments, ...cohortAssignments];
+      const uniquePaths = Array.from(new Set(assignedPaths.map(p => p.id))).map(id =>
+        assignedPaths.find(p => p.id === id)
+      );
+
+      res.json(uniquePaths);
+    } catch (error) {
+      console.error("Error fetching assigned learning paths:", error);
+      res.status(500).json({ message: "Failed to fetch assigned learning paths" });
+    }
+  });
+
+  // Add endpoint for assigning learning path to employee
+  app.post("/api/learning-paths/:pathId/assign/employee/:employeeId", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can assign learning paths" });
+      }
+
+      const pathId = parseInt(req.params.pathId);
+      const employeeId = req.params.employeeId;
+      const { dueDate } = req.body;
+
+      // Verify the learning path exists
+      const path = await storage.getLearningPath(pathId);
+      if (!path) {
+        return res.status(404).json({ message: "Learning path not found" });
+      }
+
+      // Verify the employee exists
+      const employee = await storage.getEmployeeByEmployeeId(employeeId);
+      if (!employee) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+
+      const assignment = await storage.assignLearningPathToEmployee({
+        learningPathId: pathId,
+        employeeId,
+        dueDate: dueDate ? new Date(dueDate) : undefined,
+        status: 'in_progress',
+        progress: 0,
+      });
+
+      res.status(201).json(assignment);
+    } catch (error) {
+      console.error("Error assigning learning path to employee:", error);
+      res.status(500).json({ message: "Failed to assign learning path" });
+    }
+  });
+
+  // Add endpoint for assigning learning path to cohort
+  app.post("/api/learning-paths/:pathId/assign/cohort/:cohortId", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can assign learning paths" });
+      }
+
+      const pathId = parseInt(req.params.pathId);
+      const cohortId = parseInt(req.params.cohortId);
+      const { dueDate } = req.body;
+
+      // Verify the learning path exists
+      const path = await storage.getLearningPath(pathId);
+      if (!path) {
+        return res.status(404).json({ message: "Learning path not found" });
+      }
+
+      // Verify the cohort exists
+      const cohort = await storage.getEmployeeCohort(cohortId);
+      if (!cohort) {
+        return res.status(404).json({ message: "Cohort not found" });
+      }
+
+      const assignment = await storage.assignLearningPathToCohort({
+        learningPathId: pathId,
+        cohortId,
+        dueDate: dueDate ? new Date(dueDate) : undefined,
+      });
+
+      res.status(201).json(assignment);
+    } catch (error) {
+      console.error("Error assigning learning path to cohort:", error);
+      res.status(500).json({ message: "Failed to assign learning path" });
+    }
+  });
+
   // Skills
   app.get("/api/skills", async (_req, res) => {
     try {
@@ -453,7 +560,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-
   // Coach Management
   app.post("/api/coaches", async (req, res) => {
     try {
@@ -651,7 +757,7 @@ export function registerRoutes(app: Express): Server {
       if (error instanceof Error && error.message === "Cohort not found") {
         return res.status(404).json({ message: "Cohort not found" });
       }
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch cohort details",
         details: error instanceof Error ? error.message : "Unknown error"
       });
@@ -786,7 +892,7 @@ export function registerRoutes(app: Express): Server {
       let sessions;
       if (req.user.isAdmin) {
         sessions = await storage.getAllCoachingSessions();
-      } else {
+      } else{
         sessions = await storage.getUserCoachingSessions(req.user.id);
       }
       res.json(sessions);

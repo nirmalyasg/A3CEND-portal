@@ -457,6 +457,26 @@ export const employeeCohorts = pgTable("employee_cohorts", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Add new tables for learning path assignments
+export const learningPathAssignments = pgTable("learning_path_assignments", {
+  id: serial("id").primaryKey(),
+  learningPathId: integer("learning_path_id").notNull().references(() => learningPaths.id),
+  employeeId: text("employee_id").notNull().references(() => hrmsProfiles.employeeId),
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  dueDate: timestamp("due_date"),
+  status: text("status").notNull().default('in_progress'), // in_progress, completed, overdue
+  progress: integer("progress").notNull().default(0),
+  completedAt: timestamp("completed_at"),
+});
+
+export const cohortLearningPathAssignments = pgTable("cohort_learning_path_assignments", {
+  id: serial("id").primaryKey(),
+  learningPathId: integer("learning_path_id").notNull().references(() => learningPaths.id),
+  cohortId: integer("cohort_id").notNull().references(() => employeeCohorts.id),
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  dueDate: timestamp("due_date"),
+});
+
 // Add relations
 export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
   tmsProfile: one(tmsProfiles, {
@@ -647,7 +667,6 @@ export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
 export type TmsProfile = typeof tmsProfiles.$inferSelect;
 export type InsertLearningPath = z.infer<typeof insertLearningPathSchema>;
 
-
 // Add new insert schemas
 export const insertAssessmentSchema = createInsertSchema(assessments);
 export const insertWebinarSchema = createInsertSchema(webinars).extend({
@@ -761,3 +780,44 @@ export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
 
 export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
 export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
+
+// Add types for the new tables
+export type LearningPathAssignment = typeof learningPathAssignments.$inferSelect;
+export type CohortLearningPathAssignment = typeof cohortLearningPathAssignments.$inferSelect;
+
+// Add insert schemas for the new tables
+export const insertLearningPathAssignmentSchema = createInsertSchema(learningPathAssignments).extend({
+  learningPathId: z.number(),
+  employeeId: z.string(),
+  dueDate: z.coerce.date().optional(),
+  status: z.enum(['in_progress', 'completed', 'overdue']).default('in_progress'),
+});
+
+export const insertCohortLearningPathAssignmentSchema = createInsertSchema(cohortLearningPathAssignments).extend({
+  learningPathId: z.number(),
+  cohortId: z.number(),
+  dueDate: z.coerce.date().optional(),
+});
+
+// Add relations for learning path assignments
+export const learningPathAssignmentsRelations = relations(learningPathAssignments, ({ one }) => ({
+  learningPath: one(learningPaths, {
+    fields: [learningPathAssignments.learningPathId],
+    references: [learningPaths.id],
+  }),
+  employee: one(hrmsProfiles, {
+    fields: [learningPathAssignments.employeeId],
+    references: [hrmsProfiles.employeeId],
+  }),
+}));
+
+export const cohortLearningPathAssignmentsRelations = relations(cohortLearningPathAssignments, ({ one }) => ({
+  learningPath: one(learningPaths, {
+    fields: [cohortLearningPathAssignments.learningPathId],
+    references: [learningPaths.id],
+  }),
+  cohort: one(employeeCohorts, {
+    fields: [cohortLearningPathAssignments.cohortId],
+    references: [employeeCohorts.id],
+  }),
+}));

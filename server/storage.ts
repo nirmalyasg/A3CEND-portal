@@ -6,9 +6,9 @@ const DEFAULT_ADMIN = {
   updatedAt: new Date()
 };
 
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, LearningPathAssignment, cohortLearningPathAssignments, CohortLearningPathAssignment } from "@shared/schema";
 import { db } from "./db";
-import { and, eq, gt, not, or } from "drizzle-orm";
+import { and, eq, gt, not, or, inArray, sql } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import session from "express-session";
@@ -161,6 +161,13 @@ export interface IStorage {
     performanceRating: number;
     userId?: number;
   })[]>;
+
+  // Learning Path Assignments
+  getLearningPathAssignments(employeeId: string): Promise<LearningPath[]>;
+  getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]>;
+  assignLearningPathToEmployee(assignment: Omit<LearningPathAssignment, "id">): Promise<LearningPathAssignment>;
+  assignLearningPathToCohort(assignment: Omit<CohortLearningPathAssignment, "id">): Promise<CohortLearningPathAssignment>;
+  getEmployeeByEmployeeId(employeeId: string): Promise<HrmsProfile | undefined>;
 
   // Employee Cohorts
   getAllEmployeeCohorts(): Promise<EmployeeCohort[]>;
@@ -829,7 +836,7 @@ export class DatabaseStorage implements IStorage {
           createdAt: coaches.createdAt
         })
         .from(cohortCoaches)
-        .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
+.innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
         .where(eq(cohortCoaches.cohortId, cohortId));
 
       console.log(`Found ${assignedCoaches.length} coaches for cohort ${cohortId}`);
@@ -839,7 +846,7 @@ export class DatabaseStorage implements IStorage {
         coaches: assignedCoaches
       };
     } catch (error) {
-      console.error("Error in getCohortWithCoaches:", error);
+      console.error("Error ingetCohortWithCoaches:", error);
       throw error;
     }
   }
@@ -1101,6 +1108,91 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async getLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
+    try {
+      const assignments = await db
+        .select({
+          path: learningPaths,
+        })
+        .from(learningPathAssignments)
+        .innerJoin(learningPaths, eq(learningPathAssignments.learningPathId, learningPaths.id))
+        .where(eq(learningPathAssignments.employeeId, employeeId));
+
+      return assignments.map(({ path }) => path);
+    } catch (error) {
+      console.error("Error in getLearningPathAssignments:", error);
+      throw error;
+    }
+  }
+
+  async getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
+    try {
+      // First get all cohorts the employee belongs to
+      const employeeCohortsList = await db
+        .select()
+        .from(employeeCohorts)
+        .where(sql`${employeeCohorts.employeeIds} @> ARRAY[${employeeId}]::text[]`);
+
+      const cohortIds = employeeCohortsList.map(cohort => cohort.id);
+
+      if (cohortIds.length === 0) {
+        return [];
+      }
+
+      // Then get all learning paths assigned to these cohorts
+      const assignments = await db
+        .select({
+          path: learningPaths,
+        })
+        .from(cohortLearningPathAssignments)
+        .innerJoin(learningPaths, eq(cohortLearningPathAssignments.learningPathId, learningPaths.id))
+        .where(inArray(cohortLearningPathAssignments.cohortId, cohortIds));
+
+      return assignments.map(({ path }) => path);
+    } catch (error) {
+      console.error("Error in getCohortLearningPathAssignments:", error);
+      throw error;
+    }
+  }
+
+  async assignLearningPathToEmployee(assignment: Omit<LearningPathAssignment, "id">): Promise<LearningPathAssignment> {
+    try {
+      const [created] = await db
+        .insert(learningPathAssignments)
+        .values(assignment)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error in assignLearningPathToEmployee:", error);
+      throw error;
+    }
+  }
+
+  async assignLearningPathToCohort(assignment: Omit<CohortLearningPathAssignment, "id">): Promise<CohortLearningPathAssignment> {
+    try {
+      const [created] = await db
+        .insert(cohortLearningPathAssignments)
+        .values(assignment)
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error in assignLearningPathToCohort:", error);
+      throw error;
+    }
+  }
+
+  async getEmployeeByEmployeeId(employeeId: string): Promise<HrmsProfile | undefined> {
+    try {
+      const [employee] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.employeeId, employeeId));
+      return employee;
+    } catch (error) {
+      console.error("Error in getEmployeeByEmployeeId:", error);
+      throw error;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

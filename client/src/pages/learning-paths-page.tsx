@@ -13,13 +13,12 @@ export default function LearningPathsPage() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
 
+  // Get assigned learning paths for the user
   const { data: learningPaths, isLoading } = useQuery<LearningPath[]>({
-    queryKey: ["/api/learning-paths"],
+    queryKey: [user?.isAdmin ? "/api/learning-paths" : `/api/learning-paths/assigned/${user?.id}`],
   });
 
   const handleCardClick = (id: number) => {
-    console.log("Navigating to learning path:", id);
-    // Use template string to ensure id is properly concatenated
     navigate(`/learning-paths/${id}`);
   };
 
@@ -29,7 +28,12 @@ export default function LearningPathsPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Learning Paths</h1>
-            <p className="text-muted-foreground">Structured learning journeys for career growth</p>
+            <p className="text-muted-foreground">
+              {user?.isAdmin 
+                ? "Manage and create learning paths"
+                : "Your assigned learning journeys for career growth"
+              }
+            </p>
           </div>
           {user?.isAdmin && (
             <Button onClick={() => navigate("/learning-paths/create")}>
