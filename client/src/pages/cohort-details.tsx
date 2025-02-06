@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Coach, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -45,23 +45,22 @@ import {
 
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 
-// Use the insertCoachCohortSchema directly from shared schema
 type UpdateCohortInput = z.infer<typeof insertCoachCohortSchema>;
 
 export default function CohortDetailsPage() {
-  const [, params] = useRoute<{ id: string }>("/cohort/:id");
+  const [, params] = useRoute<{ id: string }>("/coaching/cohorts/:id");
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
 
   const cohortId = params ? parseInt(params.id) : null;
 
-  const { data: cohortData, isLoading: loadingCohort } = useQuery<{cohort: CoachCohort}>({
+  const { data: cohortData, isLoading: loadingCohort } = useQuery<CoachCohort>({
     queryKey: [`/api/coach-cohorts/${cohortId}`],
     enabled: !!cohortId,
   });
 
-  const cohort = cohortData?.cohort;
+  const cohort = cohortData;
 
   // Query for assigned coaches
   const { data: assignedCoaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
@@ -198,7 +197,7 @@ export default function CohortDetailsPage() {
     coach => !assignedCoaches?.some(assigned => assigned.id === coach.id)
   ) || [];
 
-  if (loadingCohort) {
+  if (loadingCohort || loadingCoaches) {
     return (
       <DashboardLayout>
         <div className="flex justify-center items-center min-h-screen">

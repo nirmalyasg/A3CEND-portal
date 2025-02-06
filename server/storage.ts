@@ -177,7 +177,7 @@ export interface IStorage {
 
   // Employee Cohorts
   getAllEmployeeCohorts(): Promise<EmployeeCohort[]>;
-  getEmployeeCohort(id: number): Promise<EmployeeCohort | undefined>;
+  getEmployeeCohort(id: number): Promise<(EmployeeCohort & { employees: HrmsProfile[] }) | undefined>;
   createEmployeeCohort(cohort: Omit<EmployeeCohort, "id">): Promise<EmployeeCohort>;
   updateEmployeeCohort(id: number, data: Partial<EmployeeCohort>): Promise<EmployeeCohort>;
   ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void>;
@@ -216,7 +216,7 @@ export class DatabaseStorage implements IStorage {
       const allUsers = await db
         .select()
         .from(users)
-        .where(eq(users.username !== 'admin', true));
+        .where(eq(users.username, 'admin').not());
 
       // Update passwords for all non-admin users
       for (const user of allUsers) {
@@ -694,12 +694,55 @@ export class DatabaseStorage implements IStorage {
 
   // Coach Cohort Management
   async getAllCoachCohorts(): Promise<CoachCohort[]> {
-    return db.select().from(coachCohorts);
+    try {
+      return db.select().from(coachCohorts);
+    } catch (error) {
+      console.error("Error in getAllCoachCohorts:", error);
+      throw error;
+    }
   }
 
   async getCoachCohort(id: number): Promise<CoachCohort | undefined> {
-    const [cohort] = await db.select().from(coachCohorts).where(eq(coachCohorts.id, id));
-    return cohort;
+    try {
+      const [cohort] = await db
+        .select()
+        .from(coachCohorts)
+        .where(eq(coachCohorts.id, id));
+      return cohort;
+    } catch (error) {
+      console.error("Error in getCoachCohort:", error);
+      throw error;
+    }
+  }
+
+  async getCohortCoaches(cohortId: number): Promise<Coach[]> {
+    try {
+      console.log("Fetching coaches for cohort:", cohortId);
+      const results = await db
+        .select({
+          id: coaches.id,
+          userId: coaches.userId,
+          name: coaches.name,
+          bio: coaches.bio,
+          expertiseAreas: coaches.expertiseAreas,
+          languages: coaches.languages,
+          location: coaches.location,
+          hourlyRate: coaches.hourlyRate,
+          currency: coaches.currency,
+          availabilitySchedule: coaches.availabilitySchedule,
+          isActive: coaches.isActive,
+          createdAt: coaches.createdAt
+        })
+        .from(cohortCoaches)
+        .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
+        .where(eq(cohortCoaches.cohortId, cohortId));
+
+      console.log("Found assigned coaches:", results);
+      return results;
+    } catch (error) {
+      console.error("Error in getCohortCoaches:", error);
+      throw error;
+    }
   }
 
   async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
@@ -734,8 +777,6 @@ export class DatabaseStorage implements IStorage {
 
   async assignCoachToCohort(assignment: { cohortId: number; coachId: number }): Promise<CohortCoach> {
     try {
-      console.log("Assigning coach to cohort:", assignment);
-
       // Check if the assignment already exists
       const existing = await db
         .select()
@@ -751,7 +792,6 @@ export class DatabaseStorage implements IStorage {
         throw new Error("Coach is already assigned to this cohort");
       }
 
-      // Create the assignment
       const [created] = await db
         .insert(cohortCoaches)
         .values({
@@ -761,46 +801,9 @@ export class DatabaseStorage implements IStorage {
         })
         .returning();
 
-      console.log("Successfully created coach assignment:", created);
       return created;
     } catch (error) {
       console.error("Error in assignCoachToCohort:", error);
-      throw error;
-    }
-  }
-
-  async getCohortCoaches(cohortId: number): Promise<Coach[]> {
-    try {
-      console.log("Fetching coaches for cohort:", cohortId);
-
-      // Using DISTINCT ON to ensure unique coach entries
-      const results = await db
-        .select({
-          id: coaches.id,
-          userId: coaches.userId,
-          name: coaches.name,
-          bio: coaches.bio,
-          expertiseAreas: coaches.expertiseAreas,
-          languages: coaches.languages,
-          location: coaches.location,
-          hourlyRate: coaches.hourlyRate,
-          currency: coaches.currency,
-          availabilitySchedule: coaches.availabilitySchedule,
-          isActive: coaches.isActive,
-          createdAt: coaches.createdAt
-        })
-        .from(cohortCoaches)
-        .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
-        .where(eq(cohortCoaches.cohortId, cohortId));
-
-      // Remove any potential duplicates using Set
-      const uniqueCoaches = Array.from(new Set(results.map(r => JSON.stringify(r))))
-        .map(str => JSON.parse(str));
-
-      console.log("Found unique assigned coaches:", uniqueCoaches);
-      return uniqueCoaches;
-    } catch (error) {
-      console.error("Error in getCohortCoaches:", error);
       throw error;
     }
   }
@@ -813,21 +816,12 @@ export class DatabaseStorage implements IStorage {
         throw new Error("Cohort not found");
       }
 
-      // Get all coach assignments and their details using a join
-      const coachAssignments = await db
-        .select({
-          coach: coaches,
-        })
-        .from(cohortCoaches)
-        .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
-        .where(eq(cohortCoaches.cohortId, cohortId));
-
-      // Extract just the coach objects from the results
-      const assignedCoaches = coachAssignments.map(assignment => assignment.coach);
+      // Get the assigned coaches
+      const coaches = await this.getCohortCoaches(cohortId);
 
       return {
         cohort,
-        coaches: assignedCoaches
+        coaches
       };
     } catch (error) {
       console.error("Error in getCohortWithCoaches:", error);
@@ -855,7 +849,7 @@ export class DatabaseStorage implements IStorage {
           tms: tmsProfiles,
         })
         .from(hrmsProfiles)
-        .leftJoin(tmsProfiles, eq(hrmsProfiles.hrmsEmployeeId, tmsProfiles.hrmsEmployeeId));
+        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId));
 
       return results.map(({ hrms, tms }) => ({
         ...hrms,
@@ -871,8 +865,64 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getEmployeeCohort(id: number): Promise<EmployeeCohort | undefined> {
+  async getEmployee(id: number): Promise<(HrmsProfile & {
+    skills: any[];
+    careerAspirations: string;
+    performanceRating: number;
+    userId?: number;
+  }) | undefined> {
     try {
+      const [result] = await db
+        .select({
+          hrms: hrmsProfiles,
+          tms: tmsProfiles,
+        })
+        .from(hrmsProfiles)
+        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId))
+        .where(eq(hrmsProfiles.id, id));
+
+      if (!result) {
+        return undefined;
+      }
+
+      return {
+        ...result.hrms,
+        skills: result.tms?.skills || [],
+        careerAspirations: result.tms?.careerAspirations || '',
+        performanceRating: result.tms?.performanceRating ? Number(result.tms.performanceRating) : 0,
+        userId: result.tms?.userId
+      };
+    } catch (error) {
+      console.error("Error in getEmployee:", error);
+      throw error;
+    }
+  }
+
+  async getAllEmployeeProfiles(): Promise<(HrmsProfile & {
+    skills: any[];
+    careerAspirations: string;
+    performanceRating: number;
+    userId?: number;
+  })[]> {
+    return this.getAllEmployees();
+  }
+
+  // Employee Cohorts
+  async getAllEmployeeCohorts(): Promise<EmployeeCohort[]> {
+    try {
+      console.log("Fetching all employee cohorts...");
+      const cohorts = await db.select().from(employeeCohorts);
+      console.log(`Found ${cohorts.length} employee cohorts`);
+      return cohorts;
+    } catch (error) {
+      console.error("Error in getAllEmployeeCohorts:", error);
+      throw error;
+    }
+  }
+
+  async getEmployeeCohort(id: number): Promise<(EmployeeCohort & { employees: HrmsProfile[] }) | undefined> {
+    try {
+      // First get the cohort
       const [cohort] = await db
         .select()
         .from(employeeCohorts)
@@ -882,7 +932,18 @@ export class DatabaseStorage implements IStorage {
         return undefined;
       }
 
-      return cohort;
+      // Then get the employees based on the employeeIds array
+      const employees = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(
+          or(...(cohort.employeeIds || []).map(empId => eq(hrmsProfiles.id, empId)))
+        );
+
+      return {
+        ...cohort,
+        employees
+      };
     } catch (error) {
       console.error("Error in getEmployeeCohort:", error);
       throw error;
@@ -913,7 +974,10 @@ export class DatabaseStorage implements IStorage {
     try {
       const [updated] = await db
         .update(employeeCohorts)
-        .set({ ...data, updatedAt: new Date() })
+        .set({
+          ...data,
+          updatedAt: new Date(),
+        })
         .where(eq(employeeCohorts.id, id))
         .returning();
       return updated;
