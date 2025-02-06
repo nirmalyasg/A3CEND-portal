@@ -1,13 +1,10 @@
-import { useState, useEffect } from "react";
-import { useRoute } from "wouter";
+import { useState } from "react";
+import { useRoute, useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Coach, CoachCohort, insertCoachCohortSchema } from "@shared/schema";
+import { Coach, CoachCohort } from "@shared/schema";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import {
   Card,
   CardContent,
@@ -15,48 +12,21 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Pencil, UserPlus } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-
-const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
-
-type UpdateCohortInput = z.infer<typeof insertCoachCohortSchema>;
+import { Loader2, UserPlus } from "lucide-react";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 
 export default function CohortDetailsPage() {
-  const [, params] = useRoute("/cohorts/:id");
+  const [, params] = useRoute("/cohorts/:id") || useRoute("/coaching/cohorts/:id");
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [isEditing, setIsEditing] = useState(false);
   const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
 
   const cohortId = params ? parseInt(params.id) : null;
 
   // Query for cohort with coaches
-  const { data: cohortData, isLoading: loadingCohort } = useQuery<{
+  const { data: cohortData, isLoading: loadingCohort, error } = useQuery<{
     cohort: CoachCohort;
     coaches: Coach[];
   }>({
@@ -64,128 +34,7 @@ export default function CohortDetailsPage() {
     enabled: !!cohortId,
   });
 
-  // Query for all available coaches
-  const { data: allCoaches = [] } = useQuery<Coach[]>({
-    queryKey: ["/api/coaches"],
-  });
-
-  const form = useForm<UpdateCohortInput>({
-    resolver: zodResolver(insertCoachCohortSchema),
-    defaultValues: {
-      name: "",
-      description: "",
-      locationPreference: "remote" as const,
-      competencyAreas: [],
-      costRange: {
-        min: 0,
-        max: 0,
-        currency: "USD",
-      },
-      isActive: true,
-    },
-  });
-
-  // Effect to update form when cohort data is loaded
-  useEffect(() => {
-    if (cohortData?.cohort) {
-      form.reset({
-        name: cohortData.cohort.name,
-        description: cohortData.cohort.description,
-        locationPreference: cohortData.cohort.locationPreference as typeof LOCATION_PREFERENCES[number],
-        competencyAreas: cohortData.cohort.competencyAreas ?? [],
-        costRange: {
-          min: Number(cohortData.cohort.costRange?.min) || 0,
-          max: Number(cohortData.cohort.costRange?.max) || 0,
-          currency: cohortData.cohort.costRange?.currency || "USD",
-        },
-        isActive: cohortData.cohort.isActive,
-      });
-    }
-  }, [cohortData, form]);
-
-  const updateCohortMutation = useMutation({
-    mutationFn: async (data: UpdateCohortInput) => {
-      if (!cohortId) throw new Error("No cohort ID provided");
-
-      const response = await apiRequest(
-        "PATCH",
-        `/api/coach-cohorts/${cohortId}`,
-        data
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.message || 'Failed to update cohort');
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/coach-cohorts/${cohortId}/with-coaches`] });
-      setIsEditing(false);
-      toast({ title: "Cohort updated successfully" });
-    },
-    onError: (error: Error) => {
-      console.error("Update error:", error);
-      toast({
-        title: "Failed to update cohort",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const assignCoachMutation = useMutation({
-    mutationFn: async (coachId: number) => {
-      if (!cohortId) throw new Error("No cohort ID provided");
-
-      const response = await apiRequest(
-        "POST",
-        `/api/coach-cohorts/${cohortId}/coaches`,
-        { coachId }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.message || "Failed to assign coach");
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ 
-        queryKey: [`/api/coach-cohorts/${cohortId}/with-coaches`]
-      });
-      setAssignCoachDialogOpen(false);
-      toast({ title: "Coach assigned successfully" });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to assign coach",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const onSubmit = async (data: UpdateCohortInput) => {
-    try {
-      await updateCohortMutation.mutateAsync(data);
-    } catch (error) {
-      console.error("Form submission error:", error);
-    }
-  };
-
-  const handleCoachAssignment = async (coachId: number) => {
-    try {
-      await assignCoachMutation.mutateAsync(coachId);
-    } catch (error) {
-      console.error("Coach assignment error:", error);
-    }
-  };
-
-  // Filter out already assigned coaches from available coaches
-  const availableCoaches = allCoaches.filter(
-    coach => !cohortData?.coaches?.some(assigned => assigned.id === coach.id)
-  );
+  console.log("Cohort data:", cohortData, "Loading:", loadingCohort, "Error:", error);
 
   if (loadingCohort) {
     return (
@@ -201,7 +50,27 @@ export default function CohortDetailsPage() {
     return (
       <DashboardLayout>
         <div className="p-6">
-          <h1 className="text-2xl font-bold">Cohort not found</h1>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink href="/coaching/admin">Coach Administration</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Cohort Not Found</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+          <div className="mt-6">
+            <h1 className="text-2xl font-bold">Cohort not found</h1>
+            <p className="text-muted-foreground mt-2">The requested cohort could not be found.</p>
+            <Button 
+              onClick={() => setLocation("/coaching/admin")} 
+              className="mt-4"
+            >
+              Return to Coach Administration
+            </Button>
+          </div>
         </div>
       </DashboardLayout>
     );
@@ -212,219 +81,46 @@ export default function CohortDetailsPage() {
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold">{cohort.name}</h1>
-            <p className="text-muted-foreground">
-              Manage cohort details and assigned coaches
-            </p>
-          </div>
-          <Button onClick={() => setIsEditing(!isEditing)}>
-            <Pencil className="mr-2 h-4 w-4" />
-            {isEditing ? "Cancel Edit" : "Edit Cohort"}
-          </Button>
-        </div>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/coaching/admin">Coach Administration</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{cohort.name}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
 
-        {isEditing ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Edit Cohort Details</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Cohort Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="locationPreference"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Location Preference</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select location preference" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {LOCATION_PREFERENCES.map((pref) => (
-                              <SelectItem key={pref} value={pref}>
-                                {pref.charAt(0).toUpperCase() + pref.slice(1)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="costRange.min"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Minimum Cost (USD)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) =>
-                                field.onChange(Number(e.target.value))
-                              }
-                              value={field.value}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="costRange.max"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Maximum Cost (USD)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) =>
-                                field.onChange(Number(e.target.value))
-                              }
-                              value={field.value}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    disabled={updateCohortMutation.isPending}
-                  >
-                    {updateCohortMutation.isPending && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    Save Changes
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>Cohort Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>{cohort.name}</CardTitle>
+            <CardDescription>{cohort.description}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <h3 className="font-semibold mb-2">Location Preference</h3>
+              <Badge variant="secondary" className="capitalize">
+                {cohort.locationPreference || "Not specified"}
+              </Badge>
+            </div>
+            {cohort.costRange && (
               <div>
-                <h3 className="font-semibold mb-2">Description</h3>
-                <p className="text-muted-foreground">{cohort.description || "No description provided"}</p>
+                <h3 className="font-semibold mb-2">Cost Range</h3>
+                <p>
+                  {cohort.costRange.min} - {cohort.costRange.max}{" "}
+                  {cohort.costRange.currency}
+                </p>
               </div>
-              <div>
-                <h3 className="font-semibold mb-2">Location Preference</h3>
-                <p className="capitalize">{cohort.locationPreference || "Not specified"}</p>
-              </div>
-              {cohort.costRange && (
-                <div>
-                  <h3 className="font-semibold mb-2">Cost Range</h3>
-                  <p>
-                    {cohort.costRange.min} - {cohort.costRange.max}{" "}
-                    {cohort.costRange.currency}
-                  </p>
-                </div>
-              )}
-              {cohort.competencyAreas && cohort.competencyAreas.length > 0 && (
-                <div>
-                  <h3 className="font-semibold mb-2">Competency Areas</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {cohort.competencyAreas.map((area) => (
-                      <Badge key={area} variant="secondary">
-                        {area}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
+            )}
+          </CardContent>
+        </Card>
 
-        {/* Assigned Coaches Card */}
         <Card>
           <CardHeader>
             <div className="flex justify-between items-center">
               <CardTitle>Assigned Coaches</CardTitle>
-              <Dialog
-                open={assignCoachDialogOpen}
-                onOpenChange={setAssignCoachDialogOpen}
-              >
-                <DialogTrigger asChild>
-                  <Button>
-                    <UserPlus className="mr-2 h-4 w-4" />
-                    Assign Coach
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Assign Coach to Cohort</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <FormLabel>Select Coach</FormLabel>
-                      <Select
-                        onValueChange={(value) => handleCoachAssignment(parseInt(value))}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a coach" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {availableCoaches.map((coach) => (
-                            <SelectItem
-                              key={coach.id}
-                              value={coach.id.toString()}
-                            >
-                              {coach.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
             </div>
           </CardHeader>
           <CardContent>
@@ -446,7 +142,7 @@ export default function CohortDetailsPage() {
                           <span className="font-medium">Rate:</span>{" "}
                           {coach.hourlyRate} {coach.currency}/hour
                         </p>
-                        {coach.expertiseAreas && (
+                        {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
                           <div className="flex flex-wrap gap-2">
                             {coach.expertiseAreas.map((area) => (
                               <Badge key={area} variant="secondary">

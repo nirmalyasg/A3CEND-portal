@@ -16,7 +16,8 @@ import {
   Library,
   BookMarked,
   Book,
-  Layers
+  Layers,
+  BarChart
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -89,6 +90,11 @@ const baseItems = [
         title: "Employee Cohorts",
         icon: Users,
         href: "/employee-cohorts",
+      },
+      {
+        title: "Coach Cohorts",
+        icon: BarChart,
+        href: "/coaching/admin?tab=cohorts",
       },
     ]
   }

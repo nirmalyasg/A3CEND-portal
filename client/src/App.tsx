@@ -40,6 +40,7 @@ function Router() {
       <ProtectedRoute path="/coaching" component={CoachingPage} />
       <ProtectedRoute path="/coaching/admin" component={CoachingAdminPage} />
       <ProtectedRoute path="/coaching/cohorts/:id" component={CohortDetailsPage} />
+      <ProtectedRoute path="/cohorts/:id" component={CohortDetailsPage} />
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohortsPage} />
       <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetailsPage} />

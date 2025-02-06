@@ -1,32 +1,12 @@
 import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, gt, or, not } from "drizzle-orm";
-import session from "express-session";
+import { and, eq, gt, not, or } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
+import session from "express-session";
 import { hashPassword } from "./auth";
 
 const PostgresSessionStore = connectPg(session);
-
-const DEFAULT_ADMIN = {
-  username: "admin",
-  password: "admin123", // This will be hashed before storage
-  email: "admin@example.com",
-  displayName: "Administrator",
-  bio: "System Administrator",
-  profileImage: null,
-  preferences: {
-    notifications: true,
-    emailUpdates: true,
-    language: "en",
-    timezone: "UTC"
-  },
-  isAdmin: true,
-  isActive: true,
-  lastLoginAt: new Date(),
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
 
 export interface IStorage {
   // Session store
@@ -810,18 +790,47 @@ export class DatabaseStorage implements IStorage {
 
   async getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}> {
     try {
+      console.log("Fetching cohort and coaches for cohortId:", cohortId);
+
       // Get the cohort details
-      const cohort = await this.getCoachCohort(cohortId);
+      const [cohort] = await db
+        .select()
+        .from(coachCohorts)
+        .where(eq(coachCohorts.id, cohortId));
+
       if (!cohort) {
+        console.error("No cohort found for ID:", cohortId);
         throw new Error("Cohort not found");
       }
 
-      // Get the assigned coaches
-      const coaches = await this.getCohortCoaches(cohortId);
+      console.log("Found cohort:", cohort);
+
+      // Get the assigned coaches using a join with DISTINCT to avoid duplicates
+      const assignedCoaches = await db
+        .selectDistinct({
+          id: coaches.id,
+          userId: coaches.userId,
+          name: coaches.name,
+          bio: coaches.bio,
+          expertiseAreas: coaches.expertiseAreas,
+          languages: coaches.languages,
+          location: coaches.location,
+          hourlyRate: coaches.hourlyRate,
+          currency: coaches.currency,
+          availabilitySchedule: coaches.availabilitySchedule,
+          isActive: coaches.isActive,
+          createdAt: coaches.createdAt,
+          updatedAt: coaches.updatedAt
+        })
+        .from(cohortCoaches)
+        .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
+        .where(eq(cohortCoaches.cohortId, cohortId));
+
+      console.log(`Found ${assignedCoaches.length} unique assigned coaches for cohort ${cohortId}`);
 
       return {
         cohort,
-        coaches
+        coaches: assignedCoaches
       };
     } catch (error) {
       console.error("Error in getCohortWithCoaches:", error);
@@ -830,7 +839,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllCoachingSessions(): Promise<CoachingSession[]> {
-    return db.select().from(coachingSessions);
+    try {
+      return await db.select().from(coachingSessions);
+    } catch (error) {
+      console.error("Error in getAllCoachingSessions:", error);
+      throw error;
+    }
   }
 
   // Employee Management
@@ -841,7 +855,7 @@ export class DatabaseStorage implements IStorage {
     userId?: number;
     tmsProfile?: TmsProfile;
   })[]> {
-    try {
+        try {
       console.log("Fetching all employees...");
       const results = await db
         .select({
@@ -857,7 +871,7 @@ export class DatabaseStorage implements IStorage {
         careerAspirations: tms?.careerAspirations || '',
         performanceRating: tms?.performanceRating ? Number(tms.performanceRating) : 0,
         userId: tms?.userId,
-        tmsProfile: tms
+        tmsProfile: tms || undefined
       }));
     } catch (error) {
       console.error("Error in getAllEmployees:", error);
@@ -922,7 +936,6 @@ export class DatabaseStorage implements IStorage {
 
   async getEmployeeCohort(id: number): Promise<(EmployeeCohort & { employees: HrmsProfile[] }) | undefined> {
     try {
-      // First get the cohort
       const [cohort] = await db
         .select()
         .from(employeeCohorts)
@@ -932,17 +945,16 @@ export class DatabaseStorage implements IStorage {
         return undefined;
       }
 
-      // Then get the employees based on the employeeIds array
-      const employees = await db
-        .select()
-        .from(hrmsProfiles)
-        .where(
-          or(...(cohort.employeeIds || []).map(empId => eq(hrmsProfiles.id, empId)))
-        );
+      const employees = await Promise.all(
+        (cohort.employeeIds || []).map(async (empId) => {
+          const employee = await this.getEmployee(empId);
+          return employee;
+        })
+      );
 
       return {
         ...cohort,
-        employees
+        employees: employees.filter((emp): emp is HrmsProfile => emp !== undefined)
       };
     } catch (error) {
       console.error("Error in getEmployeeCohort:", error);
@@ -959,8 +971,8 @@ export class DatabaseStorage implements IStorage {
           description: cohort.description,
           locationPreference: cohort.locationPreference,
           employeeIds: cohort.employeeIds || [],
-          createdAt: new Date(),
-          updatedAt: new Date(),
+          createdAt: cohort.createdAt || new Date(),
+          updatedAt: cohort.updatedAt || new Date(),
         })
         .returning();
       return created;
@@ -976,7 +988,7 @@ export class DatabaseStorage implements IStorage {
         .update(employeeCohorts)
         .set({
           ...data,
-          updatedAt: new Date(),
+          updatedAt: new Date()
         })
         .where(eq(employeeCohorts.id, id))
         .returning();

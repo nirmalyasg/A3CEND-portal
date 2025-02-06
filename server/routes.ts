@@ -631,22 +631,30 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/coach-cohorts/:id/with-coaches", async (req, res) => {
     try {
       const cohortId = parseInt(req.params.id);
+      console.log("Received request for cohort details with ID:", cohortId);
 
       if (isNaN(cohortId)) {
+        console.error("Invalid cohort ID format:", req.params.id);
         return res.status(400).json({
           message: "Invalid cohort ID format",
           details: "Cohort ID must be a valid number"
         });
       }
 
+      console.log("Fetching cohort with coaches for ID:", cohortId);
       const cohortWithCoaches = await storage.getCohortWithCoaches(cohortId);
+      console.log("Successfully retrieved cohort with coaches:", cohortWithCoaches);
+
       res.json(cohortWithCoaches);
     } catch (error) {
-      console.error("Error fetching cohort with coaches:", error);
+      console.error("Error in /api/coach-cohorts/:id/with-coaches:", error);
       if (error instanceof Error && error.message === "Cohort not found") {
         return res.status(404).json({ message: "Cohort not found" });
       }
-      res.status(500).json({ message: "Failed to fetch cohort details" });
+      res.status(500).json({ 
+        message: "Failed to fetch cohort details",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
