@@ -16,6 +16,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus } from "lucide-react";
 
+// Add interface for learning path assignment response
+interface LearningPathAssignmentResponse {
+  learningPaths: LearningPath[];
+  components: {
+    courses: Course[];
+    assessments: any[];
+    webinars: any[];
+    coachingTopics: any[];
+  };
+}
+
 const COURSE_CATEGORIES = [
   "Programming",
   "Design",
@@ -47,31 +58,14 @@ export default function CoursesPage() {
     enabled: user?.isAdmin,
   });
 
-  // For regular users, first get their assigned learning paths
-  const { data: assignedLearningPaths, isLoading: isLoadingPaths } = useQuery<LearningPath[]>({
-    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
+  // For regular users, get assigned learning paths and their components
+  const { data: assignedContent, isLoading: isLoadingAssigned } = useQuery<LearningPathAssignmentResponse>({
+    queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !user?.isAdmin && !!user?.id,
   });
 
-  // Get all courses for filtering
-  const { data: availableCourses, isLoading: isLoadingAvailable } = useQuery<Course[]>({
-    queryKey: ["/api/courses"],
-    enabled: !user?.isAdmin && !!user?.id,
-  });
-
-  // Filter courses based on learning path components
-  const userCourses = !user?.isAdmin && assignedLearningPaths && availableCourses
-    ? availableCourses.filter(course => {
-        return assignedLearningPaths.some(path => 
-          path.components?.sequence?.some(component => 
-            component.type === 'course' && component.componentId === course.id
-          )
-        );
-      })
-    : [];
-
-  const courses = user?.isAdmin ? allCourses : userCourses;
-  const isLoading = user?.isAdmin ? isLoadingAllCourses : (isLoadingPaths || isLoadingAvailable);
+  const courses = user?.isAdmin ? allCourses : assignedContent?.components?.courses || [];
+  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingAssigned;
 
   const form = useForm({
     resolver: zodResolver(insertCourseSchema),
