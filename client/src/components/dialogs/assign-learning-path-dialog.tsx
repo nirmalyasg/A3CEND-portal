@@ -46,20 +46,17 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
         return;
       }
 
-      const endpoint = assignType === "employee" 
-        ? `/api/learning-paths/${pathId}/assign/employee/${selectedId}`
-        : `/api/learning-paths/${pathId}/assign/cohort/${selectedId}`;
-
-      // Use the method parameter correctly
-      await apiRequest(endpoint, {
-        method: "POST",
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
+      const response = await apiRequest(
+        "POST",
+        `/api/learning-paths/${pathId}/assign/${assignType === "employee" ? "employee" : "cohort"}/${selectedId}`,
+        {
           dueDate: dueDate ? new Date(dueDate).toISOString() : null,
-        }),
-      });
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to assign learning path');
+      }
 
       toast({
         title: "Success",

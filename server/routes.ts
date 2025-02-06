@@ -217,7 +217,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add endpoint for assigning learning path to employee
   app.post("/api/learning-paths/:pathId/assign/employee/:employeeId", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -243,7 +242,7 @@ export function registerRoutes(app: Express): Server {
       const assignment = await storage.assignLearningPathToEmployee({
         learningPathId: pathId,
         employeeId,
-        dueDate: dueDate ? new Date(dueDate) : undefined,
+        dueDate: dueDate ? new Date(dueDate) : null,
         status: 'in_progress',
         progress: 0,
       });
@@ -255,7 +254,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add endpoint for assigning learning path to cohort
   app.post("/api/learning-paths/:pathId/assign/cohort/:cohortId", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -281,7 +279,7 @@ export function registerRoutes(app: Express): Server {
       const assignment = await storage.assignLearningPathToCohort({
         learningPathId: pathId,
         cohortId,
-        dueDate: dueDate ? new Date(dueDate) : undefined,
+        dueDate: dueDate ? new Date(dueDate) : null,
       });
 
       res.status(201).json(assignment);
@@ -891,8 +889,7 @@ export function registerRoutes(app: Express): Server {
       }
       let sessions;
       if (req.user.isAdmin) {
-        sessions = await storage.getAllCoachingSessions();
-      } else{
+        sessions = await storage.getAllCoachingSessions();      } else {
         sessions = await storage.getUserCoachingSessions(req.user.id);
       }
       res.json(sessions);
