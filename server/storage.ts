@@ -307,8 +307,29 @@ export class DatabaseStorage implements IStorage {
 
   // Learning Paths
   async createLearningPath(path: Omit<LearningPath, "id">): Promise<LearningPath> {
-    const [created] = await db.insert(learningPaths).values(path).returning();
-    return created;
+    try {
+      console.log("Creating learning path with data:", JSON.stringify(path, null, 2));
+
+      // Ensure components are properly formatted
+      const formattedPath = {
+        ...path,
+        components: path.components || { sequence: [] },
+        updatedAt: new Date()
+      };
+
+      console.log("Formatted learning path data:", JSON.stringify(formattedPath, null, 2));
+
+      const [created] = await db
+        .insert(learningPaths)
+        .values(formattedPath)
+        .returning();
+
+      console.log("Learning path created successfully:", JSON.stringify(created, null, 2));
+      return created;
+    } catch (error) {
+      console.error("Error creating learning path:", error);
+      throw error;
+    }
   }
 
   async getLearningPath(id: number): Promise<LearningPath | undefined> {

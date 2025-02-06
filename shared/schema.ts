@@ -87,16 +87,16 @@ export const learningPaths = pgTable("learning_paths", {
       componentId: number;
       componentTitle: string;
       requiredForCompletion: boolean;
-      estimatedDuration: number; // in minutes
+      estimatedDuration: number;
     }[];
   }>(),
   completionCriteria: jsonb("completion_criteria").$type<{
     minimumScore: number;
     mandatoryComponents: number[];
-    timeLimit?: number; // in days
+    timeLimit?: number;
   }>(),
-  estimatedDuration: integer("estimated_duration"), // in hours
-  status: text("status").notNull().default('draft'), // draft, published, archived
+  estimatedDuration: integer("estimated_duration"),
+  status: text("status").notNull().default('draft'),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -715,11 +715,6 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
       requiredForCompletion: z.boolean(),
       estimatedDuration: z.number()
     }))
-  }).optional().nullable(),
-  completionCriteria: z.object({
-    minimumScore: z.number(),
-    mandatoryComponents: z.array(z.number()),
-    timeLimit: z.number().optional()
   }).optional().nullable(),
   status: z.enum(['draft', 'published', 'archived']).default('draft'),
 });
