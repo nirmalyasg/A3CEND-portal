@@ -848,6 +848,7 @@ export class DatabaseStorage implements IStorage {
     tmsProfile?: TmsProfile;
   })[]> {
     try {
+      console.log("Fetching all employees...");
       const results = await db
         .select({
           hrms: hrmsProfiles,
@@ -856,7 +857,7 @@ export class DatabaseStorage implements IStorage {
         .from(hrmsProfiles)
         .leftJoin(tmsProfiles, eq(hrmsProfiles.hrmsEmployeeId, tmsProfiles.hrmsEmployeeId));
 
-      return results.map(({ hrms, tms}) => ({
+      return results.map(({ hrms, tms }) => ({
         ...hrms,
         skills: tms?.skills || [],
         careerAspirations: tms?.careerAspirations || '',
@@ -870,80 +871,17 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getEmployee(id: number): Promise<(HrmsProfile & {
-    skills: any[];
-    careerAspirations: string;
-    performanceRating: number;
-    userId?: number;
-  }) | undefined> {
-    try {
-      // Get HRMS profile
-      const [hrmsProfile] = await db
-        .select()
-        .from(hrmsProfiles)
-        .where(eq(hrmsProfiles.id, id));
-
-      if (!hrmsProfile) {
-        return undefined;
-      }
-
-      // Get TMS profile
-      const [tmsProfile] = await db
-        .select()
-        .from(tmsProfiles)
-        .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId));
-
-      // Parse skills array
-      let parsedSkills: any[] = [];
-      try {
-        if (tmsProfile?.skills) {
-          parsedSkills = typeof tmsProfile.skills === 'string'
-            ? JSON.parse(tmsProfile.skills)
-            : tmsProfile.skills;
-        }
-      } catch (err) {
-        console.error('Error parsing skills:', err);
-      }
-
-      // Return combined data
-      return {
-        ...hrmsProfile,
-        skills: parsedSkills,
-        careerAspirations: tmsProfile?.careerAspirations || '',
-        performanceRating: tmsProfile?.performanceRating ? Number(tmsProfile.performanceRating) : 0,
-        userId: tmsProfile?.userId
-      };
-    } catch (error) {
-      console.error("Error in getEmployee:", error);
-      throw error;
-    }
-  }
-
-  async getAllEmployeeProfiles(): Promise<(HrmsProfile & {
-    skills: any[];
-    careerAspirations: string;
-    performanceRating: number;
-    userId?: number;
-  })[]> {
-    return this.getAllEmployees();
-  }
-
-  // Employee Cohorts
-  async getAllEmployeeCohorts(): Promise<EmployeeCohort[]> {
-    try {
-      return db.select().from(employeeCohorts);
-    } catch (error) {
-      console.error("Error in getAllEmployeeCohorts:", error);
-      throw error;
-    }
-  }
-
   async getEmployeeCohort(id: number): Promise<EmployeeCohort | undefined> {
     try {
       const [cohort] = await db
         .select()
         .from(employeeCohorts)
         .where(eq(employeeCohorts.id, id));
+
+      if (!cohort) {
+        return undefined;
+      }
+
       return cohort;
     } catch (error) {
       console.error("Error in getEmployeeCohort:", error);

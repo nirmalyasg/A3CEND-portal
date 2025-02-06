@@ -122,13 +122,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       Employee Cohorts
                     </a>
                   </Link>
-                  <Link href="/coaching-admin">
+                  <Link href="/coaching/admin">
                     <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
                       <UserCog className="h-4 w-4" />
                       Coach Administration
                     </a>
                   </Link>
-                  <Link href="/coach-cohorts">
+                  <Link href="/coaching/cohorts">
                     <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
                       <BarChart className="h-4 w-4" />
                       Coach Cohorts
@@ -148,7 +148,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Main Content */}
         <div className="flex-1 overflow-y-auto">
-          <main className="p-6">{children}</main>
+          <main>{children}</main>
         </div>
       </div>
     </div>
