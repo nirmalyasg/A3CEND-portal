@@ -30,7 +30,7 @@ export function ComponentSequenceBuilder({
   assessments,
   coachCohorts
 }: ComponentSequenceBuilderProps) {
-  const { control, getValues } = useFormContext();
+  const { control, getValues, setValue } = useFormContext();
   const { fields, append, remove, move } = useFieldArray({
     control,
     name: "components.sequence"
@@ -94,11 +94,9 @@ export function ComponentSequenceBuilder({
     const items = getItemsByType(type);
     const selectedItem = items.find(item => item.id === parseInt(itemId));
     if (selectedItem) {
-      // Update the form with both ID and title/name
-      const formPath = `components.sequence.${index}`;
-      const title = selectedItem.title || selectedItem.name || '';
-      control._formValues[formPath].componentId = selectedItem.id;
-      control._formValues[formPath].componentTitle = title;
+      // Use setValue to update form values
+      setValue(`components.sequence.${index}.componentId`, selectedItem.id);
+      setValue(`components.sequence.${index}.componentTitle`, selectedItem.title || selectedItem.name || '');
     }
   };
 
@@ -125,10 +123,9 @@ export function ComponentSequenceBuilder({
                     <Select 
                       onValueChange={(value) => {
                         field.onChange(value);
-                        // Reset componentId and title when type changes
-                        const formPath = `components.sequence.${index}`;
-                        control._formValues[formPath].componentId = undefined;
-                        control._formValues[formPath].componentTitle = '';
+                        // Reset component fields when type changes
+                        setValue(`components.sequence.${index}.componentId`, undefined);
+                        setValue(`components.sequence.${index}.componentTitle`, '');
                       }} 
                       value={field.value}
                     >
