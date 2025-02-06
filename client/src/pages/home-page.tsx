@@ -5,7 +5,7 @@ import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort, Assessment,
 import { Progress } from "@/components/ui/progress";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, GraduationCap, Award, CalendarDays, Users, Briefcase, BookMarked, Library, Video, FileCheck, Settings } from "lucide-react";
+import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 // Add interface for learning path assignment response
@@ -228,7 +228,7 @@ export default function HomePage() {
               <div>
                 <h3 className="font-semibold mb-4">Assigned Learning Paths</h3>
                 <div className="space-y-4">
-                  {assignedContent?.learningPaths.map((path) => (
+                  {assignedContent?.learningPaths?.map((path) => (
                     <Card key={path.id} className="p-4">
                       <h4 className="font-medium">{path.title}</h4>
                       <p className="text-sm text-muted-foreground mb-2">{path.description}</p>
@@ -252,7 +252,7 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components.courses.map((course) => (
+                {assignedContent?.components?.courses?.map((course) => (
                   <div key={course.id} className="space-y-1.5">
                     <div className="flex justify-between text-sm">
                       <span>{course.title}</span>
@@ -277,7 +277,7 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components.assessments.map((assessment) => (
+                {assignedContent?.components?.assessments?.map((assessment) => (
                   <div key={assessment.id} className="flex justify-between items-center">
                     <div>
                       <h4 className="font-medium">{assessment.title}</h4>
