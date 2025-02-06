@@ -22,13 +22,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen">
       <div className="flex h-screen">
         {/* Left Sidebar */}
-        <div className="w-64 bg-background border-r flex flex-col">
+        <div className="w-64 bg-background border-r">
           <div className="p-4">
             <Link href="/">
               <a className="text-xl font-bold">LMS Dashboard</a>
             </Link>
           </div>
-          <nav className="mt-4 flex-1">
+          <nav className="mt-4">
             <div className="px-4 space-y-6">
               {/* Main Navigation */}
               <div className="space-y-2">
@@ -40,12 +40,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </a>
                 </Link>
                 {user?.id && (
-                  <Link href="/user-profile">
-                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
-                      <User className="h-4 w-4" />
-                      My Profile
-                    </a>
-                  </Link>
+                  <>
+                    <Link href="/user-profile">
+                      <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                        <User className="h-4 w-4" />
+                        My Profile
+                      </a>
+                    </Link>
+                    <button
+                      onClick={logout}
+                      className="flex items-center gap-2 w-full p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Logout
+                    </button>
+                  </>
                 )}
               </div>
 
@@ -110,19 +119,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               )}
             </div>
           </nav>
-
-          {/* Logout Section */}
-          {user && (
-            <div className="p-4 border-t">
-              <button
-                onClick={logout}
-                className="flex items-center gap-2 w-full p-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
-              >
-                <LogOut className="h-4 w-4" />
-                Logout
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Main Content */}
