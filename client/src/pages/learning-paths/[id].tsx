@@ -54,7 +54,7 @@ export default function LearningPathDetails() {
   }
 
   // Helper function to find component details with proper type handling
-  const getComponentDetails = (component: { type: string; componentId: number }) => {
+  const getComponentDetails = (component: { type: string; componentId: number; componentTitle: string }) => {
     switch (component.type) {
       case 'course':
         return courses?.find(c => c.id === component.componentId);
@@ -168,7 +168,7 @@ export default function LearningPathDetails() {
                   const details = getComponentDetails(component);
                   console.log('Component:', component);
                   console.log('Component details:', details);
-                  const title = details?.title || details?.name;
+                  const title = component.componentTitle || details?.title || details?.name;
                   return (
                     <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
                       <div className="flex-shrink-0">

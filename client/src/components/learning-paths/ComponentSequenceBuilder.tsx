@@ -90,6 +90,18 @@ export function ComponentSequenceBuilder({
     }
   };
 
+  const handleItemSelect = (index: number, itemId: string, type: ComponentType) => {
+    const items = getItemsByType(type);
+    const selectedItem = items.find(item => item.id === parseInt(itemId));
+    if (selectedItem) {
+      // Update the form with both ID and title/name
+      const title = selectedItem.title || selectedItem.name || '';
+      const formPath = `components.sequence.${index}`;
+      control._formValues[formPath].componentId = selectedItem.id;
+      control._formValues[formPath].componentTitle = title;
+    }
+  };
+
   return (
     <div className="space-y-4">
       {fields.map((field, index) => (
@@ -110,7 +122,15 @@ export function ComponentSequenceBuilder({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Type</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select 
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        // Reset componentId and title when type changes
+                        control._formValues[`components.sequence.${index}`].componentId = undefined;
+                        control._formValues[`components.sequence.${index}`].componentTitle = undefined;
+                      }} 
+                      value={field.value}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select type" />
@@ -130,12 +150,15 @@ export function ComponentSequenceBuilder({
 
               <FormField
                 control={control}
-                name={`components.sequence.${index}.itemId`}
+                name={`components.sequence.${index}.componentId`}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Item</FormLabel>
                     <Select 
-                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      onValueChange={(value) => {
+                        field.onChange(parseInt(value));
+                        handleItemSelect(index, value, getValues(`components.sequence.${index}.type`));
+                      }}
                       value={field.value?.toString()}
                       disabled={!getValues(`components.sequence.${index}.type`)}
                     >
@@ -192,6 +215,17 @@ export function ComponentSequenceBuilder({
                   </FormItem>
                 )}
               />
+
+              <FormField
+                control={control}
+                name={`components.sequence.${index}.componentTitle`}
+                render={({field}) => (
+                  <FormItem>
+                    <FormLabel style={{ display: 'none' }}>Component Title</FormLabel>
+                    <Input type="text" {...field} style={{display: 'none'}}/>
+                  </FormItem>
+                )}
+              />
             </div>
             <Button
               type="button"
@@ -211,7 +245,8 @@ export function ComponentSequenceBuilder({
         variant="outline"
         onClick={() => append({
           type: undefined,
-          itemId: 0,
+          componentId: undefined,
+          componentTitle: undefined,
           requiredForCompletion: false,
           estimatedDuration: 60
         })}
