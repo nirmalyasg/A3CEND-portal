@@ -20,12 +20,6 @@ export async function hashPassword(password: string) {
     const salt = randomBytes(16).toString("hex");
     const hash = (await scryptAsync(password, salt, 64)) as Buffer;
     const hashedPassword = hash.toString("hex");
-    console.log("[Auth] Hashing password:", {
-      originalPassword: password,
-      salt,
-      hashedPassword,
-      finalString: `${hashedPassword}.${salt}`
-    });
     return `${hashedPassword}.${salt}`;
   } catch (error) {
     console.error("[Auth] Error hashing password:", error);

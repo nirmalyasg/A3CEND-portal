@@ -1,6 +1,6 @@
 import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, gt } from "drizzle-orm";
+import { eq, and, gt, or } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -156,22 +156,23 @@ export interface IStorage {
 
   // Employee Management
   getAllEmployees(): Promise<(HrmsProfile & {
-    skills: any[],
-    careerAspirations: string,
-    performanceRating: number,
-    userId?: number
+    skills: any[];
+    careerAspirations: string;
+    performanceRating: number;
+    userId?: number;
+    tmsProfile?: TmsProfile;
   })[]>;
   getEmployee(id: number): Promise<(HrmsProfile & {
-    skills: any[],
-    careerAspirations: string,
-    performanceRating: number,
-    userId?: number
+    skills: any[];
+    careerAspirations: string;
+    performanceRating: number;
+    userId?: number;
   }) | undefined>;
   getAllEmployeeProfiles(): Promise<(HrmsProfile & {
-    skills: any[],
-    careerAspirations: string,
-    performanceRating: number,
-    userId?: number
+    skills: any[];
+    careerAspirations: string;
+    performanceRating: number;
+    userId?: number;
   })[]>;
 
   // Employee Cohorts
@@ -181,6 +182,7 @@ export interface IStorage {
   updateEmployeeCohort(id: number, data: Partial<EmployeeCohort>): Promise<EmployeeCohort>;
   ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void>;
   createUserAccountsForAllEmployees(): Promise<void>;
+  recreateAllUserAccounts():Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -203,29 +205,37 @@ export class DatabaseStorage implements IStorage {
         password: hashedPassword,
       });
     }
+  }
 
-    // Create a test user if it doesn't exist
-    const existingTestUser = await this.getUserByUsername('testuser');
-    if (!existingTestUser) {
-      const hashedPassword = await hashPassword('test123');
-      await this.createUser({
-        username: 'testuser',
-        password: hashedPassword,
-        email: 'test@example.com',
-        displayName: 'Test User',
-        bio: 'Test account for development',
-        preferences: {
-          notifications: true,
-          emailUpdates: true,
-          language: 'en',
-          timezone: 'UTC'
-        },
-        isAdmin: false,
-        isActive: true,
-        lastLoginAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date()
-      });
+  async recreateAllUserAccounts(): Promise<void> {
+    try {
+      console.log("Starting to update all user passwords...");
+
+      // Get all users except admin
+      const allUsers = await db
+        .select()
+        .from(users)
+        .where(eq(users.username, 'admin').not());
+
+      // Update passwords for all non-admin users
+      for (const user of allUsers) {
+        const hashedPassword = await hashPassword('user123');
+
+        await db
+          .update(users)
+          .set({
+            password: hashedPassword,
+            updatedAt: new Date()
+          })
+          .where(eq(users.id, user.id));
+
+        console.log(`Updated password for user: ${user.username}`);
+      }
+
+      console.log("Successfully updated all user passwords");
+    } catch (error) {
+      console.error("Error in recreateAllUserAccounts:", error);
+      throw error;
     }
   }
 
@@ -830,10 +840,11 @@ export class DatabaseStorage implements IStorage {
 
   // Employee Management
   async getAllEmployees(): Promise<(HrmsProfile & {
-    skills: any[],
-    careerAspirations: string,
-    performanceRating: number,
-    userId?: number
+    skills: any[];
+    careerAspirations: string;
+    performanceRating: number;
+    userId?: number;
+    tmsProfile?: TmsProfile;
   })[]> {
     try {
       const results = await db
@@ -842,53 +853,47 @@ export class DatabaseStorage implements IStorage {
           tms: tmsProfiles,
         })
         .from(hrmsProfiles)
-        .leftJoin(tmsProfiles, eq(hrmsProfiles.employeeId, tmsProfiles.employeeId));
+        .leftJoin(tmsProfiles, eq(hrmsProfiles.hrmsEmployeeId, tmsProfiles.hrmsEmployeeId));
 
       return results.map(({ hrms, tms }) => ({
         ...hrms,
-        tmsProfile: tms || undefined,
         skills: tms?.skills || [],
         careerAspirations: tms?.careerAspirations || '',
         performanceRating: tms?.performanceRating ? Number(tms.performanceRating) : 0,
-        userId: tms?.userId
-            }));
+        userId: tms?.userId,
+                tmsProfile: tms
+      }));
     } catch (error) {
-      console.error("Error fetching all employees:", error);
+      console.error("Error in getAllEmployees:", error);
       throw error;
     }
   }
 
   async getEmployee(id: number): Promise<(HrmsProfile & {
-    skills: any[],
-    careerAspirations: string,
-    performanceRating: number,
-    userId?: number
+    skills: any[];
+    careerAspirations: string;
+    performanceRating: number;
+    userId?: number;
   }) | undefined> {
     try {
-      console.log(`Fetching employeewith id: ${id}`);
-
-      // First get the HRMS profile
+      // Get HRMS profile
       const [hrmsProfile] = await db
         .select()
         .from(hrmsProfiles)
         .where(eq(hrmsProfiles.id, id));
 
       if (!hrmsProfile) {
-        console.log(`No HRMS profile found with id: ${id}`);
         return undefined;
       }
 
-      // Then get the corresponding TMS profile
+      // Get TMS profile
       const [tmsProfile] = await db
         .select()
         .from(tmsProfiles)
         .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId));
 
-      console.log('HRMS Profile:', hrmsProfile);
-      console.log('TMS Profile:', tmsProfile);
-
       // Parse skills array
-      let parsedSkills = [];
+      let parsedSkills: any[] = [];
       try {
         if (tmsProfile?.skills) {
           parsedSkills = typeof tmsProfile.skills === 'string'
@@ -899,12 +904,13 @@ export class DatabaseStorage implements IStorage {
         console.error('Error parsing skills:', err);
       }
 
-      // Combine the data
+      // Return combined data
       return {
         ...hrmsProfile,
         skills: parsedSkills,
         careerAspirations: tmsProfile?.careerAspirations || '',
         performanceRating: tmsProfile?.performanceRating ? Number(tmsProfile.performanceRating) : 0,
+        userId: tmsProfile?.userId
       };
     } catch (error) {
       console.error("Error in getEmployee:", error);
@@ -913,76 +919,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllEmployeeProfiles(): Promise<(HrmsProfile & {
-    skills: any[],
-    careerAspirations: string,
-    performanceRating: number,
-    userId?: number
+    skills: any[];
+    careerAspirations: string;
+    performanceRating: number;
+    userId?: number;
   })[]> {
-    try {
-      // First, get all HRMS profiles with their TMS data
-      const query = db
-        .select({
-          // HRMS fields
-          hrms_id: hrmsProfiles.id,
-          hrms_employeeId: hrmsProfiles.employeeId,
-          hrms_firstName: hrmsProfiles.firstName,
-          hrms_lastName: hrmsProfiles.lastName,
-          hrms_email: hrmsProfiles.email,
-          hrms_phone: hrmsProfiles.phone,
-          hrms_jobTitle: hrmsProfiles.jobTitle,
-          hrms_department: hrmsProfiles.department,
-          hrms_employmentStatus: hrmsProfiles.employmentStatus,
-          hrms_hireDate: hrmsProfiles.hireDate,
-          hrms_userId: hrmsProfiles.userId,
-          // TMS fields
-          tms_skills: tmsProfiles.skills,
-          tms_careerAspirations: tmsProfiles.careerAspirations,
-          tms_performanceRating: tmsProfiles.performanceRating,
-        })
-        .from(hrmsProfiles)
-        .leftJoin(
-          tmsProfiles,
-          eq(hrmsProfiles.employeeId, tmsProfiles.hrmsEmployeeId)
-        );
-
-      const results = await query;
-
-      console.log("Database query results:", JSON.stringify(results, null, 2));
-
-      return results.map(row => {
-        let parsedSkills = [];
-        try {
-          if (row.tms_skills) {
-            const skillsData = typeof row.tms_skills === 'string'
-              ? JSON.parse(row.tms_skills)
-              : row.tms_skills;
-            parsedSkills = Array.isArray(skillsData) ? skillsData : [];
-          }
-        } catch (err) {
-          console.error('Error parsing skills:', err);
-        }
-
-        return {
-          id: row.hrms_id,
-          employeeId: row.hrms_employeeId,
-          firstName: row.hrms_firstName,
-          lastName: row.hrms_lastName,
-          email: row.hrms_email,
-          phone: row.hrms_phone,
-          jobTitle: row.hrms_jobTitle,
-          department: row.hrms_department,
-          employmentStatus: row.hrms_employmentStatus,
-          hireDate: row.hrms_hireDate,
-          userId: row.hrms_userId,
-          skills: parsedSkills,
-          careerAspirations: row.tms_careerAspirations || '',
-          performanceRating: row.tms_performanceRating ? Number(row.tms_performanceRating) : 0
-        };
-      });
-    } catch (error) {
-      console.error("Error in getAllEmployeeProfiles:", error);
-      throw error;
-    }
+    return this.getAllEmployees();
   }
 
   // Employee Cohorts
@@ -1044,49 +986,48 @@ export class DatabaseStorage implements IStorage {
 
   async ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void> {
     try {
-      // Check if user already exists
-      const existingUser = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, employee.email))
-        .limit(1);
-
-      if (existingUser.length > 0) {
-        console.log(`User account already exists for ${employee.email}`);
+      if (!employee.email) {
+        console.log(`Skipping employee - no email address`);
         return;
       }
 
-      // Generate username from email
-      const username = employee.email.split('@')[0];
+      // Generate consistent username (part before @ in email)
+      const username = employee.email.split('@')[0].toLowerCase();
+
+      // Check if user already exists
+      const existingUser = await this.getUserByUsername(username);
+      if (existingUser) {
+        console.log(`User account already exists for ${username}`);
+        return;
+      }
+
+      console.log(`Creating user account for ${employee.email} with username ${username}`);
 
       // Create new user account with default password
-      const defaultPassword = 'test123'; // They should change this on first login
+      const defaultPassword = 'test123';
       const hashedPassword = await hashPassword(defaultPassword);
 
-      const [user] = await db
-        .insert(users)
-        .values({
-          username,
-          email: employee.email,
-          password: hashedPassword,
-          displayName: `${employee.firstName} ${employee.lastName}`,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          profileImage: null,
-          bio: null,
-          preferences: {
-            notifications: true,
-            emailUpdates: true,
-            language: 'en',
-            timezone: 'UTC'
-          },
-          isAdmin: false,
-          lastLoginAt: null
-        })
-        .returning();
+      const user = await this.createUser({
+        username,
+        email: employee.email,
+        password: hashedPassword,
+        displayName: `${employee.firstName} ${employee.lastName}`,
+        bio: `${employee.jobTitle || 'Employee'} at ${employee.department || 'Company'}`,
+        profileImage: null,
+        preferences: {
+          notifications: true,
+          emailUpdates: true,
+          language: 'en',
+          timezone: 'UTC'
+        },
+        isAdmin: false,
+        isActive: true,
+        lastLoginAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
 
-      console.log(`Successfully created user account for ${employee.email}`);
+      console.log(`Successfully created user account for ${username}`);
 
       // Update TMS profile with the new user ID if it exists
       if (employee.tmsProfile) {
@@ -1095,41 +1036,12 @@ export class DatabaseStorage implements IStorage {
           .set({ userId: user.id })
           .where(eq(tmsProfiles.hrmsEmployeeId, employee.employeeId));
       }
+
     } catch (error) {
       console.error("Error in ensureEmployeeUserAccount:", error);
       throw error;
     }
   }
-
-  async createUserAccountsForAllEmployees(): Promise<void> {
-    try {
-      console.log("Starting to create user accounts for all employees");
-      const employees = await this.getAllEmployees();
-      console.log(`Found ${employees.length} employees`);
-
-      for (const employee of employees) {
-        try {
-          if (!employee.email) {
-            console.log(`Skipping employee with no email address`);
-            continue;
-          }
-
-          console.log(`Creating user account for ${employee.email}`);
-          await this.ensureEmployeeUserAccount(employee);
-        } catch (error) {
-          if (error.code === '23505' && error.constraint === 'users_email_key') {
-            console.log(`User account already exists for ${employee.email}`);
-          } else {
-            console.error(`Failed to create account for employee ${employee.email}:`, error);
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Error in createUserAccountsForAllEmployees:", error);
-      throw error;
-    }
-  }
-
 }
 
 export const storage = new DatabaseStorage();

@@ -39,12 +39,12 @@ app.use((req, res, next) => {
 
 (async () => {
   try {
-    // Create user accounts for all employees who don't have one
-    log("Starting to create user accounts for employees...");
-    await storage.createUserAccountsForAllEmployees();
-    log("Successfully created user accounts for employees");
+    // Recreate all user accounts with correct format
+    log("Starting to recreate user accounts...");
+    await storage.recreateAllUserAccounts();
+    log("Successfully recreated user accounts");
   } catch (error) {
-    log("Error creating employee user accounts:", error);
+    log("Error recreating user accounts:", error);
   }
 
   const server = registerRoutes(app);
