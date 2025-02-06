@@ -74,7 +74,7 @@ export const coachTopics = pgTable("coach_topics", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Update the learning paths table to properly handle components
+// Update the learning paths table to include new components
 export const learningPaths = pgTable("learning_paths", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
@@ -86,7 +86,6 @@ export const learningPaths = pgTable("learning_paths", {
       type: 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
       componentId: number;
       componentTitle: string;
-      itemId: number;
       requiredForCompletion: boolean;
       estimatedDuration: number;
     }[];
@@ -410,6 +409,7 @@ export const coachCohorts = pgTable("coach_cohorts", {
   updatedAt: timestamp("updated_at"),
 });
 
+
 // Add cohort-coach association table
 export const cohortCoaches = pgTable("cohort_coaches", {
   id: serial("id").primaryKey(),
@@ -701,7 +701,7 @@ export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
 export const insertCoachTopicSchema = createInsertSchema(coachTopics);
 export const insertUserSchema = createInsertSchema(users);
 
-// Update the insert schema for learning paths to properly validate all fields
+// Update the learning path insert schema
 export const insertLearningPathSchema = createInsertSchema(learningPaths).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
@@ -711,12 +711,11 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
     sequence: z.array(z.object({
       type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
       componentId: z.number(),
-      componentTitle: z.string().min(1, "Component title is required"),
-      itemId: z.number(),
+      componentTitle: z.string(),
       requiredForCompletion: z.boolean(),
-      estimatedDuration: z.number().min(0)
-    })).min(1, "At least one component is required")
-  }),
+      estimatedDuration: z.number()
+    }))
+  }).optional().nullable(),
   status: z.enum(['draft', 'published', 'archived']).default('draft'),
 });
 

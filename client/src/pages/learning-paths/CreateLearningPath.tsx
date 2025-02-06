@@ -1,12 +1,7 @@
-import { useState } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
-import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
-import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,8 +10,12 @@ import { insertLearningPathSchema } from "@shared/schema";
 import type { z } from "zod";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import DashboardLayout from "@/components/layout/dashboard-layout";
 import { ComponentSequenceBuilder } from "@/components/learning-paths/ComponentSequenceBuilder";
+import { useState } from "react";
 
 type FormData = z.infer<typeof insertLearningPathSchema>;
 
@@ -44,83 +43,6 @@ export function CreateLearningPath() {
     }
   });
 
-  const validateBasicInfo = () => {
-    const basicFields = ['title', 'description', 'objectives', 'targetAudience'] as const;
-    const result = basicFields.every(field => !form.formState.errors[field]);
-    if (!result) {
-      form.trigger(basicFields);
-    }
-    return result;
-  };
-
-  const handleTabChange = (value: string) => {
-    if (value === "components" && !validateBasicInfo()) {
-      toast({
-        title: "Required Fields Missing",
-        description: "Please fill in all required fields in Basic Information",
-        variant: "destructive"
-      });
-      return;
-    }
-    setActiveTab(value);
-  };
-
-  async function onSubmit(data: FormData) {
-    try {
-      if (!validateBasicInfo()) {
-        setActiveTab("basic");
-        return;
-      }
-
-      const formData = {
-        title: data.title,
-        description: data.description,
-        objectives: data.objectives || [],
-        targetAudience: data.targetAudience,
-        status: "draft" as const,
-        components: {
-          sequence: form.getValues("components.sequence").map(component => ({
-            type: component.type,
-            componentId: component.componentId,
-            componentTitle: component.componentTitle,
-            requiredForCompletion: component.requiredForCompletion || false,
-            estimatedDuration: component.estimatedDuration || 0
-          }))
-        },
-        completionCriteria: {
-          minimumScore: 70,
-          mandatoryComponents: [],
-          timeLimit: 30
-        }
-      };
-
-      console.log("Submitting learning path data:", formData);
-
-      const response = await apiRequest("POST", "/api/learning-paths", formData);
-      const responseData = await response.json();
-
-      if (!response.ok) {
-        throw new Error(responseData.message || 'Failed to create learning path');
-      }
-
-      console.log("Learning path created successfully:", responseData);
-
-      queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
-      toast({
-        title: "Success",
-        description: "Learning path created successfully"
-      });
-      navigate("/learning-paths");
-    } catch (error) {
-      console.error("Error creating learning path:", error);
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create learning path",
-        variant: "destructive"
-      });
-    }
-  }
-
   // Fetch employee cohorts for target audience selection
   const { data: employeeCohorts } = useQuery<any[]>({
     queryKey: ["/api/employee-cohorts"],
@@ -142,6 +64,68 @@ export function CreateLearningPath() {
   const { data: coachCohorts } = useQuery<any[]>({
     queryKey: ["/api/coach-cohorts"],
   });
+
+  const validateBasicInfo = () => {
+    const basicFields = ['title', 'description', 'objectives', 'targetAudience'];
+    const result = basicFields.every(field => !form.formState.errors[field]);
+    if (!result) {
+      form.trigger(basicFields);
+    }
+    return result;
+  };
+
+  const handleTabChange = (value: string) => {
+    if (value === "components" && !validateBasicInfo()) {
+      toast({
+        title: "Required Fields Missing",
+        description: "Please fill in all required fields in Basic Information",
+        variant: "destructive"
+      });
+      return;
+    }
+    setActiveTab(value);
+  };
+
+  async function onSubmit(data: FormData) {
+    try {
+      // First validate all fields
+      const isBasicInfoValid = validateBasicInfo();
+      if (!isBasicInfoValid) {
+        setActiveTab("basic");
+        return;
+      }
+
+      // Ensure components are properly structured
+      const formData = {
+        ...data,
+        status: "draft" as const,
+        components: {
+          sequence: form.getValues("components.sequence") || []
+        }
+      };
+
+      console.log("Submitting learning path:", formData);
+      const response = await apiRequest("POST", "/api/learning-paths", formData);
+
+      if (!response.ok) {
+        throw new Error('Failed to create learning path');
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
+      toast({
+        title: "Success",
+        description: "Learning path created successfully"
+      });
+      navigate("/learning-paths");
+    } catch (error) {
+      console.error("Error creating learning path:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create learning path",
+        variant: "destructive"
+      });
+    }
+  }
 
   return (
     <DashboardLayout>
@@ -264,7 +248,6 @@ export function CreateLearningPath() {
                   </CardHeader>
                   <CardContent>
                     <ComponentSequenceBuilder
-                      form={form}
                       courses={courses || []}
                       webinars={webinars || []}
                       assessments={assessments || []}
@@ -287,5 +270,3 @@ export function CreateLearningPath() {
     </DashboardLayout>
   );
 }
-
-export default CreateLearningPath;

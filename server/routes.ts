@@ -153,7 +153,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the create learning path route
+  // Update the create learning path route to handle the new schema
   app.post("/api/learning-paths", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -162,34 +162,25 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Received learning path data:", req.body);
 
-      // Prepare the data with all required fields
+      // Add default values and validate
       const learningPathData = {
-        title: req.body.title,
-        description: req.body.description,
-        targetAudience: req.body.targetAudience,
-        objectives: req.body.objectives || [],
+        ...req.body,
         status: 'draft',
         isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
         components: {
-          sequence: req.body.components?.sequence.map((component: any) => ({
+          sequence: (req.body.components?.sequence || []).map((component: any) => ({
             type: component.type,
             componentId: component.componentId,
-            componentTitle: component.componentTitle,
-            itemId: component.itemId,
-            requiredForCompletion: Boolean(component.requiredForCompletion),
-            estimatedDuration: Number(component.estimatedDuration) || 0
-          })) || []
-        },
-        completionCriteria: {
-          minimumScore: 70,
-          mandatoryComponents: [],
-          timeLimit: 30
-        },
-        createdAt: new Date(),
-        updatedAt: new Date()
+            componentTitle: component.componentTitle || '',
+            requiredForCompletion: component.requiredForCompletion || false,
+            estimatedDuration: component.estimatedDuration || 60
+          }))
+        }
       };
 
-      console.log("Processing learning path data:", learningPathData);
+      console.log("Attempting to parse learning path data:", learningPathData);
       const parsed = insertLearningPathSchema.parse(learningPathData);
       console.log("Parsed learning path data:", parsed);
 
@@ -198,7 +189,7 @@ export function registerRoutes(app: Express): Server {
 
       res.status(201).json(path);
     } catch (error) {
-      console.error("Detailed error in learning path creation:", error);
+      console.error("Error creating learning path:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({
           message: "Invalid learning path data",
@@ -206,7 +197,7 @@ export function registerRoutes(app: Express): Server {
           details: "Validation failed for learning path creation"
         });
       }
-      res.status(500).json({
+      res.status(500).json({ 
         message: "Failed to create learning path",
         details: error instanceof Error ? error.message : "Unknown error"
       });
@@ -896,7 +887,7 @@ export function registerRoutes(app: Express): Server {
       });
     } catch (error) {
       console.error("Error fetching employee cohort details:", error);
-      res.status(500).json({ message: "Failed to fetchemployee cohort details"});
+      res.status(500).json({ message: "Failed to fetch employee cohort details" });
     }
   });
 
@@ -981,11 +972,11 @@ export function registerRoutes(app: Express): Server {
       }
 
       const employee = await storage.getEmployee(req.user.id);
-      if (!employee) {
+      if (!employee?.tmsProfile) {
         return res.status(404).json({ message: "Employee profile not found" });
       }
 
-      const updatedProfile = await storage.updateTmsProfile(employee.id, {
+      const updatedProfile = await storage.updateTmsProfile(employee.tmsProfile.id, {
         ...req.body,
         updatedAt: new Date(),
       });
