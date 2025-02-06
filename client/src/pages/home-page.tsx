@@ -1,13 +1,3 @@
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from "recharts";
-
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
@@ -63,19 +53,6 @@ export default function HomePage() {
     enabled: user?.isAdmin,
   });
 
-  // Calculate department statistics
-  const departmentStats = employees?.reduce((acc: Record<string, number>, emp) => {
-    if (emp.department) {
-      acc[emp.department] = (acc[emp.department] || 0) + 1;
-    }
-    return acc;
-  }, {});
-
-  const departmentData = Object.entries(departmentStats || {}).map(([name, value]) => ({
-    name,
-    value,
-  }));
-
   if (user?.isAdmin) {
     return (
       <DashboardLayout>
@@ -96,7 +73,7 @@ export default function HomePage() {
                 <CardContent>
                   <div className="text-2xl font-bold">{employees?.length ?? 0}</div>
                   <p className="text-xs text-muted-foreground">
-                    Across {Object.keys(departmentStats || {}).length} departments
+                    Active employees
                   </p>
                 </CardContent>
               </Card>
@@ -149,29 +126,6 @@ export default function HomePage() {
               </Card>
             </Link>
           </div>
-
-          {/* Department Distribution Chart */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Employee Distribution by Department</CardTitle>
-              <CardDescription>
-                Overview of employee distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={departmentData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="value" fill="#8884d8" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
 
           {/* Employee Admin Quick Links */}
           <Card>
@@ -233,36 +187,6 @@ export default function HomePage() {
                   <Link href="/learning-paths" className="flex flex-col items-center justify-center space-y-2">
                     <BookMarked className="h-6 w-6" />
                     <span>Learning Paths</span>
-                  </Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Coaching Admin Quick Links */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Coaching Administration</CardTitle>
-              <CardDescription>Manage coaching programs and assignments</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/coaching/admin" className="flex flex-col items-center justify-center space-y-2">
-                    <Settings className="h-6 w-6" />
-                    <span>Coaching Settings</span>
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/coaching" className="flex flex-col items-center justify-center space-y-2">
-                    <Users className="h-6 w-6" />
-                    <span>Coach Directory</span>
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/coaching/sessions" className="flex flex-col items-center justify-center space-y-2">
-                    <CalendarDays className="h-6 w-6" />
-                    <span>Session Management</span>
                   </Link>
                 </Button>
               </div>
@@ -367,52 +291,6 @@ export default function HomePage() {
           </Card>
         </div>
 
-        {/* Webinars and Coaching */}
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Webinars */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Upcoming Webinars</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {assignedContent?.components.webinars.map((webinar) => (
-                  <div key={webinar.id} className="flex justify-between items-center">
-                    <div>
-                      <h4 className="font-medium">{webinar.title}</h4>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(webinar.scheduledAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                    <Button variant="outline" size="sm">Join</Button>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Coaching Topics */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Coaching Sessions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {assignedContent?.components.coachingTopics.map((topic) => (
-                  <div key={topic.id} className="flex justify-between items-center">
-                    <div>
-                      <h4 className="font-medium">{topic.name}</h4>
-                      <p className="text-sm text-muted-foreground">{topic.description}</p>
-                    </div>
-                    <Button variant="outline" size="sm">Schedule</Button>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-
         {/* Stats Overview */}
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
@@ -445,42 +323,6 @@ export default function HomePage() {
             </CardContent>
           </Card>
         </div>
-
-        {/* Upcoming Activities */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarDays className="h-5 w-5" />
-              Upcoming Activities
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {/* Sample activities - these would come from an API */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="font-medium">Leadership Coaching Session</h4>
-                  <p className="text-sm text-muted-foreground">2024-02-15</p>
-                </div>
-                <span className="text-sm text-muted-foreground">Scheduled</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="font-medium">Complete 360° Assessment</h4>
-                  <p className="text-sm text-muted-foreground">2024-02-22</p>
-                </div>
-                <span className="text-sm text-muted-foreground">Pending</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="font-medium">Strategic Planning Workshop</h4>
-                  <p className="text-sm text-muted-foreground">2024-03-01</p>
-                </div>
-                <Button size="sm" variant="outline">Register</Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </DashboardLayout>
   );
