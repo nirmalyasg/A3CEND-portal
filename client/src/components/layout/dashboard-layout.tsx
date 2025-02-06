@@ -12,7 +12,9 @@ import {
   Headphones,
   Route,
   BarChart,
-  LogOut
+  LogOut,
+  Settings,
+  UserCog
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -116,8 +118,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </Link>
                   <Link href="/employee-cohorts">
                     <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
-                      <BarChart className="h-4 w-4" />
+                      <Users className="h-4 w-4" />
                       Employee Cohorts
+                    </a>
+                  </Link>
+                  <Link href="/coaching-admin">
+                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                      <UserCog className="h-4 w-4" />
+                      Coach Administration
+                    </a>
+                  </Link>
+                  <Link href="/coach-cohorts">
+                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                      <BarChart className="h-4 w-4" />
+                      Coach Cohorts
+                    </a>
+                  </Link>
+                  <Link href="/settings">
+                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                      <Settings className="h-4 w-4" />
+                      System Settings
                     </a>
                   </Link>
                 </div>

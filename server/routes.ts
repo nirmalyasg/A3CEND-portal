@@ -8,6 +8,25 @@ import { z } from "zod";
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
+  // Update the employees endpoint to properly fetch all employee data
+  app.get("/api/employees", async (_req, res) => {
+    try {
+      console.log("Fetching all employees...");
+      const employees = await storage.getAllEmployees();
+
+      if (!employees) {
+        console.log("No employees found");
+        return res.json([]);
+      }
+
+      console.log(`Found ${employees.length} employees`);
+      res.json(employees);
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+      res.status(500).json({ message: "Failed to fetch employees" });
+    }
+  });
+
   // Update this endpoint to properly fetch employee profiles
   app.get("/api/employees/profiles", async (_req, res) => {
     try {
@@ -22,16 +41,6 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Employee Management Routes
-  app.get("/api/employees", async (_req, res) => {
-    try {
-      const employees = await storage.getAllEmployees();
-      res.json(employees);
-    } catch (error) {
-      console.error("Error fetching employees:", error);
-      res.status(500).json({ message: "Failed to fetch employees" });
-    }
-  });
-
   app.get("/api/employees/:id", async (req, res) => {
     try {
       const employeeId = parseInt(req.params.id);
@@ -677,12 +686,23 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      console.log("Fetching employee cohort with ID:", cohortId);
       const cohort = await storage.getEmployeeCohort(cohortId);
       if (!cohort) {
         return res.status(404).json({ message: "Employee cohort not found" });
       }
 
-      res.json(cohort);
+      // Get all employees in this cohort
+      const employees = await storage.getAllEmployees();
+      const cohortEmployees = employees.filter(emp => 
+        cohort.employeeIds?.includes(emp.id)
+      );
+
+      console.log(`Found ${cohortEmployees.length} employees in cohort`);
+      res.json({
+        ...cohort,
+        employees: cohortEmployees
+      });
     } catch (error) {
       console.error("Error fetching employee cohort details:", error);
       res.status(500).json({ message: "Failed to fetch employee cohort details" });
