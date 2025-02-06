@@ -90,12 +90,12 @@ export const learningPaths = pgTable("learning_paths", {
       requiredForCompletion: boolean;
       estimatedDuration: number;
     }[];
-  }>().notNull(),
+  }>(),
   completionCriteria: jsonb("completion_criteria").$type<{
     minimumScore: number;
     mandatoryComponents: number[];
     timeLimit?: number;
-  }>().notNull(),
+  }>(),
   estimatedDuration: integer("estimated_duration"),
   status: text("status").notNull().default('draft'),
   isActive: boolean("is_active").notNull().default(true),
@@ -410,7 +410,6 @@ export const coachCohorts = pgTable("coach_cohorts", {
   updatedAt: timestamp("updated_at"),
 });
 
-
 // Add cohort-coach association table
 export const cohortCoaches = pgTable("cohort_coaches", {
   id: serial("id").primaryKey(),
@@ -702,7 +701,7 @@ export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
 export const insertCoachTopicSchema = createInsertSchema(coachTopics);
 export const insertUserSchema = createInsertSchema(users);
 
-// Add insert schema for learning paths
+// Update the insert schema for learning paths to properly validate all fields
 export const insertLearningPathSchema = createInsertSchema(learningPaths).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
@@ -716,8 +715,8 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
       itemId: z.number(),
       requiredForCompletion: z.boolean(),
       estimatedDuration: z.number().min(0)
-    }))
-  }).notNull(),
+    })).min(1, "At least one component is required")
+  }),
   status: z.enum(['draft', 'published', 'archived']).default('draft'),
 });
 
@@ -796,31 +795,6 @@ export const insertCohortLearningPathAssignmentSchema = createInsertSchema(cohor
   learningPathId: z.number(),
   cohortId: z.number(),
   dueDate: z.coerce.date().optional(),
-});
-
-// Add relations for learning path assignments
-export const learningPathAssignmentsRelations = relations(learningPathAssignments, ({ one }) => ({
-  learningPath: one(learningPaths, {
-    fields: [learningPathAssignments.learningPathId],
-    references: [learningPaths.id],
-  }),
-  employee: one(hrmsProfiles, {
-    fields: [learningPathAssignments.employeeId],
-    references: [hrmsProfiles.employeeId],
-  }),
-}));
-
-export const cohortLearningPathAssignmentsRelations = relations(cohortLearningPathAssignments, ({ one }) => ({
-  learningPath: one(learningPaths, {
-    fields: [cohortLearningPathAssignments.learningPathId],
-    references: [learningPaths.id],
-  }),
-  cohort: one(employeeCohorts, {
-    fields: [cohortLearningPathAssignments.cohortId],
-    references: [employeeCohorts.id],
-  }),
-}));
-</replitfinal_file>
 });
 
 // Add relations for learning path assignments

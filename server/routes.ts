@@ -189,7 +189,7 @@ export function registerRoutes(app: Express): Server {
         updatedAt: new Date()
       };
 
-      console.log("Attempting to parse learning path data:", learningPathData);
+      console.log("Processing learning path data:", learningPathData);
       const parsed = insertLearningPathSchema.parse(learningPathData);
       console.log("Parsed learning path data:", parsed);
 
@@ -897,6 +897,8 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error fetching employee cohort details:", error);
       res.status(500).json({ message: "Failed to fetchemployee cohort details"});
+    }
+  });
 
   app.patch("/api/coach-cohorts/:id", async (req, res) => {
     try {
@@ -979,11 +981,11 @@ export function registerRoutes(app: Express): Server {
       }
 
       const employee = await storage.getEmployee(req.user.id);
-      if (!employee?.tmsProfile) {
+      if (!employee) {
         return res.status(404).json({ message: "Employee profile not found" });
       }
 
-      const updatedProfile = await storage.updateTmsProfile(employee.tmsProfile.id, {
+      const updatedProfile = await storage.updateTmsProfile(employee.id, {
         ...req.body,
         updatedAt: new Date(),
       });
