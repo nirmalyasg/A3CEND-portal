@@ -314,6 +314,11 @@ export class DatabaseStorage implements IStorage {
       const formattedPath = {
         ...path,
         components: path.components || { sequence: [] },
+        objectives: path.objectives || [],
+        estimatedDuration: path.estimatedDuration || 0,
+        status: path.status || 'draft',
+        isActive: path.isActive !== undefined ? path.isActive : true,
+        createdAt: new Date(),
         updatedAt: new Date()
       };
 
