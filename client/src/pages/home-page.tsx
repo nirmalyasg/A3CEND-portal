@@ -5,7 +5,7 @@ import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort, Assessment,
 import { Progress } from "@/components/ui/progress";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck } from "lucide-react";
+import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck, ExternalLink } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 // Add interface for learning path assignment response
@@ -28,18 +28,10 @@ export default function HomePage() {
     enabled: !user?.isAdmin,
   });
 
-  // Add query for assigned learning paths
+  // Query for assigned learning paths and their components
   const { data: assignedContent } = useQuery<LearningPathAssignmentResponse>({
     queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !user?.isAdmin && !!user?.id,
-  });
-
-  const { data: courses } = useQuery<Course[]>({
-    queryKey: ["/api/courses"],
-  });
-
-  const { data: learningPaths } = useQuery<LearningPath[]>({
-    queryKey: ["/api/learning-paths"],
   });
 
   // Admin-specific queries
@@ -51,6 +43,16 @@ export default function HomePage() {
   const { data: cohorts } = useQuery<CoachCohort[]>({
     queryKey: ["/api/coach-cohorts"],
     enabled: user?.isAdmin,
+  });
+
+  const { data: courses } = useQuery<Course[]>({
+    queryKey: ["/api/courses"],
+    enabled: user?.isAdmin, // Only fetch all courses for admin
+  });
+
+  const { data: learningPaths } = useQuery<LearningPath[]>({
+    queryKey: ["/api/learning-paths"],
+    enabled: user?.isAdmin, // Only fetch all learning paths for admin
   });
 
   if (user?.isAdmin) {
@@ -226,14 +228,17 @@ export default function HomePage() {
 
               {/* Assigned Learning Paths Section */}
               <div>
-                <h3 className="font-semibold mb-4">Assigned Learning Paths</h3>
+                <h3 className="font-semibold mb-4">Current Learning Paths</h3>
                 <div className="space-y-4">
                   {assignedContent?.learningPaths?.map((path) => (
                     <Card key={path.id} className="p-4">
                       <h4 className="font-medium">{path.title}</h4>
                       <p className="text-sm text-muted-foreground mb-2">{path.description}</p>
                       <Link href={`/learning-paths/${path.id}`}>
-                        <Button variant="outline" size="sm">View Details</Button>
+                        <Button variant="outline" size="sm" className="gap-2">
+                          <ExternalLink className="h-4 w-4" />
+                          View Path Details
+                        </Button>
                       </Link>
                     </Card>
                   ))}
@@ -245,17 +250,20 @@ export default function HomePage() {
 
         {/* Learning Components */}
         <div className="grid gap-6 md:grid-cols-2">
-          {/* Courses */}
+          {/* Assigned Courses */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Assigned Courses</CardTitle>
+              <CardTitle className="text-lg">My Courses</CardTitle>
+              <CardDescription>Courses from your learning paths</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 {assignedContent?.components?.courses?.map((course) => (
                   <div key={course.id} className="space-y-1.5">
                     <div className="flex justify-between text-sm">
-                      <span>{course.title}</span>
+                      <Link href={`/courses/${course.id}`}>
+                        <a className="hover:underline">{course.title}</a>
+                      </Link>
                       <span className="text-muted-foreground">
                         {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
                       </span>
@@ -266,14 +274,18 @@ export default function HomePage() {
                     />
                   </div>
                 ))}
+                {(!assignedContent?.components?.courses || assignedContent.components.courses.length === 0) && (
+                  <p className="text-sm text-muted-foreground">No courses currently assigned</p>
+                )}
               </div>
             </CardContent>
           </Card>
 
-          {/* Assessments */}
+          {/* Assigned Assessments */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Required Assessments</CardTitle>
+              <CardDescription>Assessments from your learning paths</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -283,42 +295,66 @@ export default function HomePage() {
                       <h4 className="font-medium">{assessment.title}</h4>
                       <p className="text-sm text-muted-foreground">{assessment.description}</p>
                     </div>
-                    <Button variant="outline" size="sm">Start Assessment</Button>
+                    <Link href={`/assessments/${assessment.id}`}>
+                      <Button variant="outline" size="sm">Start Assessment</Button>
+                    </Link>
                   </div>
                 ))}
+                {(!assignedContent?.components?.assessments || assignedContent.components.assessments.length === 0) && (
+                  <p className="text-sm text-muted-foreground">No assessments currently assigned</p>
+                )}
               </div>
             </CardContent>
           </Card>
-        </div>
 
-        {/* Stats Overview */}
-        <div className="grid gap-4 md:grid-cols-3">
+          {/* Assigned Webinars */}
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Courses</CardTitle>
-              <BookOpen className="h-4 w-4 text-muted-foreground" />
+            <CardHeader>
+              <CardTitle className="text-lg">Upcoming Webinars</CardTitle>
+              <CardDescription>Webinars from your learning paths</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{courses?.length ?? 0}</div>
+              <div className="space-y-4">
+                {assignedContent?.components?.webinars?.map((webinar) => (
+                  <div key={webinar.id} className="flex justify-between items-center">
+                    <div>
+                      <h4 className="font-medium">{webinar.title}</h4>
+                      <p className="text-sm text-muted-foreground">{webinar.description}</p>
+                    </div>
+                    <Link href={`/webinars/${webinar.id}`}>
+                      <Button variant="outline" size="sm">Join Webinar</Button>
+                    </Link>
+                  </div>
+                ))}
+                {(!assignedContent?.components?.webinars || assignedContent.components.webinars.length === 0) && (
+                  <p className="text-sm text-muted-foreground">No webinars currently scheduled</p>
+                )}
+              </div>
             </CardContent>
           </Card>
+
+          {/* Coaching Topics */}
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Learning Paths</CardTitle>
-              <GraduationCap className="h-4 w-4 text-muted-foreground" />
+            <CardHeader>
+              <CardTitle className="text-lg">Coaching Sessions</CardTitle>
+              <CardDescription>Coaching topics from your learning paths</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{learningPaths?.length ?? 0}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Completed Courses</CardTitle>
-              <Award className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {enrollments?.filter((e) => e.completed).length ?? 0}
+              <div className="space-y-4">
+                {assignedContent?.components?.coachingTopics?.map((topic) => (
+                  <div key={topic.id} className="flex justify-between items-center">
+                    <div>
+                      <h4 className="font-medium">{topic.title}</h4>
+                      <p className="text-sm text-muted-foreground">{topic.description}</p>
+                    </div>
+                    <Link href={`/coaching/${topic.id}`}>
+                      <Button variant="outline" size="sm">Schedule Session</Button>
+                    </Link>
+                  </div>
+                ))}
+                {(!assignedContent?.components?.coachingTopics || assignedContent.components.coachingTopics.length === 0) && (
+                  <p className="text-sm text-muted-foreground">No coaching sessions currently scheduled</p>
+                )}
               </div>
             </CardContent>
           </Card>
