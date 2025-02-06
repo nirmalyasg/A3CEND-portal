@@ -94,7 +94,7 @@ const baseItems = [
       {
         title: "Coach Cohorts",
         icon: BarChart,
-        href: "/coaching/admin?tab=cohorts",
+        href: "/coaching/cohorts",
       },
     ]
   }
