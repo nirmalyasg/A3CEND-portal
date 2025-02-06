@@ -160,20 +160,32 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Only admins can create learning paths" });
       }
 
-      const parsed = insertLearningPathSchema.parse({
+      console.log("Received learning path data:", req.body);
+
+      // Add default values and validate
+      const learningPathData = {
         ...req.body,
         status: 'draft',
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
         components: {
-          sequence: req.body.components?.sequence || []
+          sequence: (req.body.components?.sequence || []).map((component: any) => ({
+            type: component.type,
+            componentId: component.componentId,
+            componentTitle: component.componentTitle || '',
+            requiredForCompletion: component.requiredForCompletion || false,
+            estimatedDuration: component.estimatedDuration || 60
+          }))
         }
-      });
+      };
 
-      console.log("Creating learning path with data:", parsed);
+      console.log("Attempting to parse learning path data:", learningPathData);
+      const parsed = insertLearningPathSchema.parse(learningPathData);
+      console.log("Parsed learning path data:", parsed);
+
       const path = await storage.createLearningPath(parsed);
-      console.log("Learning path created:", path);
+      console.log("Learning path created successfully:", path);
 
       res.status(201).json(path);
     } catch (error) {
@@ -181,10 +193,14 @@ export function registerRoutes(app: Express): Server {
       if (error instanceof z.ZodError) {
         return res.status(400).json({
           message: "Invalid learning path data",
-          errors: error.errors
+          errors: error.errors,
+          details: "Validation failed for learning path creation"
         });
       }
-      res.status(500).json({ message: "Failed to create learning path" });
+      res.status(500).json({ 
+        message: "Failed to create learning path",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
