@@ -851,11 +851,11 @@ export class DatabaseStorage implements IStorage {
         careerAspirations: tms?.careerAspirations || '',
         performanceRating: tms?.performanceRating ? Number(tms.performanceRating) : 0,
         userId: tms?.userId
-      }));
+            }));
     } catch (error) {
       console.error("Error fetching all employees:", error);
       throw error;
-        }
+    }
   }
 
   async getEmployee(id: number): Promise<(HrmsProfile & {
@@ -1044,82 +1044,88 @@ export class DatabaseStorage implements IStorage {
 
   async ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void> {
     try {
-      if (!employee.email) {
-        console.log(`Skipping employee ${employee.firstName} ${employee.lastName} - no email address`);
+      // Check if user already exists
+      const existingUser = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, employee.email))
+        .limit(1);
+
+      if (existingUser.length > 0) {
+        console.log(`User account already exists for ${employee.email}`);
         return;
       }
 
-      // Use email as username for consistency
-      const username = employee.email;
+      // Generate username from email
+      const username = employee.email.split('@')[0];
 
-      // Check if user already exists with this email/username
-      const existingUser = await this.getUserByUsername(username);
-      if (existingUser) {
-        console.log(`User account already exists for ${username}`);
-        return;
+      // Create new user account with default password
+      const defaultPassword = 'test123'; // They should change this on first login
+      const hashedPassword = await hashPassword(defaultPassword);
+
+      const [user] = await db
+        .insert(users)
+        .values({
+          username,
+          email: employee.email,
+          password: hashedPassword,
+          displayName: `${employee.firstName} ${employee.lastName}`,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          profileImage: null,
+          bio: null,
+          preferences: {
+            notifications: true,
+            emailUpdates: true,
+            language: 'en',
+            timezone: 'UTC'
+          },
+          isAdmin: false,
+          lastLoginAt: null
+        })
+        .returning();
+
+      console.log(`Successfully created user account for ${employee.email}`);
+
+      // Update TMS profile with the new user ID if it exists
+      if (employee.tmsProfile) {
+        await db
+          .update(tmsProfiles)
+          .set({ userId: user.id })
+          .where(eq(tmsProfiles.hrmsEmployeeId, employee.employeeId));
       }
-
-      console.log(`Creating user account for ${username}`);
-
-      // Create new user account with email as username
-      const hashedPassword = await hashPassword('test123');
-      const newUser = await this.createUser({
-        username: username,
-        password: hashedPassword,
-        email: employee.email,
-        displayName: `${employee.firstName} ${employee.lastName}`,
-        bio: `${employee.jobTitle || 'Employee'} at ${employee.department || 'Company'}`,
-        profileImage: null,
-        preferences: {
-          notifications: true,
-          emailUpdates: true,
-          language: 'en',
-          timezone: 'UTC'
-        },
-        isAdmin: false,
-        isActive: true,
-        lastLoginAt: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date()
-      });
-
-      console.log(`Successfully created user account for ${username} with ID ${newUser.id}`);
-
-      // Update HRMS profile with user ID
-      await db
-        .update(hrmsProfiles)
-        .set({ userId: newUser.id })
-        .where(eq(hrmsProfiles.id, employee.id));
-
-      console.log(`Updated HRMS profile ${employee.id} with user ID ${newUser.id}`);
-
     } catch (error) {
-      console.error(`Error creating user account for ${employee.email}:`, error);
+      console.error("Error in ensureEmployeeUserAccount:", error);
       throw error;
     }
   }
 
   async createUserAccountsForAllEmployees(): Promise<void> {
     try {
-      console.log('Starting to create user accounts for all employees');
+      console.log("Starting to create user accounts for all employees");
       const employees = await this.getAllEmployees();
       console.log(`Found ${employees.length} employees`);
 
       for (const employee of employees) {
         try {
-          if (employee.email) {
-            console.log(`Creating user account for ${employee.email}`);
-            await this.ensureEmployeeUserAccount(employee);
+          if (!employee.email) {
+            console.log(`Skipping employee with no email address`);
+            continue;
           }
+
+          console.log(`Creating user account for ${employee.email}`);
+          await this.ensureEmployeeUserAccount(employee);
         } catch (error) {
-          console.error(`Failed to create account for employee ${employee.email}:`, error);
-          // Continue with next employee even if one fails
+          if (error.code === '23505' && error.constraint === 'users_email_key') {
+            console.log(`User account already exists for ${employee.email}`);
+          } else {
+            console.error(`Failed to create account for employee ${employee.email}:`, error);
+          }
         }
       }
-
-      console.log('Finished creating user accounts for all employees');
     } catch (error) {
-      console.error('Error in bulk user account creation:', error);
+      console.error("Error in createUserAccountsForAllEmployees:", error);
       throw error;
     }
   }
