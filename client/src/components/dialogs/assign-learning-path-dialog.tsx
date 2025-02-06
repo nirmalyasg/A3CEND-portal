@@ -16,7 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { format } from "date-fns";
 
 type AssignType = "employee" | "cohort";
 
@@ -51,10 +50,14 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
         ? `/api/learning-paths/${pathId}/assign/employee/${selectedId}`
         : `/api/learning-paths/${pathId}/assign/cohort/${selectedId}`;
 
+      // Use the method parameter correctly
       await apiRequest(endpoint, {
         method: "POST",
+        headers: {
+          'Content-Type': 'application/json'
+        },
         body: JSON.stringify({
-          dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
+          dueDate: dueDate ? new Date(dueDate).toISOString() : null,
         }),
       });
 
@@ -67,6 +70,7 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
       queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
       setOpen(false);
     } catch (error) {
+      console.error("Assignment error:", error);
       toast({
         title: "Error",
         description: "Failed to assign learning path",
@@ -149,7 +153,7 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              min={format(new Date(), "yyyy-MM-dd")}
+              min={new Date().toISOString().split('T')[0]}
             />
           </div>
         </div>
