@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
 import { ArrowLeft, BookOpen, Users, Award, Clock } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
 
 export default function LearningPathDetails() {
+  const { user } = useAuth();
   const params = useParams();
   const [, navigate] = useLocation();
   const pathId = params?.id ? parseInt(params.id) : null;
@@ -15,9 +18,6 @@ export default function LearningPathDetails() {
     queryKey: [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
   });
-
-  console.log("Learning path details - PathId:", pathId);
-  console.log("Learning path data:", path);
 
   if (isLoading) {
     return (
@@ -57,15 +57,20 @@ export default function LearningPathDetails() {
   return (
     <DashboardLayout>
       <div className="container mx-auto py-8">
-        <div className="flex items-center mb-8">
-          <Button variant="ghost" onClick={() => navigate("/learning-paths")} className="mr-4">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">{path.title}</h1>
-            <p className="text-muted-foreground">{path.description}</p>
+        <div className="flex justify-between items-start mb-8">
+          <div className="flex items-center">
+            <Button variant="ghost" onClick={() => navigate("/learning-paths")} className="mr-4">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold">{path.title}</h1>
+              <p className="text-muted-foreground">{path.description}</p>
+            </div>
           </div>
+          {user?.isAdmin && (
+            <AssignLearningPathDialog pathId={path.id} />
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
