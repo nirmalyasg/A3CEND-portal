@@ -54,16 +54,16 @@ export default function LearningPathDetails() {
   }
 
   // Helper function to find component details with proper type handling
-  const getComponentDetails = (component: { type: string; id: number }) => {
+  const getComponentDetails = (component: { type: string; componentId: number }) => {
     switch (component.type) {
       case 'course':
-        return courses?.find(c => c.id === component.id);
+        return courses?.find(c => c.id === component.componentId);
       case 'webinar':
-        return webinars?.find(w => w.id === component.id);
+        return webinars?.find(w => w.id === component.componentId);
       case 'assessment':
-        return assessments?.find(a => a.id === component.id);
+        return assessments?.find(a => a.id === component.componentId);
       case 'coaching_cohort':
-        const cohort = coachCohorts?.find(c => c.id === component.id);
+        const cohort = coachCohorts?.find(c => c.id === component.componentId);
         return cohort ? { ...cohort, title: cohort.name } : null;
       default:
         return null;
@@ -166,7 +166,9 @@ export default function LearningPathDetails() {
               <div className="space-y-4">
                 {path.components.sequence.map((component, index) => {
                   const details = getComponentDetails(component);
-                  const title = details?.title || (details as any)?.name || `${component.type} (ID: ${component.id})`;
+                  console.log('Component:', component);
+                  console.log('Component details:', details);
+                  const title = details?.title || details?.name;
                   return (
                     <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
                       <div className="flex-shrink-0">
@@ -174,7 +176,7 @@ export default function LearningPathDetails() {
                       </div>
                       <div className="flex-grow">
                         <div className="font-medium">
-                          {title}
+                          {title || `Untitled ${component.type.replace('_', ' ')}`}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {details?.description && (
