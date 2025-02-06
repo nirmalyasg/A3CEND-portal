@@ -13,7 +13,7 @@ type CombinedProfile = {
 
 export default function UserProfilePage() {
   const { user } = useAuth();
-  
+
   const { data: profile, isLoading } = useQuery<CombinedProfile>({
     queryKey: [`/api/users/${user?.id}/profile`],
     enabled: !!user?.id,
@@ -43,7 +43,7 @@ export default function UserProfilePage() {
     <DashboardLayout>
       <div className="container mx-auto py-8">
         <h1 className="text-2xl font-bold mb-6">User Profile</h1>
-        
+
         <div className="grid gap-6">
           {/* HRMS Profile Card */}
           <Card>
@@ -72,7 +72,7 @@ export default function UserProfilePage() {
                   <p className="font-medium">{profile.hrms.jobTitle || 'Not assigned'}</p>
                 </div>
               </div>
-              
+
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-muted-foreground" />
@@ -83,7 +83,7 @@ export default function UserProfilePage() {
                   <p>{profile.hrms.phone || 'No phone provided'}</p>
                 </div>
               </div>
-              
+
               <div>
                 <p className="text-sm text-muted-foreground mb-2">Employment Status</p>
                 <Badge>{profile.hrms.employmentStatus || 'Active'}</Badge>
@@ -107,9 +107,11 @@ export default function UserProfilePage() {
                   Skills
                 </h3>
                 <div className="flex flex-wrap gap-2">
-                  {profile.tms.skills ? (
-                    JSON.parse(profile.tms.skills as string).map((skill: string, index: number) => (
-                      <Badge key={index} variant="secondary">{skill}</Badge>
+                  {Array.isArray(profile.tms.skills) && profile.tms.skills.length > 0 ? (
+                    profile.tms.skills.map((skill: any, index: number) => (
+                      <Badge key={index} variant="secondary">
+                        {typeof skill === 'string' ? skill : skill.name}
+                      </Badge>
                     ))
                   ) : (
                     <p className="text-sm text-muted-foreground">No skills listed</p>
@@ -130,7 +132,10 @@ export default function UserProfilePage() {
                 <h3 className="font-semibold mb-3">Certifications</h3>
                 <div className="grid gap-2">
                   {profile.tms.certifications ? (
-                    JSON.parse(profile.tms.certifications as string).map((cert: any, index: number) => (
+                    (typeof profile.tms.certifications === 'string' 
+                      ? JSON.parse(profile.tms.certifications) 
+                      : profile.tms.certifications
+                    ).map((cert: any, index: number) => (
                       <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-lg">
                         <span>{cert.name}</span>
                         <Badge variant="outline">{cert.date}</Badge>
