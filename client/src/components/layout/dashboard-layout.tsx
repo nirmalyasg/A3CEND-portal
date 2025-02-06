@@ -1,6 +1,18 @@
 import { ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
+import { 
+  Home, 
+  User, 
+  BookOpen, 
+  GraduationCap, 
+  Award, 
+  Video, 
+  Users,
+  Headphones,
+  Route,
+  BarChart
+} from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -16,30 +28,84 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </Link>
           </div>
           <nav className="mt-4">
-            <div className="px-4 space-y-2">
-              <Link href="/courses">
-                <a className="block p-2 rounded-lg hover:bg-accent">Courses</a>
-              </Link>
-              <Link href="/learning-paths">
-                <a className="block p-2 rounded-lg hover:bg-accent">Learning Paths</a>
-              </Link>
-              <Link href="/skills">
-                <a className="block p-2 rounded-lg hover:bg-accent">Skills</a>
-              </Link>
-              {user?.id && (
-                <Link href="/user-profile">
-                  <a className="block p-2 rounded-lg hover:bg-accent">My Profile</a>
+            <div className="px-4 space-y-6">
+              {/* Main Navigation */}
+              <div className="space-y-2">
+                <h2 className="text-sm font-semibold text-muted-foreground px-2">Dashboard</h2>
+                <Link href="/">
+                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                    <Home className="h-4 w-4" />
+                    Home
+                  </a>
                 </Link>
-              )}
+                {user?.id && (
+                  <Link href="/user-profile">
+                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                      <User className="h-4 w-4" />
+                      My Profile
+                    </a>
+                  </Link>
+                )}
+              </div>
+
+              {/* Learning Section */}
+              <div className="space-y-2">
+                <h2 className="text-sm font-semibold text-muted-foreground px-2">Learning</h2>
+                <Link href="/learning-paths">
+                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                    <Route className="h-4 w-4" />
+                    Learning Paths
+                  </a>
+                </Link>
+                <Link href="/courses">
+                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                    <BookOpen className="h-4 w-4" />
+                    Courses
+                  </a>
+                </Link>
+                <Link href="/assessments">
+                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                    <GraduationCap className="h-4 w-4" />
+                    Assessments
+                  </a>
+                </Link>
+                <Link href="/coaching">
+                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                    <Headphones className="h-4 w-4" />
+                    Coaching
+                  </a>
+                </Link>
+                <Link href="/webinars">
+                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                    <Video className="h-4 w-4" />
+                    Webinars
+                  </a>
+                </Link>
+                <Link href="/skills">
+                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                    <Award className="h-4 w-4" />
+                    Skills
+                  </a>
+                </Link>
+              </div>
+
+              {/* Admin Section */}
               {user?.isAdmin && (
-                <>
+                <div className="space-y-2">
+                  <h2 className="text-sm font-semibold text-muted-foreground px-2">Administration</h2>
                   <Link href="/admin/employees">
-                    <a className="block p-2 rounded-lg hover:bg-accent">Manage Employees</a>
+                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                      <Users className="h-4 w-4" />
+                      Manage Employees
+                    </a>
                   </Link>
                   <Link href="/employee-cohorts">
-                    <a className="block p-2 rounded-lg hover:bg-accent">Employee Cohorts</a>
+                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
+                      <BarChart className="h-4 w-4" />
+                      Employee Cohorts
+                    </a>
                   </Link>
-                </>
+                </div>
               )}
             </div>
           </nav>
