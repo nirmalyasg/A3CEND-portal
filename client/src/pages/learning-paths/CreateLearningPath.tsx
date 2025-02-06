@@ -43,28 +43,6 @@ export function CreateLearningPath() {
     }
   });
 
-  // Fetch employee cohorts for target audience selection
-  const { data: employeeCohorts } = useQuery<any[]>({
-    queryKey: ["/api/employee-cohorts"],
-  });
-
-  // Fetch components for sequence builder
-  const { data: courses } = useQuery<any[]>({
-    queryKey: ["/api/courses"],
-  });
-
-  const { data: webinars } = useQuery<any[]>({
-    queryKey: ["/api/webinars"],
-  });
-
-  const { data: assessments } = useQuery<any[]>({
-    queryKey: ["/api/assessments"],
-  });
-
-  const { data: coachCohorts } = useQuery<any[]>({
-    queryKey: ["/api/coach-cohorts"],
-  });
-
   const validateBasicInfo = () => {
     const basicFields = ['title', 'description', 'objectives', 'targetAudience'] as const;
     const result = basicFields.every(field => !form.formState.errors[field]);
@@ -88,19 +66,26 @@ export function CreateLearningPath() {
 
   async function onSubmit(data: FormData) {
     try {
-      // First validate all fields
-      const isBasicInfoValid = validateBasicInfo();
-      if (!isBasicInfoValid) {
+      if (!validateBasicInfo()) {
         setActiveTab("basic");
         return;
       }
 
-      // Ensure components are properly structured
+      // Log form data for debugging
+      console.log("Form data before submission:", data);
+      console.log("Components sequence:", form.getValues("components.sequence"));
+
       const formData = {
         ...data,
         status: "draft" as const,
         components: {
-          sequence: form.getValues("components.sequence") || []
+          sequence: form.getValues("components.sequence").map(component => ({
+            type: component.type,
+            componentId: component.componentId,
+            componentTitle: component.componentTitle,
+            requiredForCompletion: component.requiredForCompletion,
+            estimatedDuration: component.estimatedDuration
+          }))
         }
       };
 
@@ -108,7 +93,8 @@ export function CreateLearningPath() {
       const response = await apiRequest("POST", "/api/learning-paths", formData);
 
       if (!response.ok) {
-        throw new Error('Failed to create learning path');
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create learning path');
       }
 
       queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
@@ -121,11 +107,34 @@ export function CreateLearningPath() {
       console.error("Error creating learning path:", error);
       toast({
         title: "Error",
-        description: "Failed to create learning path",
+        description: error instanceof Error ? error.message : "Failed to create learning path",
         variant: "destructive"
       });
     }
   }
+
+  // Fetch employee cohorts for target audience selection
+  const { data: employeeCohorts } = useQuery<any[]>({
+    queryKey: ["/api/employee-cohorts"],
+  });
+
+  // Fetch components for sequence builder
+  const { data: courses } = useQuery<any[]>({
+    queryKey: ["/api/courses"],
+  });
+
+  const { data: webinars } = useQuery<any[]>({
+    queryKey: ["/api/webinars"],
+  });
+
+  const { data: assessments } = useQuery<any[]>({
+    queryKey: ["/api/assessments"],
+  });
+
+  const { data: coachCohorts } = useQuery<any[]>({
+    queryKey: ["/api/coach-cohorts"],
+  });
+
 
   return (
     <DashboardLayout>

@@ -162,21 +162,27 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Received learning path data:", req.body);
 
-      // Add default values and validate
       const learningPathData = {
         ...req.body,
-        status: 'draft',
+        status: req.body.status || 'draft',
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
         components: {
-          sequence: (req.body.components?.sequence || []).map((component: any) => ({
+          sequence: req.body.components?.sequence?.map((component: any) => ({
             type: component.type,
             componentId: component.componentId,
-            componentTitle: component.componentTitle || '',
+            componentTitle: component.componentTitle,
             requiredForCompletion: component.requiredForCompletion || false,
             estimatedDuration: component.estimatedDuration || 60
-          }))
+          })) || []
+        },
+        objectives: req.body.objectives || [],
+        estimatedDuration: req.body.estimatedDuration || null,
+        completionCriteria: req.body.completionCriteria || {
+          minimumScore: 70,
+          mandatoryComponents: [],
+          timeLimit: 30
         }
       };
 
@@ -189,7 +195,7 @@ export function registerRoutes(app: Express): Server {
 
       res.status(201).json(path);
     } catch (error) {
-      console.error("Error creating learning path:", error);
+      console.error("Detailed error in learning path creation:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({
           message: "Invalid learning path data",
