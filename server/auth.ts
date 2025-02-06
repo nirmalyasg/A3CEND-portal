@@ -17,20 +17,32 @@ const scryptAsync = promisify(scrypt);
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
-  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
-  return `${buf.toString("hex")}.${salt}`;
+  const hash = (await scryptAsync(password, salt, 64)) as Buffer;
+  const hashedPassword = hash.toString("hex");
+  console.log("[Auth] Generated hash:", { hashedPassword, salt });
+  return `${hashedPassword}.${salt}`;
 }
 
 async function comparePasswords(supplied: string, stored: string) {
   try {
-    const [hashedPassword, salt] = stored.split(".");
-    if (!hashedPassword || !salt) return false;
+    console.log("[Auth] Comparing passwords:", { supplied, stored });
+    const [storedHash, salt] = stored.split(".");
 
-    const hashedBuf = Buffer.from(hashedPassword, "hex");
-    const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
-    return timingSafeEqual(hashedBuf, suppliedBuf);
+    if (!storedHash || !salt) {
+      console.log("[Auth] Invalid stored password format");
+      return false;
+    }
+
+    console.log("[Auth] Extracted values:", { storedHash, salt });
+    const hash = (await scryptAsync(supplied, salt, 64)) as Buffer;
+    const suppliedHash = hash.toString("hex");
+    console.log("[Auth] Generated hash for supplied password:", { suppliedHash });
+
+    const match = storedHash === suppliedHash;
+    console.log("[Auth] Password comparison result:", { match });
+    return match;
   } catch (error) {
-    console.error("Password comparison error:", error);
+    console.error("[Auth] Password comparison error:", error);
     return false;
   }
 }
