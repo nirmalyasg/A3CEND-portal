@@ -19,23 +19,23 @@ export default function LearningPathDetails() {
     enabled: !!pathId && !isNaN(pathId),
   });
 
-  // Fetch component details
-  const { data: courses } = useQuery<any[]>({
+  // Fetch component details with proper typing
+  const { data: courses } = useQuery<Array<{ id: number; title: string; description: string }>>({
     queryKey: ['/api/courses'],
     enabled: !!path?.components?.sequence.some(c => c.type === 'course'),
   });
 
-  const { data: webinars } = useQuery<any[]>({
+  const { data: webinars } = useQuery<Array<{ id: number; title: string; description: string }>>({
     queryKey: ['/api/webinars'],
     enabled: !!path?.components?.sequence.some(c => c.type === 'webinar'),
   });
 
-  const { data: assessments } = useQuery<any[]>({
+  const { data: assessments } = useQuery<Array<{ id: number; title: string; description: string }>>({
     queryKey: ['/api/assessments'],
     enabled: !!path?.components?.sequence.some(c => c.type === 'assessment'),
   });
 
-  const { data: coachCohorts } = useQuery<any[]>({
+  const { data: coachCohorts } = useQuery<Array<{ id: number; name: string; description: string }>>({
     queryKey: ['/api/coach-cohorts'],
     enabled: !!path?.components?.sequence.some(c => c.type === 'coaching_cohort'),
   });
@@ -75,8 +75,8 @@ export default function LearningPathDetails() {
     );
   }
 
-  // Helper function to find component details
-  const getComponentDetails = (component: any) => {
+  // Helper function to find component details with proper type handling
+  const getComponentDetails = (component: { type: string; id: number }) => {
     switch (component.type) {
       case 'course':
         return courses?.find(c => c.id === component.id);
@@ -85,13 +85,13 @@ export default function LearningPathDetails() {
       case 'assessment':
         return assessments?.find(a => a.id === component.id);
       case 'coaching_cohort':
-        return coachCohorts?.find(c => c.id === component.id);
+        const cohort = coachCohorts?.find(c => c.id === component.id);
+        return cohort ? { ...cohort, title: cohort.name } : null;
       default:
         return null;
     }
   };
 
-  // Helper function to get icon for component type
   const getComponentIcon = (type: string) => {
     switch (type) {
       case 'course':
@@ -182,6 +182,7 @@ export default function LearningPathDetails() {
               <div className="space-y-4">
                 {path.components.sequence.map((component, index) => {
                   const details = getComponentDetails(component);
+                  const title = details?.title || (details as any)?.name || 'Untitled Component';
                   return (
                     <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
                       <div className="flex-shrink-0">
@@ -189,16 +190,18 @@ export default function LearningPathDetails() {
                       </div>
                       <div className="flex-grow">
                         <div className="font-medium">
-                          {details?.title || `${component.type} (ID: ${component.id})`}
+                          {title}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {details?.description && (
                             <p className="mb-1">{details.description}</p>
                           )}
                           <div className="flex items-center gap-4">
-                            <span>{component.estimatedDuration} minutes</span>
+                            <span className="text-sm text-muted-foreground">
+                              {component.estimatedDuration} minutes • {component.type.replace('_', ' ')}
+                            </span>
                             {component.requiredForCompletion && (
-                              <span className="text-primary">Required</span>
+                              <span className="text-primary font-medium">Required</span>
                             )}
                           </div>
                         </div>
