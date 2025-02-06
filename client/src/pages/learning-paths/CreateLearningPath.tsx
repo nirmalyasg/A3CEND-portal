@@ -66,7 +66,7 @@ export function CreateLearningPath() {
   });
 
   const validateBasicInfo = () => {
-    const basicFields = ['title', 'description', 'objectives', 'targetAudience'];
+    const basicFields = ['title', 'description', 'objectives', 'targetAudience'] as const;
     const result = basicFields.every(field => !form.formState.errors[field]);
     if (!result) {
       form.trigger(basicFields);
@@ -270,3 +270,5 @@ export function CreateLearningPath() {
     </DashboardLayout>
   );
 }
+
+export default CreateLearningPath;
