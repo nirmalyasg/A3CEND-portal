@@ -1,30 +1,20 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, insertCourseSchema } from "@shared/schema";
+import { Course, insertCourseSchema, LearningPath } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus } from "lucide-react";
-
-interface LearningPathAssignmentResponse {
-  learningPaths: any[];
-  components: {
-    courses: Course[];
-    assessments: any[];
-    webinars: any[];
-    coachingTopics: any[];
-  };
-}
 
 const COURSE_CATEGORIES = [
   "Programming",
@@ -57,14 +47,31 @@ export default function CoursesPage() {
     enabled: user?.isAdmin,
   });
 
-  // Query for assigned courses (regular users)
-  const { data: assignedContent, isLoading: isLoadingAssigned } = useQuery<LearningPathAssignmentResponse>({
-    queryKey: ["/api/learning-paths/assigned", user?.id],
+  // For regular users, first get their assigned learning paths
+  const { data: assignedLearningPaths, isLoading: isLoadingPaths } = useQuery<LearningPath[]>({
+    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
     enabled: !user?.isAdmin && !!user?.id,
   });
 
-  const courses = user?.isAdmin ? allCourses : assignedContent?.components?.courses;
-  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingAssigned;
+  // Get all courses for filtering
+  const { data: availableCourses, isLoading: isLoadingAvailable } = useQuery<Course[]>({
+    queryKey: ["/api/courses"],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+
+  // Filter courses based on learning path components
+  const userCourses = !user?.isAdmin && assignedLearningPaths && availableCourses
+    ? availableCourses.filter(course => {
+        return assignedLearningPaths.some(path => 
+          path.components?.sequence?.some(component => 
+            component.type === 'course' && component.componentId === course.id
+          )
+        );
+      })
+    : [];
+
+  const courses = user?.isAdmin ? allCourses : userCourses;
+  const isLoading = user?.isAdmin ? isLoadingAllCourses : (isLoadingPaths || isLoadingAvailable);
 
   const form = useForm({
     resolver: zodResolver(insertCourseSchema),
@@ -134,9 +141,9 @@ export default function CoursesPage() {
                   Add Course
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Create New Course</DialogTitle>
+                  <DialogTitle>Add New Course</DialogTitle>
                 </DialogHeader>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -258,7 +265,7 @@ export default function CoursesPage() {
             <p className="text-muted-foreground">
               {user?.isAdmin 
                 ? "No courses have been created yet"
-                : "You don't have any assigned courses"
+                : "You don't have any courses assigned in your learning paths"
               }
             </p>
           </div>
@@ -271,10 +278,10 @@ export default function CoursesPage() {
                   <CardDescription>{course.description}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
-                    <p className="text-sm">Category: {course.category}</p>
-                    <p className="text-sm">Difficulty: {course.difficulty}</p>
-                    <p className="text-sm">Format: {course.format}</p>
+                  <div className="space-y-2 text-sm">
+                    <p><span className="font-medium">Category:</span> {course.category}</p>
+                    <p><span className="font-medium">Difficulty:</span> {course.difficulty}</p>
+                    <p><span className="font-medium">Format:</span> {course.format}</p>
                   </div>
                 </CardContent>
               </Card>
