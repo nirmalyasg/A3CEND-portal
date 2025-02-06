@@ -9,18 +9,46 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+interface LearningPathResponse {
+  learningPaths: LearningPath[];
+  components?: {
+    courses: any[];
+    assessments: any[];
+    webinars: any[];
+    coachingTopics: any[];
+  };
+}
+
 export default function LearningPathsPage() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
 
-  // Get assigned learning paths for the user
-  const { data: learningPaths, isLoading } = useQuery<LearningPath[]>({
+  // Get learning paths based on user role
+  const { data, isLoading, error } = useQuery<LearningPath[] | LearningPathResponse>({
     queryKey: [user?.isAdmin ? "/api/learning-paths" : `/api/learning-paths/assigned/${user?.id}`],
+    enabled: !!user,
   });
+
+  const learningPaths = user?.isAdmin 
+    ? (data as LearningPath[] || [])
+    : ((data as LearningPathResponse)?.learningPaths || []);
 
   const handleCardClick = (id: number) => {
     navigate(`/learning-paths/${id}`);
   };
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-8">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-red-500">Error Loading Learning Paths</h1>
+            <p className="text-muted-foreground mt-2">Please try again later</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -53,7 +81,7 @@ export default function LearningPathsPage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {learningPaths?.map((path) => (
+            {learningPaths.map((path) => (
               <Card 
                 key={path.id}
                 className="cursor-pointer hover:shadow-lg transition-shadow"
