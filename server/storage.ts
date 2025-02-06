@@ -179,6 +179,8 @@ export interface IStorage {
   getEmployeeCohort(id: number): Promise<EmployeeCohort | undefined>;
   createEmployeeCohort(cohort: Omit<EmployeeCohort, "id">): Promise<EmployeeCohort>;
   updateEmployeeCohort(id: number, data: Partial<EmployeeCohort>): Promise<EmployeeCohort>;
+  ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void>;
+  createUserAccountsForAllEmployees(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -852,7 +854,7 @@ export class DatabaseStorage implements IStorage {
       }));
     } catch (error) {
       console.error("Error fetching all employees:", error);
-            throw error;
+      throw error;
     }
   }
 
@@ -1042,19 +1044,26 @@ export class DatabaseStorage implements IStorage {
 
   async ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void> {
     try {
-      // Check if user already exists with this email
-      const existingUser = await this.getUserByUsername(employee.email || '');
-      if (existingUser) {
-        console.log(`User account already exists for employee ${employee.firstName} ${employee.lastName}`);
+      if (!employee.email) {
+        console.log(`Skipping employee ${employee.firstName} ${employee.lastName} - no email address`);
         return;
       }
+
+      // Check if user already exists with this email
+      const existingUser = await this.getUserByUsername(employee.email);
+      if (existingUser) {
+        console.log(`User account already exists for ${employee.email}`);
+        return;
+      }
+
+      console.log(`Creating user account for ${employee.email}`);
 
       // Create new user account
       const hashedPassword = await hashPassword('test123');
       const newUser = await this.createUser({
-        username: employee.email || '',
+        username: employee.email,
         password: hashedPassword,
-        email: employee.email || '',
+        email: employee.email,
         displayName: `${employee.firstName} ${employee.lastName}`,
         bio: `${employee.jobTitle || 'Employee'} at ${employee.department || 'Company'}`,
         profileImage: null,
@@ -1071,37 +1080,38 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date()
       });
 
-      console.log(`Created user account for employee ${employee.firstName} ${employee.lastName}`);
+      console.log(`Successfully created user account for ${employee.email} with ID ${newUser.id}`);
 
-      // Update TMS profile with the user ID if it exists
-      if (employee.employeeId) {
-        const [tmsProfile] = await db
-          .select()
-          .from(tmsProfiles)
-          .where(eq(tmsProfiles.hrmsEmployeeId, employee.employeeId));
+      // Update HRMS profile with user ID
+      await db
+        .update(hrmsProfiles)
+        .set({ userId: newUser.id })
+        .where(eq(hrmsProfiles.id, employee.id));
 
-        if (tmsProfile) {
-          await db
-            .update(tmsProfiles)
-            .set({ userId: newUser.id })
-            .where(eq(tmsProfiles.id, tmsProfile.id));
-        }
-      }
+      console.log(`Updated HRMS profile ${employee.id} with user ID ${newUser.id}`);
+
     } catch (error) {
-      console.error('Error creating user account for employee:', error);
+      console.error(`Error creating user account for ${employee.email}:`, error);
       throw error;
     }
   }
 
   async createUserAccountsForAllEmployees(): Promise<void> {
     try {
+      console.log('Starting to create user accounts for all employees');
       const employees = await this.getAllEmployees();
+      console.log(`Found ${employees.length} employees`);
 
       for (const employee of employees) {
-        if (employee.email) {
+        try {
           await this.ensureEmployeeUserAccount(employee);
+        } catch (error) {
+          console.error(`Failed to create account for employee ${employee.email}:`, error);
+          // Continue with next employee even if one fails
         }
       }
+
+      console.log('Finished creating user accounts for all employees');
     } catch (error) {
       console.error('Error in bulk user account creation:', error);
       throw error;

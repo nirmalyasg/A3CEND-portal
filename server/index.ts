@@ -40,6 +40,7 @@ app.use((req, res, next) => {
 (async () => {
   try {
     // Create user accounts for all employees who don't have one
+    log("Starting to create user accounts for employees...");
     await storage.createUserAccountsForAllEmployees();
     log("Successfully created user accounts for employees");
   } catch (error) {
@@ -52,8 +53,8 @@ app.use((req, res, next) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
+    console.error("Error:", err);
     res.status(status).json({ message });
-    throw err;
   });
 
   if (app.get("env") === "development") {
