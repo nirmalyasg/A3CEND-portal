@@ -1,6 +1,6 @@
 import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, gt, or } from "drizzle-orm";
+import { eq, and, gt, or, not } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -216,7 +216,7 @@ export class DatabaseStorage implements IStorage {
       const allUsers = await db
         .select()
         .from(users)
-        .where(eq(users.username, 'admin').not());
+        .where(not(eq(users.username, 'admin')));
 
       // Update passwords for all non-admin users
       for (const user of allUsers) {

@@ -101,7 +101,7 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
                       <CardFooter>
                         <Button variant="ghost" size="sm" onClick={(e) => {
                           e.stopPropagation();
-                          setLocation(`/employees/${employee.id}/edit`);
+                          setLocation(`/employees/${employee.id}`);
                         }}>
                           <Edit className="w-4 h-4 mr-2" /> Edit Profile
                         </Button>

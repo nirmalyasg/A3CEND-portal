@@ -55,21 +55,17 @@ export default function CohortDetailsPage() {
 
   const cohortId = params ? parseInt(params.id) : null;
 
-  const { data: cohortData, isLoading: loadingCohort } = useQuery<CoachCohort>({
-    queryKey: [`/api/coach-cohorts/${cohortId}`],
-    enabled: !!cohortId,
-  });
-
-  const cohort = cohortData;
-
-  // Query for assigned coaches
-  const { data: assignedCoaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
-    queryKey: [`/api/coach-cohorts/${cohortId}/coaches`],
+  // Query for cohort with coaches
+  const { data: cohortData, isLoading: loadingCohort } = useQuery<{
+    cohort: CoachCohort;
+    coaches: Coach[];
+  }>({
+    queryKey: [`/api/coach-cohorts/${cohortId}/with-coaches`],
     enabled: !!cohortId,
   });
 
   // Query for all available coaches
-  const { data: allCoaches } = useQuery<Coach[]>({
+  const { data: allCoaches = [] } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
 
@@ -91,49 +87,37 @@ export default function CohortDetailsPage() {
 
   // Effect to update form when cohort data is loaded
   useEffect(() => {
-    if (cohort) {
+    if (cohortData?.cohort) {
       form.reset({
-        name: cohort.name,
-        description: cohort.description,
-        locationPreference: cohort.locationPreference as typeof LOCATION_PREFERENCES[number],
-        competencyAreas: cohort.competencyAreas ?? [],
+        name: cohortData.cohort.name,
+        description: cohortData.cohort.description,
+        locationPreference: cohortData.cohort.locationPreference as typeof LOCATION_PREFERENCES[number],
+        competencyAreas: cohortData.cohort.competencyAreas ?? [],
         costRange: {
-          min: Number(cohort.costRange?.min) || 0,
-          max: Number(cohort.costRange?.max) || 0,
-          currency: cohort.costRange?.currency || "USD",
+          min: Number(cohortData.cohort.costRange?.min) || 0,
+          max: Number(cohortData.cohort.costRange?.max) || 0,
+          currency: cohortData.cohort.costRange?.currency || "USD",
         },
-        isActive: cohort.isActive,
+        isActive: cohortData.cohort.isActive,
       });
     }
-  }, [cohort, form]);
+  }, [cohortData, form]);
 
   const updateCohortMutation = useMutation({
     mutationFn: async (data: UpdateCohortInput) => {
-      const formattedData = {
-        ...data,
-        costRange: data.costRange ? {
-          min: Number(data.costRange.min),
-          max: Number(data.costRange.max),
-          currency: data.costRange.currency,
-        } : null,
-        competencyAreas: data.competencyAreas || [],
-      };
-
       const response = await apiRequest(
         "PATCH",
         `/api/coach-cohorts/${cohortId}`,
-        formattedData
+        data
       );
-
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
         throw new Error(errorData?.message || 'Failed to update cohort');
       }
-
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/coach-cohorts/${cohortId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/coach-cohorts/${cohortId}/with-coaches`] });
       setIsEditing(false);
       toast({ title: "Cohort updated successfully" });
     },
@@ -162,7 +146,7 @@ export default function CohortDetailsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ 
-        queryKey: [`/api/coach-cohorts/${cohortId}/coaches`]
+        queryKey: [`/api/coach-cohorts/${cohortId}/with-coaches`]
       });
       setAssignCoachDialogOpen(false);
       toast({ title: "Coach assigned successfully" });
@@ -193,11 +177,11 @@ export default function CohortDetailsPage() {
   };
 
   // Filter out already assigned coaches from available coaches
-  const availableCoaches = allCoaches?.filter(
-    coach => !assignedCoaches?.some(assigned => assigned.id === coach.id)
-  ) || [];
+  const availableCoaches = allCoaches.filter(
+    coach => !cohortData?.coaches?.some(assigned => assigned.id === coach.id)
+  );
 
-  if (loadingCohort || loadingCoaches) {
+  if (loadingCohort) {
     return (
       <DashboardLayout>
         <div className="flex justify-center items-center min-h-screen">
@@ -207,7 +191,7 @@ export default function CohortDetailsPage() {
     );
   }
 
-  if (!cohort) {
+  if (!cohortData?.cohort) {
     return (
       <DashboardLayout>
         <div className="p-6">
@@ -216,6 +200,8 @@ export default function CohortDetailsPage() {
       </DashboardLayout>
     );
   }
+
+  const { cohort, coaches = [] } = cohortData;
 
   return (
     <DashboardLayout>
@@ -435,12 +421,8 @@ export default function CohortDetailsPage() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4">
-              {loadingCoaches ? (
-                <div className="flex justify-center py-4">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : assignedCoaches && assignedCoaches.length > 0 ? (
-                assignedCoaches.map((coach) => (
+              {coaches.length > 0 ? (
+                coaches.map((coach) => (
                   <Card key={coach.id}>
                     <CardHeader>
                       <CardTitle>{coach.name}</CardTitle>

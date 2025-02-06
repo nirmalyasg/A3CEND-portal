@@ -262,7 +262,7 @@ export default function EmployeeManagementPage() {
   ];
 
   const handleRowClick = (row: any) => {
-    setLocation(`/employee/${row.original.id}`);
+    setLocation(`/employees/${row.original.id}`);
   };
 
   const onSubmit = async (data: UpdateCohortInput) => {
