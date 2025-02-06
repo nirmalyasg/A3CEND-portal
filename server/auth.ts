@@ -16,31 +16,47 @@ declare global {
 const scryptAsync = promisify(scrypt);
 
 export async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString("hex");
-  const hash = (await scryptAsync(password, salt, 64)) as Buffer;
-  const hashedPassword = hash.toString("hex");
-  console.log("[Auth] Generated hash:", { hashedPassword, salt });
-  return `${hashedPassword}.${salt}`;
+  try {
+    const salt = randomBytes(16).toString("hex");
+    const hash = (await scryptAsync(password, salt, 64)) as Buffer;
+    const hashedPassword = hash.toString("hex");
+    console.log("[Auth] Hashing password:", {
+      originalPassword: password,
+      salt,
+      hashedPassword,
+      finalString: `${hashedPassword}.${salt}`
+    });
+    return `${hashedPassword}.${salt}`;
+  } catch (error) {
+    console.error("[Auth] Error hashing password:", error);
+    throw error;
+  }
 }
 
 async function comparePasswords(supplied: string, stored: string) {
   try {
-    console.log("[Auth] Comparing passwords:", { supplied, stored });
-    const [storedHash, salt] = stored.split(".");
+    console.log("[Auth] Comparing passwords:", {
+      supplied,
+      stored
+    });
 
+    const [storedHash, salt] = stored.split(".");
     if (!storedHash || !salt) {
       console.log("[Auth] Invalid stored password format");
       return false;
     }
 
-    console.log("[Auth] Extracted values:", { storedHash, salt });
-    const hash = (await scryptAsync(supplied, salt, 64)) as Buffer;
-    const suppliedHash = hash.toString("hex");
-    console.log("[Auth] Generated hash for supplied password:", { suppliedHash });
+    const hashBuffer = (await scryptAsync(supplied, salt, 64)) as Buffer;
+    const suppliedHash = hashBuffer.toString("hex");
 
-    const match = storedHash === suppliedHash;
-    console.log("[Auth] Password comparison result:", { match });
-    return match;
+    console.log("[Auth] Password comparison details:", {
+      storedHash,
+      salt,
+      suppliedHash,
+      match: storedHash === suppliedHash
+    });
+
+    return storedHash === suppliedHash;
   } catch (error) {
     console.error("[Auth] Password comparison error:", error);
     return false;
@@ -71,18 +87,22 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        console.log("[Auth] Attempting login for username:", username);
+        console.log("[Auth] Login attempt for username:", username);
         const user = await storage.getUserByUsername(username);
+
         if (!user) {
           console.log("[Auth] No user found with username:", username);
           return done(null, false, { message: "Incorrect username." });
         }
 
-        const isValid = await comparePasswords(password, user.password);
-        console.log("[Auth] Password validation result:", isValid);
+        console.log("[Auth] Found user:", {
+          username: user.username,
+          storedPasswordHash: user.password
+        });
 
+        const isValid = await comparePasswords(password, user.password);
         if (!isValid) {
-          console.log("[Auth] Invalid password for user:", username);
+          console.log("[Auth] Password validation failed for user:", username);
           return done(null, false, { message: "Incorrect password." });
         }
 
@@ -107,7 +127,7 @@ export function setupAuth(app: Express) {
       }
       done(null, user);
     } catch (err) {
-      console.error("Deserialization error:", err);
+      console.error("[Auth] Deserialization error:", err);
       done(err);
     }
   });
@@ -120,6 +140,11 @@ export function setupAuth(app: Express) {
       }
 
       const hashedPassword = await hashPassword(req.body.password);
+      console.log("[Auth] Creating new user with hashed password:", {
+        username: req.body.username,
+        hashedPassword
+      });
+
       const user = await storage.createUser({
         ...req.body,
         password: hashedPassword,
@@ -131,7 +156,7 @@ export function setupAuth(app: Express) {
         res.status(201).json(userWithoutPassword);
       });
     } catch (error) {
-      console.error("Registration error:", error);
+      console.error("[Auth] Registration error:", error);
       next(error);
     }
   });
@@ -139,7 +164,7 @@ export function setupAuth(app: Express) {
   app.post("/api/login", (req, res, next) => {
     passport.authenticate("local", (err, user, info) => {
       if (err) {
-        console.error("Login error:", err);
+        console.error("[Auth] Login error:", err);
         return next(err);
       }
       if (!user) {
