@@ -254,52 +254,63 @@ export function registerRoutes(app: Express): Server {
       const employeeId = req.params.employeeId;
       const { dueDate } = req.body;
 
+      console.log("Assigning learning path", pathId, "to employee", employeeId, "with due date", dueDate);
+
       // Verify the learning path exists
       const path = await storage.getLearningPath(pathId);
       if (!path) {
+        console.log("Learning path not found:", pathId);
         return res.status(404).json({ message: "Learning path not found" });
       }
 
       // Verify the employee exists
       const employee = await storage.getEmployeeByEmployeeId(employeeId);
       if (!employee) {
+        console.log("Employee not found:", employeeId);
         return res.status(404).json({ message: "Employee not found" });
       }
 
-      console.log("Assigning learning path", pathId, "to employee", employeeId);
+      console.log("Found employee:", employee);
 
+      // Create the assignment
       const assignment = await storage.assignLearningPathToEmployee({
         learningPathId: pathId,
         employeeId,
-        dueDate: dueDate ? new Date(dueDate) : null,
+        dueDate: dueDate ? new Date(dueDate) : undefined,
         status: 'in_progress',
         progress: 0,
-        assignedAt: new Date(),
-        completedAt: null
+        assignedAt: new Date()
       });
 
-      console.log("Learning path assignment created:", assignment);
+      console.log("Created learning path assignment:", assignment);
 
-      // Create enrollments for all courses in the learning path
+      // Create enrollments for courses
       if (path.components?.sequence) {
         const courseComponents = path.components.sequence.filter(c => c.type === 'course');
+        console.log("Creating enrollments for courses:", courseComponents);
+
         for (const component of courseComponents) {
-          await storage.createEnrollment({
-            userId: employee.userId!,
-            courseId: component.itemId,
-            progress: 0,
-            completed: false,
-            createdAt: new Date(),
-            lastAccessedAt: new Date(),
-            assessmentResults: null
-          });
+          if (employee.userId) {
+            await storage.createEnrollment({
+              userId: employee.userId,
+              courseId: component.componentId,
+              progress: 0,
+              completed: false,
+              createdAt: new Date(),
+              lastAccessedAt: new Date(),
+              assessmentResults: null
+            });
+          }
         }
       }
 
       res.status(201).json(assignment);
     } catch (error) {
       console.error("Error assigning learning path to employee:", error);
-      res.status(500).json({ message: "Failed to assign learning path" });
+      res.status(500).json({ 
+        message: "Failed to assign learning path",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
@@ -313,28 +324,74 @@ export function registerRoutes(app: Express): Server {
       const cohortId = parseInt(req.params.cohortId);
       const { dueDate } = req.body;
 
+      console.log("Assigning learning path", pathId, "to cohort", cohortId, "with due date", dueDate);
+
       // Verify the learning path exists
       const path = await storage.getLearningPath(pathId);
       if (!path) {
+        console.log("Learning path not found:", pathId);
         return res.status(404).json({ message: "Learning path not found" });
       }
 
       // Verify the cohort exists
       const cohort = await storage.getEmployeeCohort(cohortId);
       if (!cohort) {
+        console.log("Cohort not found:", cohortId);
         return res.status(404).json({ message: "Cohort not found" });
       }
 
+      console.log("Found cohort:", cohort);
+
+      // Create the cohort assignment
       const assignment = await storage.assignLearningPathToCohort({
         learningPathId: pathId,
         cohortId,
-        dueDate: dueDate ? new Date(dueDate) : null,
+        dueDate: dueDate ? new Date(dueDate) : undefined,
+        assignedAt: new Date()
       });
+
+      console.log("Created cohort learning path assignment:", assignment);
+
+      // If the cohort has employeeIds, create individual assignments for each employee
+      if (cohort.employeeIds && cohort.employeeIds.length > 0) {
+        console.log("Creating individual assignments for cohort members");
+
+        const employees = await storage.getEmployeesByIds(cohort.employeeIds);
+        for (const employee of employees) {
+          await storage.assignLearningPathToEmployee({
+            learningPathId: pathId,
+            employeeId: employee.employeeId,
+            dueDate: dueDate ? new Date(dueDate) : undefined,
+            status: 'in_progress',
+            progress: 0,
+            assignedAt: new Date()
+          });
+
+          // Create course enrollments if the employee has a userId
+          if (path.components?.sequence && employee.userId) {
+            const courseComponents = path.components.sequence.filter(c => c.type === 'course');
+            for (const component of courseComponents) {
+              await storage.createEnrollment({
+                userId: employee.userId,
+                courseId: component.componentId,
+                progress: 0,
+                completed: false,
+                createdAt: new Date(),
+                lastAccessedAt: new Date(),
+                assessmentResults: null
+              });
+            }
+          }
+        }
+      }
 
       res.status(201).json(assignment);
     } catch (error) {
       console.error("Error assigning learning path to cohort:", error);
-      res.status(500).json({ message: "Failed to assign learning path" });
+      res.status(500).json({ 
+        message: "Failed to assign learning path to cohort",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
