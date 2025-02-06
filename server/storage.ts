@@ -1039,6 +1039,82 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
+
+  async ensureEmployeeUserAccount(hrmsProfile: HrmsProfile): Promise<User> {
+    try {
+      // If user already exists, return it
+      if (hrmsProfile.userId) {
+        const existingUser = await this.getUser(hrmsProfile.userId);
+        if (existingUser) {
+          return existingUser;
+        }
+      }
+
+      // Generate username from email or employee ID
+      const baseUsername = hrmsProfile.email
+        ? hrmsProfile.email.split('@')[0]
+        : `emp${hrmsProfile.employeeId}`;
+
+      // Check if username exists and append numbers if needed
+      let username = baseUsername;
+      let counter = 1;
+      while (await this.getUserByUsername(username)) {
+        username = `${baseUsername}${counter}`;
+        counter++;
+      }
+
+      // Create default password using employee ID (they should change this on first login)
+      const defaultPassword = await hashPassword(`${hrmsProfile.employeeId}123`);
+
+      // Create user account
+      const user = await this.createUser({
+        username,
+        password: defaultPassword,
+        email: hrmsProfile.email || `${username}@example.com`,
+        displayName: `${hrmsProfile.firstName} ${hrmsProfile.lastName}`,
+        bio: `Employee at ${hrmsProfile.department || 'Company'}`,
+        profileImage: null,
+        preferences: {
+          notifications: true,
+          emailUpdates: true,
+          language: 'en',
+          timezone: 'UTC'
+        },
+        isAdmin: false,
+        isActive: true,
+        lastLoginAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
+
+      // Update HRMS profile with user ID
+      await db
+        .update(hrmsProfiles)
+        .set({ userId: user.id })
+        .where(eq(hrmsProfiles.id, hrmsProfile.id));
+
+      console.log(`Created user account for employee ${hrmsProfile.employeeId}`);
+      return user;
+    } catch (error) {
+      console.error("Error creating user account for employee:", error);
+      throw error;
+    }
+  }
+
+  async createUserAccountsForAllEmployees(): Promise<void> {
+    try {
+      const employees = await this.getAllEmployees();
+      for (const employee of employees) {
+        if (!employee.userId) {
+          await this.ensureEmployeeUserAccount(employee);
+        }
+      }
+      console.log("Finished creating user accounts for all employees");
+    } catch (error) {
+      console.error("Error in bulk user account creation:", error);
+      throw error;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

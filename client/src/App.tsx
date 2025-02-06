@@ -22,6 +22,7 @@ import EmployeeManagementPage from "@/pages/employee-management";
 import EmployeeCohortsPage from "@/pages/employee-cohorts";
 import EmployeeCohortDetailsPage from "@/pages/employee-cohort-details";
 import EmployeeDetailPage from "@/pages/employee-detail";
+import EmployeeProfilePage from "@/pages/employee-profile";
 
 function Router() {
   return (
@@ -42,6 +43,7 @@ function Router() {
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohortsPage} />
       <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetailsPage} />
       <ProtectedRoute path="/employees/:id" component={EmployeeDetailPage} />
+      <ProtectedRoute path="/employee-profile" component={EmployeeProfilePage} />
       <Route component={NotFound} />
     </Switch>
   );
