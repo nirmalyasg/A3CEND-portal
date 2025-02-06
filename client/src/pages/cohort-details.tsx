@@ -48,7 +48,7 @@ const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 type UpdateCohortInput = z.infer<typeof insertCoachCohortSchema>;
 
 export default function CohortDetailsPage() {
-  const [, params] = useRoute<{ id: string }>("/coaching/cohorts/:id");
+  const [, params] = useRoute("/cohorts/:id");
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
@@ -74,7 +74,7 @@ export default function CohortDetailsPage() {
     defaultValues: {
       name: "",
       description: "",
-      locationPreference: "remote",
+      locationPreference: "remote" as const,
       competencyAreas: [],
       costRange: {
         min: 0,
@@ -105,11 +105,14 @@ export default function CohortDetailsPage() {
 
   const updateCohortMutation = useMutation({
     mutationFn: async (data: UpdateCohortInput) => {
+      if (!cohortId) throw new Error("No cohort ID provided");
+
       const response = await apiRequest(
         "PATCH",
         `/api/coach-cohorts/${cohortId}`,
         data
       );
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
         throw new Error(errorData?.message || 'Failed to update cohort');
@@ -132,15 +135,18 @@ export default function CohortDetailsPage() {
   });
 
   const assignCoachMutation = useMutation({
-    mutationFn: async (data: { coachId: number }) => {
+    mutationFn: async (coachId: number) => {
+      if (!cohortId) throw new Error("No cohort ID provided");
+
       const response = await apiRequest(
         "POST",
         `/api/coach-cohorts/${cohortId}/coaches`,
-        data
+        { coachId }
       );
+
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to assign coach");
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || "Failed to assign coach");
       }
       return response.json();
     },
@@ -160,19 +166,19 @@ export default function CohortDetailsPage() {
     },
   });
 
-  const handleCoachAssignment = async (coachId: number) => {
-    try {
-      await assignCoachMutation.mutateAsync({ coachId });
-    } catch (error) {
-      console.error("Failed to assign coach:", error);
-    }
-  };
-
   const onSubmit = async (data: UpdateCohortInput) => {
     try {
       await updateCohortMutation.mutateAsync(data);
     } catch (error) {
       console.error("Form submission error:", error);
+    }
+  };
+
+  const handleCoachAssignment = async (coachId: number) => {
+    try {
+      await assignCoachMutation.mutateAsync(coachId);
+    } catch (error) {
+      console.error("Coach assignment error:", error);
     }
   };
 
@@ -294,6 +300,7 @@ export default function CohortDetailsPage() {
                               onChange={(e) =>
                                 field.onChange(Number(e.target.value))
                               }
+                              value={field.value}
                             />
                           </FormControl>
                           <FormMessage />
@@ -313,6 +320,7 @@ export default function CohortDetailsPage() {
                               onChange={(e) =>
                                 field.onChange(Number(e.target.value))
                               }
+                              value={field.value}
                             />
                           </FormControl>
                           <FormMessage />
