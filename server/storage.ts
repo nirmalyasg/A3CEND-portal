@@ -215,7 +215,7 @@ export class DatabaseStorage implements IStorage {
       const allUsers = await db
         .select()
         .from(users)
-        .where(eq(users.username, 'admin').not());
+        .where(eq(users.username !== 'admin', true));
 
       // Update passwords for all non-admin users
       for (const user of allUsers) {
