@@ -7,6 +7,18 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+app.post('/api/admin/reset-passwords', async (req, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Only admins can reset passwords" });
+    }
+    await storage.recreateAllUserAccounts();
+    res.json({ message: "All user passwords have been reset to 'user123'" });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to reset passwords" });
+  }
+});
+
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
