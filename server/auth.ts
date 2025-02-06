@@ -59,26 +59,28 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        console.log("Attempting login for username:", username);
+        console.log("[Auth] Attempting login for username:", username);
         const user = await storage.getUserByUsername(username);
         if (!user) {
-          console.log("No user found with username:", username);
+          console.log("[Auth] No user found with username:", username);
           return done(null, false, { message: "Incorrect username." });
         }
 
         const isValid = await comparePasswords(password, user.password);
+        console.log("[Auth] Password validation result:", isValid);
+
         if (!isValid) {
-          console.log("Invalid password for user:", username);
+          console.log("[Auth] Invalid password for user:", username);
           return done(null, false, { message: "Incorrect password." });
         }
 
-        console.log("Login successful for user:", username);
+        console.log("[Auth] Login successful for user:", username);
         return done(null, user);
       } catch (err) {
-        console.error("Authentication error:", err);
+        console.error("[Auth] Authentication error:", err);
         return done(err);
       }
-    }),
+    })
   );
 
   passport.serializeUser((user, done) => {
