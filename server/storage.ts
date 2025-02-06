@@ -1,3 +1,11 @@
+const DEFAULT_ADMIN = {
+  username: "admin",
+  password: "admin123",
+  isAdmin: true,
+  createdAt: new Date(),
+  updatedAt: new Date()
+};
+
 import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or } from "drizzle-orm";
@@ -851,8 +859,7 @@ export class DatabaseStorage implements IStorage {
   async getAllEmployees(): Promise<(HrmsProfile & {
     skills: any[];
     careerAspirations: string;
-    performanceRating: number;
-    userId?: number;
+    performanceRating: number;    userId?: number;
     tmsProfile?: TmsProfile;
   })[]> {
         try {
