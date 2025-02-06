@@ -1,3 +1,13 @@
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer
+} from "recharts";
+
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
@@ -326,9 +336,9 @@ export default function HomePage() {
                         {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
                       </span>
                     </div>
-                    <Progress 
-                      value={enrollments?.find((e) => e.courseId === course.id)?.progress || 0} 
-                      className="h-2" 
+                    <Progress
+                      value={enrollments?.find((e) => e.courseId === course.id)?.progress || 0}
+                      className="h-2"
                     />
                   </div>
                 ))}

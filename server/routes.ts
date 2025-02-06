@@ -2,8 +2,10 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema, insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, insertEmployeeCohortSchema } from "@shared/schema";
+import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema, insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, insertEmployeeCohortSchema, learningPaths, learningPathAssignments, hrmsProfiles } from "@shared/schema";
 import { z } from "zod";
+import { db } from './db';
+import { eq, inArray } from 'drizzle-orm';
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -164,6 +166,9 @@ export function registerRoutes(app: Express): Server {
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),
+        components: {
+          sequence: req.body.components?.sequence || []
+        }
       });
 
       console.log("Creating learning path with data:", parsed);
@@ -193,16 +198,25 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Get employee profile for the user
-      const employee = await storage.getEmployee(userId);
+      const [employee] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
       if (!employee) {
+        console.log(`No employee found for user ID: ${userId}`);
         return res.status(404).json({ message: "Employee not found" });
       }
+
+      console.log(`Found employee: ${JSON.stringify(employee)}`);
 
       // Get both learning paths and their components
       const [assignedPaths, components] = await Promise.all([
         storage.getLearningPathAssignments(employee.employeeId),
         storage.getUserLearningPathComponents(userId)
       ]);
+
+      console.log(`Found ${assignedPaths.length} assigned paths and components:`, components);
 
       res.json({
         learningPaths: assignedPaths,
@@ -236,13 +250,35 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ message: "Employee not found" });
       }
 
+      console.log("Assigning learning path", pathId, "to employee", employeeId);
+
       const assignment = await storage.assignLearningPathToEmployee({
         learningPathId: pathId,
         employeeId,
         dueDate: dueDate ? new Date(dueDate) : null,
         status: 'in_progress',
         progress: 0,
+        assignedAt: new Date(),
+        completedAt: null
       });
+
+      console.log("Learning path assignment created:", assignment);
+
+      // Create enrollments for all courses in the learning path
+      if (path.components?.sequence) {
+        const courseComponents = path.components.sequence.filter(c => c.type === 'course');
+        for (const component of courseComponents) {
+          await storage.createEnrollment({
+            userId: employee.userId!,
+            courseId: component.itemId,
+            progress: 0,
+            completed: false,
+            createdAt: new Date(),
+            lastAccessedAt: new Date(),
+            assessmentResults: null
+          });
+        }
+      }
 
       res.status(201).json(assignment);
     } catch (error) {
@@ -886,7 +922,8 @@ export function registerRoutes(app: Express): Server {
       }
       let sessions;
       if (req.user.isAdmin) {
-        sessions = await storage.getAllCoachingSessions();      } else {
+        sessions = await storage.getAllCoachingSessions();
+      } else {
         sessions = await storage.getUserCoachingSessions(req.user.id);
       }
       res.json(sessions);
