@@ -168,7 +168,7 @@ export default function LearningPathDetails() {
                   const details = getComponentDetails(component);
                   console.log('Component:', component);
                   console.log('Component details:', details);
-                  const title = component.componentTitle || details?.title || details?.name;
+                  const title = component.componentTitle || details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
                   return (
                     <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
                       <div className="flex-shrink-0">
@@ -176,7 +176,7 @@ export default function LearningPathDetails() {
                       </div>
                       <div className="flex-grow">
                         <div className="font-medium">
-                          {title || `Untitled ${component.type.replace('_', ' ')}`}
+                          {title}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {details?.description && (

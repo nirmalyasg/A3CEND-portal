@@ -95,8 +95,8 @@ export function ComponentSequenceBuilder({
     const selectedItem = items.find(item => item.id === parseInt(itemId));
     if (selectedItem) {
       // Update the form with both ID and title/name
-      const title = selectedItem.title || selectedItem.name || '';
       const formPath = `components.sequence.${index}`;
+      const title = selectedItem.title || selectedItem.name || '';
       control._formValues[formPath].componentId = selectedItem.id;
       control._formValues[formPath].componentTitle = title;
     }
@@ -126,8 +126,9 @@ export function ComponentSequenceBuilder({
                       onValueChange={(value) => {
                         field.onChange(value);
                         // Reset componentId and title when type changes
-                        control._formValues[`components.sequence.${index}`].componentId = undefined;
-                        control._formValues[`components.sequence.${index}`].componentTitle = undefined;
+                        const formPath = `components.sequence.${index}`;
+                        control._formValues[formPath].componentId = undefined;
+                        control._formValues[formPath].componentTitle = undefined;
                       }} 
                       value={field.value}
                     >
@@ -221,8 +222,10 @@ export function ComponentSequenceBuilder({
                 name={`components.sequence.${index}.componentTitle`}
                 render={({field}) => (
                   <FormItem>
-                    <FormLabel style={{ display: 'none' }}>Component Title</FormLabel>
-                    <Input type="text" {...field} style={{display: 'none'}}/>
+                    <FormLabel>Component Title</FormLabel>
+                    <FormControl>
+                      <Input type="text" {...field} readOnly />
+                    </FormControl>
                   </FormItem>
                 )}
               />
