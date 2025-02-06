@@ -786,6 +786,27 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add the user profile endpoint before the http server creation
+  app.get("/api/users/:id/profile", async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const userId = parseInt(req.params.id);
+      const profile = await storage.getUserProfile(userId);
+
+      if (!profile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+
+      res.json(profile);
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+      res.status(500).json({ message: "Failed to fetch user profile" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

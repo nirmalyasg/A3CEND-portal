@@ -183,6 +183,7 @@ export interface IStorage {
   ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void>;
   createUserAccountsForAllEmployees(): Promise<void>;
   recreateAllUserAccounts():Promise<void>;
+  getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -855,7 +856,7 @@ export class DatabaseStorage implements IStorage {
         .from(hrmsProfiles)
         .leftJoin(tmsProfiles, eq(hrmsProfiles.hrmsEmployeeId, tmsProfiles.hrmsEmployeeId));
 
-      return results.map(({ hrms, tms }) => ({
+      return results.map(({ hrms, tms}) => ({
         ...hrms,
         skills: tms?.skills || [],
         careerAspirations: tms?.careerAspirations || '',
@@ -1042,6 +1043,46 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
+  async getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined> {
+    try {
+      console.log("Fetching user profile for userId:", userId);
+
+      // First get the HRMS profile for the user
+      const [hrmsResult] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
+      if (!hrmsResult) {
+        console.log("No HRMS profile found for userId:", userId);
+        return undefined;
+      }
+
+      console.log("Found HRMS profile:", hrmsResult);
+
+      // Then get the corresponding TMS profile
+      const [tmsResult] = await db
+        .select()
+        .from(tmsProfiles)
+        .where(eq(tmsProfiles.employeeId, hrmsResult.employeeId));
+
+      if (!tmsResult) {
+        console.log("No TMS profile found for employeeId:", hrmsResult.employeeId);
+        return undefined;
+      }
+
+      console.log("Found TMS profile:", tmsResult);
+
+      return {
+        hrms: hrmsResult,
+        tms: tmsResult
+      };
+    } catch (error) {
+      console.error("Error in getUserProfile:", error);
+      throw error;
+    }
+  }
+
 }
 
 export const storage = new DatabaseStorage();
