@@ -128,7 +128,7 @@ export function ComponentSequenceBuilder({
                         // Reset componentId and title when type changes
                         const formPath = `components.sequence.${index}`;
                         control._formValues[formPath].componentId = undefined;
-                        control._formValues[formPath].componentTitle = undefined;
+                        control._formValues[formPath].componentTitle = '';
                       }} 
                       value={field.value}
                     >
@@ -249,7 +249,7 @@ export function ComponentSequenceBuilder({
         onClick={() => append({
           type: undefined,
           componentId: undefined,
-          componentTitle: undefined,
+          componentTitle: '',
           requiredForCompletion: false,
           estimatedDuration: 60
         })}

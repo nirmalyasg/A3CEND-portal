@@ -84,7 +84,8 @@ export const learningPaths = pgTable("learning_paths", {
   components: jsonb("components").$type<{
     sequence: {
       type: 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
-      itemId: number;
+      componentId: number;
+      componentTitle: string;
       requiredForCompletion: boolean;
       estimatedDuration: number; // in minutes
     }[];
@@ -709,7 +710,8 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
   components: z.object({
     sequence: z.array(z.object({
       type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
-      itemId: z.number(),
+      componentId: z.number(),
+      componentTitle: z.string(),
       requiredForCompletion: z.boolean(),
       estimatedDuration: z.number()
     }))
