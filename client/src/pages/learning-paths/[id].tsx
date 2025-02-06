@@ -14,49 +14,27 @@ export default function LearningPathDetails() {
   const [, navigate] = useLocation();
   const pathId = params?.id ? parseInt(params.id) : null;
 
-  const { data: path, isLoading } = useQuery<LearningPath>({
+  const { data: path } = useQuery<LearningPath>({
     queryKey: [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
   });
 
-  // Fetch component details with proper typing
+  // Fetch all available components regardless of whether they're used in the current path
   const { data: courses } = useQuery<Array<{ id: number; title: string; description: string }>>({
     queryKey: ['/api/courses'],
-    enabled: !!path?.components?.sequence.some(c => c.type === 'course'),
   });
 
   const { data: webinars } = useQuery<Array<{ id: number; title: string; description: string }>>({
     queryKey: ['/api/webinars'],
-    enabled: !!path?.components?.sequence.some(c => c.type === 'webinar'),
   });
 
   const { data: assessments } = useQuery<Array<{ id: number; title: string; description: string }>>({
     queryKey: ['/api/assessments'],
-    enabled: !!path?.components?.sequence.some(c => c.type === 'assessment'),
   });
 
   const { data: coachCohorts } = useQuery<Array<{ id: number; name: string; description: string }>>({
     queryKey: ['/api/coach-cohorts'],
-    enabled: !!path?.components?.sequence.some(c => c.type === 'coaching_cohort'),
   });
-
-  if (isLoading) {
-    return (
-      <DashboardLayout>
-        <div className="container mx-auto py-8">
-          <div className="animate-pulse space-y-4">
-            <div className="h-8 bg-muted rounded w-1/4"></div>
-            <div className="h-4 bg-muted rounded w-2/3"></div>
-            <div className="grid grid-cols-3 gap-4 mt-8">
-              <div className="h-32 bg-muted rounded"></div>
-              <div className="h-32 bg-muted rounded"></div>
-              <div className="h-32 bg-muted rounded"></div>
-            </div>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
 
   if (!path) {
     return (
@@ -106,6 +84,12 @@ export default function LearningPathDetails() {
         return <BookOpen className="h-5 w-5 text-primary" />;
     }
   };
+
+  console.log('Path components:', path.components.sequence);
+  console.log('Available courses:', courses);
+  console.log('Available webinars:', webinars);
+  console.log('Available assessments:', assessments);
+  console.log('Available coach cohorts:', coachCohorts);
 
   return (
     <DashboardLayout>
@@ -182,7 +166,7 @@ export default function LearningPathDetails() {
               <div className="space-y-4">
                 {path.components.sequence.map((component, index) => {
                   const details = getComponentDetails(component);
-                  const title = details?.title || (details as any)?.name || 'Untitled Component';
+                  const title = details?.title || (details as any)?.name || `${component.type} (ID: ${component.id})`;
                   return (
                     <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
                       <div className="flex-shrink-0">
