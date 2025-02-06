@@ -1,21 +1,23 @@
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort } from "@shared/schema";
+import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort, Assessment, Webinar, CoachingTopic } from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { BookOpen, GraduationCap, Award, CalendarDays, Users, Briefcase, BookMarked, Library, Video, FileCheck, Settings } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+
+// Add interface for learning path assignment response
+interface LearningPathAssignmentResponse {
+  learningPaths: LearningPath[];
+  components: {
+    courses: Course[];
+    assessments: Assessment[];
+    webinars: Webinar[];
+    coachingTopics: CoachingTopic[];
+  };
+}
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -24,6 +26,12 @@ export default function HomePage() {
   const { data: enrollments } = useQuery<Enrollment[]>({
     queryKey: ["/api/enrollments"],
     enabled: !user?.isAdmin,
+  });
+
+  // Add query for assigned learning paths
+  const { data: assignedContent } = useQuery<LearningPathAssignmentResponse>({
+    queryKey: ["/api/learning-paths/assigned", user?.id],
+    enabled: !user?.isAdmin && !!user?.id,
   });
 
   const { data: courses } = useQuery<Course[]>({
@@ -281,28 +289,119 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-              <div>
-                <h3 className="font-semibold mb-4">Learning Progress</h3>
-                <div className="space-y-4">
-                  {enrollments?.map((enrollment) => {
-                    const course = courses?.find((c) => c.id === enrollment.courseId);
-                    if (!course) return null;
 
-                    return (
-                      <div key={enrollment.id} className="space-y-1.5">
-                        <div className="flex justify-between text-sm">
-                          <span>{course.title}</span>
-                          <span className="text-muted-foreground">{enrollment.progress}%</span>
-                        </div>
-                        <Progress value={enrollment.progress} className="h-2" />
-                      </div>
-                    );
-                  })}
+              {/* Assigned Learning Paths Section */}
+              <div>
+                <h3 className="font-semibold mb-4">Assigned Learning Paths</h3>
+                <div className="space-y-4">
+                  {assignedContent?.learningPaths.map((path) => (
+                    <Card key={path.id} className="p-4">
+                      <h4 className="font-medium">{path.title}</h4>
+                      <p className="text-sm text-muted-foreground mb-2">{path.description}</p>
+                      <Link href={`/learning-paths/${path.id}`}>
+                        <Button variant="outline" size="sm">View Details</Button>
+                      </Link>
+                    </Card>
+                  ))}
                 </div>
               </div>
             </div>
           </CardContent>
         </Card>
+
+        {/* Learning Components */}
+        <div className="grid gap-6 md:grid-cols-2">
+          {/* Courses */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Assigned Courses</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {assignedContent?.components.courses.map((course) => (
+                  <div key={course.id} className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span>{course.title}</span>
+                      <span className="text-muted-foreground">
+                        {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
+                      </span>
+                    </div>
+                    <Progress 
+                      value={enrollments?.find((e) => e.courseId === course.id)?.progress || 0} 
+                      className="h-2" 
+                    />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Assessments */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Required Assessments</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {assignedContent?.components.assessments.map((assessment) => (
+                  <div key={assessment.id} className="flex justify-between items-center">
+                    <div>
+                      <h4 className="font-medium">{assessment.title}</h4>
+                      <p className="text-sm text-muted-foreground">{assessment.description}</p>
+                    </div>
+                    <Button variant="outline" size="sm">Start Assessment</Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Webinars and Coaching */}
+        <div className="grid gap-6 md:grid-cols-2">
+          {/* Webinars */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Upcoming Webinars</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {assignedContent?.components.webinars.map((webinar) => (
+                  <div key={webinar.id} className="flex justify-between items-center">
+                    <div>
+                      <h4 className="font-medium">{webinar.title}</h4>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(webinar.scheduledAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm">Join</Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Coaching Topics */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Coaching Sessions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {assignedContent?.components.coachingTopics.map((topic) => (
+                  <div key={topic.id} className="flex justify-between items-center">
+                    <div>
+                      <h4 className="font-medium">{topic.name}</h4>
+                      <p className="text-sm text-muted-foreground">{topic.description}</p>
+                    </div>
+                    <Button variant="outline" size="sm">Schedule</Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
 
         {/* Stats Overview */}
         <div className="grid gap-4 md:grid-cols-3">

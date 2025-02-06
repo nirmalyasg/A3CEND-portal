@@ -184,7 +184,7 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  // Add the new endpoint for assigned learning paths
+  // Update the learning paths assigned endpoint
   app.get("/api/learning-paths/assigned/:userId", async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
@@ -198,19 +198,16 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ message: "Employee not found" });
       }
 
-      // Get directly assigned paths
-      const directAssignments = await storage.getLearningPathAssignments(employee.employeeId);
+      // Get both learning paths and their components
+      const [assignedPaths, components] = await Promise.all([
+        storage.getLearningPathAssignments(employee.employeeId),
+        storage.getUserLearningPathComponents(userId)
+      ]);
 
-      // Get cohort assignments
-      const cohortAssignments = await storage.getCohortLearningPathAssignments(employee.employeeId);
-
-      // Combine and deduplicate learning paths
-      const assignedPaths = [...directAssignments, ...cohortAssignments];
-      const uniquePaths = Array.from(new Set(assignedPaths.map(p => p.id))).map(id =>
-        assignedPaths.find(p => p.id === id)
-      );
-
-      res.json(uniquePaths);
+      res.json({
+        learningPaths: assignedPaths,
+        components
+      });
     } catch (error) {
       console.error("Error fetching assigned learning paths:", error);
       res.status(500).json({ message: "Failed to fetch assigned learning paths" });

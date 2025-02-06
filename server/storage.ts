@@ -836,7 +836,7 @@ export class DatabaseStorage implements IStorage {
           createdAt: coaches.createdAt
         })
         .from(cohortCoaches)
-.innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
+        .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
         .where(eq(cohortCoaches.cohortId, cohortId));
 
       console.log(`Found ${assignedCoaches.length} coaches for cohort ${cohortId}`);
@@ -846,7 +846,7 @@ export class DatabaseStorage implements IStorage {
         coaches: assignedCoaches
       };
     } catch (error) {
-      console.error("Error ingetCohortWithCoaches:", error);
+      console.error("ErroringetCohortWithCoaches:", error);
       throw error;
     }
   }
@@ -1110,17 +1110,84 @@ export class DatabaseStorage implements IStorage {
 
   async getLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
     try {
+      // Get all learning paths assigned to the employee
       const assignments = await db
         .select({
-          path: learningPaths,
+          learningPath: learningPaths,
         })
         .from(learningPathAssignments)
-        .innerJoin(learningPaths, eq(learningPathAssignments.learningPathId, learningPaths.id))
+        .innerJoin(
+          learningPaths,
+          eq(learningPathAssignments.learningPathId, learningPaths.id)
+        )
         .where(eq(learningPathAssignments.employeeId, employeeId));
 
-      return assignments.map(({ path }) => path);
+      return assignments.map(a => a.learningPath);
     } catch (error) {
       console.error("Error in getLearningPathAssignments:", error);
+      throw error;
+    }
+  }
+
+  async getUserLearningPathComponents(userId: number): Promise<{
+    courses: Course[];
+    assessments: Assessment[];
+    webinars: Webinar[];
+    coachingTopics: CoachingTopic[];
+  }> {
+    try {
+      // First get the user's HRMS profile to get employeeId
+      const [hrmsProfile] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
+      if (!hrmsProfile) {
+        throw new Error("Employee profile not found");
+      }
+
+      // Get assigned learning paths
+      const assignments = await db
+        .select({
+          learningPath: learningPaths,
+        })
+        .from(learningPathAssignments)
+        .innerJoin(
+          learningPaths,
+          eq(learningPathAssignments.learningPathId, learningPaths.id)
+        )
+        .where(eq(learningPathAssignments.employeeId, hrmsProfile.employeeId));
+
+      // Extract all component IDs from learning paths
+      const componentIds = assignments.flatMap(a =>
+        (a.learningPath.components?.sequence || []).map(s => ({
+          type: s.type,
+          id: s.itemId
+        }))
+      );
+
+      // Get all components
+      const courseIds = componentIds.filter(c => c.type === 'course').map(c => c.id);
+      const assessmentIds = componentIds.filter(c => c.type === 'assessment').map(c => c.id);
+      const webinarIds = componentIds.filter(c => c.type === 'webinar').map(c => c.id);
+      const coachingIds = componentIds.filter(c => c.type === 'coaching_cohort').map(c => c.id);
+
+      // Fetch all components in parallel
+      const [courses, assessments, webinars, coachingTopics] = await Promise.all([
+        courseIds.length ? db.select().from(courses).where(inArray(courses.id, courseIds)) : [],
+        assessmentIds.length ? db.select().from(assessments).where(inArray(assessments.id, assessmentIds)) : [],
+        webinarIds.length ? db.select().from(webinars).where(inArray(webinars.id, webinarIds)) : [],
+        coachingIds.length ? db.select().from(coachingTopics).where(inArray(coachingTopics.id, coachingIds)) : [],
+      ]);
+
+      return {
+        courses,
+        assessments,
+        webinars,
+        coachingTopics,
+      };
+    } catch (error) {
+      console.error("Error in getUserLearningPathComponents:", error);
       throw error;
     }
   }
