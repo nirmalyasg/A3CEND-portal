@@ -855,7 +855,7 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error("Error fetching all employees:", error);
       throw error;
-    }
+        }
   }
 
   async getEmployee(id: number): Promise<(HrmsProfile & {
@@ -1049,19 +1049,22 @@ export class DatabaseStorage implements IStorage {
         return;
       }
 
-      // Check if user already exists with this email
-      const existingUser = await this.getUserByUsername(employee.email);
+      // Use email as username for consistency
+      const username = employee.email;
+
+      // Check if user already exists with this email/username
+      const existingUser = await this.getUserByUsername(username);
       if (existingUser) {
-        console.log(`User account already exists for ${employee.email}`);
+        console.log(`User account already exists for ${username}`);
         return;
       }
 
-      console.log(`Creating user account for ${employee.email}`);
+      console.log(`Creating user account for ${username}`);
 
-      // Create new user account
+      // Create new user account with email as username
       const hashedPassword = await hashPassword('test123');
       const newUser = await this.createUser({
-        username: employee.email,
+        username: username,
         password: hashedPassword,
         email: employee.email,
         displayName: `${employee.firstName} ${employee.lastName}`,
@@ -1080,7 +1083,7 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date()
       });
 
-      console.log(`Successfully created user account for ${employee.email} with ID ${newUser.id}`);
+      console.log(`Successfully created user account for ${username} with ID ${newUser.id}`);
 
       // Update HRMS profile with user ID
       await db
@@ -1104,7 +1107,10 @@ export class DatabaseStorage implements IStorage {
 
       for (const employee of employees) {
         try {
-          await this.ensureEmployeeUserAccount(employee);
+          if (employee.email) {
+            console.log(`Creating user account for ${employee.email}`);
+            await this.ensureEmployeeUserAccount(employee);
+          }
         } catch (error) {
           console.error(`Failed to create account for employee ${employee.email}:`, error);
           // Continue with next employee even if one fails
