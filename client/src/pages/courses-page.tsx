@@ -16,6 +16,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus } from "lucide-react";
 
+interface LearningPathAssignmentResponse {
+  learningPaths: any[];
+  components: {
+    courses: Course[];
+    assessments: any[];
+    webinars: any[];
+    coachingTopics: any[];
+  };
+}
+
 const COURSE_CATEGORIES = [
   "Programming",
   "Design",
@@ -41,9 +51,20 @@ export default function CoursesPage() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
 
-  const { data: courses, isLoading } = useQuery<Course[]>({
+  // Query for all courses (admin only)
+  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
+    enabled: user?.isAdmin,
   });
+
+  // Query for assigned courses (regular users)
+  const { data: assignedContent, isLoading: isLoadingAssigned } = useQuery<LearningPathAssignmentResponse>({
+    queryKey: ["/api/learning-paths/assigned", user?.id],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+
+  const courses = user?.isAdmin ? allCourses : assignedContent?.components?.courses;
+  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingAssigned;
 
   const form = useForm({
     resolver: zodResolver(insertCourseSchema),
@@ -65,7 +86,6 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      console.log("Submitting course data:", data);
       const res = await apiRequest("POST", "/api/courses", data);
       if (!res.ok) {
         const error = await res.json();
@@ -90,7 +110,6 @@ export default function CoursesPage() {
   });
 
   const onSubmit = (data: any) => {
-    console.log("Form submitted with data:", data);
     createMutation.mutate(data);
   };
 
@@ -100,7 +119,12 @@ export default function CoursesPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Courses</h1>
-            <p className="text-muted-foreground">Browse and manage available courses</p>
+            <p className="text-muted-foreground">
+              {user?.isAdmin 
+                ? "Browse and manage available courses"
+                : "Your assigned courses from learning paths"
+              }
+            </p>
           </div>
           {user?.isAdmin && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -229,9 +253,18 @@ export default function CoursesPage() {
           <div className="flex justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
+        ) : !courses || courses.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">
+              {user?.isAdmin 
+                ? "No courses have been created yet"
+                : "You don't have any assigned courses"
+              }
+            </p>
+          </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {courses?.map((course) => (
+            {courses.map((course) => (
               <Card key={course.id}>
                 <CardHeader>
                   <CardTitle>{course.title}</CardTitle>
