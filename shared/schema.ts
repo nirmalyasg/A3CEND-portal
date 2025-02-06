@@ -89,12 +89,12 @@ export const learningPaths = pgTable("learning_paths", {
       requiredForCompletion: boolean;
       estimatedDuration: number;
     }[];
-  }>(),
+  }>().notNull().default({ sequence: [] }),
   completionCriteria: jsonb("completion_criteria").$type<{
     minimumScore: number;
     mandatoryComponents: number[];
     timeLimit?: number;
-  }>(),
+  }>().notNull().default({ minimumScore: 70, mandatoryComponents: [], timeLimit: 30 }),
   estimatedDuration: integer("estimated_duration"),
   status: text("status").notNull().default('draft'),
   isActive: boolean("is_active").notNull().default(true),
