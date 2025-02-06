@@ -852,7 +852,7 @@ export class DatabaseStorage implements IStorage {
       }));
     } catch (error) {
       console.error("Error fetching all employees:", error);
-      throw error;
+            throw error;
     }
   }
 
@@ -1040,39 +1040,23 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async ensureEmployeeUserAccount(hrmsProfile: HrmsProfile): Promise<User> {
+  async ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void> {
     try {
-      // If user already exists, return it
-      if (hrmsProfile.userId) {
-        const existingUser = await this.getUser(hrmsProfile.userId);
-        if (existingUser) {
-          return existingUser;
-        }
+      // Check if user already exists with this email
+      const existingUser = await this.getUserByUsername(employee.email || '');
+      if (existingUser) {
+        console.log(`User account already exists for employee ${employee.firstName} ${employee.lastName}`);
+        return;
       }
 
-      // Generate username from email or employee ID
-      const baseUsername = hrmsProfile.email
-        ? hrmsProfile.email.split('@')[0]
-        : `emp${hrmsProfile.employeeId}`;
-
-      // Check if username exists and append numbers if needed
-      let username = baseUsername;
-      let counter = 1;
-      while (await this.getUserByUsername(username)) {
-        username = `${baseUsername}${counter}`;
-        counter++;
-      }
-
-      // Create default password using employee ID (they should change this on first login)
-      const defaultPassword = await hashPassword(`${hrmsProfile.employeeId}123`);
-
-      // Create user account
-      const user = await this.createUser({
-        username,
-        password: defaultPassword,
-        email: hrmsProfile.email || `${username}@example.com`,
-        displayName: `${hrmsProfile.firstName} ${hrmsProfile.lastName}`,
-        bio: `Employee at ${hrmsProfile.department || 'Company'}`,
+      // Create new user account
+      const hashedPassword = await hashPassword('test123');
+      const newUser = await this.createUser({
+        username: employee.email || '',
+        password: hashedPassword,
+        email: employee.email || '',
+        displayName: `${employee.firstName} ${employee.lastName}`,
+        bio: `${employee.jobTitle || 'Employee'} at ${employee.department || 'Company'}`,
         profileImage: null,
         preferences: {
           notifications: true,
@@ -1087,16 +1071,24 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date()
       });
 
-      // Update HRMS profile with user ID
-      await db
-        .update(hrmsProfiles)
-        .set({ userId: user.id })
-        .where(eq(hrmsProfiles.id, hrmsProfile.id));
+      console.log(`Created user account for employee ${employee.firstName} ${employee.lastName}`);
 
-      console.log(`Created user account for employee ${hrmsProfile.employeeId}`);
-      return user;
+      // Update TMS profile with the user ID if it exists
+      if (employee.employeeId) {
+        const [tmsProfile] = await db
+          .select()
+          .from(tmsProfiles)
+          .where(eq(tmsProfiles.hrmsEmployeeId, employee.employeeId));
+
+        if (tmsProfile) {
+          await db
+            .update(tmsProfiles)
+            .set({ userId: newUser.id })
+            .where(eq(tmsProfiles.id, tmsProfile.id));
+        }
+      }
     } catch (error) {
-      console.error("Error creating user account for employee:", error);
+      console.error('Error creating user account for employee:', error);
       throw error;
     }
   }
@@ -1104,17 +1096,18 @@ export class DatabaseStorage implements IStorage {
   async createUserAccountsForAllEmployees(): Promise<void> {
     try {
       const employees = await this.getAllEmployees();
+
       for (const employee of employees) {
-        if (!employee.userId) {
+        if (employee.email) {
           await this.ensureEmployeeUserAccount(employee);
         }
       }
-      console.log("Finished creating user accounts for all employees");
     } catch (error) {
-      console.error("Error in bulk user account creation:", error);
+      console.error('Error in bulk user account creation:', error);
       throw error;
     }
   }
+
 }
 
 export const storage = new DatabaseStorage();
