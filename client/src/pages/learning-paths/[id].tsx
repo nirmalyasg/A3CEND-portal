@@ -4,7 +4,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
-import { ArrowLeft, BookOpen, Users, Award, Clock } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
 
@@ -14,9 +14,30 @@ export default function LearningPathDetails() {
   const [, navigate] = useLocation();
   const pathId = params?.id ? parseInt(params.id) : null;
 
-  const { data: path, isLoading, error } = useQuery<LearningPath>({
+  const { data: path, isLoading } = useQuery<LearningPath>({
     queryKey: [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
+  });
+
+  // Fetch component details
+  const { data: courses } = useQuery<any[]>({
+    queryKey: ['/api/courses'],
+    enabled: !!path?.components?.sequence.some(c => c.type === 'course'),
+  });
+
+  const { data: webinars } = useQuery<any[]>({
+    queryKey: ['/api/webinars'],
+    enabled: !!path?.components?.sequence.some(c => c.type === 'webinar'),
+  });
+
+  const { data: assessments } = useQuery<any[]>({
+    queryKey: ['/api/assessments'],
+    enabled: !!path?.components?.sequence.some(c => c.type === 'assessment'),
+  });
+
+  const { data: coachCohorts } = useQuery<any[]>({
+    queryKey: ['/api/coach-cohorts'],
+    enabled: !!path?.components?.sequence.some(c => c.type === 'coaching_cohort'),
   });
 
   if (isLoading) {
@@ -37,7 +58,7 @@ export default function LearningPathDetails() {
     );
   }
 
-  if (error || !path) {
+  if (!path) {
     return (
       <DashboardLayout>
         <div className="container mx-auto py-8">
@@ -53,6 +74,38 @@ export default function LearningPathDetails() {
       </DashboardLayout>
     );
   }
+
+  // Helper function to find component details
+  const getComponentDetails = (component: any) => {
+    switch (component.type) {
+      case 'course':
+        return courses?.find(c => c.id === component.id);
+      case 'webinar':
+        return webinars?.find(w => w.id === component.id);
+      case 'assessment':
+        return assessments?.find(a => a.id === component.id);
+      case 'coaching_cohort':
+        return coachCohorts?.find(c => c.id === component.id);
+      default:
+        return null;
+    }
+  };
+
+  // Helper function to get icon for component type
+  const getComponentIcon = (type: string) => {
+    switch (type) {
+      case 'course':
+        return <BookOpen className="h-5 w-5 text-primary" />;
+      case 'webinar':
+        return <Video className="h-5 w-5 text-primary" />;
+      case 'assessment':
+        return <GraduationCap className="h-5 w-5 text-primary" />;
+      case 'coaching_cohort':
+        return <Users2 className="h-5 w-5 text-primary" />;
+      default:
+        return <BookOpen className="h-5 w-5 text-primary" />;
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -127,20 +180,32 @@ export default function LearningPathDetails() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {path.components.sequence.map((component, index) => (
-                  <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
-                    <div className="flex-shrink-0">
-                      <BookOpen className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <div className="font-medium capitalize">{component.type}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {component.estimatedDuration} minutes
-                        {component.requiredForCompletion && " • Required"}
+                {path.components.sequence.map((component, index) => {
+                  const details = getComponentDetails(component);
+                  return (
+                    <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
+                      <div className="flex-shrink-0">
+                        {getComponentIcon(component.type)}
+                      </div>
+                      <div className="flex-grow">
+                        <div className="font-medium">
+                          {details?.title || `${component.type} (ID: ${component.id})`}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {details?.description && (
+                            <p className="mb-1">{details.description}</p>
+                          )}
+                          <div className="flex items-center gap-4">
+                            <span>{component.estimatedDuration} minutes</span>
+                            {component.requiredForCompletion && (
+                              <span className="text-primary">Required</span>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
