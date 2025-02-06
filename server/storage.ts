@@ -146,8 +146,7 @@ export interface IStorage {
   getAllEmployees(): Promise<(HrmsProfile & {
     skills: any[];
     careerAspirations: string;
-    performanceRating: number;
-    userId?: number;
+    performanceRating: number;    userId?: number;
     tmsProfile?: TmsProfile;
   })[]>;
   getEmployee(id: number): Promise<(HrmsProfile & {
@@ -813,9 +812,9 @@ export class DatabaseStorage implements IStorage {
 
       console.log("Found cohort:", cohort);
 
-      // Get the assigned coaches using a join with DISTINCT to avoid duplicates
+      // Get the assigned coaches
       const assignedCoaches = await db
-        .selectDistinct({
+        .select({
           id: coaches.id,
           userId: coaches.userId,
           name: coaches.name,
@@ -827,14 +826,13 @@ export class DatabaseStorage implements IStorage {
           currency: coaches.currency,
           availabilitySchedule: coaches.availabilitySchedule,
           isActive: coaches.isActive,
-          createdAt: coaches.createdAt,
-          updatedAt: coaches.updatedAt
+          createdAt: coaches.createdAt
         })
         .from(cohortCoaches)
         .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
         .where(eq(cohortCoaches.cohortId, cohortId));
 
-      console.log(`Found ${assignedCoaches.length} unique assigned coaches for cohort ${cohortId}`);
+      console.log(`Found ${assignedCoaches.length} coaches for cohort ${cohortId}`);
 
       return {
         cohort,
