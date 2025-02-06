@@ -1,7 +1,12 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useState } from "react";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,12 +15,8 @@ import { insertLearningPathSchema } from "@shared/schema";
 import type { z } from "zod";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import DashboardLayout from "@/components/layout/dashboard-layout";
 import { ComponentSequenceBuilder } from "@/components/learning-paths/ComponentSequenceBuilder";
-import { useState } from "react";
 
 type FormData = z.infer<typeof insertLearningPathSchema>;
 
@@ -71,31 +72,38 @@ export function CreateLearningPath() {
         return;
       }
 
-      // Log form data for debugging
-      console.log("Form data before submission:", data);
-      console.log("Components sequence:", form.getValues("components.sequence"));
-
       const formData = {
-        ...data,
+        title: data.title,
+        description: data.description,
+        objectives: data.objectives || [],
+        targetAudience: data.targetAudience,
         status: "draft" as const,
         components: {
           sequence: form.getValues("components.sequence").map(component => ({
             type: component.type,
             componentId: component.componentId,
             componentTitle: component.componentTitle,
-            requiredForCompletion: component.requiredForCompletion,
-            estimatedDuration: component.estimatedDuration
+            requiredForCompletion: component.requiredForCompletion || false,
+            estimatedDuration: component.estimatedDuration || 0
           }))
+        },
+        completionCriteria: {
+          minimumScore: 70,
+          mandatoryComponents: [],
+          timeLimit: 30
         }
       };
 
-      console.log("Submitting learning path:", formData);
+      console.log("Submitting learning path data:", formData);
+
       const response = await apiRequest("POST", "/api/learning-paths", formData);
+      const responseData = await response.json();
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to create learning path');
+        throw new Error(responseData.message || 'Failed to create learning path');
       }
+
+      console.log("Learning path created successfully:", responseData);
 
       queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
       toast({
@@ -134,7 +142,6 @@ export function CreateLearningPath() {
   const { data: coachCohorts } = useQuery<any[]>({
     queryKey: ["/api/coach-cohorts"],
   });
-
 
   return (
     <DashboardLayout>
@@ -257,6 +264,7 @@ export function CreateLearningPath() {
                   </CardHeader>
                   <CardContent>
                     <ComponentSequenceBuilder
+                      form={form}
                       courses={courses || []}
                       webinars={webinars || []}
                       assessments={assessments || []}

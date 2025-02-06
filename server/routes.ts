@@ -153,7 +153,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the create learning path route to handle the new schema
+  // Update the create learning path route
   app.post("/api/learning-paths", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -162,28 +162,31 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Received learning path data:", req.body);
 
+      // Prepare the data with all required fields
       const learningPathData = {
-        ...req.body,
-        status: req.body.status || 'draft',
+        title: req.body.title,
+        description: req.body.description,
+        targetAudience: req.body.targetAudience,
+        objectives: req.body.objectives || [],
+        status: 'draft',
         isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
         components: {
-          sequence: req.body.components?.sequence?.map((component: any) => ({
+          sequence: req.body.components?.sequence.map((component: any) => ({
             type: component.type,
             componentId: component.componentId,
             componentTitle: component.componentTitle,
-            requiredForCompletion: component.requiredForCompletion || false,
-            estimatedDuration: component.estimatedDuration || 60
+            itemId: component.itemId,
+            requiredForCompletion: Boolean(component.requiredForCompletion),
+            estimatedDuration: Number(component.estimatedDuration) || 0
           })) || []
         },
-        objectives: req.body.objectives || [],
-        estimatedDuration: req.body.estimatedDuration || null,
-        completionCriteria: req.body.completionCriteria || {
+        completionCriteria: {
           minimumScore: 70,
           mandatoryComponents: [],
           timeLimit: 30
-        }
+        },
+        createdAt: new Date(),
+        updatedAt: new Date()
       };
 
       console.log("Attempting to parse learning path data:", learningPathData);
@@ -203,7 +206,7 @@ export function registerRoutes(app: Express): Server {
           details: "Validation failed for learning path creation"
         });
       }
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to create learning path",
         details: error instanceof Error ? error.message : "Unknown error"
       });
@@ -893,9 +896,7 @@ export function registerRoutes(app: Express): Server {
       });
     } catch (error) {
       console.error("Error fetching employee cohort details:", error);
-      res.status(500).json({ message: "Failed to fetch employee cohort details" });
-    }
-  });
+      res.status(500).json({ message: "Failed to fetchemployee cohort details"});
 
   app.patch("/api/coach-cohorts/:id", async (req, res) => {
     try {

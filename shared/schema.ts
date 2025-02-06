@@ -74,7 +74,7 @@ export const coachTopics = pgTable("coach_topics", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Update the learning paths table to include new components
+// Update the learning paths table to properly handle components
 export const learningPaths = pgTable("learning_paths", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
@@ -86,15 +86,16 @@ export const learningPaths = pgTable("learning_paths", {
       type: 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
       componentId: number;
       componentTitle: string;
+      itemId: number;
       requiredForCompletion: boolean;
       estimatedDuration: number;
     }[];
-  }>().notNull().default({ sequence: [] }),
+  }>().notNull(),
   completionCriteria: jsonb("completion_criteria").$type<{
     minimumScore: number;
     mandatoryComponents: number[];
     timeLimit?: number;
-  }>().notNull().default({ minimumScore: 70, mandatoryComponents: [], timeLimit: 30 }),
+  }>().notNull(),
   estimatedDuration: integer("estimated_duration"),
   status: text("status").notNull().default('draft'),
   isActive: boolean("is_active").notNull().default(true),
@@ -701,7 +702,7 @@ export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
 export const insertCoachTopicSchema = createInsertSchema(coachTopics);
 export const insertUserSchema = createInsertSchema(users);
 
-// Update the learning path insert schema
+// Add insert schema for learning paths
 export const insertLearningPathSchema = createInsertSchema(learningPaths).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
@@ -711,11 +712,12 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
     sequence: z.array(z.object({
       type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
       componentId: z.number(),
-      componentTitle: z.string(),
+      componentTitle: z.string().min(1, "Component title is required"),
+      itemId: z.number(),
       requiredForCompletion: z.boolean(),
-      estimatedDuration: z.number()
+      estimatedDuration: z.number().min(0)
     }))
-  }).optional().nullable(),
+  }).notNull(),
   status: z.enum(['draft', 'published', 'archived']).default('draft'),
 });
 
@@ -794,6 +796,31 @@ export const insertCohortLearningPathAssignmentSchema = createInsertSchema(cohor
   learningPathId: z.number(),
   cohortId: z.number(),
   dueDate: z.coerce.date().optional(),
+});
+
+// Add relations for learning path assignments
+export const learningPathAssignmentsRelations = relations(learningPathAssignments, ({ one }) => ({
+  learningPath: one(learningPaths, {
+    fields: [learningPathAssignments.learningPathId],
+    references: [learningPaths.id],
+  }),
+  employee: one(hrmsProfiles, {
+    fields: [learningPathAssignments.employeeId],
+    references: [hrmsProfiles.employeeId],
+  }),
+}));
+
+export const cohortLearningPathAssignmentsRelations = relations(cohortLearningPathAssignments, ({ one }) => ({
+  learningPath: one(learningPaths, {
+    fields: [cohortLearningPathAssignments.learningPathId],
+    references: [learningPaths.id],
+  }),
+  cohort: one(employeeCohorts, {
+    fields: [cohortLearningPathAssignments.cohortId],
+    references: [employeeCohorts.id],
+  }),
+}));
+</replitfinal_file>
 });
 
 // Add relations for learning path assignments
