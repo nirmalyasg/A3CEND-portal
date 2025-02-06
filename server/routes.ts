@@ -628,7 +628,28 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add these endpoints after the coach cohort endpoints
+  app.get("/api/coach-cohorts/:id/with-coaches", async (req, res) => {
+    try {
+      const cohortId = parseInt(req.params.id);
+
+      if (isNaN(cohortId)) {
+        return res.status(400).json({
+          message: "Invalid cohort ID format",
+          details: "Cohort ID must be a valid number"
+        });
+      }
+
+      const cohortWithCoaches = await storage.getCohortWithCoaches(cohortId);
+      res.json(cohortWithCoaches);
+    } catch (error) {
+      console.error("Error fetching cohort with coaches:", error);
+      if (error instanceof Error && error.message === "Cohort not found") {
+        return res.status(404).json({ message: "Cohort not found" });
+      }
+      res.status(500).json({ message: "Failed to fetch cohort details" });
+    }
+  });
+
   // Employee Cohorts
   app.get("/api/employee-cohorts", async (_req, res) => {
     try {
@@ -694,7 +715,7 @@ export function registerRoutes(app: Express): Server {
 
       // Get all employees in this cohort
       const employees = await storage.getAllEmployees();
-      const cohortEmployees = employees.filter(emp => 
+      const cohortEmployees = employees.filter(emp =>
         cohort.employeeIds?.includes(emp.id)
       );
 
