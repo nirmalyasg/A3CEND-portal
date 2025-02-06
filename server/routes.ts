@@ -747,6 +747,45 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.get("/api/employee-profile/:id", async (req, res) => {
+    try {
+      const employeeId = parseInt(req.params.id);
+      const employee = await storage.getEmployee(employeeId);
+
+      if (!employee) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+
+      res.json(employee);
+    } catch (error) {
+      console.error("Error fetching employee:", error);
+      res.status(500).json({ message: "Failed to fetch employee details" });
+    }
+  });
+
+  app.patch("/api/employee-profile/update", async (req, res) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const employee = await storage.getEmployee(req.user.id);
+      if (!employee?.tmsProfile) {
+        return res.status(404).json({ message: "Employee profile not found" });
+      }
+
+      const updatedProfile = await storage.updateTmsProfile(employee.tmsProfile.id, {
+        ...req.body,
+        updatedAt: new Date(),
+      });
+
+      res.json(updatedProfile);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
