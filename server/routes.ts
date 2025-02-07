@@ -124,6 +124,29 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add single course route
+  app.get("/api/courses/:id", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.id);
+      if (isNaN(courseId)) {
+        return res.status(400).json({ message: "Invalid course ID" });
+      }
+
+      console.log("Fetching course with ID:", courseId);
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        console.log("Course not found for ID:", courseId);
+        return res.status(404).json({ message: "Course not found" });
+      }
+
+      console.log("Successfully retrieved course:", course);
+      res.json(course);
+    } catch (error) {
+      console.error("Error fetching course:", error);
+      res.status(500).json({ message: "Failed to fetch course" });
+    }
+  });
+
   // Learning Paths
   app.get("/api/learning-paths", async (_req, res) => {
     try {
@@ -880,7 +903,7 @@ export function registerRoutes(app: Express): Server {
       const cohorts = await storage.getAllEmployeeCohorts();
       res.json(cohorts);
     } catch (error) {
-      console.error("Error fetching employee cohorts:", error);
+      consoleerror("Error fetching employee cohorts:", error);
       res.status(500).json({ message: "Failed to fetch employee cohorts" });
     }
   });
