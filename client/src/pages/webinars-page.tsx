@@ -21,6 +21,14 @@ import { z } from "zod";
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 type WebinarFormat = typeof WEBINAR_FORMATS[number];
 
+// Interface for learning path components response
+interface LearningPathComponents {
+  courses: any[];
+  assessments: any[];
+  webinars: Webinar[];
+  coachingTopics: any[];
+}
+
 // Update the schema definition
 const createWebinarSchema = insertWebinarSchema.extend({
   format: z.enum(WEBINAR_FORMATS),
@@ -34,9 +42,21 @@ export default function WebinarsPage() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
 
-  const { data: webinars, isLoading } = useQuery<Webinar[]>({
+  // Query for all webinars (admin only)
+  const { data: allWebinars, isLoading: isLoadingAllWebinars } = useQuery<Webinar[]>({
     queryKey: ["/api/webinars"],
+    enabled: user?.isAdmin,
   });
+
+  // For regular users, get only assigned webinars from their learning paths
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
+    queryKey: [`/api/users/${user?.id}/learning-path-components`],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+
+  // Use the appropriate webinars based on user type
+  const webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
+  const isLoading = user?.isAdmin ? isLoadingAllWebinars : isLoadingComponents;
 
   const form = useForm({
     resolver: zodResolver(createWebinarSchema),
@@ -99,7 +119,12 @@ export default function WebinarsPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Webinars</h1>
-            <p className="text-muted-foreground">Schedule and manage live learning sessions</p>
+            <p className="text-muted-foreground">
+              {user?.isAdmin 
+                ? "Schedule and manage live learning sessions"
+                : "Your assigned webinars from learning paths"
+              }
+            </p>
           </div>
           {user?.isAdmin && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -234,9 +259,18 @@ export default function WebinarsPage() {
           <div className="flex justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
+        ) : !webinars || webinars.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">
+              {user?.isAdmin 
+                ? "No webinars have been created yet"
+                : "You don't have any webinars assigned in your learning paths"
+              }
+            </p>
+          </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {webinars?.map((webinar) => (
+            {webinars.map((webinar) => (
               <Card key={webinar.id} className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{webinar.title}</CardTitle>

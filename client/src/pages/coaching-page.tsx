@@ -15,8 +15,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Plus, Calendar, Clock, User } from "lucide-react";
+import { Loader2, Plus, Calendar, Clock } from "lucide-react";
 import { format } from "date-fns";
+
+interface LearningPathComponents {
+  courses: any[];
+  assessments: any[];
+  webinars: any[];
+  coachingTopics: CoachTopic[];
+}
 
 export default function CoachingPage() {
   const { user } = useAuth();
@@ -25,9 +32,16 @@ export default function CoachingPage() {
   const [selectedCoach, setSelectedCoach] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
 
-  // Fetch coaches
-  const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
+  // Query for all coaches (admin only)
+  const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
+    enabled: user?.isAdmin,
+  });
+
+  // For regular users, get only assigned coaching topics from their learning paths
+  const { data: learningPathComponents, isLoading: loadingComponents } = useQuery<LearningPathComponents>({
+    queryKey: [`/api/users/${user?.id}/learning-path-components`],
+    enabled: !user?.isAdmin && !!user?.id,
   });
 
   // Fetch skills
@@ -35,15 +49,24 @@ export default function CoachingPage() {
     queryKey: ["/api/skills"],
   });
 
-  // Fetch coach topics (expertise areas)
-  const { data: coachTopics, isLoading: loadingTopics } = useQuery<CoachTopic[]>({
+  // Fetch coaching topics
+  const { data: allCoachTopics, isLoading: loadingAllTopics } = useQuery<CoachTopic[]>({
     queryKey: ["/api/coaching-topics"],
+    enabled: user?.isAdmin,
   });
 
   // Fetch user's coaching sessions
   const { data: sessions, isLoading: loadingSessions } = useQuery<CoachingSession[]>({
     queryKey: ["/api/coaching-sessions", user?.id],
   });
+
+  // Use appropriate data based on user type
+  const coaches = user?.isAdmin ? allCoaches : allCoaches?.filter(coach => {
+    const assignedTopicIds = learningPathComponents?.coachingTopics?.map(t => t.coachId) || [];
+    return assignedTopicIds.includes(coach.id);
+  }) || [];
+
+  const coachTopics = user?.isAdmin ? allCoachTopics : learningPathComponents?.coachingTopics || [];
 
   const form = useForm({
     defaultValues: {
@@ -91,7 +114,7 @@ export default function CoachingPage() {
 
   const getCoachName = (coachId: number) => {
     const coach = coaches?.find((c) => c.id === coachId);
-    return coach ? `${coach.userId}` : "Unknown Coach";
+    return coach ? coach.name || `Coach ${coach.userId}` : "Unknown Coach";
   };
 
   const getCoachExpertise = (coachId: number) => {
@@ -108,7 +131,9 @@ export default function CoachingPage() {
     return coachSkills?.includes(selectedSkill);
   });
 
-  if (loadingCoaches || loadingSkills || loadingTopics || loadingSessions) {
+  const isLoading = loadingAllCoaches || loadingSkills || loadingAllTopics || loadingSessions || loadingComponents;
+
+  if (isLoading) {
     return (
       <DashboardLayout>
         <div className="flex justify-center items-center min-h-screen">
@@ -124,7 +149,12 @@ export default function CoachingPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Coaching</h1>
-            <p className="text-muted-foreground">Schedule coaching sessions with experts</p>
+            <p className="text-muted-foreground">
+              {user?.isAdmin 
+                ? "Schedule and manage coaching sessions"
+                : "Your assigned coaching sessions from learning paths"
+              }
+            </p>
           </div>
         </div>
 
@@ -154,130 +184,147 @@ export default function CoachingPage() {
               </Select>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredCoaches?.map((coach) => (
-                <Card key={coach.id} className="flex flex-col">
-                  <CardHeader>
-                    <CardTitle>Coach {coach.userId}</CardTitle>
-                    <CardDescription>{coach.bio}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-1">
-                    <div className="space-y-2">
-                      <p className="text-sm">
-                        <span className="font-medium">Expertise:</span> {getCoachExpertise(coach.id)}
-                      </p>
-                      <p className="text-sm">
-                        <span className="font-medium">Languages:</span>{" "}
-                        {coach.languages?.join(", ") || "Not specified"}
-                      </p>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Dialog open={open && selectedCoach === coach.id} onOpenChange={(isOpen) => {
-                      setOpen(isOpen);
-                      if (isOpen) setSelectedCoach(coach.id);
-                    }}>
-                      <DialogTrigger asChild>
-                        <Button className="w-full">Schedule Session</Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-2xl">
-                        <DialogHeader>
-                          <DialogTitle>Schedule Coaching Session</DialogTitle>
-                        </DialogHeader>
-                        <Form {...form}>
-                          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                            <FormField
-                              control={form.control}
-                              name="scheduledAt"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Date and Time</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      type="datetime-local"
-                                      {...field}
-                                      value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                                      onChange={(e) => field.onChange(e.target.value)}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={form.control}
-                              name="duration"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Duration (minutes)</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      type="number"
-                                      {...field}
-                                      onChange={(e) => field.onChange(parseInt(e.target.value))}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={form.control}
-                              name="notes"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Session Notes</FormLabel>
-                                  <FormControl>
-                                    <Textarea {...field} placeholder="What would you like to discuss?" />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <Button type="submit" disabled={createMutation.isPending}>
-                              {createMutation.isPending && (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              )}
-                              Schedule Session
-                            </Button>
-                          </form>
-                        </Form>
-                      </DialogContent>
-                    </Dialog>
-                  </CardFooter>
-                </Card>
-              ))}
-            </div>
+            {!filteredCoaches || filteredCoaches.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">
+                  {user?.isAdmin 
+                    ? "No coaches have been added yet"
+                    : "You don't have any coaching sessions assigned in your learning paths"
+                  }
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {filteredCoaches.map((coach) => (
+                  <Card key={coach.id} className="flex flex-col">
+                    <CardHeader>
+                      <CardTitle>Coach {coach.name || coach.userId}</CardTitle>
+                      <CardDescription>{coach.bio}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <div className="space-y-2">
+                        <p className="text-sm">
+                          <span className="font-medium">Expertise:</span> {getCoachExpertise(coach.id)}
+                        </p>
+                        <p className="text-sm">
+                          <span className="font-medium">Languages:</span>{" "}
+                          {coach.languages?.join(", ") || "Not specified"}
+                        </p>
+                      </div>
+                    </CardContent>
+                    <CardFooter>
+                      <Dialog open={open && selectedCoach === coach.id} onOpenChange={(isOpen) => {
+                        setOpen(isOpen);
+                        if (isOpen) setSelectedCoach(coach.id);
+                      }}>
+                        <DialogTrigger asChild>
+                          <Button className="w-full">Schedule Session</Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-2xl">
+                          <DialogHeader>
+                            <DialogTitle>Schedule Coaching Session</DialogTitle>
+                          </DialogHeader>
+                          <Form {...form}>
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                              <FormField
+                                control={form.control}
+                                name="scheduledAt"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Date and Time</FormLabel>
+                                    <FormControl>
+                                      <Input
+                                        type="datetime-local"
+                                        {...field}
+                                        value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                                        onChange={(e) => field.onChange(e.target.value)}
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={form.control}
+                                name="duration"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Duration (minutes)</FormLabel>
+                                    <FormControl>
+                                      <Input
+                                        type="number"
+                                        {...field}
+                                        onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={form.control}
+                                name="notes"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Session Notes</FormLabel>
+                                    <FormControl>
+                                      <Textarea {...field} placeholder="What would you like to discuss?" />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <Button type="submit" disabled={createMutation.isPending}>
+                                {createMutation.isPending && (
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                )}
+                                Schedule Session
+                              </Button>
+                            </form>
+                          </Form>
+                        </DialogContent>
+                      </Dialog>
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="sessions">
-            <div className="grid gap-6 md:grid-cols-2">
-              {sessions?.map((session) => (
-                <Card key={session.id} className="flex flex-col">
-                  <CardHeader>
-                    <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
-                    <CardDescription>{session.notes}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-1">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center text-sm">
-                          <Calendar className="h-4 w-4 mr-2" />
-                          {format(new Date(session.scheduledAt), "PPP p")}
+            {!sessions || sessions.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">You haven't scheduled any coaching sessions yet</p>
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {sessions.map((session) => (
+                  <Card key={session.id} className="flex flex-col">
+                    <CardHeader>
+                      <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
+                      <CardDescription>{session.notes}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center text-sm">
+                            <Calendar className="h-4 w-4 mr-2" />
+                            {format(new Date(session.scheduledAt), "PPP p")}
+                          </div>
+                          <div className="flex items-center text-sm">
+                            <Clock className="h-4 w-4 mr-2" />
+                            {session.duration} minutes
+                          </div>
                         </div>
-                        <div className="flex items-center text-sm">
-                          <Clock className="h-4 w-4 mr-2" />
-                          {session.duration} minutes
+                        <div className="text-sm">
+                          Status: {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
                         </div>
                       </div>
-                      <div className="text-sm">
-                        Status: {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </div>

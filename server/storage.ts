@@ -1183,12 +1183,12 @@ export class DatabaseStorage implements IStorage {
         .from(hrmsProfiles)
         .where(eq(hrmsProfiles.userId, userId));
 
-      console.log("Found employee:", employee?.employeeId);
-
       if (!employee) {
-        console.log("No employee found for user:", userId);
+        console.log("No employee profile found for user:", userId);
         return { courses: [], assessments: [], webinars: [], coachingTopics: [] };
       }
+
+      console.log("Found employee:", employee);
 
       // Get learning path assignments for the employee with learning path details
       const assignments = await db
@@ -1214,11 +1214,13 @@ export class DatabaseStorage implements IStorage {
 
       // Extract component IDs from learning paths
       assignments.forEach(({ learningPath }) => {
+        console.log("Processing learning path components:", learningPath.components);
         if (learningPath.components?.sequence) {
           learningPath.components.sequence.forEach((component: any) => {
-            // Components use itemId in the sequence
-            const componentId = component.itemId;
+            // Components use componentId in the sequence
+            const componentId = component.componentId;
             if (componentId && component.type) {
+              console.log(`Found component: type=${component.type}, id=${componentId}`);
               switch (component.type) {
                 case 'course':
                   componentIds.courses.add(componentId);
