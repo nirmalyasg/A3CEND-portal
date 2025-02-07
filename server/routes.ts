@@ -1124,20 +1124,25 @@ export function registerRoutes(app: Express): Server {
         if (path.components?.sequence) {
           console.log(`Processing components for path ${path.id}:`, path.components.sequence);
           for (const component of path.components.sequence) {
-            console.log("Found component: type=" + component.type + ", id=" + component.componentId);
-            switch (component.type) {
-              case 'course':
-                componentIds.courses.add(component.componentId);
-                break;
-              case 'assessment':
-                componentIds.assessments.add(component.componentId);
-                break;
-              case 'webinar':
-                componentIds.webinars.add(component.componentId);
-                break;
-              case 'coaching_topic':
-                componentIds.coachingTopics.add(component.componentId);
-                break;
+            // Handle both componentId and itemId
+            const componentId = component.componentId || component.itemId;
+            if (componentId) {
+              console.log(`Processing component: type=${component.type}, id=${componentId}`);
+              switch (component.type) {
+                case 'course':
+                  componentIds.courses.add(componentId);
+                  break;
+                case 'assessment':
+                  componentIds.assessments.add(componentId);
+                  break;
+                case 'webinar':
+                  componentIds.webinars.add(componentId);
+                  break;
+                case 'coaching_topic':
+                case 'coaching_cohort':
+                  componentIds.coachingTopics.add(componentId);
+                  break;
+              }
             }
           }
         }
@@ -1166,7 +1171,7 @@ export function registerRoutes(app: Express): Server {
           : Promise.resolve([])
       ]);
 
-      console.log("Final component details:", {
+      console.log("Retrieved components:", {
         courses: coursesData.length,
         assessments: assessmentsData.length,
         webinars: webinarsData.length,
