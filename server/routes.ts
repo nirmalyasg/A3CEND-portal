@@ -2,7 +2,13 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { insertCourseSchema, insertLearningPathSchema, insertSkillSchema, insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, insertEmployeeCohortSchema, learningPaths, learningPathAssignments, hrmsProfiles } from "@shared/schema";
+import { 
+  insertCourseSchema, insertLearningPathSchema, insertSkillSchema, 
+  insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, 
+  insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, 
+  insertEmployeeCohortSchema, learningPaths, learningPathAssignments, 
+  hrmsProfiles, courses, assessments, webinars, coachingTopics 
+} from "@shared/schema";
 import { z } from "zod";
 import { db } from './db';
 import { eq, inArray } from 'drizzle-orm';
@@ -1118,6 +1124,7 @@ export function registerRoutes(app: Express): Server {
         if (path.components?.sequence) {
           console.log(`Processing components for path ${path.id}:`, path.components.sequence);
           for (const component of path.components.sequence) {
+            console.log("Found component: type=" + component.type + ", id=" + component.componentId);
             switch (component.type) {
               case 'course':
                 componentIds.courses.add(component.componentId);
@@ -1128,7 +1135,7 @@ export function registerRoutes(app: Express): Server {
               case 'webinar':
                 componentIds.webinars.add(component.componentId);
                 break;
-              case 'coaching_cohort':
+              case 'coaching_topic':
                 componentIds.coachingTopics.add(component.componentId);
                 break;
             }
@@ -1144,33 +1151,33 @@ export function registerRoutes(app: Express): Server {
       });
 
       // Fetch the actual components
-      const [courses, assessments, webinars, coachingTopics] = await Promise.all([
+      const [coursesData, assessmentsData, webinarsData, coachingTopicsData] = await Promise.all([
         componentIds.courses.size > 0
-          ? db.select().from(db.courses).where(inArray(db.courses.id, Array.from(componentIds.courses)))
+          ? db.select().from(courses).where(inArray(courses.id, Array.from(componentIds.courses)))
           : Promise.resolve([]),
         componentIds.assessments.size > 0
-          ? db.select().from(db.assessments).where(inArray(db.assessments.id, Array.from(componentIds.assessments)))
+          ? db.select().from(assessments).where(inArray(assessments.id, Array.from(componentIds.assessments)))
           : Promise.resolve([]),
         componentIds.webinars.size > 0
-          ? db.select().from(db.webinars).where(inArray(db.webinars.id, Array.from(componentIds.webinars)))
+          ? db.select().from(webinars).where(inArray(webinars.id, Array.from(componentIds.webinars)))
           : Promise.resolve([]),
         componentIds.coachingTopics.size > 0
-          ? db.select().from(db.coachingTopics).where(inArray(db.coachingTopics.id, Array.from(componentIds.coachingTopics)))
+          ? db.select().from(coachingTopics).where(inArray(coachingTopics.id, Array.from(componentIds.coachingTopics)))
           : Promise.resolve([])
       ]);
 
-      console.log("Retrieved components:", {
-        courses,
-        assessments,
-        webinars,
-        coachingTopics
+      console.log("Final component details:", {
+        courses: coursesData.length,
+        assessments: assessmentsData.length,
+        webinars: webinarsData.length,
+        coachingTopics: coachingTopicsData.length
       });
 
       res.json({
-        courses,
-        assessments,
-        webinars,
-        coachingTopics
+        courses: coursesData,
+        assessments: assessmentsData,
+        webinars: webinarsData,
+        coachingTopics: coachingTopicsData
       });
     } catch (error) {
       console.error("Error fetching learning path components:", error);
