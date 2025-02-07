@@ -8,6 +8,7 @@ import { ProtectedRoute } from "@/lib/protected-route";
 import AuthPage from "@/pages/auth-page";
 import HomePage from "@/pages/home-page";
 import CoursesPage from "@/pages/courses-page";
+import CourseDetailsPage from "@/pages/course-details";
 import LearningPathsPage from "@/pages/learning-paths-page";
 import { CreateLearningPath } from "@/pages/learning-paths/CreateLearningPath";
 import LearningPathDetails from "@/pages/learning-paths/[id]";
@@ -31,6 +32,7 @@ function Router() {
       <Route path="/auth" component={AuthPage} />
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/courses" component={CoursesPage} />
+      <ProtectedRoute path="/courses/:id" component={CourseDetailsPage} />
       <ProtectedRoute path="/learning-paths" component={LearningPathsPage} />
       <ProtectedRoute path="/learning-paths/create" component={CreateLearningPath} />
       <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
