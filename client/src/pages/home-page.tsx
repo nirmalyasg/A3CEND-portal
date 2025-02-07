@@ -1,3 +1,4 @@
+import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
@@ -29,8 +30,8 @@ export default function HomePage() {
   });
 
   // Update the query for assigned content
-  const { data: assignedContent } = useQuery<LearningPathAssignmentResponse>({
-    queryKey: ["/api/learning-paths/assigned", user?.id],
+  const { data: assignedContent, isLoading: isLoadingAssignments } = useQuery<LearningPathAssignmentResponse>({
+    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
     enabled: !user?.isAdmin && !!user?.id,
   });
 
