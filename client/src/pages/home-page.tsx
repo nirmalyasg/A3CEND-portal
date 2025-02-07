@@ -258,23 +258,24 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components?.courses?.map((course) => (
-                  <div key={course.id} className="space-y-1.5">
-                    <div className="flex justify-between text-sm">
-                      <Link href={`/courses/${course.id}`}>
-                        <a className="hover:underline">{course.title}</a>
-                      </Link>
-                      <span className="text-muted-foreground">
-                        {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
-                      </span>
+                {assignedContent?.components?.courses && assignedContent.components.courses.length > 0 ? (
+                  assignedContent.components.courses.map((course) => (
+                    <div key={course.id} className="space-y-1.5">
+                      <div className="flex justify-between text-sm">
+                        <Link href={`/courses/${course.id}`}>
+                          <span className="hover:underline">{course.title}</span>
+                        </Link>
+                        <span className="text-muted-foreground">
+                          {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
+                        </span>
+                      </div>
+                      <Progress
+                        value={enrollments?.find((e) => e.courseId === course.id)?.progress || 0}
+                        className="h-2"
+                      />
                     </div>
-                    <Progress
-                      value={enrollments?.find((e) => e.courseId === course.id)?.progress || 0}
-                      className="h-2"
-                    />
-                  </div>
-                ))}
-                {(!assignedContent?.components?.courses || assignedContent.components.courses.length === 0) && (
+                  ))
+                ) : (
                   <p className="text-sm text-muted-foreground">No courses currently assigned</p>
                 )}
               </div>
@@ -289,18 +290,19 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components?.assessments?.map((assessment) => (
-                  <div key={assessment.id} className="flex justify-between items-center">
-                    <div>
-                      <h4 className="font-medium">{assessment.title}</h4>
-                      <p className="text-sm text-muted-foreground">{assessment.description}</p>
+                {assignedContent?.components?.assessments && assignedContent.components.assessments.length > 0 ? (
+                  assignedContent.components.assessments.map((assessment) => (
+                    <div key={assessment.id} className="flex justify-between items-center">
+                      <div>
+                        <h4 className="font-medium">{assessment.title}</h4>
+                        <p className="text-sm text-muted-foreground">{assessment.description}</p>
+                      </div>
+                      <Link href={`/assessments/${assessment.id}`}>
+                        <Button variant="outline" size="sm">Start Assessment</Button>
+                      </Link>
                     </div>
-                    <Link href={`/assessments/${assessment.id}`}>
-                      <Button variant="outline" size="sm">Start Assessment</Button>
-                    </Link>
-                  </div>
-                ))}
-                {(!assignedContent?.components?.assessments || assignedContent.components.assessments.length === 0) && (
+                  ))
+                ) : (
                   <p className="text-sm text-muted-foreground">No assessments currently assigned</p>
                 )}
               </div>
@@ -315,18 +317,19 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components?.webinars?.map((webinar) => (
-                  <div key={webinar.id} className="flex justify-between items-center">
-                    <div>
-                      <h4 className="font-medium">{webinar.title}</h4>
-                      <p className="text-sm text-muted-foreground">{webinar.description}</p>
+                {assignedContent?.components?.webinars && assignedContent.components.webinars.length > 0 ? (
+                  assignedContent.components.webinars.map((webinar) => (
+                    <div key={webinar.id} className="flex justify-between items-center">
+                      <div>
+                        <h4 className="font-medium">{webinar.title}</h4>
+                        <p className="text-sm text-muted-foreground">{webinar.description}</p>
+                      </div>
+                      <Link href={`/webinars/${webinar.id}`}>
+                        <Button variant="outline" size="sm">Join Webinar</Button>
+                      </Link>
                     </div>
-                    <Link href={`/webinars/${webinar.id}`}>
-                      <Button variant="outline" size="sm">Join Webinar</Button>
-                    </Link>
-                  </div>
-                ))}
-                {(!assignedContent?.components?.webinars || assignedContent.components.webinars.length === 0) && (
+                  ))
+                ) : (
                   <p className="text-sm text-muted-foreground">No webinars currently scheduled</p>
                 )}
               </div>
@@ -341,18 +344,19 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components?.coachingTopics?.map((topic) => (
-                  <div key={topic.id} className="flex justify-between items-center">
-                    <div>
-                      <h4 className="font-medium">{topic.title}</h4>
-                      <p className="text-sm text-muted-foreground">{topic.description}</p>
+                {assignedContent?.components?.coachingTopics && assignedContent.components.coachingTopics.length > 0 ? (
+                  assignedContent.components.coachingTopics.map((topic) => (
+                    <div key={topic.id} className="flex justify-between items-center">
+                      <div>
+                        <h4 className="font-medium">{topic.name}</h4>
+                        <p className="text-sm text-muted-foreground">{topic.description}</p>
+                      </div>
+                      <Link href={`/coaching/${topic.id}`}>
+                        <Button variant="outline" size="sm">Schedule Session</Button>
+                      </Link>
                     </div>
-                    <Link href={`/coaching/${topic.id}`}>
-                      <Button variant="outline" size="sm">Schedule Session</Button>
-                    </Link>
-                  </div>
-                ))}
-                {(!assignedContent?.components?.coachingTopics || assignedContent.components.coachingTopics.length === 0) && (
+                  ))
+                ) : (
                   <p className="text-sm text-muted-foreground">No coaching sessions currently scheduled</p>
                 )}
               </div>
