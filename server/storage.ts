@@ -849,7 +849,7 @@ export class DatabaseStorage implements IStorage {
 
       if (!cohort) {
         console.error("No cohort found for ID:", cohortId);
-        throw new Error("Cohort not found");
+        throw new Error(""Cohort not found");
       }
 
       console.log("Found cohort:", cohort);
@@ -1183,7 +1183,7 @@ export class DatabaseStorage implements IStorage {
         .from(hrmsProfiles)
         .where(eq(hrmsProfiles.userId, userId));
 
-      console.log("Found employee:", JSON.stringify(employee, null, 2));
+      console.log("Found employee:", employee?.employeeId);
 
       if (!employee) {
         console.log("No employee found for user:", userId);
@@ -1191,28 +1191,20 @@ export class DatabaseStorage implements IStorage {
       }
 
       // Get learning path assignments for the employee
-      console.log("Getting learning path assignments for employee:", employee.employeeId);
       const assignments = await db
-        .select()
+        .select({
+          learningPath: learningPaths
+        })
         .from(learningPathAssignments)
+        .innerJoin(
+          learningPaths,
+          eq(learningPathAssignments.learningPathId, learningPaths.id)
+        )
         .where(eq(learningPathAssignments.employeeId, employee.employeeId));
 
-      console.log("Found", assignments.length, "learning path assignments");
+      console.log("Found assignments:", assignments.length);
 
-      if (assignments.length === 0) {
-        return { courses: [], assessments: [], webinars: [], coachingTopics: [] };
-      }
-
-      // Get all assigned learning paths
-      const learningPathIds = assignments.map(a => a.learningPathId);
-      const paths = await db
-        .select()
-        .from(learningPaths)
-        .where(inArray(learningPaths.id, learningPathIds));
-
-      console.log("Found", paths.length, "assigned paths");
-
-      // Initialize component collections
+      // Extract component IDs from all learning paths
       const componentIds = {
         courses: new Set<number>(),
         assessments: new Set<number>(),
@@ -1220,65 +1212,51 @@ export class DatabaseStorage implements IStorage {
         coachingTopics: new Set<number>()
       };
 
-      // Extract component IDs from all assigned learning paths
-      paths.forEach(path => {
-        if (path.components?.sequence) {
-          path.components.sequence.forEach((component: any) => {
-            switch (component.type) {
-              case 'course':
-                componentIds.courses.add(component.id);
-                break;
-              case 'assessment':
-                componentIds.assessments.add(component.id);
-                break;
-              case 'webinar':
-                componentIds.webinars.add(component.id);
-                break;
-              case 'coaching_topic':
-                componentIds.coachingTopics.add(component.id);
-                break;
+      // Process each learning path's components
+      assignments.forEach(({ learningPath }) => {
+        if (learningPath.components?.sequence) {
+          learningPath.components.sequence.forEach((component: any) => {
+            if (component.id && component.type) {
+              switch (component.type) {
+                case 'course':
+                  componentIds.courses.add(component.id);
+                  break;
+                case 'assessment':
+                  componentIds.assessments.add(component.id);
+                  break;
+                case 'webinar':
+                  componentIds.webinars.add(component.id);
+                  break;
+                case 'coaching_topic':
+                  componentIds.coachingTopics.add(component.id);
+                  break;
+              }
             }
           });
         }
       });
 
-      // Fetch all components in parallel with detailed logging
+      console.log("Extracted component IDs:", {
+        courses: Array.from(componentIds.courses),
+        assessments: Array.from(componentIds.assessments),
+        webinars: Array.from(componentIds.webinars),
+        coachingTopics: Array.from(componentIds.coachingTopics)
+      });
+
+      // Fetch component details in parallel
       const [courseDetails, assessmentDetails, webinarDetails, coachingTopicDetails] = await Promise.all([
-        componentIds.courses.size > 0 ? (async () => {
-          const courses = await db
-            .select()
-            .from(courses)
-            .where(inArray(courses.id, Array.from(componentIds.courses)));
-          console.log("Found courses:", courses.length);
-          return courses;
-        })() : Promise.resolve([]),
-
-        componentIds.assessments.size > 0 ? (async () => {
-          const assessments = await db
-            .select()
-            .from(assessments)
-            .where(inArray(assessments.id, Array.from(componentIds.assessments)));
-          console.log("Found assessments:", assessments.length);
-          return assessments;
-        })() : Promise.resolve([]),
-
-        componentIds.webinars.size > 0 ? (async () => {
-          const webinars = await db
-            .select()
-            .from(webinars)
-            .where(inArray(webinars.id, Array.from(componentIds.webinars)));
-          console.log("Found webinars:", webinars.length);
-          return webinars;
-        })() : Promise.resolve([]),
-
-        componentIds.coachingTopics.size > 0 ? (async () => {
-          const topics = await db
-            .select()
-            .from(coachingTopics)
-            .where(inArray(coachingTopics.id, Array.from(componentIds.coachingTopics)));
-          console.log("Found coaching topics:", topics.length);
-          return topics;
-        })() : Promise.resolve([])
+        componentIds.courses.size > 0 
+          ? db.select().from(courses).where(inArray(courses.id, Array.from(componentIds.courses)))
+          : Promise.resolve([]),
+        componentIds.assessments.size > 0
+          ? db.select().from(assessments).where(inArray(assessments.id, Array.from(componentIds.assessments)))
+          : Promise.resolve([]),
+        componentIds.webinars.size > 0
+          ? db.select().from(webinars).where(inArray(webinars.id, Array.from(componentIds.webinars)))
+          : Promise.resolve([]),
+        componentIds.coachingTopics.size > 0
+          ? db.select().from(coachingTopics).where(inArray(coachingTopics.id, Array.from(componentIds.coachingTopics)))
+          : Promise.resolve([])
       ]);
 
       const result = {
@@ -1288,7 +1266,7 @@ export class DatabaseStorage implements IStorage {
         coachingTopics: coachingTopicDetails
       };
 
-      console.log("Found assigned paths and components:", JSON.stringify(result, null, 2));
+      console.log("Final result:", JSON.stringify(result, null, 2));
       return result;
 
     } catch (error) {
