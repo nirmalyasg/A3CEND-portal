@@ -849,7 +849,7 @@ export class DatabaseStorage implements IStorage {
 
       if (!cohort) {
         console.error("No cohort found for ID:", cohortId);
-        throw new Error(""Cohort not found");
+        throw new Error("Cohort not found");
       }
 
       console.log("Found cohort:", cohort);
