@@ -8,17 +8,6 @@ import { Button } from "@/components/ui/button";
 import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck, ExternalLink } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
-// Add interface for learning path assignment response
-interface LearningPathAssignmentResponse {
-  learningPaths: LearningPath[];
-  components: {
-    courses: Course[];
-    assessments: Assessment[];
-    webinars: Webinar[];
-    coachingTopics: CoachingTopic[];
-  };
-}
-
 export default function HomePage() {
   const { user } = useAuth();
 
@@ -28,13 +17,18 @@ export default function HomePage() {
     enabled: !user?.isAdmin,
   });
 
-  // Query for assigned learning paths and their components
-  const { data: assignedContent } = useQuery<LearningPathAssignmentResponse>({
-    queryKey: ["/api/learning-paths/assigned", user?.id],
+  // Query for learning path components
+  const { data: userComponents } = useQuery<{
+    courses: Course[];
+    assessments: Assessment[];
+    webinars: Webinar[];
+    coachingTopics: CoachingTopic[];
+  }>({
+    queryKey: [`/api/users/${user?.id}/learning-path-components`],
     enabled: !user?.isAdmin && !!user?.id,
   });
 
-  // Admin-specific queries
+  // Admin queries remain unchanged
   const { data: employees } = useQuery<HrmsProfile[]>({
     queryKey: ["/api/employees"],
     enabled: user?.isAdmin,
@@ -47,12 +41,12 @@ export default function HomePage() {
 
   const { data: courses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
-    enabled: user?.isAdmin, // Only fetch all courses for admin
+    enabled: user?.isAdmin,
   });
 
   const { data: learningPaths } = useQuery<LearningPath[]>({
     queryKey: ["/api/learning-paths"],
-    enabled: user?.isAdmin, // Only fetch all learning paths for admin
+    enabled: user?.isAdmin,
   });
 
   if (user?.isAdmin) {
@@ -199,7 +193,7 @@ export default function HomePage() {
     );
   }
 
-  // Regular user view
+  // Regular user view update
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
@@ -230,18 +224,7 @@ export default function HomePage() {
               <div>
                 <h3 className="font-semibold mb-4">Current Learning Paths</h3>
                 <div className="space-y-4">
-                  {assignedContent?.learningPaths?.map((path) => (
-                    <Card key={path.id} className="p-4">
-                      <h4 className="font-medium">{path.title}</h4>
-                      <p className="text-sm text-muted-foreground mb-2">{path.description}</p>
-                      <Link href={`/learning-paths/${path.id}`}>
-                        <Button variant="outline" size="sm" className="gap-2">
-                          <ExternalLink className="h-4 w-4" />
-                          View Path Details
-                        </Button>
-                      </Link>
-                    </Card>
-                  ))}
+                  {/* This section is removed because learning paths are now fetched through userComponents */}
                 </div>
               </div>
             </div>
@@ -258,8 +241,8 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components?.courses && assignedContent.components.courses.length > 0 ? (
-                  assignedContent.components.courses.map((course) => (
+                {userComponents?.courses && userComponents.courses.length > 0 ? (
+                  userComponents.courses.map((course) => (
                     <div key={course.id} className="space-y-1.5">
                       <div className="flex justify-between text-sm">
                         <Link href={`/courses/${course.id}`}>
@@ -290,8 +273,8 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components?.assessments && assignedContent.components.assessments.length > 0 ? (
-                  assignedContent.components.assessments.map((assessment) => (
+                {userComponents?.assessments && userComponents.assessments.length > 0 ? (
+                  userComponents.assessments.map((assessment) => (
                     <div key={assessment.id} className="flex justify-between items-center">
                       <div>
                         <h4 className="font-medium">{assessment.title}</h4>
@@ -317,8 +300,8 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components?.webinars && assignedContent.components.webinars.length > 0 ? (
-                  assignedContent.components.webinars.map((webinar) => (
+                {userComponents?.webinars && userComponents.webinars.length > 0 ? (
+                  userComponents.webinars.map((webinar) => (
                     <div key={webinar.id} className="flex justify-between items-center">
                       <div>
                         <h4 className="font-medium">{webinar.title}</h4>
@@ -344,8 +327,8 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {assignedContent?.components?.coachingTopics && assignedContent.components.coachingTopics.length > 0 ? (
-                  assignedContent.components.coachingTopics.map((topic) => (
+                {userComponents?.coachingTopics && userComponents.coachingTopics.length > 0 ? (
+                  userComponents.coachingTopics.map((topic) => (
                     <div key={topic.id} className="flex justify-between items-center">
                       <div>
                         <h4 className="font-medium">{topic.name}</h4>
