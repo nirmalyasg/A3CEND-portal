@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, insertCourseSchema, LearningPath } from "@shared/schema";
+import { Course, insertCourseSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -16,8 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus } from "lucide-react";
 
-// Add interface for learning path assignment response
-interface UserComponents {
+// Interface for learning path components response
+interface LearningPathComponents {
   courses: Course[];
   assessments: any[];
   webinars: any[];
@@ -55,14 +55,15 @@ export default function CoursesPage() {
     enabled: user?.isAdmin,
   });
 
-  // For regular users, get components from their learning paths
-  const { data: userComponents, isLoading: isLoadingUserComponents } = useQuery<UserComponents>({
+  // For regular users, get only assigned courses from their learning paths
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
     queryKey: [`/api/users/${user?.id}/learning-path-components`],
     enabled: !user?.isAdmin && !!user?.id,
   });
 
-  const courses = user?.isAdmin ? allCourses : userComponents?.courses || [];
-  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingUserComponents;
+  // Use the appropriate courses based on user type
+  const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses || [];
+  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
 
   const form = useForm({
     resolver: zodResolver(insertCourseSchema),

@@ -16,20 +16,40 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus, Timer, Award } from "lucide-react";
 
+// Interface for learning path components response
+interface LearningPathComponents {
+  courses: any[];
+  assessments: Assessment[];
+  webinars: any[];
+  coachingTopics: any[];
+}
+
 const ASSESSMENT_TYPES = [
   "quiz",
   "project",
   "peer-review"
-];
+] as const;
 
 export default function AssessmentsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
 
-  const { data: assessments, isLoading } = useQuery<Assessment[]>({
+  // Query for all assessments (admin only)
+  const { data: allAssessments, isLoading: isLoadingAllAssessments } = useQuery<Assessment[]>({
     queryKey: ["/api/assessments"],
+    enabled: user?.isAdmin,
   });
+
+  // For regular users, get only assigned assessments from their learning paths
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
+    queryKey: [`/api/users/${user?.id}/learning-path-components`],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+
+  // Use the appropriate assessments based on user type
+  const assessments = user?.isAdmin ? allAssessments : learningPathComponents?.assessments || [];
+  const isLoading = user?.isAdmin ? isLoadingAllAssessments : isLoadingComponents;
 
   const form = useForm({
     resolver: zodResolver(insertAssessmentSchema),
@@ -82,7 +102,12 @@ export default function AssessmentsPage() {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold">Assessments</h1>
-            <p className="text-muted-foreground">Create and manage learning assessments</p>
+            <p className="text-muted-foreground">
+              {user?.isAdmin 
+                ? "Create and manage learning assessments"
+                : "Your assigned assessments from learning paths"
+              }
+            </p>
           </div>
           {user?.isAdmin && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -189,9 +214,18 @@ export default function AssessmentsPage() {
           <div className="flex justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
+        ) : !assessments || assessments.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">
+              {user?.isAdmin 
+                ? "No assessments have been created yet"
+                : "You don't have any assessments assigned in your learning paths"
+              }
+            </p>
+          </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {assessments?.map((assessment) => (
+            {assessments.map((assessment) => (
               <Card key={assessment.id} className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{assessment.title}</CardTitle>
