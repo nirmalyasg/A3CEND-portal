@@ -17,14 +17,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, Plus } from "lucide-react";
 
 // Add interface for learning path assignment response
-interface LearningPathAssignmentResponse {
-  learningPaths: LearningPath[];
-  components: {
-    courses: Course[];
-    assessments: any[];
-    webinars: any[];
-    coachingTopics: any[];
-  };
+interface UserComponents {
+  courses: Course[];
+  assessments: any[];
+  webinars: any[];
+  coachingTopics: any[];
 }
 
 const COURSE_CATEGORIES = [
@@ -58,14 +55,14 @@ export default function CoursesPage() {
     enabled: user?.isAdmin,
   });
 
-  // For regular users, get assigned learning paths and their components
-  const { data: assignedContent, isLoading: isLoadingAssigned } = useQuery<LearningPathAssignmentResponse>({
-    queryKey: ["/api/learning-paths/assigned", user?.id],
+  // For regular users, get components from their learning paths
+  const { data: userComponents, isLoading: isLoadingUserComponents } = useQuery<UserComponents>({
+    queryKey: [`/api/users/${user?.id}/learning-path-components`],
     enabled: !user?.isAdmin && !!user?.id,
   });
 
-  const courses = user?.isAdmin ? allCourses : assignedContent?.components?.courses || [];
-  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingAssigned;
+  const courses = user?.isAdmin ? allCourses : userComponents?.courses || [];
+  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingUserComponents;
 
   const form = useForm({
     resolver: zodResolver(insertCourseSchema),
