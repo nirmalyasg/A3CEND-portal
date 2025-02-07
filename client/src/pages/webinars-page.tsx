@@ -15,11 +15,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus, Calendar, Clock, Users } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { z } from "zod";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
-type WebinarFormat = typeof WEBINAR_FORMATS[number];
 
 // Interface for learning path components response
 interface LearningPathComponents {
@@ -29,7 +28,6 @@ interface LearningPathComponents {
   coachingTopics: any[];
 }
 
-// Update the schema definition
 const createWebinarSchema = insertWebinarSchema.extend({
   format: z.enum(WEBINAR_FORMATS),
   scheduledAt: z.string()
@@ -57,6 +55,10 @@ export default function WebinarsPage() {
   // Use the appropriate webinars based on user type
   const webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
   const isLoading = user?.isAdmin ? isLoadingAllWebinars : isLoadingComponents;
+
+  console.log("Current user:", user);
+  console.log("Learning path components:", learningPathComponents);
+  console.log("Webinars to display:", webinars);
 
   const form = useForm({
     resolver: zodResolver(createWebinarSchema),
