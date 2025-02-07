@@ -901,7 +901,7 @@ export function registerRoutes(app: Express): Server {
       const cohort = await storage.createEmployeeCohort(parsed);
       console.log("Cohort created successfully:", cohort);
 
-      res.status(2201).json(cohort);
+      res.status(201).json(cohort);
     } catch (error) {
       console.error("Error creating employee cohort:", error);
       if (error instanceof z.ZodError) {

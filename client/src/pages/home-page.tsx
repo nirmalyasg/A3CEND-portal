@@ -1,4 +1,3 @@
-import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck, ExternalLink } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
-// Update interface for learning path assignment response
+// Add interface for learning path assignment response
 interface LearningPathAssignmentResponse {
   learningPaths: LearningPath[];
   components: {
@@ -29,9 +28,9 @@ export default function HomePage() {
     enabled: !user?.isAdmin,
   });
 
-  // Update the query for assigned content
-  const { data: assignedContent, isLoading: isLoadingAssignments } = useQuery<LearningPathAssignmentResponse>({
-    queryKey: [`/api/learning-paths/assigned/${user?.id}`],
+  // Query for assigned learning paths and their components
+  const { data: assignedContent } = useQuery<LearningPathAssignmentResponse>({
+    queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !user?.isAdmin && !!user?.id,
   });
 
