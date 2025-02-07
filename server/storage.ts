@@ -1177,6 +1177,7 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log("Getting learning path components for user:", userId);
 
+      // Get employee profile for the user
       const [employee] = await db
         .select()
         .from(hrmsProfiles)
@@ -1189,6 +1190,7 @@ export class DatabaseStorage implements IStorage {
         return { courses: [], assessments: [], webinars: [], coachingTopics: [] };
       }
 
+      // Get learning path assignments for the employee with learning path details
       const assignments = await db
         .select({
           learningPath: learningPaths
@@ -1200,8 +1202,9 @@ export class DatabaseStorage implements IStorage {
         )
         .where(eq(learningPathAssignments.employeeId, employee.employeeId));
 
-      console.log("Found assignments:", assignments.length);
+      console.log("Found learning path assignments:", assignments.length);
 
+      // Initialize sets to store unique component IDs
       const componentIds = {
         courses: new Set<number>(),
         assessments: new Set<number>(),
@@ -1209,11 +1212,12 @@ export class DatabaseStorage implements IStorage {
         coachingTopics: new Set<number>()
       };
 
+      // Extract component IDs from learning paths
       assignments.forEach(({ learningPath }) => {
         if (learningPath.components?.sequence) {
           learningPath.components.sequence.forEach((component: any) => {
-            // Handle different ID field names
-            const componentId = component.id || component.itemId || component.componentId;
+            // Components use itemId in the sequence
+            const componentId = component.itemId;
             if (componentId && component.type) {
               switch (component.type) {
                 case 'course':
@@ -1226,7 +1230,7 @@ export class DatabaseStorage implements IStorage {
                   componentIds.webinars.add(componentId);
                   break;
                 case 'coaching_topic':
-                case 'coaching_cohort': // Handle both variations
+                case 'coaching_cohort':
                   componentIds.coachingTopics.add(componentId);
                   break;
               }
@@ -1242,7 +1246,7 @@ export class DatabaseStorage implements IStorage {
         coachingTopics: Array.from(componentIds.coachingTopics)
       });
 
-      // Fetch component details in parallel
+      // Fetch details for each type of component
       const [courseDetails, assessmentDetails, webinarDetails, coachingTopicDetails] = await Promise.all([
         componentIds.courses.size > 0 
           ? db.select().from(courses).where(inArray(courses.id, Array.from(componentIds.courses)))
@@ -1265,7 +1269,13 @@ export class DatabaseStorage implements IStorage {
         coachingTopics: coachingTopicDetails
       };
 
-      console.log("Final result:", JSON.stringify(result, null, 2));
+      console.log("Final component details:", {
+        courses: result.courses.length,
+        assessments: result.assessments.length,
+        webinars: result.webinars.length,
+        coachingTopics: result.coachingTopics.length
+      });
+
       return result;
 
     } catch (error) {
