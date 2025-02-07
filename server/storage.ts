@@ -850,7 +850,7 @@ export class DatabaseStorage implements IStorage {
       if (!cohort) {
         console.error("No cohort found for ID:", cohortId);
         throw new Error("Cohort not found");
-      }
+            }
 
       console.log("Found cohort:", cohort);
 
@@ -1177,7 +1177,6 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log("Getting learning path components for user:", userId);
 
-      // First get the employee profile for the user
       const [employee] = await db
         .select()
         .from(hrmsProfiles)
@@ -1190,7 +1189,6 @@ export class DatabaseStorage implements IStorage {
         return { courses: [], assessments: [], webinars: [], coachingTopics: [] };
       }
 
-      // Get learning path assignments for the employee
       const assignments = await db
         .select({
           learningPath: learningPaths
@@ -1204,7 +1202,6 @@ export class DatabaseStorage implements IStorage {
 
       console.log("Found assignments:", assignments.length);
 
-      // Extract component IDs from all learning paths
       const componentIds = {
         courses: new Set<number>(),
         assessments: new Set<number>(),
@@ -1212,23 +1209,25 @@ export class DatabaseStorage implements IStorage {
         coachingTopics: new Set<number>()
       };
 
-      // Process each learning path's components
       assignments.forEach(({ learningPath }) => {
         if (learningPath.components?.sequence) {
           learningPath.components.sequence.forEach((component: any) => {
-            if (component.id && component.type) {
+            // Handle different ID field names
+            const componentId = component.id || component.itemId || component.componentId;
+            if (componentId && component.type) {
               switch (component.type) {
                 case 'course':
-                  componentIds.courses.add(component.id);
+                  componentIds.courses.add(componentId);
                   break;
                 case 'assessment':
-                  componentIds.assessments.add(component.id);
+                  componentIds.assessments.add(componentId);
                   break;
                 case 'webinar':
-                  componentIds.webinars.add(component.id);
+                  componentIds.webinars.add(componentId);
                   break;
                 case 'coaching_topic':
-                  componentIds.coachingTopics.add(component.id);
+                case 'coaching_cohort': // Handle both variations
+                  componentIds.coachingTopics.add(componentId);
                   break;
               }
             }
