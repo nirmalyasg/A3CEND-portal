@@ -197,7 +197,7 @@ export function registerRoutes(app: Express): Server {
           details: "Validation failed for learning path creation"
         });
       }
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to create learning path",
         details: error instanceof Error ? error.message : "Unknown error"
       });
@@ -307,7 +307,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(assignment);
     } catch (error) {
       console.error("Error assigning learning path to employee:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to assign learning path",
         details: error instanceof Error ? error.message : "Unknown error"
       });
@@ -388,7 +388,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(assignment);
     } catch (error) {
       console.error("Error assigning learning path to cohort:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to assign learning path to cohort",
         details: error instanceof Error ? error.message : "Unknown error"
       });
@@ -1063,6 +1063,118 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error fetching user profile:", error);
       res.status(500).json({ message: "Failed to fetch user profile" });
+    }
+  });
+
+  app.get("/api/users/:userId/learning-path-components", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (!req.user || req.user.id !== userId) {
+        return res.status(403).json({ message: "Unauthorized access to user assignments" });
+      }
+
+      console.log("Getting learning path components for user:", userId);
+
+      // Get employee profile for the user
+      const [employee] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
+      if (!employee) {
+        console.log(`No employee found for user ID: ${userId}`);
+        return res.status(404).json({ message: "Employee not found" });
+      }
+
+      console.log(`Found employee: ${JSON.stringify(employee)}`);
+
+      // Get learning path assignments for the employee
+      const assignments = await db
+        .select()
+        .from(learningPathAssignments)
+        .where(eq(learningPathAssignments.employeeId, employee.employeeId));
+
+      console.log(`Found ${assignments.length} learning path assignments`);
+
+      // Get all learning paths for these assignments
+      const pathIds = assignments.map(a => a.learningPathId);
+      const paths = await db
+        .select()
+        .from(learningPaths)
+        .where(inArray(learningPaths.id, pathIds));
+
+      console.log("Found learning paths:", paths);
+
+      // Extract unique component IDs from all paths
+      const componentIds = {
+        courses: new Set<number>(),
+        assessments: new Set<number>(),
+        webinars: new Set<number>(),
+        coachingTopics: new Set<number>()
+      };
+
+      // Process each path's components
+      for (const path of paths) {
+        if (path.components?.sequence) {
+          console.log(`Processing components for path ${path.id}:`, path.components.sequence);
+          for (const component of path.components.sequence) {
+            switch (component.type) {
+              case 'course':
+                componentIds.courses.add(component.componentId);
+                break;
+              case 'assessment':
+                componentIds.assessments.add(component.componentId);
+                break;
+              case 'webinar':
+                componentIds.webinars.add(component.componentId);
+                break;
+              case 'coaching_cohort':
+                componentIds.coachingTopics.add(component.componentId);
+                break;
+            }
+          }
+        }
+      }
+
+      console.log("Component IDs extracted:", {
+        courses: Array.from(componentIds.courses),
+        assessments: Array.from(componentIds.assessments),
+        webinars: Array.from(componentIds.webinars),
+        coachingTopics: Array.from(componentIds.coachingTopics)
+      });
+
+      // Fetch the actual components
+      const [courses, assessments, webinars, coachingTopics] = await Promise.all([
+        componentIds.courses.size > 0
+          ? db.select().from(db.courses).where(inArray(db.courses.id, Array.from(componentIds.courses)))
+          : Promise.resolve([]),
+        componentIds.assessments.size > 0
+          ? db.select().from(db.assessments).where(inArray(db.assessments.id, Array.from(componentIds.assessments)))
+          : Promise.resolve([]),
+        componentIds.webinars.size > 0
+          ? db.select().from(db.webinars).where(inArray(db.webinars.id, Array.from(componentIds.webinars)))
+          : Promise.resolve([]),
+        componentIds.coachingTopics.size > 0
+          ? db.select().from(db.coachingTopics).where(inArray(db.coachingTopics.id, Array.from(componentIds.coachingTopics)))
+          : Promise.resolve([])
+      ]);
+
+      console.log("Retrieved components:", {
+        courses,
+        assessments,
+        webinars,
+        coachingTopics
+      });
+
+      res.json({
+        courses,
+        assessments,
+        webinars,
+        coachingTopics
+      });
+    } catch (error) {
+      console.error("Error fetching learning path components:", error);
+      res.status(500).json({ message: "Failed to fetch learning path components" });
     }
   });
 
