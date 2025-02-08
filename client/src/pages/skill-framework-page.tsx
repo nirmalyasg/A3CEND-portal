@@ -5,23 +5,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState } from "react";
 
 interface SkillFramework {
-  departments: {
-    id: number;
-    name: string;
-  };
-  roles: {
-    id: number;
-    name: string;
-  };
-  competencyAreas: {
-    id: number;
-    name: string;
-  };
-  skills: {
-    id: number;
-    name: string;
-    definition: string;
-  };
+  id: number;
+  departmentName: string;
+  roleName: string;
+  competencyName: string;
+  skillName: string;
+  skillDefinition: string;
   proficiencyLevel: string;
   assessmentCriteria: string;
 }
@@ -49,7 +38,7 @@ export default function SkillFrameworkPage() {
   return (
     <div className="container mx-auto py-6 space-y-6">
       <h1 className="text-3xl font-bold">Skill Framework</h1>
-      
+
       <div className="w-full max-w-xs">
         <Select onValueChange={setSelectedDepartment} value={selectedDepartment}>
           <SelectTrigger>
@@ -72,17 +61,17 @@ export default function SkillFrameworkPage() {
       ) : framework ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {Object.entries(
-            framework.reduce((acc: any, item: any) => {
-              const role = item.roles.name;
+            framework.reduce((acc: Record<string, any>, item: SkillFramework) => {
+              const role = item.roleName;
               if (!acc[role]) {
                 acc[role] = {
                   competencies: new Set(),
                   skills: new Map(),
                 };
               }
-              acc[role].competencies.add(item.competencyAreas.name);
-              acc[role].skills.set(item.skills.name, {
-                definition: item.skills.definition,
+              acc[role].competencies.add(item.competencyName);
+              acc[role].skills.set(item.skillName, {
+                definition: item.skillDefinition,
                 proficiencyLevel: item.proficiencyLevel,
                 assessmentCriteria: item.assessmentCriteria,
               });
@@ -111,6 +100,9 @@ export default function SkillFrameworkPage() {
                         <p className="text-sm text-muted-foreground">{info.definition}</p>
                         <p className="text-sm mt-1">
                           <span className="font-medium">Level:</span> {info.proficiencyLevel}
+                        </p>
+                        <p className="text-sm mt-1">
+                          <span className="font-medium">Assessment:</span> {info.assessmentCriteria}
                         </p>
                       </li>
                     ))}
