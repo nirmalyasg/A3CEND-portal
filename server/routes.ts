@@ -1355,67 +1355,65 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add the analytics endpoint
+  // Update the analytics endpoint
   app.get("/api/analytics/skill-coverage", async (_req, res) => {
     try {
-      // Get all skills from the framework
-      const skills = await db
+      // Get all skills and their frameworks
+      const allSkills = await db
         .select({
           id: skills.id,
           name: skills.name,
-          category: competencyAreas.name,
+          definition: skills.definition,
+          competencyArea: competencyAreas.name,
         })
         .from(skills)
         .leftJoin(skillFramework, eq(skillFramework.skillId, skills.id))
         .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
-      console.log("Fetched skills:", skills.length);
+      console.log("Fetched skills:", allSkills.length);
 
-      // Get all employee profiles with their skills
-      const profiles = await db.execute<{
-        employee_id: string;
-        skills: Array<{ skillId: number; proficiency: string }>;
-      }>(sql`
-        SELECT
-          h.employee_id,
-          t.skills::jsonb as skills
-        FROM hrms_profiles h
-        LEFT JOIN tms_profiles t ON h.employee_id = t.hrms_employee_id
-        WHERE t.skills IS NOT NULL AND jsonb_array_length(t.skills) > 0
+      // Get employee skill assignments from tms_profiles
+      const skillAssignments = await db.execute(sql`
+        WITH parsed_skills AS (
+          SELECT 
+            h.employee_id,
+            jsonb_array_elements(tp.skills::jsonb) as skill_info
+          FROM hrms_profiles h
+          JOIN tms_profiles tp ON h.employee_id = tp.hrms_employee_id
+          WHERE tp.skills IS NOT NULL
+        )
+        SELECT 
+          s.id as skill_id,
+          COUNT(DISTINCT ps.employee_id) as employee_count
+        FROM skills s
+        LEFT JOIN parsed_skills ps ON 
+          (ps.skill_info->>'skillId')::integer = s.id
+        GROUP BY s.id
       `);
 
-      console.log("Fetched employees:", profiles.length);
-
-      // Create a map to store skill coverage
-      const skillCoverageMap = new Map();
-      skills.forEach(skill => {
-        skillCoverageMap.set(skill.id, {
+      // Create a map of skill coverage
+      const skillCoverageMap = new Map(
+        allSkills.map(skill => [skill.id, {
           skillId: skill.id,
           name: skill.name,
-          peopleCount: 0,
-          employees: new Set(),
-          category: skill.category || 'General Skills'
-        });
-      });
+          definition: skill.definition,
+          competencyArea: skill.competencyArea || 'General',
+          peopleCount: 0
+        }])
+      );
 
-      // Process each employee's skills
-      profiles.forEach(profile => {
-        if (profile.skills) {
-          profile.skills.forEach(skill => {
-            const coverage = skillCoverageMap.get(skill.skillId);
-            if (coverage && !coverage.employees.has(profile.employee_id)) {
-              coverage.employees.add(profile.employee_id);
-              coverage.peopleCount++;
-            }
-          });
+      // Update the coverage counts
+      skillAssignments.rows.forEach(row => {
+        const coverage = skillCoverageMap.get(row.skill_id);
+        if (coverage) {
+          coverage.peopleCount = parseInt(row.employee_count) || 0;
         }
       });
 
-      // Convert the map to array and calculate status
+      // Convert to array and calculate status
       const skillCoverage = Array.from(skillCoverageMap.values()).map(coverage => {
         let status: 'critical' | 'limited' | 'covered';
 
-        // Determine status based on coverage
         if (coverage.peopleCount === 0) {
           status = 'critical';
         } else if (coverage.peopleCount < 3) {
@@ -1427,9 +1425,10 @@ export function registerRoutes(app: Express): Server {
         return {
           skillId: coverage.skillId,
           name: coverage.name,
+          definition: coverage.definition,
           peopleCount: coverage.peopleCount,
           status,
-          category: coverage.category
+          category: coverage.competencyArea
         };
       });
 
@@ -1438,11 +1437,11 @@ export function registerRoutes(app: Express): Server {
         criticalGaps: skillCoverage.filter(s => s.status === 'critical').length,
         limitedCoverage: skillCoverage.filter(s => s.status === 'limited').length,
         wellCovered: skillCoverage.filter(s => s.status === 'covered').length,
-        totalSkills: skills.length,
+        totalSkills: skillCoverage.length,
         details: skillCoverage.sort((a, b) => a.category.localeCompare(b.category))
       };
 
-      console.log("Analytics result:", {
+      console.log("Skill coverage summary:", {
         criticalGaps: result.criticalGaps,
         limitedCoverage: result.limitedCoverage,
         wellCovered: result.wellCovered,
@@ -1452,7 +1451,10 @@ export function registerRoutes(app: Express): Server {
       res.json(result);
     } catch (error) {
       console.error("Error analyzing skill coverage:", error);
-      res.status(500).json({ message: "Failed to analyze skill coverage" });
+      res.status(500).json({
+        message: "Failed to analyze skill coverage",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 

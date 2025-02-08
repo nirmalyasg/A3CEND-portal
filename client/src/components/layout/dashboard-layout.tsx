@@ -18,7 +18,6 @@ import {
   ListPlus,
   Loader2,
   BarChart2,
-  PieChart,
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -111,8 +110,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <Award className="h-4 w-4" />
                   Skills
                 </div>
-                <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                  <PieChart className="h-4 w-4" />
+                <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <BarChart2 className="h-4 w-4" />
                   Skill Analytics
                 </div>
                 {user?.isAdmin && (
@@ -125,10 +124,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                       <ListPlus className="h-4 w-4" />
                       Skill Management
                     </div>
-                    <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                        <BarChart2 className="h-4 w-4" />
-                        Skill Analytics
-                      </div>
                   </>
                 )}
               </div>
