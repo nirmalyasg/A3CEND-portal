@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { importSkillFramework } from '../utils/skill-framework-import';
 import { db } from '../db';
 import { departments, roles, competencyAreas, skillFramework, skills } from '@shared/schema';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import path from 'path';
 
 const router = Router();
@@ -114,30 +114,32 @@ router.get('/departments', async (req, res) => {
 router.get('/departments/:departmentId/roles', async (req, res) => {
   try {
     const { departmentId } = req.params;
-    console.log('Fetching roles for department:', departmentId);
+    const departmentIdNum = parseInt(departmentId);
 
-    // First verify the department exists
-    const [department] = await db.select()
-      .from(departments)
-      .where(eq(departments.id, parseInt(departmentId)));
-
-    if (!department) {
-      console.log('Department not found:', departmentId);
-      return res.status(404).json({ message: 'Department not found' });
+    if (isNaN(departmentIdNum)) {
+      console.error('Invalid department ID:', departmentId);
+      return res.status(400).json({ message: 'Invalid department ID' });
     }
 
-    console.log('Found department:', department);
+    console.log('Fetching roles for department:', departmentIdNum);
 
-    const departmentRoles = await db.select({
-      id: roles.id,
-      name: roles.name,
-      description: roles.description,
-      departmentId: roles.departmentId,
-    })
-    .from(roles)
-    .where(eq(roles.departmentId, parseInt(departmentId)));
+    const departmentRoles = await db
+      .select({
+        id: roles.id,
+        name: roles.name,
+        description: roles.description,
+        departmentId: roles.departmentId,
+      })
+      .from(roles)
+      .where(eq(roles.departmentId, departmentIdNum));
 
-    console.log('Found roles:', departmentRoles);
+    console.log('Found roles for department:', departmentRoles);
+
+    if (!departmentRoles || departmentRoles.length === 0) {
+      console.log('No roles found for department:', departmentIdNum);
+      return res.json([]);
+    }
+
     res.json(departmentRoles);
   } catch (error) {
     console.error('Error fetching department roles:', error);

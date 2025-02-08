@@ -112,8 +112,8 @@ function SkillManagementPage() {
           method: 'GET'
         });
         console.log('Roles response:', response);
-        if (!response) {
-          console.log('No roles returned from API');
+        if (!Array.isArray(response)) {
+          console.error('Invalid response format:', response);
           return [];
         }
         return response;
