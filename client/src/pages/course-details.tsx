@@ -47,7 +47,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
         {content.description && (
           <p className="mt-1 text-sm text-gray-500">{content.description}</p>
         )}
-        {content.url && (
+        {content.url ? (
           <a
             href={content.url}
             target="_blank"
@@ -56,6 +56,16 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
           >
             Access Content
             <LinkIcon className="ml-1 h-3 w-3" />
+          </a>
+        ) : content.fileKey && (
+          <a
+            href={`/api/content/${content.fileKey}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+          >
+            Download Content
+            <File className="ml-1 h-3 w-3" />
           </a>
         )}
       </div>
@@ -98,10 +108,13 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     },
   });
 
-  // Update the form when course data is loaded
   React.useEffect(() => {
     if (course) {
-      form.reset(course);
+      form.reset({
+        ...course,
+        format: course.format as typeof COURSE_FORMATS[number],
+        difficulty: course.difficulty as typeof DIFFICULTY_LEVELS[number],
+      });
     }
   }, [course, form]);
 
@@ -136,7 +149,6 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     queryKey: [`/api/courses/${courseId}/content`],
     enabled: !isNaN(courseId),
   });
-
 
   if (isLoading) {
     return (
@@ -405,6 +417,9 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
             <Card>
               <CardHeader>
                 <CardTitle>Course Content</CardTitle>
+                <CardDescription>
+                  Access your course materials below
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
