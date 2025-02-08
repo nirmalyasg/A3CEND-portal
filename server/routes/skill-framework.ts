@@ -60,6 +60,97 @@ router.get('/initialize', async (req, res) => {
   }
 });
 
+// Add new endpoints for skill management
+router.post('/skills', async (req, res) => {
+  try {
+    const { name, description, definition, departmentId, roleId, competencyAreaId } = req.body;
+
+    // First create the skill
+    const [skill] = await db.insert(skills).values({
+      name,
+      description,
+      definition,
+      level: 1,
+      prerequisites: [],
+      learningOutcomes: [],
+      assessmentCriteria: {
+        criteria: [],
+        minimumScore: 0,
+        evaluationMethods: [],
+      },
+    }).returning();
+
+    // If department and role are provided, create the framework entry
+    if (departmentId && roleId && competencyAreaId) {
+      await db.insert(skillFramework).values({
+        departmentId: parseInt(departmentId),
+        roleId: parseInt(roleId),
+        competencyAreaId: parseInt(competencyAreaId),
+        skillId: skill.id,
+        proficiencyLevel: 'Foundational',
+        assessmentCriteria: 'Demonstrates basic understanding',
+      });
+    }
+
+    res.json(skill);
+  } catch (error) {
+    console.error('Error creating skill:', error);
+    res.status(500).json({ 
+      message: 'Failed to create skill',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+router.patch('/skills/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, description, definition, departmentId, roleId, competencyAreaId } = req.body;
+
+    // Update the skill
+    const [updatedSkill] = await db
+      .update(skills)
+      .set({
+        name,
+        description,
+        definition,
+      })
+      .where(eq(skills.id, parseInt(id)))
+      .returning();
+
+    // If department and role are provided, update or create the framework entry
+    if (departmentId && roleId && competencyAreaId) {
+      const existing = await db.select()
+        .from(skillFramework)
+        .where(and(
+          eq(skillFramework.skillId, parseInt(id)),
+          eq(skillFramework.departmentId, parseInt(departmentId)),
+          eq(skillFramework.roleId, parseInt(roleId))
+        ))
+        .limit(1);
+
+      if (existing.length === 0) {
+        await db.insert(skillFramework).values({
+          departmentId: parseInt(departmentId),
+          roleId: parseInt(roleId),
+          competencyAreaId: parseInt(competencyAreaId),
+          skillId: parseInt(id),
+          proficiencyLevel: 'Foundational',
+          assessmentCriteria: 'Demonstrates basic understanding',
+        });
+      }
+    }
+
+    res.json(updatedSkill);
+  } catch (error) {
+    console.error('Error updating skill:', error);
+    res.status(500).json({ 
+      message: 'Failed to update skill',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
 // Get complete skill framework data
 router.get('/complete', async (req, res) => {
   try {
