@@ -176,10 +176,16 @@ export const courseModules = pgTable("course_modules", {
   duration: integer("duration"), // in minutes
   objectives: text("objectives").array(),
   resources: jsonb("resources").$type<{
-    type: string; // 'video', 'document', 'quiz', etc.
+    type: 'video' | 'document' | 'audio' | 'link';
     url: string;
+    title: string;
+    description?: string;
     duration?: number;
+    format?: string; // file format (e.g., mp4, pdf, mp3)
+    size?: number; // file size in bytes
+    thumbnail?: string; // for videos
     required: boolean;
+    createdAt: string;
   }[]>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -721,7 +727,31 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
 
 export const insertSkillSchema = createInsertSchema(skills);
 export const insertCourseSchema = createInsertSchema(courses);
-export const insertCourseModuleSchema = createInsertSchema(courseModules);
+
+export const insertCourseModuleSchema = createInsertSchema(courseModules).extend({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  order: z.number().min(0),
+  content: z.string().min(1, "Content is required"),
+  resources: z.array(
+    z.object({
+      type: z.enum(['video', 'document', 'audio', 'link']),
+      url: z.string().url("Must be a valid URL"),
+      title: z.string().min(1, "Resource title is required"),
+      description: z.string().optional(),
+      duration: z.number().optional(),
+      format: z.string().optional(),
+      size: z.number().optional(),
+      thumbnail: z.string().url().optional(),
+      required: z.boolean(),
+      createdAt: z.string().datetime()
+    })
+  ).optional().default([]),
+  objectives: z.array(z.string()).optional(),
+  duration: z.number().optional(),
+  isActive: z.boolean().default(true)
+});
+
 export const insertAssignmentSchema = createInsertSchema(assignments);
 export const insertSubmissionSchema = createInsertSchema(submissions);
 export const insertDiscussionSchema = createInsertSchema(discussions);
