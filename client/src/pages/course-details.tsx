@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, Link as LinkIcon, Video, Music } from "lucide-react";
+import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, Link as LinkIcon, Video, Music, Lightbulb } from "lucide-react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -92,7 +92,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   });
 
   const { data: skills } = useQuery({
-    queryKey: [`/api/skills`],
+    queryKey: ['/api/skills'],
     enabled: !!course?.skillIds,
   });
 
@@ -172,11 +172,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     return (
       <DashboardLayout>
         <div className="p-6">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/courses")}
-            className="mb-4"
-          >
+          <Button variant="ghost" onClick={() => navigate("/courses")} className="mb-4">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Courses
           </Button>
@@ -192,10 +188,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     <DashboardLayout>
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/courses")}
-          >
+          <Button variant="ghost" onClick={() => navigate("/courses")}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Courses
           </Button>
@@ -380,13 +373,36 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
             </Card>
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Prerequisites</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {course.prerequisites?.requiredSkills && course.prerequisites.requiredSkills.length > 0 ? (
+          {courseSkills.length > 0 && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center">
+                  <Lightbulb className="mr-2 h-5 w-5" />
+                  <CardTitle>Related Skills</CardTitle>
+                </div>
+                <CardDescription>
+                  Skills you'll develop in this course
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {courseSkills.map((skill) => (
+                    <Badge key={skill.id} variant="secondary" className="text-sm">
+                      {skill.name}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {course.prerequisites?.requiredSkills && course.prerequisites.requiredSkills.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Prerequisites</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
                   <div>
                     <h3 className="font-medium mb-2">Required Skills</h3>
                     <ul className="list-disc pl-5">
@@ -395,11 +411,19 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
                       ))}
                     </ul>
                   </div>
-                ) : (
-                  <p className="text-muted-foreground">No required skills</p>
-                )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
-                {course.prerequisites?.recommendedSkills && course.prerequisites.recommendedSkills.length > 0 ? (
+
+          {course.prerequisites?.recommendedSkills && course.prerequisites.recommendedSkills.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Prerequisites</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
                   <div>
                     <h3 className="font-medium mb-2">Recommended Skills</h3>
                     <ul className="list-disc pl-5">
@@ -408,12 +432,10 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
                       ))}
                     </ul>
                   </div>
-                ) : (
-                  <p className="text-muted-foreground">No recommended skills</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {course.learningObjectives && course.learningObjectives.length > 0 && (
             <Card>
