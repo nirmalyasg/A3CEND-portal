@@ -255,16 +255,23 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Found employee: ${JSON.stringify(employee)}`);
 
-      // Get both learning paths and their components
-      const [assignedPaths, components] = await Promise.all([
+      // Get both individual and cohort-based learning paths
+      const [individualAssignments, cohortAssignments] = await Promise.all([
         storage.getLearningPathAssignments(employee.employeeId),
-        storage.getUserLearningPathComponents(userId)
+        storage.getCohortLearningPathAssignments(employee.employeeId)
       ]);
 
-      console.log(`Found ${assignedPaths.length} assigned paths and components:`, components);
+      // Merge and deduplicate learning paths
+      const allPaths = [...individualAssignments, ...cohortAssignments];
+      const uniquePaths = Array.from(new Map(allPaths.map(path => [path.id, path])).values());
+
+      console.log(`Found ${uniquePaths.length} total learning paths`);
+
+      // Get components for the learning paths
+      const components = await storage.getUserLearningPathComponents(userId);
 
       res.json({
-        learningPaths: assignedPaths,
+        learningPaths: uniquePaths,
         components
       });
     } catch (error) {
