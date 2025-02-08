@@ -132,6 +132,12 @@ export const users = pgTable("users", {
   displayName: text("display_name"),
   bio: text("bio"),
   profileImage: text("profile_image"),
+  resumeUrl: text("resume_url"), // Added for storing uploaded resume
+  linkedinUrl: text("linkedin_url"), // Added for LinkedIn profile
+  professionalLinks: jsonb("professional_links").$type<{
+    url: string;
+    title: string;
+  }[]>(), // Added for other professional links
   preferences: jsonb("preferences").$type<{
     notifications: boolean;
     emailUpdates: boolean;
@@ -499,14 +505,37 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Update the numeric field in tmsProfiles to use decimal type
+// Update the tmsProfiles table to include enriched profile data
 export const tmsProfiles = pgTable("tms_profiles", {
   id: serial("id").primaryKey(),
   hrmsEmployeeId: text("hrms_employee_id").notNull().references(() => hrmsProfiles.employeeId),
   skills: jsonb("skills").default('[]'),
+  enrichedSkills: jsonb("enriched_skills").$type<{
+    name: string;
+    proficiencyLevel: string;
+    lastUsed: string;
+    yearsOfExperience: number;
+  }[]>(), // Added for AI-enriched skills
   careerAspirations: text("career_aspirations"),
   certifications: jsonb("certifications").default('[]'),
-  performanceRating: integer("performance_rating"), // Changed from numeric to integer
+  enrichedCertifications: jsonb("enriched_certifications").$type<{
+    name: string;
+    issuer: string;
+    dateAchieved: string;
+    expiryDate?: string;
+    description?: string;
+  }[]>(), // Added for AI-enriched certifications
+  workHistory: jsonb("work_history").$type<{
+    company: string;
+    title: string;
+    startDate: string;
+    endDate?: string;
+    description: string;
+    highlights: string[];
+    skills: string[];
+  }[]>(), // Added for work history extracted from resume/LinkedIn
+  profileOverview: text("profile_overview"), // Added for AI-generated profile summary
+  performanceRating: integer("performance_rating"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -784,8 +813,7 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
   parentSkillId: z.number().optional().nullable(),
   prerequisites: z.array(z.number()).optional().nullable(),
   learningOutcomes: z.array(z.string()).optional().nullable(),
-  assessmentCriteria: z.object({
-    criteria: z.array(z.string()),
+  assessmentCriteria: z.object({    criteria: z.array(z.string()),
     minimumScore: z.number(),
     evaluationMethods: z.array(z.string()),
   }).optional().nullable(),
