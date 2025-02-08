@@ -47,7 +47,7 @@ type GroupedFramework = {
 };
 
 export default function SkillFrameworkPage() {
-  const [selectedDepartment, setSelectedDepartment] = useState<string>();
+  const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [selectedSkill, setSelectedSkill] = useState<SkillDetails | null>(null);
 
   // Initialize data
@@ -107,9 +107,12 @@ export default function SkillFrameworkPage() {
     setSelectedSkill(skill);
   };
 
-  const filteredFramework = selectedDepartment 
-    ? { [departments?.find(d => d.id === parseInt(selectedDepartment))?.name || '']: groupedFramework?.[departments?.find(d => d.id === parseInt(selectedDepartment))?.name || ''] }
-    : groupedFramework;
+  const filteredFramework = selectedDepartment === "all"
+    ? groupedFramework
+    : { 
+        [departments?.find(d => d.id === parseInt(selectedDepartment))?.name || '']: 
+        groupedFramework?.[departments?.find(d => d.id === parseInt(selectedDepartment))?.name || ''] 
+      };
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -126,7 +129,7 @@ export default function SkillFrameworkPage() {
             <SelectValue placeholder="Filter by department" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">All Departments</SelectItem>
+            <SelectItem value="all">All Departments</SelectItem>
             {departments?.map((dept) => (
               <SelectItem key={dept.id} value={dept.id.toString()}>
                 {dept.name}
