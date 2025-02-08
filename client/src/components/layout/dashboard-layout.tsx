@@ -33,7 +33,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <img
               src="/attached_assets/Logo horizontal.png"
               alt="ASCEND Learning"
-              className="h-8 w-auto"
+              className="h-8 w-auto object-contain"
               onError={(e) => {
                 console.error('Logo failed to load:', e);
                 e.currentTarget.onerror = null;
