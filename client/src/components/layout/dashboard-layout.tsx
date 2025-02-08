@@ -31,7 +31,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="flex items-center space-x-4">
           <div onClick={() => navigate("/")} className="cursor-pointer">
             <img
-              src="/logo-horizontal.png"
+              src="/attached_assets/Logo horizontal.png"
               alt="ASCEND Learning"
               className="h-8 w-auto"
               onError={(e) => {
