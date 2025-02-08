@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "wouter";
 import {
   Card,
   CardContent,
@@ -10,6 +9,7 @@ import {
 import { Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 
 interface EmployeeProfile {
   id: number;
@@ -29,12 +29,10 @@ interface EmployeeProfile {
   performanceRating: number;
 }
 
-export default function EmployeeDetailPage() {
-  const { id } = useParams<{ id: string }>();
-
+export default function EmployeeDetailPage({ params }: { params: { id: string } }) {
   const { data: employee, isLoading, error } = useQuery<EmployeeProfile>({
-    queryKey: [`/api/employees/${id}`],
-    enabled: !!id,
+    queryKey: [`/api/employees/${params.id}`],
+    enabled: !!params.id,
   });
 
   if (isLoading) {
@@ -67,6 +65,18 @@ export default function EmployeeDetailPage() {
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
+        <Breadcrumb className="mb-6">
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/admin/employees">Employees</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{`${employee.firstName} ${employee.lastName}`}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
         <div className="grid gap-6">
           {/* Basic Information */}
           <Card>

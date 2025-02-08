@@ -55,6 +55,7 @@ function Router() {
       </ProtectedRoute>
       <ProtectedRoute path="/skills" component={SkillsPage} />
       <ProtectedRoute path="/user-profile" component={UserProfile} />
+
       {/* Admin Routes */}
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
       <ProtectedRoute path="/employees/:id">

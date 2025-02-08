@@ -19,6 +19,7 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
 
   const { data: cohortData, isLoading: cohortLoading } = useQuery<CohortWithEmployees>({
     queryKey: [`/api/employee-cohorts/${cohortId}`],
+    enabled: !!cohortId,
   });
 
   if (cohortLoading) {
@@ -87,7 +88,7 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {employees.map((employee) => (
-                    <Card key={employee.id} className="cursor-pointer hover:bg-accent" onClick={() => setLocation(`/employees/${employee.id}`)}>
+                    <Card key={employee.id} className="cursor-pointer hover:bg-accent">
                       <CardHeader>
                         <CardTitle className="text-lg">{employee.firstName} {employee.lastName}</CardTitle>
                         <CardDescription>{employee.jobTitle || 'No title'}</CardDescription>
@@ -103,7 +104,7 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
                           e.stopPropagation();
                           setLocation(`/employees/${employee.id}`);
                         }}>
-                          <Edit className="w-4 h-4 mr-2" /> Edit Profile
+                          <Edit className="w-4 h-4 mr-2" /> View Profile
                         </Button>
                       </CardFooter>
                     </Card>
