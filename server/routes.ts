@@ -2,11 +2,11 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { 
-  insertCourseSchema, insertLearningPathSchema, insertSkillSchema, 
-  insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, 
-  insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, 
-  insertEmployeeCohortSchema, courses, assessments, webinars
+import {
+  insertCourseSchema, insertLearningPathSchema, insertSkillSchema,
+  insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema,
+  insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema,
+  insertEmployeeCohortSchema, courses, assessments, webinars, coachingTopics, learningPaths, learningPathAssignments, hrmsProfiles
 } from "@shared/schema";
 import { z } from "zod";
 import { db } from './db';
@@ -18,7 +18,21 @@ export function registerRoutes(app: Express): Server {
   // Courses
   app.get("/api/courses", async (_req, res) => {
     try {
-      const coursesList = await db.select().from(courses);
+      const coursesList = await db
+        .select({
+          id: courses.id,
+          title: courses.title,
+          description: courses.description,
+          format: courses.format,
+          category: courses.category,
+          difficulty: courses.difficulty,
+          estimatedDuration: courses.estimatedDuration,
+          isActive: courses.isActive,
+          createdAt: courses.createdAt,
+          updatedAt: courses.updatedAt
+        })
+        .from(courses);
+
       console.log("Successfully fetched courses:", coursesList);
       res.json(coursesList);
     } catch (error) {
@@ -30,7 +44,20 @@ export function registerRoutes(app: Express): Server {
   // Assessments
   app.get("/api/assessments", async (_req, res) => {
     try {
-      const assessmentsList = await db.select().from(assessments);
+      const assessmentsList = await db
+        .select({
+          id: assessments.id,
+          title: assessments.title,
+          description: assessments.description,
+          type: assessments.type,
+          duration: assessments.duration,
+          passingScore: assessments.passingScore,
+          isActive: assessments.isActive,
+          createdAt: assessments.createdAt,
+          updatedAt: assessments.updatedAt
+        })
+        .from(assessments);
+
       console.log("Successfully fetched assessments:", assessmentsList);
       res.json(assessmentsList);
     } catch (error) {
@@ -42,7 +69,22 @@ export function registerRoutes(app: Express): Server {
   // Webinars
   app.get("/api/webinars", async (_req, res) => {
     try {
-      const webinarsList = await db.select().from(webinars);
+      const webinarsList = await db
+        .select({
+          id: webinars.id,
+          title: webinars.title,
+          description: webinars.description,
+          format: webinars.format,
+          presenterId: webinars.presenterId,
+          scheduledAt: webinars.scheduledAt,
+          duration: webinars.duration,
+          maxParticipants: webinars.maxParticipants,
+          isActive: webinars.isActive,
+          createdAt: webinars.createdAt,
+          updatedAt: webinars.updatedAt
+        })
+        .from(webinars);
+
       console.log("Successfully fetched webinars:", webinarsList);
       res.json(webinarsList);
     } catch (error) {
@@ -901,7 +943,7 @@ export function registerRoutes(app: Express): Server {
   // Get cohort details with assigned coaches
   app.get("/api/coach-cohorts/:id/coaches", async (req, res) => {
     try {
-      const cohortId = parseInt(req.paramsid);
+      const cohortId = parseInt(req.params.id);
 
       if (isNaN(cohortId)) {
         return res.status(400).json({
