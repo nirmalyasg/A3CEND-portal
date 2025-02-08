@@ -94,6 +94,7 @@ router.get('/complete', async (req, res) => {
 router.get('/departments', async (req, res) => {
   try {
     const allDepartments = await db.select().from(departments);
+    console.log('Fetched departments:', allDepartments);
     res.json(allDepartments);
   } catch (error) {
     console.error('Error fetching departments:', error);
@@ -162,6 +163,7 @@ router.get('/competencies', async (req, res) => {
 router.get('/departments/:departmentId/framework', async (req, res) => {
   try {
     const { departmentId } = req.params;
+    console.log('Fetching framework for department:', departmentId);
 
     // Fetch complete framework data with all relations
     const framework = await db.select({

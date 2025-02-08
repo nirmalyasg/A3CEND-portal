@@ -46,7 +46,7 @@ export default function SkillFrameworkPage() {
   });
 
   const { data: framework, isLoading: loadingFramework } = useQuery<SkillFramework[]>({
-    queryKey: ['/api/skill-framework/departments', selectedDepartment, 'framework'],
+    queryKey: [`/api/skill-framework/departments/${selectedDepartment}/framework`],
     enabled: !!selectedDepartment && !isInitializing,
   });
 
@@ -120,7 +120,7 @@ export default function SkillFrameworkPage() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {skills.map((skill) => (
                   <Card 
-                    key={skill.skillName} 
+                    key={`${skill.skillName}-${skill.roleName}`}
                     className="cursor-pointer hover:bg-accent/50 transition-colors"
                     onClick={() => handleSkillClick(skill)}
                   >
