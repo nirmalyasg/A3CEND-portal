@@ -31,7 +31,7 @@ interface EmployeeProfile {
 
 export default function EmployeeDetailPage({ params }: { params: { id: string } }) {
   const { data: employee, isLoading, error } = useQuery<EmployeeProfile>({
-    queryKey: [`/api/employees/${params.id}`],
+    queryKey: ["/api/employees", params.id],
     enabled: !!params.id,
   });
 
