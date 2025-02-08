@@ -11,8 +11,9 @@ export const skills = pgTable("skills", {
   definition: text("definition").notNull(), // Added for detailed skill definition
   level: integer("level").notNull(),
   parentSkillId: integer("parent_skill_id"), // For skill hierarchies
-  prerequisites: integer("prerequisites").array(),
-  learningOutcomes: text("learning_outcomes").array(),
+  prerequisites: integer("prerequisites").array().default([]),
+  learningOutcomes: text("learning_outcomes").array().default([]),
+  category: text("category").default('General'), // Make category optional with a default value
   assessmentCriteria: jsonb("assessment_criteria").$type<{
     criteria: string[];
     minimumScore: number;

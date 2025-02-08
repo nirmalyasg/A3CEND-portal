@@ -54,10 +54,10 @@ export async function importSkillFramework(filePath: string) {
   }
 
   // Process roles
-  const uniqueRoles = Array.from(new Set(records.map(r => ({
+  const uniqueRoles = Array.from(new Set(records.map(r => JSON.stringify({
     name: r.Role,
     department: r.Department
-  })).map(JSON.stringify))).map(str => JSON.parse(str));
+  }))).map(str => JSON.parse(str)));
 
   const roleMap = new Map<string, number>();
 
@@ -104,10 +104,10 @@ export async function importSkillFramework(filePath: string) {
   }
 
   // Process skills
-  const uniqueSkills = Array.from(new Set(records.map(r => ({
+  const uniqueSkills = Array.from(new Set(records.map(r => JSON.stringify({
     name: r.Skill,
     definition: r['Skill Definition']
-  })).map(JSON.stringify))).map(str => JSON.parse(str));
+  }))).map(str => JSON.parse(str)));
 
   const skillMap = new Map<string, number>();
 
@@ -123,6 +123,8 @@ export async function importSkillFramework(filePath: string) {
         description: skillName,
         definition: definition,
         level: 1, // Default level
+        prerequisites: [],
+        learningOutcomes: [],
         assessmentCriteria: {
           criteria: [],
           minimumScore: 0,
@@ -144,14 +146,26 @@ export async function importSkillFramework(filePath: string) {
 
     if (!deptId || !roleId || !competencyId || !skillId) continue;
 
-    await db.insert(skillFramework).values({
-      departmentId: deptId,
-      roleId: roleId,
-      competencyAreaId: competencyId,
-      skillId: skillId,
-      proficiencyLevel: record['Proficiency Level (FIAT)'],
-      assessmentCriteria: record['Assessment Criteria'],
-    });
+    const existing = await db.select()
+      .from(skillFramework)
+      .where(
+        eq(skillFramework.departmentId, deptId),
+        eq(skillFramework.roleId, roleId),
+        eq(skillFramework.competencyAreaId, competencyId),
+        eq(skillFramework.skillId, skillId)
+      )
+      .limit(1);
+
+    if (existing.length === 0) {
+      await db.insert(skillFramework).values({
+        departmentId: deptId,
+        roleId: roleId,
+        competencyAreaId: competencyId,
+        skillId: skillId,
+        proficiencyLevel: record['Proficiency Level (FIAT)'],
+        assessmentCriteria: record['Assessment Criteria'],
+      });
+    }
   }
 
   return {

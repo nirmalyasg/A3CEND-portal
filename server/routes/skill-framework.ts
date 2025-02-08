@@ -3,13 +3,15 @@ import { importSkillFramework } from '../utils/skill-framework-import';
 import { db } from '../db';
 import { departments, roles, competencyAreas, skillFramework, skills } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
+import path from 'path';
 
 const router = Router();
 
 // Import skill framework from CSV
 router.post('/import', async (req, res) => {
   try {
-    const result = await importSkillFramework('attached_assets/Final_Competency_Framework_with_Varied_Assessment_Criteria 080225.csv');
+    const csvPath = path.join(process.cwd(), 'attached_assets', 'Final_Competency_Framework_with_Varied_Assessment_Criteria 080225.csv');
+    const result = await importSkillFramework(csvPath);
     res.json({ 
       success: true, 
       message: 'Skill framework imported successfully',
@@ -28,40 +30,70 @@ router.post('/import', async (req, res) => {
 // Get complete skill framework data
 router.get('/complete', async (req, res) => {
   try {
-    const framework = await db.select().from(skillFramework)
-      .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
-      .leftJoin(roles, eq(skillFramework.roleId, roles.id))
-      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-      .leftJoin(skills, eq(skillFramework.skillId, skills.id));
+    const framework = await db.select({
+      id: skillFramework.id,
+      departmentName: departments.name,
+      roleName: roles.name,
+      competencyName: competencyAreas.name,
+      skillName: skills.name,
+      skillDefinition: skills.definition,
+      proficiencyLevel: skillFramework.proficiencyLevel,
+      assessmentCriteria: skillFramework.assessmentCriteria
+    })
+    .from(skillFramework)
+    .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+    .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+    .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+    .leftJoin(skills, eq(skillFramework.skillId, skills.id));
 
     res.json(framework);
   } catch (error) {
     console.error('Error fetching complete skill framework:', error);
-    res.status(500).json({ message: 'Failed to fetch skill framework data' });
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to fetch skill framework data',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
   }
 });
 
 // Get all departments
 router.get('/departments', async (req, res) => {
-  const allDepartments = await db.select().from(departments);
-  res.json(allDepartments);
+  try {
+    const allDepartments = await db.select().from(departments);
+    res.json(allDepartments);
+  } catch (error) {
+    console.error('Error fetching departments:', error);
+    res.status(500).json({ message: 'Failed to fetch departments' });
+  }
 });
 
 // Get roles by department
 router.get('/departments/:departmentId/roles', async (req, res) => {
-  const { departmentId } = req.params;
-  const departmentRoles = await db.select()
-    .from(roles)
-    .where(eq(roles.departmentId, parseInt(departmentId)));
-  res.json(departmentRoles);
+  try {
+    const { departmentId } = req.params;
+    const departmentRoles = await db.select()
+      .from(roles)
+      .where(eq(roles.departmentId, parseInt(departmentId)));
+    res.json(departmentRoles);
+  } catch (error) {
+    console.error('Error fetching department roles:', error);
+    res.status(500).json({ message: 'Failed to fetch roles' });
+  }
 });
 
 // Get skills by role and competency area
 router.get('/roles/:roleId/competencies/:competencyId/skills', async (req, res) => {
-  const { roleId, competencyId } = req.params;
+  try {
+    const { roleId, competencyId } = req.params;
 
-  const skillFrameworks = await db.select()
+    const framework = await db.select({
+      skill: skills,
+      proficiencyLevel: skillFramework.proficiencyLevel,
+      assessmentCriteria: skillFramework.assessmentCriteria
+    })
     .from(skillFramework)
+    .leftJoin(skills, eq(skillFramework.skillId, skills.id))
     .where(
       and(
         eq(skillFramework.roleId, parseInt(roleId)),
@@ -69,41 +101,48 @@ router.get('/roles/:roleId/competencies/:competencyId/skills', async (req, res) 
       )
     );
 
-  const skillIds = skillFrameworks.map(sf => sf.skillId);
-  const roleSkills = await Promise.all(
-    skillIds.map(async (id) => {
-      const [skill] = await db.select()
-        .from(skills)
-        .where(eq(skills.id, id));
+    const mappedSkills = framework.map(({ skill, proficiencyLevel, assessmentCriteria }) => ({
+      ...skill,
+      proficiencyLevel,
+      assessmentCriteria,
+    }));
 
-      const framework = skillFrameworks.find(sf => sf.skillId === id);
-      return skill ? {
-        ...skill,
-        proficiencyLevel: framework?.proficiencyLevel,
-        assessmentCriteria: framework?.assessmentCriteria,
-      } : null;
-    })
-  );
-
-  res.json(roleSkills.filter(Boolean));
+    res.json(mappedSkills);
+  } catch (error) {
+    console.error('Error fetching role skills:', error);
+    res.status(500).json({ message: 'Failed to fetch skills' });
+  }
 });
 
 // Get all competency areas
 router.get('/competencies', async (req, res) => {
-  const allCompetencies = await db.select().from(competencyAreas);
-  res.json(allCompetencies);
+  try {
+    const allCompetencies = await db.select().from(competencyAreas);
+    res.json(allCompetencies);
+  } catch (error) {
+    console.error('Error fetching competencies:', error);
+    res.status(500).json({ message: 'Failed to fetch competencies' });
+  }
 });
 
 // Get skill framework data by department
 router.get('/departments/:departmentId/framework', async (req, res) => {
-  const { departmentId } = req.params;
   try {
-    const framework = await db.select()
-      .from(skillFramework)
-      .where(eq(skillFramework.departmentId, parseInt(departmentId)))
-      .leftJoin(roles, eq(skillFramework.roleId, roles.id))
-      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-      .leftJoin(skills, eq(skillFramework.skillId, skills.id));
+    const { departmentId } = req.params;
+    const framework = await db.select({
+      id: skillFramework.id,
+      roleName: roles.name,
+      competencyName: competencyAreas.name,
+      skillName: skills.name,
+      skillDefinition: skills.definition,
+      proficiencyLevel: skillFramework.proficiencyLevel,
+      assessmentCriteria: skillFramework.assessmentCriteria
+    })
+    .from(skillFramework)
+    .where(eq(skillFramework.departmentId, parseInt(departmentId)))
+    .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+    .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+    .leftJoin(skills, eq(skillFramework.skillId, skills.id));
 
     res.json(framework);
   } catch (error) {
