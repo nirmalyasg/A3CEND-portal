@@ -11,6 +11,7 @@ interface SkillCoverage {
   name: string;
   peopleCount: number;
   status: 'critical' | 'limited' | 'covered';
+  category: string;
 }
 
 interface SkillCoverageResponse {
@@ -121,12 +122,13 @@ export default function SkillAnalyticsPage() {
                         {getStatusIcon(skill.status)}
                         <h3 className="font-semibold">{skill.name}</h3>
                       </div>
+                      <Badge variant="outline">{skill.category}</Badge>
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-muted-foreground" />
                         <span className="text-sm text-muted-foreground">
-                          {skill.peopleCount} people
+                          {skill.peopleCount} {skill.peopleCount === 1 ? 'person' : 'people'}
                         </span>
                       </div>
                       <div>
@@ -135,7 +137,7 @@ export default function SkillAnalyticsPage() {
                           <span className="text-sm">{skill.peopleCount} employees</span>
                         </div>
                         <Progress 
-                          value={skill.peopleCount > 0 ? (skill.peopleCount / 0.05) : 0} 
+                          value={skill.peopleCount > 0 ? Math.min((skill.peopleCount / 5) * 100, 100) : 0} 
                           className={getStatusColor(skill.status)}
                         />
                       </div>

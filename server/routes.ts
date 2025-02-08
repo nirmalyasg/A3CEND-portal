@@ -2,12 +2,12 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { 
-  insertCourseSchema, insertLearningPathSchema, insertSkillSchema, 
-  insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, 
-  insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, 
-  insertEmployeeCohortSchema, learningPaths, learningPathAssignments, 
-  hrmsProfiles, courses, assessments, webinars, coachingTopics 
+import {
+  insertCourseSchema, insertLearningPathSchema, insertSkillSchema,
+  insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema,
+  insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema,
+  insertEmployeeCohortSchema, learningPaths, learningPathAssignments,
+  hrmsProfiles, courses, assessments, webinars, coachingTopics
 } from "@shared/schema";
 import { z } from "zod";
 import { db } from './db';
@@ -900,7 +900,7 @@ export function registerRoutes(app: Express): Server {
       // Verify the coach exists
       const coach = await storage.getCoach(coachId);
       if (!coach) {
-        return res.status(404).json({ message: "Coach not found" });
+                return res.status(404).json({ message: "Coach not found" });
       }
 
       const assignment = await storage.assignCoachToCohort({
@@ -1358,46 +1358,57 @@ export function registerRoutes(app: Express): Server {
   // Add this endpoint after other routes
   app.get("/api/analytics/skill-coverage", async (_req, res) => {
     try {
-      // Get all skills and employees
+      // Get all skills and employees with their profiles
       const [skills, employees] = await Promise.all([
         storage.getAllSkills(),
         storage.getAllEmployees()
       ]);
 
-      // Get employee skills through their profiles
-      const employeeSkills = await Promise.all(
+      // Get employee profiles and their skills
+      const employeeProfiles = await Promise.all(
         employees.map(async (employee) => {
           if (employee.userId) {
-            const profile = await storage.getUserProfile(employee.userId);
-            return profile?.skills || [];
+            return storage.getUserProfile(employee.userId);
           }
-          return [];
+          return null;
         })
       );
 
-      // Flatten all employee skills
-      const allEmployeeSkills = employeeSkills.flat();
+      // Create a map of skill ID to count of employees with that skill
+      const skillCountMap = new Map();
+      skills.forEach(skill => skillCountMap.set(skill.id, 0));
+
+      // Count employees per skill
+      employeeProfiles.forEach(profile => {
+        if (profile?.skills) {
+          profile.skills.forEach(skillId => {
+            const currentCount = skillCountMap.get(skillId) || 0;
+            skillCountMap.set(skillId, currentCount + 1);
+          });
+        }
+      });
 
       // Calculate coverage for each skill
       const skillCoverage = skills.map(skill => {
-        const peopleWithSkill = allEmployeeSkills.filter(s => s.skillId === skill.id).length;
-        const coverage = {
-          skillId: skill.id,
-          name: skill.name,
-          peopleCount: peopleWithSkill,
-          status: 'critical' as const
-        };
+        const peopleCount = skillCountMap.get(skill.id) || 0;
+        let status: 'critical' | 'limited' | 'covered';
 
-        // Categorize based on coverage
-        if (peopleWithSkill === 0) {
-          coverage.status = 'critical';
-        } else if (peopleWithSkill < 3) {
-          coverage.status = 'limited';
+        // Determine status based on count
+        if (peopleCount === 0) {
+          status = 'critical';
+        } else if (peopleCount < 3) { // Adjust this threshold as needed
+          status = 'limited';
         } else {
-          coverage.status = 'covered';
+          status = 'covered';
         }
 
-        return coverage;
+        return {
+          skillId: skill.id,
+          name: skill.name,
+          peopleCount,
+          status,
+          category: skill.category || 'Uncategorized'
+        };
       });
 
       // Group skills by coverage status
@@ -1405,7 +1416,7 @@ export function registerRoutes(app: Express): Server {
         criticalGaps: skillCoverage.filter(s => s.status === 'critical').length,
         limitedCoverage: skillCoverage.filter(s => s.status === 'limited').length,
         wellCovered: skillCoverage.filter(s => s.status === 'covered').length,
-        details: skillCoverage
+        details: skillCoverage.sort((a, b) => a.category.localeCompare(b.category))
       };
 
       res.json(result);

@@ -18,6 +18,7 @@ import {
   ListPlus,
   Loader2,
   BarChart2,
+  PieChart,
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -30,9 +31,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-6 sticky top-0 z-50">
         <div className="flex items-center space-x-4">
           <div onClick={() => navigate("/")} className="cursor-pointer">
-            <img 
-              src="/Logo horizontal.png" 
-              alt="Ascend Logo" 
+            <img
+              src="/Logo horizontal.png"
+              alt="Ascend Logo"
               className="h-8"
               onError={(e) => {
                 e.currentTarget.onerror = null;
@@ -110,6 +111,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <Award className="h-4 w-4" />
                   Skills
                 </div>
+                <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
+                  <PieChart className="h-4 w-4" />
+                  Skill Analytics
+                </div>
                 {user?.isAdmin && (
                   <>
                     <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
@@ -121,9 +126,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                       Skill Management
                     </div>
                     <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <BarChart2 className="h-4 w-4" />
-                      Skill Analytics
-                    </div>
+                        <BarChart2 className="h-4 w-4" />
+                        Skill Analytics
+                      </div>
                   </>
                 )}
               </div>
