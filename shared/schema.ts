@@ -511,17 +511,6 @@ export const tmsProfiles = pgTable("tms_profiles", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Add employeeSkills table after tmsProfiles table
-export const employeeSkills = pgTable("employee_skills", {
-  id: serial("id").primaryKey(),
-  employeeId: text("employee_id").notNull().references(() => hrmsProfiles.employeeId),
-  skillId: integer("skill_id").notNull().references(() => skills.id),
-  proficiencyLevel: text("proficiency_level").notNull(),
-  assessedAt: timestamp("assessed_at").defaultNow(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
-});
-
 // Add new table for employee cohorts
 export const employeeCohorts = pgTable("employee_cohorts", {
   id: serial("id").primaryKey(),
@@ -700,6 +689,7 @@ export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
   }),
 }));
 
+
 // Add the type and insert schema
 export type EmployeeCohort = typeof employeeCohorts.$inferSelect;
 export const insertEmployeeCohortSchema = createInsertSchema(employeeCohorts).extend({
@@ -800,12 +790,10 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
     evaluationMethods: z.array(z.string()),
   }).optional().nullable(),
 });
-
-// Fix the insertCourseSchema difficulty enum
 export const insertCourseSchema = createInsertSchema(courses).extend({
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
   title: z.string().min(1, "Title is required"),
-  description:z.string().min(1, "Description is required"),
+  description: z.string().min(1, "Description is required"),
   category: z.string().min(1, "Category is required"),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]),
   format: z.enum(["self-paced", "instructor-led", "hybrid"]),
@@ -852,17 +840,24 @@ export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
 export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
-  competencyAreas: z.array(z.number()),
+  competencyAreas: z.array(z.number()).optional().nullable(),
   locationPreference: z.enum(["remote", "in-person", "hybrid"]),
+  costRange: z.object({
+    min: z.number().min(0),
+    max: z.number().min(0),
+    currency: z.string().default("USD"),
+  }).optional().nullable(),
+  isActive: z.boolean().default(true),
 });
 
-// Move and fix CohortCoach related schemas
-export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
-export const insertCohortCoachSchema = createInsertSchema(cohortCoaches).extend({
+// Update the cohort coach schema to handle single coach assignment
+export const insertCohortCoachSchema = z.object({
   cohortId: z.number(),
-  coachId: z.number(),
+  coachId: z.number(), // Changed from coachIds array to single coachId
   createdAt: z.date().optional(),
 });
+
+export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
 
 export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
 export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
@@ -908,18 +903,6 @@ export const cohortLearningPathAssignmentsRelations = relations(cohortLearningPa
   }),
 }));
 
-// Add relation for employeeSkills
-export const employeeSkillsRelations = relations(employeeSkills, ({ one }) => ({
-  employee: one(hrmsProfiles, {
-    fields: [employeeSkills.employeeId],
-    references: [hrmsProfiles.employeeId],
-  }),
-  skill: one(skills, {
-    fields: [employeeSkills.skillId],
-    references: [skills.id],
-  }),
-}));
-
 // Add relation for courseContent
 export const courseContentRelations = relations(courseContent, ({ one }) => ({
   course: one(courses, {
@@ -928,24 +911,14 @@ export const courseContentRelations = relations(courseContent, ({ one }) => ({
   }),
 }));
 
-// Add types for the new tables
-export type EmployeeSkill = typeof employeeSkills.$inferSelect;
+// Add the type definition
 export type CourseContent = typeof courseContent.$inferSelect;
-
-// Add insert schemas for the new tables
-export const insertEmployeeSkillSchema = createInsertSchema(employeeSkills).extend({
-  employeeId: z.string(),
-  skillId: z.number(),
-  proficiencyLevel: z.string(),
-});
-
 export const insertCourseContentSchema = createInsertSchema(courseContent).extend({
   contentType: z.enum(['video', 'document', 'audio', 'link']),
   url: z.string().url().optional(),
   fileKey: z.string().optional(),
   isRequired: z.boolean().default(false),
 });
-
 
 // Add relations for the new tables
 export const departmentsRelations = relations(departments, ({ many }) => ({
@@ -1014,18 +987,4 @@ export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).ext
   skillId: z.number(),
   proficiencyLevel: z.string().min(1, "Proficiency level is required"),
   assessmentCriteria: z.string().min(1, "Assessment criteria is required"),
-});
-
-// Update the exports to include skillFrameworkTable
-export const skillFrameworkTable = skillFramework;
-
-// Add the type definitions if not already present
-
-export type SkillFramework = typeof skillFramework.$inferSelect;
-export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).extend({
-  departmentId: z.number(),
-  roleId: z.number(),
-  skillId: z.number(),
-  proficiencyLevel: z.string(),
-  assessmentCriteria: z.string(),
 });
