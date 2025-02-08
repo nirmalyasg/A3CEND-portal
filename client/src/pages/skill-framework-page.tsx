@@ -107,6 +107,10 @@ export default function SkillFrameworkPage() {
     setSelectedSkill(skill);
   };
 
+  const filteredFramework = selectedDepartment 
+    ? { [departments?.find(d => d.id === parseInt(selectedDepartment))?.name || '']: groupedFramework?.[departments?.find(d => d.id === parseInt(selectedDepartment))?.name || ''] }
+    : groupedFramework;
+
   return (
     <div className="container mx-auto py-6 space-y-6">
       <h1 className="text-3xl font-bold">Skill Framework</h1>
@@ -119,9 +123,10 @@ export default function SkillFrameworkPage() {
           value={selectedDepartment}
         >
           <SelectTrigger>
-            <SelectValue placeholder="Select department" />
+            <SelectValue placeholder="Filter by department" />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="">All Departments</SelectItem>
             {departments?.map((dept) => (
               <SelectItem key={dept.id} value={dept.id.toString()}>
                 {dept.name}
@@ -133,14 +138,14 @@ export default function SkillFrameworkPage() {
 
       <ScrollArea className="h-[calc(100vh-14rem)] pr-4">
         <Accordion type="multiple" className="space-y-4">
-          {groupedFramework && Object.entries(groupedFramework).map(([department, roles]) => (
-            <AccordionItem key={department} value={department} className="border rounded-lg px-4" disabled={!selectedDepartment || parseInt(selectedDepartment) !== parseInt(department)}>
+          {filteredFramework && Object.entries(filteredFramework).map(([department, roles]) => (
+            <AccordionItem key={department} value={department} className="border rounded-lg px-4">
               <AccordionTrigger className="text-xl font-semibold hover:no-underline">
                 {department}
               </AccordionTrigger>
               <AccordionContent>
                 <Accordion type="multiple" className="pl-4">
-                  {Object.entries(roles).map(([role, competencies]) => (
+                  {Object.entries(roles || {}).map(([role, competencies]) => (
                     <AccordionItem key={role} value={`${department}-${role}`} className="border-l">
                       <AccordionTrigger className="text-lg hover:no-underline">
                         {role}
