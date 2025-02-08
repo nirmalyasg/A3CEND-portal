@@ -108,15 +108,13 @@ function SkillManagementPage() {
       }
       console.log('Fetching roles for department:', selectedDepartmentId);
       try {
-        const response = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`, {
-          method: 'GET'
-        });
-        console.log('Roles response:', response);
-        if (!Array.isArray(response)) {
-          console.error('Invalid response format:', response);
+        const roles = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`);
+        console.log('Roles response:', roles);
+        if (!Array.isArray(roles)) {
+          console.error('Invalid response format:', roles);
           return [];
         }
-        return response;
+        return roles;
       } catch (error) {
         console.error('Error fetching roles:', error);
         return [];
