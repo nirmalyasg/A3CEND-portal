@@ -195,7 +195,7 @@ export interface IStorage {
 
   // Course Content Management
   createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent>;
-  getCourseContent(id: number): Promise<CourseContent | undefined>;
+  getCourseContent(courseId: number): Promise<CourseContent[]>;
   getAllCourseContent(courseId: number): Promise<CourseContent[]>;
   updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent>;
 }
@@ -1499,47 +1499,30 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getCourseContent(id: number): Promise<CourseContent | undefined> {
+  async getCourseContent(courseId: number): Promise<CourseContent[]> {
     try {
-      const [content] = await db
-        .select()
-        .from(courseContent)
-        .where(eq(courseContent.id, id));
-      return content;
-    } catch (error) {
-      console.error("Error getting course content:", error);
-      throw error;
-    }
-  }
-
-  async getAllCourseContent(courseId: number): Promise<CourseContent[]> {
-    try {
-      return await db
+      console.log("Fetching content for course:", courseId);
+      const content = await db
         .select()
         .from(courseContent)
         .where(eq(courseContent.courseId, courseId))
-        .orderBy(sql`metadata->>'order'`);
+        .orderBy(courseContent.order);
+
+      console.log("Found course content:", content);
+      return content;
     } catch (error) {
-      console.error("Error getting all course content:", error);
+      console.error("Error fetching course content:", error);
       throw error;
     }
   }
 
   async updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent> {
-    try {
-      const [updated] = await db
-        .update(courseContent)
-        .set({
-          ...data,
-          updatedAt: new Date(),
-        })
-        .where(eq(courseContent.id, id))
-        .returning();
-      return updated;
-    } catch (error) {
-      console.error("Error updating course content:", error);
-      throw error;
-    }
+    const [updated] = await db
+      .update(courseContent)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(courseContent.id, id))
+      .returning();
+    return updated;
   }
 }
 
