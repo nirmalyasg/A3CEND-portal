@@ -7,11 +7,12 @@ import {
   insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, 
   insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, 
   insertEmployeeCohortSchema, learningPaths, learningPathAssignments, employeeSkills,
-  hrmsProfiles, courses, assessments, webinars, coachingTopics 
+  hrmsProfiles, courses, assessments, webinars, coachingTopics,
+  skillFramework, departments, roles 
 } from "@shared/schema";
 import { z } from "zod";
 import { db } from './db';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -508,29 +509,35 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this endpoint after the skills endpoints
+  // Update the skill gaps endpoint
   app.get("/api/skill-gaps", async (_req, res) => {
     try {
-      // Get all skills and employees
-      const [skills, employees] = await Promise.all([
+      // Get all skills, employees, and skill assignments
+      const [skills, employees, skillAssignments] = await Promise.all([
         storage.getAllSkills(),
-        storage.getAllEmployees()
+        storage.getAllEmployees(),
+        db.select().from(employeeSkills)
       ]);
+
+      // Get the skill framework data that includes department and role mappings
+      const frameworkData = await db.select()
+        .from(skillFramework)
+        .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+        .leftJoin(roles, eq(skillFramework.roleId, roles.id));
 
       console.log(`Analyzing skill gaps for ${skills.length} skills across ${employees.length} employees`);
 
-      // Calculate skill coverage for each skill
-      const skillGaps = await Promise.all(skills.map(async (skill) => {
-        // Get employees with this skill from the skill assignments
-        const employeesWithSkill = await db.select()
-          .from(employeeSkills)
-          .where(eq(employeeSkills.skillId, skill.id));
+      // Calculate skill coverage for each skill-role-department combination
+      const skillGaps = frameworkData.map((framework) => {
+        const employeesWithSkill = skillAssignments.filter(
+          assignment => assignment.skillId === framework.skillId
+        );
 
         const totalEmployees = employees.length;
         const skillCount = employeesWithSkill.length;
         const percentage = Math.round((skillCount / totalEmployees) * 100);
 
-        // Determine status based on coverage percentage
+        // Determine status based on coverage percentage and required proficiency
         let status: 'red' | 'yellow' | 'green';
         if (percentage < 30) {
           status = 'red'; // Critical gap - less than 30% coverage
@@ -540,16 +547,18 @@ export function registerRoutes(app: Express): Server {
           status = 'green'; // Well covered - over 70% coverage
         }
 
-        console.log(`Skill: ${skill.name}, Coverage: ${percentage}%, Status: ${status}`);
-
         return {
-          skillName: skill.name,
+          departmentName: framework.departments.name,
+          roleName: framework.roles.name,
+          skillName: framework.skillName,
+          proficiencyLevel: framework.proficiencyLevel,
           totalEmployees,
           skillCount,
           status,
-          percentage
+          percentage,
+          assessmentCriteria: framework.assessmentCriteria
         };
-      }));
+      });
 
       res.json(skillGaps);
     } catch (error) {
@@ -901,7 +910,7 @@ export function registerRoutes(app: Express): Server {
         costRange: req.body.costRange || null,
         isActive: true,
         createdAt: new Date(),
-updatedAt: new Date(),
+        updatedAt: new Date(),
       };
 
       console.log("Attempting to parse cohort data:", cohortData);

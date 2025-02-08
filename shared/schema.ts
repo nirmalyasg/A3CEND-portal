@@ -1021,3 +1021,16 @@ export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).ext
   proficiencyLevel: z.string().min(1, "Proficiency level is required"),
   assessmentCriteria: z.string().min(1, "Assessment criteria is required"),
 });
+
+// Update the exports to include skillFrameworkTable
+export const skillFrameworkTable = skillFramework;
+
+// Add the type definitions if not already present
+export type SkillFramework = typeof skillFramework.$inferSelect;
+export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).extend({
+  departmentId: z.number(),
+  roleId: z.number(),
+  skillId: z.number(),
+  proficiencyLevel: z.string(),
+  assessmentCriteria: z.string(),
+});

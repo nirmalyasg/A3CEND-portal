@@ -17,6 +17,8 @@ import {
   Network,
   ListPlus,
   Loader2,
+  BarChart,
+  PieChart
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -114,6 +116,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
                       <Network className="h-4 w-4" />
                       Skill Framework
+                    </div>
+                    <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
+                      <PieChart className="h-4 w-4" />
+                      Skill Gap Analytics
                     </div>
                     <div onClick={() => navigate("/skill-management")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
                       <ListPlus className="h-4 w-4" />
