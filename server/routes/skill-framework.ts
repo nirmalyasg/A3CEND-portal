@@ -116,18 +116,27 @@ router.get('/skills', async (req, res) => {
         // Get the first framework entry to populate missing fields
         const primaryFramework = frameworks[0];
 
+        // Create a unique map of assignments using departmentId-roleId as key
+        const uniqueAssignments = new Map();
+        frameworks.forEach(framework => {
+          const key = `${framework.departmentId}-${framework.roleId}`;
+          if (!uniqueAssignments.has(key)) {
+            uniqueAssignments.set(key, {
+              departmentId: framework.departmentId,
+              department: { id: framework.departmentId, name: framework.departmentName },
+              roleId: framework.roleId,
+              role: { id: framework.roleId, name: framework.roleName },
+              competencyArea: framework.competencyName,
+            });
+          }
+        });
+
         return {
           ...skill,
           competencyArea: primaryFramework?.competencyName || 'Technical', // Default to Technical if not found
           proficiencyLevel: primaryFramework?.proficiencyLevel || 'Foundational',
           assessmentCriteria: primaryFramework?.assessmentCriteria || 'Demonstrates basic understanding',
-          assignments: frameworks.map(framework => ({
-            departmentId: framework.departmentId,
-            department: { id: framework.departmentId, name: framework.departmentName },
-            roleId: framework.roleId,
-            role: { id: framework.roleId, name: framework.roleName },
-            competencyArea: framework.competencyName,
-          }))
+          assignments: Array.from(uniqueAssignments.values())
         };
       })
     );
