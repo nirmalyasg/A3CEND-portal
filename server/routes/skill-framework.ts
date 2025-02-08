@@ -44,15 +44,15 @@ router.post('/import', async (req, res) => {
   try {
     const csvPath = path.join(process.cwd(), 'attached_assets', 'Final_Competency_Framework_with_Varied_Assessment_Criteria 080225.csv');
     const result = await importSkillFramework(csvPath);
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       message: 'Skill framework imported successfully',
       stats: result
     });
   } catch (error) {
     console.error('Error importing skill framework:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       message: 'Failed to import skill framework',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
@@ -68,8 +68,8 @@ router.get('/initialize', async (req, res) => {
     if (frameworkCount[0].count === 0) {
       const csvPath = path.join(process.cwd(), 'attached_assets', 'Final_Competency_Framework_with_Varied_Assessment_Criteria 080225.csv');
       const result = await importSkillFramework(csvPath);
-      res.json({ 
-        success: true, 
+      res.json({
+        success: true,
         message: 'Skill framework initialized and imported successfully',
         stats: result
       });
@@ -82,8 +82,8 @@ router.get('/initialize', async (req, res) => {
     }
   } catch (error) {
     console.error('Error initializing skill framework:', error);
-    res.status(500).json({ 
-      success: false, 
+    res.status(500).json({
+      success: false,
       message: 'Failed to initialize skill framework',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
@@ -97,54 +97,56 @@ router.get('/skills', async (req, res) => {
 
     const skillsWithAssignments = await Promise.all(
       allSkills.map(async (skill) => {
-        // Get unique framework assignments for this skill
-        const frameworks = await db
-          .selectDistinct({
+        // First get unique department-role combinations with their primary competency area
+        const uniqueAssignments = await db
+          .select({
             departmentId: departments.id,
             departmentName: departments.name,
             roleId: roles.id,
             roleName: roles.name,
+            competencyName: sql<string>`MAX(${competencyAreas.name})`.as('competencyName'),
+          })
+          .from(skillFramework)
+          .where(eq(skillFramework.skillId, skill.id))
+          .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+          .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+          .groupBy(departments.id, departments.name, roles.id, roles.name)
+          .having(sql`${departments.id} IS NOT NULL AND ${roles.id} IS NOT NULL`);
+
+        // Get the primary framework entry for this skill
+        const [primaryFramework] = await db
+          .select({
             competencyName: competencyAreas.name,
             proficiencyLevel: skillFramework.proficiencyLevel,
             assessmentCriteria: skillFramework.assessmentCriteria,
           })
           .from(skillFramework)
           .where(eq(skillFramework.skillId, skill.id))
-          .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
-          .leftJoin(roles, eq(skillFramework.roleId, roles.id))
-          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
+          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+          .limit(1);
 
-        // Get the first framework entry to populate missing fields
-        const primaryFramework = frameworks[0];
-
-        // Create assignments without duplicates
-        const assignments = frameworks
-          .filter(framework => framework.departmentId && framework.roleId) 
-          .map(framework => ({
-            departmentId: framework.departmentId,
-            department: { id: framework.departmentId, name: framework.departmentName },
-            roleId: framework.roleId,
-            role: { id: framework.roleId, name: framework.roleName },
-            competencyArea: framework.competencyName,
-          }));
-
-        // Use Set to ensure uniqueness based on department and role combination
-        const uniqueAssignments = Array.from(
-          new Set(assignments.map(a => JSON.stringify({ departmentId: a.departmentId, roleId: a.roleId })))
-        ).map(str => {
-          const key = JSON.parse(str);
-          return assignments.find(a => 
-            a.departmentId === key.departmentId && 
-            a.roleId === key.roleId
-          );
-        }).filter(Boolean);
+        // Map the unique assignments
+        const assignments = uniqueAssignments.map(assignment => ({
+          departmentId: assignment.departmentId,
+          department: {
+            id: assignment.departmentId,
+            name: assignment.departmentName
+          },
+          roleId: assignment.roleId,
+          role: {
+            id: assignment.roleId,
+            name: assignment.roleName
+          },
+          competencyArea: assignment.competencyName,
+        }));
 
         return {
           ...skill,
           competencyArea: primaryFramework?.competencyName || 'Technical',
           proficiencyLevel: primaryFramework?.proficiencyLevel || 'Foundational',
           assessmentCriteria: primaryFramework?.assessmentCriteria || 'Demonstrates basic understanding',
-          assignments: uniqueAssignments
+          assignments: assignments,
         };
       })
     );
@@ -279,10 +281,10 @@ router.post('/skills/:id/assignments', async (req, res) => {
       proficiencyLevel: skillFramework.proficiencyLevel,
       assessmentCriteria: skillFramework.assessmentCriteria,
     })
-    .from(skillFramework)
-    .where(eq(skillFramework.skillId, parseInt(id)))
-    .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-    .limit(1);
+      .from(skillFramework)
+      .where(eq(skillFramework.skillId, parseInt(id)))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+      .limit(1);
 
     console.log('Existing framework entries:', existingFrameworks);
 
@@ -341,9 +343,9 @@ router.post('/skills/:id/assignments', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error adding skill assignment:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       message: 'Failed to add skill assignment',
-      error: error instanceof Error ? error.message : 'Unknown error' 
+      error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
