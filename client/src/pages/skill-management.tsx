@@ -97,7 +97,7 @@ function SkillManagementPage() {
   const addAssignmentMutation = useMutation({
     mutationFn: async (data: AssignmentFormValues) => {
       if (!editingSkill) return;
-      return apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
+      await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
         method: 'POST',
         body: {
           ...data,
@@ -340,11 +340,21 @@ function SkillManagementPage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {assignmentRoles.data?.map((role: any) => (
-                            <SelectItem key={role.id} value={role.id.toString()}>
-                              {role.name}
+                          {assignmentRoles.isLoading ? (
+                            <SelectItem value="" disabled>
+                              Loading roles...
                             </SelectItem>
-                          ))}
+                          ) : assignmentRoles.data?.length === 0 ? (
+                            <SelectItem value="" disabled>
+                              No roles found
+                            </SelectItem>
+                          ) : (
+                            assignmentRoles.data?.map((role: any) => (
+                              <SelectItem key={role.id} value={role.id.toString()}>
+                                {role.name}
+                              </SelectItem>
+                            ))
+                          )}
                         </SelectContent>
                       </Select>
                       <FormMessage />
