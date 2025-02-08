@@ -221,9 +221,9 @@ export default function CoachingAdmin() {
   };
 
   const handleCoachSelection = (coachId: string) => {
-    if (!coachId?.trim()) return; // Guard against empty or whitespace-only values
+    if (!coachId?.trim()) return;
     const id = parseInt(coachId);
-    if (isNaN(id)) return; // Guard against invalid numbers
+    if (isNaN(id)) return;
     setSelectedCoaches(prev => {
       if (prev.includes(id)) {
         return prev.filter(c => c !== id);
