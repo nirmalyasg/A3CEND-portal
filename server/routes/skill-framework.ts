@@ -97,46 +97,54 @@ router.get('/skills', async (req, res) => {
 
     const skillsWithAssignments = await Promise.all(
       allSkills.map(async (skill) => {
-        // Get framework assignments for this skill
-        const frameworks = await db.select({
-          departmentId: departments.id,
-          departmentName: departments.name,
-          roleId: roles.id,
-          roleName: roles.name,
-          competencyName: competencyAreas.name,
-          proficiencyLevel: skillFramework.proficiencyLevel,
-          assessmentCriteria: skillFramework.assessmentCriteria,
-        })
-        .from(skillFramework)
-        .where(eq(skillFramework.skillId, skill.id))
-        .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
-        .leftJoin(roles, eq(skillFramework.roleId, roles.id))
-        .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
+        // Get unique framework assignments for this skill
+        const frameworks = await db
+          .selectDistinct({
+            departmentId: departments.id,
+            departmentName: departments.name,
+            roleId: roles.id,
+            roleName: roles.name,
+            competencyName: competencyAreas.name,
+            proficiencyLevel: skillFramework.proficiencyLevel,
+            assessmentCriteria: skillFramework.assessmentCriteria,
+          })
+          .from(skillFramework)
+          .where(eq(skillFramework.skillId, skill.id))
+          .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+          .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
         // Get the first framework entry to populate missing fields
         const primaryFramework = frameworks[0];
 
-        // Create a unique map of assignments using departmentId-roleId as key
-        const uniqueAssignments = new Map();
-        frameworks.forEach(framework => {
-          const key = `${framework.departmentId}-${framework.roleId}`;
-          if (!uniqueAssignments.has(key)) {
-            uniqueAssignments.set(key, {
-              departmentId: framework.departmentId,
-              department: { id: framework.departmentId, name: framework.departmentName },
-              roleId: framework.roleId,
-              role: { id: framework.roleId, name: framework.roleName },
-              competencyArea: framework.competencyName,
-            });
-          }
-        });
+        // Create assignments without duplicates
+        const assignments = frameworks
+          .filter(framework => framework.departmentId && framework.roleId) 
+          .map(framework => ({
+            departmentId: framework.departmentId,
+            department: { id: framework.departmentId, name: framework.departmentName },
+            roleId: framework.roleId,
+            role: { id: framework.roleId, name: framework.roleName },
+            competencyArea: framework.competencyName,
+          }));
+
+        // Use Set to ensure uniqueness based on department and role combination
+        const uniqueAssignments = Array.from(
+          new Set(assignments.map(a => JSON.stringify({ departmentId: a.departmentId, roleId: a.roleId })))
+        ).map(str => {
+          const key = JSON.parse(str);
+          return assignments.find(a => 
+            a.departmentId === key.departmentId && 
+            a.roleId === key.roleId
+          );
+        }).filter(Boolean);
 
         return {
           ...skill,
-          competencyArea: primaryFramework?.competencyName || 'Technical', // Default to Technical if not found
+          competencyArea: primaryFramework?.competencyName || 'Technical',
           proficiencyLevel: primaryFramework?.proficiencyLevel || 'Foundational',
           assessmentCriteria: primaryFramework?.assessmentCriteria || 'Demonstrates basic understanding',
-          assignments: Array.from(uniqueAssignments.values())
+          assignments: uniqueAssignments
         };
       })
     );
