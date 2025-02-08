@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import {
   Home,
   User,
@@ -11,27 +11,28 @@ import {
   Users,
   Headphones,
   Route,
-  BarChart,
   LogOut,
   Settings,
   UserCog,
   Network,
-  ListPlus
+  ListPlus,
+  Loader2,
 } from "lucide-react";
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuth();
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  const { user, logoutMutation } = useAuth();
+  const [, navigate] = useLocation();
 
   return (
     <div className="min-h-screen">
       {/* Top Navigation Bar */}
       <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-6 sticky top-0 z-50">
         <div className="flex items-center space-x-4">
-          <Link href="/">
+          <div onClick={() => navigate("/")} className="cursor-pointer">
             <img 
               src="/Logo horizontal.png" 
               alt="Ascend Logo" 
-              className="h-8 cursor-pointer"
+              className="h-8"
               onError={(e) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.style.display = 'none';
@@ -41,7 +42,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               }}
             />
             <span className="text-xl font-bold hidden">Ascend</span>
-          </Link>
+          </div>
         </div>
         {user && (
           <div className="flex items-center gap-4">
@@ -49,9 +50,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               Welcome, {user.displayName || user.username}
             </span>
             <button
-              onClick={logout}
+              onClick={() => logoutMutation.mutate()}
               className="flex items-center gap-2 px-3 py-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
+              disabled={logoutMutation.isPending}
             >
+              {logoutMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               <LogOut className="h-4 w-4" />
               Logout
             </button>
@@ -67,75 +70,55 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {/* Main Navigation */}
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Dashboard</h2>
-                <Link href="/">
-                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                    <Home className="h-4 w-4" />
-                    Home
-                  </a>
-                </Link>
+                <div onClick={() => navigate("/")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <Home className="h-4 w-4" />
+                  Home
+                </div>
                 {user?.id && (
-                  <Link href="/user-profile">
-                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                      <User className="h-4 w-4" />
-                      My Profile
-                    </a>
-                  </Link>
+                  <div onClick={() => navigate("/user-profile")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <User className="h-4 w-4" />
+                    My Profile
+                  </div>
                 )}
               </div>
 
               {/* Learning Section */}
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Learning</h2>
-                <Link href="/learning-paths">
-                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                    <Route className="h-4 w-4" />
-                    Learning Paths
-                  </a>
-                </Link>
-                <Link href="/courses">
-                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                    <BookOpen className="h-4 w-4" />
-                    Courses
-                  </a>
-                </Link>
-                <Link href="/assessments">
-                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                    <GraduationCap className="h-4 w-4" />
-                    Assessments
-                  </a>
-                </Link>
-                <Link href="/coaching">
-                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                    <Headphones className="h-4 w-4" />
-                    Coaching
-                  </a>
-                </Link>
-                <Link href="/webinars">
-                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                    <Video className="h-4 w-4" />
-                    Webinars
-                  </a>
-                </Link>
-                <Link href="/skills">
-                  <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                    <Award className="h-4 w-4" />
-                    Skills
-                  </a>
-                </Link>
+                <div onClick={() => navigate("/learning-paths")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <Route className="h-4 w-4" />
+                  Learning Paths
+                </div>
+                <div onClick={() => navigate("/courses")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <BookOpen className="h-4 w-4" />
+                  Courses
+                </div>
+                <div onClick={() => navigate("/assessments")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <GraduationCap className="h-4 w-4" />
+                  Assessments
+                </div>
+                <div onClick={() => navigate("/coaching")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <Headphones className="h-4 w-4" />
+                  Coaching
+                </div>
+                <div onClick={() => navigate("/webinars")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <Video className="h-4 w-4" />
+                  Webinars
+                </div>
+                <div onClick={() => navigate("/skills")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <Award className="h-4 w-4" />
+                  Skills
+                </div>
                 {user?.isAdmin && (
                   <>
-                    <Link href="/skill-framework">
-                      <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors pl-8">
-                        <Network className="h-4 w-4" />
-                        Skill Framework
-                      </a>
-                    </Link>
-                    <Link href="/skill-management">
-                      <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors pl-8">
-                        <ListPlus className="h-4 w-4" />
-                        Skill Management
-                      </a>
-                    </Link>
+                    <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
+                      <Network className="h-4 w-4" />
+                      Skill Framework
+                    </div>
+                    <div onClick={() => navigate("/skill-management")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
+                      <ListPlus className="h-4 w-4" />
+                      Skill Management
+                    </div>
                   </>
                 )}
               </div>
@@ -144,30 +127,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {user?.isAdmin && (
                 <div className="space-y-2">
                   <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
-                  <Link href="/admin/employees">
-                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                      <Users className="h-4 w-4" />
-                      Manage Employees
-                    </a>
-                  </Link>
-                  <Link href="/employee-cohorts">
-                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                      <Users className="h-4 w-4" />
-                      Employee Cohorts
-                    </a>
-                  </Link>
-                  <Link href="/admin/coaching">
-                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                      <UserCog className="h-4 w-4" />
-                      Coach Administration
-                    </a>
-                  </Link>
-                  <Link href="/settings">
-                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                      <Settings className="h-4 w-4" />
-                      System Settings
-                    </a>
-                  </Link>
+                  <div onClick={() => navigate("/admin/employees")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Users className="h-4 w-4" />
+                    Manage Employees
+                  </div>
+                  <div onClick={() => navigate("/employee-cohorts")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Users className="h-4 w-4" />
+                    Employee Cohorts
+                  </div>
+                  <div onClick={() => navigate("/admin/coaching")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <UserCog className="h-4 w-4" />
+                    Coach Administration
+                  </div>
+                  <div onClick={() => navigate("/settings")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Settings className="h-4 w-4" />
+                    System Settings
+                  </div>
                 </div>
               )}
             </div>
