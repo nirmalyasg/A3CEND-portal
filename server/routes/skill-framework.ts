@@ -222,11 +222,12 @@ router.get('/departments', async (req, res) => {
   }
 });
 
-// Get roles by department
+// Update the roles endpoint to properly handle department roles
 router.get('/departments/:departmentId/roles', async (req, res) => {
   try {
     const { departmentId } = req.params;
     console.log('Fetching roles for department:', departmentId);
+
     const departmentRoles = await db.select({
       id: roles.id,
       name: roles.name,

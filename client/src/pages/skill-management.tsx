@@ -58,8 +58,8 @@ type AssignmentFormValues = z.infer<typeof assignmentFormSchema>;
 interface Role {
   id: number;
   name: string;
-  departmentId: number;
   description: string;
+  departmentId: number;
 }
 
 interface Department {
