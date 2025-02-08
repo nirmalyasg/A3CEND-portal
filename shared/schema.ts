@@ -3,6 +3,26 @@ import { createInsertSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 import { z } from "zod";
 
+// Skills table with detailed information
+export const skills = pgTable("skills", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  definition: text("definition").notNull(), // Added for detailed skill definition
+  level: integer("level").notNull(),
+  parentSkillId: integer("parent_skill_id"), // For skill hierarchies
+  prerequisites: integer("prerequisites").array(),
+  learningOutcomes: text("learning_outcomes").array(),
+  assessmentCriteria: jsonb("assessment_criteria").$type<{
+    criteria: string[];
+    minimumScore: number;
+    evaluationMethods: string[];
+  }>(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Assessment Management
 export const assessments = pgTable("assessments", {
   id: serial("id").primaryKey(),
@@ -124,22 +144,44 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at"),
 });
 
-// Learning paths with prerequisites and completion criteria
-// Skills framework with detailed progression tracking
-export const skills = pgTable("skills", {
+
+// Departments table
+export const departments = pgTable("departments", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Roles table with department relationship
+export const roles = pgTable("roles", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  description: text("description").notNull(),
-  level: integer("level").notNull(),
-  parentSkillId: integer("parent_skill_id"), // For skill hierarchies
-  prerequisites: integer("prerequisites").array(),
-  learningOutcomes: text("learning_outcomes").array(),
-  assessmentCriteria: jsonb("assessment_criteria").$type<{
-    criteria: string[];
-    minimumScore: number;
-    evaluationMethods: string[];
-  }>(),
-  isActive: boolean("is_active").notNull().default(true),
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Competency areas
+export const competencyAreas = pgTable("competency_areas", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Skill framework to link everything together
+export const skillFramework = pgTable("skill_framework", {
+  id: serial("id").primaryKey(),
+  departmentId: integer("department_id").notNull().references(() => departments.id),
+  roleId: integer("role_id").notNull().references(() => roles.id),
+  competencyAreaId: integer("competency_area_id").notNull().references(() => competencyAreas.id),
+  skillId: integer("skill_id").notNull().references(() => skills.id),
+  proficiencyLevel: text("proficiency_level").notNull(), // FIAT levels
+  assessmentCriteria: text("assessment_criteria").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -430,7 +472,6 @@ export const coachCohorts = pgTable("coach_cohorts", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
-
 
 // Add cohort-coach association table
 export const cohortCoaches = pgTable("cohort_coaches", {
@@ -742,7 +783,20 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
   status: z.enum(['draft', 'published', 'archived']).default('draft'),
 });
 
-export const insertSkillSchema = createInsertSchema(skills);
+export const insertSkillSchema = createInsertSchema(skills).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  definition: z.string().min(1, "Definition is required"),
+  level: z.number().min(0, "Level must be a non-negative number"),
+  parentSkillId: z.number().optional().nullable(),
+  prerequisites: z.array(z.number()).optional().nullable(),
+  learningOutcomes: z.array(z.string()).optional().nullable(),
+  assessmentCriteria: z.object({
+    criteria: z.array(z.string()),
+    minimumScore: z.number(),
+    evaluationMethods: z.array(z.string()),
+  }).optional().nullable(),
+});
 export const insertCourseSchema = createInsertSchema(courses);
 export const insertCourseModuleSchema = createInsertSchema(courseModules);
 export const insertAssignmentSchema = createInsertSchema(assignments);
@@ -753,6 +807,9 @@ export const insertAchievementSchema = createInsertSchema(achievements);
 export const insertUserAchievementSchema = createInsertSchema(userAchievements);
 export const insertAnalyticsSchema = createInsertSchema(analytics);
 export const insertEventSchema = createInsertSchema(events);
+
+
+// Fix the coach schema extension
 export const insertCoachSchema = createInsertSchema(coaches).extend({
   userId: z.number(),
   name: z.string().min(1, "Name is required"),
@@ -762,13 +819,17 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   location: z.string().min(1, "Location is required"),
   hourlyRate: z.number().min(0, "Hourly rate must be greater than 0"),
   currency: z.string().default("USD"),
-  availabilitySchedule: z.array(z.object({
-    day: z.string(),
-    slots: z.array(z.object({
-      start: z.string(),
-      end: z.string()
-    }))
-  })).optional().nullable(),
+  availabilitySchedule: z.array(
+    z.object({
+      day: z.string(),
+      slots: z.array(
+        z.object({
+          start: z.string(),
+          end: z.string(),
+        })
+      ),
+    })
+  ).optional().nullable(),
   isActive: z.boolean().default(true),
 });
 export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
@@ -857,4 +918,73 @@ export const insertCourseContentSchema = createInsertSchema(courseContent).exten
   url: z.string().url().optional(),
   fileKey: z.string().optional(),
   isRequired: z.boolean().default(false),
+});
+
+// Add relations for the new tables
+export const departmentsRelations = relations(departments, ({ many }) => ({
+  roles: many(roles),
+  skillFramework: many(skillFramework),
+}));
+
+export const rolesRelations = relations(roles, ({ one, many }) => ({
+  department: one(departments, {
+    fields: [roles.departmentId],
+    references: [departments.id],
+  }),
+  skillFramework: many(skillFramework),
+}));
+
+export const competencyAreasRelations = relations(competencyAreas, ({ many }) => ({
+  skillFramework: many(skillFramework),
+}));
+
+export const skillFrameworkRelations = relations(skillFramework, ({ one }) => ({
+  department: one(departments, {
+    fields: [skillFramework.departmentId],
+    references: [departments.id],
+  }),
+  role: one(roles, {
+    fields: [skillFramework.roleId],
+    references: [roles.id],
+  }),
+  competencyArea: one(competencyAreas, {
+    fields: [skillFramework.competencyAreaId],
+    references: [competencyAreas.id],
+  }),
+  skill: one(skills, {
+    fields: [skillFramework.skillId],
+    references: [skills.id],
+  }),
+}));
+
+// Add types for the new tables
+export type Department = typeof departments.$inferSelect;
+export type Role = typeof roles.$inferSelect;
+export type CompetencyArea = typeof competencyAreas.$inferSelect;
+export type SkillFramework = typeof skillFramework.$inferSelect;
+
+// Add insert schemas for the new tables
+export const insertDepartmentSchema = createInsertSchema(departments).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().optional(),
+});
+
+export const insertRoleSchema = createInsertSchema(roles).extend({
+  name: z.string().min(1, "Name is required"),
+  departmentId: z.number(),
+  description: z.string().optional(),
+});
+
+export const insertCompetencyAreaSchema = createInsertSchema(competencyAreas).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().optional(),
+});
+
+export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).extend({
+  departmentId: z.number(),
+  roleId: z.number(),
+  competencyAreaId: z.number(),
+  skillId: z.number(),
+  proficiencyLevel: z.string().min(1, "Proficiency level is required"),
+  assessmentCriteria: z.string().min(1, "Assessment criteria is required"),
 });
