@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Webinar } from "@shared/schema";
+import { Webinar, type Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, ArrowLeft, Video, Calendar, Users, Clock, Edit } from "lucide-react";
+import { Loader2, ArrowLeft, Video, Calendar, Users, Clock, Edit, Lightbulb } from "lucide-react";
 import { useLocation } from "wouter";
 import { format } from "date-fns";
 import { useForm } from "react-hook-form";
@@ -33,6 +33,12 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
     queryKey: [`/api/webinars/${webinarId}`],
     enabled: !isNaN(webinarId),
   });
+
+  const { data: skills } = useQuery<Skill[]>({
+    queryKey: ['/api/skills'],
+  });
+
+  const webinarSkills = skills?.filter(skill => webinar?.skillIds?.includes(skill.id)) || [];
 
   const form = useForm({
     defaultValues: {
@@ -306,6 +312,29 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
               </CardContent>
             </Card>
           </div>
+
+          {webinarSkills.length > 0 && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center">
+                  <Lightbulb className="mr-2 h-5 w-5" />
+                  <CardTitle>Skills Covered</CardTitle>
+                </div>
+                <CardDescription>
+                  Skills you'll develop in this webinar
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {webinarSkills.map((skill) => (
+                    <Badge key={skill.id} variant="secondary" className="text-sm">
+                      {skill.name}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {webinar.prerequisites && (
             <Card>

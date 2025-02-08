@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Assessment, insertAssessmentSchema, Skill } from "@shared/schema"; // Assuming Skill is defined here
+import { Assessment, insertAssessmentSchema, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -14,8 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Timer, Award } from "lucide-react";
+import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb } from "lucide-react";
 import { useLocation } from "wouter";
+import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
 
 // Interface for learning path components response
@@ -56,17 +57,10 @@ export default function AssessmentsPage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
 
-  // Add query for available skills
-  const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
+  // Add query for skills
+  const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skills'],
-    enabled: user?.isAdmin,
   });
-
-  // Convert skills to options format
-  const skillOptions: SkillOption[] = skills?.map(skill => ({
-    value: skill.id.toString(),
-    label: skill.name,
-  })) || [];
 
   // Use the appropriate assessments based on user type
   const assessments = user?.isAdmin ? allAssessments : learningPathComponents?.assessments || [];
@@ -78,7 +72,7 @@ export default function AssessmentsPage() {
       title: "",
       description: "",
       type: "quiz",
-      skillIds: [], // Add default for skillIds
+      skillIds: [],
       duration: 60,
       passingScore: 70,
       questions: [],
@@ -220,7 +214,6 @@ export default function AssessmentsPage() {
                         </FormItem>
                       )}
                     />
-                    {/* Add skill selection field */}
                     <FormField
                       control={form.control}
                       name="skillIds"
@@ -268,35 +261,54 @@ export default function AssessmentsPage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {assessments.map((assessment) => (
-              <Card
-                key={assessment.id}
-                className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => navigate(`/assessments/${assessment.id}`)}
-              >
-                <CardHeader>
-                  <CardTitle>{assessment.title}</CardTitle>
-                  <CardDescription>{assessment.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center text-sm">
-                        <Timer className="h-4 w-4 mr-2" />
-                        {assessment.duration} minutes
+            {assessments.map((assessment) => {
+              const assessmentSkills = skills?.filter(skill => assessment.skillIds?.includes(skill.id)) || [];
+
+              return (
+                <Card
+                  key={assessment.id}
+                  className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                  onClick={() => navigate(`/assessments/${assessment.id}`)}
+                >
+                  <CardHeader>
+                    <CardTitle>{assessment.title}</CardTitle>
+                    <CardDescription>{assessment.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex-1">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center text-sm">
+                          <Clock className="h-4 w-4 mr-2" />
+                          {assessment.duration} minutes
+                        </div>
+                        <div className="flex items-center text-sm">
+                          <Target className="h-4 w-4 mr-2" />
+                          Pass: {assessment.passingScore}%
+                        </div>
                       </div>
-                      <div className="flex items-center text-sm">
-                        <Award className="h-4 w-4 mr-2" />
-                        Pass: {assessment.passingScore}%
+                      <div className="text-sm">
+                        Type: {assessment.type.charAt(0).toUpperCase() + assessment.type.slice(1)}
                       </div>
+                      {assessmentSkills.length > 0 && (
+                        <div>
+                          <div className="flex items-center text-sm mb-2">
+                            <Lightbulb className="h-4 w-4 mr-2" />
+                            Skills covered:
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {assessmentSkills.map(skill => (
+                              <Badge key={skill.id} variant="secondary">
+                                {skill.name}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div className="text-sm">
-                      Type: {assessment.type.charAt(0).toUpperCase() + assessment.type.slice(1)}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>

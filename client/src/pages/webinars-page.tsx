@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Webinar, insertWebinarSchema } from "@shared/schema";
+import { Webinar, insertWebinarSchema, type Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -14,10 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Calendar, Clock, Users } from "lucide-react";
+import { Loader2, Plus, Calendar, Clock, Users, Lightbulb } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
 import { useLocation } from "wouter";
+import { Badge } from "@/components/ui/badge";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
@@ -48,6 +49,11 @@ export default function WebinarsPage() {
     enabled: user?.isAdmin,
   });
 
+  // Add skills query
+  const { data: skills } = useQuery<Skill[]>({
+    queryKey: ['/api/skills'],
+  });
+
   // For regular users, get only assigned webinars from their learning paths
   const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
     queryKey: [`/api/users/${user?.id}/learning-path-components`],
@@ -57,10 +63,6 @@ export default function WebinarsPage() {
   // Use the appropriate webinars based on user type
   const webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
   const isLoading = user?.isAdmin ? isLoadingAllWebinars : isLoadingComponents;
-
-  console.log("Current user:", user);
-  console.log("Learning path components:", learningPathComponents);
-  console.log("Webinars to display:", webinars);
 
   const form = useForm({
     resolver: zodResolver(createWebinarSchema),
@@ -274,45 +276,64 @@ export default function WebinarsPage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {webinars.map((webinar) => (
-              <Card
-                key={webinar.id}
-                className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => navigate(`/webinars/${webinar.id}`)}
-              >
-                <CardHeader>
-                  <CardTitle>{webinar.title}</CardTitle>
-                  <CardDescription>{webinar.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center text-sm">
-                        <Calendar className="h-4 w-4 mr-2" />
-                        {format(new Date(webinar.scheduledAt), "PPP")}
+            {webinars.map((webinar) => {
+              const webinarSkills = skills?.filter(skill => webinar.skillIds?.includes(skill.id)) || [];
+
+              return (
+                <Card
+                  key={webinar.id}
+                  className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                  onClick={() => navigate(`/webinars/${webinar.id}`)}
+                >
+                  <CardHeader>
+                    <CardTitle>{webinar.title}</CardTitle>
+                    <CardDescription>{webinar.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex-1">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center text-sm">
+                          <Calendar className="h-4 w-4 mr-2" />
+                          {format(new Date(webinar.scheduledAt), "PPP")}
+                        </div>
+                        <div className="flex items-center text-sm">
+                          <Clock className="h-4 w-4 mr-2" />
+                          {format(new Date(webinar.scheduledAt), "p")}
+                        </div>
                       </div>
-                      <div className="flex items-center text-sm">
-                        <Clock className="h-4 w-4 mr-2" />
-                        {format(new Date(webinar.scheduledAt), "p")}
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center text-sm">
+                          <Clock className="h-4 w-4 mr-2" />
+                          {webinar.duration} minutes
+                        </div>
+                        <div className="flex items-center text-sm">
+                          <Users className="h-4 w-4 mr-2" />
+                          Max {webinar.maxParticipants} participants
+                        </div>
                       </div>
+                      <div className="text-sm">
+                        Format: {webinar.format.charAt(0).toUpperCase() + webinar.format.slice(1)}
+                      </div>
+                      {webinarSkills.length > 0 && (
+                        <div>
+                          <div className="flex items-center text-sm mb-2">
+                            <Lightbulb className="h-4 w-4 mr-2" />
+                            Skills covered:
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {webinarSkills.map(skill => (
+                              <Badge key={skill.id} variant="secondary">
+                                {skill.name}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center text-sm">
-                        <Clock className="h-4 w-4 mr-2" />
-                        {webinar.duration} minutes
-                      </div>
-                      <div className="flex items-center text-sm">
-                        <Users className="h-4 w-4 mr-2" />
-                        Max {webinar.maxParticipants} participants
-                      </div>
-                    </div>
-                    <div className="text-sm">
-                      Format: {webinar.format.charAt(0).toUpperCase() + webinar.format.slice(1)}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>

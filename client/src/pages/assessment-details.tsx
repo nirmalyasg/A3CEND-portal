@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Assessment } from "@shared/schema";
+import { Assessment, type Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit } from "lucide-react";
+import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb } from "lucide-react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,6 +32,13 @@ export default function AssessmentDetailsPage({ params }: { params: { id: string
     queryKey: [`/api/assessments/${assessmentId}`],
     enabled: !isNaN(assessmentId),
   });
+
+  const { data: skills } = useQuery<Skill[]>({
+    queryKey: ['/api/skills'],
+    enabled: !!assessment?.skillIds,
+  });
+
+  const assessmentSkills = skills?.filter(skill => assessment?.skillIds?.includes(skill.id)) || [];
 
   const form = useForm({
     defaultValues: {
@@ -282,17 +290,25 @@ export default function AssessmentDetailsPage({ params }: { params: { id: string
             </Card>
           </div>
 
-          {assessment.skillIds && assessment.skillIds.length > 0 && (
+          {assessmentSkills.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Skills Required</CardTitle>
+                <div className="flex items-center">
+                  <Lightbulb className="mr-2 h-5 w-5" />
+                  <CardTitle>Required Skills</CardTitle>
+                </div>
+                <CardDescription>
+                  Skills being evaluated in this assessment
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <ul className="list-disc pl-5 space-y-2">
-                  {assessment.skillIds.map((skillId, index) => (
-                    <li key={index}>{skillId}</li>
+                <div className="flex flex-wrap gap-2">
+                  {assessmentSkills.map((skill) => (
+                    <Badge key={skill.id} variant="secondary" className="text-sm">
+                      {skill.name}
+                    </Badge>
                   ))}
-                </ul>
+                </div>
               </CardContent>
             </Card>
           )}
