@@ -24,7 +24,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <a className="text-sm font-medium">Skills</a>
                 </Link>
                 {!user?.isAdmin && user?.id && (
-                  <Link href="/employee-profile">
+                  <Link href="/user-profile">
                     <a className="text-sm font-medium">My Profile</a>
                   </Link>
                 )}
@@ -47,3 +47,5 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+export default DashboardLayout;

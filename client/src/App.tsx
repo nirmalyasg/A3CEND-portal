@@ -20,7 +20,7 @@ import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
 import CoachingPage from "@/pages/coaching-page";
 import NotFound from "@/pages/not-found";
-
+import UserProfile from "@/pages/user-profile";
 
 function Router() {
   return (
@@ -28,17 +28,18 @@ function Router() {
       <Route path="/auth" component={AuthPage} />
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/courses" component={CoursesPage} />
-      <ProtectedRoute path="/courses/:id" component={CourseDetailsPage} />
+      <ProtectedRoute path="/courses/:id" component={({params}) => <CourseDetailsPage params={params} />} />
       <ProtectedRoute path="/webinars" component={WebinarsPage} />
-      <ProtectedRoute path="/webinars/:id" component={WebinarDetailsPage} />
+      <ProtectedRoute path="/webinars/:id" component={({params}) => <WebinarDetailsPage params={params} />} />
       <ProtectedRoute path="/assessments" component={AssessmentsPage} />
-      <ProtectedRoute path="/assessments/:id" component={AssessmentDetailsPage} />
+      <ProtectedRoute path="/assessments/:id" component={({params}) => <AssessmentDetailsPage params={params} />} />
       <ProtectedRoute path="/coaching" component={CoachingPage} />
-      <ProtectedRoute path="/coaching/profile/:id" component={CoachingProfilePage} />
+      <ProtectedRoute path="/coaching/profile/:id" component={({params}) => <CoachingProfilePage params={params} />} />
       <ProtectedRoute path="/learning-paths" component={LearningPathsPage} />
       <ProtectedRoute path="/learning-paths/create" component={CreateLearningPath} />
       <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
       <ProtectedRoute path="/skills" component={SkillsPage} />
+      <ProtectedRoute path="/user-profile" component={UserProfile} />
       <Route component={NotFound} />
     </Switch>
   );
