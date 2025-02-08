@@ -209,6 +209,9 @@ export default function CoursesPage() {
 
   const watchContentType = contentForm.watch("contentType");
 
+  console.log('All skills:', skills);
+  console.log('All courses:', courses);
+
   return (
     <DashboardLayout>
       <div className="p-6">
@@ -564,7 +567,9 @@ export default function CoursesPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => {
+              console.log('Course skillIds:', course.skillIds);
               const courseSkills = skills?.filter(skill => course.skillIds?.includes(skill.id)) || [];
+              console.log('Filtered course skills:', courseSkills);
 
               return (
                 <Card
@@ -582,7 +587,7 @@ export default function CoursesPage() {
                       <p><span className="font-medium">Difficulty:</span> {course.difficulty}</p>
                       <p><span className="font-medium">Format:</span> {course.format}</p>
                       <p><span className="font-medium">Duration:</span> {course.estimatedDuration} minutes</p>
-                      {courseSkills.length > 0 && (
+                      {courseSkills && courseSkills.length > 0 && (
                         <div>
                           <span className="font-medium">Skills:</span>
                           <div className="flex flex-wrap gap-1 mt-1">
