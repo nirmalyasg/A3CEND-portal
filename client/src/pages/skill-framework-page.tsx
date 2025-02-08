@@ -50,7 +50,7 @@ export default function SkillFrameworkPage() {
             <SelectValue placeholder="Select department" />
           </SelectTrigger>
           <SelectContent>
-            {departments?.map((dept: Department) => (
+            {departments?.map((dept) => (
               <SelectItem key={dept.id} value={dept.id.toString()}>
                 {dept.name}
               </SelectItem>
@@ -70,8 +70,12 @@ export default function SkillFrameworkPage() {
               const role = item.roleName;
               if (!acc[role]) {
                 acc[role] = {
-                  competencies: new Set(),
-                  skills: new Map(),
+                  competencies: new Set<string>(),
+                  skills: new Map<string, {
+                    definition: string;
+                    proficiencyLevel: string;
+                    assessmentCriteria: string;
+                  }>(),
                 };
               }
               acc[role].competencies.add(item.competencyName);
@@ -91,7 +95,7 @@ export default function SkillFrameworkPage() {
                 <div>
                   <h3 className="font-semibold mb-2">Competency Areas</h3>
                   <ul className="list-disc list-inside">
-                    {Array.from(data.competencies).map((comp: string) => (
+                    {[...data.competencies].map((comp: string) => (
                       <li key={comp}>{comp}</li>
                     ))}
                   </ul>
@@ -99,7 +103,7 @@ export default function SkillFrameworkPage() {
                 <div>
                   <h3 className="font-semibold mb-2">Skills</h3>
                   <ul className="space-y-2">
-                    {Array.from(data.skills.entries()).map(([skill, info]: [string, any]) => (
+                    {[...data.skills.entries()].map(([skill, info]: [string, any]) => (
                       <li key={skill} className="border-b pb-2">
                         <p className="font-medium">{skill}</p>
                         <p className="text-sm text-muted-foreground">{info.definition}</p>
