@@ -852,14 +852,8 @@ export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
 export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
-  competencyAreas: z.array(z.number()).optional().nullable(),
+  competencyAreas: z.array(z.number()),
   locationPreference: z.enum(["remote", "in-person", "hybrid"]),
-  costRange: z.object({
-    min: z.number().min(0),
-    max: z.number().min(0),
-    currency: z.string().default("USD"),
-  }).optional().nullable(),
-  isActive: z.boolean().default(true),
 });
 
 // Move and fix CohortCoach related schemas
@@ -1026,6 +1020,7 @@ export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).ext
 export const skillFrameworkTable = skillFramework;
 
 // Add the type definitions if not already present
+
 export type SkillFramework = typeof skillFramework.$inferSelect;
 export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).extend({
   departmentId: z.number(),
