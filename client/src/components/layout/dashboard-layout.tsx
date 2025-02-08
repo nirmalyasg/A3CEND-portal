@@ -128,12 +128,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       Coach Administration
                     </a>
                   </Link>
-                  <Link href="/admin/coaching/cohorts">
-                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
-                      <BarChart className="h-4 w-4" />
-                      Coach Cohorts
-                    </a>
-                  </Link>
                   <Link href="/settings">
                     <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-accent">
                       <Settings className="h-4 w-4" />
