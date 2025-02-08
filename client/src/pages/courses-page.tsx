@@ -18,7 +18,6 @@ import { Loader2, Plus, File, Link as LinkIcon, Upload } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
 
-// Interface for learning path components response
 interface LearningPathComponents {
   courses: Course[];
   assessments: any[];
@@ -30,6 +29,8 @@ const COURSE_FORMATS = ["video", "text", "interactive", "mixed"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 const CONTENT_TYPES = ["video", "document", "audio", "link"] as const;
 
+type ContentType = typeof CONTENT_TYPES[number];
+
 const contentSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
@@ -39,11 +40,15 @@ const contentSchema = z.object({
   isRequired: z.boolean().default(false)
 });
 
+type ContentFormData = z.infer<typeof contentSchema>;
+
 const createCourseSchema = insertCourseSchema.extend({
   format: z.enum(COURSE_FORMATS),
   difficulty: z.enum(DIFFICULTY_LEVELS),
   content: z.array(contentSchema).optional()
 });
+
+type CourseFormData = z.infer<typeof createCourseSchema>;
 
 export default function CoursesPage() {
   const [, navigate] = useLocation();
@@ -51,10 +56,10 @@ export default function CoursesPage() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [contentItems, setContentItems] = useState<z.infer<typeof contentSchema>[]>([]);
-  const [showContentForm, setShowContentForm] = useState(false);
+  const [contentItems, setContentItems] = useState<ContentFormData[]>([]);
+  const [contentDialogOpen, setContentDialogOpen] = useState(false);
 
-  const contentForm = useForm({
+  const contentForm = useForm<ContentFormData>({
     resolver: zodResolver(contentSchema),
     defaultValues: {
       title: "",
@@ -65,7 +70,7 @@ export default function CoursesPage() {
     }
   });
 
-  const form = useForm({
+  const form = useForm<CourseFormData>({
     resolver: zodResolver(createCourseSchema),
     defaultValues: {
       title: "",
@@ -86,14 +91,14 @@ export default function CoursesPage() {
     },
   });
 
-  const handleContentSubmit = (data: z.infer<typeof contentSchema>) => {
+  const handleContentSubmit = async (data: ContentFormData) => {
     setContentItems([...contentItems, data]);
-    setShowContentForm(false);
+    setContentDialogOpen(false);
     contentForm.reset();
   };
 
   const createMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof createCourseSchema>) => {
+    mutationFn: async (data: CourseFormData) => {
       const courseResponse = await apiRequest("POST", "/api/courses", {
         ...data,
         content: undefined
@@ -135,7 +140,7 @@ export default function CoursesPage() {
     },
   });
 
-  const onSubmit = (data: z.infer<typeof createCourseSchema>) => {
+  const onSubmit = (data: CourseFormData) => {
     if (user?.isAdmin) {
       createMutation.mutate({...data, content: contentItems});
     }
@@ -290,14 +295,108 @@ export default function CoursesPage() {
                     <div className="space-y-4">
                       <div className="flex justify-between items-center">
                         <h3 className="text-lg font-medium">Course Content</h3>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setShowContentForm(true)}
-                        >
-                          <Plus className="mr-2 h-4 w-4" />
-                          Add Content
-                        </Button>
+                        <Dialog open={contentDialogOpen} onOpenChange={setContentDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                            >
+                              <Plus className="mr-2 h-4 w-4" />
+                              Add Content
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Add Course Content</DialogTitle>
+                            </DialogHeader>
+                            <Form {...contentForm}>
+                              <form onSubmit={contentForm.handleSubmit(handleContentSubmit)} className="space-y-4">
+                                <FormField
+                                  control={contentForm.control}
+                                  name="title"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Title</FormLabel>
+                                      <FormControl>
+                                        <Input {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={contentForm.control}
+                                  name="description"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Description</FormLabel>
+                                      <FormControl>
+                                        <Textarea {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={contentForm.control}
+                                  name="contentType"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Content Type</FormLabel>
+                                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                          <SelectTrigger>
+                                            <SelectValue placeholder="Select content type" />
+                                          </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                          {CONTENT_TYPES.map((type) => (
+                                            <SelectItem key={type} value={type}>
+                                              {type.charAt(0).toUpperCase() + type.slice(1)}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={contentForm.control}
+                                  name="url"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>URL</FormLabel>
+                                      <FormControl>
+                                        <Input {...field} type="url" placeholder="https://" />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={contentForm.control}
+                                  name="isRequired"
+                                  render={({ field }) => (
+                                    <FormItem className="flex items-center space-x-2">
+                                      <FormControl>
+                                        <input
+                                          type="checkbox"
+                                          checked={field.value}
+                                          onChange={field.onChange}
+                                          className="h-4 w-4"
+                                        />
+                                      </FormControl>
+                                      <FormLabel className="!mt-0">Required Content</FormLabel>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <Button type="submit">Add Content</Button>
+                              </form>
+                            </Form>
+                          </DialogContent>
+                        </Dialog>
                       </div>
 
                       {/* List of added content */}
