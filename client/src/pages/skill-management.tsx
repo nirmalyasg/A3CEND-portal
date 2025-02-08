@@ -103,9 +103,11 @@ function SkillManagementPage() {
     queryKey: ['/api/skill-framework/departments', selectedDepartmentId, 'roles'],
     queryFn: async () => {
       if (!selectedDepartmentId) return [];
-      const response = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`);
-      console.log('Roles response:', response);
-      return response || [];
+      const response = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`, {
+        method: 'GET'
+      });
+      if (!response) return [];
+      return response;
     },
     enabled: !!selectedDepartmentId,
   });
