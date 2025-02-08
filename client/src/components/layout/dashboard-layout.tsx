@@ -32,7 +32,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div onClick={() => navigate("/")} className="cursor-pointer">
             <img
               src="/logo-horizontal.png"
-              alt="Logo"
+              alt="ASCEND"
               className="h-8 w-auto"
               onError={(e) => {
                 console.error('Logo failed to load:', e);
