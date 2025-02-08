@@ -25,7 +25,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Top Navigation Bar */}
       <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-6 sticky top-0 z-50">
         <div className="flex items-center space-x-4">
-          <img src="/Logo horizontal.png" alt="Ascend Logo" className="h-8" />
+          <Link href="/">
+            <img 
+              src="/Logo horizontal.png" 
+              alt="Ascend Logo" 
+              className="h-8 cursor-pointer"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.style.display = 'none';
+                e.currentTarget.nextElementSibling.style.display = 'block';
+              }}
+            />
+            <span className="text-xl font-bold hidden">Ascend</span>
+          </Link>
         </div>
         {user && (
           <div className="flex items-center gap-4">
