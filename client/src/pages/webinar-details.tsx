@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Webinar } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,7 +16,6 @@ import { Loader2, ArrowLeft, Video, Calendar, Users, Clock, Edit } from "lucide-
 import { useLocation } from "wouter";
 import { format } from "date-fns";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
@@ -60,7 +59,7 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
     }
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (webinar) {
       form.reset({
         ...webinar,
