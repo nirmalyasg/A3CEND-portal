@@ -1143,11 +1143,13 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Update getLearningPathAssignments method
   async getLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
     try {
-      console.log("[Storage] Getting individual learning path assignments for employee:", employeeId);
+      console.log("[Storage] Getting all learning path assignments for employee:", employeeId);
 
-      const assignments = await db
+      // Get individual assignments
+      const individualAssignments = await db
         .select({
           path: learningPaths,
         })
@@ -1158,25 +1160,44 @@ export class DatabaseStorage implements IStorage {
         )
         .where(eq(learningPathAssignments.employeeId, employeeId));
 
-      console.log(`[Storage] Found ${assignments.length} individual learning path assignments:`, 
-        assignments.map(a => ({ id: a.path.id, title: a.path.title }))
+      console.log("[Storage] Found individual assignments:", 
+        individualAssignments.map(a => ({ id: a.path.id, title: a.path.title }))
       );
-      return assignments.map(({ path }) => path);
+
+      // Get cohort assignments
+      const cohortAssignments = await this.getCohortLearningPathAssignments(employeeId);
+      console.log("[Storage] Found cohort assignments:", 
+        cohortAssignments.map(a => ({ id: a.id, title: a.title }))
+      );
+
+      // Combine assignments, removing duplicates based on learning path ID
+      const allAssignments = [
+        ...individualAssignments.map(a => a.path),
+        ...cohortAssignments
+      ];
+
+      const uniqueAssignments = Array.from(
+        new Map(allAssignments.map(item => [item.id, item])).values()
+      );
+
+      console.log("[Storage] Found", uniqueAssignments.length, "total learning paths");
+      return uniqueAssignments;
     } catch (error) {
       console.error("[Storage] Error in getLearningPathAssignments:", error);
       throw error;
     }
   }
 
+  // Update getCohortLearningPathAssignments method
   async getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
     try {
       console.log("[Storage] Getting cohort learning path assignments for employee:", employeeId);
 
-      // Get all cohorts containing this employee using text array contains operator
+      // Get all cohorts containing this employee
       const cohorts = await db
         .select()
         .from(employeeCohorts)
-        .where(sql`${employeeCohorts.employeeIds}::text[] @> ARRAY[${employeeId}]::text[]`);
+        .where(sql`${employeeId} = ANY(${employeeCohorts.employeeIds}::text[])`);
 
       console.log(`[Storage] Found ${cohorts.length} cohorts containing employee:`, 
         cohorts.map(c => ({ id: c.id, name: c.name }))
@@ -1188,7 +1209,6 @@ export class DatabaseStorage implements IStorage {
       }
 
       const cohortIds = cohorts.map(cohort => cohort.id);
-      console.log("[Storage] Looking for learning paths in cohorts:", cohortIds);
 
       // Get learning paths assigned to these cohorts
       const assignments = await db
