@@ -156,7 +156,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Main Content */}
         <div className="flex-1 overflow-y-auto bg-background">
-          <main>{children}</main>
+          <main className="min-h-full">{children}</main>
         </div>
       </div>
     </div>

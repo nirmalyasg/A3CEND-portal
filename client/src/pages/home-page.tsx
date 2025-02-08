@@ -70,29 +70,28 @@ export default function HomePage() {
       <DashboardLayout>
         <div className="p-6 space-y-6">
           <div>
-            <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-            <p className="text-muted-foreground">Overview of your learning management system</p>
+            <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
+            <p className="text-muted-foreground mt-2">Overview of your learning management system</p>
           </div>
 
           {/* Stats Overview */}
           <div className="grid gap-4 md:grid-cols-4">
             <Link href="/admin/employees">
-              <Card className="hover:bg-accent transition-colors cursor-pointer">
+              <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
                   <Users className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">{employees?.length ?? 0}</div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Active employees
                   </p>
                 </CardContent>
               </Card>
             </Link>
-
             <Link href="/employee-cohorts">
-              <Card className="hover:bg-accent transition-colors cursor-pointer">
+              <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Active Cohorts</CardTitle>
                   <Briefcase className="h-4 w-4 text-muted-foreground" />
@@ -101,37 +100,35 @@ export default function HomePage() {
                   <div className="text-2xl font-bold">
                     {cohorts?.filter(c => c.isActive).length ?? 0}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Total {cohorts?.length ?? 0} cohorts
                   </p>
                 </CardContent>
               </Card>
             </Link>
-
             <Link href="/learning-paths">
-              <Card className="hover:bg-accent transition-colors cursor-pointer">
+              <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Learning Paths</CardTitle>
                   <BookMarked className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">{learningPaths?.length ?? 0}</div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Active learning paths
                   </p>
                 </CardContent>
               </Card>
             </Link>
-
             <Link href="/courses">
-              <Card className="hover:bg-accent transition-colors cursor-pointer">
+              <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Available Courses</CardTitle>
                   <Library className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">{courses?.length ?? 0}</div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Total courses available
                   </p>
                 </CardContent>
@@ -142,20 +139,20 @@ export default function HomePage() {
           {/* Admin Quick Links */}
           <div className="grid gap-6 md:grid-cols-2">
             {/* Employee Admin Quick Links */}
-            <Card>
+            <Card className="hover:shadow-md transition-all duration-200">
               <CardHeader>
                 <CardTitle>Employee Administration</CardTitle>
                 <CardDescription>Employee and cohort management tasks</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Button asChild variant="outline" className="h-24">
+                  <Button asChild variant="outline" className="h-24 hover:shadow-md transition-all duration-200">
                     <Link href="/admin/employees" className="flex flex-col items-center justify-center space-y-2">
                       <Users className="h-6 w-6" />
                       <span>Employee Directory</span>
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" className="h-24">
+                  <Button asChild variant="outline" className="h-24 hover:shadow-md transition-all duration-200">
                     <Link href="/employee-cohorts" className="flex flex-col items-center justify-center space-y-2">
                       <Briefcase className="h-6 w-6" />
                       <span>Employee Cohorts</span>
@@ -166,20 +163,20 @@ export default function HomePage() {
             </Card>
 
             {/* Learning Management Quick Links */}
-            <Card>
+            <Card className="hover:shadow-md transition-all duration-200">
               <CardHeader>
                 <CardTitle>Learning Management</CardTitle>
                 <CardDescription>Course and learning path administration</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Button asChild variant="outline" className="h-24">
+                  <Button asChild variant="outline" className="h-24 hover:shadow-md transition-all duration-200">
                     <Link href="/courses" className="flex flex-col items-center justify-center space-y-2">
                       <BookOpen className="h-6 w-6" />
                       <span>Manage Courses</span>
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" className="h-24">
+                  <Button asChild variant="outline" className="h-24 hover:shadow-md transition-all duration-200">
                     <Link href="/learning-paths" className="flex flex-col items-center justify-center space-y-2">
                       <BookMarked className="h-6 w-6" />
                       <span>Learning Paths</span>
@@ -211,11 +208,11 @@ export default function HomePage() {
     <DashboardLayout>
       <div className="p-6 space-y-6">
         {/* User Profile and Learning Progress */}
-        <Card className="bg-gradient-to-br from-primary/10 via-background to-background">
+        <Card className="bg-gradient-to-br from-primary/10 via-background to-background border-0 shadow-md">
           <CardContent className="p-6">
             <div className="grid gap-6 md:grid-cols-2">
               <div>
-                <h2 className="text-2xl font-bold">{user?.displayName}</h2>
+                <h2 className="text-2xl font-bold tracking-tight">{user?.displayName}</h2>
                 <p className="text-muted-foreground">{user?.username}</p>
                 <div className="mt-4 space-y-2">
                   <div className="text-sm">
@@ -233,7 +230,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Overall Progress */}
+              {/* Progress Section */}
               <div>
                 <h3 className="font-semibold mb-4">Learning Progress</h3>
                 <div className="space-y-4">
@@ -252,25 +249,25 @@ export default function HomePage() {
 
         {/* Quick Actions */}
         <div className="grid gap-4 md:grid-cols-4">
-          <Button asChild variant="outline" className="h-20">
+          <Button asChild variant="outline" className="h-20 hover:shadow-md transition-all duration-200">
             <Link href="/courses" className="flex items-center justify-center space-x-2">
               <BookOpen className="h-5 w-5" />
               <span>Browse Courses</span>
             </Link>
           </Button>
-          <Button asChild variant="outline" className="h-20">
+          <Button asChild variant="outline" className="h-20 hover:shadow-md transition-all duration-200">
             <Link href="/skills" className="flex items-center justify-center space-x-2">
               <Award className="h-5 w-5" />
               <span>View Skills</span>
             </Link>
           </Button>
-          <Button asChild variant="outline" className="h-20">
+          <Button asChild variant="outline" className="h-20 hover:shadow-md transition-all duration-200">
             <Link href="/learning-paths" className="flex items-center justify-center space-x-2">
               <GraduationCap className="h-5 w-5" />
               <span>Learning Paths</span>
             </Link>
           </Button>
-          <Button asChild variant="outline" className="h-20">
+          <Button asChild variant="outline" className="h-20 hover:shadow-md transition-all duration-200">
             <Link href="/user-profile" className="flex items-center justify-center space-x-2">
               <Users className="h-5 w-5" />
               <span>My Profile</span>
@@ -281,7 +278,7 @@ export default function HomePage() {
         {/* Learning Components Grid */}
         <div className="grid gap-6 md:grid-cols-2">
           {/* Current Courses */}
-          <Card>
+          <Card className="hover:shadow-md transition-all duration-200">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-lg">My Courses</CardTitle>
@@ -296,7 +293,7 @@ export default function HomePage() {
                     <div key={course.id} className="space-y-1.5">
                       <div className="flex justify-between text-sm">
                         <Link href={`/courses/${course.id}`}>
-                          <span className="hover:underline font-medium">{course.title}</span>
+                          <span className="hover:text-primary transition-colors font-medium">{course.title}</span>
                         </Link>
                         <span className="text-muted-foreground">
                           {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
@@ -314,14 +311,12 @@ export default function HomePage() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="w-full hover:shadow-sm transition-all duration-200">
                 <Link href="/courses">View All Courses</Link>
               </Button>
             </CardFooter>
           </Card>
-
-          {/* Upcoming Activities */}
-          <Card>
+          <Card className="hover:shadow-md transition-all duration-200">
             <CardHeader>
               <CardTitle className="text-lg">Upcoming Activities</CardTitle>
               <CardDescription>Scheduled assessments and webinars</CardDescription>
@@ -372,9 +367,7 @@ export default function HomePage() {
               </div>
             </CardContent>
           </Card>
-
-          {/* Coaching Sessions */}
-          <Card>
+          <Card className="hover:shadow-md transition-all duration-200">
             <CardHeader>
               <CardTitle className="text-lg">Coaching Sessions</CardTitle>
               <CardDescription>Your assigned coaching topics</CardDescription>
@@ -399,7 +392,7 @@ export default function HomePage() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="w-full hover:shadow-sm transition-all duration-200">
                 <Link href="/coaching">View All Coaching Options</Link>
               </Button>
             </CardFooter>
