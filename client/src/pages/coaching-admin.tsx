@@ -255,7 +255,7 @@ export default function CoachingAdmin() {
   };
 
   const handleCohortClick = (cohort: CoachCohort) => {
-    setLocation(`/coaching-admin/cohorts/${cohort.id}`);
+    setLocation(`/admin/coaching/cohorts/${cohort.id}`);
   };
 
   if (!user?.isAdmin) {

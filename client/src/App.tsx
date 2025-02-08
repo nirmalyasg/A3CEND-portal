@@ -34,26 +34,16 @@ function Router() {
       <Route path="/auth" component={AuthPage} />
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/courses" component={CoursesPage} />
-      <ProtectedRoute path="/courses/:id">
-        {params => <CourseDetailsPage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/courses/:id" component={CourseDetailsPage} />
       <ProtectedRoute path="/webinars" component={WebinarsPage} />
-      <ProtectedRoute path="/webinars/:id">
-        {params => <WebinarDetailsPage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/webinars/:id" component={WebinarDetailsPage} />
       <ProtectedRoute path="/assessments" component={AssessmentsPage} />
-      <ProtectedRoute path="/assessments/:id">
-        {params => <AssessmentDetailsPage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/assessments/:id" component={AssessmentDetailsPage} />
       <ProtectedRoute path="/coaching" component={CoachingPage} />
-      <ProtectedRoute path="/coaching/profile/:id">
-        {params => <CoachingProfilePage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/coaching/profile/:id" component={CoachingProfilePage} />
       <ProtectedRoute path="/learning-paths" component={LearningPathsPage} />
       <ProtectedRoute path="/learning-paths/create" component={CreateLearningPath} />
-      <ProtectedRoute path="/learning-paths/:id">
-        {params => <LearningPathDetails params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
       <ProtectedRoute path="/skills" component={SkillsPage} />
       <ProtectedRoute path="/user-profile" component={UserProfile} />
 
@@ -62,8 +52,8 @@ function Router() {
       <ProtectedRoute path="/admin/employees/:id" component={EmployeeDetail} />
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />
       <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetails} />
-      <ProtectedRoute path="/coaching-admin" component={CoachingAdmin} />
-      <ProtectedRoute path="/coaching-admin/cohorts/:id" component={CoachCohortDetails} />
+      <ProtectedRoute path="/admin/coaching" component={CoachingAdmin} />
+      <ProtectedRoute path="/admin/coaching/cohorts/:id" component={CoachCohortDetails} />
       <Route component={NotFound} />
     </Switch>
   );
