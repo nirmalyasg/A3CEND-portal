@@ -15,14 +15,19 @@ interface SkillFramework {
   assessmentCriteria: string;
 }
 
+interface Department {
+  id: number;
+  name: string;
+}
+
 export default function SkillFrameworkPage() {
   const [selectedDepartment, setSelectedDepartment] = useState<string>();
 
-  const { data: departments, isLoading: loadingDepartments } = useQuery({
+  const { data: departments, isLoading: loadingDepartments } = useQuery<Department[]>({
     queryKey: ['/api/skill-framework/departments'],
   });
 
-  const { data: framework, isLoading: loadingFramework } = useQuery({
+  const { data: framework, isLoading: loadingFramework } = useQuery<SkillFramework[]>({
     queryKey: ['/api/skill-framework/departments', selectedDepartment, 'framework'],
     enabled: !!selectedDepartment,
   });
@@ -45,7 +50,7 @@ export default function SkillFrameworkPage() {
             <SelectValue placeholder="Select department" />
           </SelectTrigger>
           <SelectContent>
-            {departments?.map((dept: any) => (
+            {departments?.map((dept: Department) => (
               <SelectItem key={dept.id} value={dept.id.toString()}>
                 {dept.name}
               </SelectItem>
