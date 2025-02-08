@@ -17,6 +17,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import React from 'react';
+import { Badge } from "@/components/ui/badge";
 
 const COURSE_FORMATS = ["video", "text", "interactive", "live"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -89,6 +90,13 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     queryKey: [`/api/courses/${courseId}`],
     enabled: !isNaN(courseId),
   });
+
+  const { data: skills } = useQuery({
+    queryKey: [`/api/skills`],
+    enabled: !!course?.skillIds,
+  });
+
+  const courseSkills = skills?.filter(skill => course?.skillIds?.includes(skill.id)) || [];
 
   const form = useForm({
     defaultValues: {
@@ -323,6 +331,15 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
           <div>
             <h1 className="text-3xl font-bold">{course.title}</h1>
             <p className="text-muted-foreground mt-2">{course.description}</p>
+            {courseSkills.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-4">
+                {courseSkills.map((skill) => (
+                  <Badge key={skill.id} variant="secondary">
+                    {skill.name}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid gap-6 md:grid-cols-3">
