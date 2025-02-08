@@ -14,7 +14,8 @@ import {
   BarChart,
   LogOut,
   Settings,
-  UserCog
+  UserCog,
+  Network
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -33,7 +34,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               onError={(e) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.style.display = 'none';
-                e.currentTarget.nextElementSibling.style.display = 'block';
+                if (e.currentTarget.nextElementSibling) {
+                  (e.currentTarget.nextElementSibling as HTMLElement).style.display = 'block';
+                }
               }}
             />
             <span className="text-xl font-bold hidden">Ascend</span>
@@ -118,6 +121,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     Skills
                   </a>
                 </Link>
+                {user?.isAdmin && (
+                  <Link href="/skill-framework">
+                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors pl-8">
+                      <Network className="h-4 w-4" />
+                      Skill Framework
+                    </a>
+                  </Link>
+                )}
               </div>
 
               {/* Admin Section */}
