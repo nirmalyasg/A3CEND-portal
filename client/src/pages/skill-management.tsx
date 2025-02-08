@@ -101,6 +101,10 @@ function SkillManagementPage() {
 
   const { data: departmentRoles, isLoading: loadingRoles } = useQuery<Role[]>({
     queryKey: ['/api/skill-framework/departments', selectedDepartmentId, 'roles'],
+    queryFn: async () => {
+      if (!selectedDepartmentId) return [];
+      return await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`);
+    },
     enabled: !!selectedDepartmentId,
   });
 
