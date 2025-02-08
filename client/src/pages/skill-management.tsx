@@ -128,10 +128,12 @@ function SkillManagementPage() {
       if (!editingSkill) {
         throw new Error('No skill selected for assignment');
       }
+
       const payload = {
         ...data,
-        competencyArea: editingSkill.competencyArea || '',
+        competencyArea: editingSkill.competencyArea || 'Technical', // Default to Technical if missing
       };
+
       console.log('Assignment payload:', payload, 'Editing skill:', editingSkill);
       return await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
         method: 'POST',
@@ -224,15 +226,12 @@ function SkillManagementPage() {
 
   const handleSkillClick = (skill: any) => {
     console.log('Selected skill for assignment:', skill);
-    if (!skill.competencyArea) {
-      toast({
-        title: "Error",
-        description: "Skill is missing competency area",
-        variant: "destructive",
-      });
-      return;
-    }
-    setEditingSkill(skill);
+    // Always ensure competencyArea is present
+    const competencyArea = skill.competencyArea || 'Technical';
+    setEditingSkill({
+      ...skill,
+      competencyArea,
+    });
     setIsAssignRoleOpen(true);
   };
 

@@ -3,6 +3,7 @@ import { importSkillFramework } from '../utils/skill-framework-import';
 import { db } from '../db';
 import { departments, roles, competencyAreas, skillFramework, skills } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import path from 'path';
 
 const router = Router();
@@ -58,19 +59,22 @@ router.get('/initialize', async (req, res) => {
   }
 });
 
-// Get all skills with their assignments
+// Get all skills with their assignments and framework data
 router.get('/skills', async (req, res) => {
   try {
     const allSkills = await db.select().from(skills);
 
     const skillsWithAssignments = await Promise.all(
       allSkills.map(async (skill) => {
-        const assignments = await db.select({
+        // Get framework assignments for this skill
+        const frameworks = await db.select({
           departmentId: departments.id,
           departmentName: departments.name,
           roleId: roles.id,
           roleName: roles.name,
           competencyName: competencyAreas.name,
+          proficiencyLevel: skillFramework.proficiencyLevel,
+          assessmentCriteria: skillFramework.assessmentCriteria,
         })
         .from(skillFramework)
         .where(eq(skillFramework.skillId, skill.id))
@@ -78,14 +82,20 @@ router.get('/skills', async (req, res) => {
         .leftJoin(roles, eq(skillFramework.roleId, roles.id))
         .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
+        // Get the first framework entry to populate missing fields
+        const primaryFramework = frameworks[0];
+
         return {
           ...skill,
-          assignments: assignments.map(assignment => ({
-            departmentId: assignment.departmentId,
-            department: { id: assignment.departmentId, name: assignment.departmentName },
-            roleId: assignment.roleId,
-            role: { id: assignment.roleId, name: assignment.roleName },
-            competencyArea: assignment.competencyName,
+          competencyArea: primaryFramework?.competencyName || 'Technical', // Default to Technical if not found
+          proficiencyLevel: primaryFramework?.proficiencyLevel || 'Foundational',
+          assessmentCriteria: primaryFramework?.assessmentCriteria || 'Demonstrates basic understanding',
+          assignments: frameworks.map(framework => ({
+            departmentId: framework.departmentId,
+            department: { id: framework.departmentId, name: framework.departmentName },
+            roleId: framework.roleId,
+            role: { id: framework.roleId, name: framework.roleName },
+            competencyArea: framework.competencyName,
           }))
         };
       })
@@ -147,44 +157,49 @@ router.get('/departments/:departmentId/roles', async (req, res) => {
   }
 });
 
-// Add new skill
+// Add new skill with framework data
 router.post('/skills', async (req, res) => {
   try {
-    const { name, description, definition, competencyArea, departmentId, roleId } = req.body;
+    const { name, description, definition, competencyArea } = req.body;
 
-    const [skill] = await db.insert(skills).values({
-      name,
-      description,
-      definition,
-      competencyArea,
-      level: 1,
-      prerequisites: [],
-      learningOutcomes: [],
-      assessmentCriteria: {
-        criteria: [],
-        minimumScore: 0,
-        evaluationMethods: [],
-      },
-    }).returning();
+    // First, ensure we have the competency area
+    let [existingCompetency] = await db.select()
+      .from(competencyAreas)
+      .where(eq(competencyAreas.name, competencyArea));
 
-    if (departmentId && roleId) {
-      const competencyId = await db.select().from(competencyAreas)
-        .where(eq(competencyAreas.name, competencyArea))
-        .then(rows => rows[0]?.id);
-
-      if (competencyId) {
-        await db.insert(skillFramework).values({
-          departmentId: parseInt(departmentId),
-          roleId: parseInt(roleId),
-          competencyAreaId: competencyId,
-          skillId: skill.id,
-          proficiencyLevel: 'Foundational',
-          assessmentCriteria: 'Demonstrates basic understanding',
-        });
-      }
+    if (!existingCompetency) {
+      [existingCompetency] = await db.insert(competencyAreas)
+        .values({
+          name: competencyArea,
+          description: `${competencyArea} competency area`,
+        })
+        .returning();
     }
 
-    res.json(skill);
+    // Create the skill
+    const [skill] = await db.insert(skills)
+      .values({
+        name,
+        description,
+        definition,
+        level: 1,
+        prerequisites: [],
+        learningOutcomes: [],
+        assessmentCriteria: {
+          criteria: [],
+          minimumScore: 0,
+          evaluationMethods: [],
+        },
+      })
+      .returning();
+
+    res.json({
+      ...skill,
+      competencyArea,
+      proficiencyLevel: 'Foundational',
+      assessmentCriteria: 'Demonstrates basic understanding',
+      assignments: [],
+    });
   } catch (error) {
     console.error('Error creating skill:', error);
     res.status(500).json({ message: 'Failed to create skill' });
