@@ -196,7 +196,6 @@ export default function CoursesPage() {
 
   const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
     queryKey: ['/api/skills'],
-    enabled: user?.isAdmin,
   });
 
   const skillOptions = skills?.map(skill => ({
@@ -564,41 +563,42 @@ export default function CoursesPage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
-              <Card
-                key={course.id}
-                className="cursor-pointer hover:shadow-md transition-shadow"
-                onClick={() => navigate(`/courses/${course.id}`)}
-              >
-                <CardHeader>
-                  <CardTitle>{course.title}</CardTitle>
-                  <CardDescription>{course.description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2 text-sm">
-                    <p><span className="font-medium">Category:</span> {course.category}</p>
-                    <p><span className="font-medium">Difficulty:</span> {course.difficulty}</p>
-                    <p><span className="font-medium">Format:</span> {course.format}</p>
-                    <p><span className="font-medium">Duration:</span> {course.estimatedDuration} minutes</p>
-                    {course.skillIds && course.skillIds.length > 0 && (
-                      <div>
-                        <span className="font-medium">Skills:</span>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {course.skillIds.map(skillId => {
-                            const skill = skills?.find(s => s.id === skillId);
-                            return skill ? (
-                              <Badge key={skillId} variant="secondary">
+            {courses.map((course) => {
+              const courseSkills = skills?.filter(skill => course.skillIds?.includes(skill.id)) || [];
+
+              return (
+                <Card
+                  key={course.id}
+                  className="cursor-pointer hover:shadow-md transition-shadow"
+                  onClick={() => navigate(`/courses/${course.id}`)}
+                >
+                  <CardHeader>
+                    <CardTitle>{course.title}</CardTitle>
+                    <CardDescription>{course.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2 text-sm">
+                      <p><span className="font-medium">Category:</span> {course.category}</p>
+                      <p><span className="font-medium">Difficulty:</span> {course.difficulty}</p>
+                      <p><span className="font-medium">Format:</span> {course.format}</p>
+                      <p><span className="font-medium">Duration:</span> {course.estimatedDuration} minutes</p>
+                      {courseSkills.length > 0 && (
+                        <div>
+                          <span className="font-medium">Skills:</span>
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {courseSkills.map(skill => (
+                              <Badge key={skill.id} variant="secondary">
                                 {skill.name}
                               </Badge>
-                            ) : null;
-                          })}
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>
