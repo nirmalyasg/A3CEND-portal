@@ -15,7 +15,8 @@ import {
   LogOut,
   Settings,
   UserCog,
-  Network
+  Network,
+  ListPlus
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -122,12 +123,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </a>
                 </Link>
                 {user?.isAdmin && (
-                  <Link href="/skill-framework">
-                    <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors pl-8">
-                      <Network className="h-4 w-4" />
-                      Skill Framework
-                    </a>
-                  </Link>
+                  <>
+                    <Link href="/skill-framework">
+                      <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors pl-8">
+                        <Network className="h-4 w-4" />
+                        Skill Framework
+                      </a>
+                    </Link>
+                    <Link href="/skill-management">
+                      <a className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors pl-8">
+                        <ListPlus className="h-4 w-4" />
+                        Skill Management
+                      </a>
+                    </Link>
+                  </>
                 )}
               </div>
 
