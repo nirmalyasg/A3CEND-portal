@@ -102,14 +102,25 @@ function SkillManagementPage() {
   const { data: departmentRoles, isLoading: loadingRoles } = useQuery<Role[]>({
     queryKey: ['/api/skill-framework/departments', selectedDepartmentId, 'roles'],
     queryFn: async () => {
-      if (!selectedDepartmentId) return [];
+      if (!selectedDepartmentId) {
+        console.log('No department selected');
+        return [];
+      }
       console.log('Fetching roles for department:', selectedDepartmentId);
-      const response = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`, {
-        method: 'GET'
-      });
-      console.log('Roles response:', response);
-      if (!response) return [];
-      return response;
+      try {
+        const response = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`, {
+          method: 'GET'
+        });
+        console.log('Roles response:', response);
+        if (!response) {
+          console.log('No roles returned from API');
+          return [];
+        }
+        return response;
+      } catch (error) {
+        console.error('Error fetching roles:', error);
+        return [];
+      }
     },
     enabled: !!selectedDepartmentId,
   });

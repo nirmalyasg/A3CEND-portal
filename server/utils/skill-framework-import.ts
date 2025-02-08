@@ -34,7 +34,7 @@ export async function importSkillFramework(filePath: string) {
     console.log('Sample record:', records[0]);
 
     // Process departments
-    const uniqueDepartments = [...new Set(records.map(r => r.Department))];
+    const uniqueDepartments = Array.from(new Set(records.map(r => r.Department)));
     const departmentMap = new Map<string, number>();
 
     for (const deptName of uniqueDepartments) {
@@ -46,21 +46,26 @@ export async function importSkillFramework(filePath: string) {
           description: `Department of ${deptName}`,
         }).returning();
         departmentMap.set(deptName, newDept.id);
+        console.log('Created new department:', newDept);
       } else {
         departmentMap.set(deptName, dept[0].id);
+        console.log('Found existing department:', dept[0]);
       }
     }
 
     console.log('Processed departments:', departmentMap.size);
 
     // Process roles
-    const uniqueRoleKeys = [...new Set(records.map(r => `${r.Department}:${r.Role}`))];
+    const uniqueRoleKeys = Array.from(new Set(records.map(r => `${r.Department}:${r.Role}`)));
     const roleMap = new Map<string, number>();
 
     for (const roleKey of uniqueRoleKeys) {
       const [deptName, roleName] = roleKey.split(':');
       const deptId = departmentMap.get(deptName);
-      if (!deptId) continue;
+      if (!deptId) {
+        console.error('Department not found for role:', deptName, roleName);
+        continue;
+      }
 
       let role = await db.select()
         .from(roles)
@@ -77,15 +82,17 @@ export async function importSkillFramework(filePath: string) {
           description: `${roleName} role in ${deptName}`,
         }).returning();
         roleMap.set(roleKey, newRole.id);
+        console.log('Created new role:', { roleName, departmentId: deptId, roleId: newRole.id });
       } else {
         roleMap.set(roleKey, role[0].id);
+        console.log('Found existing role:', { roleName, departmentId: deptId, roleId: role[0].id });
       }
     }
 
     console.log('Processed roles:', roleMap.size);
 
     // Process competency areas
-    const uniqueCompetencies = [...new Set(records.map(r => r['Competency Area']))];
+    const uniqueCompetencies = Array.from(new Set(records.map(r => r['Competency Area'])));
     const competencyMap = new Map<string, number>();
 
     for (const compName of uniqueCompetencies) {
@@ -100,15 +107,17 @@ export async function importSkillFramework(filePath: string) {
           description: `${compName} competency area`,
         }).returning();
         competencyMap.set(compName, newComp.id);
+        console.log('Created new competency area:', newComp);
       } else {
         competencyMap.set(compName, comp[0].id);
+        console.log('Found existing competency area:', comp[0]);
       }
     }
 
     console.log('Processed competencies:', competencyMap.size);
 
     // Process skills
-    const uniqueSkillKeys = [...new Set(records.map(r => `${r.Skill}___${r['Skill Definition']}`))];
+    const uniqueSkillKeys = Array.from(new Set(records.map(r => `${r.Skill}___${r['Skill Definition']}`)));
     const skillMap = new Map<string, number>();
 
     for (const skillKey of uniqueSkillKeys) {
@@ -134,8 +143,10 @@ export async function importSkillFramework(filePath: string) {
           },
         }).returning();
         skillMap.set(name, newSkill.id);
+        console.log('Created new skill:', newSkill);
       } else {
         skillMap.set(name, skill[0].id);
+        console.log('Found existing skill:', skill[0]);
       }
     }
 
@@ -150,7 +161,7 @@ export async function importSkillFramework(filePath: string) {
       const skillId = skillMap.get(record.Skill);
 
       if (!deptId || !roleId || !competencyId || !skillId) {
-        console.log('Skipping record due to missing IDs:', record);
+        console.warn('Skipping record due to missing IDs:', record);
         continue;
       }
 
@@ -180,6 +191,7 @@ export async function importSkillFramework(filePath: string) {
 
     if (frameworkEntries.length > 0) {
       await db.insert(skillFramework).values(frameworkEntries);
+      console.log('Framework entries inserted successfully.');
     }
 
     return {
