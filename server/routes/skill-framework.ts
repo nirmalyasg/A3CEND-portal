@@ -8,6 +8,37 @@ import path from 'path';
 
 const router = Router();
 
+// Get complete framework structure
+router.get('/complete', async (req, res) => {
+  try {
+    const framework = await db
+      .select({
+        departmentId: departments.id,
+        departmentName: departments.name,
+        roleId: roles.id,
+        roleName: roles.name,
+        competencyAreaId: competencyAreas.id,
+        competencyName: competencyAreas.name,
+        skillId: skills.id,
+        skillName: skills.name,
+        skillDefinition: skills.definition,
+        proficiencyLevel: skillFramework.proficiencyLevel,
+        assessmentCriteria: skillFramework.assessmentCriteria,
+      })
+      .from(skillFramework)
+      .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+      .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id));
+
+    console.log('Fetched framework entries:', framework.length);
+    res.json(framework);
+  } catch (error) {
+    console.error('Error fetching complete framework:', error);
+    res.status(500).json({ message: 'Failed to fetch framework' });
+  }
+});
+
 // Import skill framework from CSV
 router.post('/import', async (req, res) => {
   try {
