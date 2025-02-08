@@ -30,7 +30,7 @@ export const assessments = pgTable("assessments", {
   title: text("title").notNull(),
   description: text("description").notNull(),
   type: text("type").notNull(), // quiz, project, peer-review
-  skillIds: integer("skill_ids").array(),
+  skillIds: integer("skill_ids").array().notNull().default([]), // Make required
   duration: integer("duration"), // in minutes
   passingScore: integer("passing_score").notNull(),
   questions: jsonb("questions").$type<{
@@ -51,7 +51,7 @@ export const webinars = pgTable("webinars", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  skillIds: integer("skill_ids").array(),
+  skillIds: integer("skill_ids").array().notNull().default([]), // Make required
   presenterId: integer("presenter_id").notNull(), // references users
   scheduledAt: timestamp("scheduled_at").notNull(),
   duration: integer("duration").notNull(), // in minutes
@@ -78,7 +78,7 @@ export const coachingTopics = pgTable("coaching_topics", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull(),
-  skillIds: integer("skill_ids").array(),
+  skillIds: integer("skill_ids").array().notNull().default([]), // Make required
   learningObjectives: text("learning_objectives").array(),
   suggestedDuration: integer("suggested_duration"), // in minutes
   isActive: boolean("is_active").notNull().default(true),
@@ -192,7 +192,7 @@ export const courses = pgTable("courses", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  skillIds: integer("skill_ids").array(),
+  skillIds: integer("skill_ids").array().notNull().default([]), // Make required
   category: text("category").notNull(),
   difficulty: text("difficulty").notNull(),
   format: text("format").notNull(), // 'self-paced', 'instructor-led', 'hybrid'
@@ -734,35 +734,27 @@ export type TmsProfile = typeof tmsProfiles.$inferSelect;
 export type InsertLearningPath = z.infer<typeof insertLearningPathSchema>;
 
 // Add new insert schemas
-export const insertAssessmentSchema = createInsertSchema(assessments);
+export const insertAssessmentSchema = createInsertSchema(assessments).extend({
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  type: z.enum(["quiz", "project", "peer-review"]),
+  passingScore: z.number().min(0).max(100),
+});
 export const insertWebinarSchema = createInsertSchema(webinars).extend({
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
   scheduledAt: z.coerce.date(),
   presenterId: z.number(),
-  skillIds: z.array(z.number()).optional().nullable(),
   format: z.enum(["live", "recorded", "hybrid"]),
-  prerequisites: z
-    .object({
-      requiredSkills: z.array(z.number()),
-      recommendedSkills: z.array(z.number()),
-      requiredLevel: z.number(),
-    })
-    .optional()
-    .nullable(),
-  materials: z
-    .array(
-      z.object({
-        type: z.string(),
-        url: z.string(),
-        name: z.string(),
-      })
-    )
-    .optional()
-    .nullable(),
-  duration: z.number(),
-  maxParticipants: z.number().optional(),
-  isActive: z.boolean().optional(),
+  duration: z.number().min(1, "Duration must be greater than 0"),
 });
-export const insertCoachingTopicSchema = createInsertSchema(coachingTopics);
+export const insertCoachingTopicSchema = createInsertSchema(coachingTopics).extend({
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+});
 export const insertCoachTopicSchema = createInsertSchema(coachTopics);
 export const insertUserSchema = createInsertSchema(users);
 
@@ -798,7 +790,14 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
     evaluationMethods: z.array(z.string()),
   }).optional().nullable(),
 });
-export const insertCourseSchema = createInsertSchema(courses);
+export const insertCourseSchema = createInsertSchema(courses).extend({
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  category: z.string().min(1, "Category is required"),
+  difficulty: z.enum(["beginner", "intermediate", "advanced"]),
+  format: z.enum(["self-paced", "instructor-led", "hybrid"]),
+});
 export const insertCourseModuleSchema = createInsertSchema(courseModules);
 export const insertAssignmentSchema = createInsertSchema(assignments);
 export const insertSubmissionSchema = createInsertSchema(submissions);

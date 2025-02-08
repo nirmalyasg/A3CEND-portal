@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, insertCourseSchema } from "@shared/schema";
+import { Course, insertCourseSchema, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,6 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, Plus, File, Link as LinkIcon, Upload } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { Badge } from "@/components/ui/badge";
 
 interface LearningPathComponents {
   courses: Course[];
@@ -192,6 +194,17 @@ export default function CoursesPage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
 
+  const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
+    queryKey: ['/api/skills'],
+    enabled: user?.isAdmin,
+  });
+
+  const skillOptions = skills?.map(skill => ({
+    value: skill.id.toString(),
+    label: skill.name,
+  })) || [];
+
+
   const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses || [];
   const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
 
@@ -258,6 +271,27 @@ export default function CoursesPage() {
                           <FormLabel>Category</FormLabel>
                           <FormControl>
                             <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="skillIds"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Skills</FormLabel>
+                          <FormControl>
+                            <MultiSelect
+                              options={skillOptions}
+                              selected={field.value.map(id => ({
+                                value: id.toString(),
+                                label: skillOptions.find(opt => opt.value === id.toString())?.label || id.toString()
+                              }))}
+                              onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                              placeholder="Select skills..."
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -546,6 +580,21 @@ export default function CoursesPage() {
                     <p><span className="font-medium">Difficulty:</span> {course.difficulty}</p>
                     <p><span className="font-medium">Format:</span> {course.format}</p>
                     <p><span className="font-medium">Duration:</span> {course.estimatedDuration} minutes</p>
+                    {course.skillIds && course.skillIds.length > 0 && (
+                      <div>
+                        <span className="font-medium">Skills:</span>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {course.skillIds.map(skillId => {
+                            const skill = skills?.find(s => s.id === skillId);
+                            return skill ? (
+                              <Badge key={skillId} variant="secondary">
+                                {skill.name}
+                              </Badge>
+                            ) : null;
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

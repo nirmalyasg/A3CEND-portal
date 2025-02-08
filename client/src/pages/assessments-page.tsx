@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Assessment, insertAssessmentSchema } from "@shared/schema";
+import { Assessment, insertAssessmentSchema, Skill } from "@shared/schema"; // Assuming Skill is defined here
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus, Timer, Award } from "lucide-react";
 import { useLocation } from "wouter";
+import { MultiSelect } from "@/components/ui/multi-select";
 
 // Interface for learning path components response
 interface LearningPathComponents {
@@ -23,6 +24,12 @@ interface LearningPathComponents {
   assessments: Assessment[];
   webinars: any[];
   coachingTopics: any[];
+}
+
+// Add interface for skill option
+interface SkillOption {
+  value: string;
+  label: string;
 }
 
 const ASSESSMENT_TYPES = [
@@ -49,6 +56,18 @@ export default function AssessmentsPage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
 
+  // Add query for available skills
+  const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
+    queryKey: ['/api/skills'],
+    enabled: user?.isAdmin,
+  });
+
+  // Convert skills to options format
+  const skillOptions: SkillOption[] = skills?.map(skill => ({
+    value: skill.id.toString(),
+    label: skill.name,
+  })) || [];
+
   // Use the appropriate assessments based on user type
   const assessments = user?.isAdmin ? allAssessments : learningPathComponents?.assessments || [];
   const isLoading = user?.isAdmin ? isLoadingAllAssessments : isLoadingComponents;
@@ -59,7 +78,7 @@ export default function AssessmentsPage() {
       title: "",
       description: "",
       type: "quiz",
-      skillIds: [],
+      skillIds: [], // Add default for skillIds
       duration: 60,
       passingScore: 70,
       questions: [],
@@ -85,10 +104,10 @@ export default function AssessmentsPage() {
     },
     onError: (error: Error) => {
       console.error("Assessment creation error:", error);
-      toast({ 
-        title: "Failed to create assessment", 
+      toast({
+        title: "Failed to create assessment",
         description: error.message,
-        variant: "destructive" 
+        variant: "destructive"
       });
     },
   });
@@ -105,7 +124,7 @@ export default function AssessmentsPage() {
           <div>
             <h1 className="text-2xl font-bold">Assessments</h1>
             <p className="text-muted-foreground">
-              {user?.isAdmin 
+              {user?.isAdmin
                 ? "Create and manage learning assessments"
                 : "Your assigned assessments from learning paths"
               }
@@ -201,6 +220,28 @@ export default function AssessmentsPage() {
                         </FormItem>
                       )}
                     />
+                    {/* Add skill selection field */}
+                    <FormField
+                      control={form.control}
+                      name="skillIds"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Skills</FormLabel>
+                          <FormControl>
+                            <MultiSelect
+                              options={skillOptions}
+                              selected={field.value.map(id => ({
+                                value: id.toString(),
+                                label: skillOptions.find(opt => opt.value === id.toString())?.label || id.toString()
+                              }))}
+                              onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                              placeholder="Select skills..."
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <Button type="submit" disabled={createMutation.isPending}>
                       {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Create Assessment
@@ -219,7 +260,7 @@ export default function AssessmentsPage() {
         ) : !assessments || assessments.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
-              {user?.isAdmin 
+              {user?.isAdmin
                 ? "No assessments have been created yet"
                 : "You don't have any assessments assigned in your learning paths"
               }
@@ -228,8 +269,8 @@ export default function AssessmentsPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {assessments.map((assessment) => (
-              <Card 
-                key={assessment.id} 
+              <Card
+                key={assessment.id}
                 className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
                 onClick={() => navigate(`/assessments/${assessment.id}`)}
               >
