@@ -1,5 +1,4 @@
 import express, { type Request, Response, NextFunction } from "express";
-import fileUpload from 'express-fileupload';
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
@@ -8,15 +7,6 @@ import { skillFrameworkRouter } from "./routes/skill-framework";
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-
-// Configure file upload middleware
-app.use(fileUpload({
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max file size
-  abortOnLimit: true,
-  createParentPath: true,
-  useTempFiles: true,
-  tempFileDir: '/tmp/',
-}));
 
 // Register skill framework routes
 app.use('/api/skill-framework', skillFrameworkRouter);
