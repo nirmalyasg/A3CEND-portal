@@ -197,27 +197,61 @@ router.post('/skills/:id/assignments', async (req, res) => {
     const { id } = req.params;
     const { departmentId, roleId, competencyArea } = req.body;
 
-    const competencyId = await db.select().from(competencyAreas)
-      .where(eq(competencyAreas.name, competencyArea))
-      .then(rows => rows[0]?.id);
+    console.log('Received assignment request:', {
+      skillId: id,
+      departmentId,
+      roleId,
+      competencyArea
+    });
 
-    if (!competencyId) {
+    if (!departmentId || !roleId || !competencyArea) {
+      console.error('Missing required fields:', { departmentId, roleId, competencyArea });
+      return res.status(400).json({ message: 'Missing required fields' });
+    }
+
+    // Verify the competency area exists
+    const [existingCompetency] = await db.select()
+      .from(competencyAreas)
+      .where(eq(competencyAreas.name, competencyArea));
+
+    if (!existingCompetency) {
+      console.error('Competency area not found:', competencyArea);
       return res.status(400).json({ message: 'Invalid competency area' });
     }
 
+    // Check if assignment already exists
+    const existingAssignment = await db.select()
+      .from(skillFramework)
+      .where(and(
+        eq(skillFramework.skillId, parseInt(id)),
+        eq(skillFramework.departmentId, parseInt(departmentId)),
+        eq(skillFramework.roleId, parseInt(roleId)),
+        eq(skillFramework.competencyAreaId, existingCompetency.id)
+      ));
+
+    if (existingAssignment.length > 0) {
+      console.log('Assignment already exists');
+      return res.status(400).json({ message: 'Assignment already exists' });
+    }
+
+    // Create the assignment
     await db.insert(skillFramework).values({
       departmentId: parseInt(departmentId),
       roleId: parseInt(roleId),
-      competencyAreaId: competencyId,
+      competencyAreaId: existingCompetency.id,
       skillId: parseInt(id),
       proficiencyLevel: 'Foundational',
       assessmentCriteria: 'Demonstrates basic understanding',
     });
 
+    console.log('Successfully created assignment');
     res.json({ success: true });
   } catch (error) {
     console.error('Error adding skill assignment:', error);
-    res.status(500).json({ message: 'Failed to add skill assignment' });
+    res.status(500).json({ 
+      message: 'Failed to add skill assignment',
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    });
   }
 });
 

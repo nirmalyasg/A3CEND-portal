@@ -125,12 +125,15 @@ function SkillManagementPage() {
 
   const addAssignmentMutation = useMutation({
     mutationFn: async (data: AssignmentFormValues) => {
-      if (!editingSkill) return;
+      if (!editingSkill) {
+        throw new Error('No skill selected for assignment');
+      }
+      console.log('Assignment data:', {
+        ...data,
+        competencyArea: editingSkill.competencyArea,
+      });
       return await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({
           ...data,
           competencyArea: editingSkill.competencyArea,
@@ -145,11 +148,13 @@ function SkillManagementPage() {
       });
       setIsAssignRoleOpen(false);
       assignmentForm.reset();
+      setEditingSkill(null);
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Assignment error:', error);
       toast({
         title: "Error",
-        description: "Failed to add role assignment",
+        description: error instanceof Error ? error.message : "Failed to add role assignment",
         variant: "destructive",
       });
     },
