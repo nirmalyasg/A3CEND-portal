@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import DashboardLayout from "@/components/layout/dashboard-layout";
 
 interface SkillFramework {
   id: number;
@@ -67,9 +68,11 @@ export default function SkillFrameworkPage() {
 
   if (isInitializing || loadingDepartments || loadingFramework) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
+      <DashboardLayout>
+        <div className="flex h-full items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </DashboardLayout>
     );
   }
 
@@ -110,119 +113,119 @@ export default function SkillFrameworkPage() {
   const filteredFramework = selectedDepartment === "all"
     ? groupedFramework
     : { 
-        [departments?.find(d => d.id === parseInt(selectedDepartment))?.name || '']: 
-        groupedFramework?.[departments?.find(d => d.id === parseInt(selectedDepartment))?.name || ''] 
+        [departments?.find(d => d.id.toString() === selectedDepartment)?.name || '']: 
+        groupedFramework?.[departments?.find(d => d.id.toString() === selectedDepartment)?.name || ''] 
       };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <h1 className="text-3xl font-bold">Skill Framework</h1>
+    <DashboardLayout>
+      <div className="container mx-auto py-6 space-y-6">
+        <h1 className="text-3xl font-bold">Skill Framework</h1>
 
-      <div className="w-full max-w-xs">
-        <Select
-          onValueChange={(value) => {
-            setSelectedDepartment(value);
-          }}
-          value={selectedDepartment}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Filter by department" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Departments</SelectItem>
-            {departments?.map((dept) => (
-              <SelectItem key={dept.id} value={dept.id.toString()}>
-                {dept.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+        <div className="w-full max-w-xs">
+          <Select
+            value={selectedDepartment}
+            onValueChange={setSelectedDepartment}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by department" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Departments</SelectItem>
+              {departments?.map((dept) => (
+                <SelectItem key={dept.id} value={dept.id.toString()}>
+                  {dept.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-      <ScrollArea className="h-[calc(100vh-14rem)] pr-4">
-        <Accordion type="multiple" className="space-y-4">
-          {filteredFramework && Object.entries(filteredFramework).map(([department, roles]) => (
-            <AccordionItem key={department} value={department} className="border rounded-lg px-4">
-              <AccordionTrigger className="text-xl font-semibold hover:no-underline">
-                {department}
-              </AccordionTrigger>
-              <AccordionContent>
-                <Accordion type="multiple" className="pl-4">
-                  {Object.entries(roles || {}).map(([role, competencies]) => (
-                    <AccordionItem key={role} value={`${department}-${role}`} className="border-l">
-                      <AccordionTrigger className="text-lg hover:no-underline">
-                        {role}
-                      </AccordionTrigger>
-                      <AccordionContent>
-                        <div className="space-y-4 pl-4">
-                          {Object.entries(competencies).map(([competency, skills]) => (
-                            <div key={competency} className="border-l pl-4">
-                              <h3 className="text-md font-medium mb-2">{competency}</h3>
-                              <div className="grid gap-2">
-                                {skills.map((skill) => (
-                                  <Card
-                                    key={`${skill.skillName}-${skill.roleName}`}
-                                    className="p-3 cursor-pointer hover:bg-accent/50 transition-colors"
-                                    onClick={() => handleSkillClick(skill)}
-                                  >
-                                    <div className="flex justify-between items-start">
-                                      <div>
-                                        <p className="font-medium">{skill.skillName}</p>
-                                        <p className="text-sm text-muted-foreground line-clamp-2">
-                                          {skill.skillDefinition}
-                                        </p>
+        <ScrollArea className="h-[calc(100vh-14rem)] pr-4">
+          <Accordion type="multiple" className="space-y-4">
+            {filteredFramework && Object.entries(filteredFramework).map(([department, roles]) => (
+              <AccordionItem key={department} value={department} className="border rounded-lg px-4">
+                <AccordionTrigger className="text-xl font-semibold hover:no-underline">
+                  {department}
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Accordion type="multiple" className="pl-4">
+                    {Object.entries(roles || {}).map(([role, competencies]) => (
+                      <AccordionItem key={role} value={`${department}-${role}`} className="border-l">
+                        <AccordionTrigger className="text-lg hover:no-underline">
+                          {role}
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <div className="space-y-4 pl-4">
+                            {Object.entries(competencies).map(([competency, skills]) => (
+                              <div key={competency} className="border-l pl-4">
+                                <h3 className="text-md font-medium mb-2">{competency}</h3>
+                                <div className="grid gap-2">
+                                  {skills.map((skill) => (
+                                    <Card
+                                      key={`${skill.skillName}-${skill.roleName}`}
+                                      className="p-3 cursor-pointer hover:bg-accent/50 transition-colors"
+                                      onClick={() => handleSkillClick(skill)}
+                                    >
+                                      <div className="flex justify-between items-start">
+                                        <div>
+                                          <p className="font-medium">{skill.skillName}</p>
+                                          <p className="text-sm text-muted-foreground line-clamp-2">
+                                            {skill.skillDefinition}
+                                          </p>
+                                        </div>
+                                        <Badge variant="secondary">
+                                          {skill.proficiencyLevel}
+                                        </Badge>
                                       </div>
-                                      <Badge variant="secondary">
-                                        {skill.proficiencyLevel}
-                                      </Badge>
-                                    </div>
-                                  </Card>
-                                ))}
+                                    </Card>
+                                  ))}
+                                </div>
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </ScrollArea>
+                            ))}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    ))}
+                  </Accordion>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </ScrollArea>
 
-      <Dialog open={!!selectedSkill} onOpenChange={() => setSelectedSkill(null)}>
-        {selectedSkill && (
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{selectedSkill.skillName}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <h3 className="font-semibold">Definition</h3>
-                <p className="text-muted-foreground">{selectedSkill.skillDefinition}</p>
+        <Dialog open={!!selectedSkill} onOpenChange={() => setSelectedSkill(null)}>
+          {selectedSkill && (
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>{selectedSkill.skillName}</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <h3 className="font-semibold">Definition</h3>
+                  <p className="text-muted-foreground">{selectedSkill.skillDefinition}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold">Competency Area</h3>
+                  <p className="text-muted-foreground">{selectedSkill.competencyName}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold">Role</h3>
+                  <p className="text-muted-foreground">{selectedSkill.roleName}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold">Proficiency Level</h3>
+                  <p className="text-muted-foreground">{selectedSkill.proficiencyLevel}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold">Assessment Criteria</h3>
+                  <p className="text-muted-foreground">{selectedSkill.assessmentCriteria}</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-semibold">Competency Area</h3>
-                <p className="text-muted-foreground">{selectedSkill.competencyName}</p>
-              </div>
-              <div>
-                <h3 className="font-semibold">Role</h3>
-                <p className="text-muted-foreground">{selectedSkill.roleName}</p>
-              </div>
-              <div>
-                <h3 className="font-semibold">Proficiency Level</h3>
-                <p className="text-muted-foreground">{selectedSkill.proficiencyLevel}</p>
-              </div>
-              <div>
-                <h3 className="font-semibold">Assessment Criteria</h3>
-                <p className="text-muted-foreground">{selectedSkill.assessmentCriteria}</p>
-              </div>
-            </div>
-          </DialogContent>
-        )}
-      </Dialog>
-    </div>
+            </DialogContent>
+          )}
+        </Dialog>
+      </div>
+    </DashboardLayout>
   );
 }
