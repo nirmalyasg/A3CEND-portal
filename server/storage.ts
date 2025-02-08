@@ -1158,7 +1158,9 @@ export class DatabaseStorage implements IStorage {
         )
         .where(eq(learningPathAssignments.employeeId, employeeId));
 
-      console.log(`[Storage] Found ${assignments.length} individual learning path assignments:`, assignments);
+      console.log(`[Storage] Found ${assignments.length} individual learning path assignments:`, 
+        assignments.map(a => ({ id: a.path.id, title: a.path.title }))
+      );
       return assignments.map(({ path }) => path);
     } catch (error) {
       console.error("[Storage] Error in getLearningPathAssignments:", error);
@@ -1170,15 +1172,15 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log("[Storage] Getting cohort learning path assignments for employee:", employeeId);
 
-      // First get all cohorts that contain this employee
+      // Get all cohorts containing this employee using text array contains operator
       const cohorts = await db
         .select()
         .from(employeeCohorts)
-        .where(
-          sql`${employeeId} = ANY (${employeeCohorts.employeeIds}::text[])`
-        );
+        .where(sql`${employeeCohorts.employeeIds}::text[] @> ARRAY[${employeeId}]::text[]`);
 
-      console.log(`[Storage] Found ${cohorts.length} cohorts containing employee:`, cohorts);
+      console.log(`[Storage] Found ${cohorts.length} cohorts containing employee:`, 
+        cohorts.map(c => ({ id: c.id, name: c.name }))
+      );
 
       if (cohorts.length === 0) {
         console.log("[Storage] No cohorts found for employee");
@@ -1186,9 +1188,9 @@ export class DatabaseStorage implements IStorage {
       }
 
       const cohortIds = cohorts.map(cohort => cohort.id);
-      console.log("[Storage] Cohort IDs:", cohortIds);
+      console.log("[Storage] Looking for learning paths in cohorts:", cohortIds);
 
-      // Then get all learning paths assigned to these cohorts
+      // Get learning paths assigned to these cohorts
       const assignments = await db
         .select({
           path: learningPaths,
@@ -1200,7 +1202,10 @@ export class DatabaseStorage implements IStorage {
         )
         .where(inArray(cohortLearningPathAssignments.cohortId, cohortIds));
 
-      console.log(`[Storage] Found ${assignments.length} cohort learning path assignments:`, assignments);
+      console.log(`[Storage] Found ${assignments.length} cohort learning path assignments:`, 
+        assignments.map(a => ({ id: a.path.id, title: a.path.title }))
+      );
+
       return assignments.map(({ path }) => path);
     } catch (error) {
       console.error("[Storage] Error in getCohortLearningPathAssignments:", error);
