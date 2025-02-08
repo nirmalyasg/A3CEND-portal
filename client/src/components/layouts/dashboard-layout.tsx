@@ -11,30 +11,33 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-8">
               <Link href="/">
-                <a className="text-xl font-bold">LMS Dashboard</a>
+                <span className="text-xl font-bold cursor-pointer">LMS Dashboard</span>
               </Link>
               <div className="flex items-center space-x-4">
                 <Link href="/courses">
-                  <a className="text-sm font-medium">Courses</a>
+                  <span className="text-sm font-medium cursor-pointer">Courses</span>
                 </Link>
                 <Link href="/learning-paths">
-                  <a className="text-sm font-medium">Learning Paths</a>
+                  <span className="text-sm font-medium cursor-pointer">Learning Paths</span>
                 </Link>
                 <Link href="/skills">
-                  <a className="text-sm font-medium">Skills</a>
+                  <span className="text-sm font-medium cursor-pointer">Skills</span>
                 </Link>
                 {!user?.isAdmin && user?.id && (
                   <Link href="/user-profile">
-                    <a className="text-sm font-medium">My Profile</a>
+                    <span className="text-sm font-medium cursor-pointer">My Profile</span>
                   </Link>
                 )}
                 {user?.isAdmin && (
                   <>
                     <Link href="/admin/employees">
-                      <a className="text-sm font-medium">Manage Employees</a>
+                      <span className="text-sm font-medium cursor-pointer">Manage Employees</span>
                     </Link>
                     <Link href="/employee-cohorts">
-                      <a className="text-sm font-medium">Employee Cohorts</a>
+                      <span className="text-sm font-medium cursor-pointer">Employee Cohorts</span>
+                    </Link>
+                    <Link href="/coaching-admin">
+                      <span className="text-sm font-medium cursor-pointer">Coach Administration</span>
                     </Link>
                   </>
                 )}

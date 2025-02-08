@@ -21,6 +21,9 @@ import WebinarsPage from "@/pages/webinars-page";
 import CoachingPage from "@/pages/coaching-page";
 import NotFound from "@/pages/not-found";
 import UserProfile from "@/pages/user-profile";
+import EmployeeManagementPage from "@/pages/employee-management";
+import EmployeeCohorts from "@/pages/employee-cohorts";
+import CoachingAdmin from "@/pages/coaching-admin";
 
 function Router() {
   return (
@@ -40,6 +43,10 @@ function Router() {
       <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
       <ProtectedRoute path="/skills" component={SkillsPage} />
       <ProtectedRoute path="/user-profile" component={UserProfile} />
+      {/* Admin Routes */}
+      <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
+      <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />
+      <ProtectedRoute path="/coaching-admin" component={CoachingAdmin} />
       <Route component={NotFound} />
     </Switch>
   );
