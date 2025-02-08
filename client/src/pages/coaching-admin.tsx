@@ -258,6 +258,10 @@ export default function CoachingAdmin() {
     setLocation(`/admin/coaching/cohorts/${cohort.id}`);
   };
 
+  const handleCoachClick = (coach: Coach) => {
+    setLocation(`/admin/coaching/profile/${coach.id}`);
+  };
+
   if (!user?.isAdmin) {
     return (
       <DashboardLayout>
@@ -657,7 +661,11 @@ export default function CoachingAdmin() {
           <TabsContent value="coaches">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {coaches?.map((coach) => (
-                <Card key={coach.id}>
+                <Card 
+                  key={coach.id} 
+                  className="cursor-pointer hover:shadow-lg transition-shadow"
+                  onClick={() => handleCoachClick(coach)}
+                >
                   <CardHeader>
                     <CardTitle>{coach.name}</CardTitle>
                     <CardDescription>{coach.bio}</CardDescription>

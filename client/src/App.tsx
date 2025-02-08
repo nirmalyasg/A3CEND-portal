@@ -54,6 +54,7 @@ function Router() {
       <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetails} />
       <ProtectedRoute path="/admin/coaching" component={CoachingAdmin} />
       <ProtectedRoute path="/admin/coaching/cohorts" component={CoachingAdmin} />
+      <ProtectedRoute path="/admin/coaching/profile/:id" component={CoachingProfilePage} />
       <ProtectedRoute path="/admin/coaching/cohorts/:id" component={CoachCohortDetails} />
       <Route component={NotFound} />
     </Switch>
