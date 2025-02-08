@@ -68,11 +68,27 @@ export function registerRoutes(app: Express): Server {
   // Courses
   app.get("/api/courses", async (_req, res) => {
     try {
-      const courses = await storage.getAllCourses();
+      const courses = await db
+        .select({
+          id: courses.id,
+          title: courses.title,
+          description: courses.description,
+          format: courses.format,
+          difficulty: courses.difficulty,
+          category: courses.category,
+          estimatedDuration: courses.estimatedDuration,
+          skillIds: courses.skillIds,
+          isActive: courses.isActive,
+          createdAt: courses.createdAt,
+          updatedAt: courses.updatedAt,
+        })
+        .from(courses);
+
+      console.log("Successfully fetched courses:", courses);
       res.json(courses);
     } catch (error) {
       console.error("Error fetching courses:", error);
-      res.status(500).json({ message: "Failed to fetch courses" });
+      res.status(500).json({ message: "Failed to fetch courses", error: error.message });
     }
   });
 
@@ -530,11 +546,25 @@ export function registerRoutes(app: Express): Server {
   // Assessments
   app.get("/api/assessments", async (_req, res) => {
     try {
-      const assessments = await storage.getAllAssessments();
+      const assessments = await db
+        .select({
+          id: assessments.id,
+          title: assessments.title,
+          description: assessments.description,
+          type: assessments.type,
+          duration: assessments.duration,
+          passingScore: assessments.passingScore,
+          questions: assessments.questions,
+          skillIds: assessments.skillIds,
+          isActive: assessments.isActive,
+        })
+        .from(assessments);
+
+      console.log("Successfully fetched assessments:", assessments);
       res.json(assessments);
     } catch (error) {
       console.error("Error fetching assessments:", error);
-      res.status(500).json({ message: "Failed to fetch assessments" });
+      res.status(500).json({ message: "Failed to fetch assessments", error: error.message });
     }
   });
 
@@ -568,11 +598,26 @@ export function registerRoutes(app: Express): Server {
   // Webinars
   app.get("/api/webinars", async (_req, res) => {
     try {
-      const webinars = await storage.getAllWebinars();
+      const webinars = await db
+        .select({
+          id: webinars.id,
+          title: webinars.title,
+          description: webinars.description,
+          format: webinars.format,
+          presenterId: webinars.presenterId,
+          scheduledAt: webinars.scheduledAt,
+          duration: webinars.duration,
+          maxParticipants: webinars.maxParticipants,
+          skillIds: webinars.skillIds,
+          isActive: webinars.isActive,
+        })
+        .from(webinars);
+
+      console.log("Successfully fetched webinars:", webinars);
       res.json(webinars);
     } catch (error) {
       console.error("Error fetching webinars:", error);
-      res.status(500).json({ message: "Failed to fetch webinars" });
+      res.status(500).json({ message: "Failed to fetch webinars", error: error.message });
     }
   });
 
