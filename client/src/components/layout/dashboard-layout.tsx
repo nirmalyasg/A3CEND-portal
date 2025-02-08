@@ -1,13 +1,13 @@
 import { ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
-import { 
-  Home, 
-  User, 
-  BookOpen, 
-  GraduationCap, 
-  Award, 
-  Video, 
+import {
+  Home,
+  User,
+  BookOpen,
+  GraduationCap,
+  Award,
+  Video,
   Users,
   Headphones,
   Route,
@@ -25,7 +25,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Top Navigation Bar */}
       <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-6 sticky top-0 z-50">
         <div className="flex items-center space-x-4">
-          <img src="/attached_assets/Logo horizontal.png" alt="Ascend Logo" className="h-8" />
+          <img src="/Logo horizontal.png" alt="Ascend Logo" className="h-8" />
         </div>
         {user && (
           <div className="flex items-center gap-4">
