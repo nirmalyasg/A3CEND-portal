@@ -31,6 +31,7 @@ import CoachingAdmin from "@/pages/coaching-admin";
 import CoachCohortDetails from "@/pages/coach-cohort-details";
 import SkillFrameworkPage from "@/pages/skill-framework-page";
 import SkillManagementPage from "@/pages/skill-management";
+import SkillAnalyticsPage from "@/pages/skill-analytics";
 
 function Router() {
   return (
@@ -51,6 +52,7 @@ function Router() {
       <ProtectedRoute path="/skills" component={SkillsPage} />
       <ProtectedRoute path="/skill-framework" component={SkillFrameworkPage} />
       <ProtectedRoute path="/skill-management" component={SkillManagementPage} />
+      <ProtectedRoute path="/skill-analytics" component={SkillAnalyticsPage} />
       <ProtectedRoute path="/user-profile" component={UserProfile} />
 
       {/* Admin Routes */}
