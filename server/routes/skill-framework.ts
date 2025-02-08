@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { importSkillFramework } from '../utils/skill-framework-import';
 import { db } from '../db';
 import { departments, roles, competencyAreas, skillFramework, skills } from '@shared/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import path from 'path';
 
 const router = Router();
@@ -22,6 +22,39 @@ router.post('/import', async (req, res) => {
     res.status(500).json({ 
       success: false, 
       message: 'Failed to import skill framework',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Add a new endpoint to check if data exists and import if needed
+router.get('/initialize', async (req, res) => {
+  try {
+    // Check if we have any data
+    const frameworkCount = await db.select({ count: sql<number>`count(*)` })
+      .from(skillFramework);
+
+    if (frameworkCount[0].count === 0) {
+      // No data exists, trigger import
+      const csvPath = path.join(process.cwd(), 'attached_assets', 'Final_Competency_Framework_with_Varied_Assessment_Criteria 080225.csv');
+      const result = await importSkillFramework(csvPath);
+      res.json({ 
+        success: true, 
+        message: 'Skill framework initialized and imported successfully',
+        stats: result
+      });
+    } else {
+      res.json({
+        success: true,
+        message: 'Skill framework data already exists',
+        count: frameworkCount[0].count
+      });
+    }
+  } catch (error) {
+    console.error('Error initializing skill framework:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to initialize skill framework',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }

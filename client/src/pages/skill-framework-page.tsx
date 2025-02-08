@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { apiRequest } from "@/lib/queryClient";
 
 interface SkillFramework {
   id: number;
@@ -34,16 +35,22 @@ export default function SkillFrameworkPage() {
   const [selectedDepartment, setSelectedDepartment] = useState<string>();
   const [selectedSkill, setSelectedSkill] = useState<SkillDetails | null>(null);
 
+  // Initialize data
+  const { isLoading: isInitializing } = useQuery({
+    queryKey: ['/api/skill-framework/initialize'],
+  });
+
   const { data: departments, isLoading: loadingDepartments } = useQuery<Department[]>({
     queryKey: ['/api/skill-framework/departments'],
+    enabled: !isInitializing,
   });
 
   const { data: framework, isLoading: loadingFramework } = useQuery<SkillFramework[]>({
     queryKey: ['/api/skill-framework/departments', selectedDepartment, 'framework'],
-    enabled: !!selectedDepartment,
+    enabled: !!selectedDepartment && !isInitializing,
   });
 
-  if (loadingDepartments) {
+  if (isInitializing || loadingDepartments) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
