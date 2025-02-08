@@ -8,12 +8,12 @@ export const skills = pgTable("skills", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull(),
-  definition: text("definition").notNull(), // Added for detailed skill definition
+  definition: text("definition").notNull(), 
   level: integer("level").notNull(),
-  parentSkillId: integer("parent_skill_id"), // For skill hierarchies
+  parentSkillId: integer("parent_skill_id"), 
   prerequisites: integer("prerequisites").array().default([]),
   learningOutcomes: text("learning_outcomes").array().default([]),
-  category: text("category").default('General'), // Make category optional with a default value
+  category: text("category").default('General'), 
   assessmentCriteria: jsonb("assessment_criteria").$type<{
     criteria: string[];
     minimumScore: number;
@@ -29,9 +29,9 @@ export const assessments = pgTable("assessments", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  type: text("type").notNull(), // quiz, project, peer-review
-  skillIds: integer("skill_ids").array().notNull().default([]), // Make required
-  duration: integer("duration"), // in minutes
+  type: text("type").notNull(), 
+  skillIds: integer("skill_ids").array().notNull().default([]), 
+  duration: integer("duration"), 
   passingScore: integer("passing_score").notNull(),
   questions: jsonb("questions").$type<{
     id: number;
@@ -51,13 +51,13 @@ export const webinars = pgTable("webinars", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  skillIds: integer("skill_ids").array().notNull().default([]), // Make required
-  presenterId: integer("presenter_id").notNull(), // references users
+  skillIds: integer("skill_ids").array().notNull().default([]), 
+  presenterId: integer("presenter_id").notNull(), 
   scheduledAt: timestamp("scheduled_at").notNull(),
-  duration: integer("duration").notNull(), // in minutes
+  duration: integer("duration").notNull(), 
   maxParticipants: integer("max_participants"),
   registrationDeadline: timestamp("registration_deadline"),
-  format: text("format").notNull(), // 'live', 'recorded', 'hybrid'
+  format: text("format").notNull(), 
   prerequisites: jsonb("prerequisites").$type<{
     requiredSkills: number[];
     recommendedSkills: number[];
@@ -78,9 +78,9 @@ export const coachingTopics = pgTable("coaching_topics", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull(),
-  skillIds: integer("skill_ids").array().notNull().default([]), // Make required
+  skillIds: integer("skill_ids").array().notNull().default([]), 
   learningObjectives: text("learning_objectives").array(),
-  suggestedDuration: integer("suggested_duration"), // in minutes
+  suggestedDuration: integer("suggested_duration"), 
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -91,7 +91,7 @@ export const coachTopics = pgTable("coach_topics", {
   id: serial("id").primaryKey(),
   coachId: integer("coach_id").notNull(),
   topicId: integer("topic_id").notNull(),
-  expertise: text("expertise").notNull(), // 'beginner', 'intermediate', 'expert'
+  expertise: text("expertise").notNull(), 
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -127,9 +127,9 @@ export const learningPaths = pgTable("learning_paths", {
 export const userDocuments = pgTable("user_documents", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
-  documentType: text("document_type").notNull(), // 'resume', 'certification', etc.
+  documentType: text("document_type").notNull(), 
   fileName: text("file_name").notNull(),
-  fileKey: text("file_key").notNull(), // For S3 or file storage reference
+  fileKey: text("file_key").notNull(), 
   mimeType: text("mime_type").notNull(),
   fileSize: integer("file_size").notNull(),
   uploadedAt: timestamp("uploaded_at").defaultNow(),
@@ -170,7 +170,6 @@ export const users = pgTable("users", {
   displayName: text("display_name"),
   bio: text("bio"),
   profileImage: text("profile_image"),
-  // Add new fields for enriched profile
   linkedinUrl: text("linkedin_url"),
   githubUrl: text("github_url"),
   portfolioUrl: text("portfolio_url"),
@@ -212,9 +211,6 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at"),
 });
 
-// Base user model with extended profile
-
-
 // Departments table
 export const departments = pgTable("departments", {
   id: serial("id").primaryKey(),
@@ -250,7 +246,7 @@ export const skillFramework = pgTable("skill_framework", {
   roleId: integer("role_id").notNull().references(() => roles.id),
   competencyAreaId: integer("competency_area_id").notNull().references(() => competencyAreas.id),
   skillId: integer("skill_id").notNull().references(() => skills.id),
-  proficiencyLevel: text("proficiency_level").notNull(), // FIAT levels
+  proficiencyLevel: text("proficiency_level").notNull(), 
   assessmentCriteria: text("assessment_criteria").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -261,17 +257,17 @@ export const courses = pgTable("courses", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  skillIds: integer("skill_ids").array().notNull().default([]), // Make required
+  skillIds: integer("skill_ids").array().notNull().default([]), 
   category: text("category").notNull(),
   difficulty: text("difficulty").notNull(),
-  format: text("format").notNull(), // 'self-paced', 'instructor-led', 'hybrid'
+  format: text("format").notNull(), 
   prerequisites: jsonb("prerequisites").$type<{
     requiredSkills: number[];
     requiredCourses: number[];
     recommendedSkills: number[];
   }>(),
   learningObjectives: text("learning_objectives").array(),
-  estimatedDuration: integer("estimated_duration"), // in hours
+  estimatedDuration: integer("estimated_duration"), 
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -285,10 +281,10 @@ export const courseModules = pgTable("course_modules", {
   description: text("description").notNull(),
   order: integer("order").notNull(),
   content: text("content").notNull(),
-  duration: integer("duration"), // in minutes
+  duration: integer("duration"), 
   objectives: text("objectives").array(),
   resources: jsonb("resources").$type<{
-    type: string; // 'video', 'document', 'quiz', etc.
+    type: string; 
     url: string;
     duration?: number;
     required: boolean;
@@ -304,9 +300,9 @@ export const courseContent = pgTable("course_content", {
   courseId: integer("course_id").notNull(),
   title: text("title").notNull(),
   description: text("description"),
-  contentType: text("content_type").notNull(), // 'video', 'document', 'audio', 'link'
-  url: text("url"), // For external content or uploaded file URL
-  fileKey: text("file_key"), // For uploaded files
+  contentType: text("content_type").notNull(), 
+  url: text("url"), 
+  fileKey: text("file_key"), 
   metadata: jsonb("metadata").$type<{
     fileSize?: number;
     duration?: number;
@@ -326,7 +322,7 @@ export const assignments = pgTable("assignments", {
   moduleId: integer("module_id").notNull(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  type: text("type").notNull(), // 'individual', 'group'
+  type: text("type").notNull(), 
   dueDate: timestamp("due_date"),
   points: integer("points").notNull(),
   instructions: text("instructions").notNull(),
@@ -353,7 +349,7 @@ export const submissions = pgTable("submissions", {
     url: string;
     name: string;
   }[]>(),
-  status: text("status").notNull(), // 'draft', 'submitted', 'graded'
+  status: text("status").notNull(), 
   score: integer("score"),
   feedback: text("feedback"),
   submittedAt: timestamp("submitted_at"),
@@ -369,7 +365,7 @@ export const discussions = pgTable("discussions", {
   title: text("title").notNull(),
   content: text("content").notNull(),
   userId: integer("user_id").notNull(),
-  type: text("type").notNull(), // 'general', 'question', 'announcement'
+  type: text("type").notNull(), 
   tags: text("tags").array(),
   isResolved: boolean("is_resolved").default(false),
   isActive: boolean("is_active").notNull().default(true),
@@ -384,7 +380,7 @@ export const discussionReplies = pgTable("discussion_replies", {
   userId: integer("user_id").notNull(),
   content: text("content").notNull(),
   isAnswer: boolean("is_answer").default(false),
-  parentReplyId: integer("parent_reply_id"), // For nested replies
+  parentReplyId: integer("parent_reply_id"), 
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -397,7 +393,7 @@ export const achievements = pgTable("achievements", {
   category: text("category").notNull(),
   icon: text("icon").notNull(),
   criteria: jsonb("criteria").$type<{
-    type: string; // 'course_completion', 'skill_level', 'activity'
+    type: string; 
     requirements: {
       metric: string;
       value: number;
@@ -423,9 +419,9 @@ export const userAchievements = pgTable("user_achievements", {
 export const analytics = pgTable("analytics", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
-  entityType: text("entity_type").notNull(), // 'course', 'module', 'assessment'
+  entityType: text("entity_type").notNull(), 
   entityId: integer("entity_id").notNull(),
-  metric: text("metric").notNull(), // 'time_spent', 'attempts', 'score'
+  metric: text("metric").notNull(), 
   value: integer("value").notNull(),
   metadata: jsonb("metadata"),
   timestamp: timestamp("timestamp").notNull(),
@@ -436,9 +432,9 @@ export const events = pgTable("events", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description").notNull(),
-  type: text("type").notNull(), // 'workshop', 'assessment', 'coaching', etc.
+  type: text("type").notNull(), 
   startDate: timestamp("start_date").notNull(),
-  duration: integer("duration").notNull(), // in minutes
+  duration: integer("duration").notNull(), 
   capacity: integer("capacity"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -484,7 +480,7 @@ export const studyTopics = pgTable("study_topics", {
   name: text("name").notNull(),
   description: text("description").notNull(),
   content: text("content").notNull(),
-  parentId: integer("parent_id"), // For hierarchical topics
+  parentId: integer("parent_id"), 
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -510,7 +506,7 @@ export const eventRegistrations = pgTable("event_registrations", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
   eventId: integer("event_id").notNull(),
-  status: text("status").notNull(), // 'registered', 'attended', 'cancelled'
+  status: text("status").notNull(), 
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -520,8 +516,8 @@ export const coachingSessions = pgTable("coaching_sessions", {
   coachId: integer("coach_id").notNull(),
   userId: integer("user_id").notNull(),
   scheduledAt: timestamp("scheduled_at").notNull(),
-  duration: integer("duration").notNull(), // in minutes
-  status: text("status").notNull(), // 'scheduled', 'completed', 'cancelled'
+  duration: integer("duration").notNull(), 
+  status: text("status").notNull(), 
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -531,8 +527,8 @@ export const coachCohorts = pgTable("coach_cohorts", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull(),
-  competencyAreas: integer("competency_areas").array(), // References skill IDs
-  locationPreference: text("location_preference"), // "remote", "in-person", "hybrid"
+  competencyAreas: integer("competency_areas").array(), 
+  locationPreference: text("location_preference"), 
   costRange: jsonb("cost_range").$type<{
     min: number;
     max: number;
@@ -554,7 +550,7 @@ export const cohortCoaches = pgTable("cohort_coaches", {
 // Update the HRMS Profile type and schema
 export const hrmsProfiles = pgTable("hrms_profiles", {
   id: serial("id").primaryKey(),
-  employeeId: text("employee_id").notNull().unique(), // Making employeeId unique
+  employeeId: text("employee_id").notNull().unique(), 
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   email: text("email"),
@@ -563,7 +559,7 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
   department: text("department"),
   employmentStatus: text("employment_status"),
   hireDate: timestamp("hire_date"),
-  userId: integer("user_id").references(() => users.id), // Add user_id reference
+  userId: integer("user_id").references(() => users.id), 
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -575,7 +571,7 @@ export const tmsProfiles = pgTable("tms_profiles", {
   skills: jsonb("skills").default('[]'),
   careerAspirations: text("career_aspirations"),
   certifications: jsonb("certifications").default('[]'),
-  performanceRating: integer("performance_rating"), // Changed from numeric to integer
+  performanceRating: integer("performance_rating"), 
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -585,7 +581,7 @@ export const employeeCohorts = pgTable("employee_cohorts", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull(),
-  locationPreference: text("location_preference").notNull(), // "remote", "in-person", "hybrid"
+  locationPreference: text("location_preference").notNull(), 
   employeeIds: integer("employee_ids").array(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -598,7 +594,7 @@ export const learningPathAssignments = pgTable("learning_path_assignments", {
   employeeId: text("employee_id").notNull().references(() => hrmsProfiles.employeeId),
   assignedAt: timestamp("assigned_at").defaultNow(),
   dueDate: timestamp("due_date"),
-  status: text("status").notNull().default('in_progress'), // in_progress, completed, overdue
+  status: text("status").notNull().default('in_progress'), 
   progress: integer("progress").notNull().default(0),
   completedAt: timestamp("completed_at"),
 });
@@ -654,7 +650,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
 export const coursesRelations = relations(courses, ({ many }) => ({
   enrollments: many(enrollments),
   courseModules: many(courseModules),
-  courseContent: many(courseContent), // Add this line
+  courseContent: many(courseContent), 
 }));
 
 export const eventsRelations = relations(events, ({ many }) => ({
@@ -782,7 +778,6 @@ export type Assessment = typeof assessments.$inferSelect;
 export type Webinar = typeof webinars.$inferSelect;
 export type CoachingTopic = typeof coachingTopics.$inferSelect;
 export type CoachTopic = typeof coachTopics.$inferSelect;
-export type User = typeof users.$inferSelect;
 export type LearningPath = typeof learningPaths.$inferSelect;
 export type Skill = typeof skills.$inferSelect;
 export type Course = typeof courses.$inferSelect;
@@ -805,34 +800,56 @@ export type CoachCohort = typeof coachCohorts.$inferSelect;
 export type CohortCoach = typeof cohortCoaches.$inferSelect;
 export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
 export type TmsProfile = typeof tmsProfiles.$inferSelect;
-export type InsertLearningPath = z.infer<typeof insertLearningPathSchema>;
+export type UserDocument = typeof userDocuments.$inferSelect;
+export type User = typeof users.$inferSelect;
 
-// Add new insert schemas
-export const insertAssessmentSchema = createInsertSchema(assessments).extend({
-  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
-  title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Description is required"),
-  type: z.enum(["quiz", "project", "peer-review"]),
-  passingScore: z.number().min(0).max(100),
+// Schema type definitions
+export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend({
+  userId: z.number(),
+  documentType: z.enum(["resume", "certification", "other"]),
+  fileName: z.string(),
+  fileKey: z.string(),
+  mimeType: z.string(),
+  fileSize: z.number(),
 });
-export const insertWebinarSchema = createInsertSchema(webinars).extend({
-  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
-  title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Description is required"),
-  scheduledAt: z.coerce.date(),
-  presenterId: z.number(),
-  format: z.enum(["live", "recorded", "hybrid"]),
-  duration: z.number().min(1, "Duration must be greater than 0"),
-});
-export const insertCoachingTopicSchema = createInsertSchema(coachingTopics).extend({
-  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
-  name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
-});
-export const insertCoachTopicSchema = createInsertSchema(coachTopics);
-export const insertUserSchema = createInsertSchema(users);
 
-// Update the learning path insert schema
+export const insertUserSchema = createInsertSchema(users).extend({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  displayName: z.string().optional(),
+  bio: z.string().optional(),
+  profileImage: z.string().optional(),
+  linkedinUrl: z.string().url().optional(),
+  githubUrl: z.string().url().optional(),
+  portfolioUrl: z.string().url().optional(),
+  professionalOverview: z.string().optional(),
+  skills: z.array(z.string()).optional(),
+  experience: z.array(z.object({
+    title: z.string(),
+    company: z.string(),
+    startDate: z.string(),
+    endDate: z.string().optional(),
+    description: z.string(),
+    highlights: z.array(z.string()).optional(),
+  })).optional(),
+  education: z.array(z.object({
+    institution: z.string(),
+    degree: z.string(),
+    field: z.string(),
+    startDate: z.string(),
+    endDate: z.string().optional(),
+    achievements: z.array(z.string()).optional(),
+  })).optional(),
+  certifications: z.array(z.object({
+    name: z.string(),
+    issuer: z.string(),
+    issueDate: z.string(),
+    expiryDate: z.string().optional(),
+    credentialUrl: z.string().optional(),
+  })).optional(),
+});
+
 export const insertLearningPathSchema = createInsertSchema(learningPaths).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
@@ -840,15 +857,22 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
   targetAudience: z.string().min(1, "Target audience is required"),
   components: z.object({
     sequence: z.array(z.object({
-      type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
+      type: z.enum(["course", "webinar", "assessment", "coaching_cohort"]),
       componentId: z.number(),
       componentTitle: z.string(),
       requiredForCompletion: z.boolean(),
       estimatedDuration: z.number()
     }))
   }).optional().nullable(),
-  status: z.enum(['draft', 'published', 'archived']).default('draft'),
+  status: z.enum(["draft", "published", "archived"]).default("draft"),
 });
+
+// Export infer types
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertUserDocument = z.infer<typeof insertUserDocumentSchema>;
+export type InsertLearningPath = z.infer<typeof insertLearningPathSchema>;
+
+// Continue with other schema definitions...
 
 export const insertSkillSchema = createInsertSchema(skills).extend({
   name: z.string().min(1, "Name is required"),
@@ -881,6 +905,7 @@ export const insertAchievementSchema = createInsertSchema(achievements);
 export const insertUserAchievementSchema = createInsertSchema(userAchievements);
 export const insertAnalyticsSchema = createInsertSchema(analytics);
 export const insertEventSchema = createInsertSchema(events);
+
 
 
 // Fix the coach schema extension
@@ -927,7 +952,7 @@ export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
 // Update the cohort coach schema to handle single coach assignment
 export const insertCohortCoachSchema = z.object({
   cohortId: z.number(),
-  coachId: z.number(), // Changed from coachIds array to single coachId
+  coachId: z.number(), 
   createdAt: z.date().optional(),
 });
 
@@ -1077,3 +1102,27 @@ export const userDocumentsRelations = relations(userDocuments, ({ one }) => ({
     references: [users.id],
   }),
 }));
+
+export const insertAssessmentSchema = createInsertSchema(assessments).extend({
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  type: z.enum(["quiz", "project", "peer-review"]),
+  passingScore: z.number().min(0).max(100),
+});
+export const insertWebinarSchema = createInsertSchema(webinars).extend({
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  scheduledAt: z.coerce.date(),
+  presenterId: z.number(),
+  format: z.enum(["live", "recorded", "hybrid"]),
+  duration: z.number().min(1, "Duration must be greater than 0"),
+});
+export const insertCoachingTopicSchema = createInsertSchema(coachingTopics).extend({
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+});
+
+export const insertCoachTopicSchema = createInsertSchema(coachTopics);
