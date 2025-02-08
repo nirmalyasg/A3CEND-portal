@@ -3,26 +3,6 @@ import { createInsertSchema } from "drizzle-zod";
 import { relations } from "drizzle-orm";
 import { z } from "zod";
 
-// Add new content types
-export const contentResources = pgTable("content_resources", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  type: text("type").notNull(), // video, pdf, audio, etc
-  url: text("url").notNull(),
-  description: text("description"),
-  duration: integer("duration"), // in seconds, for video/audio
-  size: integer("size"), // in bytes
-  format: text("format"), // file extension or mime type
-  metadata: jsonb("metadata").$type<{
-    resolution?: string,
-    bitrate?: number,
-    encoding?: string,
-    thumbnailUrl?: string
-  }>(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at"),
-});
-
 // Assessment Management
 export const assessments = pgTable("assessments", {
   id: serial("id").primaryKey(),
@@ -35,35 +15,14 @@ export const assessments = pgTable("assessments", {
   questions: jsonb("questions").$type<{
     id: number;
     question: string;
-    type: 'multiple-choice' | 'open-ended' | 'true-false' | 'coding' | 'file-upload' | 'matching' | 'ordering';
+    type: 'multiple-choice' | 'open-ended' | 'true-false';
     options?: string[];
-    correctAnswer?: string | number | string[];
+    correctAnswer?: string | number;
     points: number;
-    rubric?: {
-      criteria: {
-        name: string;
-        description: string;
-        points: number;
-        levels: {
-          level: string;
-          description: string;
-          score: number;
-        }[];
-      }[];
-    };
-    resources?: {
-      type: string;
-      url: string;
-      contentResourceId: number;
-    }[];
-    hints?: string[];
-    explanation?: string;
-    timeLimit?: number;
   }[]>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
-  contentResourceIds: integer("content_resource_ids").array(),
 });
 
 // Webinars/Events with detailed scheduling
@@ -87,35 +46,10 @@ export const webinars = pgTable("webinars", {
     type: string;
     url: string;
     name: string;
-    contentResourceId: number;
   }[]>(),
-  recordingUrl: text("recording_url"),
-  slideDeck: jsonb("slide_deck").$type<{
-    url: string;
-    previewUrl: string;
-    downloadable: boolean;
-  }>(),
-  qa: jsonb("qa").$type<{
-    questions: {
-      question: string;
-      answer?: string;
-      askedBy: number;
-      timestamp: string;
-    }[];
-  }>(),
-  engagement: jsonb("engagement").$type<{
-    polls: {
-      question: string;
-      options: string[];
-      responses: { [key: string]: number };
-    }[];
-    chat: boolean;
-    handouts: { title: string; url: string }[];
-  }>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
-  contentResourceIds: integer("content_resource_ids").array(),
 });
 
 // Coaching Topics
@@ -219,29 +153,16 @@ export const courses = pgTable("courses", {
   category: text("category").notNull(),
   difficulty: text("difficulty").notNull(),
   format: text("format").notNull(), // 'self-paced', 'instructor-led', 'hybrid'
-  syllabus: jsonb("syllabus").$type<{
-    sections: {
-      title: string;
-      description: string;
-      contentResourceIds: number[];
-    }[];
-  }>(),
   prerequisites: jsonb("prerequisites").$type<{
     requiredSkills: number[];
     requiredCourses: number[];
     recommendedSkills: number[];
   }>(),
   learningObjectives: text("learning_objectives").array(),
-  outcomes: jsonb("outcomes").$type<{
-    skills: string[];
-    certificates: string[];
-    projects: string[];
-  }>(),
   estimatedDuration: integer("estimated_duration"), // in hours
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
-  contentResourceIds: integer("content_resource_ids").array(),
 });
 
 // Course modules for structured content
@@ -406,36 +327,6 @@ export const coaches = pgTable("coaches", {
   }[]>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
-  certifications: jsonb("certifications").$type<{
-    name: string;
-    issuer: string;
-    issueDate: string;
-    expiryDate?: string;
-    verificationUrl?: string;
-  }[]>(),
-  education: jsonb("education").$type<{
-    degree: string;
-    institution: string;
-    year: number;
-    field: string;
-  }[]>(),
-  specializations: jsonb("specializations").$type<{
-    area: string;
-    level: string;
-    yearsOfExperience: number;
-  }[]>(),
-  contentResources: jsonb("content_resources").$type<{
-    type: string;
-    title: string;
-    url: string;
-    contentResourceId: number;
-  }[]>(),
-  testimonials: jsonb("testimonials").$type<{
-    text: string;
-    author: string;
-    rating: number;
-    date: string;
-  }[]>(),
 });
 
 // Assessment types
@@ -587,6 +478,7 @@ export const cohortLearningPathAssignments = pgTable("cohort_learning_path_assig
   dueDate: timestamp("due_date"),
 });
 
+// Add relations
 export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
   tmsProfile: one(tmsProfiles, {
     fields: [hrmsProfiles.employeeId],
@@ -622,7 +514,6 @@ export const usersRelations = relations(users, ({ many, one }) => ({
 }));
 
 export const coursesRelations = relations(courses, ({ many }) => ({
-  contentResources: many(contentResources),
   enrollments: many(enrollments),
   courseModules: many(courseModules),
 }));
@@ -632,7 +523,6 @@ export const eventsRelations = relations(events, ({ many }) => ({
 }));
 
 export const coachesRelations = relations(coaches, ({ one, many }) => ({
-  contentResources: many(contentResources),
   user: one(users, {
     fields: [coaches.userId],
     references: [users.id],
@@ -692,12 +582,10 @@ export const userAchievementsRelations = relations(userAchievements, ({ one }) =
 }));
 
 export const assessmentsRelations = relations(assessments, ({ many }) => ({
-  contentResources: many(contentResources),
   learningPaths: many(learningPaths),
 }));
 
 export const webinarsRelations = relations(webinars, ({ one, many }) => ({
-  contentResources: many(contentResources),
   presenter: one(users, {
     fields: [webinars.presenterId],
     references: [users.id],
@@ -735,6 +623,7 @@ export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
     references: [coaches.id],
   }),
 }));
+
 
 // Add the type and insert schema
 export type EmployeeCohort = typeof employeeCohorts.$inferSelect;
@@ -800,7 +689,6 @@ export const insertWebinarSchema = createInsertSchema(webinars).extend({
         type: z.string(),
         url: z.string(),
         name: z.string(),
-        contentResourceId: z.number(),
       })
     )
     .optional()
@@ -851,7 +739,9 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   location: z.string().min(1, "Location is required"),
   hourlyRate: z.number().min(0, "Hourly rate must be greater than 0"),
   currency: z.string().default("USD"),
-  availabilitySchedule: z.array(z.object({day: z.string(),    slots: z.array(z.object({
+  availabilitySchedule: z.array(z.object({
+    day: z.string(),
+    slots: z.array(z.object({
       start: z.string(),
       end: z.string()
     }))
@@ -928,31 +818,3 @@ export const cohortLearningPathAssignmentsRelations = relations(cohortLearningPa
     references: [employeeCohorts.id],
   }),
 }));
-
-// Add relations for the new content resources
-export const contentResourcesRelations = relations(contentResources, ({ many }) => ({
-  courses: many(courses),
-  webinars: many(webinars),
-  assessments: many(assessments),
-  coaches: many(coaches),
-}));
-
-// Export new types
-export type ContentResource = typeof contentResources.$inferSelect;
-export const insertContentResourceSchema = createInsertSchema(contentResources).extend({
-  title: z.string().min(1, "Title is required"),
-  type: z.enum(["video", "pdf", "audio", "image", "document"]),
-  url: z.string().url("Invalid URL"),
-  description: z.string().optional(),
-  duration: z.number().optional(),
-  size: z.number().optional(),
-  format: z.string().optional(),
-  metadata: z.object({
-    resolution: z.string().optional(),
-    bitrate: z.number().optional(),
-    encoding: z.string().optional(),
-    thumbnailUrl: z.string().optional(),
-  }).optional(),
-});
-
-export type InsertContentResource = z.infer<typeof insertContentResourceSchema>;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Webinar } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,7 +16,9 @@ import { Loader2, ArrowLeft, Video, Calendar, Users, Clock, Edit } from "lucide-
 import { useLocation } from "wouter";
 import { format } from "date-fns";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import React from 'react';
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
@@ -37,42 +39,30 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
       title: "",
       description: "",
       format: "live" as typeof WEBINAR_FORMATS[number],
-      presenterId: 0,
       duration: 60,
       scheduledAt: new Date().toISOString().slice(0, 16),
       maxParticipants: 100,
       prerequisites: {
+        requiredLevel: 1,
         requiredSkills: [],
-        recommendedSkills: [],
-        requiredLevel: 1
+        recommendedSkills: []
       },
-      materials: [],
-      skillIds: [],
-      isActive: true,
-      registrationDeadline: new Date().toISOString().slice(0, 16),
-      recordingUrl: "",
-      engagement: {
-        views: 0,
-        likes: 0,
-        comments: 0
-      }
-    }
+      materials: []
+    },
   });
 
-  useEffect(() => {
+  // Update the form when webinar data is loaded
+  React.useEffect(() => {
     if (webinar) {
       form.reset({
         ...webinar,
         scheduledAt: new Date(webinar.scheduledAt).toISOString().slice(0, 16),
-        registrationDeadline: webinar.registrationDeadline 
-          ? new Date(webinar.registrationDeadline).toISOString().slice(0, 16)
-          : new Date().toISOString().slice(0, 16)
       });
     }
   }, [webinar, form]);
 
   const updateMutation = useMutation({
-    mutationFn: async (data: Partial<Webinar>) => {
+    mutationFn: async (data: any) => {
       const response = await apiRequest("PATCH", `/api/webinars/${webinarId}`, data);
       if (!response.ok) {
         const error = await response.json();
@@ -301,9 +291,6 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
                 <div className="text-2xl font-bold">
                   {format(new Date(webinar.scheduledAt), 'PPP')}
                 </div>
-                <div className="text-sm text-muted-foreground">
-                  {format(new Date(webinar.scheduledAt), 'pp')}
-                </div>
               </CardContent>
             </Card>
 
@@ -370,9 +357,21 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
               <CardContent>
                 <ul className="list-disc pl-5 space-y-2">
                   {webinar.materials.map((material, index) => (
-                    <li key={index}>{material}</li>
+                    <li key={index}>{material.name}</li>
                   ))}
                 </ul>
+              </CardContent>
+            </Card>
+          )}
+          {webinar.speakerBio && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Speaker Biography</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="prose dark:prose-invert">
+                  <p>{webinar.speakerBio}</p>
+                </div>
               </CardContent>
             </Card>
           )}

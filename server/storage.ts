@@ -284,21 +284,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCourse(id: number): Promise<Course | undefined> {
-    const [course] = await db
-      .select({
-        id: courses.id,
-        title: courses.title,
-        description: courses.description,
-        format: courses.format,
-        category: courses.category,
-        difficulty: courses.difficulty,
-        estimatedDuration: courses.estimatedDuration,
-        isActive: courses.isActive,
-        createdAt: courses.createdAt,
-        updatedAt: courses.updatedAt
-      })
-      .from(courses)
-      .where(eq(courses.id, id));
+    const [course] = await db.select().from(courses).where(eq(courses.id, id));
     return course;
   }
 
@@ -643,22 +629,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAssessment(id: number): Promise<Assessment | undefined> {
-    const [assessment] = await db
-      .select({
-        id: assessments.id,
-        title: assessments.title,
-        description: assessments.description,
-        type: assessments.type,
-        duration: assessments.duration,
-        passingScore: assessments.passingScore,
-        questions: assessments.questions,
-        skillIds: assessments.skillIds,
-        isActive: assessments.isActive,
-        createdAt: assessments.createdAt,
-        updatedAt: assessments.updatedAt
-      })
-      .from(assessments)
-      .where(eq(assessments.id, id));
+    const [assessment] = await db.select().from(assessments).where(eq(assessments.id, id));
     return assessment;
   }
 
@@ -682,19 +653,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getWebinar(id: number): Promise<Webinar | undefined> {
-    try {
-      console.log("Fetching webinar with ID:", id);
-      const [webinar] = await db
-        .select()
-        .from(webinars)
-        .where(eq(webinars.id, id));
-
-      console.log("Found webinar:", webinar);
-      return webinar;
-    } catch (error) {
-      console.error("Error fetching webinar:", error);
-      throw error;
-    }
+    const [webinar] = await db.select().from(webinars).where(eq(webinars.id, id));
+    return webinar;
   }
 
   async getAllWebinars(): Promise<Webinar[]> {
@@ -890,7 +850,7 @@ export class DatabaseStorage implements IStorage {
       if (!cohort) {
         console.error("No cohort found for ID:", cohortId);
         throw new Error("Cohort not found");
-      }
+            }
 
       console.log("Found cohort:", cohort);
 
@@ -942,7 +902,7 @@ export class DatabaseStorage implements IStorage {
     performanceRating: number;    userId?: number;
     tmsProfile?: TmsProfile;
   })[]> {
-    try {
+        try {
       console.log("Fetching all employees...");
       const results = await db
         .select({
@@ -1290,7 +1250,7 @@ export class DatabaseStorage implements IStorage {
 
       // Fetch details for each type of component
       const [courseDetails, assessmentDetails, webinarDetails, coachingTopicDetails] = await Promise.all([
-        componentIds.courses.size > 0
+        componentIds.courses.size > 0 
           ? db.select().from(courses).where(inArray(courses.id, Array.from(componentIds.courses)))
           : Promise.resolve([]),
         componentIds.assessments.size > 0

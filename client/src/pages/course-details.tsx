@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, insertCourseSchema } from "@shared/schema";
+import { Course } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -11,11 +11,12 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, FileText } from "lucide-react";
+import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit } from "lucide-react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import React from 'react';
 
 const COURSE_FORMATS = ["video", "text", "interactive", "live"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -33,13 +34,11 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   });
 
   const form = useForm({
-    resolver: zodResolver(insertCourseSchema),
     defaultValues: {
       title: "",
       description: "",
       format: "video" as typeof COURSE_FORMATS[number],
       difficulty: "beginner" as typeof DIFFICULTY_LEVELS[number],
-      category: "",
       estimatedDuration: 60,
       skillIds: [],
       prerequisites: {
@@ -55,24 +54,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   // Update the form when course data is loaded
   React.useEffect(() => {
     if (course) {
-      // Only update the fields that are in the form
-      const formData = {
-        title: course.title,
-        description: course.description,
-        format: course.format as typeof COURSE_FORMATS[number],
-        difficulty: course.difficulty as typeof DIFFICULTY_LEVELS[number],
-        category: course.category,
-        estimatedDuration: course.estimatedDuration || 60,
-        skillIds: course.skillIds || [],
-        prerequisites: course.prerequisites || {
-          requiredSkills: [],
-          requiredCourses: [],
-          recommendedSkills: []
-        },
-        learningObjectives: course.learningObjectives || [],
-        isActive: course.isActive,
-      };
-      form.reset(formData);
+      form.reset(course);
     }
   }, [course, form]);
 
@@ -185,19 +167,6 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="category"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Category</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
@@ -291,7 +260,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
             <p className="text-muted-foreground mt-2">{course.description}</p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-4">
+          <div className="grid gap-6 md:grid-cols-3">
             <Card>
               <CardHeader className="flex flex-row items-center space-y-0 pb-2">
                 <BookOpen className="mr-2 h-4 w-4" />
@@ -300,18 +269,6 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
               <CardContent>
                 <div className="text-2xl font-bold">
                   {course.format.charAt(0).toUpperCase() + course.format.slice(1)}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                <FileText className="mr-2 h-4 w-4" />
-                <CardTitle className="text-sm font-medium">Category</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {course.category}
                 </div>
               </CardContent>
             </Card>
