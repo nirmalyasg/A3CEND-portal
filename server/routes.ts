@@ -12,9 +12,37 @@ import {
 import { z } from "zod";
 import { db } from './db';
 import { eq, inArray } from 'drizzle-orm';
+import { upload } from './upload';
+import { mkdir } from 'fs/promises';
+import { existsSync } from 'fs';
+import path from 'path';
 
-export function registerRoutes(app: Express): Server {
+async function ensureUploadsDirectory() {
+  if (!existsSync('uploads')) {
+    await mkdir('uploads', { recursive: true });
+  }
+}
+
+export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
+
+  // Initialize upload directory
+  await ensureUploadsDirectory();
+
+  // File upload endpoint
+  app.post('/api/upload', upload.single('file'), (req, res) => {
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file uploaded' });
+    }
+
+    const fileUrl = `/uploads/${req.file.filename}`;
+    res.json({
+      url: fileUrl,
+      originalName: req.file.originalname,
+      size: req.file.size,
+      mimetype: req.file.mimetype,
+    });
+  });
 
   // Update the employees endpoint to properly fetch all employee data
   app.get("/api/employees", async (_req, res) => {
@@ -76,7 +104,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.post("/api/courses", async (req, res) => {
+  app.post("/api/courses", upload.array('files'), async (req, res) => {
     try {
       console.log("Course creation request received:", req.body);
       console.log("User attempting creation:", req.user);
@@ -86,10 +114,35 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Only admins can create courses" });
       }
 
+      const files = (req.files as Express.Multer.File[]) || [];
+      const resources = files.map(file => ({
+        type: file.mimetype.startsWith('video/') ? 'video' :
+              file.mimetype.startsWith('audio/') ? 'audio' : 'document',
+        url: `/uploads/${file.filename}`,
+        title: file.originalname,
+        description: '',
+        format: path.extname(file.originalname).substring(1),
+        size: file.size,
+        required: false,
+        createdAt: new Date().toISOString()
+      }));
+
+      // Add URLs from the request body
+      const links = req.body.links ? JSON.parse(req.body.links) : [];
+      resources.push(...links.map((link: any) => ({
+        type: 'link',
+        url: link.url,
+        title: link.title,
+        description: link.description || '',
+        required: false,
+        createdAt: new Date().toISOString()
+      })));
+
       // Add default values and validate
       const courseData = {
         ...req.body,
-        skillIds: req.body.skillIds || [],
+        skillIds: req.body.skillIds ? JSON.parse(req.body.skillIds) : [],
+        resources,
         prerequisites: {
           requiredSkills: [],
           requiredCourses: [],
@@ -1290,6 +1343,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  const httpServer = createServer(app);
-  return httpServer;
+  const server = createServer(app);
+  return server;
 }
