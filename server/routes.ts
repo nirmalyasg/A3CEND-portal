@@ -12,11 +12,13 @@ import {
 import { z } from "zod";
 import { db, sql } from './db';
 import { eq, inArray } from 'drizzle-orm';
+import profileRouter from "./routes/profile";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
-  // Update the employees endpoint to properly fetch all employee data
+  app.use("/api/profile", profileRouter);
+
   app.get("/api/employees", async (_req, res) => {
     try {
       console.log("Fetching all employees...");
@@ -35,7 +37,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update this endpoint to properly fetch employee profiles
   app.get("/api/employees/profiles", async (_req, res) => {
     try {
       console.log("Fetching employee profiles...");
@@ -48,7 +49,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Employee Management Routes
   app.get("/api/employees/:id", async (req, res) => {
     try {
       const employeeId = parseInt(req.params.id);
@@ -65,7 +65,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Courses
   app.get("/api/courses", async (_req, res) => {
     try {
       const courses = await storage.getAllCourses();
@@ -86,7 +85,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Only admins can create courses" });
       }
 
-      // Add default values and validate
       const courseData = {
         ...req.body,
         skillIds: req.body.skillIds || [],
@@ -124,7 +122,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add single course route
   app.get("/api/courses/:id", async (req, res) => {
     try {
       const courseId = parseInt(req.params.id);
@@ -147,7 +144,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add course content endpoints
   app.get("/api/courses/:id/content", async (req, res) => {
     try {
       const courseId = parseInt(req.params.id);
@@ -165,7 +161,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Learning Paths
   app.get("/api/learning-paths", async (_req, res) => {
     try {
       const paths = await storage.getAllLearningPaths();
@@ -176,7 +171,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add single learning path route
   app.get("/api/learning-paths/:id", async (req, res) => {
     try {
       const pathId = parseInt(req.params.id);
@@ -200,7 +194,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the create learning path route to handle the new schema
   app.post("/api/learning-paths", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -209,7 +202,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Received learning path data:", req.body);
 
-      // Add default values and validate
       const learningPathData = {
         ...req.body,
         status: 'draft',
@@ -252,7 +244,6 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  // Update the learning paths assigned endpoint
   app.get("/api/learning-paths/assigned/:userId", async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
@@ -260,7 +251,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Unauthorized access to user assignments" });
       }
 
-      // Get employee profile for the user
       const [employee] = await db
         .select()
         .from(hrmsProfiles)
@@ -273,19 +263,16 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Found employee: ${JSON.stringify(employee)}`);
 
-      // Get both individual and cohort-based learning paths
       const [individualAssignments, cohortAssignments] = await Promise.all([
         storage.getLearningPathAssignments(employee.employeeId),
         storage.getCohortLearningPathAssignments(employee.employeeId)
       ]);
 
-      // Merge and deduplicate learning paths
       const allPaths = [...individualAssignments, ...cohortAssignments];
       const uniquePaths = Array.from(new Map(allPaths.map(path => [path.id, path])).values());
 
       console.log(`Found ${uniquePaths.length} total learning paths`);
 
-      // Get components for the learning paths
       const components = await storage.getUserLearningPathComponents(userId);
 
       res.json({
@@ -310,14 +297,12 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Assigning learning path", pathId, "to employee", employeeId, "with due date", dueDate);
 
-      // Verify the learning path exists
       const path = await storage.getLearningPath(pathId);
       if (!path) {
         console.log("Learning path not found:", pathId);
         return res.status(404).json({ message: "Learning path not found" });
       }
 
-      // Verify the employee exists
       const employee = await storage.getEmployeeByEmployeeId(employeeId);
       if (!employee) {
         console.log("Employee not found:", employeeId);
@@ -326,7 +311,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Found employee:", employee);
 
-      // Create the assignment
       const assignment = await storage.assignLearningPathToEmployee({
         learningPathId: pathId,
         employeeId,
@@ -338,7 +322,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Created learning path assignment:", assignment);
 
-      // Create enrollments for courses
       if (path.components?.sequence) {
         const courseComponents = path.components.sequence.filter(c => c.type === 'course');
         console.log("Creating enrollments for courses:", courseComponents);
@@ -380,14 +363,12 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Assigning learning path", pathId, "to cohort", cohortId, "with due date", dueDate);
 
-      // Verify the learning path exists
       const path = await storage.getLearningPath(pathId);
       if (!path) {
         console.log("Learning path not found:", pathId);
         return res.status(404).json({ message: "Learning path not found" });
       }
 
-      // Verify the cohort exists
       const cohort = await storage.getEmployeeCohort(cohortId);
       if (!cohort) {
         console.log("Cohort not found:", cohortId);
@@ -396,7 +377,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Found cohort:", cohort);
 
-      // Create the cohort assignment
       const assignment = await storage.assignLearningPathToCohort({
         learningPathId: pathId,
         cohortId,
@@ -406,7 +386,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Created cohort learning path assignment:", assignment);
 
-      // If the cohort has employeeIds, create individual assignments for each employee
       if (cohort.employeeIds && cohort.employeeIds.length > 0) {
         console.log("Creating individual assignments for cohort members");
 
@@ -421,7 +400,6 @@ export function registerRoutes(app: Express): Server {
             assignedAt: new Date()
           });
 
-          // Create course enrollments if the employee has a userId
           if (path.components?.sequence && employee.userId) {
             const courseComponents = path.components.sequence.filter(c => c.type === 'course');
             for (const component of courseComponents) {
@@ -449,7 +427,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add file serving endpoint
   app.get("/api/content/:fileKey", async (req, res) => {
     try {
       const { fileKey } = req.params;
@@ -470,7 +447,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Skills
   app.get("/api/skills", async (_req, res) => {
     try {
       const skills = await storage.getAllSkills();
@@ -508,7 +484,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Enrollments
   app.post("/api/courses/:courseId/enroll", async (req, res) => {
     try {
       if (!req.user) {
@@ -573,7 +548,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Assessments
   app.get("/api/assessments", async (_req, res) => {
     try {
       const assessments = await storage.getAllAssessments();
@@ -611,7 +585,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Webinars
   app.get("/api/webinars", async (_req, res) => {
     try {
       const webinars = await storage.getAllWebinars();
@@ -638,7 +611,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Only admins can create webinars" });
       }
 
-      // Parse the date string into a Date object
       const webinarData = {
         ...req.body,
         scheduledAt: new Date(req.body.scheduledAt),
@@ -662,7 +634,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add single webinar route
   app.get("/api/webinars/:id", async (req, res) => {
     try {
       const webinarId = parseInt(req.params.id);
@@ -685,7 +656,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Coaching Topics
   app.get("/api/coaching-topics", async (_req, res) => {
     try {
       const topics = await storage.getAllCoachingTopics();
@@ -723,7 +693,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Coach-Topic Assignment
   app.post("/api/coaches/:coachId/topics", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -762,7 +731,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Coach Management
   app.post("/api/coaches", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -802,7 +770,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add single coach route
   app.get("/api/coaches/:id", async (req, res) => {
     try {
       const coachId = parseInt(req.params.id);
@@ -826,7 +793,6 @@ export function registerRoutes(app: Express): Server {
   });
 
 
-  // Coach Cohorts
   app.get("/api/coach-cohorts", async (_req, res) => {
     try {
       const cohorts = await storage.getAllCoachCohorts();
@@ -891,13 +857,11 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Verify the cohort exists
       const cohort = await storage.getCoachCohort(cohortId);
       if (!cohort) {
         return res.status(404).json({ message: "Cohort not found" });
       }
 
-      // Verify the coach exists
       const coach = await storage.getCoach(coachId);
       if (!coach) {
         return res.status.json({ message: "Coach not found"});
@@ -919,7 +883,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Get cohort details with assigned coaches
   app.get("/api/coach-cohorts/:id/coaches", async (req, res) => {
     try {
       const cohortId = parseInt(req.params.id);
@@ -929,7 +892,7 @@ export function registerRoutes(app: Express): Server {
           message: "Invalid cohort ID format",
           details: "Cohort ID must be a valid number"
         });
-      }
+}
 
       const assignedCoaches = await storage.getCohortCoaches(cohortId);
       res.json(assignedCoaches);
@@ -991,7 +954,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Employee Cohorts
   app.get("/api/employee-cohorts", async (_req, res) => {
     try {
       const cohorts = await storage.getAllEmployeeCohorts();
@@ -1054,7 +1016,6 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ message: "Employee cohort not found" });
       }
 
-      // Get all employees in this cohort
       const employees = await storage.getAllEmployees();
       const cohortEmployees = employees.filter(emp =>
         cohort.employeeIds?.includes(emp.id)
@@ -1085,7 +1046,6 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Add default values and validate
       const cohortData = {
         ...req.body,
         competencyAreas: req.body.competencyAreas || [],
@@ -1110,7 +1070,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the coaching sessions endpoint to work with cohorts
   app.get("/api/coaching-sessions", async (req, res) => {
     try {
       if (!req.user) {
@@ -1168,7 +1127,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add the user profile endpoint before the http server creation
   app.get("/api/users/:id/profile", async (req, res) => {
     try {
       if (!req.user) {
@@ -1198,7 +1156,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Getting learning path components for user:", userId);
 
-      // Get employee profile for the user
       const [employee] = await db
         .select()
         .from(hrmsProfiles)
@@ -1211,7 +1168,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Found employee: ${JSON.stringify(employee)}`);
 
-      // Get learning path assignments for the employee
       const assignments = await db
         .select()
         .from(learningPathAssignments)
@@ -1219,7 +1175,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log(`Found ${assignments.length} learning path assignments`);
 
-      // Get all learning paths for these assignments
       const pathIds = assignments.map(a => a.learningPathId);
       const paths = await db
         .select()
@@ -1228,7 +1183,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Found learning paths:", paths);
 
-      // Extract unique component IDs from all paths
       const componentIds = {
         courses: new Set<number>(),
         assessments: new Set<number>(),
@@ -1236,12 +1190,10 @@ export function registerRoutes(app: Express): Server {
         coachingTopics: new Set<number>()
       };
 
-      // Process each path's components
       for (const path of paths) {
         if (path.components?.sequence) {
           console.log(`Processing components for path ${path.id}:`, path.components.sequence);
           for (const component of path.components.sequence) {
-            // Handle both componentId and itemId
             const componentId = component.componentId || component.itemId;
             if (componentId) {
               console.log(`Processing component: type=${component.type}, id=${componentId}`);
@@ -1272,7 +1224,6 @@ export function registerRoutes(app: Express): Server {
         coachingTopics: Array.from(componentIds.coachingTopics)
       });
 
-      // Fetch the actual components
       const [coursesData, assessmentsData, webinarsData, coachingTopicsData] = await Promise.all([
         componentIds.courses.size > 0
           ? db.select().from(courses).where(inArray(courses.id, Array.from(componentIds.courses)))
@@ -1307,7 +1258,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add single assessment route
   app.get("/api/assessments/:id", async (req, res) => {
     try {
       const assessmentId = parseInt(req.params.id);
@@ -1330,7 +1280,6 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add file upload endpoint
   app.post("/api/upload", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -1355,10 +1304,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the analytics endpoint
   app.get("/api/analytics/skill-coverage", async (_req, res) => {
     try {
-      // Get all skills and their frameworks
       const allSkills = await db
         .select({
           id: skills.id,
@@ -1372,7 +1319,6 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Fetched skills:", allSkills.length);
 
-      // Get employee skill assignments from tms_profiles
       const skillAssignments = await db.execute(sql`
         WITH parsed_skills AS (
           SELECT 
@@ -1391,7 +1337,6 @@ export function registerRoutes(app: Express): Server {
         GROUP BY s.id
       `);
 
-      // Create a map of skill coverage
       const skillCoverageMap = new Map(
         allSkills.map(skill => [skill.id, {
           skillId: skill.id,
@@ -1402,7 +1347,6 @@ export function registerRoutes(app: Express): Server {
         }])
       );
 
-      // Update the coverage counts
       skillAssignments.rows.forEach(row => {
         const coverage = skillCoverageMap.get(row.skill_id);
         if (coverage) {
@@ -1410,7 +1354,6 @@ export function registerRoutes(app: Express): Server {
         }
       });
 
-      // Convert to array and calculate status
       const skillCoverage = Array.from(skillCoverageMap.values()).map(coverage => {
         let status: 'critical' | 'limited' | 'covered';
 
@@ -1432,7 +1375,6 @@ export function registerRoutes(app: Express): Server {
         };
       });
 
-      // Calculate summary statistics
       const result = {
         criticalGaps: skillCoverage.filter(s => s.status === 'critical').length,
         limitedCoverage: skillCoverage.filter(s => s.status === 'limited').length,

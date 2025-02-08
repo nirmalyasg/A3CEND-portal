@@ -123,7 +123,45 @@ export const learningPaths = pgTable("learning_paths", {
   updatedAt: timestamp("updated_at"),
 });
 
-// Base user model with extended profile
+// Document uploads for resumes and other files
+export const userDocuments = pgTable("user_documents", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  documentType: text("document_type").notNull(), // 'resume', 'certification', etc.
+  fileName: text("file_name").notNull(),
+  fileKey: text("file_key").notNull(), // For S3 or file storage reference
+  mimeType: text("mime_type").notNull(),
+  fileSize: integer("file_size").notNull(),
+  uploadedAt: timestamp("uploaded_at").defaultNow(),
+  parsedContent: jsonb("parsed_content").$type<{
+    raw_text?: string;
+    structured_data?: {
+      skills?: string[];
+      experience?: Array<{
+        title: string;
+        company: string;
+        startDate: string;
+        endDate?: string;
+        description: string;
+      }>;
+      education?: Array<{
+        institution: string;
+        degree: string;
+        field: string;
+        startDate: string;
+        endDate?: string;
+      }>;
+      certifications?: Array<{
+        name: string;
+        issuer: string;
+        issueDate: string;
+        expiryDate?: string;
+      }>;
+    };
+  }>(),
+});
+
+// Update the users table to include enriched profile data
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
@@ -132,6 +170,35 @@ export const users = pgTable("users", {
   displayName: text("display_name"),
   bio: text("bio"),
   profileImage: text("profile_image"),
+  // Add new fields for enriched profile
+  linkedinUrl: text("linkedin_url"),
+  githubUrl: text("github_url"),
+  portfolioUrl: text("portfolio_url"),
+  professionalOverview: text("professional_overview"),
+  skills: jsonb("skills").$type<string[]>().default([]),
+  experience: jsonb("experience").$type<Array<{
+    title: string;
+    company: string;
+    startDate: string;
+    endDate?: string;
+    description: string;
+    highlights?: string[];
+  }>>().default([]),
+  education: jsonb("education").$type<Array<{
+    institution: string;
+    degree: string;
+    field: string;
+    startDate: string;
+    endDate?: string;
+    achievements?: string[];
+  }>>().default([]),
+  certifications: jsonb("certifications").$type<Array<{
+    name: string;
+    issuer: string;
+    issueDate: string;
+    expiryDate?: string;
+    credentialUrl?: string;
+  }>>().default([]),
   preferences: jsonb("preferences").$type<{
     notifications: boolean;
     emailUpdates: boolean;
@@ -144,6 +211,8 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
+
+// Base user model with extended profile
 
 
 // Departments table
@@ -559,10 +628,15 @@ export const tmsProfilesRelations = relations(tmsProfiles, ({ one }) => ({
     fields: [tmsProfiles.hrmsEmployeeId],
     references: [hrmsProfiles.employeeId],
   }),
+  user: one(users, {
+    fields: [tmsProfiles.hrmsEmployeeId],
+    references: [users.id],
+  }),
 }));
 
 // Single definition of usersRelations that includes all relationships
 export const usersRelations = relations(users, ({ many, one }) => ({
+  documents: many(userDocuments),
   enrollments: many(enrollments),
   coachingSessions: many(coachingSessions),
   eventRegistrations: many(eventRegistrations),
@@ -988,3 +1062,18 @@ export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).ext
   proficiencyLevel: z.string().min(1, "Proficiency level is required"),
   assessmentCriteria: z.string().min(1, "Assessment criteria is required"),
 });
+
+// Add new types and insert schemas
+export type UserDocument = typeof userDocuments.$inferSelect;
+export const insertUserDocumentSchema = createInsertSchema(userDocuments);
+
+// Update the User type and insert schema
+export type User = typeof users.$inferSelect;
+export const insertUserSchema = createInsertSchema(users);
+
+export const userDocumentsRelations = relations(userDocuments, ({ one }) => ({
+  user: one(users, {
+    fields: [userDocuments.userId],
+    references: [users.id],
+  }),
+}));
