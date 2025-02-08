@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Webinar } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -6,20 +7,86 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, Video, Calendar, Users, Clock } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, ArrowLeft, Video, Calendar, Users, Clock, Edit } from "lucide-react";
 import { useLocation } from "wouter";
 import { format } from "date-fns";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import React from 'react';
+
+const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
 export default function WebinarDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const webinarId = parseInt(params.id);
 
   const { data: webinar, isLoading } = useQuery<Webinar>({
     queryKey: [`/api/webinars/${webinarId}`],
     enabled: !isNaN(webinarId),
   });
+
+  const form = useForm({
+    defaultValues: {
+      title: "",
+      description: "",
+      format: "live" as typeof WEBINAR_FORMATS[number],
+      duration: 60,
+      scheduledAt: new Date().toISOString().slice(0, 16),
+      maxParticipants: 100,
+      prerequisites: {
+        requiredLevel: 1,
+        requiredSkills: [],
+        recommendedSkills: []
+      },
+      materials: []
+    },
+  });
+
+  // Update the form when webinar data is loaded
+  React.useEffect(() => {
+    if (webinar) {
+      form.reset({
+        ...webinar,
+        scheduledAt: new Date(webinar.scheduledAt).toISOString().slice(0, 16),
+      });
+    }
+  }, [webinar, form]);
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest("PATCH", `/api/webinars/${webinarId}`, data);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update webinar");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/webinars/${webinarId}`] });
+      setEditDialogOpen(false);
+      toast({ title: "Webinar updated successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update webinar",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: any) => {
+    updateMutation.mutate(data);
+  };
 
   if (isLoading) {
     return (
@@ -54,14 +121,147 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
   return (
     <DashboardLayout>
       <div className="p-6">
-        <Button
-          variant="ghost"
-          onClick={() => navigate("/webinars")}
-          className="mb-4"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Webinars
-        </Button>
+        <div className="flex justify-between items-center mb-6">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/webinars")}
+            className="mb-4"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Webinars
+          </Button>
+
+          {user?.isAdmin && (
+            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit Webinar
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Edit Webinar</DialogTitle>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Title</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="format"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Format</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select format" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {WEBINAR_FORMATS.map((format) => (
+                                <SelectItem key={format} value={format}>
+                                  {format.charAt(0).toUpperCase() + format.slice(1)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="duration"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Duration (minutes)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="maxParticipants"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Max Participants</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="scheduledAt"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Scheduled Date and Time</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="datetime-local"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" disabled={updateMutation.isPending}>
+                      {updateMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Update Webinar
+                    </Button>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
 
         <div className="space-y-6">
           <div>
@@ -157,7 +357,7 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
               <CardContent>
                 <ul className="list-disc pl-5 space-y-2">
                   {webinar.materials.map((material, index) => (
-                    <li key={index}>{material.title}</li>
+                    <li key={index}>{material.name}</li>
                   ))}
                 </ul>
               </CardContent>
