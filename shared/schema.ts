@@ -511,6 +511,17 @@ export const tmsProfiles = pgTable("tms_profiles", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Add employeeSkills table after tmsProfiles table
+export const employeeSkills = pgTable("employee_skills", {
+  id: serial("id").primaryKey(),
+  employeeId: text("employee_id").notNull().references(() => hrmsProfiles.employeeId),
+  skillId: integer("skill_id").notNull().references(() => skills.id),
+  proficiencyLevel: text("proficiency_level").notNull(),
+  assessedAt: timestamp("assessed_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Add new table for employee cohorts
 export const employeeCohorts = pgTable("employee_cohorts", {
   id: serial("id").primaryKey(),
@@ -689,7 +700,6 @@ export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
   }),
 }));
 
-
 // Add the type and insert schema
 export type EmployeeCohort = typeof employeeCohorts.$inferSelect;
 export const insertEmployeeCohortSchema = createInsertSchema(employeeCohorts).extend({
@@ -790,10 +800,12 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
     evaluationMethods: z.array(z.string()),
   }).optional().nullable(),
 });
+
+// Fix the insertCourseSchema difficulty enum
 export const insertCourseSchema = createInsertSchema(courses).extend({
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
   title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Description is required"),
+  description:z.string().min(1, "Description is required"),
   category: z.string().min(1, "Category is required"),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]),
   format: z.enum(["self-paced", "instructor-led", "hybrid"]),
@@ -850,14 +862,13 @@ export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
   isActive: z.boolean().default(true),
 });
 
-// Update the cohort coach schema to handle single coach assignment
-export const insertCohortCoachSchema = z.object({
+// Move and fix CohortCoach related schemas
+export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
+export const insertCohortCoachSchema = createInsertSchema(cohortCoaches).extend({
   cohortId: z.number(),
-  coachId: z.number(), // Changed from coachIds array to single coachId
+  coachId: z.number(),
   createdAt: z.date().optional(),
 });
-
-export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
 
 export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
 export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
@@ -903,6 +914,18 @@ export const cohortLearningPathAssignmentsRelations = relations(cohortLearningPa
   }),
 }));
 
+// Add relation for employeeSkills
+export const employeeSkillsRelations = relations(employeeSkills, ({ one }) => ({
+  employee: one(hrmsProfiles, {
+    fields: [employeeSkills.employeeId],
+    references: [hrmsProfiles.employeeId],
+  }),
+  skill: one(skills, {
+    fields: [employeeSkills.skillId],
+    references: [skills.id],
+  }),
+}));
+
 // Add relation for courseContent
 export const courseContentRelations = relations(courseContent, ({ one }) => ({
   course: one(courses, {
@@ -911,14 +934,24 @@ export const courseContentRelations = relations(courseContent, ({ one }) => ({
   }),
 }));
 
-// Add the type definition
+// Add types for the new tables
+export type EmployeeSkill = typeof employeeSkills.$inferSelect;
 export type CourseContent = typeof courseContent.$inferSelect;
+
+// Add insert schemas for the new tables
+export const insertEmployeeSkillSchema = createInsertSchema(employeeSkills).extend({
+  employeeId: z.string(),
+  skillId: z.number(),
+  proficiencyLevel: z.string(),
+});
+
 export const insertCourseContentSchema = createInsertSchema(courseContent).extend({
   contentType: z.enum(['video', 'document', 'audio', 'link']),
   url: z.string().url().optional(),
   fileKey: z.string().optional(),
   isRequired: z.boolean().default(false),
 });
+
 
 // Add relations for the new tables
 export const departmentsRelations = relations(departments, ({ many }) => ({

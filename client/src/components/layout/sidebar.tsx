@@ -18,7 +18,8 @@ import {
   Book,
   Layers,
   BarChart,
-  Network 
+  Network,
+  PieChart 
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,12 @@ const baseItems = [
         title: "Skill Framework",
         icon: Network,
         href: "/skill-framework",
+        adminOnly: true,
+      },
+      {
+        title: "Skill Gap Analytics",
+        icon: PieChart,
+        href: "/skill-analytics",
         adminOnly: true,
       }
     ]

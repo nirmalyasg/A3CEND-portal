@@ -6,7 +6,7 @@ import {
   insertCourseSchema, insertLearningPathSchema, insertSkillSchema, 
   insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema, 
   insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema, 
-  insertEmployeeCohortSchema, learningPaths, learningPathAssignments, 
+  insertEmployeeCohortSchema, learningPaths, learningPathAssignments, employeeSkills,
   hrmsProfiles, courses, assessments, webinars, coachingTopics 
 } from "@shared/schema";
 import { z } from "zod";
@@ -508,6 +508,56 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add this endpoint after the skills endpoints
+  app.get("/api/skill-gaps", async (_req, res) => {
+    try {
+      // Get all skills and employees
+      const [skills, employees] = await Promise.all([
+        storage.getAllSkills(),
+        storage.getAllEmployees()
+      ]);
+
+      console.log(`Analyzing skill gaps for ${skills.length} skills across ${employees.length} employees`);
+
+      // Calculate skill coverage for each skill
+      const skillGaps = await Promise.all(skills.map(async (skill) => {
+        // Get employees with this skill from the skill assignments
+        const employeesWithSkill = await db.select()
+          .from(employeeSkills)
+          .where(eq(employeeSkills.skillId, skill.id));
+
+        const totalEmployees = employees.length;
+        const skillCount = employeesWithSkill.length;
+        const percentage = Math.round((skillCount / totalEmployees) * 100);
+
+        // Determine status based on coverage percentage
+        let status: 'red' | 'yellow' | 'green';
+        if (percentage < 30) {
+          status = 'red'; // Critical gap - less than 30% coverage
+        } else if (percentage < 70) {
+          status = 'yellow'; // Potential gap - between 30-70% coverage
+        } else {
+          status = 'green'; // Well covered - over 70% coverage
+        }
+
+        console.log(`Skill: ${skill.name}, Coverage: ${percentage}%, Status: ${status}`);
+
+        return {
+          skillName: skill.name,
+          totalEmployees,
+          skillCount,
+          status,
+          percentage
+        };
+      }));
+
+      res.json(skillGaps);
+    } catch (error) {
+      console.error("Error analyzing skill gaps:", error);
+      res.status(500).json({ message: "Failed to analyze skill gaps" });
+    }
+  });
+
   // Enrollments
   app.post("/api/courses/:courseId/enroll", async (req, res) => {
     try {
@@ -851,7 +901,7 @@ export function registerRoutes(app: Express): Server {
         costRange: req.body.costRange || null,
         isActive: true,
         createdAt: new Date(),
-        updatedAt: new Date(),
+updatedAt: new Date(),
       };
 
       console.log("Attempting to parse cohort data:", cohortData);
@@ -898,7 +948,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Verify the coach exists
-      const coach = awaitstorage.getCoach(coachId);
+      const coach = await storage.getCoach(coachId);
       if (!coach) {
         return res.status(404).json({ message: "Coach not found" });
       }
