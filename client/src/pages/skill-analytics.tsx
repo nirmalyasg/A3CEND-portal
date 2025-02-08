@@ -8,44 +8,44 @@ import { Progress } from "@/components/ui/progress";
 
 interface SkillCoverage {
   skillId: number;
-  skillName: string;
-  skillCategory: string;
-  totalEmployees: number;
-  coverage: number;
-  status: 'red' | 'yellow' | 'green';
+  name: string;
+  peopleCount: number;
+  status: 'critical' | 'limited' | 'covered';
 }
 
-const getSkillStatus = (coverage: number): 'red' | 'yellow' | 'green' => {
-  if (coverage === 0) return 'red';
-  if (coverage < 30) return 'yellow';
-  return 'green';
+interface SkillCoverageResponse {
+  criticalGaps: number;
+  limitedCoverage: number;
+  wellCovered: number;
+  details: SkillCoverage[];
+}
+
+const getStatusColor = (status: 'critical' | 'limited' | 'covered') => {
+  switch (status) {
+    case 'critical':
+      return 'text-destructive';
+    case 'limited':
+      return 'text-yellow-500';
+    case 'covered':
+      return 'text-green-500';
+  }
 };
 
-const getStatusIcon = (status: 'red' | 'yellow' | 'green') => {
+const getStatusIcon = (status: 'critical' | 'limited' | 'covered') => {
   switch (status) {
-    case 'red':
+    case 'critical':
       return <AlertTriangle className="h-4 w-4 text-destructive" />;
-    case 'yellow':
+    case 'limited':
       return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
-    case 'green':
+    case 'covered':
       return <CheckCircle2 className="h-4 w-4 text-green-500" />;
   }
 };
 
 export default function SkillAnalyticsPage() {
-  // Fetch skill coverage data
-  const { data: skillCoverage, isLoading } = useQuery<SkillCoverage[]>({
+  const { data: coverage, isLoading } = useQuery<SkillCoverageResponse>({
     queryKey: ['/api/analytics/skill-coverage'],
   });
-
-  // Calculate overall statistics
-  const stats = skillCoverage?.reduce(
-    (acc, curr) => {
-      acc[curr.status]++;
-      return acc;
-    },
-    { red: 0, yellow: 0, green: 0 }
-  );
 
   if (isLoading) {
     return (
@@ -75,7 +75,7 @@ export default function SkillAnalyticsPage() {
               <AlertTriangle className="h-4 w-4 text-red-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.red || 0}</div>
+              <div className="text-2xl font-bold">{coverage?.criticalGaps || 0}</div>
               <p className="text-xs text-muted-foreground">Skills with no coverage</p>
             </CardContent>
           </Card>
@@ -86,7 +86,7 @@ export default function SkillAnalyticsPage() {
               <AlertTriangle className="h-4 w-4 text-yellow-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.yellow || 0}</div>
+              <div className="text-2xl font-bold">{coverage?.limitedCoverage || 0}</div>
               <p className="text-xs text-muted-foreground">Skills needing attention</p>
             </CardContent>
           </Card>
@@ -97,7 +97,7 @@ export default function SkillAnalyticsPage() {
               <CheckCircle2 className="h-4 w-4 text-green-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.green || 0}</div>
+              <div className="text-2xl font-bold">{coverage?.wellCovered || 0}</div>
               <p className="text-xs text-muted-foreground">Skills with good coverage</p>
             </CardContent>
           </Card>
@@ -111,7 +111,7 @@ export default function SkillAnalyticsPage() {
           <CardContent>
             <ScrollArea className="h-[600px] pr-4">
               <div className="space-y-4">
-                {skillCoverage?.map((skill) => (
+                {coverage?.details.map((skill) => (
                   <div
                     key={skill.skillId}
                     className="p-4 rounded-lg border bg-card"
@@ -119,31 +119,24 @@ export default function SkillAnalyticsPage() {
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
                         {getStatusIcon(skill.status)}
-                        <h3 className="font-semibold">{skill.skillName}</h3>
+                        <h3 className="font-semibold">{skill.name}</h3>
                       </div>
-                      <Badge variant="outline">{skill.skillCategory}</Badge>
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-muted-foreground" />
                         <span className="text-sm text-muted-foreground">
-                          {skill.totalEmployees} employees
+                          {skill.peopleCount} people
                         </span>
                       </div>
                       <div>
                         <div className="flex justify-between mb-1">
                           <span className="text-sm">Coverage</span>
-                          <span className="text-sm">{skill.coverage}%</span>
+                          <span className="text-sm">{skill.peopleCount} employees</span>
                         </div>
                         <Progress 
-                          value={skill.coverage} 
-                          className={
-                            skill.status === 'red' 
-                              ? 'text-destructive' 
-                              : skill.status === 'yellow' 
-                                ? 'text-yellow-500' 
-                                : 'text-green-500'
-                          }
+                          value={skill.peopleCount > 0 ? (skill.peopleCount / 0.05) : 0} 
+                          className={getStatusColor(skill.status)}
                         />
                       </div>
                     </div>

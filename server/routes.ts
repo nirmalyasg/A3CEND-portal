@@ -898,14 +898,15 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Verify the coach exists
-      const coach = awaitstorage.getCoach(coachId);
+      const coach = await storage.getCoach(coachId);
       if (!coach) {
         return res.status(404).json({ message: "Coach not found" });
       }
 
       const assignment = await storage.assignCoachToCohort({
         cohortId,
-        coachId
+        coachId,
+        createdAt: new Date(),
       });
 
       res.status(201).json(assignment);
@@ -1351,6 +1352,66 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error uploading file:", error);
       res.status(500).json({ message: "Failed to upload file" });
+    }
+  });
+
+  // Add this endpoint after other routes
+  app.get("/api/analytics/skill-coverage", async (_req, res) => {
+    try {
+      // Get all skills and employees
+      const [skills, employees] = await Promise.all([
+        storage.getAllSkills(),
+        storage.getAllEmployees()
+      ]);
+
+      // Get employee skills through their profiles
+      const employeeSkills = await Promise.all(
+        employees.map(async (employee) => {
+          if (employee.userId) {
+            const profile = await storage.getUserProfile(employee.userId);
+            return profile?.skills || [];
+          }
+          return [];
+        })
+      );
+
+      // Flatten all employee skills
+      const allEmployeeSkills = employeeSkills.flat();
+
+      // Calculate coverage for each skill
+      const skillCoverage = skills.map(skill => {
+        const peopleWithSkill = allEmployeeSkills.filter(s => s.skillId === skill.id).length;
+        const coverage = {
+          skillId: skill.id,
+          name: skill.name,
+          peopleCount: peopleWithSkill,
+          status: 'critical' as const
+        };
+
+        // Categorize based on coverage
+        if (peopleWithSkill === 0) {
+          coverage.status = 'critical';
+        } else if (peopleWithSkill < 3) {
+          coverage.status = 'limited';
+        } else {
+          coverage.status = 'covered';
+        }
+
+        return coverage;
+      });
+
+      // Group skills by coverage status
+      const result = {
+        criticalGaps: skillCoverage.filter(s => s.status === 'critical').length,
+        limitedCoverage: skillCoverage.filter(s => s.status === 'limited').length,
+        wellCovered: skillCoverage.filter(s => s.status === 'covered').length,
+        details: skillCoverage
+      };
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error analyzing skill coverage:", error);
+      res.status(500).json({ message: "Failed to analyze skill coverage" });
     }
   });
 
