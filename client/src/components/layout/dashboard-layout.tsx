@@ -35,12 +35,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               alt="Logo"
               className="h-8 w-auto"
               onError={(e) => {
+                console.error('Logo failed to load:', e);
                 e.currentTarget.onerror = null;
                 e.currentTarget.style.display = 'none';
-                if (e.currentTarget.nextElementSibling) {
-                  (e.currentTarget.nextElementSibling as HTMLElement).style.display = 'block';
-                }
               }}
+              onLoad={() => console.log('Logo loaded successfully')}
             />
           </div>
         </div>
