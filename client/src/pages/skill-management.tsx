@@ -103,9 +103,11 @@ function SkillManagementPage() {
     queryKey: ['/api/skill-framework/departments', selectedDepartmentId, 'roles'],
     queryFn: async () => {
       if (!selectedDepartmentId) return [];
+      console.log('Fetching roles for department:', selectedDepartmentId);
       const response = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`, {
         method: 'GET'
       });
+      console.log('Roles response:', response);
       if (!response) return [];
       return response;
     },
@@ -370,7 +372,7 @@ function SkillManagementPage() {
                           {loadingRoles ? (
                             <SelectItem value="loading" disabled>Loading roles...</SelectItem>
                           ) : !departmentRoles || departmentRoles.length === 0 ? (
-                            <SelectItem value="no-roles" disabled>No roles found</SelectItem>
+                            <SelectItem value="no-roles" disabled>No roles found for this department</SelectItem>
                           ) : (
                             departmentRoles.map((role) => (
                               <SelectItem key={role.id} value={role.id.toString()}>

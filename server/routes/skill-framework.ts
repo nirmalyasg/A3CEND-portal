@@ -116,6 +116,18 @@ router.get('/departments/:departmentId/roles', async (req, res) => {
     const { departmentId } = req.params;
     console.log('Fetching roles for department:', departmentId);
 
+    // First verify the department exists
+    const [department] = await db.select()
+      .from(departments)
+      .where(eq(departments.id, parseInt(departmentId)));
+
+    if (!department) {
+      console.log('Department not found:', departmentId);
+      return res.status(404).json({ message: 'Department not found' });
+    }
+
+    console.log('Found department:', department);
+
     const departmentRoles = await db.select({
       id: roles.id,
       name: roles.name,
