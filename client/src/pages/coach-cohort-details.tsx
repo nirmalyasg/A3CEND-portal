@@ -90,13 +90,20 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
                   {coaches.map((coach) => (
                     <Card key={coach.id} className="cursor-pointer hover:bg-accent">
                       <CardHeader>
-                        <CardTitle className="text-lg">{coach.firstName} {coach.lastName}</CardTitle>
-                        <CardDescription>{coach.specialty || 'No specialty listed'}</CardDescription>
+                        <CardTitle className="text-lg">{coach.name}</CardTitle>
+                        <CardDescription>{coach.bio || 'No bio available'}</CardDescription>
                       </CardHeader>
                       <CardContent>
-                        <p className="text-sm text-muted-foreground">{coach.yearsOfExperience} years of experience</p>
-                        {coach.email && (
-                          <p className="text-sm text-muted-foreground mt-1">{coach.email}</p>
+                        <p className="text-sm text-muted-foreground">Location: {coach.location}</p>
+                        {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
+                          <div className="mt-2">
+                            <p className="text-sm font-medium">Expertise:</p>
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {coach.expertiseAreas.map((area) => (
+                                <Badge key={area} variant="secondary">{area}</Badge>
+                              ))}
+                            </div>
+                          </div>
                         )}
                       </CardContent>
                       <CardFooter>

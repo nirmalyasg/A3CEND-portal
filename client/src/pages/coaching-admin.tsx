@@ -28,7 +28,7 @@ type Language = typeof LANGUAGES[number];
 type ExpertiseArea = typeof EXPERTISE_AREAS[number];
 type LocationPreference = typeof LOCATION_PREFERENCES[number];
 
-export default function CoachingAdminPage() {
+export default function CoachingAdmin() {
   const [, setLocation] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
