@@ -682,26 +682,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getWebinar(id: number): Promise<Webinar | undefined> {
-    const [webinar] = await db
-      .select({
-        id: webinars.id,
-        title: webinars.title,
-        description: webinars.description,
-        format: webinars.format,
-        presenterId: webinars.presenterId,
-        scheduledAt: webinars.scheduledAt,
-        duration: webinars.duration,
-        maxParticipants: webinars.maxParticipants,
-        prerequisites: webinars.prerequisites,
-        materials: webinars.materials,
-        speakerBio: webinars.speakerBio,
-        isActive: webinars.isActive,
-        createdAt: webinars.createdAt,
-        updatedAt: webinars.updatedAt
-      })
-      .from(webinars)
-      .where(eq(webinars.id, id));
-    return webinar;
+    try {
+      console.log("Fetching webinar with ID:", id);
+      const [webinar] = await db
+        .select()
+        .from(webinars)
+        .where(eq(webinars.id, id));
+
+      console.log("Found webinar:", webinar);
+      return webinar;
+    } catch (error) {
+      console.error("Error fetching webinar:", error);
+      throw error;
+    }
   }
 
   async getAllWebinars(): Promise<Webinar[]> {
