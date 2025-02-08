@@ -1,27 +1,40 @@
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort, Assessment, Webinar, CoachingTopic } from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck } from "lucide-react";
+import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck, Timer } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 
+// Component for loading skeleton
+const LoadingSkeleton = () => (
+  <div className="space-y-4">
+    <Skeleton className="h-8 w-3/4" />
+    <Skeleton className="h-24 w-full" />
+    <div className="grid gap-4 md:grid-cols-2">
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-32 w-full" />
+    </div>
+  </div>
+);
 
 export default function HomePage() {
   const { user } = useAuth();
   const [location, setLocation] = useLocation();
 
   // Regular user queries
-  const { data: enrollments } = useQuery<Enrollment[]>({
+  const { data: enrollments, isLoading: loadingEnrollments } = useQuery<Enrollment[]>({
     queryKey: ["/api/enrollments"],
     enabled: !user?.isAdmin,
   });
 
   // Query for learning path components
-  const { data: userComponents } = useQuery<{
+  const { data: userComponents, isLoading: loadingComponents } = useQuery<{
     courses: Course[];
     assessments: Assessment[];
     webinars: Webinar[];
@@ -31,23 +44,23 @@ export default function HomePage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
 
-  // Admin queries remain unchanged
-  const { data: employees } = useQuery<HrmsProfile[]>({
+  // Admin queries
+  const { data: employees, isLoading: loadingEmployees } = useQuery<HrmsProfile[]>({
     queryKey: ["/api/employees"],
     enabled: user?.isAdmin,
   });
 
-  const { data: cohorts } = useQuery<CoachCohort[]>({
+  const { data: cohorts, isLoading: loadingCohorts } = useQuery<CoachCohort[]>({
     queryKey: ["/api/coach-cohorts"],
     enabled: user?.isAdmin,
   });
 
-  const { data: courses } = useQuery<Course[]>({
+  const { data: courses, isLoading: loadingCourses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
     enabled: user?.isAdmin,
   });
 
-  const { data: learningPaths } = useQuery<LearningPath[]>({
+  const { data: learningPaths, isLoading: loadingPaths } = useQuery<LearningPath[]>({
     queryKey: ["/api/learning-paths"],
     enabled: user?.isAdmin,
   });
@@ -64,7 +77,7 @@ export default function HomePage() {
           {/* Stats Overview */}
           <div className="grid gap-4 md:grid-cols-4">
             <Link href="/admin/employees">
-              <Card className="hover:bg-accent transition-colors">
+              <Card className="hover:bg-accent transition-colors cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
                   <Users className="h-4 w-4 text-muted-foreground" />
@@ -79,7 +92,7 @@ export default function HomePage() {
             </Link>
 
             <Link href="/employee-cohorts">
-              <Card className="hover:bg-accent transition-colors">
+              <Card className="hover:bg-accent transition-colors cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Active Cohorts</CardTitle>
                   <Briefcase className="h-4 w-4 text-muted-foreground" />
@@ -96,7 +109,7 @@ export default function HomePage() {
             </Link>
 
             <Link href="/learning-paths">
-              <Card className="hover:bg-accent transition-colors">
+              <Card className="hover:bg-accent transition-colors cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Learning Paths</CardTitle>
                   <BookMarked className="h-4 w-4 text-muted-foreground" />
@@ -111,7 +124,7 @@ export default function HomePage() {
             </Link>
 
             <Link href="/courses">
-              <Card className="hover:bg-accent transition-colors">
+              <Card className="hover:bg-accent transition-colors cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Available Courses</CardTitle>
                   <Library className="h-4 w-4 text-muted-foreground" />
@@ -126,95 +139,92 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {/* Employee Admin Quick Links */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Employee Administration</CardTitle>
-              <CardDescription>Employee and cohort management tasks</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/admin/employees" className="flex flex-col items-center justify-center space-y-2">
-                    <Users className="h-6 w-6" />
-                    <span>Employee Directory</span>
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/employee-cohorts" className="flex flex-col items-center justify-center space-y-2">
-                    <Briefcase className="h-6 w-6" />
-                    <span>Employee Cohorts</span>
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/skills" className="flex flex-col items-center justify-center space-y-2">
-                    <Award className="h-6 w-6" />
-                    <span>Skills Management</span>
-                  </Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Admin Quick Links */}
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Employee Admin Quick Links */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Employee Administration</CardTitle>
+                <CardDescription>Employee and cohort management tasks</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Button asChild variant="outline" className="h-24">
+                    <Link href="/admin/employees" className="flex flex-col items-center justify-center space-y-2">
+                      <Users className="h-6 w-6" />
+                      <span>Employee Directory</span>
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" className="h-24">
+                    <Link href="/employee-cohorts" className="flex flex-col items-center justify-center space-y-2">
+                      <Briefcase className="h-6 w-6" />
+                      <span>Employee Cohorts</span>
+                    </Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
 
-          {/* Learning Management Quick Links */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Learning Management</CardTitle>
-              <CardDescription>Course and learning path administration</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-4">
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/courses" className="flex flex-col items-center justify-center space-y-2">
-                    <BookOpen className="h-6 w-6" />
-                    <span>Manage Courses</span>
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/webinars" className="flex flex-col items-center justify-center space-y-2">
-                    <Video className="h-6 w-6" />
-                    <span>Manage Webinars</span>
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/assessments" className="flex flex-col items-center justify-center space-y-2">
-                    <FileCheck className="h-6 w-6" />
-                    <span>Manage Assessments</span>
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-24">
-                  <Link href="/learning-paths" className="flex flex-col items-center justify-center space-y-2">
-                    <BookMarked className="h-6 w-6" />
-                    <span>Learning Paths</span>
-                  </Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+            {/* Learning Management Quick Links */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Learning Management</CardTitle>
+                <CardDescription>Course and learning path administration</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Button asChild variant="outline" className="h-24">
+                    <Link href="/courses" className="flex flex-col items-center justify-center space-y-2">
+                      <BookOpen className="h-6 w-6" />
+                      <span>Manage Courses</span>
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" className="h-24">
+                    <Link href="/learning-paths" className="flex flex-col items-center justify-center space-y-2">
+                      <BookMarked className="h-6 w-6" />
+                      <span>Learning Paths</span>
+                    </Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </DashboardLayout>
     );
   }
 
-  // Regular user view update
+  // Regular user view
+  const isLoading = loadingEnrollments || loadingComponents;
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="p-6 space-y-6">
+          <LoadingSkeleton />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout>
       <div className="p-6 space-y-6">
-        {/* User Profile Section */}
-        <Card>
+        {/* User Profile and Learning Progress */}
+        <Card className="bg-gradient-to-br from-primary/10 via-background to-background">
           <CardContent className="p-6">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2">
               <div>
                 <h2 className="text-2xl font-bold">{user?.displayName}</h2>
                 <p className="text-muted-foreground">{user?.username}</p>
-                <div className="mt-4">
+                <div className="mt-4 space-y-2">
                   <div className="text-sm">
                     <span className="font-medium">Role:</span>{" "}
-                    <span className="text-muted-foreground capitalize">
+                    <Badge variant="outline" className="capitalize">
                       {user?.isAdmin ? "Admin" : "Learner"}
-                    </span>
+                    </Badge>
                   </div>
-                  <div className="text-sm mt-1">
+                  <div className="text-sm">
                     <span className="font-medium">Member Since:</span>{" "}
                     <span className="text-muted-foreground">
                       {new Date(user?.createdAt ?? "").toLocaleDateString()}
@@ -223,24 +233,61 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Assigned Learning Paths Section */}
+              {/* Overall Progress */}
               <div>
-                <h3 className="font-semibold mb-4">Current Learning Paths</h3>
+                <h3 className="font-semibold mb-4">Learning Progress</h3>
                 <div className="space-y-4">
-                  {/* This section is removed because learning paths are now fetched through userComponents */}
+                  <div>
+                    <div className="flex justify-between text-sm mb-2">
+                      <span>Course Completion</span>
+                      <span>{Math.round((enrollments?.filter(e => e.progress === 100).length || 0) / (enrollments?.length || 1) * 100)}%</span>
+                    </div>
+                    <Progress value={(enrollments?.filter(e => e.progress === 100).length || 0) / (enrollments?.length || 1) * 100} className="h-2" />
+                  </div>
                 </div>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Learning Components */}
+        {/* Quick Actions */}
+        <div className="grid gap-4 md:grid-cols-4">
+          <Button asChild variant="outline" className="h-20">
+            <Link href="/courses" className="flex items-center justify-center space-x-2">
+              <BookOpen className="h-5 w-5" />
+              <span>Browse Courses</span>
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="h-20">
+            <Link href="/skills" className="flex items-center justify-center space-x-2">
+              <Award className="h-5 w-5" />
+              <span>View Skills</span>
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="h-20">
+            <Link href="/learning-paths" className="flex items-center justify-center space-x-2">
+              <GraduationCap className="h-5 w-5" />
+              <span>Learning Paths</span>
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="h-20">
+            <Link href="/user-profile" className="flex items-center justify-center space-x-2">
+              <Users className="h-5 w-5" />
+              <span>My Profile</span>
+            </Link>
+          </Button>
+        </div>
+
+        {/* Learning Components Grid */}
         <div className="grid gap-6 md:grid-cols-2">
-          {/* Assigned Courses */}
+          {/* Current Courses */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">My Courses</CardTitle>
-              <CardDescription>Courses from your learning paths</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg">My Courses</CardTitle>
+                <CardDescription>Your active course enrollments</CardDescription>
+              </div>
+              <Timer className="h-5 w-5 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -249,7 +296,7 @@ export default function HomePage() {
                     <div key={course.id} className="space-y-1.5">
                       <div className="flex justify-between text-sm">
                         <Link href={`/courses/${course.id}`}>
-                          <span className="hover:underline">{course.title}</span>
+                          <span className="hover:underline font-medium">{course.title}</span>
                         </Link>
                         <span className="text-muted-foreground">
                           {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
@@ -266,67 +313,71 @@ export default function HomePage() {
                 )}
               </div>
             </CardContent>
+            <CardFooter>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/courses">View All Courses</Link>
+              </Button>
+            </CardFooter>
           </Card>
 
-          {/* Assigned Assessments */}
+          {/* Upcoming Activities */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Required Assessments</CardTitle>
-              <CardDescription>Assessments from your learning paths</CardDescription>
+              <CardTitle className="text-lg">Upcoming Activities</CardTitle>
+              <CardDescription>Scheduled assessments and webinars</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {userComponents?.assessments && userComponents.assessments.length > 0 ? (
-                  userComponents.assessments.map((assessment) => (
-                    <div key={assessment.id} className="flex justify-between items-center">
-                      <div>
-                        <h4 className="font-medium">{assessment.title}</h4>
-                        <p className="text-sm text-muted-foreground">{assessment.description}</p>
+                {/* Assessments */}
+                {userComponents?.assessments && userComponents.assessments.length > 0 && (
+                  <div>
+                    <h4 className="font-medium mb-2">Pending Assessments</h4>
+                    {userComponents.assessments.map((assessment) => (
+                      <div key={assessment.id} className="flex justify-between items-center mb-3">
+                        <div>
+                          <p className="font-medium">{assessment.title}</p>
+                          <p className="text-sm text-muted-foreground">{assessment.description}</p>
+                        </div>
+                        <Link href={`/assessments/${assessment.id}`}>
+                          <Button variant="outline" size="sm">Start</Button>
+                        </Link>
                       </div>
-                      <Link href={`/assessments/${assessment.id}`}>
-                        <Button variant="outline" size="sm">Start Assessment</Button>
-                      </Link>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">No assessments currently assigned</p>
+                    ))}
+                  </div>
+                )}
+
+                {/* Webinars */}
+                {userComponents?.webinars && userComponents.webinars.length > 0 && (
+                  <div>
+                    <h4 className="font-medium mb-2">Upcoming Webinars</h4>
+                    {userComponents.webinars.map((webinar) => (
+                      <div key={webinar.id} className="flex justify-between items-center mb-3">
+                        <div>
+                          <p className="font-medium">{webinar.title}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {new Date(webinar.scheduledAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <Link href={`/webinars/${webinar.id}`}>
+                          <Button variant="outline" size="sm">Join</Button>
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {(!userComponents?.assessments?.length && !userComponents?.webinars?.length) && (
+                  <p className="text-sm text-muted-foreground">No upcoming activities</p>
                 )}
               </div>
             </CardContent>
           </Card>
 
-          {/* Assigned Webinars */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Upcoming Webinars</CardTitle>
-              <CardDescription>Webinars from your learning paths</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {userComponents?.webinars && userComponents.webinars.length > 0 ? (
-                  userComponents.webinars.map((webinar) => (
-                    <div key={webinar.id} className="flex justify-between items-center">
-                      <div>
-                        <h4 className="font-medium">{webinar.title}</h4>
-                        <p className="text-sm text-muted-foreground">{webinar.description}</p>
-                      </div>
-                      <Link href={`/webinars/${webinar.id}`}>
-                        <Button variant="outline" size="sm">Join Webinar</Button>
-                      </Link>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">No webinars currently scheduled</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Coaching Topics */}
+          {/* Coaching Sessions */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Coaching Sessions</CardTitle>
-              <CardDescription>Coaching topics from your learning paths</CardDescription>
+              <CardDescription>Your assigned coaching topics</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -338,7 +389,7 @@ export default function HomePage() {
                         <p className="text-sm text-muted-foreground">{topic.description}</p>
                       </div>
                       <Link href={`/coaching/${topic.id}`}>
-                        <Button variant="outline" size="sm">Schedule Session</Button>
+                        <Button variant="outline" size="sm">Schedule</Button>
                       </Link>
                     </div>
                   ))
@@ -347,6 +398,11 @@ export default function HomePage() {
                 )}
               </div>
             </CardContent>
+            <CardFooter>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/coaching">View All Coaching Options</Link>
+              </Button>
+            </CardFooter>
           </Card>
         </div>
       </div>
