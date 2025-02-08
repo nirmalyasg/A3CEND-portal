@@ -29,11 +29,17 @@ interface EmployeeProfile {
   performanceRating: number;
 }
 
-export default function EmployeeDetailPage({ params }: { params: { id: string } }) {
+export default function EmployeeDetail({ params }: { params: { id: string } }) {
+  console.log("Employee Detail Page - ID:", params.id);
+
   const { data: employee, isLoading, error } = useQuery<EmployeeProfile>({
     queryKey: ["/api/employees", params.id],
     enabled: !!params.id,
   });
+
+  console.log("Employee data:", employee);
+  console.log("Loading:", isLoading);
+  console.log("Error:", error);
 
   if (isLoading) {
     return (
@@ -157,8 +163,8 @@ export default function EmployeeDetailPage({ params }: { params: { id: string } 
                       {employee.performanceRating?.toFixed(1) ?? 'N/A'}
                     </Badge>
                     <span className="text-sm text-muted-foreground">
-                      {employee.performanceRating >= 4 ? "Exceeding Expectations" : 
-                       employee.performanceRating >= 3 ? "Meeting Expectations" : "Needs Improvement"}
+                      {employee.performanceRating >= 4 ? "Exceeding Expectations" :
+                        employee.performanceRating >= 3 ? "Meeting Expectations" : "Needs Improvement"}
                     </span>
                   </div>
                 </div>
