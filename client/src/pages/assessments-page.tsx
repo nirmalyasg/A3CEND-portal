@@ -62,6 +62,11 @@ export default function AssessmentsPage() {
     queryKey: ['/api/skills'],
   });
 
+  const skillOptions = skills?.map(skill => ({
+    value: skill.id.toString(),
+    label: skill.name
+  })) || [];
+
   // Use the appropriate assessments based on user type
   const assessments = user?.isAdmin ? allAssessments : learningPathComponents?.assessments || [];
   const isLoading = user?.isAdmin ? isLoadingAllAssessments : isLoadingComponents;
