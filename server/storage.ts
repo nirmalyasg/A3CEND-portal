@@ -850,7 +850,7 @@ export class DatabaseStorage implements IStorage {
       if (!cohort) {
         console.error("No cohort found for ID:", cohortId);
         throw new Error("Cohort not found");
-            }
+        }
 
       console.log("Found cohort:", cohort);
 
@@ -881,7 +881,7 @@ export class DatabaseStorage implements IStorage {
         coaches: assignedCoaches
       };
     } catch (error) {
-      console.error("ErroringetCohortWithCoaches:", error);
+      console.error("Error in getCohortWithCoaches:", error);
       throw error;
     }
   }
@@ -1145,9 +1145,11 @@ export class DatabaseStorage implements IStorage {
 
   async getLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
     try {
+      console.log("Getting individual learning path assignments for employee:", employeeId);
+
       const assignments = await db
         .select({
-          learningPath: learningPaths
+          learningPath: learningPaths,
         })
         .from(learningPathAssignments)
         .innerJoin(
@@ -1156,6 +1158,7 @@ export class DatabaseStorage implements IStorage {
         )
         .where(eq(learningPathAssignments.employeeId, employeeId));
 
+      console.log(`Found ${assignments.length} individual learning path assignments`);
       return assignments.map(({ learningPath }) => learningPath);
     } catch (error) {
       console.error("Error in getLearningPathAssignments:", error);
@@ -1165,22 +1168,26 @@ export class DatabaseStorage implements IStorage {
 
   async getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
     try {
-      // Get all cohorts the employee belongs to
-      const employeeCohorts = await db
+      console.log("Getting cohort learning path assignments for employee:", employeeId);
+
+      // First get all cohorts that contain this employee
+      const cohorts = await db
         .select()
         .from(employeeCohorts)
-        .where(sql`${employeeCohorts.employeeIds} @> ARRAY[${employeeId}]::text[]`);
+        .where(sql`${employeeId} = ANY(${employeeCohorts.employeeIds})`);
 
-      const cohortIds = employeeCohorts.map(cohort => cohort.id);
+      console.log(`Found ${cohorts.length} cohorts for employee`);
 
-      if (cohortIds.length === 0) {
+      if (cohorts.length === 0) {
         return [];
       }
 
-      // Get learning paths assigned to these cohorts
+      const cohortIds = cohorts.map(cohort => cohort.id);
+
+      // Then get all learning paths assigned to these cohorts
       const assignments = await db
         .select({
-          learningPath: learningPaths
+          learningPath: learningPaths,
         })
         .from(cohortLearningPathAssignments)
         .innerJoin(
@@ -1189,6 +1196,7 @@ export class DatabaseStorage implements IStorage {
         )
         .where(inArray(cohortLearningPathAssignments.cohortId, cohortIds));
 
+      console.log(`Found ${assignments.length} cohort learning path assignments`);
       return assignments.map(({ learningPath }) => learningPath);
     } catch (error) {
       console.error("Error in getCohortLearningPathAssignments:", error);
