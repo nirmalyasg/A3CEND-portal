@@ -33,6 +33,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <img
               src="/Logo horizontal.png"
               alt="Logo"
+              className="h-8 w-auto"
               className="h-8"
               onError={(e) => {
                 e.currentTarget.onerror = null;
