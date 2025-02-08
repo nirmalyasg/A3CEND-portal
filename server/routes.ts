@@ -147,6 +147,24 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add course content endpoints
+  app.get("/api/courses/:id/content", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.id);
+      if (isNaN(courseId)) {
+        return res.status(400).json({ message: "Invalid course ID" });
+      }
+
+      console.log("Fetching content for course:", courseId);
+      const content = await storage.getCourseContent(courseId);
+      console.log("Retrieved course content:", content);
+      res.json(content);
+    } catch (error) {
+      console.error("Error fetching course content:", error);
+      res.status(500).json({ message: "Failed to fetch course content" });
+    }
+  });
+
   // Learning Paths
   app.get("/api/learning-paths", async (_req, res) => {
     try {
@@ -428,6 +446,27 @@ export function registerRoutes(app: Express): Server {
         message: "Failed to assign learning path to cohort",
         details: error instanceof Error ? error.message : "Unknown error"
       });
+    }
+  });
+
+  // Add file serving endpoint
+  app.get("/api/content/:fileKey", async (req, res) => {
+    try {
+      const { fileKey } = req.params;
+      console.log("Fetching file with key:", fileKey);
+
+      const file = await storage.getContentFile(fileKey);
+      if (!file) {
+        console.log("File not found:", fileKey);
+        return res.status(404).json({ message: "File not found" });
+      }
+
+      res.setHeader('Content-Type', file.contentType);
+      res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
+      res.send(file.data);
+    } catch (error) {
+      console.error("Error serving content file:", error);
+      res.status(500).json({ message: "Failed to serve content file" });
     }
   });
 
@@ -859,7 +898,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Verify the coach exists
-      const coach = await storage.getCoach(coachId);
+      const coach = awaitstorage.getCoach(coachId);
       if (!coach) {
         return res.status(404).json({ message: "Coach not found" });
       }
@@ -1287,6 +1326,31 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error fetching assessment:", error);
       res.status(500).json({ message: "Failed to fetch assessment" });
+    }
+  });
+
+  // Add file upload endpoint
+  app.post("/api/upload", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: "Only admins can upload content" });
+      }
+
+      if (!req.files || !req.files.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const file = req.files.file;
+      const fileKey = await storage.saveContentFile({
+        filename: file.name,
+        contentType: file.mimetype,
+        data: file.data
+      });
+
+      res.json({ fileKey });
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      res.status(500).json({ message: "Failed to upload file" });
     }
   });
 
