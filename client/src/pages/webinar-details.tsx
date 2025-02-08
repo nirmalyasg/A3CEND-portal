@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, Video, Calendar, Users, Clock } from "lucide-react";
 import { useLocation } from "wouter";
 import { format } from "date-fns";
@@ -112,13 +113,56 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
                 <CardTitle>Prerequisites</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="prose dark:prose-invert">
-                  <p>{webinar.prerequisites}</p>
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="font-medium mb-2">Required Level</h3>
+                    <p>{webinar.prerequisites.requiredLevel}</p>
+                  </div>
+
+                  {webinar.prerequisites.requiredSkills && webinar.prerequisites.requiredSkills.length > 0 && (
+                    <div>
+                      <h3 className="font-medium mb-2">Required Skills</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {webinar.prerequisites.requiredSkills.map((skillId) => (
+                          <Badge key={skillId} variant="secondary">
+                            {skillId}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {webinar.prerequisites.recommendedSkills && webinar.prerequisites.recommendedSkills.length > 0 && (
+                    <div>
+                      <h3 className="font-medium mb-2">Recommended Skills</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {webinar.prerequisites.recommendedSkills.map((skillId) => (
+                          <Badge key={skillId} variant="outline">
+                            {skillId}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
           )}
 
+          {webinar.materials && webinar.materials.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Materials</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="list-disc pl-5 space-y-2">
+                  {webinar.materials.map((material, index) => (
+                    <li key={index}>{material.title}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
           {webinar.speakerBio && (
             <Card>
               <CardHeader>
