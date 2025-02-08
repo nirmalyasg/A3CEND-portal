@@ -160,15 +160,6 @@ export const courses = pgTable("courses", {
   }>(),
   learningObjectives: text("learning_objectives").array(),
   estimatedDuration: integer("estimated_duration"), // in hours
-  materials: jsonb("materials").$type<{
-    type: 'document' | 'video' | 'audio';
-    title: string;
-    description: string;
-    url: string;
-    fileType: string; // e.g., 'pdf', 'mp4', 'mp3'
-    uploadedAt: string;
-    size: number;
-  }[]>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -417,6 +408,7 @@ export const coachCohorts = pgTable("coach_cohorts", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
+
 
 // Add cohort-coach association table
 export const cohortCoaches = pgTable("cohort_coaches", {
@@ -728,17 +720,7 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
 });
 
 export const insertSkillSchema = createInsertSchema(skills);
-export const insertCourseSchema = createInsertSchema(courses).extend({
-  materials: z.array(z.object({
-    type: z.enum(['document', 'video', 'audio']),
-    title: z.string(),
-    description: z.string(),
-    url: z.string(),
-    fileType: z.string(),
-    uploadedAt: z.string(),
-    size: z.number()
-  })).optional().default([])
-});
+export const insertCourseSchema = createInsertSchema(courses);
 export const insertCourseModuleSchema = createInsertSchema(courseModules);
 export const insertAssignmentSchema = createInsertSchema(assignments);
 export const insertSubmissionSchema = createInsertSchema(submissions);
