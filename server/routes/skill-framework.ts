@@ -63,13 +63,14 @@ router.get('/initialize', async (req, res) => {
 // Add new endpoints for skill management
 router.post('/skills', async (req, res) => {
   try {
-    const { name, description, definition, departmentId, roleId, competencyAreaId } = req.body;
+    const { name, description, definition, competencyArea, departmentId, roleId } = req.body;
 
     // First create the skill
     const [skill] = await db.insert(skills).values({
       name,
       description,
       definition,
+      competencyArea,
       level: 1,
       prerequisites: [],
       learningOutcomes: [],
@@ -81,15 +82,21 @@ router.post('/skills', async (req, res) => {
     }).returning();
 
     // If department and role are provided, create the framework entry
-    if (departmentId && roleId && competencyAreaId) {
-      await db.insert(skillFramework).values({
-        departmentId: parseInt(departmentId),
-        roleId: parseInt(roleId),
-        competencyAreaId: parseInt(competencyAreaId),
-        skillId: skill.id,
-        proficiencyLevel: 'Foundational',
-        assessmentCriteria: 'Demonstrates basic understanding',
-      });
+    if (departmentId && roleId) {
+      const competencyId = await db.select().from(competencyAreas)
+        .where(eq(competencyAreas.name, competencyArea))
+        .then(rows => rows[0]?.id);
+
+      if (competencyId) {
+        await db.insert(skillFramework).values({
+          departmentId: parseInt(departmentId),
+          roleId: parseInt(roleId),
+          competencyAreaId: competencyId,
+          skillId: skill.id,
+          proficiencyLevel: 'Foundational',
+          assessmentCriteria: 'Demonstrates basic understanding',
+        });
+      }
     }
 
     res.json(skill);
@@ -102,52 +109,74 @@ router.post('/skills', async (req, res) => {
   }
 });
 
-router.patch('/skills/:id', async (req, res) => {
+// Get all skills with their assignments
+router.get('/skills', async (req, res) => {
+  try {
+    const allSkills = await db.select().from(skills);
+
+    // For each skill, get its framework assignments
+    const skillsWithAssignments = await Promise.all(
+      allSkills.map(async (skill) => {
+        const assignments = await db.select({
+          departmentId: departments.id,
+          departmentName: departments.name,
+          roleId: roles.id,
+          roleName: roles.name,
+          competencyName: competencyAreas.name,
+        })
+        .from(skillFramework)
+        .where(eq(skillFramework.skillId, skill.id))
+        .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+        .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+        .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
+
+        return {
+          ...skill,
+          assignments: assignments.map(assignment => ({
+            departmentId: assignment.departmentId,
+            department: { id: assignment.departmentId, name: assignment.departmentName },
+            roleId: assignment.roleId,
+            role: { id: assignment.roleId, name: assignment.roleName },
+            competencyArea: assignment.competencyName,
+          }))
+        };
+      })
+    );
+
+    res.json(skillsWithAssignments);
+  } catch (error) {
+    console.error('Error fetching skills:', error);
+    res.status(500).json({ message: 'Failed to fetch skills' });
+  }
+});
+
+// Add a new role assignment to a skill
+router.post('/skills/:id/assignments', async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, description, definition, departmentId, roleId, competencyAreaId } = req.body;
+    const { departmentId, roleId, competencyArea } = req.body;
 
-    // Update the skill
-    const [updatedSkill] = await db
-      .update(skills)
-      .set({
-        name,
-        description,
-        definition,
-      })
-      .where(eq(skills.id, parseInt(id)))
-      .returning();
+    const competencyId = await db.select().from(competencyAreas)
+      .where(eq(competencyAreas.name, competencyArea))
+      .then(rows => rows[0]?.id);
 
-    // If department and role are provided, update or create the framework entry
-    if (departmentId && roleId && competencyAreaId) {
-      const existing = await db.select()
-        .from(skillFramework)
-        .where(and(
-          eq(skillFramework.skillId, parseInt(id)),
-          eq(skillFramework.departmentId, parseInt(departmentId)),
-          eq(skillFramework.roleId, parseInt(roleId))
-        ))
-        .limit(1);
-
-      if (existing.length === 0) {
-        await db.insert(skillFramework).values({
-          departmentId: parseInt(departmentId),
-          roleId: parseInt(roleId),
-          competencyAreaId: parseInt(competencyAreaId),
-          skillId: parseInt(id),
-          proficiencyLevel: 'Foundational',
-          assessmentCriteria: 'Demonstrates basic understanding',
-        });
-      }
+    if (!competencyId) {
+      return res.status(400).json({ message: 'Invalid competency area' });
     }
 
-    res.json(updatedSkill);
-  } catch (error) {
-    console.error('Error updating skill:', error);
-    res.status(500).json({ 
-      message: 'Failed to update skill',
-      error: error instanceof Error ? error.message : 'Unknown error'
+    await db.insert(skillFramework).values({
+      departmentId: parseInt(departmentId),
+      roleId: parseInt(roleId),
+      competencyAreaId: competencyId,
+      skillId: parseInt(id),
+      proficiencyLevel: 'Foundational',
+      assessmentCriteria: 'Demonstrates basic understanding',
     });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error adding skill assignment:', error);
+    res.status(500).json({ message: 'Failed to add skill assignment' });
   }
 });
 

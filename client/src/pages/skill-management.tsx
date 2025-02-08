@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Loader2, Plus, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,8 +48,16 @@ const skillFormSchema = z.object({
 
 type SkillFormValues = z.infer<typeof skillFormSchema>;
 
-export default function SkillManagementPage() {
+const assignmentFormSchema = z.object({
+  departmentId: z.string().min(1, "Department is required"),
+  roleId: z.string().min(1, "Role is required"),
+});
+
+type AssignmentFormValues = z.infer<typeof assignmentFormSchema>;
+
+function SkillManagementPage() {
   const [isAddSkillOpen, setIsAddSkillOpen] = useState(false);
+  const [isAssignRoleOpen, setIsAssignRoleOpen] = useState(false);
   const [editingSkill, setEditingSkill] = useState<any>(null);
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const { toast } = useToast();
@@ -64,8 +72,12 @@ export default function SkillManagementPage() {
     },
   });
 
+  const assignmentForm = useForm<AssignmentFormValues>({
+    resolver: zodResolver(assignmentFormSchema),
+  });
+
   const { data: skills, isLoading: loadingSkills } = useQuery({
-    queryKey: ['/api/skills'],
+    queryKey: ['/api/skill-framework/skills'],
   });
 
   const { data: departments } = useQuery({
@@ -73,10 +85,42 @@ export default function SkillManagementPage() {
   });
 
   const { data: roles } = useQuery({
-    queryKey: editingSkill
-      ? ['/api/skill-framework/departments', editingSkill?.departmentId, 'roles']
-      : null,
-    enabled: !!editingSkill?.departmentId,
+    queryKey: ['/api/skill-framework/departments', form.watch('departmentId'), 'roles'],
+    enabled: !!form.watch('departmentId'),
+  });
+
+  const assignmentRoles = useQuery({
+    queryKey: ['/api/skill-framework/departments', assignmentForm.watch('departmentId'), 'roles'],
+    enabled: !!assignmentForm.watch('departmentId'),
+  });
+
+  const addAssignmentMutation = useMutation({
+    mutationFn: async (data: AssignmentFormValues) => {
+      if (!editingSkill) return;
+      return apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
+        method: 'POST',
+        body: {
+          ...data,
+          competencyArea: editingSkill.competencyArea,
+        },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/skill-framework/skills'] });
+      toast({
+        title: "Success",
+        description: "Role assignment added successfully",
+      });
+      setIsAssignRoleOpen(false);
+      assignmentForm.reset();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add role assignment",
+        variant: "destructive",
+      });
+    },
   });
 
   const filteredSkills = selectedArea 
@@ -112,7 +156,7 @@ export default function SkillManagementPage() {
           description: "Skill created successfully",
         });
       }
-      queryClient.invalidateQueries({ queryKey: ['/api/skills'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/skill-framework/skills'] });
       setIsAddSkillOpen(false);
       setEditingSkill(null);
       form.reset();
@@ -123,6 +167,10 @@ export default function SkillManagementPage() {
         variant: "destructive",
       });
     }
+  };
+
+  const onAssignmentSubmit = (data: AssignmentFormValues) => {
+    addAssignmentMutation.mutate(data);
   };
 
   return (
@@ -235,56 +283,6 @@ export default function SkillManagementPage() {
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="departmentId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Department</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select department" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {departments?.map((dept: any) => (
-                              <SelectItem key={dept.id} value={dept.id.toString()}>
-                                {dept.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  {form.watch("departmentId") && (
-                    <FormField
-                      control={form.control}
-                      name="roleId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Role</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select role" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {roles?.map((role: any) => (
-                                <SelectItem key={role.id} value={role.id.toString()}>
-                                  {role.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
                   <div className="flex justify-end">
                     <Button type="submit">
                       {editingSkill ? 'Update' : 'Create'} Skill
@@ -296,6 +294,76 @@ export default function SkillManagementPage() {
           </Dialog>
         </div>
       </div>
+
+      <Dialog open={isAssignRoleOpen} onOpenChange={setIsAssignRoleOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Assign Role to Skill</DialogTitle>
+          </DialogHeader>
+          <Form {...assignmentForm}>
+            <form onSubmit={assignmentForm.handleSubmit(onAssignmentSubmit)} className="space-y-4">
+              <FormField
+                control={assignmentForm.control}
+                name="departmentId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Department</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select department" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {departments?.map((dept: any) => (
+                          <SelectItem key={dept.id} value={dept.id.toString()}>
+                            {dept.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {assignmentForm.watch("departmentId") && (
+                <FormField
+                  control={assignmentForm.control}
+                  name="roleId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Role</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select role" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {assignmentRoles.data?.map((role: any) => (
+                            <SelectItem key={role.id} value={role.id.toString()}>
+                              {role.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              <div className="flex justify-end">
+                <Button type="submit" disabled={addAssignmentMutation.isPending}>
+                  {addAssignmentMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : null}
+                  Assign Role
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
       <ScrollArea className="h-[calc(100vh-14rem)]">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -314,18 +382,31 @@ export default function SkillManagementPage() {
                     <p className="font-medium mb-1">Definition:</p>
                     <p className="text-muted-foreground">{skill.definition}</p>
                   </div>
-                  {skill.assignments?.length > 0 && (
-                    <div className="pt-2">
-                      <p className="text-sm font-medium mb-1">Assigned to:</p>
-                      <div className="flex flex-wrap gap-2">
-                        {skill.assignments.map((assignment: any) => (
-                          <Badge key={`${assignment.departmentId}-${assignment.roleId}`} variant="secondary">
-                            {assignment.department.name} - {assignment.role.name}
-                          </Badge>
-                        ))}
-                      </div>
+                  <div className="pt-2">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-sm font-medium">Assigned Roles:</p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditingSkill(skill);
+                          setIsAssignRoleOpen(true);
+                        }}
+                      >
+                        Add Role
+                      </Button>
                     </div>
-                  )}
+                    <div className="flex flex-wrap gap-2">
+                      {skill.assignments?.map((assignment: any) => (
+                        <Badge
+                          key={`${assignment.departmentId}-${assignment.roleId}`}
+                          variant="secondary"
+                        >
+                          {assignment.department.name} - {assignment.role.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
                 </div>
                 <Button
                   variant="ghost"
@@ -337,8 +418,6 @@ export default function SkillManagementPage() {
                       description: skill.description,
                       definition: skill.definition,
                       competencyArea: skill.competencyArea,
-                      departmentId: skill.departmentId?.toString(),
-                      roleId: skill.roleId?.toString(),
                     });
                     setIsAddSkillOpen(true);
                   }}
@@ -353,3 +432,5 @@ export default function SkillManagementPage() {
     </div>
   );
 }
+
+export default SkillManagementPage;
