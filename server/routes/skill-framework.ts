@@ -129,8 +129,11 @@ router.get('/competencies', async (req, res) => {
 router.get('/departments/:departmentId/framework', async (req, res) => {
   try {
     const { departmentId } = req.params;
+
+    // Fetch complete framework data with all relations
     const framework = await db.select({
       id: skillFramework.id,
+      departmentName: departments.name,
       roleName: roles.name,
       competencyName: competencyAreas.name,
       skillName: skills.name,
@@ -139,15 +142,20 @@ router.get('/departments/:departmentId/framework', async (req, res) => {
       assessmentCriteria: skillFramework.assessmentCriteria
     })
     .from(skillFramework)
-    .where(eq(skillFramework.departmentId, parseInt(departmentId)))
+    .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
     .leftJoin(roles, eq(skillFramework.roleId, roles.id))
     .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-    .leftJoin(skills, eq(skillFramework.skillId, skills.id));
+    .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+    .where(eq(skillFramework.departmentId, parseInt(departmentId)));
 
+    console.log('Retrieved framework data:', framework);
     res.json(framework);
   } catch (error) {
     console.error('Error fetching department skill framework:', error);
-    res.status(500).json({ message: 'Failed to fetch department skill framework' });
+    res.status(500).json({ 
+      message: 'Failed to fetch department skill framework',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
   }
 });
 

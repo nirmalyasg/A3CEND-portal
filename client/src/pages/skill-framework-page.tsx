@@ -57,18 +57,22 @@ export default function SkillFrameworkPage() {
 
   // Group skills by competency area
   const skillsByCompetency = framework?.reduce((acc: Record<string, SkillDetails[]>, item) => {
-    const { competencyName } = item;
-    if (!acc[competencyName]) {
-      acc[competencyName] = [];
+    if (!acc[item.competencyName]) {
+      acc[item.competencyName] = [];
     }
-    acc[competencyName].push({
-      skillName: item.skillName,
-      skillDefinition: item.skillDefinition,
-      competencyName: item.competencyName,
-      roleName: item.roleName,
-      proficiencyLevel: item.proficiencyLevel,
-      assessmentCriteria: item.assessmentCriteria,
-    });
+
+    // Only add unique skills (avoid duplicates)
+    const skillExists = acc[item.competencyName].some(s => s.skillName === item.skillName);
+    if (!skillExists) {
+      acc[item.competencyName].push({
+        skillName: item.skillName,
+        skillDefinition: item.skillDefinition,
+        competencyName: item.competencyName,
+        roleName: item.roleName,
+        proficiencyLevel: item.proficiencyLevel,
+        assessmentCriteria: item.assessmentCriteria,
+      });
+    }
     return acc;
   }, {});
 
@@ -77,7 +81,13 @@ export default function SkillFrameworkPage() {
       <h1 className="text-3xl font-bold">Skill Framework</h1>
 
       <div className="w-full max-w-xs">
-        <Select onValueChange={setSelectedDepartment} value={selectedDepartment}>
+        <Select 
+          onValueChange={(value) => {
+            console.log('Selected department:', value);
+            setSelectedDepartment(value);
+          }} 
+          value={selectedDepartment}
+        >
           <SelectTrigger>
             <SelectValue placeholder="Select department" />
           </SelectTrigger>
@@ -116,6 +126,9 @@ export default function SkillFrameworkPage() {
                       </p>
                       <p className="text-sm mt-2">
                         <span className="font-medium">Level:</span> {skill.proficiencyLevel}
+                      </p>
+                      <p className="text-sm mt-1">
+                        <span className="font-medium">Role:</span> {skill.roleName}
                       </p>
                     </CardContent>
                   </Card>
