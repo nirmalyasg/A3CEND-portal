@@ -29,15 +29,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       {/* Top Navigation Bar */}
       <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-6 sticky top-0 z-50">
         <div className="flex items-center space-x-4">
-          <div onClick={() => navigate("/")} className="cursor-pointer">
+          <div onClick={() => navigate("/")} className="cursor-pointer flex items-center">
             <img
-              src="/attached_assets/Logo horizontal.png"
+              src="../../../attached_assets/Logo horizontal.png"
               alt="ASCEND Learning"
-              className="h-8 w-auto object-contain"
+              className="h-8 w-auto"
+              style={{ objectFit: 'contain', maxHeight: '32px' }}
               onError={(e) => {
                 console.error('Logo failed to load:', e);
                 e.currentTarget.onerror = null;
-                e.currentTarget.style.display = 'none';
               }}
               onLoad={() => console.log('Logo loaded successfully')}
             />
