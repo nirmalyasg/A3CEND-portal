@@ -31,10 +31,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="flex items-center space-x-4">
           <div onClick={() => navigate("/")} className="cursor-pointer">
             <img
-              src="/Logo horizontal.png"
+              src="/logo-horizontal.png"
               alt="Logo"
               className="h-8 w-auto"
-              className="h-8"
               onError={(e) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.style.display = 'none';
