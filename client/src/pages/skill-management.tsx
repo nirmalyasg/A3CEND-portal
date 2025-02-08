@@ -62,6 +62,12 @@ interface Role {
   description: string;
 }
 
+interface Department {
+  id: number;
+  name: string;
+  description: string;
+}
+
 function SkillManagementPage() {
   const [isAddSkillOpen, setIsAddSkillOpen] = useState(false);
   const [isAssignRoleOpen, setIsAssignRoleOpen] = useState(false);
@@ -87,7 +93,7 @@ function SkillManagementPage() {
     queryKey: ['/api/skill-framework/skills'],
   });
 
-  const { data: departments } = useQuery({
+  const { data: departments } = useQuery<Department[]>({
     queryKey: ['/api/skill-framework/departments'],
   });
 
@@ -101,12 +107,15 @@ function SkillManagementPage() {
   const addAssignmentMutation = useMutation({
     mutationFn: async (data: AssignmentFormValues) => {
       if (!editingSkill) return;
-      await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
+      return await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
         method: 'POST',
-        body: {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           ...data,
           competencyArea: editingSkill.competencyArea,
-        },
+        }),
       });
     },
     onSuccess: () => {
@@ -144,7 +153,10 @@ function SkillManagementPage() {
       if (editingSkill) {
         await apiRequest(`/api/skill-framework/skills/${editingSkill.id}`, {
           method: 'PATCH',
-          body: data,
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(data),
         });
         toast({
           title: "Success",
@@ -153,7 +165,10 @@ function SkillManagementPage() {
       } else {
         await apiRequest('/api/skill-framework/skills', {
           method: 'POST',
-          body: data,
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(data),
         });
         toast({
           title: "Success",
@@ -319,7 +334,7 @@ function SkillManagementPage() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {departments?.map((dept: any) => (
+                        {departments?.map((dept) => (
                           <SelectItem key={dept.id} value={dept.id.toString()}>
                             {dept.name}
                           </SelectItem>
