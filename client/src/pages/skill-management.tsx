@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,14 +28,22 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const COMPETENCY_AREAS = ['Technical', 'People', 'Leadership'] as const;
 
 const skillFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
   definition: z.string().min(1, "Definition is required"),
+  competencyArea: z.enum(['Technical', 'People', 'Leadership']),
   departmentId: z.string().optional(),
   roleId: z.string().optional(),
-  competencyAreaId: z.string().optional(),
 });
 
 type SkillFormValues = z.infer<typeof skillFormSchema>;
@@ -43,6 +51,7 @@ type SkillFormValues = z.infer<typeof skillFormSchema>;
 export default function SkillManagementPage() {
   const [isAddSkillOpen, setIsAddSkillOpen] = useState(false);
   const [editingSkill, setEditingSkill] = useState<any>(null);
+  const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const { toast } = useToast();
 
   const form = useForm<SkillFormValues>({
@@ -51,6 +60,7 @@ export default function SkillManagementPage() {
       name: "",
       description: "",
       definition: "",
+      competencyArea: 'Technical',
     },
   });
 
@@ -62,12 +72,16 @@ export default function SkillManagementPage() {
     queryKey: ['/api/skill-framework/departments'],
   });
 
-  const { data: roles, isLoading: loadingRoles } = useQuery({
+  const { data: roles } = useQuery({
     queryKey: editingSkill
       ? ['/api/skill-framework/departments', editingSkill?.departmentId, 'roles']
       : null,
     enabled: !!editingSkill?.departmentId,
   });
+
+  const filteredSkills = selectedArea 
+    ? skills?.filter((skill: any) => skill.competencyArea === selectedArea)
+    : skills;
 
   if (loadingSkills) {
     return (
@@ -114,106 +128,79 @@ export default function SkillManagementPage() {
   return (
     <div className="container mx-auto py-6 space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Skill Management</h1>
-        <Dialog open={isAddSkillOpen} onOpenChange={(open) => {
-          setIsAddSkillOpen(open);
-          if (!open) {
-            setEditingSkill(null);
-            form.reset();
-          }
-        }}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Skill
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>{editingSkill ? 'Edit Skill' : 'Add New Skill'}</DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Enter skill name" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} placeholder="Enter skill description" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="definition"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Definition</FormLabel>
-                      <FormControl>
-                        <Textarea {...field} placeholder="Enter skill definition" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="departmentId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Department</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select department" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {departments?.map((dept: any) => (
-                            <SelectItem key={dept.id} value={dept.id.toString()}>
-                              {dept.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                {form.watch("departmentId") && (
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold">Skill Management</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage and organize skills across different competency areas
+          </p>
+        </div>
+        <div className="flex items-center gap-4">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Filter className="mr-2 h-4 w-4" />
+                {selectedArea || 'All Areas'}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => setSelectedArea(null)}>
+                All Areas
+              </DropdownMenuItem>
+              {COMPETENCY_AREAS.map((area) => (
+                <DropdownMenuItem key={area} onClick={() => setSelectedArea(area)}>
+                  {area}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Dialog open={isAddSkillOpen} onOpenChange={(open) => {
+            setIsAddSkillOpen(open);
+            if (!open) {
+              setEditingSkill(null);
+              form.reset();
+            }
+          }}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Skill
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>{editingSkill ? 'Edit Skill' : 'Add New Skill'}</DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="roleId"
+                    name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Role</FormLabel>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Enter skill name" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="competencyArea"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Competency Area</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select role" />
+                              <SelectValue placeholder="Select area" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {roles?.map((role: any) => (
-                              <SelectItem key={role.id} value={role.id.toString()}>
-                                {role.name}
+                            {COMPETENCY_AREAS.map((area) => (
+                              <SelectItem key={area} value={area}>
+                                {area}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -222,31 +209,123 @@ export default function SkillManagementPage() {
                       </FormItem>
                     )}
                   />
-                )}
-                <div className="flex justify-end">
-                  <Button type="submit">
-                    {editingSkill ? 'Update' : 'Create'} Skill
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Textarea {...field} placeholder="Enter skill description" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="definition"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Definition</FormLabel>
+                        <FormControl>
+                          <Textarea {...field} placeholder="Enter skill definition" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="departmentId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Department</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select department" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {departments?.map((dept: any) => (
+                              <SelectItem key={dept.id} value={dept.id.toString()}>
+                                {dept.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  {form.watch("departmentId") && (
+                    <FormField
+                      control={form.control}
+                      name="roleId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Role</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select role" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {roles?.map((role: any) => (
+                                <SelectItem key={role.id} value={role.id.toString()}>
+                                  {role.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  <div className="flex justify-end">
+                    <Button type="submit">
+                      {editingSkill ? 'Update' : 'Create'} Skill
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <ScrollArea className="h-[calc(100vh-14rem)]">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {skills?.map((skill: any) => (
+          {filteredSkills?.map((skill: any) => (
             <Card key={skill.id} className="p-4">
               <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="font-semibold">{skill.name}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold">{skill.name}</h3>
+                    <Badge variant="outline">{skill.competencyArea}</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
                     {skill.description}
                   </p>
-                  <p className="text-sm mt-2">
-                    <span className="font-medium">Definition:</span> {skill.definition}
-                  </p>
+                  <div className="text-sm">
+                    <p className="font-medium mb-1">Definition:</p>
+                    <p className="text-muted-foreground">{skill.definition}</p>
+                  </div>
+                  {skill.assignments?.length > 0 && (
+                    <div className="pt-2">
+                      <p className="text-sm font-medium mb-1">Assigned to:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {skill.assignments.map((assignment: any) => (
+                          <Badge key={`${assignment.departmentId}-${assignment.roleId}`} variant="secondary">
+                            {assignment.department.name} - {assignment.role.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <Button
                   variant="ghost"
@@ -257,6 +336,7 @@ export default function SkillManagementPage() {
                       name: skill.name,
                       description: skill.description,
                       definition: skill.definition,
+                      competencyArea: skill.competencyArea,
                       departmentId: skill.departmentId?.toString(),
                       roleId: skill.roleId?.toString(),
                     });
@@ -266,11 +346,6 @@ export default function SkillManagementPage() {
                   Edit
                 </Button>
               </div>
-              {skill.departments?.map((dept: any) => (
-                <Badge key={dept.id} variant="secondary" className="mt-2">
-                  {dept.name}
-                </Badge>
-              ))}
             </Card>
           ))}
         </div>
