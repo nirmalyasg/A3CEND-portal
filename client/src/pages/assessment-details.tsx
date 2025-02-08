@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Assessment } from "@shared/schema";
+import { Assessment, insertAssessmentSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -16,7 +16,6 @@ import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import React from 'react';
 
 const ASSESSMENT_TYPES = ["quiz", "project", "peer-review"] as const;
 
@@ -33,6 +32,7 @@ export default function AssessmentDetailsPage({ params }: { params: { id: string
   });
 
   const form = useForm({
+    resolver: zodResolver(insertAssessmentSchema),
     defaultValues: {
       title: "",
       description: "",
@@ -48,7 +48,18 @@ export default function AssessmentDetailsPage({ params }: { params: { id: string
   // Update the form when assessment data is loaded
   React.useEffect(() => {
     if (assessment) {
-      form.reset(assessment);
+      // Only update the fields that are in the form
+      const formData = {
+        title: assessment.title,
+        description: assessment.description,
+        type: assessment.type as typeof ASSESSMENT_TYPES[number],
+        duration: assessment.duration || 60,
+        passingScore: assessment.passingScore,
+        questions: assessment.questions || [],
+        skillIds: assessment.skillIds || [],
+        isActive: assessment.isActive,
+      };
+      form.reset(formData);
     }
   }, [assessment, form]);
 
@@ -281,6 +292,37 @@ export default function AssessmentDetailsPage({ params }: { params: { id: string
               </CardContent>
             </Card>
           </div>
+
+          {assessment.questions && assessment.questions.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Questions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {assessment.questions.map((question, index) => (
+                    <div key={index} className="border-b pb-4 last:border-b-0 last:pb-0">
+                      <h3 className="font-medium mb-2">Question {index + 1}</h3>
+                      <p className="mb-2">{question.question}</p>
+                      {question.type === 'multiple-choice' && question.options && (
+                        <div className="ml-4">
+                          <p className="text-sm text-muted-foreground mb-1">Options:</p>
+                          <ul className="list-disc pl-4">
+                            {question.options.map((option, optIndex) => (
+                              <li key={optIndex}>{option}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {question.points && (
+                        <p className="text-sm text-muted-foreground mt-2">Points: {question.points}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {assessment.skillIds && assessment.skillIds.length > 0 && (
             <Card>
