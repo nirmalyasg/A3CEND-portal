@@ -331,4 +331,78 @@ router.post('/skills/:id/assignments', async (req, res) => {
   }
 });
 
+
+// Get relevant skills for a specific user based on their department and role
+router.get('/users/:userId/relevant-skills', async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // First, get the user's department and role from their profile
+    const [userProfile] = await db
+      .select({
+        department: sql<string>`hrms_profiles.department`,
+        jobTitle: sql<string>`hrms_profiles.job_title`
+      })
+      .from(sql.raw('hrms_profiles'))
+      .where(sql`hrms_profiles.user_id = ${userId}`);
+
+    if (!userProfile) {
+      return res.status(404).json({ message: 'User profile not found' });
+    }
+
+    console.log('Found user profile:', userProfile);
+
+    // Get department ID based on name
+    const [departmentInfo] = await db
+      .select()
+      .from(departments)
+      .where(eq(departments.name, userProfile.department));
+
+    if (!departmentInfo) {
+      console.log('Department not found:', userProfile.department);
+      return res.json([]);
+    }
+
+    // Get role ID based on name and department
+    const [roleInfo] = await db
+      .select()
+      .from(roles)
+      .where(and(
+        eq(roles.name, userProfile.jobTitle),
+        eq(roles.departmentId, departmentInfo.id)
+      ));
+
+    if (!roleInfo) {
+      console.log('Role not found:', userProfile.jobTitle);
+      return res.json([]);
+    }
+
+    // Get skills mapped to this department and role
+    const relevantSkills = await db
+      .select({
+        id: skills.id,
+        name: skills.name,
+        description: skills.description,
+        level: skills.level,
+        category: competencyAreas.name,
+        prerequisites: skills.prerequisites,
+        learningOutcomes: skills.learningOutcomes,
+        assessmentCriteria: skills.assessmentCriteria,
+      })
+      .from(skillFramework)
+      .where(and(
+        eq(skillFramework.departmentId, departmentInfo.id),
+        eq(skillFramework.roleId, roleInfo.id)
+      ))
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
+
+    console.log(`Found ${relevantSkills.length} relevant skills for user ${userId}`);
+    res.json(relevantSkills);
+  } catch (error) {
+    console.error('Error fetching relevant skills:', error);
+    res.status(500).json({ message: 'Failed to fetch relevant skills' });
+  }
+});
+
 export { router as skillFrameworkRouter };
