@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface SkillFramework {
   id: number;
@@ -20,8 +21,18 @@ interface Department {
   name: string;
 }
 
+interface SkillDetails {
+  skillName: string;
+  skillDefinition: string;
+  competencyName: string;
+  roleName: string;
+  proficiencyLevel: string;
+  assessmentCriteria: string;
+}
+
 export default function SkillFrameworkPage() {
   const [selectedDepartment, setSelectedDepartment] = useState<string>();
+  const [selectedSkill, setSelectedSkill] = useState<SkillDetails | null>(null);
 
   const { data: departments, isLoading: loadingDepartments } = useQuery<Department[]>({
     queryKey: ['/api/skill-framework/departments'],
@@ -39,6 +50,27 @@ export default function SkillFrameworkPage() {
       </div>
     );
   }
+
+  const handleSkillClick = (skill: SkillDetails) => {
+    setSelectedSkill(skill);
+  };
+
+  // Group skills by competency area
+  const skillsByCompetency = framework?.reduce((acc: Record<string, SkillDetails[]>, item) => {
+    const { competencyName } = item;
+    if (!acc[competencyName]) {
+      acc[competencyName] = [];
+    }
+    acc[competencyName].push({
+      skillName: item.skillName,
+      skillDefinition: item.skillDefinition,
+      competencyName: item.competencyName,
+      roleName: item.roleName,
+      proficiencyLevel: item.proficiencyLevel,
+      assessmentCriteria: item.assessmentCriteria,
+    });
+    return acc;
+  }, {});
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -63,65 +95,68 @@ export default function SkillFrameworkPage() {
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-      ) : framework ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {Object.entries(
-            framework.reduce((acc: Record<string, any>, item: SkillFramework) => {
-              const role = item.roleName;
-              if (!acc[role]) {
-                acc[role] = {
-                  competencies: new Set<string>(),
-                  skills: new Map<string, {
-                    definition: string;
-                    proficiencyLevel: string;
-                    assessmentCriteria: string;
-                  }>(),
-                };
-              }
-              acc[role].competencies.add(item.competencyName);
-              acc[role].skills.set(item.skillName, {
-                definition: item.skillDefinition,
-                proficiencyLevel: item.proficiencyLevel,
-                assessmentCriteria: item.assessmentCriteria,
-              });
-              return acc;
-            }, {})
-          ).map(([role, data]: [string, any]) => (
-            <Card key={role} className="h-full">
-              <CardHeader>
-                <CardTitle>{role}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <h3 className="font-semibold mb-2">Competency Areas</h3>
-                  <ul className="list-disc list-inside">
-                    {[...data.competencies].map((comp: string) => (
-                      <li key={comp}>{comp}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-2">Skills</h3>
-                  <ul className="space-y-2">
-                    {[...data.skills.entries()].map(([skill, info]: [string, any]) => (
-                      <li key={skill} className="border-b pb-2">
-                        <p className="font-medium">{skill}</p>
-                        <p className="text-sm text-muted-foreground">{info.definition}</p>
-                        <p className="text-sm mt-1">
-                          <span className="font-medium">Level:</span> {info.proficiencyLevel}
-                        </p>
-                        <p className="text-sm mt-1">
-                          <span className="font-medium">Assessment:</span> {info.assessmentCriteria}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
+      ) : skillsByCompetency ? (
+        <div className="space-y-8">
+          {Object.entries(skillsByCompetency).map(([competency, skills]) => (
+            <div key={competency} className="space-y-4">
+              <h2 className="text-2xl font-semibold">{competency}</h2>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {skills.map((skill) => (
+                  <Card 
+                    key={skill.skillName} 
+                    className="cursor-pointer hover:bg-accent/50 transition-colors"
+                    onClick={() => handleSkillClick(skill)}
+                  >
+                    <CardHeader>
+                      <CardTitle className="text-lg">{skill.skillName}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {skill.skillDefinition}
+                      </p>
+                      <p className="text-sm mt-2">
+                        <span className="font-medium">Level:</span> {skill.proficiencyLevel}
+                      </p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       ) : null}
+
+      <Dialog open={!!selectedSkill} onOpenChange={() => setSelectedSkill(null)}>
+        {selectedSkill && (
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{selectedSkill.skillName}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <h3 className="font-semibold">Definition</h3>
+                <p className="text-muted-foreground">{selectedSkill.skillDefinition}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold">Competency Area</h3>
+                <p className="text-muted-foreground">{selectedSkill.competencyName}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold">Role</h3>
+                <p className="text-muted-foreground">{selectedSkill.roleName}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold">Proficiency Level</h3>
+                <p className="text-muted-foreground">{selectedSkill.proficiencyLevel}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold">Assessment Criteria</h3>
+                <p className="text-muted-foreground">{selectedSkill.assessmentCriteria}</p>
+              </div>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }
