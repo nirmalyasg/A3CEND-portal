@@ -128,16 +128,14 @@ function SkillManagementPage() {
       if (!editingSkill) {
         throw new Error('No skill selected for assignment');
       }
-      console.log('Assignment data:', {
+      const payload = {
         ...data,
-        competencyArea: editingSkill.competencyArea,
-      });
+        competencyArea: editingSkill.competencyArea || '',
+      };
+      console.log('Assignment payload:', payload, 'Editing skill:', editingSkill);
       return await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
         method: 'POST',
-        body: JSON.stringify({
-          ...data,
-          competencyArea: editingSkill.competencyArea,
-        }),
+        body: JSON.stringify(payload),
       });
     },
     onSuccess: () => {
@@ -213,7 +211,29 @@ function SkillManagementPage() {
   };
 
   const onAssignmentSubmit = (data: AssignmentFormValues) => {
+    if (!editingSkill?.competencyArea) {
+      toast({
+        title: "Error",
+        description: "Missing competency area for the skill",
+        variant: "destructive",
+      });
+      return;
+    }
     addAssignmentMutation.mutate(data);
+  };
+
+  const handleSkillClick = (skill: any) => {
+    console.log('Selected skill for assignment:', skill);
+    if (!skill.competencyArea) {
+      toast({
+        title: "Error",
+        description: "Skill is missing competency area",
+        variant: "destructive",
+      });
+      return;
+    }
+    setEditingSkill(skill);
+    setIsAssignRoleOpen(true);
   };
 
   return (
@@ -437,10 +457,7 @@ function SkillManagementPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => {
-                          setEditingSkill(skill);
-                          setIsAssignRoleOpen(true);
-                        }}
+                        onClick={() => handleSkillClick(skill)}
                       >
                         Add Role
                       </Button>
