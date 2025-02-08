@@ -186,6 +186,28 @@ export const courseModules = pgTable("course_modules", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Add courseContent table definition after the courses table
+export const courseContent = pgTable("course_content", {
+  id: serial("id").primaryKey(),
+  courseId: integer("course_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  contentType: text("content_type").notNull(), // 'video', 'document', 'audio', 'link'
+  url: text("url"), // For external content or uploaded file URL
+  fileKey: text("file_key"), // For uploaded files
+  metadata: jsonb("metadata").$type<{
+    fileSize?: number;
+    duration?: number;
+    mimeType?: string;
+    thumbnailUrl?: string;
+    order?: number;
+  }>(),
+  isRequired: boolean("is_required").notNull().default(false),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Assignments and submissions
 export const assignments = pgTable("assignments", {
   id: serial("id").primaryKey(),
@@ -516,6 +538,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
 export const coursesRelations = relations(courses, ({ many }) => ({
   enrollments: many(enrollments),
   courseModules: many(courseModules),
+  courseContent: many(courseContent), // Add this line
 }));
 
 export const eventsRelations = relations(events, ({ many }) => ({
@@ -800,12 +823,12 @@ export const insertCohortLearningPathAssignmentSchema = createInsertSchema(cohor
 export const learningPathAssignmentsRelations = relations(learningPathAssignments, ({ one }) => ({
   learningPath: one(learningPaths, {
     fields: [learningPathAssignments.learningPathId],
-    references: [learningPaths.id],
+    references: [learningPaths.id]
   }),
   employee: one(hrmsProfiles, {
     fields: [learningPathAssignments.employeeId],
-    references: [hrmsProfiles.employeeId],
-  }),
+    references: [hrmsProfiles.employeeId]
+  })
 }));
 
 export const cohortLearningPathAssignmentsRelations = relations(cohortLearningPathAssignments, ({ one }) => ({
@@ -818,3 +841,20 @@ export const cohortLearningPathAssignmentsRelations = relations(cohortLearningPa
     references: [employeeCohorts.id],
   }),
 }));
+
+// Add relation for courseContent
+export const courseContentRelations = relations(courseContent, ({ one }) => ({
+  course: one(courses, {
+    fields: [courseContent.courseId],
+    references: [courses.id],
+  }),
+}));
+
+// Add the type definition
+export type CourseContent = typeof courseContent.$inferSelect;
+export const insertCourseContentSchema = createInsertSchema(courseContent).extend({
+  contentType: z.enum(['video', 'document', 'audio', 'link']),
+  url: z.string().url().optional(),
+  fileKey: z.string().optional(),
+  isRequired: z.boolean().default(false),
+});

@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, File, Link as LinkIcon, Upload } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
 
@@ -28,10 +28,21 @@ interface LearningPathComponents {
 
 const COURSE_FORMATS = ["video", "text", "interactive", "mixed"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+const CONTENT_TYPES = ["video", "document", "audio", "link"] as const;
+
+const contentSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  contentType: z.enum(CONTENT_TYPES),
+  url: z.string().url("Please enter a valid URL").optional(),
+  fileKey: z.string().optional(),
+  isRequired: z.boolean().default(false)
+});
 
 const createCourseSchema = insertCourseSchema.extend({
   format: z.enum(COURSE_FORMATS),
   difficulty: z.enum(DIFFICULTY_LEVELS),
+  content: z.array(contentSchema).optional()
 });
 
 export default function CoursesPage() {
@@ -39,22 +50,20 @@ export default function CoursesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [contentItems, setContentItems] = useState<z.infer<typeof contentSchema>[]>([]);
+  const [showContentForm, setShowContentForm] = useState(false);
 
-  // Query for all courses (admin only)
-  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
-    queryKey: ["/api/courses"],
-    enabled: user?.isAdmin,
+  const contentForm = useForm({
+    resolver: zodResolver(contentSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      contentType: "link",
+      url: "",
+      isRequired: false
+    }
   });
-
-  // For regular users, get only assigned courses from their learning paths
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
-    queryKey: [`/api/users/${user?.id}/learning-path-components`],
-    enabled: !user?.isAdmin && !!user?.id,
-  });
-
-  // Use the appropriate courses based on user type
-  const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses || [];
-  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
 
   const form = useForm({
     resolver: zodResolver(createCourseSchema),
@@ -73,22 +82,48 @@ export default function CoursesPage() {
       learningObjectives: [],
       estimatedDuration: 60,
       isActive: true,
+      content: []
     },
   });
 
+  const handleContentSubmit = (data: z.infer<typeof contentSchema>) => {
+    setContentItems([...contentItems, data]);
+    setShowContentForm(false);
+    contentForm.reset();
+  };
+
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof createCourseSchema>) => {
-      const response = await apiRequest("POST", "/api/courses", data);
-      if (!response.ok) {
-        const error = await response.json();
+      const courseResponse = await apiRequest("POST", "/api/courses", {
+        ...data,
+        content: undefined
+      });
+
+      if (!courseResponse.ok) {
+        const error = await courseResponse.json();
         throw new Error(error.message || "Failed to create course");
       }
-      return response.json();
+
+      const course = await courseResponse.json();
+
+      if (contentItems.length > 0) {
+        const contentPromises = contentItems.map((content, index) =>
+          apiRequest("POST", `/api/courses/${course.id}/content`, {
+            ...content,
+            metadata: { order: index }
+          })
+        );
+
+        await Promise.all(contentPromises);
+      }
+
+      return course;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
       setOpen(false);
       form.reset();
+      setContentItems([]);
       toast({ title: "Course created successfully" });
     },
     onError: (error: Error) => {
@@ -102,9 +137,22 @@ export default function CoursesPage() {
 
   const onSubmit = (data: z.infer<typeof createCourseSchema>) => {
     if (user?.isAdmin) {
-      createMutation.mutate(data);
+      createMutation.mutate({...data, content: contentItems});
     }
   };
+
+  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
+    queryKey: ["/api/courses"],
+    enabled: user?.isAdmin,
+  });
+
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
+    queryKey: [`/api/users/${user?.id}/learning-path-components`],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+
+  const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses || [];
+  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
 
   return (
     <DashboardLayout>
@@ -237,6 +285,54 @@ export default function CoursesPage() {
                         </FormItem>
                       )}
                     />
+
+                    {/* Content Section */}
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-center">
+                        <h3 className="text-lg font-medium">Course Content</h3>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setShowContentForm(true)}
+                        >
+                          <Plus className="mr-2 h-4 w-4" />
+                          Add Content
+                        </Button>
+                      </div>
+
+                      {/* List of added content */}
+                      <div className="space-y-2">
+                        {contentItems.map((content, index) => (
+                          <Card key={index}>
+                            <CardHeader className="py-3">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-2">
+                                  {content.contentType === "link" ? (
+                                    <LinkIcon className="h-4 w-4" />
+                                  ) : (
+                                    <File className="h-4 w-4" />
+                                  )}
+                                  <CardTitle className="text-sm font-medium">
+                                    {content.title}
+                                  </CardTitle>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setContentItems(contentItems.filter((_, i) => i !== index));
+                                  }}
+                                >
+                                  Remove
+                                </Button>
+                              </div>
+                            </CardHeader>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+
                     <Button type="submit" disabled={createMutation.isPending}>
                       {createMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -266,8 +362,8 @@ export default function CoursesPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => (
-              <Card 
-                key={course.id} 
+              <Card
+                key={course.id}
                 className="cursor-pointer hover:shadow-md transition-shadow"
                 onClick={() => navigate(`/courses/${course.id}`)}
               >

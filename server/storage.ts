@@ -6,7 +6,7 @@ const DEFAULT_ADMIN = {
   updatedAt: new Date()
 };
 
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, LearningPathAssignment, cohortLearningPathAssignments, CohortLearningPathAssignment } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, LearningPathAssignment, cohortLearningPathAssignments, CohortLearningPathAssignment, courseContent, CourseContent } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -192,6 +192,12 @@ export interface IStorage {
     webinars: Webinar[];
     coachingTopics: CoachingTopic[];
   }>;
+
+  // Course Content Management
+  createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent>;
+  getCourseContent(id: number): Promise<CourseContent | undefined>;
+  getAllCourseContent(courseId: number): Promise<CourseContent[]>;
+  updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -850,7 +856,7 @@ export class DatabaseStorage implements IStorage {
       if (!cohort) {
         console.error("No cohort found for ID:", cohortId);
         throw new Error("Cohort not found");
-            }
+      }
 
       console.log("Found cohort:", cohort);
 
@@ -902,7 +908,7 @@ export class DatabaseStorage implements IStorage {
     performanceRating: number;    userId?: number;
     tmsProfile?: TmsProfile;
   })[]> {
-        try {
+    try {
       console.log("Fetching all employees...");
       const results = await db
         .select({
@@ -1160,13 +1166,13 @@ export class DatabaseStorage implements IStorage {
         )
         .where(eq(learningPathAssignments.employeeId, employeeId));
 
-      console.log("[Storage] Found individual assignments:", 
+      console.log("[Storage] Found individual assignments:",
         individualAssignments.map(a => ({ id: a.path.id, title: a.path.title }))
       );
 
       // Get cohort assignments
       const cohortAssignments = await this.getCohortLearningPathAssignments(employeeId);
-      console.log("[Storage] Found cohort assignments:", 
+      console.log("[Storage] Found cohort assignments:",
         cohortAssignments.map(a => ({ id: a.id, title: a.title }))
       );
 
@@ -1199,7 +1205,7 @@ export class DatabaseStorage implements IStorage {
         .from(employeeCohorts)
         .where(sql`${employeeId} = ANY(${employeeCohorts.employeeIds}::text[])`);
 
-      console.log(`[Storage] Found ${cohorts.length} cohorts containing employee:`, 
+      console.log(`[Storage] Found ${cohorts.length} cohorts containing employee:`,
         cohorts.map(c => ({ id: c.id, name: c.name }))
       );
 
@@ -1222,7 +1228,7 @@ export class DatabaseStorage implements IStorage {
         )
         .where(inArray(cohortLearningPathAssignments.cohortId, cohortIds));
 
-      console.log(`[Storage] Found ${assignments.length} cohort learning path assignments:`, 
+      console.log(`[Storage] Found ${assignments.length} cohort learning path assignments:`,
         assignments.map(a => ({ id: a.path.id, title: a.path.title }))
       );
 
@@ -1374,7 +1380,7 @@ export class DatabaseStorage implements IStorage {
 
       // Fetch details for each type of component
       const [courseDetails, assessmentDetails, webinarDetails, coachingTopicDetails] = await Promise.all([
-        componentIds.courses.size > 0 
+        componentIds.courses.size > 0
           ? db.select().from(courses).where(inArray(courses.id, Array.from(componentIds.courses)))
           : Promise.resolve([]),
         componentIds.assessments.size > 0
@@ -1479,6 +1485,62 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Course Content Implementation
+  async createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent> {
+    try {
+      const [created] = await db.insert(courseContent).values({
+        ...content,
+        updatedAt: new Date(),
+      }).returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating course content:", error);
+      throw error;
+    }
+  }
+
+  async getCourseContent(id: number): Promise<CourseContent | undefined> {
+    try {
+      const [content] = await db
+        .select()
+        .from(courseContent)
+        .where(eq(courseContent.id, id));
+      return content;
+    } catch (error) {
+      console.error("Error getting course content:", error);
+      throw error;
+    }
+  }
+
+  async getAllCourseContent(courseId: number): Promise<CourseContent[]> {
+    try {
+      return await db
+        .select()
+        .from(courseContent)
+        .where(eq(courseContent.courseId, courseId))
+        .orderBy(sql`metadata->>'order'`);
+    } catch (error) {
+      console.error("Error getting all course content:", error);
+      throw error;
+    }
+  }
+
+  async updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent> {
+    try {
+      const [updated] = await db
+        .update(courseContent)
+        .set({
+          ...data,
+          updatedAt: new Date(),
+        })
+        .where(eq(courseContent.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating course content:", error);
+      throw error;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();
