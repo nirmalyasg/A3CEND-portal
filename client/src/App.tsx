@@ -23,6 +23,8 @@ import NotFound from "@/pages/not-found";
 import UserProfile from "@/pages/user-profile";
 import EmployeeManagementPage from "@/pages/employee-management";
 import EmployeeCohorts from "@/pages/employee-cohorts";
+import EmployeeCohortDetails from "@/pages/employee-cohort-details";
+import EmployeeDetail from "@/pages/employee-detail";
 import CoachingAdmin from "@/pages/coaching-admin";
 
 function Router() {
@@ -31,21 +33,37 @@ function Router() {
       <Route path="/auth" component={AuthPage} />
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/courses" component={CoursesPage} />
-      <ProtectedRoute path="/courses/:id" component={({params}) => <CourseDetailsPage params={params} />} />
+      <ProtectedRoute path="/courses/:id">
+        {params => <CourseDetailsPage params={params} />}
+      </ProtectedRoute>
       <ProtectedRoute path="/webinars" component={WebinarsPage} />
-      <ProtectedRoute path="/webinars/:id" component={({params}) => <WebinarDetailsPage params={params} />} />
+      <ProtectedRoute path="/webinars/:id">
+        {params => <WebinarDetailsPage params={params} />}
+      </ProtectedRoute>
       <ProtectedRoute path="/assessments" component={AssessmentsPage} />
-      <ProtectedRoute path="/assessments/:id" component={({params}) => <AssessmentDetailsPage params={params} />} />
+      <ProtectedRoute path="/assessments/:id">
+        {params => <AssessmentDetailsPage params={params} />}
+      </ProtectedRoute>
       <ProtectedRoute path="/coaching" component={CoachingPage} />
-      <ProtectedRoute path="/coaching/profile/:id" component={({params}) => <CoachingProfilePage params={params} />} />
+      <ProtectedRoute path="/coaching/profile/:id">
+        {params => <CoachingProfilePage params={params} />}
+      </ProtectedRoute>
       <ProtectedRoute path="/learning-paths" component={LearningPathsPage} />
       <ProtectedRoute path="/learning-paths/create" component={CreateLearningPath} />
-      <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
+      <ProtectedRoute path="/learning-paths/:id">
+        {params => <LearningPathDetails params={params} />}
+      </ProtectedRoute>
       <ProtectedRoute path="/skills" component={SkillsPage} />
       <ProtectedRoute path="/user-profile" component={UserProfile} />
       {/* Admin Routes */}
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
+      <ProtectedRoute path="/admin/employees/:id">
+        {params => <EmployeeDetail params={params} />}
+      </ProtectedRoute>
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />
+      <ProtectedRoute path="/employee-cohorts/:id">
+        {params => <EmployeeCohortDetails params={params} />}
+      </ProtectedRoute>
       <ProtectedRoute path="/coaching-admin" component={CoachingAdmin} />
       <Route component={NotFound} />
     </Switch>

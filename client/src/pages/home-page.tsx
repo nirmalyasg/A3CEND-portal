@@ -3,13 +3,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useQuery } from "@tanstack/react-query";
 import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort, Assessment, Webinar, CoachingTopic } from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck, ExternalLink } from "lucide-react";
+import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useState } from "react";
+
 
 export default function HomePage() {
   const { user } = useAuth();
+  const [location, setLocation] = useLocation();
 
   // Regular user queries
   const { data: enrollments } = useQuery<Enrollment[]>({
