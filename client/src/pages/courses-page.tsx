@@ -58,6 +58,7 @@ export default function CoursesPage() {
   const [uploading, setUploading] = useState(false);
   const [contentItems, setContentItems] = useState<ContentFormData[]>([]);
   const [contentDialogOpen, setContentDialogOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const contentForm = useForm<ContentFormData>({
     resolver: zodResolver(contentSchema),
@@ -91,10 +92,45 @@ export default function CoursesPage() {
     },
   });
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
+
   const handleContentSubmit = async (data: ContentFormData) => {
-    setContentItems([...contentItems, data]);
-    setContentDialogOpen(false);
-    contentForm.reset();
+    try {
+      if (data.contentType !== 'link' && selectedFile) {
+        setUploading(true);
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+
+        const uploadResponse = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!uploadResponse.ok) {
+          throw new Error('Failed to upload file');
+        }
+
+        const { fileKey } = await uploadResponse.json();
+        data.fileKey = fileKey;
+      }
+
+      setContentItems([...contentItems, data]);
+      setContentDialogOpen(false);
+      contentForm.reset();
+      setSelectedFile(null);
+    } catch (error) {
+      toast({
+        title: "Failed to add content",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const createMutation = useMutation({
@@ -158,6 +194,8 @@ export default function CoursesPage() {
 
   const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses || [];
   const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
+
+  const watchContentType = contentForm.watch("contentType");
 
   return (
     <DashboardLayout>
@@ -361,19 +399,42 @@ export default function CoursesPage() {
                                     </FormItem>
                                   )}
                                 />
-                                <FormField
-                                  control={contentForm.control}
-                                  name="url"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>URL</FormLabel>
-                                      <FormControl>
-                                        <Input {...field} type="url" placeholder="https://" />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
+
+                                {watchContentType === 'link' ? (
+                                  <FormField
+                                    control={contentForm.control}
+                                    name="url"
+                                    render={({ field }) => (
+                                      <FormItem>
+                                        <FormLabel>URL</FormLabel>
+                                        <FormControl>
+                                          <Input {...field} type="url" placeholder="https://" />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  /> 
+                                ) : (
+                                  <FormItem>
+                                    <FormLabel>Upload File</FormLabel>
+                                    <FormControl>
+                                      <div className="flex items-center space-x-2">
+                                        <Input
+                                          type="file"
+                                          onChange={handleFileChange}
+                                          accept={
+                                            watchContentType === 'video' ? 'video/*' :
+                                            watchContentType === 'document' ? '.pdf,.doc,.docx' :
+                                            watchContentType === 'audio' ? 'audio/*' : undefined
+                                          }
+                                        />
+                                        {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
+                                      </div>
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+
                                 <FormField
                                   control={contentForm.control}
                                   name="isRequired"
@@ -392,7 +453,16 @@ export default function CoursesPage() {
                                     </FormItem>
                                   )}
                                 />
-                                <Button type="submit">Add Content</Button>
+                                <Button type="submit" disabled={uploading}>
+                                  {uploading ? (
+                                    <>
+                                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                      Uploading...
+                                    </>
+                                  ) : (
+                                    'Add Content'
+                                  )}
+                                </Button>
                               </form>
                             </Form>
                           </DialogContent>
