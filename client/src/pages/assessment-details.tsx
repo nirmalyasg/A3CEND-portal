@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Assessment, insertAssessmentSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
