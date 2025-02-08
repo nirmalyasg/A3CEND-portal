@@ -84,14 +84,11 @@ function SkillManagementPage() {
     queryKey: ['/api/skill-framework/departments'],
   });
 
-  const { data: roles } = useQuery({
-    queryKey: ['/api/skill-framework/departments', form.watch('departmentId'), 'roles'],
-    enabled: !!form.watch('departmentId'),
-  });
+  const selectedDepartmentId = assignmentForm.watch('departmentId');
 
-  const assignmentRoles = useQuery({
-    queryKey: ['/api/skill-framework/departments', assignmentForm.watch('departmentId'), 'roles'],
-    enabled: !!assignmentForm.watch('departmentId'),
+  const { data: departmentRoles, isLoading: loadingRoles } = useQuery({
+    queryKey: ['/api/skill-framework/departments', selectedDepartmentId, 'roles'],
+    enabled: !!selectedDepartmentId,
   });
 
   const addAssignmentMutation = useMutation({
@@ -326,7 +323,7 @@ function SkillManagementPage() {
                   </FormItem>
                 )}
               />
-              {assignmentForm.watch("departmentId") && (
+              {selectedDepartmentId && (
                 <FormField
                   control={assignmentForm.control}
                   name="roleId"
@@ -340,16 +337,12 @@ function SkillManagementPage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {assignmentRoles.isLoading ? (
-                            <SelectItem value="" disabled>
-                              Loading roles...
-                            </SelectItem>
-                          ) : assignmentRoles.data?.length === 0 ? (
-                            <SelectItem value="" disabled>
-                              No roles found
-                            </SelectItem>
+                          {loadingRoles ? (
+                            <SelectItem value="loading">Loading roles...</SelectItem>
+                          ) : departmentRoles?.length === 0 ? (
+                            <SelectItem value="empty">No roles found</SelectItem>
                           ) : (
-                            assignmentRoles.data?.map((role: any) => (
+                            departmentRoles?.map((role: any) => (
                               <SelectItem key={role.id} value={role.id.toString()}>
                                 {role.name}
                               </SelectItem>
