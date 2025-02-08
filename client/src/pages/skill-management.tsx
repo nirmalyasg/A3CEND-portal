@@ -360,9 +360,9 @@ function SkillManagementPage() {
                         </FormControl>
                         <SelectContent>
                           {loadingRoles ? (
-                            <SelectItem value="loading">Loading roles...</SelectItem>
+                            <SelectItem value="loading" disabled>Loading roles...</SelectItem>
                           ) : !departmentRoles || departmentRoles.length === 0 ? (
-                            <SelectItem value="no-roles">No roles found</SelectItem>
+                            <SelectItem value="no-roles" disabled>No roles found</SelectItem>
                           ) : (
                             departmentRoles.map((role) => (
                               <SelectItem key={role.id} value={role.id.toString()}>
