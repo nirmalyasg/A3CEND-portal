@@ -27,6 +27,7 @@ import EmployeeCohortDetails from "@/pages/employee-cohort-details";
 import EmployeeDetail from "@/pages/employee-detail";
 import CoachingAdmin from "@/pages/coaching-admin";
 import CoachCohortDetails from "@/pages/coach-cohort-details";
+import SkillFrameworkPage from "@/pages/skill-framework-page";
 
 function Router() {
   return (
@@ -45,6 +46,7 @@ function Router() {
       <ProtectedRoute path="/learning-paths/create" component={CreateLearningPath} />
       <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
       <ProtectedRoute path="/skills" component={SkillsPage} />
+      <ProtectedRoute path="/skill-framework" component={SkillFrameworkPage} />
       <ProtectedRoute path="/user-profile" component={UserProfile} />
 
       {/* Admin Routes */}
