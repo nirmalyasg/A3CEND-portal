@@ -1488,10 +1488,13 @@ export class DatabaseStorage implements IStorage {
   // Course Content Implementation
   async createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent> {
     try {
+      console.log("Creating course content:", content);
       const [created] = await db.insert(courseContent).values({
         ...content,
-        updatedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date()
       }).returning();
+      console.log("Created course content:", created);
       return created;
     } catch (error) {
       console.error("Error creating course content:", error);
@@ -1502,11 +1505,11 @@ export class DatabaseStorage implements IStorage {
   async getCourseContent(courseId: number): Promise<CourseContent[]> {
     try {
       console.log("Fetching content for course:", courseId);
+      // Simplified query without orderBy to debug the issue
       const content = await db
         .select()
         .from(courseContent)
-        .where(eq(courseContent.courseId, courseId))
-        .orderBy(courseContent.order);
+        .where(eq(courseContent.courseId, courseId));
 
       console.log("Found course content:", content);
       return content;
@@ -1516,14 +1519,11 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent> {
-    const [updated] = await db
-      .update(courseContent)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(courseContent.id, id))
-      .returning();
-    return updated;
+  // Alias for backward compatibility
+  async getAllCourseContent(courseId: number): Promise<CourseContent[]> {
+    return this.getCourseContent(courseId);
   }
+
 }
 
 export const storage = new DatabaseStorage();
