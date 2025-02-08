@@ -7,10 +7,10 @@ import {
   insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema,
   insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema,
   insertEmployeeCohortSchema, learningPaths, learningPathAssignments,
-  hrmsProfiles, courses, assessments, webinars, coachingTopics
+  hrmsProfiles, courses, assessments, webinars, coachingTopics, skills, skillFramework, competencyAreas
 } from "@shared/schema";
 import { z } from "zod";
-import { db } from './db';
+import { db, sql } from './db';
 import { eq, inArray } from 'drizzle-orm';
 
 export function registerRoutes(app: Express): Server {
@@ -900,7 +900,7 @@ export function registerRoutes(app: Express): Server {
       // Verify the coach exists
       const coach = await storage.getCoach(coachId);
       if (!coach) {
-        return res.status(404).json({ message: "Coach not found"});
+        return res.status.json({ message: "Coach not found"});
       }
 
       const assignment = await storage.assignCoachToCohort({
@@ -1355,17 +1355,36 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this endpoint after other routes
+  // Add the analytics endpoint
   app.get("/api/analytics/skill-coverage", async (_req, res) => {
     try {
-      // Get all skills and employees with their profiles
-      const [skills, employees] = await Promise.all([
-        storage.getAllSkills(),
-        storage.getAllEmployeeProfiles()
-      ]);
+      // Get all skills from the framework
+      const skills = await db
+        .select({
+          id: skills.id,
+          name: skills.name,
+          category: competencyAreas.name,
+        })
+        .from(skills)
+        .leftJoin(skillFramework, eq(skillFramework.skillId, skills.id))
+        .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
       console.log("Fetched skills:", skills.length);
-      console.log("Fetched employees:", employees.length);
+
+      // Get all employee profiles with their skills
+      const profiles = await db.execute<{
+        employee_id: string;
+        skills: Array<{ skillId: number; proficiency: string }>;
+      }>(sql`
+        SELECT
+          h.employee_id,
+          t.skills::jsonb as skills
+        FROM hrms_profiles h
+        LEFT JOIN tms_profiles t ON h.employee_id = t.hrms_employee_id
+        WHERE t.skills IS NOT NULL AND jsonb_array_length(t.skills) > 0
+      `);
+
+      console.log("Fetched employees:", profiles.length);
 
       // Create a map to store skill coverage
       const skillCoverageMap = new Map();
@@ -1374,21 +1393,19 @@ export function registerRoutes(app: Express): Server {
           skillId: skill.id,
           name: skill.name,
           peopleCount: 0,
-          category: skill.category || 'General',
-          employees: new Set()
+          employees: new Set(),
+          category: skill.category || 'General Skills'
         });
       });
 
       // Process each employee's skills
-      employees.forEach(employee => {
-        if (employee.skills && Array.isArray(employee.skills)) {
-          employee.skills.forEach(skill => {
+      profiles.forEach(profile => {
+        if (profile.skills) {
+          profile.skills.forEach(skill => {
             const coverage = skillCoverageMap.get(skill.skillId);
-            if (coverage) {
-              if (!coverage.employees.has(employee.id)) {
-                coverage.employees.add(employee.id);
-                coverage.peopleCount++;
-              }
+            if (coverage && !coverage.employees.has(profile.employee_id)) {
+              coverage.employees.add(profile.employee_id);
+              coverage.peopleCount++;
             }
           });
         }
@@ -1421,6 +1438,7 @@ export function registerRoutes(app: Express): Server {
         criticalGaps: skillCoverage.filter(s => s.status === 'critical').length,
         limitedCoverage: skillCoverage.filter(s => s.status === 'limited').length,
         wellCovered: skillCoverage.filter(s => s.status === 'covered').length,
+        totalSkills: skills.length,
         details: skillCoverage.sort((a, b) => a.category.localeCompare(b.category))
       };
 
@@ -1428,7 +1446,7 @@ export function registerRoutes(app: Express): Server {
         criticalGaps: result.criticalGaps,
         limitedCoverage: result.limitedCoverage,
         wellCovered: result.wellCovered,
-        totalSkills: skillCoverage.length
+        totalSkills: result.totalSkills
       });
 
       res.json(result);
