@@ -199,7 +199,6 @@ function SkillManagementPage() {
 
   const handleSkillClick = (skill: any) => {
     console.log('Selected skill for assignment:', skill);
-    // Always ensure competencyArea is present
     const competencyArea = skill.competencyArea || 'Technical';
     setEditingSkill({
       ...skill,
@@ -208,7 +207,7 @@ function SkillManagementPage() {
     setIsAssignRoleOpen(true);
   };
 
-  const filteredSkills = selectedArea
+  const filteredSkills = selectedArea && selectedArea !== 'all'
     ? skills?.filter((skill: any) => skill.competencyArea === selectedArea)
     : skills;
 
@@ -234,14 +233,14 @@ function SkillManagementPage() {
           </div>
           <div className="flex items-center gap-4">
             <Select
-              value={selectedArea || undefined}
-              onValueChange={(value) => setSelectedArea(value || null)}
+              value={selectedArea || 'all'}
+              onValueChange={(value) => setSelectedArea(value)}
             >
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="All Areas" />
+                <SelectValue placeholder="Filter by Area" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Areas</SelectItem>
+                <SelectItem value="all">All Areas</SelectItem>
                 {COMPETENCY_AREAS.map((area) => (
                   <SelectItem key={area} value={area}>
                     {area}
