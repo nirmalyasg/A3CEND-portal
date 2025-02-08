@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus, Timer, Award } from "lucide-react";
+import { useLocation } from "wouter";
 
 // Interface for learning path components response
 interface LearningPathComponents {
@@ -31,6 +32,7 @@ const ASSESSMENT_TYPES = [
 ] as const;
 
 export default function AssessmentsPage() {
+  const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -226,7 +228,11 @@ export default function AssessmentsPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {assessments.map((assessment) => (
-              <Card key={assessment.id} className="flex flex-col">
+              <Card 
+                key={assessment.id} 
+                className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => navigate(`/assessments/${assessment.id}`)}
+              >
                 <CardHeader>
                   <CardTitle>{assessment.title}</CardTitle>
                   <CardDescription>{assessment.description}</CardDescription>

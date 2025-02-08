@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, Plus, Calendar, Clock, Users } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
+import { useLocation } from "wouter";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
@@ -36,6 +37,7 @@ const createWebinarSchema = insertWebinarSchema.extend({
 });
 
 export default function WebinarsPage() {
+  const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -122,7 +124,7 @@ export default function WebinarsPage() {
           <div>
             <h1 className="text-2xl font-bold">Webinars</h1>
             <p className="text-muted-foreground">
-              {user?.isAdmin 
+              {user?.isAdmin
                 ? "Schedule and manage live learning sessions"
                 : "Your assigned webinars from learning paths"
               }
@@ -264,7 +266,7 @@ export default function WebinarsPage() {
         ) : !webinars || webinars.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
-              {user?.isAdmin 
+              {user?.isAdmin
                 ? "No webinars have been created yet"
                 : "You don't have any webinars assigned in your learning paths"
               }
@@ -273,7 +275,11 @@ export default function WebinarsPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {webinars.map((webinar) => (
-              <Card key={webinar.id} className="flex flex-col">
+              <Card
+                key={webinar.id}
+                className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => navigate(`/webinars/${webinar.id}`)}
+              >
                 <CardHeader>
                   <CardTitle>{webinar.title}</CardTitle>
                   <CardDescription>{webinar.description}</CardDescription>

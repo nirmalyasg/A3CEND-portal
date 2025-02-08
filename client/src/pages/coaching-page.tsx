@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Plus, Calendar, Clock } from "lucide-react";
 import { format } from "date-fns";
+import { useLocation } from "wouter";
 
 interface LearningPathComponents {
   courses: any[];
@@ -31,6 +32,7 @@ export default function CoachingPage() {
   const [selectedSkill, setSelectedSkill] = useState<string>("all");
   const [selectedCoach, setSelectedCoach] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
+  const [, setLocation] = useLocation();
 
   // Query for all coaches (admin only)
   const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
@@ -150,7 +152,7 @@ export default function CoachingPage() {
           <div>
             <h1 className="text-2xl font-bold">Coaching</h1>
             <p className="text-muted-foreground">
-              {user?.isAdmin 
+              {user?.isAdmin
                 ? "Schedule and manage coaching sessions"
                 : "Your assigned coaching sessions from learning paths"
               }
@@ -187,7 +189,7 @@ export default function CoachingPage() {
             {!filteredCoaches || filteredCoaches.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground">
-                  {user?.isAdmin 
+                  {user?.isAdmin
                     ? "No coaches have been added yet"
                     : "You don't have any coaching sessions assigned in your learning paths"
                   }
@@ -196,7 +198,14 @@ export default function CoachingPage() {
             ) : (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {filteredCoaches.map((coach) => (
-                  <Card key={coach.id} className="flex flex-col">
+                  <Card
+                    key={coach.id}
+                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                    onClick={(e) => {
+                      e.stopPropagation(); 
+                      setLocation(`/coaching/profile/${coach.id}`);
+                    }}
+                  >
                     <CardHeader>
                       <CardTitle>Coach {coach.name || coach.userId}</CardTitle>
                       <CardDescription>{coach.bio}</CardDescription>
@@ -218,7 +227,14 @@ export default function CoachingPage() {
                         if (isOpen) setSelectedCoach(coach.id);
                       }}>
                         <DialogTrigger asChild>
-                          <Button className="w-full">Schedule Session</Button>
+                          <Button
+                            className="w-full"
+                            onClick={(e) => {
+                              e.stopPropagation(); 
+                            }}
+                          >
+                            Schedule Session
+                          </Button>
                         </DialogTrigger>
                         <DialogContent className="max-w-2xl">
                           <DialogHeader>
