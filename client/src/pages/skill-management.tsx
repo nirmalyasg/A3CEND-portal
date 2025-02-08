@@ -123,7 +123,7 @@ function SkillManagementPage() {
     },
   });
 
-  const filteredSkills = selectedArea 
+  const filteredSkills = selectedArea
     ? skills?.filter((skill: any) => skill.competencyArea === selectedArea)
     : skills;
 
