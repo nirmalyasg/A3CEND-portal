@@ -900,7 +900,7 @@ export function registerRoutes(app: Express): Server {
       // Verify the coach exists
       const coach = await storage.getCoach(coachId);
       if (!coach) {
-                return res.status(404).json({ message: "Coach not found" });
+        return res.status(404).json({ message: "Coach not found"});
       }
 
       const assignment = await storage.assignCoachToCohort({
@@ -1361,63 +1361,75 @@ export function registerRoutes(app: Express): Server {
       // Get all skills and employees with their profiles
       const [skills, employees] = await Promise.all([
         storage.getAllSkills(),
-        storage.getAllEmployees()
+        storage.getAllEmployeeProfiles()
       ]);
 
-      // Get employee profiles and their skills
-      const employeeProfiles = await Promise.all(
-        employees.map(async (employee) => {
-          if (employee.userId) {
-            return storage.getUserProfile(employee.userId);
-          }
-          return null;
-        })
-      );
+      console.log("Fetched skills:", skills.length);
+      console.log("Fetched employees:", employees.length);
 
-      // Create a map of skill ID to count of employees with that skill
-      const skillCountMap = new Map();
-      skills.forEach(skill => skillCountMap.set(skill.id, 0));
+      // Create a map to store skill coverage
+      const skillCoverageMap = new Map();
+      skills.forEach(skill => {
+        skillCoverageMap.set(skill.id, {
+          skillId: skill.id,
+          name: skill.name,
+          peopleCount: 0,
+          category: skill.category || 'General',
+          employees: new Set()
+        });
+      });
 
-      // Count employees per skill
-      employeeProfiles.forEach(profile => {
-        if (profile?.skills) {
-          profile.skills.forEach(skillId => {
-            const currentCount = skillCountMap.get(skillId) || 0;
-            skillCountMap.set(skillId, currentCount + 1);
+      // Process each employee's skills
+      employees.forEach(employee => {
+        if (employee.skills && Array.isArray(employee.skills)) {
+          employee.skills.forEach(skill => {
+            const coverage = skillCoverageMap.get(skill.skillId);
+            if (coverage) {
+              if (!coverage.employees.has(employee.id)) {
+                coverage.employees.add(employee.id);
+                coverage.peopleCount++;
+              }
+            }
           });
         }
       });
 
-      // Calculate coverage for each skill
-      const skillCoverage = skills.map(skill => {
-        const peopleCount = skillCountMap.get(skill.id) || 0;
+      // Convert the map to array and calculate status
+      const skillCoverage = Array.from(skillCoverageMap.values()).map(coverage => {
         let status: 'critical' | 'limited' | 'covered';
 
-        // Determine status based on count
-        if (peopleCount === 0) {
+        // Determine status based on coverage
+        if (coverage.peopleCount === 0) {
           status = 'critical';
-        } else if (peopleCount < 3) { // Adjust this threshold as needed
+        } else if (coverage.peopleCount < 3) {
           status = 'limited';
         } else {
           status = 'covered';
         }
 
         return {
-          skillId: skill.id,
-          name: skill.name,
-          peopleCount,
+          skillId: coverage.skillId,
+          name: coverage.name,
+          peopleCount: coverage.peopleCount,
           status,
-          category: skill.category || 'Uncategorized'
+          category: coverage.category
         };
       });
 
-      // Group skills by coverage status
+      // Calculate summary statistics
       const result = {
         criticalGaps: skillCoverage.filter(s => s.status === 'critical').length,
         limitedCoverage: skillCoverage.filter(s => s.status === 'limited').length,
         wellCovered: skillCoverage.filter(s => s.status === 'covered').length,
         details: skillCoverage.sort((a, b) => a.category.localeCompare(b.category))
       };
+
+      console.log("Analytics result:", {
+        criticalGaps: result.criticalGaps,
+        limitedCoverage: result.limitedCoverage,
+        wellCovered: result.wellCovered,
+        totalSkills: skillCoverage.length
+      });
 
       res.json(result);
     } catch (error) {
