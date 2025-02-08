@@ -226,9 +226,12 @@ router.get('/departments', async (req, res) => {
 router.get('/departments/:departmentId/roles', async (req, res) => {
   try {
     const { departmentId } = req.params;
+    console.log('Fetching roles for department:', departmentId);
     const departmentRoles = await db.select()
       .from(roles)
       .where(eq(roles.departmentId, parseInt(departmentId)));
+
+    console.log('Found roles:', departmentRoles);
     res.json(departmentRoles);
   } catch (error) {
     console.error('Error fetching department roles:', error);

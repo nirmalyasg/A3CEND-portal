@@ -55,6 +55,13 @@ const assignmentFormSchema = z.object({
 
 type AssignmentFormValues = z.infer<typeof assignmentFormSchema>;
 
+interface Role {
+  id: number;
+  name: string;
+  departmentId: number;
+  description: string;
+}
+
 function SkillManagementPage() {
   const [isAddSkillOpen, setIsAddSkillOpen] = useState(false);
   const [isAssignRoleOpen, setIsAssignRoleOpen] = useState(false);
@@ -86,7 +93,7 @@ function SkillManagementPage() {
 
   const selectedDepartmentId = assignmentForm.watch('departmentId');
 
-  const { data: departmentRoles, isLoading: loadingRoles } = useQuery({
+  const { data: departmentRoles, isLoading: loadingRoles } = useQuery<Role[]>({
     queryKey: ['/api/skill-framework/departments', selectedDepartmentId, 'roles'],
     enabled: !!selectedDepartmentId,
   });
@@ -339,10 +346,10 @@ function SkillManagementPage() {
                         <SelectContent>
                           {loadingRoles ? (
                             <SelectItem value="loading">Loading roles...</SelectItem>
-                          ) : departmentRoles?.length === 0 ? (
-                            <SelectItem value="empty">No roles found</SelectItem>
+                          ) : !departmentRoles || departmentRoles.length === 0 ? (
+                            <SelectItem value="no-roles">No roles found</SelectItem>
                           ) : (
-                            departmentRoles?.map((role: any) => (
+                            departmentRoles.map((role) => (
                               <SelectItem key={role.id} value={role.id.toString()}>
                                 {role.name}
                               </SelectItem>
