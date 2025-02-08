@@ -132,6 +132,32 @@ export const users = pgTable("users", {
   displayName: text("display_name"),
   bio: text("bio"),
   profileImage: text("profile_image"),
+  // New fields for profile enrichment
+  resumeUrl: text("resume_url"),
+  linkedinUrl: text("linkedin_url"),
+  otherLinks: text("other_links").array(),
+  professionalOverview: text("professional_overview"),
+  jobHistory: jsonb("job_history").$type<{
+    company: string;
+    title: string;
+    startDate: string;
+    endDate: string;
+    description: string;
+    skills: string[];
+  }[]>(),
+  certifications: jsonb("certifications").$type<{
+    name: string;
+    issuer: string;
+    dateIssued: string;
+    expiryDate?: string;
+    credentialUrl?: string;
+  }[]>(),
+  extractedSkills: jsonb("extracted_skills").$type<{
+    name: string;
+    level: string;
+    category: string;
+    lastUsed?: string;
+  }[]>(),
   preferences: jsonb("preferences").$type<{
     notifications: boolean;
     emailUpdates: boolean;
@@ -756,7 +782,36 @@ export const insertCoachingTopicSchema = createInsertSchema(coachingTopics).exte
   description: z.string().min(1, "Description is required"),
 });
 export const insertCoachTopicSchema = createInsertSchema(coachTopics);
-export const insertUserSchema = createInsertSchema(users);
+export const insertUserSchema = createInsertSchema(users).extend({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  email: z.string().email("Invalid email format"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  resumeUrl: z.string().optional(),
+  linkedinUrl: z.string().url("Invalid LinkedIn URL").optional(),
+  otherLinks: z.array(z.string().url("Invalid URL")).optional(),
+  professionalOverview: z.string().optional(),
+  jobHistory: z.array(z.object({
+    company: z.string(),
+    title: z.string(),
+    startDate: z.string(),
+    endDate: z.string(),
+    description: z.string(),
+    skills: z.array(z.string())
+  })).optional(),
+  certifications: z.array(z.object({
+    name: z.string(),
+    issuer: z.string(),
+    dateIssued: z.string(),
+    expiryDate: z.string().optional(),
+    credentialUrl: z.string().url("Invalid credential URL").optional()
+  })).optional(),
+  extractedSkills: z.array(z.object({
+    name: z.string(),
+    level: z.string(),
+    category: z.string(),
+    lastUsed: z.string().optional()
+  })).optional(),
+});
 
 // Update the learning path insert schema
 export const insertLearningPathSchema = createInsertSchema(learningPaths).extend({
@@ -765,7 +820,7 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
   objectives: z.array(z.string()).optional().nullable(),
   targetAudience: z.string().min(1, "Target audience is required"),
   components: z.object({
-    sequence: z.array(z.object({
+    sequence: z.array(z.object{
       type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
       componentId: z.number(),
       componentTitle: z.string(),
