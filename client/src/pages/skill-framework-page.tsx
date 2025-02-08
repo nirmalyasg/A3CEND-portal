@@ -1,10 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useState } from "react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { apiRequest } from "@/lib/queryClient";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface SkillFramework {
   id: number;
@@ -31,6 +38,14 @@ interface SkillDetails {
   assessmentCriteria: string;
 }
 
+type GroupedFramework = {
+  [department: string]: {
+    [role: string]: {
+      [competency: string]: SkillDetails[];
+    };
+  };
+};
+
 export default function SkillFrameworkPage() {
   const [selectedDepartment, setSelectedDepartment] = useState<string>();
   const [selectedSkill, setSelectedSkill] = useState<SkillDetails | null>(null);
@@ -46,11 +61,11 @@ export default function SkillFrameworkPage() {
   });
 
   const { data: framework, isLoading: loadingFramework } = useQuery<SkillFramework[]>({
-    queryKey: [`/api/skill-framework/departments/${selectedDepartment}/framework`],
-    enabled: !!selectedDepartment && !isInitializing,
+    queryKey: ['/api/skill-framework/complete'],
+    enabled: !isInitializing,
   });
 
-  if (isInitializing || loadingDepartments) {
+  if (isInitializing || loadingDepartments || loadingFramework) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -58,20 +73,24 @@ export default function SkillFrameworkPage() {
     );
   }
 
-  const handleSkillClick = (skill: SkillDetails) => {
-    setSelectedSkill(skill);
-  };
-
-  // Group skills by competency area
-  const skillsByCompetency = framework?.reduce((acc: Record<string, SkillDetails[]>, item) => {
-    if (!acc[item.competencyName]) {
-      acc[item.competencyName] = [];
+  // Group the framework data hierarchically
+  const groupedFramework = framework?.reduce((acc: GroupedFramework, item) => {
+    if (!acc[item.departmentName]) {
+      acc[item.departmentName] = {};
+    }
+    if (!acc[item.departmentName][item.roleName]) {
+      acc[item.departmentName][item.roleName] = {};
+    }
+    if (!acc[item.departmentName][item.roleName][item.competencyName]) {
+      acc[item.departmentName][item.roleName][item.competencyName] = [];
     }
 
-    // Only add unique skills (avoid duplicates)
-    const skillExists = acc[item.competencyName].some(s => s.skillName === item.skillName);
+    // Only add unique skills
+    const skillExists = acc[item.departmentName][item.roleName][item.competencyName]
+      .some(s => s.skillName === item.skillName);
+
     if (!skillExists) {
-      acc[item.competencyName].push({
+      acc[item.departmentName][item.roleName][item.competencyName].push({
         skillName: item.skillName,
         skillDefinition: item.skillDefinition,
         competencyName: item.competencyName,
@@ -80,19 +99,23 @@ export default function SkillFrameworkPage() {
         assessmentCriteria: item.assessmentCriteria,
       });
     }
+
     return acc;
   }, {});
+
+  const handleSkillClick = (skill: SkillDetails) => {
+    setSelectedSkill(skill);
+  };
 
   return (
     <div className="container mx-auto py-6 space-y-6">
       <h1 className="text-3xl font-bold">Skill Framework</h1>
 
       <div className="w-full max-w-xs">
-        <Select 
+        <Select
           onValueChange={(value) => {
-            console.log('Selected department:', value);
             setSelectedDepartment(value);
-          }} 
+          }}
           value={selectedDepartment}
         >
           <SelectTrigger>
@@ -108,43 +131,58 @@ export default function SkillFrameworkPage() {
         </Select>
       </div>
 
-      {loadingFramework ? (
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </div>
-      ) : skillsByCompetency ? (
-        <div className="space-y-8">
-          {Object.entries(skillsByCompetency).map(([competency, skills]) => (
-            <div key={competency} className="space-y-4">
-              <h2 className="text-2xl font-semibold">{competency}</h2>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {skills.map((skill) => (
-                  <Card 
-                    key={`${skill.skillName}-${skill.roleName}`}
-                    className="cursor-pointer hover:bg-accent/50 transition-colors"
-                    onClick={() => handleSkillClick(skill)}
-                  >
-                    <CardHeader>
-                      <CardTitle className="text-lg">{skill.skillName}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {skill.skillDefinition}
-                      </p>
-                      <p className="text-sm mt-2">
-                        <span className="font-medium">Level:</span> {skill.proficiencyLevel}
-                      </p>
-                      <p className="text-sm mt-1">
-                        <span className="font-medium">Role:</span> {skill.roleName}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
+      <ScrollArea className="h-[calc(100vh-14rem)] pr-4">
+        <Accordion type="multiple" className="space-y-4">
+          {groupedFramework && Object.entries(groupedFramework).map(([department, roles]) => (
+            <AccordionItem key={department} value={department} className="border rounded-lg px-4" disabled={!selectedDepartment || parseInt(selectedDepartment) !== parseInt(department)}>
+              <AccordionTrigger className="text-xl font-semibold hover:no-underline">
+                {department}
+              </AccordionTrigger>
+              <AccordionContent>
+                <Accordion type="multiple" className="pl-4">
+                  {Object.entries(roles).map(([role, competencies]) => (
+                    <AccordionItem key={role} value={`${department}-${role}`} className="border-l">
+                      <AccordionTrigger className="text-lg hover:no-underline">
+                        {role}
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <div className="space-y-4 pl-4">
+                          {Object.entries(competencies).map(([competency, skills]) => (
+                            <div key={competency} className="border-l pl-4">
+                              <h3 className="text-md font-medium mb-2">{competency}</h3>
+                              <div className="grid gap-2">
+                                {skills.map((skill) => (
+                                  <Card
+                                    key={`${skill.skillName}-${skill.roleName}`}
+                                    className="p-3 cursor-pointer hover:bg-accent/50 transition-colors"
+                                    onClick={() => handleSkillClick(skill)}
+                                  >
+                                    <div className="flex justify-between items-start">
+                                      <div>
+                                        <p className="font-medium">{skill.skillName}</p>
+                                        <p className="text-sm text-muted-foreground line-clamp-2">
+                                          {skill.skillDefinition}
+                                        </p>
+                                      </div>
+                                      <Badge variant="secondary">
+                                        {skill.proficiencyLevel}
+                                      </Badge>
+                                    </div>
+                                  </Card>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </AccordionContent>
+            </AccordionItem>
           ))}
-        </div>
-      ) : null}
+        </Accordion>
+      </ScrollArea>
 
       <Dialog open={!!selectedSkill} onOpenChange={() => setSelectedSkill(null)}>
         {selectedSkill && (
