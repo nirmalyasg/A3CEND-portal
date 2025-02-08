@@ -18,7 +18,7 @@ export default function SkillsPage() {
 
   // Then fetch skills based on department and role
   const { data: skills, isLoading: loadingSkills } = useQuery<Skill[]>({
-    queryKey: [`/api/users/${user?.id}/relevant-skills`],
+    queryKey: [`/api/skill-framework/users/${user?.id}/relevant-skills`],
     enabled: !!user?.id,
   });
 
@@ -32,13 +32,16 @@ export default function SkillsPage() {
     );
   }
 
+  const jobTitle = profile?.hrms?.jobTitle || 'Unknown Role';
+  const department = profile?.hrms?.department || 'Unknown Department';
+
   return (
     <DashboardLayout>
       <div className="p-6">
         <div className="mb-6">
           <h1 className="text-2xl font-bold">My Skills Framework</h1>
           <p className="text-muted-foreground">
-            Skills relevant to your role: {profile?.hrms?.jobTitle} in {profile?.hrms?.department}
+            Skills relevant to your role: {jobTitle} in {department}
           </p>
         </div>
 
@@ -48,9 +51,7 @@ export default function SkillsPage() {
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   {skill.name}
-                  <Badge variant="outline">
-                    {skill.level}
-                  </Badge>
+                  <Badge variant="outline">Level {skill.level}</Badge>
                 </CardTitle>
                 <CardDescription className="flex items-center">
                   <Target className="h-4 w-4 mr-2" />
@@ -63,7 +64,7 @@ export default function SkillsPage() {
             </Card>
           ))}
 
-          {skills?.length === 0 && (
+          {(!skills || skills.length === 0) && (
             <div className="col-span-full text-center py-8 text-muted-foreground">
               No skills have been mapped to your current role.
             </div>
