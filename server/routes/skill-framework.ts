@@ -224,14 +224,33 @@ router.post('/skills/:id/assignments', async (req, res) => {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    // Verify the competency area exists
-    const [existingCompetency] = await db.select()
+    // First get any existing framework entries for this skill
+    const existingFrameworks = await db.select({
+      competencyAreaId: competencyAreas.id,
+      competencyName: competencyAreas.name,
+      proficiencyLevel: skillFramework.proficiencyLevel,
+      assessmentCriteria: skillFramework.assessmentCriteria,
+    })
+    .from(skillFramework)
+    .where(eq(skillFramework.skillId, parseInt(id)))
+    .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+    .limit(1);
+
+    console.log('Existing framework entries:', existingFrameworks);
+
+    // Get or create competency area
+    let [existingCompetency] = await db.select()
       .from(competencyAreas)
       .where(eq(competencyAreas.name, competencyArea));
 
     if (!existingCompetency) {
-      console.error('Competency area not found:', competencyArea);
-      return res.status(400).json({ message: 'Invalid competency area' });
+      [existingCompetency] = await db.insert(competencyAreas)
+        .values({
+          name: competencyArea,
+          description: `${competencyArea} competency area`,
+        })
+        .returning();
+      console.log('Created new competency area:', existingCompetency);
     }
 
     // Check if assignment already exists
@@ -249,14 +268,25 @@ router.post('/skills/:id/assignments', async (req, res) => {
       return res.status(400).json({ message: 'Assignment already exists' });
     }
 
+    // Use values from existing framework entries if available
+    const existingFramework = existingFrameworks[0];
+    const proficiencyLevel = existingFramework?.proficiencyLevel || 'Foundational';
+    const assessmentCriteria = existingFramework?.assessmentCriteria || 'Demonstrates basic understanding';
+
+    console.log('Using values:', {
+      proficiencyLevel,
+      assessmentCriteria,
+      competencyAreaId: existingCompetency.id
+    });
+
     // Create the assignment
     await db.insert(skillFramework).values({
       departmentId: parseInt(departmentId),
       roleId: parseInt(roleId),
       competencyAreaId: existingCompetency.id,
       skillId: parseInt(id),
-      proficiencyLevel: 'Foundational',
-      assessmentCriteria: 'Demonstrates basic understanding',
+      proficiencyLevel,
+      assessmentCriteria,
     });
 
     console.log('Successfully created assignment');

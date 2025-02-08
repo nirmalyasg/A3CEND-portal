@@ -131,12 +131,15 @@ function SkillManagementPage() {
 
       const payload = {
         ...data,
-        competencyArea: editingSkill.competencyArea || 'Technical', // Default to Technical if missing
+        competencyArea: editingSkill.competencyArea || 'Technical',
       };
 
-      console.log('Assignment payload:', payload, 'Editing skill:', editingSkill);
+      console.log('Assignment payload:', payload);
       return await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(payload),
       });
     },
@@ -213,14 +216,6 @@ function SkillManagementPage() {
   };
 
   const onAssignmentSubmit = (data: AssignmentFormValues) => {
-    if (!editingSkill?.competencyArea) {
-      toast({
-        title: "Error",
-        description: "Missing competency area for the skill",
-        variant: "destructive",
-      });
-      return;
-    }
     addAssignmentMutation.mutate(data);
   };
 
