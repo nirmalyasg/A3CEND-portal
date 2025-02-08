@@ -17,7 +17,8 @@ import {
   BookMarked,
   Book,
   Layers,
-  BarChart
+  BarChart,
+  Network 
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -36,9 +37,21 @@ const baseItems = [
     href: "/",
   },
   {
-    title: "Skills Library",
+    title: "Skills & Competencies",
     icon: Library,
-    href: "/skills",
+    items: [
+      {
+        title: "Skills Library",
+        icon: Award,
+        href: "/skills",
+      },
+      {
+        title: "Skill Framework",
+        icon: Network,
+        href: "/skill-framework",
+        adminOnly: true,
+      }
+    ]
   },
   {
     title: "Learning Paths",
