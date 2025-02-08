@@ -57,7 +57,7 @@ function Router() {
       <ProtectedRoute path="/user-profile" component={UserProfile} />
       {/* Admin Routes */}
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
-      <ProtectedRoute path="/admin/employees/:id">
+      <ProtectedRoute path="/employees/:id">
         {params => <EmployeeDetail params={params} />}
       </ProtectedRoute>
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />
