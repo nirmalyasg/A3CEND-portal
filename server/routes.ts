@@ -616,6 +616,29 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add single webinar route
+  app.get("/api/webinars/:id", async (req, res) => {
+    try {
+      const webinarId = parseInt(req.params.id);
+      if (isNaN(webinarId)) {
+        return res.status(400).json({ message: "Invalid webinar ID" });
+      }
+
+      console.log("Fetching webinar with ID:", webinarId);
+      const webinar = await storage.getWebinar(webinarId);
+      if (!webinar) {
+        console.log("Webinar not found for ID:", webinarId);
+        return res.status(404).json({ message: "Webinar not found" });
+      }
+
+      console.log("Successfully retrieved webinar:", webinar);
+      res.json(webinar);
+    } catch (error) {
+      console.error("Error fetching webinar:", error);
+      res.status(500).json({ message: "Failed to fetch webinar" });
+    }
+  });
+
   // Coaching Topics
   app.get("/api/coaching-topics", async (_req, res) => {
     try {
@@ -732,6 +755,30 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({ message: "Failed to fetch coaches" });
     }
   });
+
+  // Add single coach route
+  app.get("/api/coaches/:id", async (req, res) => {
+    try {
+      const coachId = parseInt(req.params.id);
+      if (isNaN(coachId)) {
+        return res.status(400).json({ message: "Invalid coach ID" });
+      }
+
+      console.log("Fetching coach with ID:", coachId);
+      const coach = await storage.getCoach(coachId);
+      if (!coach) {
+        console.log("Coach not found for ID:", coachId);
+        return res.status(404).json({ message: "Coach not found" });
+      }
+
+      console.log("Successfully retrieved coach:", coach);
+      res.json(coach);
+    } catch (error) {
+      console.error("Error fetching coach:", error);
+      res.status(500).json({ message: "Failed to fetch coach" });
+    }
+  });
+
 
   // Coach Cohorts
   app.get("/api/coach-cohorts", async (_req, res) => {
@@ -903,7 +950,7 @@ export function registerRoutes(app: Express): Server {
       const cohorts = await storage.getAllEmployeeCohorts();
       res.json(cohorts);
     } catch (error) {
-      consoleerror("Error fetching employee cohorts:", error);
+      console.error("Error fetching employee cohorts:", error);
       res.status(500).json({ message: "Failed to fetch employee cohorts" });
     }
   });
@@ -1210,6 +1257,29 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error fetching learning path components:", error);
       res.status(500).json({ message: "Failed to fetch learning path components" });
+    }
+  });
+
+  // Add single assessment route
+  app.get("/api/assessments/:id", async (req, res) => {
+    try {
+      const assessmentId = parseInt(req.params.id);
+      if (isNaN(assessmentId)) {
+        return res.status(400).json({ message: "Invalid assessment ID" });
+      }
+
+      console.log("Fetching assessment with ID:", assessmentId);
+      const assessment = await storage.getAssessment(assessmentId);
+      if (!assessment) {
+        console.log("Assessment not found for ID:", assessmentId);
+        return res.status(404).json({ message: "Assessment not found" });
+      }
+
+      console.log("Successfully retrieved assessment:", assessment);
+      res.json(assessment);
+    } catch (error) {
+      console.error("Error fetching assessment:", error);
+      res.status(500).json({ message: "Failed to fetch assessment" });
     }
   });
 
