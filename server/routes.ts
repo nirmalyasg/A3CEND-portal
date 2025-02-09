@@ -449,6 +449,35 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Test storage endpoint
+  app.get("/api/test-storage", async (_req, res) => {
+    try {
+      const testContent = "Test content " + new Date().toISOString();
+      const fileName = "test.txt";
+      
+      // Test upload
+      await storage.createCourseContent({
+        courseId: 1,
+        title: "Test Content",
+        content: testContent,
+        type: "text",
+        order: 1
+      });
+
+      res.json({ 
+        success: true, 
+        message: "Storage test successful",
+        content: testContent
+      });
+    } catch (error) {
+      console.error("Storage test error:", error);
+      res.status(500).json({ 
+        success: false, 
+        error: error.message 
+      });
+    }
+  });
+
   // Add file serving endpoint
   app.get("/api/content/:fileKey", async (req, res) => {
     try {
