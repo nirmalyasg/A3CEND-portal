@@ -35,18 +35,20 @@ export default function UserProfilePage() {
 
   const uploadDocumentMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      // Use apiRequest helper which handles auth properly
+      // Use apiRequest helper for auth handling
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
-        credentials: 'include', // Include credentials for auth
+        credentials: 'include',
+        // Don't set Content-Type for multipart/form-data
         headers: {
-          // Remove Content-Type header to let browser set it with boundary
           'Accept': 'application/json',
         },
         body: formData,
       });
+
       if (!response.ok) {
         const error = await response.json();
+        console.error("Upload error:", error);
         throw new Error(error.message || 'Failed to upload document');
       }
       return response.json();
@@ -59,6 +61,7 @@ export default function UserProfilePage() {
       });
     },
     onError: (error: Error) => {
+      console.error("Upload mutation error:", error);
       toast({
         title: "Upload Failed",
         description: error.message,

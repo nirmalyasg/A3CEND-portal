@@ -8,25 +8,38 @@ import fileUpload from "express-fileupload";
 
 const router = Router();
 
-// Add file upload middleware
+// Add file upload middleware with proper configuration
 router.use(express.json());
 router.use(fileUpload({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size
+  useTempFiles: true,
+  tempFileDir: '/tmp/',
 }));
 
 // Upload a document
 router.post("/upload", async (req, res) => {
+  console.log("Upload request received", { user: req.user, files: req.files });
+
   try {
     if (!req.user?.id) {
+      console.log("Unauthorized upload attempt - no user");
       return res.status(401).json({ message: "Unauthorized" });
     }
 
     const file = req.files?.document as fileUpload.UploadedFile | undefined;
     if (!file) {
+      console.log("No file uploaded");
       return res.status(400).json({ message: "No file uploaded" });
     }
 
+    console.log("File received:", {
+      name: file.name,
+      size: file.size,
+      mimetype: file.mimetype
+    });
+
     const { title, documentType, description } = req.body;
+    console.log("Document metadata:", { title, documentType, description });
 
     // Validate input
     const validatedData = insertUserDocumentSchema.parse({
@@ -49,13 +62,16 @@ router.post("/upload", async (req, res) => {
       file.mimetype
     );
 
+    console.log("File uploaded to S3:", fileKey);
+
     // Save document record
     const document = await storage.createUserDocument({
       ...validatedData,
       fileKey,
-      url: null, // Set explicitly for type safety
+      url: null,
     });
 
+    console.log("Document record created:", document);
     res.json(document);
   } catch (error) {
     console.error("Error uploading document:", error);
