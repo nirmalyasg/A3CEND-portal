@@ -14,7 +14,8 @@ const s3ClientConfig = {
 console.log("Initializing S3 client with config:", {
   region: s3ClientConfig.region,
   hasAccessKey: !!s3ClientConfig.credentials.accessKeyId,
-  hasSecretKey: !!s3ClientConfig.credentials.secretAccessKey
+  hasSecretKey: !!s3ClientConfig.credentials.secretAccessKey,
+  bucketName: process.env.S3_BUCKET_NAME // Add bucket name to logging
 });
 
 export const s3Client = new S3Client(s3ClientConfig);
@@ -24,7 +25,13 @@ export async function testS3Connection() {
   try {
     const bucketName = process.env.S3_BUCKET_NAME;
     if (!bucketName) {
+      console.error('Missing S3_BUCKET_NAME environment variable');
       throw new Error('S3_BUCKET_NAME environment variable is not set');
+    }
+
+    if (!s3ClientConfig.credentials.accessKeyId || !s3ClientConfig.credentials.secretAccessKey) {
+      console.error('Missing AWS credentials');
+      throw new Error('AWS credentials are not properly configured');
     }
 
     console.log("Testing S3 connection...");
@@ -47,13 +54,15 @@ export async function testS3Connection() {
 
     return {
       success: true,
-      message: 'Successfully connected to S3 bucket'
+      message: 'Successfully connected to S3 bucket',
+      buckets: response.Buckets?.map(b => b.Name)
     };
   } catch (error) {
     console.error('S3 connection test failed:', error);
     return {
       success: false,
-      message: error instanceof Error ? error.message : 'Unknown error occurred'
+      message: error instanceof Error ? error.message : 'Unknown error occurred',
+      error: error
     };
   }
 }

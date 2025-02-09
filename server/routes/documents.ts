@@ -5,16 +5,19 @@ import { insertUserDocumentSchema } from "../../shared/schema";
 import { ZodError } from "zod";
 import express from "express";
 import fileUpload from "express-fileupload";
+import passport from "passport";
 
 const router = Router();
 
-// Explicitly check auth before any route
+// Explicitly check auth before any route using passport
+router.use(passport.initialize());
+router.use(passport.session());
 router.use((req, res, next) => {
   console.log("Auth check in documents router:", { 
-    isAuthenticated: req.isAuthenticated(),
+    isAuthenticated: req.isAuthenticated?.(),
     user: req.user 
   });
-  if (!req.isAuthenticated()) {
+  if (!req.isAuthenticated?.()) {
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
