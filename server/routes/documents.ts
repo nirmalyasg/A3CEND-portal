@@ -3,25 +3,9 @@ import { storage } from "../storage";
 import { uploadFileToS3 } from "../utils/s3";
 import { insertUserDocumentSchema } from "../../shared/schema";
 import { ZodError } from "zod";
-import express from "express";
 import fileUpload from "express-fileupload";
 
 const router = Router();
-
-// Middleware to check authentication
-router.use((req, res, next) => {
-  console.log("Auth check in documents router:", { 
-    isAuthenticated: req.isAuthenticated?.(),
-    user: req.user,
-    session: !!req.session
-  });
-
-  if (!req.isAuthenticated()) {
-    console.log("Authentication failed - user not authenticated");
-    return res.status(401).json({ message: "Authentication required" });
-  }
-  next();
-});
 
 // Add file upload middleware with proper configuration
 router.use(fileUpload({
@@ -30,14 +14,25 @@ router.use(fileUpload({
   tempFileDir: '/tmp/',
 }));
 
+// Middleware to check authentication
+const checkAuth = (req: any, res: any, next: any) => {
+  if (!req.isAuthenticated()) {
+    console.log("Authentication failed - user not authenticated");
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  next();
+};
+
+// Use authentication check for all routes
+router.use(checkAuth);
+
 // Upload a document
 router.post("/upload", async (req, res) => {
   console.log("Upload request received:", { 
     user: req.user, 
     files: req.files,
     body: req.body,
-    headers: req.headers,
-    session: !!req.session
+    headers: req.headers
   });
 
   try {
@@ -117,10 +112,6 @@ router.post("/upload", async (req, res) => {
 // Get user documents
 router.get("/", async (req, res) => {
   try {
-    if (!req.user?.id) {
-      return res.status(401).json({ message: "Authentication required" });
-    }
-
     const documents = await storage.getUserDocuments(req.user.id);
     res.json(documents);
   } catch (error) {
@@ -132,10 +123,6 @@ router.get("/", async (req, res) => {
 // Delete a document
 router.delete("/:id", async (req, res) => {
   try {
-    if (!req.user?.id) {
-      return res.status(401).json({ message: "Authentication required" });
-    }
-
     const documentId = parseInt(req.params.id);
     if (isNaN(documentId)) {
       return res.status(400).json({ message: "Invalid document ID" });
