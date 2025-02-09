@@ -25,19 +25,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Unauthorized access to profile" });
       }
 
-      const [hrmsProfile, tmsProfile] = await Promise.all([
-        storage.getHrmsProfile(userId),
-        storage.getTmsProfile(userId)
-      ]);
-
-      if (!hrmsProfile && !tmsProfile) {
+      const profile = await storage.getUserProfile(userId);
+      if (!profile) {
         return res.status(404).json({ message: "Profile not found" });
       }
 
-      res.json({
-        hrms: hrmsProfile || { employeeId: null },
-        tms: tmsProfile || { skills: [], certifications: [] }
-      });
+      res.json(profile);
     } catch (error) {
       console.error("Error fetching user profile:", error);
       res.status(500).json({ message: "Failed to fetch profile" });

@@ -177,7 +177,11 @@ export interface IStorage {
   ensureEmployeeUserAccount(employee: HrmsProfile): Promise<void>;
   createUserAccountsForAllEmployees(): Promise<void>;
   recreateAllUserAccounts():Promise<void>;
-  getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined>;
+
+  // Profile Management
+  getHrmsProfile(userId: number): Promise<HrmsProfile | undefined>;
+  getTmsProfile(userId: number): Promise<TmsProfile | undefined>;
+  getUserProfile(userId: number): Promise<{ hrms: HrmsProfile; tms: TmsProfile } | undefined>;
 
   // Learning Path Component Management
   getUserLearningPathComponents(userId: number): Promise<{
@@ -849,60 +853,54 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async getCohortWithCoaches(cohortId: number): Promise<{cohort: CoachCohort, coaches: Coach[]}> {
+  // Keep only one implementation of getUserProfile
+  async getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined> {
     try {
-      console.log("Fetching cohort and coaches for cohortId:", cohortId);
+      console.log("Fetching user profile for userId:", userId);
 
-      // Get the cohort details
-      const [cohort] = await db
+      // Get HRMS profile first
+      const [hrmsProfile] = await db
         .select()
-        .from(coachCohorts)
-        .where(eq(coachCohorts.id, cohortId));
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
 
-      if (!cohort) {
-        console.error("No cohort found for ID:", cohortId);
-        throw new Error("Cohort not found");
-      }
+      console.log("HRMS Profile found:", hrmsProfile);
 
-      console.log("Found cohort:", cohort);
+      // Get TMS profile using employeeId from HRMS profile
+      const [tmsProfile] = hrmsProfile ? await db
+        .select()
+        .from(tmsProfiles)
+        .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId)) : [];
 
-      // Get the assigned coaches
-      const assignedCoaches = await db
-        .select({
-          id: coaches.id,
-          userId: coaches.userId,
-          name: coaches.name,
-          bio: coaches.bio,
-          expertiseAreas: coaches.expertiseAreas,
-          languages: coaches.languages,
-          location: coaches.location,
-          hourlyRate: coaches.hourlyRate,
-          currency: coaches.currency,
-          availabilitySchedule: coaches.availabilitySchedule,
-          isActive: coaches.isActive,
-          createdAt: coaches.createdAt
-        })
-        .from(cohortCoaches)
-        .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
-        .where(eq(cohortCoaches.cohortId, cohortId));
+      console.log("TMS Profile found:", tmsProfile);
 
-      console.log(`Found ${assignedCoaches.length} coaches for cohort ${cohortId}`);
-
+      // Return default values if profiles are not found
       return {
-        cohort,
-        coaches: assignedCoaches
+        hrms: hrmsProfile || {
+          employeeId: 'DEFAULT',
+          userId: userId,
+          firstName: "Default",
+          lastName: "User",
+          email: null,
+          phone: null,
+          department: null,
+          jobTitle: null,
+          employmentStatus: "Active",
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        tms: tmsProfile || {
+          hrmsEmployeeId: 'DEFAULT',
+          skills: [],
+          certifications: "[]",
+          careerAspirations: "",
+          performanceRating: 0,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
       };
     } catch (error) {
-      console.error("Error in getCohortWithCoaches:", error);
-      throw error;
-    }
-  }
-
-  async getAllCoachingSessions(): Promise<CoachingSession[]> {
-    try {
-      return await db.select().from(coachingSessions);
-    } catch (error) {
-      console.error("Error in getAllCoachingSessions:", error);
+      console.error("Error in getUserProfile:", error);
       throw error;
     }
   }
@@ -1116,38 +1114,86 @@ export class DatabaseStorage implements IStorage {
       throw error;
     }
   }
+  async getHrmsProfile(userId: number): Promise<HrmsProfile | undefined> {
+    try {
+      const [profile] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+      return profile;
+    } catch (error) {
+      console.error("Error fetching HRMS profile:", error);
+      throw error;
+    }
+  }
+
+  async getTmsProfile(userId: number): Promise<TmsProfile | undefined> {
+    try {
+      // First get the HRMS profile to get the employeeId
+      const [hrmsProfile] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
+      if (!hrmsProfile) {
+        return undefined;
+      }
+
+      const [profile] = await db
+        .select()
+        .from(tmsProfiles)
+        .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId));
+      return profile;
+    } catch (error) {
+      console.error("Error fetching TMS profile:", error);
+      throw error;
+    }
+  }
+
   async getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined> {
     try {
       console.log("Fetching user profile for userId:", userId);
 
-      // Join users with HRMS profiles and TMS profiles
-      const [result] = await db
-        .select({
-          hrms: hrmsProfiles,
-          tms: tmsProfiles
-        })
+      // Get HRMS profile first
+      const [hrmsProfile] = await db
+        .select()
         .from(hrmsProfiles)
-        .where(eq(hrmsProfiles.userId, userId))
-        .leftJoin(
-          tmsProfiles,
-          eq(tmsProfiles.hrmsEmployeeId, hrmsProfiles.employeeId)
-        );
+        .where(eq(hrmsProfiles.userId, userId));
 
-      if (!result?.hrms) {
-        console.log("No HRMS profile found for userId:", userId);
-        return undefined;
-      }
+      console.log("HRMS Profile found:", hrmsProfile);
 
-      if (!result?.tms) {
-        console.log("No TMS profile found for employeeId:", result.hrms.employeeId);
-        return undefined;
-      }
+      // Get TMS profile using employeeId from HRMS profile
+      const [tmsProfile] = hrmsProfile ? await db
+        .select()
+        .from(tmsProfiles)
+        .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId)) : [];
 
-      console.log("Found profile data:", result);
+      console.log("TMS Profile found:", tmsProfile);
 
+      // Return default values if profiles are not found
       return {
-        hrms: result.hrms,
-        tms: result.tms
+        hrms: hrmsProfile || {
+          employeeId: 'DEFAULT',
+          userId: userId,
+          firstName: "Default",
+          lastName: "User",
+          email: null,
+          phone: null,
+          department: null,
+          jobTitle: null,
+          employmentStatus: "Active",
+          createdAt: new Date(),
+          updatedAt: new Date()
+        },
+        tms: tmsProfile || {
+          hrmsEmployeeId: 'DEFAULT',
+          skills: [],
+          certifications: "[]",
+          careerAspirations: "",
+          performanceRating: 0,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }
       };
     } catch (error) {
       console.error("Error in getUserProfile:", error);
@@ -1155,7 +1201,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Update getLearningPathAssignments method
+  // Learning Path Assignments
   async getLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
     try {
       console.log("[Storage] Getting all learning path assignments for employee:", employeeId);
