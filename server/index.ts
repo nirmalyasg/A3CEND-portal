@@ -60,7 +60,7 @@ app.use((req, res, next) => {
     await storage.recreateAllUserAccounts();
     log("Successfully recreated user accounts");
   } catch (error) {
-    log("Error recreating user accounts:", error);
+    log("Error recreating user accounts:", String(error));
   }
 
   const server = registerRoutes(app);
@@ -79,8 +79,34 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  const PORT = 5000;
-  server.listen(PORT, "0.0.0.0", () => {
-    log(`serving on port ${PORT}`);
-  });
+  const tryPort = async (port: number): Promise<boolean> => {
+    return new Promise((resolve) => {
+      server.once('error', (err: any) => {
+        if (err.code === 'EADDRINUSE') {
+          resolve(false);
+        }
+      });
+
+      server.once('listening', () => {
+        resolve(true);
+      });
+
+      server.listen(port, "0.0.0.0", () => {});
+    });
+  };
+
+  // Try ports 5000, 3000, and 8080 in sequence
+  const ports = [5000, 3000, 8080];
+
+  for (const port of ports) {
+    log(`Attempting to start server on port ${port}...`);
+    const success = await tryPort(port);
+    if (success) {
+      log(`Server is running on port ${port}`);
+      break;
+    } else {
+      log(`Port ${port} is in use, trying next port...`);
+      server.removeAllListeners();
+    }
+  }
 })();
