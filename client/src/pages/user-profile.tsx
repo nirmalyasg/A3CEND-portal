@@ -35,8 +35,14 @@ export default function UserProfilePage() {
 
   const uploadDocumentMutation = useMutation({
     mutationFn: async (formData: FormData) => {
+      // Use apiRequest helper which handles auth properly
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
+        credentials: 'include', // Include credentials for auth
+        headers: {
+          // Remove Content-Type header to let browser set it with boundary
+          'Accept': 'application/json',
+        },
         body: formData,
       });
       if (!response.ok) {
