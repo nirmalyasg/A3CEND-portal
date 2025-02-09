@@ -94,26 +94,38 @@ router.post("/upload", async (req, res) => {
       const document = await storage.createUserDocument({
         ...validatedData,
         fileKey,
-        url: null, 
+        url: null,
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date()
       });
 
       console.log("Document record created:", document);
-      res.json(document);
+      // Send a properly formatted success response
+      res.status(200).json({ 
+        success: true,
+        data: document,
+        message: "Document uploaded successfully" 
+      });
     } catch (s3Error) {
       console.error("S3 upload error:", s3Error);
-      throw new Error(`S3 upload failed: ${s3Error instanceof Error ? s3Error.message : 'Unknown error'}`);
+      res.status(500).json({ 
+        success: false,
+        message: `S3 upload failed: ${s3Error instanceof Error ? s3Error.message : 'Unknown error'}`
+      });
     }
   } catch (error) {
     console.error("Error uploading document:", error);
     if (error instanceof ZodError) {
-      return res.status(400).json({ message: "Invalid input", errors: error.errors });
+      return res.status(400).json({ 
+        success: false,
+        message: "Invalid input", 
+        errors: error.errors 
+      });
     }
     res.status(500).json({ 
-      message: "Failed to upload document",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      success: false,
+      message: error instanceof Error ? error.message : 'Failed to upload document'
     });
   }
 });
@@ -122,10 +134,16 @@ router.post("/upload", async (req, res) => {
 router.get("/", async (req, res) => {
   try {
     const documents = await storage.getUserDocuments(req.user.id);
-    res.json(documents);
+    res.json({
+      success: true,
+      data: documents
+    });
   } catch (error) {
     console.error("Error fetching documents:", error);
-    res.status(500).json({ message: "Failed to fetch documents" });
+    res.status(500).json({ 
+      success: false,
+      message: "Failed to fetch documents" 
+    });
   }
 });
 
@@ -134,23 +152,38 @@ router.delete("/:id", async (req, res) => {
   try {
     const documentId = parseInt(req.params.id);
     if (isNaN(documentId)) {
-      return res.status(400).json({ message: "Invalid document ID" });
+      return res.status(400).json({ 
+        success: false,
+        message: "Invalid document ID" 
+      });
     }
 
     const document = await storage.getUserDocument(documentId);
     if (!document) {
-      return res.status(404).json({ message: "Document not found" });
+      return res.status(404).json({ 
+        success: false,
+        message: "Document not found" 
+      });
     }
 
     if (document.userId !== req.user.id) {
-      return res.status(403).json({ message: "Not authorized to delete this document" });
+      return res.status(403).json({ 
+        success: false,
+        message: "Not authorized to delete this document" 
+      });
     }
 
     await storage.deleteUserDocument(documentId);
-    res.json({ message: "Document deleted successfully" });
+    res.json({ 
+      success: true,
+      message: "Document deleted successfully" 
+    });
   } catch (error) {
     console.error("Error deleting document:", error);
-    res.status(500).json({ message: "Failed to delete document" });
+    res.status(500).json({ 
+      success: false,
+      message: "Failed to delete document" 
+    });
   }
 });
 
