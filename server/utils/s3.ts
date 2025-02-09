@@ -72,6 +72,13 @@ export async function uploadFileToS3(
   const key = `uploads/${Date.now()}-${fileName}`;
 
   try {
+    console.log('Starting S3 upload:', {
+      bucketName,
+      key,
+      contentType,
+      fileSize: fileBuffer.length
+    });
+
     const upload = new Upload({
       client: s3Client,
       params: {
@@ -83,6 +90,7 @@ export async function uploadFileToS3(
     });
 
     await upload.done();
+    console.log('Successfully uploaded file to S3:', key);
     return key;
   } catch (error) {
     console.error('Error uploading file to S3:', error);
