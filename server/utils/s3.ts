@@ -1,5 +1,6 @@
-import { S3Client, ListBucketsCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { storage } from "../storage";
 
 // Initialize S3 client with debug logging
@@ -14,8 +15,8 @@ const s3ClientConfig = {
 
 // Get clean bucket name without any paths
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0];
-const BUCKET_PREFIX = process.env.S3_BUCKET_NAME?.includes('/') ? 
-  process.env.S3_BUCKET_NAME.split('/').slice(1).join('/') : 
+const BUCKET_PREFIX = process.env.S3_BUCKET_NAME?.includes('/') ?
+  process.env.S3_BUCKET_NAME.split('/').slice(1).join('/') :
   'uploads';
 
 console.log("Initializing S3 client with config:", {
@@ -78,14 +79,29 @@ export async function testS3Connection() {
 async function checkDocumentExists(userId: number, title: string, documentType: string): Promise<boolean> {
   try {
     const existingDocs = await storage.getUserDocuments(userId);
-    return existingDocs.some(doc => 
-      doc.title.toLowerCase() === title.toLowerCase() && 
-      doc.documentType === documentType && 
+    return existingDocs.some(doc =>
+      doc.title.toLowerCase() === title.toLowerCase() &&
+      doc.documentType === documentType &&
       doc.isActive
     );
   } catch (error) {
     console.error('Error checking document existence:', error);
     return false;
+  }
+}
+
+// Add new function to generate signed URLs
+export async function generateSignedUrl(key: string): Promise<string> {
+  try {
+    const command = new GetObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: key,
+    });
+
+    return await getSignedUrl(s3Client, command, { expiresIn: 3600 }); // URL expires in 1 hour
+  } catch (error) {
+    console.error('Error generating signed URL:', error);
+    throw error;
   }
 }
 
@@ -98,7 +114,7 @@ export async function uploadFileToS3(
   userId: number,
   title: string,
   documentType: string
-): Promise<string> {
+): Promise<{ fileKey: string; url: string }> {
   if (!BUCKET_NAME) {
     console.error('Missing S3_BUCKET_NAME configuration');
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
@@ -145,11 +161,17 @@ export async function uploadFileToS3(
     });
 
     await upload.done();
+
+    // Generate signed URL
+    const url = await generateSignedUrl(key);
+
     console.log('Successfully uploaded file to S3:', {
       bucket: BUCKET_NAME,
-      key
+      key,
+      url
     });
-    return key;
+
+    return { fileKey: key, url };
   } catch (error) {
     console.error('Error uploading file to S3:', {
       error,

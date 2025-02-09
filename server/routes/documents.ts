@@ -5,6 +5,9 @@ import { insertUserDocumentSchema } from "../../shared/schema";
 import { ZodError } from "zod";
 import fileUpload from "express-fileupload";
 import fs from "fs/promises";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { s3Client } from "../utils/s3";
 
 const router = Router();
 
@@ -78,7 +81,7 @@ router.post("/upload", async (req, res) => {
 
       // Upload to S3 with user-specific folder structure
       console.log("Attempting S3 upload");
-      const fileKey = await uploadFileToS3(
+      const { fileKey, url } = await uploadFileToS3(
         fileData,
         file.name,
         file.mimetype,
@@ -94,11 +97,11 @@ router.post("/upload", async (req, res) => {
         console.warn("Failed to clean up temp file:", err)
       );
 
-      // Save document record
+      // Save document record with URL
       const document = await storage.createUserDocument({
         ...validatedData,
         fileKey,
-        url: null,
+        url,
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date()
@@ -130,6 +133,53 @@ router.post("/upload", async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: error instanceof Error ? error.message : 'Failed to upload document'
+    });
+  }
+});
+
+// Add a route to get a signed URL for document download
+router.get("/:id/download", async (req, res) => {
+  try {
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({ 
+        success: false,
+        message: "Invalid document ID" 
+      });
+    }
+
+    const document = await storage.getUserDocument(documentId);
+    if (!document) {
+      return res.status(404).json({ 
+        success: false,
+        message: "Document not found" 
+      });
+    }
+
+    if (document.userId !== req.user?.id) {
+      return res.status(403).json({ 
+        success: false,
+        message: "Not authorized to access this document" 
+      });
+    }
+
+    // Generate a new signed URL
+    const command = new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET_NAME,
+      Key: document.fileKey,
+    });
+
+    const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+
+    res.json({ 
+      success: true,
+      url 
+    });
+  } catch (error) {
+    console.error("Error generating download URL:", error);
+    res.status(500).json({ 
+      success: false,
+      message: "Failed to generate download URL" 
     });
   }
 });

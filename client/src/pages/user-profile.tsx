@@ -39,13 +39,11 @@ export default function UserProfilePage() {
         const response = await fetch('/api/documents/upload', {
           method: 'POST',
           credentials: 'include',
-          // Don't set Content-Type header for multipart/form-data
           body: formData,
         });
 
         const data = await response.json();
         if (!response.ok) {
-          // Instead of throwing error, return the error data
           return { error: data.message || 'Failed to upload document' };
         }
         return data;
@@ -55,7 +53,6 @@ export default function UserProfilePage() {
       }
     },
     onSuccess: (result) => {
-      // Check if there was an error in the result
       if ('error' in result) {
         toast({
           title: "Upload Failed",
@@ -106,7 +103,7 @@ export default function UserProfilePage() {
     // Basic validation before upload
     const title = formData.get('title') as string;
     const documentType = formData.get('documentType') as string;
-    const file = formData.get('document') as File;
+    const files = event.target.document.files;
 
     if (!title?.trim()) {
       toast({
@@ -126,16 +123,27 @@ export default function UserProfilePage() {
       return;
     }
 
-    if (!file || file.size === 0) {
+    if (!files || files.length === 0) {
       toast({
         title: "Validation Error",
-        description: "Please select a file to upload",
+        description: "Please select at least one file to upload",
         variant: "destructive",
       });
       return;
     }
 
-    await uploadDocumentMutation.mutateAsync(formData);
+    // Upload each file
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const fileFormData = new FormData();
+      fileFormData.append('document', file);
+      fileFormData.append('title', `${title}${files.length > 1 ? ` (${i + 1})` : ''}`);
+      fileFormData.append('documentType', documentType);
+      fileFormData.append('description', formData.get('description') as string || '');
+
+      await uploadDocumentMutation.mutateAsync(fileFormData);
+    }
+
     event.target.reset();
   };
 
@@ -309,8 +317,8 @@ export default function UserProfilePage() {
                     <Textarea id="description" name="description" placeholder="Enter document description" />
                   </div>
                   <div>
-                    <Label htmlFor="document">Upload File</Label>
-                    <Input id="document" name="document" type="file" />
+                    <Label htmlFor="document">Upload Files</Label>
+                    <Input id="document" name="document" type="file" multiple />
                   </div>
                   <Button type="submit" disabled={uploadDocumentMutation.isPending}>
                     {uploadDocumentMutation.isPending ? (
@@ -338,6 +346,9 @@ export default function UserProfilePage() {
                           <div>
                             <p className="font-medium">{doc.title}</p>
                             <p className="text-sm text-muted-foreground">{doc.documentType}</p>
+                            {doc.metadata?.description && (
+                              <p className="text-sm text-muted-foreground">{doc.metadata.description}</p>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center space-x-2">
@@ -346,8 +357,14 @@ export default function UserProfilePage() {
                             size="sm"
                             asChild
                           >
-                            <a href={doc.url || `/api/documents/${doc.id}/download`} target="_blank" rel="noopener noreferrer">
-                              Download
+                            <a
+                              href={doc.url || `/api/documents/${doc.id}/download`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center space-x-1"
+                            >
+                              <FileText className="h-4 w-4" />
+                              <span>View</span>
                             </a>
                           </Button>
                           <Button
