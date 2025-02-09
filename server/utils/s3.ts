@@ -11,11 +11,18 @@ const s3ClientConfig = {
   logger: console
 };
 
+// Get clean bucket name without any paths
+const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0];
+const BUCKET_PREFIX = process.env.S3_BUCKET_NAME?.includes('/') ? 
+  process.env.S3_BUCKET_NAME.split('/').slice(1).join('/') : 
+  'uploads';
+
 console.log("Initializing S3 client with config:", {
   region: s3ClientConfig.region,
   hasAccessKey: !!s3ClientConfig.credentials.accessKeyId,
   hasSecretKey: !!s3ClientConfig.credentials.secretAccessKey,
-  bucketName: process.env.S3_BUCKET_NAME // Add bucket name to logging
+  bucketName: BUCKET_NAME,
+  bucketPrefix: BUCKET_PREFIX
 });
 
 export const s3Client = new S3Client(s3ClientConfig);
@@ -23,10 +30,9 @@ export const s3Client = new S3Client(s3ClientConfig);
 // Test S3 connection
 export async function testS3Connection() {
   try {
-    const bucketName = process.env.S3_BUCKET_NAME;
-    if (!bucketName) {
-      console.error('Missing S3_BUCKET_NAME environment variable');
-      throw new Error('S3_BUCKET_NAME environment variable is not set');
+    if (!BUCKET_NAME) {
+      console.error('Missing or invalid S3_BUCKET_NAME environment variable');
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
     }
 
     if (!s3ClientConfig.credentials.accessKeyId || !s3ClientConfig.credentials.secretAccessKey) {
@@ -42,13 +48,13 @@ export async function testS3Connection() {
     const response = await s3Client.send(command);
     console.log("Received response:", response);
 
-    const bucketExists = response.Buckets?.some(bucket => bucket.Name === bucketName);
-    console.log(`Checking if bucket ${bucketName} exists:`, bucketExists);
+    const bucketExists = response.Buckets?.some(bucket => bucket.Name === BUCKET_NAME);
+    console.log(`Checking if bucket ${BUCKET_NAME} exists:`, bucketExists);
 
     if (!bucketExists) {
       return {
         success: false,
-        message: `Bucket ${bucketName} not found in your account`
+        message: `Bucket ${BUCKET_NAME} not found in your account. Available buckets: ${response.Buckets?.map(b => b.Name).join(', ')}`
       };
     }
 
@@ -73,16 +79,15 @@ export async function uploadFileToS3(
   fileName: string,
   contentType: string
 ): Promise<string> {
-  const bucketName = process.env.S3_BUCKET_NAME;
-  if (!bucketName) {
-    throw new Error('S3_BUCKET_NAME environment variable is not set');
+  if (!BUCKET_NAME) {
+    throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
   }
 
-  const key = `uploads/${Date.now()}-${fileName}`;
+  const key = `${BUCKET_PREFIX}/${Date.now()}-${fileName}`;
 
   try {
     console.log('Starting S3 upload:', {
-      bucketName,
+      bucketName: BUCKET_NAME,
       key,
       contentType,
       fileSize: fileBuffer.length
@@ -91,7 +96,7 @@ export async function uploadFileToS3(
     const upload = new Upload({
       client: s3Client,
       params: {
-        Bucket: bucketName,
+        Bucket: BUCKET_NAME,
         Key: key,
         Body: fileBuffer,
         ContentType: contentType,
