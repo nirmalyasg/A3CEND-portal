@@ -76,12 +76,16 @@ router.post("/upload", async (req, res) => {
       // Read file from temp location
       const fileData = await fs.readFile(file.tempFilePath);
 
-      // Upload to S3
+      // Upload to S3 with user-specific folder structure
       console.log("Attempting S3 upload");
       const fileKey = await uploadFileToS3(
         fileData,
         file.name,
-        file.mimetype
+        file.mimetype,
+        req.user.username,
+        req.user.id,
+        title,
+        documentType
       );
       console.log("File uploaded to S3:", fileKey);
 
@@ -111,7 +115,7 @@ router.post("/upload", async (req, res) => {
       console.error("S3 upload error:", s3Error);
       res.status(500).json({ 
         success: false,
-        message: `S3 upload failed: ${s3Error instanceof Error ? s3Error.message : 'Unknown error'}`
+        message: s3Error instanceof Error ? s3Error.message : 'Unknown error'
       });
     }
   } catch (error) {

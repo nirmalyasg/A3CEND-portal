@@ -1,5 +1,6 @@
-import { S3Client, ListBucketsCommand } from "@aws-sdk/client-s3";
+import { S3Client, ListBucketsCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
+import { storage } from "../storage";
 
 // Initialize S3 client with debug logging
 const s3ClientConfig = {
@@ -73,18 +74,47 @@ export async function testS3Connection() {
   }
 }
 
+// Check if document already exists
+async function checkDocumentExists(userId: number, title: string, documentType: string): Promise<boolean> {
+  try {
+    const existingDocs = await storage.getUserDocuments(userId);
+    return existingDocs.some(doc => 
+      doc.title.toLowerCase() === title.toLowerCase() && 
+      doc.documentType === documentType && 
+      doc.isActive
+    );
+  } catch (error) {
+    console.error('Error checking document existence:', error);
+    return false;
+  }
+}
+
 // Upload file to S3
 export async function uploadFileToS3(
   fileBuffer: Buffer,
   fileName: string,
-  contentType: string
+  contentType: string,
+  username: string,
+  userId: number,
+  title: string,
+  documentType: string
 ): Promise<string> {
   if (!BUCKET_NAME) {
     console.error('Missing S3_BUCKET_NAME configuration');
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
   }
 
-  const key = `${BUCKET_PREFIX}/${Date.now()}-${fileName}`;
+  // Check for duplicate document
+  const exists = await checkDocumentExists(userId, title, documentType);
+  if (exists) {
+    throw new Error('A document with this title and type already exists');
+  }
+
+  // Create unique folder structure: uploads/username/documentType/timestamp-filename
+  const userFolder = username.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  const timestamp = Date.now();
+  const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
+  const key = `${BUCKET_PREFIX}/${userFolder}/${documentType}/${timestamp}-${sanitizedFileName}`;
 
   try {
     console.log('Starting S3 upload:', {
@@ -92,7 +122,7 @@ export async function uploadFileToS3(
       key,
       contentType,
       fileSize: fileBuffer.length,
-      bufferType: typeof fileBuffer
+      userFolder
     });
 
     const upload = new Upload({
