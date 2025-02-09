@@ -4,12 +4,30 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { documentsRouter } from "./routes/documents";
 import express from "express";
+import session from "express-session";
 import { testS3Connection } from "./utils/s3";
 
 export function registerRoutes(app: Express): Server {
+  // Initialize session middleware first
+  const sessionSettings: session.SessionOptions = {
+    secret: process.env.REPL_ID!,
+    resave: false,
+    saveUninitialized: false,
+    store: storage.sessionStore,
+    cookie: {
+      secure: app.get("env") === "production",
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    }
+  };
+
+  if (app.get("env") === "production") {
+    app.set("trust proxy", 1);
+  }
+
   // Initialize basic middleware
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+  app.use(session(sessionSettings));
 
   // Setup authentication - this needs to happen before mounting other routes
   setupAuth(app);
