@@ -4,6 +4,7 @@ import { uploadFileToS3 } from "../utils/s3";
 import { insertUserDocumentSchema } from "../../shared/schema";
 import { ZodError } from "zod";
 import fileUpload from "express-fileupload";
+import fs from "fs/promises";
 
 const router = Router();
 
@@ -72,14 +73,22 @@ router.post("/upload", async (req, res) => {
     });
 
     try {
+      // Read file from temp location
+      const fileData = await fs.readFile(file.tempFilePath);
+
       // Upload to S3
       console.log("Attempting S3 upload");
       const fileKey = await uploadFileToS3(
-        file.data,
+        fileData,
         file.name,
         file.mimetype
       );
       console.log("File uploaded to S3:", fileKey);
+
+      // Clean up temp file
+      await fs.unlink(file.tempFilePath).catch(err => 
+        console.warn("Failed to clean up temp file:", err)
+      );
 
       // Save document record
       const document = await storage.createUserDocument({
