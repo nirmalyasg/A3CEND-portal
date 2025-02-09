@@ -18,6 +18,18 @@ type CombinedProfile = {
   tms: TmsProfile;
 };
 
+type Document = {
+  id: number;
+  title: string;
+  documentType: string;
+  url: string;
+  metadata?: {
+    description?: string;
+    fileSize?: number;
+    mimeType?: string;
+  };
+};
+
 export default function UserProfilePage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -28,7 +40,7 @@ export default function UserProfilePage() {
     enabled: !!user?.id,
   });
 
-  const { data: documents, isLoading: isLoadingDocuments } = useQuery({
+  const { data: documents, isLoading: isLoadingDocuments } = useQuery<Document[]>({
     queryKey: ['/api/documents'],
     enabled: !!user?.id,
   });
@@ -66,14 +78,6 @@ export default function UserProfilePage() {
       toast({
         title: "Document Uploaded",
         description: "Your document has been successfully uploaded.",
-      });
-    },
-    onError: (error: Error) => {
-      console.error("Upload mutation error:", error);
-      toast({
-        title: "Upload Failed",
-        description: error.message,
-        variant: "destructive",
       });
     },
   });
@@ -339,7 +343,7 @@ export default function UserProfilePage() {
                   </div>
                 ) : documents?.length > 0 ? (
                   <div className="space-y-2">
-                    {documents.map((doc: any) => (
+                    {documents.map((doc: Document) => (
                       <div key={doc.id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg">
                         <div className="flex items-center space-x-3">
                           <FileText className="h-5 w-5 text-muted-foreground" />
@@ -348,6 +352,12 @@ export default function UserProfilePage() {
                             <p className="text-sm text-muted-foreground">{doc.documentType}</p>
                             {doc.metadata?.description && (
                               <p className="text-sm text-muted-foreground">{doc.metadata.description}</p>
+                            )}
+                            {doc.metadata?.fileSize && (
+                              <p className="text-sm text-muted-foreground">Size: {doc.metadata.fileSize} bytes</p>
+                            )}
+                            {doc.metadata?.mimeType && (
+                              <p className="text-sm text-muted-foreground">Type: {doc.metadata.mimeType}</p>
                             )}
                           </div>
                         </div>
@@ -358,7 +368,7 @@ export default function UserProfilePage() {
                             asChild
                           >
                             <a
-                              href={doc.url || `/api/documents/${doc.id}/download`}
+                              href={doc.url}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex items-center space-x-1"
