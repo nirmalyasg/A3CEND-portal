@@ -8,8 +8,19 @@ import fileUpload from "express-fileupload";
 
 const router = Router();
 
+// Explicitly check auth before any route
+router.use((req, res, next) => {
+  console.log("Auth check in documents router:", { 
+    isAuthenticated: req.isAuthenticated(),
+    user: req.user 
+  });
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  next();
+});
+
 // Add file upload middleware with proper configuration
-router.use(express.json());
 router.use(fileUpload({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size
   useTempFiles: true,
@@ -18,12 +29,16 @@ router.use(fileUpload({
 
 // Upload a document
 router.post("/upload", async (req, res) => {
-  console.log("Upload request received", { user: req.user, files: req.files });
+  console.log("Upload request received", { 
+    user: req.user, 
+    files: req.files,
+    body: req.body 
+  });
 
   try {
     if (!req.user?.id) {
       console.log("Unauthorized upload attempt - no user");
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: "Authentication required" });
     }
 
     const file = req.files?.document as fileUpload.UploadedFile | undefined;
@@ -86,7 +101,7 @@ router.post("/upload", async (req, res) => {
 router.get("/", async (req, res) => {
   try {
     if (!req.user?.id) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: "Authentication required" });
     }
 
     const documents = await storage.getUserDocuments(req.user.id);
@@ -101,7 +116,7 @@ router.get("/", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   try {
     if (!req.user?.id) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: "Authentication required" });
     }
 
     const documentId = parseInt(req.params.id);

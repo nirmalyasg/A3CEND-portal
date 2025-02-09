@@ -2,20 +2,14 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import {
-  insertCourseSchema, insertLearningPathSchema, insertSkillSchema,
-  insertAssessmentSchema, insertWebinarSchema, insertCoachingTopicSchema,
-  insertCoachTopicSchema, insertCoachCohortSchema, insertCohortCoachSchema,
-  insertEmployeeCohortSchema, learningPaths, learningPathAssignments,
-  hrmsProfiles, courses, assessments, webinars, coachingTopics, skills, skillFramework, competencyAreas
-} from "@shared/schema";
-import { z } from "zod";
-import { db, sql } from './db';
-import { eq, inArray } from 'drizzle-orm';
-import { testS3Connection } from './utils/s3';
+import { documentsRouter } from "./routes/documents";
+import express from "express";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
+
+  // Mount the documents router after auth setup
+  app.use("/api/documents", documentsRouter);
 
   // Add this new route before the existing routes
   app.get("/api/test-s3-connection", async (_req, res) => {

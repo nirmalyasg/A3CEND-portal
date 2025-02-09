@@ -35,23 +35,24 @@ export default function UserProfilePage() {
 
   const uploadDocumentMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      // Use apiRequest helper for auth handling
-      const response = await fetch('/api/documents/upload', {
-        method: 'POST',
-        credentials: 'include',
-        // Don't set Content-Type for multipart/form-data
-        headers: {
-          'Accept': 'application/json',
-        },
-        body: formData,
-      });
+      try {
+        const response = await fetch('/api/documents/upload', {
+          method: 'POST',
+          credentials: 'include',
+          // Don't set Content-Type header for multipart/form-data
+          body: formData,
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
+        if (!response.ok) {
+          const error = await response.json();
+          console.error("Upload error response:", error);
+          throw new Error(error.message || 'Failed to upload document');
+        }
+        return response.json();
+      } catch (error) {
         console.error("Upload error:", error);
-        throw new Error(error.message || 'Failed to upload document');
+        throw error;
       }
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
