@@ -4,28 +4,53 @@ import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import { documentsRouter } from "./routes/documents";
+import session from "express-session";
+import { setupAuth } from "./auth";
 
 const app = express();
+
+// Basic middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Register skill framework routes
-app.use('/api/skill-framework', skillFrameworkRouter);
-
-app.use('/api/documents', documentsRouter); // Added route registration
-
-app.post('/api/admin/reset-passwords', async (req, res) => {
-  try {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ message: "Only admins can reset passwords" });
-    }
-    await storage.recreateAllUserAccounts();
-    res.json({ message: "All user passwords have been reset to 'user123'" });
-  } catch (error) {
-    res.status(500).json({ message: "Failed to reset passwords" });
+// Set up session first
+const sessionSettings: session.SessionOptions = {
+  secret: process.env.REPL_ID!,
+  resave: false,
+  saveUninitialized: false,
+  store: storage.sessionStore,
+  cookie: {
+    secure: app.get("env") === "production",
+    maxAge: 24 * 60 * 60 * 1000 // 24 hours
   }
+};
+
+if (app.get("env") === "production") {
+  app.set("trust proxy", 1);
+}
+
+app.use(session(sessionSettings));
+
+// Set up authentication after session
+setupAuth(app);
+
+// Debug middleware to log session and auth state
+app.use((req, res, next) => {
+  console.log("Request debug:", {
+    path: req.path,
+    hasSession: !!req.session,
+    isAuthenticated: req.isAuthenticated?.(),
+    sessionID: req.sessionID,
+    user: req.user ? { id: req.user.id } : null
+  });
+  next();
 });
 
+// Register routes after auth setup
+app.use('/api/skill-framework', skillFrameworkRouter);
+app.use('/api/documents', documentsRouter);
+
+// Request logging middleware
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
