@@ -251,6 +251,27 @@ export const courseContent = pgTable("course_content", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Add after the courseContent table definition
+export const userDocuments = pgTable("user_documents", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  documentType: text("document_type").notNull(), // 'resume', 'certification', 'link'
+  title: text("title").notNull(),
+  fileKey: text("file_key"), // S3 file key for uploaded documents
+  url: text("url"), // For external links
+  metadata: jsonb("metadata").$type<{
+    fileSize?: number;
+    mimeType?: string;
+    uploadedAt: string;
+    description?: string;
+    expiryDate?: string; // For certifications
+    issuer?: string; // For certifications
+  }>(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Assignments and submissions
 export const assignments = pgTable("assignments", {
   id: serial("id").primaryKey(),
@@ -575,6 +596,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
     fields: [users.id],
     references: [tmsProfiles.userId],
   }),
+  documents: many(userDocuments),
 }));
 
 export const coursesRelations = relations(courses, ({ many }) => ({
@@ -787,9 +809,9 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
   assessmentCriteria: z.object({
     criteria: z.array(z.string()),
     minimumScore: z.number(),
-    evaluationMethods: z.array(z.string()),
-  }).optional().nullable(),
+    evaluationMethods: z.array(z.string()),  }).optional().nullable(),
 });
+
 export const insertCourseSchema = createInsertSchema(courses).extend({
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
   title: z.string().min(1, "Title is required"),
@@ -987,4 +1009,19 @@ export const insertSkillFrameworkSchema = createInsertSchema(skillFramework).ext
   skillId: z.number(),
   proficiencyLevel: z.string().min(1, "Proficiency level is required"),
   assessmentCriteria: z.string().min(1, "Assessment criteria is required"),
+});
+
+// Add after other export types
+export type UserDocument = typeof userDocuments.$inferSelect;
+export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend({
+  title: z.string().min(1, "Title is required"),
+  documentType: z.enum(["resume", "certification", "link"]),
+  metadata: z.object({
+    fileSize: z.number().optional(),
+    mimeType: z.string().optional(),
+    uploadedAt: z.string(),
+    description: z.string().optional(),
+    expiryDate: z.string().optional(),
+    issuer: z.string().optional(),
+  }),
 });

@@ -6,9 +6,9 @@ const DEFAULT_ADMIN = {
   updatedAt: new Date()
 };
 
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, LearningPathAssignment, cohortLearningPathAssignments, CohortLearningPathAssignment, courseContent, CourseContent } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, LearningPathAssignment, cohortLearningPathAssignments, CohortLearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument } from "@shared/schema";
 import { db } from "./db";
-import { and, eq, gt, not, or, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import session from "express-session";
@@ -198,6 +198,12 @@ export interface IStorage {
   getCourseContent(courseId: number): Promise<CourseContent[]>;
   getAllCourseContent(courseId: number): Promise<CourseContent[]>;
   updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent>;
+
+  // Document Management
+  createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument>;
+  getUserDocument(id: number): Promise<UserDocument | undefined>;
+  getUserDocuments(userId: number): Promise<UserDocument[]>;
+  deleteUserDocument(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1522,6 +1528,34 @@ export class DatabaseStorage implements IStorage {
   // Alias for backward compatibility
   async getAllCourseContent(courseId: number): Promise<CourseContent[]> {
     return this.getCourseContent(courseId);
+  }
+
+  // Document Management
+  async createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument> {
+    const [created] = await db.insert(userDocuments).values(document).returning();
+    return created;
+  }
+
+  async getUserDocument(id: number): Promise<UserDocument | undefined> {
+    const [document] = await db
+      .select()
+      .from(userDocuments)
+      .where(eq(userDocuments.id, id));
+    return document;
+  }
+
+  async getUserDocuments(userId: number): Promise<UserDocument[]> {
+    return db
+      .select()
+      .from(userDocuments)
+      .where(eq(userDocuments.userId, userId))
+      .orderBy(desc(userDocuments.createdAt));
+  }
+
+  async deleteUserDocument(id: number): Promise<void> {
+    await db
+      .delete(userDocuments)
+      .where(eq(userDocuments.id, id));
   }
 
 }

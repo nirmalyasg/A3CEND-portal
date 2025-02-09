@@ -1,0 +1,113 @@
+import { Router } from "express";
+import { storage } from "../storage";
+import { uploadFileToS3 } from "../utils/s3";
+import { insertUserDocumentSchema } from "../../shared/schema";
+import { ZodError } from "zod";
+import express from "express";
+import fileUpload from "express-fileupload";
+
+const router = Router();
+
+// Add file upload middleware
+router.use(express.json());
+router.use(fileUpload({
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size
+}));
+
+// Upload a document
+router.post("/upload", async (req, res) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const file = req.files?.document as fileUpload.UploadedFile | undefined;
+    if (!file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+
+    const { title, documentType, description } = req.body;
+
+    // Validate input
+    const validatedData = insertUserDocumentSchema.parse({
+      userId: req.user.id,
+      title,
+      documentType,
+      metadata: {
+        fileSize: file.size,
+        mimeType: file.mimetype,
+        description,
+        uploadedAt: new Date().toISOString(),
+      },
+      isActive: true,
+    });
+
+    // Upload to S3
+    const fileKey = await uploadFileToS3(
+      file.data,
+      file.name,
+      file.mimetype
+    );
+
+    // Save document record
+    const document = await storage.createUserDocument({
+      ...validatedData,
+      fileKey,
+      url: null, // Set explicitly for type safety
+    });
+
+    res.json(document);
+  } catch (error) {
+    console.error("Error uploading document:", error);
+    if (error instanceof ZodError) {
+      return res.status(400).json({ message: "Invalid input", errors: error.errors });
+    }
+    res.status(500).json({ message: "Failed to upload document" });
+  }
+});
+
+// Get user documents
+router.get("/", async (req, res) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const documents = await storage.getUserDocuments(req.user.id);
+    res.json(documents);
+  } catch (error) {
+    console.error("Error fetching documents:", error);
+    res.status(500).json({ message: "Failed to fetch documents" });
+  }
+});
+
+// Delete a document
+router.delete("/:id", async (req, res) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({ message: "Invalid document ID" });
+    }
+
+    const document = await storage.getUserDocument(documentId);
+    if (!document) {
+      return res.status(404).json({ message: "Document not found" });
+    }
+
+    if (document.userId !== req.user.id) {
+      return res.status(403).json({ message: "Not authorized to delete this document" });
+    }
+
+    await storage.deleteUserDocument(documentId);
+    res.json({ message: "Document deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting document:", error);
+    res.status(500).json({ message: "Failed to delete document" });
+  }
+});
+
+export const documentsRouter = router;

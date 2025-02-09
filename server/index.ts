@@ -3,6 +3,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { skillFrameworkRouter } from "./routes/skill-framework";
+import { documentsRouter } from "./routes/documents";
 
 const app = express();
 app.use(express.json());
@@ -10,6 +11,8 @@ app.use(express.urlencoded({ extended: false }));
 
 // Register skill framework routes
 app.use('/api/skill-framework', skillFrameworkRouter);
+
+app.use('/api/documents', documentsRouter); // Added route registration
 
 app.post('/api/admin/reset-passwords', async (req, res) => {
   try {
