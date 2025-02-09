@@ -8,7 +8,11 @@ import session from "express-session";
 import { testS3Connection } from "./utils/s3";
 
 export function registerRoutes(app: Express): Server {
-  // Initialize session middleware first
+  // Initialize basic middleware first
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+
+  // Initialize session middleware
   const sessionSettings: session.SessionOptions = {
     secret: process.env.REPL_ID!,
     resave: false,
@@ -24,12 +28,9 @@ export function registerRoutes(app: Express): Server {
     app.set("trust proxy", 1);
   }
 
-  // Initialize basic middleware
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
   app.use(session(sessionSettings));
 
-  // Setup authentication - this needs to happen before mounting other routes
+  // Setup authentication - this needs to happen after session middleware
   setupAuth(app);
 
   // Mount the documents router after auth setup
@@ -55,7 +56,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add this new route before the existing routes
+  // Add S3 connection test endpoint
   app.get("/api/test-s3-connection", async (_req, res) => {
     try {
       const result = await testS3Connection();
