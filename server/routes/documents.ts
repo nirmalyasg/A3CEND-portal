@@ -12,9 +12,12 @@ const router = Router();
 router.use((req, res, next) => {
   console.log("Auth check in documents router:", { 
     isAuthenticated: req.isAuthenticated?.(),
-    user: req.user 
+    user: req.user,
+    session: !!req.session
   });
-  if (!req.isAuthenticated?.()) {
+
+  if (!req.isAuthenticated()) {
+    console.log("Authentication failed - user not authenticated");
     return res.status(401).json({ message: "Authentication required" });
   }
   next();
@@ -33,7 +36,8 @@ router.post("/upload", async (req, res) => {
     user: req.user, 
     files: req.files,
     body: req.body,
-    headers: req.headers 
+    headers: req.headers,
+    session: !!req.session
   });
 
   try {
@@ -87,14 +91,16 @@ router.post("/upload", async (req, res) => {
         ...validatedData,
         fileKey,
         url: null,
-        isActive: true
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
       });
 
       console.log("Document record created:", document);
       res.json(document);
     } catch (s3Error) {
       console.error("S3 upload error:", s3Error);
-      throw new Error(`S3 upload failed: ${s3Error.message}`);
+      throw new Error(`S3 upload failed: ${s3Error instanceof Error ? s3Error.message : 'Unknown error'}`);
     }
   } catch (error) {
     console.error("Error uploading document:", error);
