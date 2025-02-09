@@ -1,10 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HrmsProfile, TmsProfile } from "@shared/schema";
-import { Loader2, Building2, GraduationCap, Briefcase, Mail, Phone } from "lucide-react";
+import { Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, FileText, Upload, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 type CombinedProfile = {
   hrms: HrmsProfile;
@@ -13,11 +20,71 @@ type CombinedProfile = {
 
 export default function UserProfilePage() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: profile, isLoading } = useQuery<CombinedProfile>({
     queryKey: [`/api/users/${user?.id}/profile`],
     enabled: !!user?.id,
   });
+
+  const { data: documents, isLoading: isLoadingDocuments } = useQuery({
+    queryKey: ['/api/documents'],
+    enabled: !!user?.id,
+  });
+
+  const uploadDocumentMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to upload document');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      toast({
+        title: "Document Uploaded",
+        description: "Your document has been successfully uploaded.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Upload Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteDocumentMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await apiRequest("DELETE", `/api/documents/${documentId}`);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to delete document');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      toast({
+        title: "Document Deleted",
+        description: "The document has been successfully deleted.",
+      });
+    },
+  });
+
+  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.target);
+    await uploadDocumentMutation.mutateAsync(formData);
+    event.target.reset();
+  };
 
   if (isLoading) {
     return (
@@ -132,8 +199,8 @@ export default function UserProfilePage() {
                 <h3 className="font-semibold mb-3">Certifications</h3>
                 <div className="grid gap-2">
                   {profile.tms.certifications ? (
-                    (typeof profile.tms.certifications === 'string' 
-                      ? JSON.parse(profile.tms.certifications) 
+                    (typeof profile.tms.certifications === 'string'
+                      ? JSON.parse(profile.tms.certifications)
                       : profile.tms.certifications
                     ).map((cert: any, index: number) => (
                       <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-lg">
@@ -156,6 +223,96 @@ export default function UserProfilePage() {
                   </Badge>
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Documents Upload Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Documents & Certifications</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleDocumentUpload} className="space-y-4">
+                <div className="grid gap-4">
+                  <div>
+                    <Label htmlFor="title">Document Title</Label>
+                    <Input id="title" name="title" required placeholder="Enter document title" />
+                  </div>
+                  <div>
+                    <Label htmlFor="documentType">Document Type</Label>
+                    <Select name="documentType" required>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select document type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="resume">Resume</SelectItem>
+                        <SelectItem value="certification">Certification</SelectItem>
+                        <SelectItem value="link">External Link</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea id="description" name="description" placeholder="Enter document description" />
+                  </div>
+                  <div>
+                    <Label htmlFor="document">Upload File</Label>
+                    <Input id="document" name="document" type="file" />
+                  </div>
+                  <Button type="submit" disabled={uploadDocumentMutation.isPending}>
+                    {uploadDocumentMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Upload className="h-4 w-4 mr-2" />
+                    )}
+                    Upload Document
+                  </Button>
+                </div>
+              </form>
+
+              <div className="mt-6 space-y-4">
+                <h3 className="font-semibold">Uploaded Documents</h3>
+                {isLoadingDocuments ? (
+                  <div className="flex justify-center">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  </div>
+                ) : documents?.length > 0 ? (
+                  <div className="space-y-2">
+                    {documents.map((doc: any) => (
+                      <div key={doc.id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg">
+                        <div className="flex items-center space-x-3">
+                          <FileText className="h-5 w-5 text-muted-foreground" />
+                          <div>
+                            <p className="font-medium">{doc.title}</p>
+                            <p className="text-sm text-muted-foreground">{doc.documentType}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                          >
+                            <a href={doc.url || `/api/documents/${doc.id}/download`} target="_blank" rel="noopener noreferrer">
+                              Download
+                            </a>
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => deleteDocumentMutation.mutate(doc.id)}
+                            disabled={deleteDocumentMutation.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No documents uploaded yet</p>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
