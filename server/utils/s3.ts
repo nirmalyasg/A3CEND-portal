@@ -80,6 +80,7 @@ export async function uploadFileToS3(
   contentType: string
 ): Promise<string> {
   if (!BUCKET_NAME) {
+    console.error('Missing S3_BUCKET_NAME configuration');
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
   }
 
@@ -90,7 +91,8 @@ export async function uploadFileToS3(
       bucketName: BUCKET_NAME,
       key,
       contentType,
-      fileSize: fileBuffer.length
+      fileSize: fileBuffer.length,
+      bufferType: typeof fileBuffer
     });
 
     const upload = new Upload({
@@ -100,14 +102,30 @@ export async function uploadFileToS3(
         Key: key,
         Body: fileBuffer,
         ContentType: contentType,
+        ACL: 'private'
       },
     });
 
+    upload.on('httpUploadProgress', (progress) => {
+      console.log('Upload progress:', {
+        loaded: progress.loaded,
+        total: progress.total,
+        key
+      });
+    });
+
     await upload.done();
-    console.log('Successfully uploaded file to S3:', key);
+    console.log('Successfully uploaded file to S3:', {
+      bucket: BUCKET_NAME,
+      key
+    });
     return key;
   } catch (error) {
-    console.error('Error uploading file to S3:', error);
+    console.error('Error uploading file to S3:', {
+      error,
+      bucket: BUCKET_NAME,
+      key
+    });
     throw error;
   }
 }

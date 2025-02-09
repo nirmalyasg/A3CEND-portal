@@ -32,10 +32,11 @@ router.use(fileUpload({
 
 // Upload a document
 router.post("/upload", async (req, res) => {
-  console.log("Upload request received", { 
+  console.log("Upload request received:", { 
     user: req.user, 
     files: req.files,
-    body: req.body 
+    body: req.body,
+    headers: req.headers 
   });
 
   try {
@@ -53,7 +54,8 @@ router.post("/upload", async (req, res) => {
     console.log("File received:", {
       name: file.name,
       size: file.size,
-      mimetype: file.mimetype
+      mimetype: file.mimetype,
+      tempFilePath: file.tempFilePath
     });
 
     const { title, documentType, description } = req.body;
@@ -73,30 +75,39 @@ router.post("/upload", async (req, res) => {
       isActive: true,
     });
 
-    // Upload to S3
-    const fileKey = await uploadFileToS3(
-      file.data,
-      file.name,
-      file.mimetype
-    );
+    try {
+      // Upload to S3
+      console.log("Attempting S3 upload");
+      const fileKey = await uploadFileToS3(
+        file.data,
+        file.name,
+        file.mimetype
+      );
+      console.log("File uploaded to S3:", fileKey);
 
-    console.log("File uploaded to S3:", fileKey);
+      // Save document record
+      const document = await storage.createUserDocument({
+        ...validatedData,
+        fileKey,
+        url: null,
+        isActive: true
+      });
 
-    // Save document record
-    const document = await storage.createUserDocument({
-      ...validatedData,
-      fileKey,
-      url: null,
-    });
-
-    console.log("Document record created:", document);
-    res.json(document);
+      console.log("Document record created:", document);
+      res.json(document);
+    } catch (s3Error) {
+      console.error("S3 upload error:", s3Error);
+      throw new Error(`S3 upload failed: ${s3Error.message}`);
+    }
   } catch (error) {
     console.error("Error uploading document:", error);
     if (error instanceof ZodError) {
       return res.status(400).json({ message: "Invalid input", errors: error.errors });
     }
-    res.status(500).json({ message: "Failed to upload document" });
+    res.status(500).json({ 
+      message: "Failed to upload document",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
   }
 });
 
