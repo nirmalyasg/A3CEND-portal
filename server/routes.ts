@@ -33,6 +33,17 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication - this needs to happen after session middleware
   setupAuth(app);
 
+  // Add debug middleware to log session state
+  app.use((req, res, next) => {
+    console.log("Session debug:", {
+      hasSession: !!req.session,
+      isAuthenticated: req.isAuthenticated?.(),
+      sessionID: req.sessionID,
+      user: req.user ? { id: req.user.id } : null
+    });
+    next();
+  });
+
   // Mount the documents router after auth setup
   app.use("/api/documents", documentsRouter);
 

@@ -30,8 +30,8 @@ export async function hashPassword(password: string) {
 async function comparePasswords(supplied: string, stored: string) {
   try {
     console.log("[Auth] Comparing passwords:", {
-      supplied,
-      stored
+      supplied: supplied.substring(0, 3) + '...',  // Log only first 3 chars for security
+      stored: stored.substring(0, 3) + '...'
     });
 
     const [storedHash, salt] = stored.split(".");
@@ -43,13 +43,7 @@ async function comparePasswords(supplied: string, stored: string) {
     const hashBuffer = (await scryptAsync(supplied, salt, 64)) as Buffer;
     const suppliedHash = hashBuffer.toString("hex");
 
-    console.log("[Auth] Password comparison details:", {
-      storedHash,
-      salt,
-      suppliedHash,
-      match: storedHash === suppliedHash
-    });
-
+    console.log("[Auth] Password comparison complete");
     return storedHash === suppliedHash;
   } catch (error) {
     console.error("[Auth] Password comparison error:", error);
@@ -58,27 +52,7 @@ async function comparePasswords(supplied: string, stored: string) {
 }
 
 export function setupAuth(app: Express) {
-  // Initialize session settings
-  const sessionSettings: session.SessionOptions = {
-    secret: process.env.REPL_ID!,
-    resave: false,
-    saveUninitialized: false,
-    store: storage.sessionStore,
-    cookie: {
-      secure: app.get("env") === "production",
-      sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
-    }
-  };
-
-  if (app.get("env") === "production") {
-    app.set("trust proxy", 1);
-  }
-
-  // Initialize session middleware
-  app.use(session(sessionSettings));
-
-  // Initialize passport and session
+  // Initialize passport
   app.use(passport.initialize());
   app.use(passport.session());
 
@@ -94,8 +68,8 @@ export function setupAuth(app: Express) {
         }
 
         console.log("[Auth] Found user:", {
-          username: user.username,
-          storedPasswordHash: user.password
+          id: user.id,
+          username: user.username
         });
 
         const isValid = await comparePasswords(password, user.password);
@@ -143,10 +117,7 @@ export function setupAuth(app: Express) {
       }
 
       const hashedPassword = await hashPassword(req.body.password);
-      console.log("[Auth] Creating new user with hashed password:", {
-        username: req.body.username,
-        hashedPassword
-      });
+      console.log("[Auth] Creating new user with username:", req.body.username);
 
       const user = await storage.createUser({
         ...req.body,
@@ -191,7 +162,7 @@ export function setupAuth(app: Express) {
   app.get("/api/user", (req, res) => {
     console.log("[Auth] User request:", { 
       isAuthenticated: req.isAuthenticated(),
-      user: req.user 
+      user: req.user ? { id: req.user.id, username: req.user.username } : null
     });
 
     if (!req.user) {

@@ -5,13 +5,10 @@ import { insertUserDocumentSchema } from "../../shared/schema";
 import { ZodError } from "zod";
 import express from "express";
 import fileUpload from "express-fileupload";
-import passport from "passport";
 
 const router = Router();
 
-// Explicitly check auth before any route using passport
-router.use(passport.initialize());
-router.use(passport.session());
+// Middleware to check authentication
 router.use((req, res, next) => {
   console.log("Auth check in documents router:", { 
     isAuthenticated: req.isAuthenticated?.(),
