@@ -12,9 +12,28 @@ import {
 import { z } from "zod";
 import { db, sql } from './db';
 import { eq, inArray } from 'drizzle-orm';
+import { testS3Connection } from './utils/s3';
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
+
+  // Add this new route before the existing routes
+  app.get("/api/test-s3-connection", async (_req, res) => {
+    try {
+      const result = await testS3Connection();
+      if (result.success) {
+        res.json({ status: 'success', message: result.message });
+      } else {
+        res.status(500).json({ status: 'error', message: result.message });
+      }
+    } catch (error) {
+      console.error("Error testing S3 connection:", error);
+      res.status(500).json({
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Failed to test S3 connection'
+      });
+    }
+  });
 
   // Update the employees endpoint to properly fetch all employee data
   app.get("/api/employees", async (_req, res) => {
@@ -454,7 +473,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const testContent = "Test content " + new Date().toISOString();
       const fileName = "test.txt";
-      
+
       // Test upload
       await storage.createCourseContent({
         courseId: 1,
@@ -464,16 +483,16 @@ export function registerRoutes(app: Express): Server {
         order: 1
       });
 
-      res.json({ 
-        success: true, 
+      res.json({
+        success: true,
         message: "Storage test successful",
         content: testContent
       });
     } catch (error) {
       console.error("Storage test error:", error);
-      res.status(500).json({ 
-        success: false, 
-        error: error.message 
+      res.status(500).json({
+        success: false,
+        error: error.message
       });
     }
   });
@@ -883,7 +902,7 @@ export function registerRoutes(app: Express): Server {
         updatedAt: new Date(),
       };
 
-      console.log("Attempting to parse cohort data:", cohortData);
+      console.log("Attemptingto parse cohort data:", cohortData);
       const parsed = insertCoachCohortSchema.parse(cohortData);
       console.log("Parsed cohort data:", parsed);
 
@@ -1404,18 +1423,18 @@ export function registerRoutes(app: Express): Server {
       // Get employee skill assignments from tms_profiles
       const skillAssignments = await db.execute(sql`
         WITH parsed_skills AS (
-          SELECT 
+          SELECT
             h.employee_id,
             jsonb_array_elements(tp.skills::jsonb) as skill_info
           FROM hrms_profiles h
           JOIN tms_profiles tp ON h.employee_id = tp.hrms_employee_id
           WHERE tp.skills IS NOT NULL
         )
-        SELECT 
+        SELECT
           s.id as skill_id,
           COUNT(DISTINCT ps.employee_id) as employee_count
         FROM skills s
-        LEFT JOIN parsed_skills ps ON 
+        LEFT JOIN parsed_skills ps ON
           (ps.skill_info->>'skillId')::integer = s.id
         GROUP BY s.id
       `);
