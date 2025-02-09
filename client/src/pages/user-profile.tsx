@@ -43,18 +43,28 @@ export default function UserProfilePage() {
           body: formData,
         });
 
+        const data = await response.json();
         if (!response.ok) {
-          const error = await response.json();
-          console.error("Upload error response:", error);
-          throw new Error(error.message || 'Failed to upload document');
+          // Instead of throwing error, return the error data
+          return { error: data.message || 'Failed to upload document' };
         }
-        return response.json();
+        return data;
       } catch (error) {
         console.error("Upload error:", error);
-        throw error;
+        return { error: 'Failed to upload document' };
       }
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      // Check if there was an error in the result
+      if ('error' in result) {
+        toast({
+          title: "Upload Failed",
+          description: result.error,
+          variant: "destructive",
+        });
+        return;
+      }
+
       queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
       toast({
         title: "Document Uploaded",
@@ -92,6 +102,39 @@ export default function UserProfilePage() {
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.target);
+
+    // Basic validation before upload
+    const title = formData.get('title') as string;
+    const documentType = formData.get('documentType') as string;
+    const file = formData.get('document') as File;
+
+    if (!title?.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter a document title",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!documentType) {
+      toast({
+        title: "Validation Error",
+        description: "Please select a document type",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!file || file.size === 0) {
+      toast({
+        title: "Validation Error",
+        description: "Please select a file to upload",
+        variant: "destructive",
+      });
+      return;
+    }
+
     await uploadDocumentMutation.mutateAsync(formData);
     event.target.reset();
   };
