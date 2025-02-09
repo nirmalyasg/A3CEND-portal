@@ -6,6 +6,11 @@ import { documentsRouter } from "./routes/documents";
 import express from "express";
 
 export function registerRoutes(app: Express): Server {
+  // Initialize basic middleware
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+
+  // Setup authentication - this needs to happen before mounting other routes
   setupAuth(app);
 
   // Mount the documents router after auth setup
@@ -905,7 +910,7 @@ export function registerRoutes(app: Express): Server {
 
       res.status(201).json(cohort);
     } catch (error) {
-      console.error("Error creating coach cohort:", error);
+            console.error("Error creating coach cohort:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({
           message: "Invalid coach cohort data",

@@ -58,6 +58,7 @@ async function comparePasswords(supplied: string, stored: string) {
 }
 
 export function setupAuth(app: Express) {
+  // Initialize session settings
   const sessionSettings: session.SessionOptions = {
     secret: process.env.REPL_ID!,
     resave: false,
@@ -74,7 +75,10 @@ export function setupAuth(app: Express) {
     app.set("trust proxy", 1);
   }
 
+  // Initialize session middleware
   app.use(session(sessionSettings));
+
+  // Initialize passport and session
   app.use(passport.initialize());
   app.use(passport.session());
 
@@ -110,15 +114,19 @@ export function setupAuth(app: Express) {
   );
 
   passport.serializeUser((user, done) => {
+    console.log("[Auth] Serializing user:", user.id);
     done(null, user.id);
   });
 
   passport.deserializeUser(async (id: number, done) => {
     try {
+      console.log("[Auth] Deserializing user:", id);
       const user = await storage.getUser(id);
       if (!user) {
+        console.log("[Auth] User not found during deserialization:", id);
         return done(null, false);
       }
+      console.log("[Auth] User deserialized successfully:", user.id);
       done(null, user);
     } catch (err) {
       console.error("[Auth] Deserialization error:", err);
@@ -126,6 +134,7 @@ export function setupAuth(app: Express) {
     }
   });
 
+  // Auth routes
   app.post("/api/register", async (req, res, next) => {
     try {
       const existingUser = await storage.getUserByUsername(req.body.username);
@@ -180,6 +189,11 @@ export function setupAuth(app: Express) {
   });
 
   app.get("/api/user", (req, res) => {
+    console.log("[Auth] User request:", { 
+      isAuthenticated: req.isAuthenticated(),
+      user: req.user 
+    });
+
     if (!req.user) {
       return res.sendStatus(401);
     }
