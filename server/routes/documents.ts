@@ -5,8 +5,21 @@ import { insertUserDocumentSchema } from "../../shared/schema";
 import { ZodError } from "zod";
 import express from "express";
 import fileUpload from "express-fileupload";
+import passport from "passport";
+import session from "express-session";
 
 const router = Router();
+
+// Add session middleware before passport
+router.use(session({
+  secret: process.env.SESSION_SECRET || 'your-secret-key',
+  resave: false,
+  saveUninitialized: false,
+}));
+
+// Initialize passport middleware
+router.use(passport.initialize());
+router.use(passport.session());
 
 // Middleware to check authentication
 router.use((req, res, next) => {

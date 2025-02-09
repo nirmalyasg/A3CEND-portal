@@ -8,9 +8,20 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { HrmsProfile, TmsProfile } from "@shared/schema";
+import { HrmsProfile, TmsProfile, UserDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+
+interface DocumentResponse {
+  id: number;
+  title: string;
+  documentType: string;
+  url?: string | null;
+  metadata?: {
+    description?: string;
+    fileSize?: number;
+    mimeType?: string;
+  };
+}
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -28,7 +39,7 @@ export default function ProfilePage() {
     enabled: !!user?.id,
   });
 
-  const { data: documents, isLoading: isLoadingDocuments } = useQuery({
+  const { data: documents, isLoading: isLoadingDocuments } = useQuery<DocumentResponse[]>({
     queryKey: ['/api/documents'],
     enabled: !!user?.id,
   });
@@ -57,6 +68,7 @@ export default function ProfilePage() {
     mutationFn: async (formData: FormData) => {
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
+        credentials: 'include',
         body: formData,
       });
       if (!response.ok) {
@@ -83,7 +95,10 @@ export default function ProfilePage() {
 
   const deleteDocumentMutation = useMutation({
     mutationFn: async (documentId: number) => {
-      const response = await apiRequest("DELETE", `/api/documents/${documentId}`);
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || 'Failed to delete document');
@@ -99,16 +114,24 @@ export default function ProfilePage() {
     },
   });
 
+  const handleDocumentUpload = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    await uploadDocumentMutation.mutateAsync(formData);
+    (event.target as HTMLFormElement).reset();
+  };
+
   const [formData, setFormData] = useState({
     skills: profile?.skills?.join(', ') || '',
     careerAspirations: profile?.careerAspirations || '',
   });
 
-  const handleDocumentUpload = async (event: React.ChangeEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.target);
-    await uploadDocumentMutation.mutateAsync(formData);
-    event.target.reset();
+  const handleSubmit = () => {
+    const skills = formData.skills.split(',').map(skill => skill.trim());
+    updateMutation.mutate({
+      skills,
+      careerAspirations: formData.careerAspirations,
+    });
   };
 
   if (isLoading) {
@@ -122,14 +145,6 @@ export default function ProfilePage() {
   if (!profile) {
     return <div>No profile data found.</div>;
   }
-
-  const handleSubmit = () => {
-    const skills = formData.skills.split(',').map(skill => skill.trim());
-    updateMutation.mutate({
-      skills,
-      careerAspirations: formData.careerAspirations,
-    });
-  };
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -311,7 +326,7 @@ export default function ProfilePage() {
                 </div>
               ) : documents?.length > 0 ? (
                 <div className="space-y-2">
-                  {documents.map((doc: any) => (
+                  {documents.map((doc) => (
                     <div key={doc.id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg">
                       <div className="flex items-center space-x-3">
                         <FileText className="h-5 w-5 text-muted-foreground" />
