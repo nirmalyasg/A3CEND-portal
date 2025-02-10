@@ -28,6 +28,13 @@ interface SkillCoverageResponse {
   details: SkillCoverage[];
 }
 
+interface ApiResponse {
+  success: boolean;
+  data?: SkillGapAnalysis;
+  error?: string;
+  details?: string;
+}
+
 const getStatusColor = (status: 'critical' | 'limited' | 'covered') => {
   switch (status) {
     case 'critical':
@@ -60,8 +67,8 @@ export default function SkillAnalyticsPage() {
   });
 
   // User view - personal skill gap analysis
-  const { data: gapAnalysis, isLoading: loadingGapAnalysis, error } = useQuery<SkillGapAnalysis>({
-    queryKey: [`/api/users/${user?.id}/skill-gap-analysis`],
+  const { data: response, isLoading: loadingGapAnalysis, error } = useQuery<ApiResponse>({
+    queryKey: [`/api/analytics/users/${user?.id}/skill-gap-analysis`],
     enabled: !!user?.id,
   });
 
@@ -69,7 +76,7 @@ export default function SkillAnalyticsPage() {
     userId: user?.id,
     loading: loadingGapAnalysis,
     error,
-    data: gapAnalysis
+    response
   });
 
   if (loadingCoverage || loadingGapAnalysis) {
@@ -180,7 +187,7 @@ export default function SkillAnalyticsPage() {
   }
 
   // If there's an error, display it
-  if (error) {
+  if (error || (response && !response.success)) {
     return (
       <DashboardLayout>
         <div className="container mx-auto py-6">
@@ -190,8 +197,11 @@ export default function SkillAnalyticsPage() {
                 <AlertTriangle className="h-12 w-12 text-destructive mx-auto" />
                 <p className="text-destructive font-semibold">Error loading skill analysis</p>
                 <p className="text-muted-foreground">
-                  {error instanceof Error ? error.message : 'Failed to load skill analysis'}
+                  {response?.error || (error instanceof Error ? error.message : 'Failed to load skill analysis')}
                 </p>
+                {response?.details && (
+                  <p className="text-sm text-muted-foreground">{response.details}</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -199,6 +209,8 @@ export default function SkillAnalyticsPage() {
       </DashboardLayout>
     );
   }
+
+  const gapAnalysis = response?.data;
 
   // Render user view
   return (

@@ -1,5 +1,9 @@
 import OpenAI from "openai";
 
+if (!process.env.OPENAI_API_KEY) {
+  throw new Error('OPENAI_API_KEY is required');
+}
+
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 async function analyzeTextForSkills(text: string): Promise<string[]> {
@@ -89,7 +93,7 @@ async function analyzeSkillGaps(
       throw new Error("Empty input: Both framework skills and current skills are required");
     }
 
-    console.log("Starting skill gap analysis with:", {
+    console.log('Making OpenAI API call with:', {
       frameworkSkillsCount: frameworkSkills.length,
       currentSkillsCount: currentSkills.length
     });
@@ -136,6 +140,7 @@ Return a JSON object with:
 
       // Validate response structure
       if (!result.gaps || !result.analysis || !result.recommendations) {
+        console.error('Invalid response structure:', result);
         throw new Error("Invalid response structure from OpenAI");
       }
 

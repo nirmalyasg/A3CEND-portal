@@ -6,42 +6,65 @@ import { analyzeSkillGaps } from '../utils/openai';
 
 const router = express.Router();
 
+// Middleware to ensure JSON responses
+router.use((req, res, next) => {
+  res.setHeader('Content-Type', 'application/json');
+  next();
+});
+
 router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
   try {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
-      return res.status(400).json({ error: 'Invalid user ID' });
+      return res.status(400).json({ 
+        success: false,
+        error: 'Invalid user ID' 
+      });
     }
 
-    // Get user's HRMS profile to access extracted skills and role information
+    console.log('Starting skill gap analysis for user:', userId);
+
+    // Get user's HRMS profile
     const [userProfile] = await db
       .select()
       .from(hrmsProfiles)
       .where(eq(hrmsProfiles.userId, userId));
 
     if (!userProfile) {
-      return res.status(404).json({ error: 'User profile not found' });
+      return res.status(404).json({ 
+        success: false,
+        error: 'User profile not found' 
+      });
     }
 
     if (!userProfile.extractedSkills || userProfile.extractedSkills.length === 0) {
-      return res.status(404).json({ error: 'No extracted skills found. Please upload your resume first.' });
+      return res.status(404).json({ 
+        success: false,
+        error: 'No extracted skills found. Please upload your resume first.' 
+      });
     }
 
     if (!userProfile.department || !userProfile.jobTitle) {
-      return res.status(404).json({ error: 'Department or job title information missing' });
+      return res.status(404).json({ 
+        success: false,
+        error: 'Department or job title information missing' 
+      });
     }
 
-    // Get department ID based on name
+    // Get department ID
     const [departmentInfo] = await db
       .select()
       .from(departments)
       .where(eq(departments.name, userProfile.department));
 
     if (!departmentInfo) {
-      return res.status(404).json({ error: 'Department information not found' });
+      return res.status(404).json({ 
+        success: false,
+        error: 'Department information not found' 
+      });
     }
 
-    // Get role ID based on name and department
+    // Get role ID
     const [roleInfo] = await db
       .select()
       .from(roles)
@@ -51,10 +74,13 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       ));
 
     if (!roleInfo) {
-      return res.status(404).json({ error: 'Role information not found' });
+      return res.status(404).json({ 
+        success: false,
+        error: 'Role information not found' 
+      });
     }
 
-    // Get required skills from skill framework for this role and department
+    // Get framework skills
     const frameworkSkills = await db
       .select({
         id: skills.id,
@@ -70,36 +96,60 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       .leftJoin(skills, eq(skillFramework.skillId, skills.id));
 
     if (!frameworkSkills.length) {
-      return res.status(404).json({ error: 'No framework skills found for your role' });
+      return res.status(404).json({ 
+        success: false,
+        error: 'No framework skills found for your role' 
+      });
     }
 
-    // Analyze skill gaps using OpenAI
-    const analysis = await analyzeSkillGaps(
-      frameworkSkills.map(skill => ({
-        name: skill.name || '',
-        description: skill.description || skill.definition || skill.name || ''
-      })),
-      userProfile.extractedSkills
-    );
-
-    // Set proper headers
-    res.setHeader('Content-Type', 'application/json');
-    return res.json({
-      success: true,
-      ...analysis
+    console.log('Starting OpenAI analysis with:', {
+      frameworkSkillsCount: frameworkSkills.length,
+      userSkillsCount: userProfile.extractedSkills.length
     });
+
+    try {
+      // Analyze skill gaps
+      const analysis = await analyzeSkillGaps(
+        frameworkSkills.map(skill => ({
+          name: skill.name || '',
+          description: skill.description || skill.definition || skill.name || ''
+        })),
+        userProfile.extractedSkills
+      );
+
+      console.log('Analysis completed successfully');
+      return res.json({
+        success: true,
+        data: analysis
+      });
+
+    } catch (openaiError) {
+      console.error('OpenAI analysis error:', openaiError);
+      return res.status(500).json({
+        success: false,
+        error: 'OpenAI analysis failed',
+        details: openaiError instanceof Error ? openaiError.message : 'Unknown error'
+      });
+    }
 
   } catch (error) {
     console.error('Error in skill gap analysis:', error);
-
-    // Set proper headers
-    res.setHeader('Content-Type', 'application/json');
     return res.status(500).json({
       success: false,
       error: 'Failed to analyze skill gaps',
       details: error instanceof Error ? error.message : 'Unknown error'
     });
   }
+});
+
+// Error handling middleware
+router.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('Error in skill analytics route:', err);
+  res.status(500).json({
+    success: false,
+    error: 'Internal server error',
+    details: err instanceof Error ? err.message : 'Unknown error'
+  });
 });
 
 export default router;
