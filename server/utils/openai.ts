@@ -45,7 +45,27 @@ export async function extractSkillsFromResume(text: string): Promise<string[]> {
           messages: [
             {
               role: "system",
-              content: "You are a skilled HR professional. Extract and list all technical and soft skills from the text. Only include clear, specific skills - avoid generic phrases. Return as a JSON object with a 'skills' array.",
+              content: `You are an expert skills analyzer for resumes. Your task is to extract both explicit and implicit skills from resume text.
+
+Instructions:
+1. Analyze the entire text thoroughly, including:
+   - Work experience descriptions
+   - Project descriptions
+   - Technical skills sections
+   - Education and certifications
+   - Achievements and responsibilities
+
+2. Extract these types of skills:
+   - Technical skills (programming languages, tools, platforms)
+   - Domain knowledge (industry-specific expertise)
+   - Soft skills (demonstrated through achievements)
+   - Methodologies and processes
+   - Tools and technologies
+
+3. Focus on specific, concrete skills - avoid generic terms.
+4. Look for skills implied in project descriptions and achievements.
+
+Return the skills as a JSON object with a 'skills' array containing unique, specific skills.`
             },
             {
               role: "user",
@@ -81,7 +101,7 @@ export async function extractSkillsFromResume(text: string): Promise<string[]> {
     console.log(`Extracted ${uniqueSkills.length} unique skills`);
 
     if (uniqueSkills.length === 0) {
-      throw new Error("No skills could be extracted from the resume");
+      throw new Error("No skills could be extracted from the resume. Please check if the resume content is readable and contains relevant experience sections.");
     }
 
     return uniqueSkills;
