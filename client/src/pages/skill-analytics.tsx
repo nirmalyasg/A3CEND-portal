@@ -60,9 +60,16 @@ export default function SkillAnalyticsPage() {
   });
 
   // User view - personal skill gap analysis
-  const { data: gapAnalysis, isLoading: loadingGapAnalysis } = useQuery<SkillGapAnalysis>({
+  const { data: gapAnalysis, isLoading: loadingGapAnalysis, error } = useQuery<SkillGapAnalysis>({
     queryKey: [`/api/users/${user?.id}/skill-gap-analysis`],
-    enabled: !user?.isAdmin && !!user?.id,
+    enabled: !!user?.id,
+  });
+
+  console.log('Gap Analysis Query:', {
+    userId: user?.id,
+    loading: loadingGapAnalysis,
+    error,
+    data: gapAnalysis
   });
 
   if (loadingCoverage || loadingGapAnalysis) {
@@ -155,8 +162,8 @@ export default function SkillAnalyticsPage() {
                             <span className="text-sm">Coverage</span>
                             <span className="text-sm">{skill.peopleCount} employees</span>
                           </div>
-                          <Progress 
-                            value={skill.peopleCount > 0 ? Math.min((skill.peopleCount / 5) * 100, 100) : 0} 
+                          <Progress
+                            value={skill.peopleCount > 0 ? Math.min((skill.peopleCount / 5) * 100, 100) : 0}
                             className={getStatusColor(skill.status)}
                           />
                         </div>
@@ -165,6 +172,27 @@ export default function SkillAnalyticsPage() {
                   ))}
                 </div>
               </ScrollArea>
+            </CardContent>
+          </Card>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  // If there's an error, display it
+  if (error) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-6">
+          <Card>
+            <CardContent className="py-8">
+              <div className="text-center space-y-4">
+                <AlertTriangle className="h-12 w-12 text-destructive mx-auto" />
+                <p className="text-destructive font-semibold">Error loading skill analysis</p>
+                <p className="text-muted-foreground">
+                  {error instanceof Error ? error.message : 'Failed to load skill analysis'}
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -242,9 +270,14 @@ export default function SkillAnalyticsPage() {
         ) : (
           <Card>
             <CardContent className="py-8">
-              <p className="text-center text-muted-foreground">
-                Upload your resume in the Skills page to get a personalized skill gap analysis
-              </p>
+              <div className="text-center space-y-4">
+                <p className="text-muted-foreground">
+                  {user?.id ?
+                    'Processing your skill analysis...' :
+                    'Upload your resume in the Skills page to get a personalized skill gap analysis'
+                  }
+                </p>
+              </div>
             </CardContent>
           </Card>
         )}
