@@ -93,6 +93,20 @@ async function analyzeSkillGaps(
       throw new Error("Empty input: Both framework skills and current skills are required");
     }
 
+    const prompt = `You are an expert career advisor and skills analyst. Analyze the gap between required framework skills and current skills.
+Consider semantic similarities between skills (e.g., "Data Analysis" and "Statistical Analysis" are related).
+Focus on:
+1. Missing critical skills (accounting for semantic matches)
+2. Partially covered skills (where user has related but not exact skills)
+3. Areas of strength (where user's skills match or exceed requirements)
+
+Return a JSON object with:
+{
+  "gaps": ["specific missing critical skills"],
+  "analysis": "detailed gap analysis explanation",
+  "recommendations": ["specific learning recommendations"]
+}`;
+
     console.log('Making OpenAI API call with:', {
       frameworkSkillsCount: frameworkSkills.length,
       currentSkillsCount: currentSkills.length,
@@ -105,19 +119,7 @@ async function analyzeSkillGaps(
       messages: [
         {
           role: "system",
-          content: `You are an expert career advisor and skills analyst. Analyze the gap between required framework skills and current skills.
-Consider semantic similarities between skills (e.g., "Data Analysis" and "Statistical Analysis" are related).
-Focus on:
-1. Missing critical skills (accounting for semantic matches)
-2. Partially covered skills (where user has related but not exact skills)
-3. Areas of strength (where user's skills match or exceed requirements)
-
-Return a JSON object with:
-{
-  "gaps": ["specific missing critical skills"],
-  "analysis": "detailed gap analysis explanation",
-  "recommendations": ["specific learning recommendations"]
-}`
+          content: prompt
         },
         {
           role: "user",
@@ -134,8 +136,11 @@ Return a JSON object with:
 
     const content = response.choices[0].message.content;
     if (!content) {
+      console.error('Empty response from OpenAI');
       throw new Error("Empty response from OpenAI");
     }
+
+    console.log('OpenAI raw response:', content);
 
     try {
       const result = JSON.parse(content);
