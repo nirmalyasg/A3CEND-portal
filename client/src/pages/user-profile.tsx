@@ -275,7 +275,15 @@ export default function UserProfilePage() {
                       </Badge>
                     ))
                   ) : (
-                    <p className="text-sm text-muted-foreground">No skills listed</p>
+                    <div className="text-muted-foreground space-y-2">
+                      <p>No skills listed</p>
+                      {(!documents || documents.length === 0) && (
+                        <p className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4" />
+                          Upload your resume to automatically extract your skills
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>

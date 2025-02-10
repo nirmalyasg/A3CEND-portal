@@ -267,15 +267,29 @@ export default function ProfilePage() {
                     placeholder="Enter skills separated by commas"
                   />
                 ) : (
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {profile.skills?.map((skill, index) => (
-                      <span
-                        key={index}
-                        className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm"
-                      >
-                        {skill}
-                      </span>
-                    ))}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {profile.skills?.length > 0 ? (
+                        profile.skills.map((skill, index) => (
+                          <span
+                            key={index}
+                            className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm"
+                          >
+                            {skill}
+                          </span>
+                        ))
+                      ) : (
+                        <div className="text-muted-foreground">
+                          <p>No skills listed yet.</p>
+                          {(!documents || documents.length === 0) && (
+                            <p className="mt-2 flex items-center gap-2">
+                              <Sparkles className="h-4 w-4" />
+                              Upload your resume to automatically extract your skills
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
