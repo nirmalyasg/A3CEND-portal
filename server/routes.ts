@@ -31,10 +31,10 @@ export function registerRoutes(app: Express): Server {
 
   app.use(session(sessionSettings));
 
-  // Setup authentication - this needs to happen after session middleware
+  // Setup authentication after session middleware
   setupAuth(app);
 
-  // Add debug middleware to log session state
+  // Debug middleware to log session and auth state
   app.use((req, res, next) => {
     console.log("Session debug:", {
       hasSession: !!req.session,
@@ -48,6 +48,62 @@ export function registerRoutes(app: Express): Server {
   // Mount routers
   app.use("/api/documents", documentsRouter);
   app.use("/api/learning-paths", learningPathsRouter);
+
+  // Courses endpoints
+  app.get("/api/courses", async (req, res) => {
+    try {
+      const courses = await storage.getAllCourses();
+      res.json(courses);
+    } catch (error) {
+      console.error("Error fetching courses:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch courses",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Webinars endpoints
+  app.get("/api/webinars", async (req, res) => {
+    try {
+      const webinars = await storage.getAllWebinars();
+      res.json(webinars);
+    } catch (error) {
+      console.error("Error fetching webinars:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch webinars",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Assessments endpoints
+  app.get("/api/assessments", async (req, res) => {
+    try {
+      const assessments = await storage.getAllAssessments();
+      res.json(assessments);
+    } catch (error) {
+      console.error("Error fetching assessments:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch assessments",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Coaching endpoints
+  app.get("/api/coaches", async (req, res) => {
+    try {
+      const coaches = await storage.getAllCoaches();
+      res.json(coaches);
+    } catch (error) {
+      console.error("Error fetching coaches:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch coaches",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
 
   // Add profile endpoint
   app.get("/api/users/:userId/profile", async (req, res) => {
