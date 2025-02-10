@@ -46,13 +46,14 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
         return;
       }
 
-      const response = await apiRequest(
-        "POST",
-        `/api/learning-paths/${pathId}/assign/${assignType === "employee" ? "employee" : "cohort"}/${selectedId}`,
-        {
+      const response = await apiRequest(`/api/learning-paths/${pathId}/assign`, {
+        method: "POST",
+        body: JSON.stringify({
+          assigneeType: assignType,
+          assigneeId: selectedId,
           dueDate: dueDate ? new Date(dueDate).toISOString() : null,
-        }
-      );
+        }),
+      });
 
       if (!response.ok) {
         throw new Error('Failed to assign learning path');
@@ -65,6 +66,7 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
 
       // Invalidate relevant queries
       queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${selectedId}/learning-paths`] });
       setOpen(false);
     } catch (error) {
       console.error("Assignment error:", error);
