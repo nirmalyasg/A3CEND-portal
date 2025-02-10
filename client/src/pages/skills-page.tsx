@@ -5,7 +5,7 @@ import { Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Target, FileText, Sparkles, BookOpen } from "lucide-react";
+import { Loader2, Target, FileText, Sparkles, BookOpen, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -77,6 +77,7 @@ export default function SkillsPage() {
 
   const jobTitle = profile?.hrms?.jobTitle || 'Unknown Role';
   const department = profile?.hrms?.department || 'Unknown Department';
+  const extractedSkills = profile?.hrms?.extractedSkills || [];
 
   return (
     <DashboardLayout>
@@ -167,17 +168,20 @@ export default function SkillsPage() {
         </Card>
 
         {/* Extracted Skills Display */}
-        {profile?.extractedSkills && profile.extractedSkills.length > 0 && (
+        {extractedSkills && extractedSkills.length > 0 && (
           <div className="mt-8">
             <div className="flex items-center gap-2 mb-4">
-              <BookOpen className="h-5 w-5" />
-              <h2 className="text-xl font-semibold">Extracted Skills</h2>
+              <Star className="h-5 w-5 text-primary" />
+              <h2 className="text-xl font-semibold">Your Current Skills</h2>
             </div>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {profile.extractedSkills.map((skill, index) => (
-                <Card key={index}>
+              {extractedSkills.map((skill, index) => (
+                <Card key={index} className="bg-card/50 hover:bg-card/75 transition-colors">
                   <CardHeader>
-                    <CardTitle className="text-lg">{skill}</CardTitle>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-primary" />
+                      {skill}
+                    </CardTitle>
                     <CardDescription>
                       Extracted from Resume
                     </CardDescription>
