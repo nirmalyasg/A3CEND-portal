@@ -55,7 +55,53 @@ Guidelines:
   }
 }
 
-export async function extractSkillsFromResume(fileContent: string): Promise<string[]> {
+async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
+  try {
+    console.log("Starting PDF parsing with buffer length:", pdfBuffer.length);
+
+    // Check if buffer is valid
+    if (!Buffer.isBuffer(pdfBuffer) || pdfBuffer.length === 0) {
+      throw new Error('Invalid PDF buffer received');
+    }
+
+    // Import pdf-parse dynamically
+    const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+
+    const options = {
+      pagerender: function(pageData: any) {
+        return pageData.getTextContent().then(function(textContent: any) {
+          let text = '';
+          for (let item of textContent.items) {
+            text += item.str + ' ';
+          }
+          return text;
+        });
+      }
+    };
+
+    const data = await pdfParse.default(pdfBuffer, options);
+    const text = data.text.trim();
+
+    if (text.length === 0) {
+      throw new Error('Extracted text is empty');
+    }
+
+    console.log("Successfully extracted text:", {
+      textLength: text.length,
+      firstChars: text.substring(0, 100)
+    });
+
+    return text;
+  } catch (error) {
+    console.error("PDF parsing error:", {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    });
+    throw new Error("Failed to extract text from PDF. The file might be corrupted or password protected.");
+  }
+}
+
+async function extractSkillsFromResume(fileContent: string): Promise<string[]> {
   try {
     console.log("Starting skill extraction process");
     console.log("File content type:", typeof fileContent);
@@ -109,48 +155,62 @@ export async function extractSkillsFromResume(fileContent: string): Promise<stri
   }
 }
 
-async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
+async function analyzeSkillGaps(
+  frameworkSkills: { name: string; description: string }[],
+  currentSkills: string[]
+): Promise<{
+  gaps: string[];
+  analysis: string;
+  recommendations: string[];
+}> {
   try {
-    console.log("Starting PDF parsing with buffer length:", pdfBuffer.length);
+    console.log("Starting skill gap analysis");
+    console.log("Framework skills:", frameworkSkills);
+    console.log("Current skills:", currentSkills);
 
-    // Check if buffer is valid
-    if (!Buffer.isBuffer(pdfBuffer) || pdfBuffer.length === 0) {
-      throw new Error('Invalid PDF buffer received');
-    }
-
-    // Import pdf-parse dynamically
-    const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-
-    const options = {
-      pagerender: function(pageData: any) {
-        return pageData.getTextContent().then(function(textContent: any) {
-          let text = '';
-          for (let item of textContent.items) {
-            text += item.str + ' ';
-          }
-          return text;
-        });
-      }
-    };
-
-    const data = await pdfParse.default(pdfBuffer, options);
-    const text = data.text.trim();
-
-    if (text.length === 0) {
-      throw new Error('Extracted text is empty');
-    }
-
-    console.log("Successfully extracted text:", {
-      textLength: text.length,
-      firstChars: text.substring(0, 100)
+    const response = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: "system",
+          content: `You are an expert career advisor and skills analyst. Analyze the gap between required framework skills and current skills from a resume.
+Provide a detailed analysis in JSON format with the following structure:
+{
+  "gaps": ["list of missing critical skills"],
+  "analysis": "detailed analysis of the skill gaps and their impact",
+  "recommendations": ["list of specific actions or learning paths to address the gaps"]
+}`
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            frameworkSkills: frameworkSkills,
+            currentSkills: currentSkills
+          })
+        }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+      max_tokens: 1000
     });
 
-    return text;
+    const content = response.choices[0].message.content;
+    if (!content) {
+      throw new Error("No response content from OpenAI");
+    }
+
+    console.log("OpenAI analysis response:", content);
+    return JSON.parse(content);
+
   } catch (error) {
-    console.error("PDF parsing error:", {
-      error: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined
-    });
-    throw new Error("Failed to extract text from PDF. The file might be corrupted or password protected.");
+    console.error("Error analyzing skill gaps:", error);
+    throw error;
   }
 }
+
+// Export all functions at once to avoid duplicate exports
+export {
+  analyzeTextForSkills,
+  extractSkillsFromResume,
+  analyzeSkillGaps,
+};
