@@ -184,7 +184,7 @@ export async function uploadFileToS3(
   }
 }
 
-// Add new function to get file content from S3
+// Get file content from S3
 export async function getFileContentFromS3(fileKey: string): Promise<string> {
   if (!BUCKET_NAME) {
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
@@ -206,10 +206,24 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
     const stream = response.Body as Readable;
     const chunks: Buffer[] = [];
 
+    console.log("S3 Response metadata:", {
+      ContentType: response.ContentType,
+      ContentLength: response.ContentLength,
+      LastModified: response.LastModified
+    });
+
     return new Promise((resolve, reject) => {
       stream.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
       stream.on('error', (err) => reject(err));
-      stream.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
+      stream.on('end', () => {
+        const fullBuffer = Buffer.concat(chunks);
+        console.log("Retrieved file buffer:", {
+          totalLength: fullBuffer.length,
+          firstBytes: fullBuffer.slice(0, 50).toString('hex'),
+          isPDF: fullBuffer.toString().startsWith('%PDF')
+        });
+        resolve(fullBuffer.toString('binary'));
+      });
     });
   } catch (error) {
     console.error('Error reading file from S3:', error);
