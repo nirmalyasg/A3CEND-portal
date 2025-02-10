@@ -317,109 +317,109 @@ export default function ProfilePage() {
         </Card>
 
         {/* Documents Section */}
-        <Card className="md:col-span-2">
-          <CardHeader>
-            <CardTitle>Documents</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleDocumentUpload} className="space-y-4">
-              <div className="grid gap-4">
+<Card className="md:col-span-2">
+  <CardHeader>
+    <CardTitle>Documents</CardTitle>
+  </CardHeader>
+  <CardContent>
+    <form onSubmit={handleDocumentUpload} className="space-y-4">
+      <div className="grid gap-4">
+        <div>
+          <Label htmlFor="title">Document Title</Label>
+          <Input id="title" name="title" required placeholder="Enter document title" />
+        </div>
+        <div>
+          <Label htmlFor="documentType">Document Type</Label>
+          <Select name="documentType" required>
+            <SelectTrigger>
+              <SelectValue placeholder="Select document type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="resume">Resume</SelectItem>
+              <SelectItem value="certification">Certification</SelectItem>
+              <SelectItem value="link">External Link</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="description">Description</Label>
+          <Textarea id="description" name="description" placeholder="Enter document description" />
+        </div>
+        <div>
+          <Label htmlFor="document">Upload File</Label>
+          <Input id="document" name="document" type="file" />
+        </div>
+        <Button type="submit" disabled={uploadDocumentMutation.isPending}>
+          {uploadDocumentMutation.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+          ) : (
+            <Upload className="h-4 w-4 mr-2" />
+          )}
+          Upload Document
+        </Button>
+      </div>
+    </form>
+
+    <div className="mt-6 space-y-4">
+      <h3 className="font-semibold">Uploaded Documents</h3>
+      {isLoadingDocuments ? (
+        <div className="flex justify-center">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      ) : documents?.length > 0 ? (
+        <div className="space-y-2">
+          {documents.map((doc) => (
+            <div key={doc.id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg">
+              <div className="flex items-center space-x-3">
+                <FileText className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <Label htmlFor="title">Document Title</Label>
-                  <Input id="title" name="title" required placeholder="Enter document title" />
+                  <p className="font-medium">{doc.title}</p>
+                  <p className="text-sm text-muted-foreground">{doc.documentType}</p>
                 </div>
-                <div>
-                  <Label htmlFor="documentType">Document Type</Label>
-                  <Select name="documentType" required>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select document type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="resume">Resume</SelectItem>
-                      <SelectItem value="certification">Certification</SelectItem>
-                      <SelectItem value="link">External Link</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea id="description" name="description" placeholder="Enter document description" />
-                </div>
-                <div>
-                  <Label htmlFor="document">Upload File</Label>
-                  <Input id="document" name="document" type="file" />
-                </div>
-                <Button type="submit" disabled={uploadDocumentMutation.isPending}>
-                  {uploadDocumentMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <Upload className="h-4 w-4 mr-2" />
-                  )}
-                  Upload Document
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                >
+                  <a href={doc.url || `/api/documents/${doc.id}/download`} target="_blank" rel="noopener noreferrer">
+                    Download
+                  </a>
+                </Button>
+                {doc.documentType === 'resume' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => extractSkillsMutation.mutate(doc.id)}
+                    disabled={extractSkillsMutation.isPending}
+                  >
+                    {extractSkillsMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Sparkles className="h-4 w-4 mr-2" />
+                    )}
+                    Extract Skills
+                  </Button>
+                )}
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => deleteDocumentMutation.mutate(doc.id)}
+                  disabled={deleteDocumentMutation.isPending}
+                >
+                  <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
-            </form>
-
-            <div className="mt-6 space-y-4">
-              <h3 className="font-semibold">Uploaded Documents</h3>
-              {isLoadingDocuments ? (
-                <div className="flex justify-center">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                </div>
-              ) : documents?.length > 0 ? (
-                <div className="space-y-2">
-                  {documents.map((doc) => (
-                    <div key={doc.id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <FileText className="h-5 w-5 text-muted-foreground" />
-                        <div>
-                          <p className="font-medium">{doc.title}</p>
-                          <p className="text-sm text-muted-foreground">{doc.documentType}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          asChild
-                        >
-                          <a href={doc.url || `/api/documents/${doc.id}/download`} target="_blank" rel="noopener noreferrer">
-                            Download
-                          </a>
-                        </Button>
-                        {doc.documentType === 'resume' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => extractSkillsMutation.mutate(doc.id)}
-                            disabled={extractSkillsMutation.isPending}
-                          >
-                            {extractSkillsMutation.isPending ? (
-                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                            ) : (
-                              <Sparkles className="h-4 w-4 mr-2" />
-                            )}
-                            Extract Skills
-                          </Button>
-                        )}
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => deleteDocumentMutation.mutate(doc.id)}
-                          disabled={deleteDocumentMutation.isPending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">No documents uploaded yet</p>
-              )}
             </div>
-          </CardContent>
-        </Card>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">No documents uploaded yet</p>
+      )}
+    </div>
+  </CardContent>
+</Card>
       </div>
     </div>
   );
