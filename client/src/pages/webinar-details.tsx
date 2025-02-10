@@ -18,7 +18,6 @@ import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import React from 'react';
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
@@ -29,12 +28,12 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const webinarId = parseInt(params.id);
 
-  const { data: webinar, isLoading } = useQuery<Webinar>({
+  const { data: webinar, isLoading: webinarLoading } = useQuery<Webinar>({
     queryKey: [`/api/webinars/${webinarId}`],
     enabled: !isNaN(webinarId),
   });
 
-  const { data: skills } = useQuery<Skill[]>({
+  const { data: skills, isLoading: skillsLoading } = useQuery<Skill[]>({
     queryKey: ['/api/skills'],
   });
 
@@ -48,6 +47,7 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
       duration: 60,
       scheduledAt: new Date().toISOString().slice(0, 16),
       maxParticipants: 100,
+      skillIds: [] as number[],
       prerequisites: {
         requiredLevel: 1,
         requiredSkills: [],
@@ -57,7 +57,6 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
     },
   });
 
-  // Update the form when webinar data is loaded
   React.useEffect(() => {
     if (webinar) {
       form.reset({
@@ -71,8 +70,7 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
     mutationFn: async (data: any) => {
       const response = await apiRequest("PATCH", `/api/webinars/${webinarId}`, data);
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update webinar");
+        throw new Error("Failed to update webinar");
       }
       return response.json();
     },
@@ -94,7 +92,7 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
     updateMutation.mutate(data);
   };
 
-  if (isLoading) {
+  if (webinarLoading || skillsLoading) {
     return (
       <DashboardLayout>
         <div className="flex justify-center items-center min-h-[50vh]">
@@ -256,6 +254,48 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
                         </FormItem>
                       )}
                     />
+                    <FormField
+                      control={form.control}
+                      name="skillIds"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Skills</FormLabel>
+                          <Select
+                            onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                            value={undefined}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select skills" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {skills?.map((skill) => (
+                                <SelectItem key={skill.id} value={skill.id.toString()}>
+                                  {skill.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            {field.value.map((skillId) => {
+                              const skill = skills?.find((s) => s.id === skillId);
+                              return skill ? (
+                                <Badge
+                                  key={skill.id}
+                                  variant="secondary"
+                                  className="cursor-pointer"
+                                  onClick={() => field.onChange(field.value.filter((id) => id !== skillId))}
+                                >
+                                  {skill.name} ×
+                                </Badge>
+                              ) : null;
+                            })}
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <Button type="submit" disabled={updateMutation.isPending}>
                       {updateMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -352,11 +392,14 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
                     <div>
                       <h3 className="font-medium mb-2">Required Skills</h3>
                       <div className="flex flex-wrap gap-2">
-                        {webinar.prerequisites.requiredSkills.map((skillId) => (
-                          <Badge key={skillId} variant="secondary">
-                            {skillId}
-                          </Badge>
-                        ))}
+                        {webinar.prerequisites.requiredSkills.map((skillId) => {
+                          const skill = skills?.find(s => s.id === skillId);
+                          return (
+                            <Badge key={skillId} variant="secondary">
+                              {skill?.name || skillId}
+                            </Badge>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -365,11 +408,14 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
                     <div>
                       <h3 className="font-medium mb-2">Recommended Skills</h3>
                       <div className="flex flex-wrap gap-2">
-                        {webinar.prerequisites.recommendedSkills.map((skillId) => (
-                          <Badge key={skillId} variant="outline">
-                            {skillId}
-                          </Badge>
-                        ))}
+                        {webinar.prerequisites.recommendedSkills.map((skillId) => {
+                          const skill = skills?.find(s => s.id === skillId);
+                          return (
+                            <Badge key={skillId} variant="outline">
+                              {skill?.name || skillId}
+                            </Badge>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -389,18 +435,6 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
                     <li key={index}>{material.name}</li>
                   ))}
                 </ul>
-              </CardContent>
-            </Card>
-          )}
-          {webinar.speakerBio && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Speaker Biography</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="prose dark:prose-invert">
-                  <p>{webinar.speakerBio}</p>
-                </div>
               </CardContent>
             </Card>
           )}

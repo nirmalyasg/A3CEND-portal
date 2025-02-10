@@ -211,6 +211,20 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add skills endpoint after the existing endpoints
+  app.get("/api/skills", async (req, res) => {
+    try {
+      const skills = await storage.getAllSkills();
+      res.json(skills);
+    } catch (error) {
+      console.error("Error fetching skills:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch skills",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
