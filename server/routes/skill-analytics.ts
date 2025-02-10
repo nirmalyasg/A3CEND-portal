@@ -1,6 +1,6 @@
 import express from 'express';
 import { db } from '../db';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import { users, hrmsProfiles, departments, roles, skillFramework, skills } from '@shared/schema';
 import { analyzeSkillGaps } from '../utils/openai';
 
@@ -26,7 +26,7 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
     const [departmentInfo] = await db
       .select()
       .from(departments)
-      .where(eq(departments.name, userProfile.department));
+      .where(sql`${departments.name} = ${userProfile.department}`);
 
     if (!departmentInfo) {
       console.log('Department not found:', userProfile.department);
@@ -38,7 +38,7 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       .select()
       .from(roles)
       .where(and(
-        eq(roles.name, userProfile.jobTitle),
+        sql`${roles.name} = ${userProfile.jobTitle}`,
         eq(roles.departmentId, departmentInfo.id)
       ));
 
@@ -66,16 +66,21 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       return res.status(404).json({ error: 'No framework skills found for your role' });
     }
 
+    console.log('Framework skills found:', frameworkSkills);
+    console.log('Current skills:', userProfile.extractedSkills);
+
     // Analyze skill gaps using OpenAI
     const analysis = await analyzeSkillGaps(
       frameworkSkills.map(skill => ({
-        name: skill.name,
-        description: skill.description || skill.definition || skill.name
+        name: skill.name || '',
+        description: skill.description || skill.definition || skill.name || ''
       })),
       userProfile.extractedSkills
     );
 
+    console.log('Analysis result:', analysis);
     res.json(analysis);
+
   } catch (error) {
     console.error('Error in skill gap analysis:', error);
     res.status(500).json({ 
