@@ -1,15 +1,15 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertLearningPathSchema } from "@shared/schema";
-import { useLocation, useNavigate } from "wouter"; // Import both useNavigate and useLocation
-import { apiRequest } from "@/lib/queryClient";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useMutation } from "@tanstack/react-query";
 import { LearningPathForm } from "@/components/learning-paths/LearningPathForm";
 import { useToast } from "@/hooks/use-toast";
-import * as z from 'zod'; // Import zod
+import * as z from 'zod';
 
 export default function NewLearningPathPage() {
-  const [, navigate] = useLocation(); // Use useLocation for navigation
+  const [, navigate] = useLocation();
   const { toast } = useToast();
 
   const form = useForm({
@@ -33,20 +33,14 @@ export default function NewLearningPathPage() {
 
   const { mutate: createLearningPath, isPending } = useMutation({
     mutationFn: async (data: z.infer<typeof insertLearningPathSchema>) => {
-      const response = await apiRequest("/api/learning-paths", {
-        method: "POST",
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(data)
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create learning path");
+      const result = await apiRequest("POST", "/api/learning-paths", data);
+      if (!result.ok) {
+        throw new Error(result.error || "Failed to create learning path");
       }
-      return response.json();
+      return result.data;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
       toast({
         title: "Success",
         description: "Learning path created successfully"
@@ -57,7 +51,7 @@ export default function NewLearningPathPage() {
       console.error("Error creating learning path:", error);
       toast({
         title: "Error",
-        description: "Failed to create learning path",
+        description: error.message || "Failed to create learning path",
         variant: "destructive"
       });
     }
