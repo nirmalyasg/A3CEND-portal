@@ -11,8 +11,8 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
       throw new Error('Invalid PDF buffer received');
     }
 
-    // Import pdf-parse dynamically
-    const pdfParse = await import('pdf-parse');
+    // Import pdf-parse dynamically.  Using the full path to ensure correct import
+    const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
 
     // Configure PDF parsing options
     const options = {
@@ -21,6 +21,12 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
       // Get all pages
       max: 0
     };
+
+    console.log("PDF Buffer validation:", {
+      isBuffer: Buffer.isBuffer(pdfBuffer),
+      length: pdfBuffer.length,
+      startsWithPDF: pdfBuffer.toString().substring(0, 4) === '%PDF'
+    });
 
     console.log("Attempting to parse PDF with options:", options);
     const data = await pdfParse.default(pdfBuffer, options);
@@ -113,13 +119,19 @@ export async function extractSkillsFromResume(fileContent: string): Promise<stri
     console.log("Starting skill extraction process");
     console.log("File content type:", typeof fileContent);
     console.log("File content length:", fileContent.length);
-    console.log("File content starts with:", fileContent.substring(0, 50));
+    console.log("First 50 bytes:", Buffer.from(fileContent).toString('hex').substring(0, 100));
 
     // Step 1: Handle PDF content if needed
     let textContent = fileContent;
     if (fileContent.startsWith('%PDF')) {
       console.log("Detected PDF content, extracting text...");
-      textContent = await extractTextFromPDF(Buffer.from(fileContent));
+      const buffer = Buffer.from(fileContent, 'binary');
+      console.log("Created buffer from content:", {
+        bufferLength: buffer.length,
+        bufferType: typeof buffer,
+        isBuffer: Buffer.isBuffer(buffer)
+      });
+      textContent = await extractTextFromPDF(buffer);
       console.log("PDF text extracted successfully, length:", textContent.length);
     } else {
       console.log("Content is not in PDF format, using as plain text");
@@ -141,7 +153,12 @@ export async function extractSkillsFromResume(fileContent: string): Promise<stri
     return skills;
 
   } catch (error) {
-    console.error("Error in skill extraction process:", error);
+    console.error("Error in skill extraction process:", {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      fileContentLength: fileContent.length,
+      fileContentType: typeof fileContent
+    });
     if (error instanceof Error) {
       throw error;
     }
