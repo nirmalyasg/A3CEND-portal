@@ -3,6 +3,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
 import { skillFrameworkRouter } from "./routes/skill-framework";
+import skillAnalyticsRouter from "./routes/skill-analytics";
 import { documentsRouter } from "./routes/documents";
 import session from "express-session";
 import { setupAuth } from "./auth";
@@ -48,6 +49,7 @@ app.use((req, res, next) => {
 
 // Register routes after auth setup
 app.use('/api/skill-framework', skillFrameworkRouter);
+app.use('/api/analytics', skillAnalyticsRouter);
 app.use('/api/documents', documentsRouter);
 
 // Request logging middleware

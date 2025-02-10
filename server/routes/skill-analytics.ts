@@ -4,15 +4,15 @@ import { eq, and } from 'drizzle-orm';
 import { users, hrmsProfiles, departments, roles, skillFramework, skills } from '@shared/schema';
 import { analyzeSkillGaps } from '../utils/openai';
 
-const router = express.Router();
+const skillAnalyticsRouter = express.Router();
 
 // Middleware to ensure JSON responses
-router.use((req, res, next) => {
+skillAnalyticsRouter.use((req, res, next) => {
   res.setHeader('Content-Type', 'application/json');
   next();
 });
 
-router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
+skillAnalyticsRouter.get('/users/:userId/skill-gap-analysis', async (req, res) => {
   try {
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) {
@@ -143,7 +143,7 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
 });
 
 // Error handling middleware
-router.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+skillAnalyticsRouter.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error('Error in skill analytics route:', err);
   res.status(500).json({
     success: false,
@@ -152,4 +152,4 @@ router.use((err: any, req: express.Request, res: express.Response, next: express
   });
 });
 
-export default router;
+export default skillAnalyticsRouter;
