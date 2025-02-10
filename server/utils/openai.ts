@@ -95,7 +95,9 @@ async function analyzeSkillGaps(
 
     console.log('Making OpenAI API call with:', {
       frameworkSkillsCount: frameworkSkills.length,
-      currentSkillsCount: currentSkills.length
+      currentSkillsCount: currentSkills.length,
+      frameworkSkills: frameworkSkills,
+      currentSkills: currentSkills
     });
 
     const response = await openai.chat.completions.create({
