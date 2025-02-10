@@ -394,7 +394,7 @@ router.get("/:id/test-pdf-content", async (req, res) => {
     }
 
     // Try to parse PDF
-    const pdfParse = await import('pdf-parse');
+    const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
     const pdfBuffer = Buffer.from(fileContent);
 
     console.log("PDF Buffer info:", {
@@ -403,10 +403,7 @@ router.get("/:id/test-pdf-content", async (req, res) => {
       startsWithPDF: fileContent.startsWith('%PDF')
     });
 
-    const data = await pdfParse.default(pdfBuffer, {
-      max: 0,
-      preserveFormattingWhitespace: true
-    });
+    const data = await pdfParse.default(pdfBuffer);
 
     res.json({
       success: true,
