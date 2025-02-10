@@ -516,6 +516,7 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
   employmentStatus: text("employment_status"),
   hireDate: timestamp("hire_date"),
   userId: integer("user_id").references(() => users.id), // Add user_id reference
+  extractedSkills: text("extracted_skills").array(), // Add extracted skills field
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -809,7 +810,7 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
   assessmentCriteria: z.object({
     criteria: z.array(z.string()),
     minimumScore: z.number(),
-    evaluationMethods: z.array(z.string()),  }).optional().nullable(),
+    evaluationMethods:z.array(z.string()),  }).optional().nullable(),
 });
 
 export const insertCourseSchema = createInsertSchema(courses).extend({
