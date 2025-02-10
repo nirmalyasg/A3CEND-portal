@@ -24,6 +24,29 @@ export const skills = pgTable("skills", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Add after the skills table definition and before assessments
+export const detailedSkills = pgTable("detailed_skills", {
+  id: serial("id").primaryKey(),
+  skillId: integer("skill_id").notNull().references(() => skills.id),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  proficiencyLevels: jsonb("proficiency_levels").$type<{
+    foundational: string;
+    intermediate: string;
+    advanced: string;
+    transformative: string;
+  }>().notNull(),
+  assessmentCriteria: jsonb("assessment_criteria").$type<{
+    foundational: string[];
+    intermediate: string[];
+    advanced: string[];
+    transformative: string[];
+  }>().notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Assessment Management
 export const assessments = pgTable("assessments", {
   id: serial("id").primaryKey(),
@@ -792,7 +815,7 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
       type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
       componentId: z.number(),
       componentTitle: z.string(),
-      requiredForCompletion: z.boolean(),
+      requiredForCompletion:boolean(),
       estimatedDuration: z.number()
     }))
   }).optional().nullable(),
@@ -1026,3 +1049,38 @@ export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend
     issuer: z.string().optional(),
   }),
 });
+
+// Add relation to skills table
+export const skillsRelations = relations(skills, ({ many }) => ({
+  detailedSkills: many(detailedSkills),
+}));
+
+// Add relation to detailed skills table
+export const detailedSkillsRelations = relations(detailedSkills, ({ one }) => ({
+  skill: one(skills, {
+    fields: [detailedSkills.skillId],
+    references: [skills.id],
+  }),
+}));
+
+// Add insert schema for detailed skills
+export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  proficiencyLevels: z.object({
+    foundational: z.string(),
+    intermediate: z.string(),
+    advanced: z.string(),
+    transformative: z.string(),
+  }),
+  assessmentCriteria: z.object({
+    foundational: z.array(z.string()),
+    intermediate: z.array(z.string()),
+    advanced: z.array(z.string()),
+    transformative: z.array(z.string()),
+  }),
+});
+
+// Add type for detailed skills
+export type DetailedSkill = typeof detailedSkills.$inferSelect;
+export type InsertDetailedSkill = z.infer<typeof insertDetailedSkillSchema>;

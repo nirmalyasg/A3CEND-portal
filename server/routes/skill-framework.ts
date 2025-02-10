@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { importSkillFramework } from '../utils/skill-framework-import';
 import { db } from '../db';
-import { departments, roles, competencyAreas, skillFramework, skills } from '@shared/schema';
+import { departments, roles, competencyAreas, skillFramework, skills, detailedSkills } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import path from 'path';
@@ -9,7 +9,7 @@ import { createSkillHierarchy } from '../utils/skill-breakdown';
 
 const router = Router();
 
-// Get complete framework structure
+// Update the complete framework endpoint to include detailed skills
 router.get('/complete', async (req, res) => {
   try {
     const framework = await db
@@ -23,6 +23,7 @@ router.get('/complete', async (req, res) => {
         skillId: skills.id,
         skillName: skills.name,
         skillDefinition: skills.definition,
+        detailedSkills: detailedSkills,
         proficiencyLevel: skillFramework.proficiencyLevel,
         assessmentCriteria: skillFramework.assessmentCriteria,
       })
@@ -30,10 +31,35 @@ router.get('/complete', async (req, res) => {
       .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
       .leftJoin(roles, eq(skillFramework.roleId, roles.id))
       .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-      .leftJoin(skills, eq(skillFramework.skillId, skills.id));
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+      .leftJoin(detailedSkills, eq(detailedSkills.skillId, skills.id));
 
-    console.log('Fetched framework entries:', framework.length);
-    res.json(framework);
+    // Transform the data to include detailed skills in a nested structure
+    const transformedFramework = framework.map(entry => ({
+      department: {
+        id: entry.departmentId,
+        name: entry.departmentName,
+      },
+      role: {
+        id: entry.roleId,
+        name: entry.roleName,
+      },
+      competencyArea: {
+        id: entry.competencyAreaId,
+        name: entry.competencyName,
+      },
+      skill: {
+        id: entry.skillId,
+        name: entry.skillName,
+        definition: entry.skillDefinition,
+        detailedSkills: entry.detailedSkills ? [entry.detailedSkills] : [],
+      },
+      proficiencyLevel: entry.proficiencyLevel,
+      assessmentCriteria: entry.assessmentCriteria,
+    }));
+
+    console.log('Fetched framework entries:', transformedFramework.length);
+    res.json(transformedFramework);
   } catch (error) {
     console.error('Error fetching complete framework:', error);
     res.status(500).json({ message: 'Failed to fetch framework' });
@@ -437,6 +463,119 @@ router.get('/users/:userId/relevant-skills', async (req, res) => {
   } catch (error) {
     console.error('Error fetching relevant skills:', error);
     res.status(500).json({ message: 'Failed to fetch relevant skills' });
+  }
+});
+
+// Add new endpoint for filtered framework data
+router.get('/filtered', async (req, res) => {
+  try {
+    const { departmentId, roleId, competencyAreaId, skillId } = req.query;
+
+    let query = db
+      .select({
+        departmentId: departments.id,
+        departmentName: departments.name,
+        roleId: roles.id,
+        roleName: roles.name,
+        competencyAreaId: competencyAreas.id,
+        competencyName: competencyAreas.name,
+        skillId: skills.id,
+        skillName: skills.name,
+        skillDefinition: skills.definition,
+        detailedSkills: detailedSkills,
+        proficiencyLevel: skillFramework.proficiencyLevel,
+        assessmentCriteria: skillFramework.assessmentCriteria,
+      })
+      .from(skillFramework)
+      .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+      .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+      .leftJoin(detailedSkills, eq(detailedSkills.skillId, skills.id));
+
+    // Apply filters if provided
+    if (departmentId) {
+      query = query.where(eq(departments.id, parseInt(departmentId as string)));
+    }
+    if (roleId) {
+      query = query.where(eq(roles.id, parseInt(roleId as string)));
+    }
+    if (competencyAreaId) {
+      query = query.where(eq(competencyAreas.id, parseInt(competencyAreaId as string)));
+    }
+    if (skillId) {
+      query = query.where(eq(skills.id, parseInt(skillId as string)));
+    }
+
+    const framework = await query;
+
+    // Transform the data to include detailed skills in a nested structure
+    const transformedFramework = framework.map(entry => ({
+      department: {
+        id: entry.departmentId,
+        name: entry.departmentName,
+      },
+      role: {
+        id: entry.roleId,
+        name: entry.roleName,
+      },
+      competencyArea: {
+        id: entry.competencyAreaId,
+        name: entry.competencyName,
+      },
+      skill: {
+        id: entry.skillId,
+        name: entry.skillName,
+        definition: entry.skillDefinition,
+        detailedSkills: entry.detailedSkills ? [entry.detailedSkills] : [],
+      },
+      proficiencyLevel: entry.proficiencyLevel,
+      assessmentCriteria: entry.assessmentCriteria,
+    }));
+
+    res.json(transformedFramework);
+  } catch (error) {
+    console.error('Error fetching filtered framework:', error);
+    res.status(500).json({ message: 'Failed to fetch filtered framework' });
+  }
+});
+
+// Add endpoint for managing detailed skills
+router.post('/detailed-skills', async (req, res) => {
+  try {
+    const { skillId, name, description, proficiencyLevels, assessmentCriteria } = req.body;
+
+    const [detailedSkill] = await db.insert(detailedSkills)
+      .values({
+        skillId: parseInt(skillId),
+        name,
+        description,
+        proficiencyLevels,
+        assessmentCriteria,
+      })
+      .returning();
+
+    res.json(detailedSkill);
+  } catch (error) {
+    console.error('Error creating detailed skill:', error);
+    res.status(500).json({ message: 'Failed to create detailed skill' });
+  }
+});
+
+// Add endpoint to get detailed skills for a skill
+router.get('/skills/:skillId/detailed-skills', async (req, res) => {
+  try {
+    const { skillId } = req.params;
+
+    const detailedSkillsList = await db
+      .select()
+      .from(detailedSkills)
+      .where(eq(detailedSkills.skillId, parseInt(skillId)));
+
+    res.json(detailedSkillsList);
+  } catch (error) {
+    console.error('Error fetching detailed skills:', error);
+    res.status(500).json({ message: 'Failed to fetch detailed skills' });
   }
 });
 
