@@ -14,59 +14,31 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
     // Import pdf-parse dynamically
     const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
 
-    // First attempt: Try parsing with default options
-    try {
-      console.log("Attempting first parse with default options");
-      const data = await pdfParse.default(pdfBuffer);
-      if (data.text && data.text.trim().length > 0) {
-        return data.text.trim();
+    const options = {
+      pagerender: function(pageData: any) {
+        return pageData.getTextContent().then(function(textContent: any) {
+          let text = '';
+          for (let item of textContent.items) {
+            text += item.str + ' ';
+          }
+          return text;
+        });
       }
-      console.log("First parse returned empty text, trying with modified options");
-    } catch (parseError) {
-      console.log("First parse attempt failed:", parseError);
+    };
+
+    const data = await pdfParse.default(pdfBuffer, options);
+    const text = data.text.trim();
+
+    if (text.length === 0) {
+      throw new Error('Extracted text is empty');
     }
 
-    // Second attempt: Try with modified options
-    try {
-      console.log("Attempting second parse with modified options");
-      const options = {
-        pagerender: function(pageData: any) {
-          const renderOptions = {
-            normalizeWhitespace: false,
-            disableCombineTextItems: false
-          };
-          return pageData.getTextContent(renderOptions).then(function(textContent: any) {
-            let lastY, text = '';
-            for (let item of textContent.items) {
-              if (lastY == item.transform[5] || !lastY){
-                text += item.str;
-              } else {
-                text += '\n' + item.str;
-              }    
-              lastY = item.transform[5];
-            }
-            return text;
-          });
-        }
-      };
+    console.log("Successfully extracted text:", {
+      textLength: text.length,
+      firstChars: text.substring(0, 100)
+    });
 
-      const data = await pdfParse.default(pdfBuffer, options);
-      const text = data.text.trim();
-
-      if (text.length === 0) {
-        throw new Error('Extracted text is empty');
-      }
-
-      console.log("Successfully extracted text:", {
-        textLength: text.length,
-        firstChars: text.substring(0, 100)
-      });
-
-      return text;
-    } catch (parseError) {
-      console.error("Second parse attempt failed:", parseError);
-      throw parseError;
-    }
+    return text;
   } catch (error) {
     console.error("PDF parsing error:", {
       error: error instanceof Error ? error.message : 'Unknown error',
@@ -91,16 +63,19 @@ Your task is to extract all skills mentioned in the text.
 Look for skills in these categories:
 1. Technical skills (programming languages, tools, platforms)
 2. Professional skills (leadership, project management)
-3. Industry-specific skills
-4. Certifications and qualifications
+3. Industry-specific skills (specific to their field like pharma, healthcare, etc.)
+4. Management and analytical skills
+5. Tools and software proficiency
 
 Guidelines:
-- Focus on concrete skills, not general descriptions
-- Include technologies, methodologies, and frameworks
+- Extract specific, concrete skills (not general descriptions)
+- Include methodologies, frameworks, and techniques
 - Consider both hard and soft skills
-- Look for skills in all sections (summary, experience, education)
+- Look for skills across all sections (experience, education, etc.)
+- Format skills consistently (e.g., "Data Analysis" not "data analysis")
 
-Return ONLY a JSON object with a 'skills' array containing unique skills found.`
+Return ONLY a JSON object with a 'skills' array containing unique skills found.
+Format each skill as a proper noun (e.g., "Strategic Planning" not "strategic planning").`
         },
         {
           role: "user",
@@ -142,7 +117,6 @@ export async function extractSkillsFromResume(fileContent: string): Promise<stri
     let textContent = fileContent;
     if (fileContent.startsWith('%PDF')) {
       console.log("Detected PDF content, extracting text...");
-      // Create buffer from binary content
       const buffer = Buffer.from(fileContent, 'binary');
       console.log("Created buffer from content:", {
         bufferLength: buffer.length,
