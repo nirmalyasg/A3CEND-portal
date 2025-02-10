@@ -242,7 +242,7 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// Add new endpoint for extracting skills from resume
+// Update the extract-skills endpoint
 router.get("/:id/extract-skills", async (req, res) => {
   try {
     const documentId = parseInt(req.params.id);
@@ -293,8 +293,11 @@ router.get("/:id/extract-skills", async (req, res) => {
       throw new Error("Failed to retrieve file content from S3");
     }
 
-    console.log("File content retrieved, length:", fileContent.length);
-    console.log("Content starts with:", fileContent.substring(0, 100));
+    console.log("File content retrieved:", {
+      length: fileContent.length,
+      startsWith: fileContent.substring(0, 20),
+      isPDF: fileContent.startsWith('%PDF')
+    });
 
     // Extract skills using OpenAI
     const skills = await extractSkillsFromResume(fileContent);

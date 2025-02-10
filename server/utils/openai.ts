@@ -4,20 +4,50 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
   try {
-    console.log("Starting PDF parsing...");
+    console.log("Starting PDF parsing with buffer length:", pdfBuffer.length);
+
+    // Check if buffer is valid
+    if (!Buffer.isBuffer(pdfBuffer) || pdfBuffer.length === 0) {
+      throw new Error('Invalid PDF buffer received');
+    }
+
+    // Import pdf-parse dynamically
     const pdfParse = await import('pdf-parse');
-    const data = await pdfParse.default(pdfBuffer);
+
+    // Configure PDF parsing options
+    const options = {
+      // Preserve formatting and whitespace
+      preserveFormattingWhitespace: true,
+      // Get all pages
+      max: 0
+    };
+
+    console.log("Attempting to parse PDF with options:", options);
+    const data = await pdfParse.default(pdfBuffer, options);
 
     if (!data || !data.text) {
+      console.error("PDF parsing returned empty data:", data);
       throw new Error('PDF parsing resulted in empty content');
     }
 
-    console.log("PDF parsing completed. Extracted text length:", data.text.length);
-    console.log("First 200 characters of extracted text:", data.text.substring(0, 200));
+    console.log("PDF parsing completed successfully:");
+    console.log("- Number of pages:", data.numpages);
+    console.log("- Text length:", data.text.length);
+    console.log("- First 200 chars:", data.text.substring(0, 200));
 
-    return data.text.trim();
+    const cleanedText = data.text
+      .replace(/[\r\n]+/g, '\n') // Normalize line endings
+      .replace(/\s+/g, ' ') // Normalize whitespace
+      .trim();
+
+    return cleanedText;
   } catch (error) {
-    console.error("Error parsing PDF:", error);
+    console.error("Detailed PDF parsing error:", {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      bufferValid: Buffer.isBuffer(pdfBuffer),
+      bufferLength: pdfBuffer.length
+    });
     throw new Error("Failed to extract text from PDF. The file might be corrupted or password protected.");
   }
 }
@@ -81,13 +111,18 @@ Return ONLY a JSON object with a 'skills' array containing unique skills found.`
 export async function extractSkillsFromResume(fileContent: string): Promise<string[]> {
   try {
     console.log("Starting skill extraction process");
+    console.log("File content type:", typeof fileContent);
+    console.log("File content length:", fileContent.length);
+    console.log("File content starts with:", fileContent.substring(0, 50));
 
     // Step 1: Handle PDF content if needed
     let textContent = fileContent;
     if (fileContent.startsWith('%PDF')) {
       console.log("Detected PDF content, extracting text...");
       textContent = await extractTextFromPDF(Buffer.from(fileContent));
-      console.log("PDF text extracted successfully");
+      console.log("PDF text extracted successfully, length:", textContent.length);
+    } else {
+      console.log("Content is not in PDF format, using as plain text");
     }
 
     if (!textContent.trim()) {
@@ -102,7 +137,7 @@ export async function extractSkillsFromResume(fileContent: string): Promise<stri
       throw new Error("No skills were found in the document. Please ensure the resume contains relevant skill information.");
     }
 
-    console.log(`Successfully extracted ${skills.length} skills`);
+    console.log(`Successfully extracted ${skills.length} skills:`, skills);
     return skills;
 
   } catch (error) {
