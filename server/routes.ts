@@ -63,6 +63,23 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.get("/api/courses/:id", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.id);
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      res.json(course);
+    } catch (error) {
+      console.error("Error fetching course:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch course",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Webinars endpoints
   app.get("/api/webinars", async (req, res) => {
     try {
@@ -72,6 +89,23 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching webinars:", error);
       res.status(500).json({ 
         message: "Failed to fetch webinars",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.get("/api/webinars/:id", async (req, res) => {
+    try {
+      const webinarId = parseInt(req.params.id);
+      const webinar = await storage.getWebinar(webinarId);
+      if (!webinar) {
+        return res.status(404).json({ message: "Webinar not found" });
+      }
+      res.json(webinar);
+    } catch (error) {
+      console.error("Error fetching webinar:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch webinar",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
@@ -91,6 +125,23 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.get("/api/assessments/:id", async (req, res) => {
+    try {
+      const assessmentId = parseInt(req.params.id);
+      const assessment = await storage.getAssessment(assessmentId);
+      if (!assessment) {
+        return res.status(404).json({ message: "Assessment not found" });
+      }
+      res.json(assessment);
+    } catch (error) {
+      console.error("Error fetching assessment:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch assessment",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Coaching endpoints
   app.get("/api/coaches", async (req, res) => {
     try {
@@ -100,6 +151,23 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching coaches:", error);
       res.status(500).json({ 
         message: "Failed to fetch coaches",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.get("/api/coaches/:id", async (req, res) => {
+    try {
+      const coachId = parseInt(req.params.id);
+      const coach = await storage.getCoach(coachId);
+      if (!coach) {
+        return res.status(404).json({ message: "Coach not found" });
+      }
+      res.json(coach);
+    } catch (error) {
+      console.error("Error fetching coach:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch coach",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
