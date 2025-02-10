@@ -174,18 +174,24 @@ async function analyzeSkillGaps(
         {
           role: "system",
           content: `You are an expert career advisor and skills analyst. Analyze the gap between required framework skills and current skills from a resume.
+Consider semantic similarities between skills - for example, "Data Analysis" and "Statistical Analysis" are related skills.
+Provide a comprehensive analysis focusing on:
+1. Missing critical skills (accounting for semantic similarities)
+2. Partially covered skills (where the user has related but not exact skills)
+3. Areas of strength (where user's skills exceed or match requirements)
+
 Provide a detailed analysis in JSON format with the following structure:
 {
-  "gaps": ["list of missing critical skills"],
-  "analysis": "detailed analysis of the skill gaps and their impact",
+  "gaps": ["list of missing critical skills, considering semantic matches"],
+  "analysis": "detailed analysis explaining skill gaps, partial matches, and strengths",
   "recommendations": ["list of specific actions or learning paths to address the gaps"]
 }`
         },
         {
           role: "user",
           content: JSON.stringify({
-            frameworkSkills: frameworkSkills,
-            currentSkills: currentSkills
+            frameworkSkills,
+            currentSkills
           })
         }
       ],
