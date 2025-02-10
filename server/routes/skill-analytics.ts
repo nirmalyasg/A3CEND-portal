@@ -1,6 +1,6 @@
 import express from 'express';
 import { db } from '../db';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { users, hrmsProfiles, departments, roles, skillFramework, skills } from '@shared/schema';
 import { analyzeSkillGaps } from '../utils/openai';
 
@@ -9,6 +9,9 @@ const router = express.Router();
 router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
   try {
     const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
 
     // Get user's HRMS profile to access extracted skills and role information
     const [userProfile] = await db
@@ -16,17 +19,23 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       .from(hrmsProfiles)
       .where(eq(hrmsProfiles.userId, userId));
 
-    if (!userProfile || !userProfile.extractedSkills) {
+    if (!userProfile) {
+      return res.status(404).json({ error: 'User profile not found' });
+    }
+
+    if (!userProfile.extractedSkills || userProfile.extractedSkills.length === 0) {
       return res.status(404).json({ error: 'No extracted skills found. Please upload your resume first.' });
     }
 
-    console.log('HRMS Profile found:', userProfile);
+    if (!userProfile.department || !userProfile.jobTitle) {
+      return res.status(404).json({ error: 'Department or job title information missing' });
+    }
 
     // Get department ID based on name
     const [departmentInfo] = await db
       .select()
       .from(departments)
-      .where(sql`${departments.name} = ${userProfile.department}`);
+      .where(eq(departments.name, userProfile.department));
 
     if (!departmentInfo) {
       console.log('Department not found:', userProfile.department);
@@ -38,7 +47,7 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       .select()
       .from(roles)
       .where(and(
-        sql`${roles.name} = ${userProfile.jobTitle}`,
+        eq(roles.name, userProfile.jobTitle),
         eq(roles.departmentId, departmentInfo.id)
       ));
 
@@ -66,9 +75,6 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       return res.status(404).json({ error: 'No framework skills found for your role' });
     }
 
-    console.log('Framework skills found:', frameworkSkills);
-    console.log('Current skills:', userProfile.extractedSkills);
-
     // Analyze skill gaps using OpenAI
     const analysis = await analyzeSkillGaps(
       frameworkSkills.map(skill => ({
@@ -78,12 +84,11 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       userProfile.extractedSkills
     );
 
-    console.log('Analysis result:', analysis);
-    res.json(analysis);
+    return res.json(analysis);
 
   } catch (error) {
     console.error('Error in skill gap analysis:', error);
-    res.status(500).json({ 
+    return res.status(500).json({
       error: 'Failed to analyze skill gaps',
       details: error instanceof Error ? error.message : 'Unknown error'
     });
