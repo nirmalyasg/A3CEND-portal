@@ -36,7 +36,10 @@ export default function SkillsPage() {
   // Extract skills mutation
   const extractSkillsMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch(`/api/documents/extract-skills`);
+      if (!resumeStatus?.resumeDocument?.id) {
+        throw new Error('No resume document found');
+      }
+      const response = await fetch(`/api/documents/${resumeStatus.resumeDocument.id}/extract-skills`);
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || 'Failed to extract skills');

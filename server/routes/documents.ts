@@ -309,9 +309,17 @@ router.get("/check-resume", async (req, res) => {
 
     const hasResume = await checkUserResumeExists(req.user.username);
 
+    // If has resume, get the resume document details
+    let resumeDocument = null;
+    if (hasResume) {
+      const documents = await storage.getUserDocuments(req.user.id);
+      resumeDocument = documents.find(doc => doc.documentType === 'resume');
+    }
+
     res.json({
       success: true,
-      hasResume
+      hasResume,
+      resumeDocument
     });
   } catch (error) {
     console.error("Error checking resume existence:", error);
