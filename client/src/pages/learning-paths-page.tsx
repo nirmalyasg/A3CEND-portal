@@ -12,12 +12,6 @@ import { Loader2 } from "lucide-react";
 
 interface LearningPathResponse {
   learningPaths: LearningPath[];
-  components?: {
-    courses: any[];
-    assessments: any[];
-    webinars: any[];
-    coachingTopics: any[];
-  };
 }
 
 export default function LearningPathsPage() {
@@ -25,14 +19,12 @@ export default function LearningPathsPage() {
   const [, navigate] = useLocation();
 
   // Get learning paths based on user role
-  const { data, isLoading, error } = useQuery<LearningPathResponse>({
-    queryKey: [user?.isAdmin ? "/api/learning-paths" : `/api/users/${user?.id}/learning-paths`],
+  const { data, isLoading, error } = useQuery<LearningPath[]>({
+    queryKey: [`/api/learning-paths${user?.isAdmin ? '' : `/assigned/${user?.id}`}`],
     enabled: !!user?.id,
   });
 
-  const learningPaths = user?.isAdmin 
-    ? (data as unknown as LearningPath[]) || []
-    : (data?.learningPaths || []);
+  const learningPaths = data || [];
 
   const handleCardClick = (id: number) => {
     navigate(`/learning-paths/${id}`);
@@ -59,8 +51,8 @@ export default function LearningPathsPage() {
             <p className="text-muted-foreground mt-2">
               {error instanceof Error ? error.message : "Please try again later"}
             </p>
-            <Button onClick={() => navigate("/")} className="mt-4">
-              Return to Dashboard
+            <Button onClick={() => navigate("/learning-paths")} className="mt-4">
+              Try Again
             </Button>
           </div>
         </div>
