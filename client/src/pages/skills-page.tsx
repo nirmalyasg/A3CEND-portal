@@ -5,14 +5,15 @@ import { Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Target, FileText, Sparkles, BookOpen, Star } from "lucide-react";
+import { Loader2, Target, FileText, Sparkles, BookOpen, Star, ChevronRight, Upload, BrainCircuit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Progress } from "@/components/ui/progress";
 
 type ResumeStatus = {
   hasResume: boolean;
@@ -26,13 +27,13 @@ export default function SkillsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
 
-  // First fetch the user's profile to get department and role
+  // Fetch user's profile to get department and role
   const { data: profile, isLoading: loadingProfile } = useQuery({
     queryKey: [`/api/users/${user?.id}/profile`],
     enabled: !!user?.id,
   });
 
-  // Then fetch skills based on department and role
+  // Fetch skills based on department and role
   const { data: skills, isLoading: loadingSkills } = useQuery<Skill[]>({
     queryKey: [`/api/skill-framework/users/${user?.id}/relevant-skills`],
     enabled: !!user?.id,
@@ -93,7 +94,6 @@ export default function SkillsPage() {
           title: "Skills Extracted",
           description: `Successfully extracted ${result.data.skills.length} skills from your resume.`,
         });
-        // Refetch profile to update skills
         queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/profile`] });
       }
     },
@@ -111,7 +111,6 @@ export default function SkillsPage() {
     const form = event.currentTarget;
     const formData = new FormData(form);
 
-    // Validate form data
     const title = formData.get('title') as string;
     const files = (form.querySelector('#document') as HTMLInputElement).files;
 
@@ -133,7 +132,6 @@ export default function SkillsPage() {
       return;
     }
 
-    // Set document type as resume
     formData.append('documentType', 'resume');
 
     try {
@@ -160,29 +158,35 @@ export default function SkillsPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-6">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold">My Skills Framework</h1>
+      <div className="container mx-auto p-6 space-y-8">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold">My Skills Dashboard</h1>
           <p className="text-muted-foreground">
-            Skills relevant to your role: {jobTitle} in {department}
+            Manage and track your skills development journey as a {jobTitle} in {department}
           </p>
         </div>
 
-        {/* Resume Upload Card */}
-        <Card className="mb-8">
+        {/* Resume Upload Section */}
+        <Card className="bg-primary/5 border-primary/20">
           <CardHeader>
-            <CardTitle className="text-xl">Skills from Resume</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Upload className="h-5 w-5 text-primary" />
+              Resume Analysis
+            </CardTitle>
             <CardDescription>
-              Extract skills automatically from your resume
+              Upload your resume to automatically identify and track your skills
             </CardDescription>
           </CardHeader>
           <CardContent>
             {resumeStatus?.hasResume ? (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-5 w-5 text-muted-foreground" />
-                    <span>Resume found: {resumeStatus.resumeDocument?.title}</span>
+                <div className="flex items-center justify-between p-4 rounded-lg bg-background/50">
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium">{resumeStatus.resumeDocument?.title}</p>
+                      <p className="text-sm text-muted-foreground">Your current resume</p>
+                    </div>
                   </div>
                   <Button
                     variant="outline"
@@ -192,12 +196,12 @@ export default function SkillsPage() {
                     {extractSkillsMutation.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Analyzing Resume...
+                        Analyzing...
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-4 w-4 mr-2" />
-                        Extract Skills
+                        <BrainCircuit className="h-4 w-4 mr-2" />
+                        Analyze Skills
                       </>
                     )}
                   </Button>
@@ -205,93 +209,122 @@ export default function SkillsPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="text-muted-foreground">
-                  Upload your resume to automatically extract your skills
-                </p>
-                <form onSubmit={handleResumeUpload} className="space-y-4">
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="title">Document Title</Label>
-                      <Input id="title" name="title" required placeholder="Enter resume title" />
+                <div className="rounded-lg border-2 border-dashed p-6">
+                  <form onSubmit={handleResumeUpload} className="space-y-4">
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="title">Resume Title</Label>
+                        <Input id="title" name="title" required placeholder="e.g., Current Professional Resume" />
+                      </div>
+                      <div>
+                        <Label htmlFor="description">Description (Optional)</Label>
+                        <Textarea
+                          id="description"
+                          name="description"
+                          placeholder="Brief description of your resume"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="document">Upload Resume</Label>
+                        <Input id="document" name="document" type="file" accept=".pdf,.doc,.docx" />
+                      </div>
+                      <Button type="submit" disabled={uploadDocumentMutation.isPending} className="w-full">
+                        {uploadDocumentMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 mr-2" />
+                            Upload Resume
+                          </>
+                        )}
+                      </Button>
                     </div>
-                    <div>
-                      <Label htmlFor="description">Description (Optional)</Label>
-                      <Textarea
-                        id="description"
-                        name="description"
-                        placeholder="Enter document description"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="document">Upload Resume</Label>
-                      <Input id="document" name="document" type="file" accept=".pdf,.doc,.docx" />
-                    </div>
-                    <Button type="submit" disabled={uploadDocumentMutation.isPending}>
-                      {uploadDocumentMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                          Uploading...
-                        </>
-                      ) : (
-                        <>
-                          <FileText className="h-4 w-4 mr-2" />
-                          Upload Resume
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </form>
+                  </form>
+                </div>
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Framework Skills */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
-          {skills?.map((skill) => (
-            <Card key={skill.id}>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  {skill.name}
-                  <Badge variant="outline">Level {skill.level}</Badge>
-                </CardTitle>
-                <CardDescription className="flex items-center">
-                  <Target className="h-4 w-4 mr-2" />
-                  {skill.category}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">{skill.description}</p>
-              </CardContent>
-            </Card>
-          ))}
+        {/* Framework Skills Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Target className="h-6 w-6 text-primary" />
+            <h2 className="text-2xl font-semibold">Role-Based Skills Framework</h2>
+          </div>
+          <p className="text-muted-foreground">
+            Key skills and competencies required for your current role
+          </p>
 
-          {(!skills || skills.length === 0) && (
-            <div className="col-span-full text-center py-8 text-muted-foreground">
-              No skills have been mapped to your current role.
+          <ScrollArea className="h-[400px]">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {skills?.map((skill) => (
+                <Card key={skill.id} className="relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-24 h-24 -mr-8 -mt-8 bg-primary/5 rounded-full" />
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">{skill.name}</CardTitle>
+                      <Badge variant="outline" className="ml-2">Level {skill.level}</Badge>
+                    </div>
+                    <CardDescription className="flex items-center gap-2">
+                      <Target className="h-4 w-4" />
+                      {skill.category}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground mb-4">{skill.description}</p>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span>Proficiency</span>
+                        <span>Level {skill.level}/4</span>
+                      </div>
+                      <Progress value={(skill.level / 4) * 100} className="h-2" />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+
+              {(!skills || skills.length === 0) && (
+                <div className="col-span-full text-center py-8 text-muted-foreground">
+                  No skills have been mapped to your current role.
+                </div>
+              )}
             </div>
-          )}
+          </ScrollArea>
         </div>
 
-        {/* Extracted Skills Display */}
+        {/* Current Skills Section */}
         {extractedSkills && extractedSkills.length > 0 && (
-          <div className="mt-8">
-            <div className="flex items-center gap-2 mb-4">
-              <Star className="h-5 w-5 text-primary" />
-              <h2 className="text-xl font-semibold">Your Current Skills</h2>
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Star className="h-6 w-6 text-primary" />
+              <h2 className="text-2xl font-semibold">Your Current Skills</h2>
             </div>
+            <p className="text-muted-foreground">
+              Skills extracted from your resume and professional experience
+            </p>
+
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {extractedSkills.map((skill, index) => (
-                <Card key={index} className="bg-card/50 hover:bg-card/75 transition-colors">
+                <Card key={index} className="group hover:shadow-md transition-all">
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
                       <Sparkles className="h-4 w-4 text-primary" />
                       {skill}
                     </CardTitle>
                     <CardDescription>
-                      Extracted from Resume
+                      Identified from your resume
                     </CardDescription>
                   </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                      <span>Skill verified</span>
+                      <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                  </CardContent>
                 </Card>
               ))}
             </div>
