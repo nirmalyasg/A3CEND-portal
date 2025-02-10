@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { documentsRouter } from "./routes/documents";
+import { learningPathsRouter } from "./routes/learning-paths";
 import express from "express";
 import session from "express-session";
 import { testS3Connection } from "./utils/s3";
@@ -44,8 +45,9 @@ export function registerRoutes(app: Express): Server {
     next();
   });
 
-  // Mount the documents router after auth setup
+  // Mount routers
   app.use("/api/documents", documentsRouter);
+  app.use("/api/learning-paths", learningPathsRouter);
 
   // Add profile endpoint
   app.get("/api/users/:userId/profile", async (req, res) => {
