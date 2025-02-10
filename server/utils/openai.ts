@@ -81,61 +81,71 @@ async function analyzeSkillGaps(
   recommendations: string[];
 }> {
   try {
-    if (!frameworkSkills?.length || !currentSkills?.length) {
-      throw new Error("Invalid input: Both framework skills and current skills are required");
+    if (!Array.isArray(frameworkSkills) || !Array.isArray(currentSkills)) {
+      throw new Error("Invalid input: Both arguments must be arrays");
     }
 
-    console.log("Starting skill gap analysis");
-    console.log("Framework skills:", frameworkSkills.map(s => s.name));
-    console.log("Current skills:", currentSkills);
+    if (frameworkSkills.length === 0 || currentSkills.length === 0) {
+      throw new Error("Empty input: Both framework skills and current skills are required");
+    }
+
+    console.log("Starting skill gap analysis with:", {
+      frameworkSkillsCount: frameworkSkills.length,
+      currentSkillsCount: currentSkills.length
+    });
 
     const response = await openai.chat.completions.create({
       model: "gpt-4",
       messages: [
         {
           role: "system",
-          content: `You are an expert career advisor and skills analyst. Analyze the gap between required framework skills and current skills from a resume.
-Consider semantic similarities between skills - for example, "Data Analysis" and "Statistical Analysis" are related skills.
-Provide a comprehensive analysis focusing on:
-1. Missing critical skills (accounting for semantic similarities)
-2. Partially covered skills (where the user has related but not exact skills)
-3. Areas of strength (where user's skills exceed or match requirements)
+          content: `You are an expert career advisor and skills analyst. Analyze the gap between required framework skills and current skills.
+Consider semantic similarities between skills (e.g., "Data Analysis" and "Statistical Analysis" are related).
+Focus on:
+1. Missing critical skills (accounting for semantic matches)
+2. Partially covered skills (where user has related but not exact skills)
+3. Areas of strength (where user's skills match or exceed requirements)
 
-Return a valid JSON object with the following structure:
+Return a JSON object with:
 {
-  "gaps": ["list of missing critical skills, considering semantic matches"],
-  "analysis": "detailed analysis explaining skill gaps, partial matches, and strengths",
-  "recommendations": ["list of specific actions or learning paths to address the gaps"]
+  "gaps": ["specific missing critical skills"],
+  "analysis": "detailed gap analysis explanation",
+  "recommendations": ["specific learning recommendations"]
 }`
         },
         {
           role: "user",
           content: JSON.stringify({
-            frameworkSkills,
-            currentSkills
+            required_skills: frameworkSkills,
+            current_skills: currentSkills
           })
         }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.7,
+      temperature: 0.3,
       max_tokens: 2000
     });
 
     const content = response.choices[0].message.content;
     if (!content) {
-      throw new Error("No response content from OpenAI");
+      throw new Error("Empty response from OpenAI");
     }
 
     try {
       const result = JSON.parse(content);
-      console.log("Analysis completed successfully:", result);
+
+      // Validate response structure
+      if (!result.gaps || !result.analysis || !result.recommendations) {
+        throw new Error("Invalid response structure from OpenAI");
+      }
+
       return result;
     } catch (parseError) {
       console.error("Failed to parse OpenAI response:", content);
-      throw new Error("Invalid response format from OpenAI");
+      throw new Error("Failed to parse skill analysis response");
     }
   } catch (error) {
-    console.error("Error analyzing skill gaps:", error);
+    console.error("Error in skill gap analysis:", error);
     throw error;
   }
 }

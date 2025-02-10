@@ -38,7 +38,6 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       .where(eq(departments.name, userProfile.department));
 
     if (!departmentInfo) {
-      console.log('Department not found:', userProfile.department);
       return res.status(404).json({ error: 'Department information not found' });
     }
 
@@ -52,7 +51,6 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       ));
 
     if (!roleInfo) {
-      console.log('Role not found:', userProfile.jobTitle);
       return res.status(404).json({ error: 'Role information not found' });
     }
 
@@ -84,11 +82,20 @@ router.get('/users/:userId/skill-gap-analysis', async (req, res) => {
       userProfile.extractedSkills
     );
 
-    return res.json(analysis);
+    // Set proper headers
+    res.setHeader('Content-Type', 'application/json');
+    return res.json({
+      success: true,
+      ...analysis
+    });
 
   } catch (error) {
     console.error('Error in skill gap analysis:', error);
+
+    // Set proper headers
+    res.setHeader('Content-Type', 'application/json');
     return res.status(500).json({
+      success: false,
       error: 'Failed to analyze skill gaps',
       details: error instanceof Error ? error.message : 'Unknown error'
     });
