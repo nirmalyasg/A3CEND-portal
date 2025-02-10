@@ -504,20 +504,13 @@ router.get('/filtered', async (req, res) => {
   try {
     const { departmentId, roleId, competencyAreaId, skillId } = req.query;
 
-    // First get the unique skills without detailed skills
-    let query = db
+    // First get unique skill IDs for the given filters
+    let baseQuery = db
       .select({
+        skillId: sql<number>`DISTINCT ON (${skills.id}) ${skills.id}`,
         departmentId: departments.id,
-        departmentName: departments.name,
         roleId: roles.id,
-        roleName: roles.name,
         competencyAreaId: competencyAreas.id,
-        competencyName: competencyAreas.name,
-        skillId: skills.id,
-        skillName: skills.name,
-        skillDefinition: skills.definition,
-        proficiencyLevel: skillFramework.proficiencyLevel,
-        assessmentCriteria: skillFramework.assessmentCriteria,
       })
       .from(skillFramework)
       .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
@@ -532,46 +525,65 @@ router.get('/filtered', async (req, res) => {
     if (competencyAreaId) conditions.push(eq(competencyAreas.id, parseInt(competencyAreaId as string)));
     if (skillId) conditions.push(eq(skills.id, parseInt(skillId as string)));
 
-    // Apply all conditions at once
+    // Apply conditions
     if (conditions.length > 0) {
-      query = query.where(and(...conditions));
+      baseQuery = baseQuery.where(and(...conditions));
     }
 
-    const framework = await query;
+    // Get unique skill IDs first
+    const uniqueSkillIds = await baseQuery;
 
-    // Transform the data to a cleaner structure without duplicates
-    const uniqueSkills = new Map();
+    // Now get full details for these unique skills
+    const framework = await Promise.all(
+      uniqueSkillIds.map(async ({ skillId, departmentId, roleId, competencyAreaId }) => {
+        const [details] = await db
+          .select({
+            departmentName: departments.name,
+            roleName: roles.name,
+            competencyName: competencyAreas.name,
+            skillName: skills.name,
+            skillDefinition: skills.definition,
+            proficiencyLevel: skillFramework.proficiencyLevel,
+            assessmentCriteria: skillFramework.assessmentCriteria,
+          })
+          .from(skillFramework)
+          .where(and(
+            eq(skillFramework.skillId, skillId),
+            eq(skillFramework.departmentId, departmentId),
+            eq(skillFramework.roleId, roleId),
+            eq(skillFramework.competencyAreaId, competencyAreaId)
+          ))
+          .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+          .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+          .leftJoin(skills, eq(skillFramework.skillId, skills.id));
 
-    framework.forEach(entry => {
-      const skillKey = entry.skillId;
-      if (!uniqueSkills.has(skillKey)) {
-        uniqueSkills.set(skillKey, {
+        return {
           department: {
-            id: entry.departmentId,
-            name: entry.departmentName,
+            id: departmentId,
+            name: details.departmentName,
           },
           role: {
-            id: entry.roleId,
-            name: entry.roleName,
+            id: roleId,
+            name: details.roleName,
           },
           competencyArea: {
-            id: entry.competencyAreaId,
-            name: entry.competencyName,
+            id: competencyAreaId,
+            name: details.competencyName,
           },
           skill: {
-            id: entry.skillId,
-            name: entry.skillName,
-            definition: entry.skillDefinition,
+            id: skillId,
+            name: details.skillName,
+            definition: details.skillDefinition,
           },
-          proficiencyLevel: entry.proficiencyLevel,
-          assessmentCriteria: entry.assessmentCriteria,
-        });
-      }
-    });
+          proficiencyLevel: details.proficiencyLevel,
+          assessmentCriteria: details.assessmentCriteria,
+        };
+      })
+    );
 
-    const transformedFramework = Array.from(uniqueSkills.values());
-    console.log('Transformed framework entries:', transformedFramework.length);
-    res.json(transformedFramework);
+    console.log('Unique framework entries:', framework.length);
+    res.json(framework);
   } catch (error) {
     console.error('Error fetching filtered framework:', error);
     res.status(500).json({ message: 'Failed to fetch filtered framework' });
