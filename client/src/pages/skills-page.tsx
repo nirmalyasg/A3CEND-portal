@@ -7,9 +7,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Target, FileText, Sparkles, BookOpen, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+
+type ResumeStatus = {
+  hasResume: boolean;
+  resumeDocument?: {
+    id: number;
+    title: string;
+  };
+};
 
 export default function SkillsPage() {
   const { user } = useAuth();
@@ -28,9 +39,39 @@ export default function SkillsPage() {
   });
 
   // Check if user has a resume in S3
-  const { data: resumeStatus, isLoading: loadingResumeStatus } = useQuery({
+  const { data: resumeStatus, isLoading: loadingResumeStatus } = useQuery<ResumeStatus>({
     queryKey: ['/api/documents/check-resume'],
     enabled: !!user?.id,
+  });
+
+  // Upload document mutation
+  const uploadDocumentMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to upload document');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/documents/check-resume'] });
+      toast({
+        title: "Resume Uploaded",
+        description: "Your resume has been successfully uploaded.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Upload Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   // Extract skills mutation
@@ -65,6 +106,38 @@ export default function SkillsPage() {
     },
   });
 
+  const handleResumeUpload = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+
+    // Validate form data
+    const title = formData.get('title') as string;
+    const files = (event.currentTarget.document as HTMLInputElement).files;
+
+    if (!title?.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter a document title",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!files || files.length === 0) {
+      toast({
+        title: "Validation Error",
+        description: "Please select a file to upload",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Set document type as resume
+    formData.append('documentType', 'resume');
+    await uploadDocumentMutation.mutateAsync(formData);
+    event.currentTarget.reset();
+  };
+
   if (loadingProfile || loadingSkills || loadingResumeStatus) {
     return (
       <DashboardLayout>
@@ -88,6 +161,84 @@ export default function SkillsPage() {
             Skills relevant to your role: {jobTitle} in {department}
           </p>
         </div>
+
+        {/* Resume Upload Card */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="text-xl">Skills from Resume</CardTitle>
+            <CardDescription>
+              Extract skills automatically from your resume
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {resumeStatus?.hasResume ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-muted-foreground" />
+                    <span>Resume found: {resumeStatus.resumeDocument?.title}</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => extractSkillsMutation.mutate()}
+                    disabled={extractSkillsMutation.isPending}
+                  >
+                    {extractSkillsMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Analyzing Resume...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4 mr-2" />
+                        Extract Skills
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-muted-foreground">
+                  Upload your resume to automatically extract your skills
+                </p>
+                <form onSubmit={handleResumeUpload} className="space-y-4">
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor="title">Document Title</Label>
+                      <Input id="title" name="title" required placeholder="Enter resume title" />
+                    </div>
+                    <div>
+                      <Label htmlFor="description">Description (Optional)</Label>
+                      <Textarea
+                        id="description"
+                        name="description"
+                        placeholder="Enter document description"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="document">Upload Resume</Label>
+                      <Input id="document" name="document" type="file" accept=".pdf,.doc,.docx" />
+                    </div>
+                    <Button type="submit" disabled={uploadDocumentMutation.isPending}>
+                      {uploadDocumentMutation.isPending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <FileText className="h-4 w-4 mr-2" />
+                          Upload Resume
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Framework Skills */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
@@ -115,57 +266,6 @@ export default function SkillsPage() {
             </div>
           )}
         </div>
-
-        {/* Resume Skills Section */}
-        <Card className="mt-8 mb-8">
-          <CardHeader>
-            <CardTitle className="text-xl">Skills from Resume</CardTitle>
-            <CardDescription>
-              Extract skills automatically from your uploaded resume
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {resumeStatus?.hasResume ? (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-5 w-5 text-muted-foreground" />
-                    <span>Resume found in your documents</span>
-                  </div>
-                  <Button
-                    variant="outline"
-                    onClick={() => extractSkillsMutation.mutate()}
-                    disabled={extractSkillsMutation.isPending}
-                  >
-                    {extractSkillsMutation.isPending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Analyzing Resume...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="h-4 w-4 mr-2" />
-                        Extract Skills
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-6">
-                <p className="text-muted-foreground mb-4">
-                  Upload your resume to automatically extract your skills
-                </p>
-                <Button asChild>
-                  <Link to="/profile">
-                    <FileText className="h-4 w-4 mr-2" />
-                    Upload Resume
-                  </Link>
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         {/* Extracted Skills Display */}
         {extractedSkills && extractedSkills.length > 0 && (
