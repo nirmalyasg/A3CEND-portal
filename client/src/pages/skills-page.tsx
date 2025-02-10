@@ -42,15 +42,15 @@ export default function SkillsPage() {
       const response = await fetch(`/api/documents/${resumeStatus.resumeDocument.id}/extract-skills`);
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to extract skills');
+        throw new Error(error.message || 'Failed to extract company names');
       }
       return response.json();
     },
     onSuccess: (result) => {
       if (result.success && result.data.skills) {
         toast({
-          title: "Skills Extracted",
-          description: "Skills have been successfully extracted from your resume.",
+          title: "Companies Extracted",
+          description: "Test extraction successful! Found " + result.data.skills.length + " companies.",
         });
         // Refetch profile to update skills
         queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/profile`] });
@@ -139,12 +139,12 @@ export default function SkillsPage() {
                     {extractSkillsMutation.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Extracting Skills...
+                        Analyzing Resume...
                       </>
                     ) : (
                       <>
                         <Sparkles className="h-4 w-4 mr-2" />
-                        Extract Skills
+                        Test Extract (Companies)
                       </>
                     )}
                   </Button>

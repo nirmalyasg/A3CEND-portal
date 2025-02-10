@@ -40,32 +40,14 @@ export async function extractSkillsFromResume(text: string): Promise<string[]> {
 
     for (const chunk of chunks) {
       try {
+        console.log("\nProcessing chunk text sample:", chunk.substring(0, 200));
+
         const response = await openai.chat.completions.create({
           model: "gpt-4",
           messages: [
             {
               role: "system",
-              content: `You are an expert skills analyzer for resumes. Your task is to extract both explicit and implicit skills from resume text.
-
-Instructions:
-1. Analyze the entire text thoroughly, including:
-   - Work experience descriptions
-   - Project descriptions
-   - Technical skills sections
-   - Education and certifications
-   - Achievements and responsibilities
-
-2. Extract these types of skills:
-   - Technical skills (programming languages, tools, platforms)
-   - Domain knowledge (industry-specific expertise)
-   - Soft skills (demonstrated through achievements)
-   - Methodologies and processes
-   - Tools and technologies
-
-3. Focus on specific, concrete skills - avoid generic terms.
-4. Look for skills implied in project descriptions and achievements.
-
-Return the skills as a JSON object with a 'skills' array containing unique, specific skills.`
+              content: `Extract only the company names where the person has worked. Return them as a JSON object with a 'companies' array of strings. Include only clear company names from work experience or employment history sections.`
             },
             {
               role: "user",
@@ -83,9 +65,11 @@ Return the skills as a JSON object with a 'skills' array containing unique, spec
           continue;
         }
 
+        console.log("OpenAI response:", content);
+
         const result = JSON.parse(content);
-        if (Array.isArray(result.skills)) {
-          result.skills.forEach((skill: string) => allSkills.add(skill.trim()));
+        if (Array.isArray(result.companies)) {
+          result.companies.forEach((company: string) => allSkills.add(company.trim()));
         }
 
         processedChunks++;
@@ -98,19 +82,19 @@ Return the skills as a JSON object with a 'skills' array containing unique, spec
     }
 
     const uniqueSkills = Array.from(allSkills);
-    console.log(`Extracted ${uniqueSkills.length} unique skills`);
+    console.log(`Extracted ${uniqueSkills.length} unique companies`);
 
     if (uniqueSkills.length === 0) {
-      throw new Error("No skills could be extracted from the resume. Please check if the resume content is readable and contains relevant experience sections.");
+      throw new Error("Could not find any company names in the resume. Please check if the resume content is readable and contains employment history.");
     }
 
     return uniqueSkills;
 
   } catch (error) {
-    console.error("Error extracting skills:", error);
+    console.error("Error extracting companies:", error);
     if (error instanceof Error) {
       throw error;
     }
-    throw new Error("Failed to extract skills from resume");
+    throw new Error("Failed to extract companies from resume");
   }
 }
