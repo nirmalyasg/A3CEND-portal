@@ -131,10 +131,29 @@ router.get('/initialize', async (req, res) => {
   }
 });
 
-// Add this new route after the '/initialize' endpoint
+// Update initialization endpoint to be part of the /api/skill-framework path
 router.post('/initialize-detailed-skills', async (req, res) => {
   try {
+    console.log('Starting detailed skills initialization...');
     const result = await initializeDetailedSkills();
+    console.log('Detailed skills initialization completed:', result);
+    res.json(result);
+  } catch (error) {
+    console.error('Error initializing detailed skills:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to initialize detailed skills',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Make it also available via GET for easier testing
+router.get('/initialize-detailed-skills', async (req, res) => {
+  try {
+    console.log('Starting detailed skills initialization via GET...');
+    const result = await initializeDetailedSkills();
+    console.log('Detailed skills initialization completed:', result);
     res.json(result);
   } catch (error) {
     console.error('Error initializing detailed skills:', error);
