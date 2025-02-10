@@ -1,14 +1,19 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Target } from "lucide-react";
+import { Loader2, Target, FileText, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 
 export default function SkillsPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
 
   // First fetch the user's profile to get department and role
   const { data: profile, isLoading: loadingProfile } = useQuery({
@@ -22,7 +27,45 @@ export default function SkillsPage() {
     enabled: !!user?.id,
   });
 
-  if (loadingProfile || loadingSkills) {
+  // Fetch user's documents to check for resume
+  const { data: documents, isLoading: loadingDocuments } = useQuery({
+    queryKey: [`/api/documents/user/${user?.id}`],
+    enabled: !!user?.id,
+  });
+
+  // Find the most recent resume document
+  const resumeDoc = documents?.find(doc => doc.documentType === 'resume');
+
+  // Extract skills mutation
+  const extractSkillsMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}/extract-skills`);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to extract skills');
+      }
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success && result.data.skills) {
+        toast({
+          title: "Skills Extracted",
+          description: "Skills have been successfully extracted from your resume.",
+        });
+        // Refetch profile to update skills
+        queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/profile`] });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Extraction Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (loadingProfile || loadingSkills || loadingDocuments) {
     return (
       <DashboardLayout>
         <div className="flex justify-center items-center min-h-screen">
@@ -45,7 +88,8 @@ export default function SkillsPage() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {/* Framework Skills */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
           {skills?.map((skill) => (
             <Card key={skill.id}>
               <CardHeader>
@@ -70,6 +114,64 @@ export default function SkillsPage() {
             </div>
           )}
         </div>
+
+        {/* Resume Skills Section */}
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle className="text-xl">Skills from Resume</CardTitle>
+            <CardDescription>
+              Extract skills automatically from your uploaded resume
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {resumeDoc ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-muted-foreground" />
+                    <span>{resumeDoc.title}</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => extractSkillsMutation.mutate(resumeDoc.id)}
+                    disabled={extractSkillsMutation.isPending}
+                  >
+                    {extractSkillsMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Sparkles className="h-4 w-4 mr-2" />
+                    )}
+                    Extract Skills
+                  </Button>
+                </div>
+                {profile?.extractedSkills && profile.extractedSkills.length > 0 && (
+                  <div className="mt-4">
+                    <h4 className="text-sm font-medium mb-2">Extracted Skills:</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {profile.extractedSkills.map((skill, index) => (
+                        <Badge key={index} variant="secondary">
+                          {skill}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <p className="text-muted-foreground mb-4">
+                  Upload your resume to automatically extract your skills
+                </p>
+                <Button asChild>
+                  <Link to="/profile">
+                    <FileText className="h-4 w-4 mr-2" />
+                    Upload Resume
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </DashboardLayout>
   );
