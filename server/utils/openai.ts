@@ -100,7 +100,7 @@ Focus on:
 2. Partially covered skills (where user has related but not exact skills)
 3. Areas of strength (where user's skills match or exceed requirements)
 
-Return a JSON object with:
+Format your response EXACTLY as a JSON object with this structure:
 {
   "gaps": ["specific missing critical skills"],
   "analysis": "detailed gap analysis explanation",
@@ -129,7 +129,6 @@ Return a JSON object with:
           })
         }
       ],
-      response_format: { type: "json_object" },
       temperature: 0.3,
       max_tokens: 2000
     });
