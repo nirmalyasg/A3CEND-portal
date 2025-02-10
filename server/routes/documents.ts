@@ -395,7 +395,7 @@ router.get("/:id/test-pdf-content", async (req, res) => {
 
     // Try to parse PDF
     const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-    const pdfBuffer = Buffer.from(fileContent);
+    const pdfBuffer = Buffer.from(fileContent, 'binary');
 
     console.log("PDF Buffer info:", {
       isBuffer: Buffer.isBuffer(pdfBuffer),
@@ -403,7 +403,19 @@ router.get("/:id/test-pdf-content", async (req, res) => {
       startsWithPDF: fileContent.startsWith('%PDF')
     });
 
-    const data = await pdfParse.default(pdfBuffer);
+    const options = {
+      pagerender: function(pageData: any) {
+        return pageData.getTextContent().then(function(textContent: any) {
+          let text = '';
+          for (let item of textContent.items) {
+            text += item.str + ' ';
+          }
+          return text;
+        });
+      }
+    };
+
+    const data = await pdfParse.default(pdfBuffer, options);
 
     res.json({
       success: true,
@@ -414,7 +426,9 @@ router.get("/:id/test-pdf-content", async (req, res) => {
         text: data.text,
         version: data.version,
         textLength: data.text.length,
-        firstChars: data.text.substring(0, 200)
+        firstChars: data.text.substring(0, 200),
+        totalLength: pdfBuffer.length,
+        bufferPreview: pdfBuffer.slice(0, 50).toString('hex')
       }
     });
 
