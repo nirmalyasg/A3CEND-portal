@@ -29,10 +29,33 @@ function chunkText(text: string, maxChunkSize: number = 12000): string[] {
   return chunks;
 }
 
-export async function extractSkillsFromResume(text: string): Promise<string[]> {
+async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
   try {
-    console.log("Starting skill extraction process");
-    const chunks = chunkText(text);
+    console.log("Starting PDF parsing...");
+    // Only import pdf-parse when needed
+    const pdfParse = await import('pdf-parse');
+    const data = await pdfParse.default(pdfBuffer);
+    console.log("PDF parsing completed. Text length:", data.text.length);
+    return data.text;
+  } catch (error) {
+    console.error("Error parsing PDF:", error);
+    throw new Error("Failed to extract text from PDF. The file might be corrupted or password protected.");
+  }
+}
+
+export async function extractSkillsFromResume(fileContent: string): Promise<string[]> {
+  try {
+    console.log("Starting extraction process");
+
+    // Parse PDF if content starts with PDF header
+    let textContent = fileContent;
+    if (fileContent.startsWith('%PDF')) {
+      console.log("Detected PDF content, parsing...");
+      textContent = await extractTextFromPDF(Buffer.from(fileContent));
+      console.log("PDF text extracted. Sample:", textContent.substring(0, 200));
+    }
+
+    const chunks = chunkText(textContent);
     console.log(`Split text into ${chunks.length} chunks`);
 
     const allSkills = new Set<string>();
