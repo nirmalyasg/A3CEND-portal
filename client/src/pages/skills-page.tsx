@@ -108,11 +108,12 @@ export default function SkillsPage() {
 
   const handleResumeUpload = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const formData = new FormData(form);
 
     // Validate form data
     const title = formData.get('title') as string;
-    const files = (event.currentTarget.document as HTMLInputElement).files;
+    const files = (form.querySelector('#document') as HTMLInputElement).files;
 
     if (!title?.trim()) {
       toast({
@@ -134,8 +135,13 @@ export default function SkillsPage() {
 
     // Set document type as resume
     formData.append('documentType', 'resume');
-    await uploadDocumentMutation.mutateAsync(formData);
-    event.currentTarget.reset();
+
+    try {
+      await uploadDocumentMutation.mutateAsync(formData);
+      form.reset();
+    } catch (error) {
+      console.error('Upload failed:', error);
+    }
   };
 
   if (loadingProfile || loadingSkills || loadingResumeStatus) {
