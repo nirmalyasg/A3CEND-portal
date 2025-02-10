@@ -499,11 +499,12 @@ router.get('/users/:userId/relevant-skills', async (req, res) => {
   }
 });
 
-// Add new endpoint for filtered framework data
+// Update the filtered endpoint to prevent duplicates
 router.get('/filtered', async (req, res) => {
   try {
     const { departmentId, roleId, competencyAreaId, skillId } = req.query;
 
+    // First get the unique skills without detailed skills
     let query = db
       .select({
         departmentId: departments.id,
@@ -515,7 +516,6 @@ router.get('/filtered', async (req, res) => {
         skillId: skills.id,
         skillName: skills.name,
         skillDefinition: skills.definition,
-        detailedSkill: detailedSkills,
         proficiencyLevel: skillFramework.proficiencyLevel,
         assessmentCriteria: skillFramework.assessmentCriteria,
       })
@@ -523,8 +523,7 @@ router.get('/filtered', async (req, res) => {
       .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
       .leftJoin(roles, eq(skillFramework.roleId, roles.id))
       .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
-      .leftJoin(detailedSkills, eq(detailedSkills.skillId, skills.id));
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id));
 
     // Build conditions array for filtering
     const conditions = [];
@@ -540,12 +539,13 @@ router.get('/filtered', async (req, res) => {
 
     const framework = await query;
 
-    // Group the results by skill to properly nest detailed skills
-    const skillMap = new Map();
+    // Transform the data to a cleaner structure without duplicates
+    const uniqueSkills = new Map();
+
     framework.forEach(entry => {
       const skillKey = entry.skillId;
-      if (!skillMap.has(skillKey)) {
-        skillMap.set(skillKey, {
+      if (!uniqueSkills.has(skillKey)) {
+        uniqueSkills.set(skillKey, {
           department: {
             id: entry.departmentId,
             name: entry.departmentName,
@@ -562,22 +562,14 @@ router.get('/filtered', async (req, res) => {
             id: entry.skillId,
             name: entry.skillName,
             definition: entry.skillDefinition,
-            detailedSkills: [],
           },
           proficiencyLevel: entry.proficiencyLevel,
           assessmentCriteria: entry.assessmentCriteria,
         });
       }
-
-      if (entry.detailedSkill) {
-        const existingSkill = skillMap.get(skillKey);
-        if (!existingSkill.skill.detailedSkills.some(ds => ds.id === entry.detailedSkill.id)) {
-          existingSkill.skill.detailedSkills.push(entry.detailedSkill);
-        }
-      }
     });
 
-    const transformedFramework = Array.from(skillMap.values());
+    const transformedFramework = Array.from(uniqueSkills.values());
     console.log('Transformed framework entries:', transformedFramework.length);
     res.json(transformedFramework);
   } catch (error) {
@@ -586,7 +578,7 @@ router.get('/filtered', async (req, res) => {
   }
 });
 
-// Add endpoint for managing detailed skills
+// Add new endpoint for managing detailed skills
 router.post('/detailed-skills', async (req, res) => {
   try {
     const { skillId, name, description, proficiencyLevels, assessmentCriteria } = req.body;
@@ -608,15 +600,16 @@ router.post('/detailed-skills', async (req, res) => {
   }
 });
 
-// Add endpoint to get detailed skills for a skill
-router.get('/skills/:skillId/detailed-skills', async (req, res) => {
+// Add new endpoint to fetch detailed skills for a specific skill
+router.get('/skills/:skillId/detailed', async (req, res) => {
   try {
     const { skillId } = req.params;
 
     const detailedSkillsList = await db
       .select()
       .from(detailedSkills)
-      .where(eq(detailedSkills.skillId, parseInt(skillId)));
+      .where(eq(detailedSkills.skillId, parseInt(skillId)))
+      .where(eq(detailedSkills.isActive, true));
 
     res.json(detailedSkillsList);
   } catch (error) {
