@@ -9,22 +9,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
-
-interface LearningPathResponse {
-  learningPaths: LearningPath[];
-}
+import { apiRequest } from "@/lib/queryClient";
 
 export default function LearningPathsPage() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
 
   // Get learning paths based on user role
-  const { data, isLoading, error } = useQuery<LearningPath[]>({
-    queryKey: [`/api/learning-paths${user?.isAdmin ? '' : `/assigned/${user?.id}`}`],
+  const { data: learningPaths = [], isLoading, error } = useQuery<LearningPath[]>({
+    queryKey: ['/api/learning-paths', user?.id, user?.isAdmin],
+    queryFn: async () => {
+      const endpoint = user?.isAdmin 
+        ? '/api/learning-paths'
+        : `/api/learning-paths/assigned/${user?.id}`;
+      const response = await apiRequest(endpoint);
+      return response.json();
+    },
     enabled: !!user?.id,
   });
-
-  const learningPaths = data || [];
 
   const handleCardClick = (id: number) => {
     navigate(`/learning-paths/${id}`);
