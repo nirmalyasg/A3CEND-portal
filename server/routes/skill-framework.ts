@@ -504,7 +504,25 @@ router.get('/filtered', async (req, res) => {
   try {
     const { departmentId, roleId, competencyAreaId } = req.query;
 
-    // Get unique skills for the selected department-role-competency area
+    // First get distinct skills IDs for the selected filters
+    const distinctSkillsQuery = db
+      .selectDistinct({
+        skillId: skillFramework.skillId,
+      })
+      .from(skillFramework)
+      .where(and(
+        departmentId ? eq(skillFramework.departmentId, parseInt(departmentId as string)) : undefined,
+        roleId ? eq(skillFramework.roleId, parseInt(roleId as string)) : undefined,
+        competencyAreaId ? eq(skillFramework.competencyAreaId, parseInt(competencyAreaId as string)) : undefined
+      ));
+
+    const distinctSkills = await distinctSkillsQuery;
+
+    if (distinctSkills.length === 0) {
+      return res.json([]);
+    }
+
+    // Then get full skill details for these distinct skills
     const query = db
       .select({
         id: skills.id,
@@ -518,49 +536,47 @@ router.get('/filtered', async (req, res) => {
         competencyAreaName: competencyAreas.name,
         proficiencyLevel: skillFramework.proficiencyLevel,
       })
-      .from(skillFramework)
-      .where(and(
-        departmentId ? eq(skillFramework.departmentId, parseInt(departmentId as string)) : undefined,
-        roleId ? eq(skillFramework.roleId, parseInt(roleId as string)) : undefined,
-        competencyAreaId ? eq(skillFramework.competencyAreaId, parseInt(competencyAreaId as string)) : undefined
-      ))
-      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
-      .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
-      .leftJoin(roles, eq(skillFramework.roleId, roles.id))
-      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+      .from(skills)
+      .innerJoin(
+        skillFramework,
+        and(
+          eq(skillFramework.skillId, skills.id),
+          departmentId ? eq(skillFramework.departmentId, parseInt(departmentId as string)) : undefined,
+          roleId ? eq(skillFramework.roleId, parseInt(roleId as string)) : undefined,
+          competencyAreaId ? eq(skillFramework.competencyAreaId, parseInt(competencyAreaId as string)) : undefined
+        )
+      )
+      .innerJoin(departments, eq(skillFramework.departmentId, departments.id))
+      .innerJoin(roles, eq(skillFramework.roleId, roles.id))
+      .innerJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+      .where(sql`${skills.id} IN ${sql.placeholder('skillIds')}`, {
+        skillIds: distinctSkills.map(s => s.skillId)
+      })
       .orderBy(skills.name);
 
     const results = await query;
 
-    // Use a Map to ensure unique skills
-    const uniqueSkills = new Map();
+    const transformedFramework = results.map(result => ({
+      department: {
+        id: result.departmentId,
+        name: result.departmentName,
+      },
+      role: {
+        id: result.roleId,
+        name: result.roleName,
+      },
+      competencyArea: {
+        id: result.competencyAreaId,
+        name: result.competencyAreaName,
+      },
+      skill: {
+        id: result.id,
+        name: result.name,
+        definition: result.definition,
+      },
+      proficiencyLevel: result.proficiencyLevel,
+    }));
 
-    results.forEach(result => {
-      if (!uniqueSkills.has(result.id)) {
-        uniqueSkills.set(result.id, {
-          department: {
-            id: result.departmentId,
-            name: result.departmentName,
-          },
-          role: {
-            id: result.roleId,
-            name: result.roleName,
-          },
-          competencyArea: {
-            id: result.competencyAreaId,
-            name: result.competencyAreaName,
-          },
-          skill: {
-            id: result.id,
-            name: result.name,
-            definition: result.definition,
-          },
-          proficiencyLevel: result.proficiencyLevel,
-        });
-      }
-    });
-
-    const transformedFramework = Array.from(uniqueSkills.values());
     console.log('Unique skills found:', transformedFramework.length);
     res.json(transformedFramework);
 
@@ -607,7 +623,6 @@ router.get('/skills/:skillId/detailed', async (req, res) => {
       })
       .from(detailedSkills)
       .where(eq(detailedSkills.skillId, parseInt(skillId)))
-      .where(eq(detailedSkills.isActive, true))
       .orderBy(detailedSkills.name);
 
     console.log(`Found ${detailedSkillsList.length} detailed skills for skill ${skillId}`);
