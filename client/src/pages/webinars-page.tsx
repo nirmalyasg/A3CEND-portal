@@ -51,7 +51,7 @@ export default function WebinarsPage() {
 
   // Add skills query
   const { data: skills } = useQuery<Skill[]>({
-    queryKey: ['/api/skills'],
+    queryKey: ['/api/skill-framework/skills'],
   });
 
   // For regular users, get only assigned webinars from their learning paths
@@ -277,7 +277,9 @@ export default function WebinarsPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {webinars.map((webinar) => {
-              const webinarSkills = skills?.filter(skill => webinar.skillIds?.includes(skill.id)) || [];
+              const webinarSkills = skills?.filter(skill =>
+                webinar.skillIds?.includes(skill.id)
+              ) || [];
 
               return (
                 <Card

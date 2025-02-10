@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, CourseContent } from "@shared/schema";
+import { Course, type Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -91,12 +91,14 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     enabled: !isNaN(courseId),
   });
 
-  const { data: skills } = useQuery({
-    queryKey: ['/api/skills'],
+  const { data: skills } = useQuery<Skill[]>({
+    queryKey: ['/api/skill-framework/skills'],
     enabled: !!course?.skillIds,
   });
 
-  const courseSkills = skills?.filter(skill => course?.skillIds?.includes(skill.id)) || [];
+  const courseSkills = skills?.filter(skill => 
+    course?.skillIds?.includes(skill.id)
+  ) || [];
 
   const form = useForm({
     defaultValues: {

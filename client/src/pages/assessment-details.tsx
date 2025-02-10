@@ -33,12 +33,16 @@ export default function AssessmentDetailsPage({ params }: { params: { id: string
     enabled: !isNaN(assessmentId),
   });
 
+  // Update skills query to use the framework endpoint
   const { data: skills } = useQuery<Skill[]>({
-    queryKey: ['/api/skills'],
+    queryKey: ['/api/skill-framework/skills'],
     enabled: !!assessment?.skillIds,
   });
 
-  const assessmentSkills = skills?.filter(skill => assessment?.skillIds?.includes(skill.id)) || [];
+  // Map assessment skills using the framework data
+  const assessmentSkills = skills?.filter(skill => 
+    assessment?.skillIds?.includes(skill.id)
+  ) || [];
 
   const form = useForm({
     defaultValues: {

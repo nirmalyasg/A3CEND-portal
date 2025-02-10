@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Webinar, type Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -57,7 +57,7 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
     },
   });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (webinar) {
       form.reset({
         ...webinar,

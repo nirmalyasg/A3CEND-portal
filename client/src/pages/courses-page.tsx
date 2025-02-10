@@ -194,10 +194,12 @@ export default function CoursesPage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
 
+  // Query for skills with full framework data
   const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
-    queryKey: ['/api/skills'],
+    queryKey: ['/api/skill-framework/skills'],
   });
 
+  // Update the skill options to use framework skills
   const skillOptions = skills?.map(skill => ({
     value: skill.id.toString(),
     label: skill.name,
@@ -209,8 +211,6 @@ export default function CoursesPage() {
 
   const watchContentType = contentForm.watch("contentType");
 
-  console.log('All skills:', skills);
-  console.log('All courses:', courses);
 
   return (
     <DashboardLayout>
@@ -567,9 +567,10 @@ export default function CoursesPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => {
-              console.log('Course skillIds:', course.skillIds);
-              const courseSkills = skills?.filter(skill => course.skillIds?.includes(skill.id)) || [];
-              console.log('Filtered course skills:', courseSkills);
+              // Map course skills using the framework skills data
+              const courseSkills = skills?.filter(skill => 
+                course.skillIds?.includes(skill.id)
+              ) || [];
 
               return (
                 <Card
