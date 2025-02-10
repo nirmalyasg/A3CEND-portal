@@ -2,52 +2,6 @@ import OpenAI from "openai";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
-  try {
-    console.log("Starting PDF parsing with buffer length:", pdfBuffer.length);
-
-    // Check if buffer is valid
-    if (!Buffer.isBuffer(pdfBuffer) || pdfBuffer.length === 0) {
-      throw new Error('Invalid PDF buffer received');
-    }
-
-    // Import pdf-parse dynamically
-    const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-
-    const options = {
-      pagerender: function(pageData: any) {
-        return pageData.getTextContent().then(function(textContent: any) {
-          let text = '';
-          for (let item of textContent.items) {
-            text += item.str + ' ';
-          }
-          return text;
-        });
-      }
-    };
-
-    const data = await pdfParse.default(pdfBuffer, options);
-    const text = data.text.trim();
-
-    if (text.length === 0) {
-      throw new Error('Extracted text is empty');
-    }
-
-    console.log("Successfully extracted text:", {
-      textLength: text.length,
-      firstChars: text.substring(0, 100)
-    });
-
-    return text;
-  } catch (error) {
-    console.error("PDF parsing error:", {
-      error: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined
-    });
-    throw new Error("Failed to extract text from PDF. The file might be corrupted or password protected.");
-  }
-}
-
 async function analyzeTextForSkills(text: string): Promise<string[]> {
   try {
     console.log("Starting skill analysis with text length:", text.length);
@@ -58,7 +12,7 @@ async function analyzeTextForSkills(text: string): Promise<string[]> {
         {
           role: "system",
           content: `You are an expert resume analyzer focused on identifying technical and professional skills.
-Your task is to extract all skills mentioned in the text.
+Extract all relevant skills from the resume text and format them as a comma-separated list.
 
 Look for skills in these categories:
 1. Technical skills (programming languages, tools, platforms)
@@ -72,17 +26,14 @@ Guidelines:
 - Include methodologies, frameworks, and techniques
 - Consider both hard and soft skills
 - Look for skills across all sections (experience, education, etc.)
-- Format skills consistently (e.g., "Data Analysis" not "data analysis")
-
-Return ONLY a JSON object with a 'skills' array containing unique skills found.
-Format each skill as a proper noun (e.g., "Strategic Planning" not "strategic planning").`
+- Format each skill as a proper noun (e.g., "Strategic Planning" not "strategic planning")
+- Return only the comma-separated list of skills, nothing else`
         },
         {
           role: "user",
           content: text
         }
       ],
-      response_format: { type: "json_object" },
       temperature: 0.3,
       max_tokens: 1000
     });
@@ -94,13 +45,10 @@ Format each skill as a proper noun (e.g., "Strategic Planning" not "strategic pl
 
     console.log("OpenAI response:", content);
 
-    const result = JSON.parse(content);
-    if (!Array.isArray(result.skills)) {
-      throw new Error("Invalid response format: skills array not found");
-    }
+    // Split the comma-separated list into an array and clean up each skill
+    const skills = content.split(',').map(skill => skill.trim()).filter(skill => skill.length > 0);
 
-    return result.skills;
-
+    return skills;
   } catch (error) {
     console.error("Error analyzing text for skills:", error);
     throw error;
@@ -158,5 +106,51 @@ export async function extractSkillsFromResume(fileContent: string): Promise<stri
       fileContentType: typeof fileContent
     });
     throw error;
+  }
+}
+
+async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
+  try {
+    console.log("Starting PDF parsing with buffer length:", pdfBuffer.length);
+
+    // Check if buffer is valid
+    if (!Buffer.isBuffer(pdfBuffer) || pdfBuffer.length === 0) {
+      throw new Error('Invalid PDF buffer received');
+    }
+
+    // Import pdf-parse dynamically
+    const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+
+    const options = {
+      pagerender: function(pageData: any) {
+        return pageData.getTextContent().then(function(textContent: any) {
+          let text = '';
+          for (let item of textContent.items) {
+            text += item.str + ' ';
+          }
+          return text;
+        });
+      }
+    };
+
+    const data = await pdfParse.default(pdfBuffer, options);
+    const text = data.text.trim();
+
+    if (text.length === 0) {
+      throw new Error('Extracted text is empty');
+    }
+
+    console.log("Successfully extracted text:", {
+      textLength: text.length,
+      firstChars: text.substring(0, 100)
+    });
+
+    return text;
+  } catch (error) {
+    console.error("PDF parsing error:", {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    });
+    throw new Error("Failed to extract text from PDF. The file might be corrupted or password protected.");
   }
 }
