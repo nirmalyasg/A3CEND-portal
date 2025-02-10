@@ -7,6 +7,7 @@ import {
   competencyAreas,
   skills,
   skillFramework,
+  detailedSkills,
 } from '@shared/schema';
 import { and, eq } from 'drizzle-orm';
 
@@ -203,6 +204,162 @@ export async function importSkillFramework(filePath: string) {
     };
   } catch (error) {
     console.error('Error in importSkillFramework:', error);
+    throw error;
+  }
+}
+
+export async function initializeDetailedSkills() {
+  try {
+    // Get all skills
+    const allSkills = await db.select().from(skills);
+
+    for (const mainSkill of allSkills) {
+      let detailedSkillsData = [];
+
+      switch (mainSkill.name) {
+        case 'Data Analysis':
+          detailedSkillsData = [
+            {
+              name: 'Statistical Analysis',
+              description: 'Apply statistical methods to analyze data',
+              proficiencyLevels: {
+                foundational: 'Basic understanding of descriptive statistics',
+                intermediate: 'Apply inferential statistics and hypothesis testing',
+                advanced: 'Advanced statistical modeling and analysis',
+                transformative: 'Innovative statistical approaches and methodologies'
+              },
+              assessmentCriteria: {
+                foundational: ['Can calculate basic statistics', 'Understands data distributions'],
+                intermediate: ['Can perform hypothesis testing', 'Understands confidence intervals'],
+                advanced: ['Can build complex statistical models', 'Advanced regression analysis'],
+                transformative: ['Creates new statistical methodologies', 'Leads statistical initiatives']
+              }
+            },
+            {
+              name: 'Data Cleaning',
+              description: 'Clean and prepare data for analysis',
+              proficiencyLevels: {
+                foundational: 'Basic data cleaning techniques',
+                intermediate: 'Advanced data preparation methods',
+                advanced: 'Complex data transformation',
+                transformative: 'Automated data cleaning pipelines'
+              },
+              assessmentCriteria: {
+                foundational: ['Can identify data quality issues', 'Basic data cleaning'],
+                intermediate: ['Handles missing data appropriately', 'Data validation'],
+                advanced: ['Creates data cleaning workflows', 'Complex transformations'],
+                transformative: ['Designs automated cleaning systems', 'Sets data quality standards']
+              }
+            }
+          ];
+          break;
+
+        case 'Data Visualization':
+          detailedSkillsData = [
+            {
+              name: 'Chart Creation',
+              description: 'Create effective visual representations of data',
+              proficiencyLevels: {
+                foundational: 'Create basic charts and graphs',
+                intermediate: 'Design interactive visualizations',
+                advanced: 'Build complex dashboards',
+                transformative: 'Develop innovative visualization techniques'
+              },
+              assessmentCriteria: {
+                foundational: ['Can create basic charts', 'Understands data visualization principles'],
+                intermediate: ['Creates interactive charts', 'Applies visualization best practices'],
+                advanced: ['Builds complex dashboards', 'Optimizes visualization performance'],
+                transformative: ['Innovates visualization methods', 'Sets visualization standards']
+              }
+            },
+            {
+              name: 'Data Storytelling',
+              description: 'Communicate insights through visual narratives',
+              proficiencyLevels: {
+                foundational: 'Basic data presentation skills',
+                intermediate: 'Create compelling data stories',
+                advanced: 'Advanced narrative techniques',
+                transformative: 'Innovative storytelling approaches'
+              },
+              assessmentCriteria: {
+                foundational: ['Can present basic findings', 'Creates simple narratives'],
+                intermediate: ['Develops engaging presentations', 'Crafts data stories'],
+                advanced: ['Masters advanced storytelling', 'Leads data presentations'],
+                transformative: ['Pioneers storytelling methods', 'Influences industry standards']
+              }
+            }
+          ];
+          break;
+
+        case 'Statistical Analysis':
+          detailedSkillsData = [
+            {
+              name: 'Hypothesis Testing',
+              description: 'Apply statistical tests to validate hypotheses',
+              proficiencyLevels: {
+                foundational: 'Understand basic statistical tests',
+                intermediate: 'Apply various statistical methods',
+                advanced: 'Design complex statistical experiments',
+                transformative: 'Develop new statistical methodologies'
+              },
+              assessmentCriteria: {
+                foundational: ['Can perform t-tests', 'Understands p-values'],
+                intermediate: ['Applies ANOVA', 'Uses multiple testing corrections'],
+                advanced: ['Designs experiments', 'Develops testing frameworks'],
+                transformative: ['Creates new methods', 'Leads statistical initiatives']
+              }
+            },
+            {
+              name: 'Regression Analysis',
+              description: 'Perform various types of regression analysis',
+              proficiencyLevels: {
+                foundational: 'Basic linear regression',
+                intermediate: 'Multiple regression techniques',
+                advanced: 'Advanced regression models',
+                transformative: 'Innovative regression approaches'
+              },
+              assessmentCriteria: {
+                foundational: ['Understands linear regression', 'Basic model fitting'],
+                intermediate: ['Multiple regression analysis', 'Model diagnostics'],
+                advanced: ['Complex regression models', 'Model optimization'],
+                transformative: ['Develops new methods', 'Sets industry standards']
+              }
+            }
+          ];
+          break;
+
+        // Add more cases for other skills...
+      }
+
+      // Insert detailed skills for this main skill
+      for (const detailedSkill of detailedSkillsData) {
+        const existingSkill = await db
+          .select()
+          .from(detailedSkills)
+          .where(and(
+            eq(detailedSkills.skillId, mainSkill.id),
+            eq(detailedSkills.name, detailedSkill.name)
+          ));
+
+        if (existingSkill.length === 0) {
+          await db.insert(detailedSkills).values({
+            skillId: mainSkill.id,
+            name: detailedSkill.name,
+            description: detailedSkill.description,
+            proficiencyLevels: detailedSkill.proficiencyLevels,
+            assessmentCriteria: detailedSkill.assessmentCriteria,
+          });
+          console.log(`Added detailed skill: ${detailedSkill.name} for ${mainSkill.name}`);
+        }
+      }
+    }
+
+    return {
+      success: true,
+      message: 'Detailed skills initialized successfully for all main skills',
+    };
+  } catch (error) {
+    console.error('Error initializing detailed skills:', error);
     throw error;
   }
 }

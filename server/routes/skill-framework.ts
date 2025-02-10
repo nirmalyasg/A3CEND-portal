@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { importSkillFramework } from '../utils/skill-framework-import';
+import { importSkillFramework, initializeDetailedSkills } from '../utils/skill-framework-import';
 import { db } from '../db';
 import { departments, roles, competencyAreas, skillFramework, skills, detailedSkills } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
@@ -118,15 +118,15 @@ router.get('/initialize', async (req, res) => {
 });
 
 // Add this new route after the '/initialize' endpoint
-router.post('/initialize-hierarchy', async (req, res) => {
+router.post('/initialize-detailed-skills', async (req, res) => {
   try {
-    const result = await createSkillHierarchy();
+    const result = await initializeDetailedSkills();
     res.json(result);
   } catch (error) {
-    console.error('Error initializing skill hierarchy:', error);
+    console.error('Error initializing detailed skills:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to initialize skill hierarchy',
+      message: 'Failed to initialize detailed skills',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
@@ -482,7 +482,7 @@ router.get('/filtered', async (req, res) => {
         skillId: skills.id,
         skillName: skills.name,
         skillDefinition: skills.definition,
-        detailedSkills: detailedSkills,
+        detailedSkill: detailedSkills,
         proficiencyLevel: skillFramework.proficiencyLevel,
         assessmentCriteria: skillFramework.assessmentCriteria,
       })
@@ -493,46 +493,59 @@ router.get('/filtered', async (req, res) => {
       .leftJoin(skills, eq(skillFramework.skillId, skills.id))
       .leftJoin(detailedSkills, eq(detailedSkills.skillId, skills.id));
 
-    // Apply filters if provided
-    if (departmentId) {
-      query = query.where(eq(departments.id, parseInt(departmentId as string)));
-    }
-    if (roleId) {
-      query = query.where(eq(roles.id, parseInt(roleId as string)));
-    }
-    if (competencyAreaId) {
-      query = query.where(eq(competencyAreas.id, parseInt(competencyAreaId as string)));
-    }
-    if (skillId) {
-      query = query.where(eq(skills.id, parseInt(skillId as string)));
+    // Build conditions array for filtering
+    const conditions = [];
+    if (departmentId) conditions.push(eq(departments.id, parseInt(departmentId as string)));
+    if (roleId) conditions.push(eq(roles.id, parseInt(roleId as string)));
+    if (competencyAreaId) conditions.push(eq(competencyAreas.id, parseInt(competencyAreaId as string)));
+    if (skillId) conditions.push(eq(skills.id, parseInt(skillId as string)));
+
+    // Apply all conditions at once
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
     }
 
     const framework = await query;
 
-    // Transform the data to include detailed skills in a nested structure
-    const transformedFramework = framework.map(entry => ({
-      department: {
-        id: entry.departmentId,
-        name: entry.departmentName,
-      },
-      role: {
-        id: entry.roleId,
-        name: entry.roleName,
-      },
-      competencyArea: {
-        id: entry.competencyAreaId,
-        name: entry.competencyName,
-      },
-      skill: {
-        id: entry.skillId,
-        name: entry.skillName,
-        definition: entry.skillDefinition,
-        detailedSkills: entry.detailedSkills ? [entry.detailedSkills] : [],
-      },
-      proficiencyLevel: entry.proficiencyLevel,
-      assessmentCriteria: entry.assessmentCriteria,
-    }));
+    // Group the results by skill to properly nest detailed skills
+    const skillMap = new Map();
+    framework.forEach(entry => {
+      const skillKey = entry.skillId;
+      if (!skillMap.has(skillKey)) {
+        skillMap.set(skillKey, {
+          department: {
+            id: entry.departmentId,
+            name: entry.departmentName,
+          },
+          role: {
+            id: entry.roleId,
+            name: entry.roleName,
+          },
+          competencyArea: {
+            id: entry.competencyAreaId,
+            name: entry.competencyName,
+          },
+          skill: {
+            id: entry.skillId,
+            name: entry.skillName,
+            definition: entry.skillDefinition,
+            detailedSkills: [],
+          },
+          proficiencyLevel: entry.proficiencyLevel,
+          assessmentCriteria: entry.assessmentCriteria,
+        });
+      }
 
+      if (entry.detailedSkill) {
+        const existingSkill = skillMap.get(skillKey);
+        if (!existingSkill.skill.detailedSkills.some(ds => ds.id === entry.detailedSkill.id)) {
+          existingSkill.skill.detailedSkills.push(entry.detailedSkill);
+        }
+      }
+    });
+
+    const transformedFramework = Array.from(skillMap.values());
+    console.log('Transformed framework entries:', transformedFramework.length);
     res.json(transformedFramework);
   } catch (error) {
     console.error('Error fetching filtered framework:', error);
