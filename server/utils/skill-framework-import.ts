@@ -220,7 +220,7 @@ export async function initializeDetailedSkills() {
         case 'Data Analysis':
           detailedSkillsData = [
             {
-              name: 'Statistical Analysis',
+              name: 'Statistical Analysis Methods',
               description: 'Apply statistical methods to analyze data',
               proficiencyLevels: {
                 foundational: 'Basic understanding of descriptive statistics',
@@ -236,7 +236,7 @@ export async function initializeDetailedSkills() {
               }
             },
             {
-              name: 'Data Cleaning',
+              name: 'Data Cleaning and Preparation',
               description: 'Clean and prepare data for analysis',
               proficiencyLevels: {
                 foundational: 'Basic data cleaning techniques',
@@ -257,7 +257,7 @@ export async function initializeDetailedSkills() {
         case 'Data Visualization':
           detailedSkillsData = [
             {
-              name: 'Chart Creation',
+              name: 'Chart Creation and Design',
               description: 'Create effective visual representations of data',
               proficiencyLevels: {
                 foundational: 'Create basic charts and graphs',
@@ -323,6 +323,222 @@ export async function initializeDetailedSkills() {
                 intermediate: ['Multiple regression analysis', 'Model diagnostics'],
                 advanced: ['Complex regression models', 'Model optimization'],
                 transformative: ['Develops new methods', 'Sets industry standards']
+              }
+            }
+          ];
+          break;
+        case 'Data Governance':
+          detailedSkillsData = [
+            {
+              name: 'Data Quality Management',
+              description: 'Ensure and maintain data quality standards',
+              proficiencyLevels: {
+                foundational: 'Basic data quality concepts',
+                intermediate: 'Quality monitoring and reporting',
+                advanced: 'Quality framework implementation',
+                transformative: 'Enterprise data quality strategy'
+              },
+              assessmentCriteria: {
+                foundational: ['Understands data quality dimensions', 'Basic quality checks'],
+                intermediate: ['Implements quality metrics', 'Creates quality reports'],
+                advanced: ['Develops quality frameworks', 'Leads quality initiatives'],
+                transformative: ['Designs enterprise solutions', 'Sets industry standards']
+              }
+            },
+            {
+              name: 'Data Security and Compliance',
+              description: 'Manage data security and regulatory compliance',
+              proficiencyLevels: {
+                foundational: 'Basic security principles',
+                intermediate: 'Security implementation',
+                advanced: 'Security architecture',
+                transformative: 'Security innovation'
+              },
+              assessmentCriteria: {
+                foundational: ['Understands security basics', 'Follows protocols'],
+                intermediate: ['Implements security measures', 'Monitors compliance'],
+                advanced: ['Designs security systems', 'Leads compliance'],
+                transformative: ['Innovates security solutions', 'Sets security standards']
+              }
+            }
+          ];
+          break;
+        case 'Business Intelligence':
+          detailedSkillsData = [
+            {
+              name: 'BI Tool Expertise',
+              description: 'Utilize BI tools for data analysis and reporting',
+              proficiencyLevels: {
+                foundational: 'Basic BI tool usage',
+                intermediate: 'Advanced reporting',
+                advanced: 'Complex dashboard creation',
+                transformative: 'BI architecture design'
+              },
+              assessmentCriteria: {
+                foundational: ['Creates basic reports', 'Uses standard features'],
+                intermediate: ['Builds complex reports', 'Creates dashboards'],
+                advanced: ['Develops enterprise solutions', 'Optimizes performance'],
+                transformative: ['Architects BI solutions', 'Sets best practices']
+              }
+            },
+            {
+              name: 'KPI Development',
+              description: 'Design and implement key performance indicators',
+              proficiencyLevels: {
+                foundational: 'Basic KPI concepts',
+                intermediate: 'KPI development',
+                advanced: 'Strategic KPI design',
+                transformative: 'Enterprise KPI framework'
+              },
+              assessmentCriteria: {
+                foundational: ['Understands KPI basics', 'Tracks metrics'],
+                intermediate: ['Develops KPIs', 'Creates scorecards'],
+                advanced: ['Designs KPI strategies', 'Leads implementation'],
+                transformative: ['Innovates measurement systems', 'Sets standards']
+              }
+            }
+          ];
+          break;
+        case 'Communication':
+          detailedSkillsData = [
+            {
+              name: 'Written Communication',
+              description: 'Clearly and concisely communicate information in writing',
+              proficiencyLevels: {
+                foundational: 'Basic writing skills',
+                intermediate: 'Clear and concise writing',
+                advanced: 'Persuasive writing',
+                transformative: 'Exceptional written communication'
+              },
+              assessmentCriteria: {
+                foundational: ['Writes grammatically correct sentences', 'Conveys basic information'],
+                intermediate: ['Writes clear and concise reports', 'Adapts writing style to audience'],
+                advanced: ['Writes persuasive and impactful content', 'Creates compelling narratives'],
+                transformative: ['Masterful writer', 'Shapes communication standards']
+              }
+            },
+            {
+              name: 'Verbal Communication',
+              description: 'Effectively communicate information verbally',
+              proficiencyLevels: {
+                foundational: 'Basic verbal communication skills',
+                intermediate: 'Clear and concise speaking',
+                advanced: 'Engaging and persuasive speaking',
+                transformative: 'Exceptional verbal communication'
+              },
+              assessmentCriteria: {
+                foundational: ['Speaks clearly and audibly', 'Conveys basic information'],
+                intermediate: ['Presents information effectively', 'Adapts speaking style to audience'],
+                advanced: ['Delivers engaging and persuasive presentations', 'Commands attention'],
+                transformative: ['Masterful speaker', 'Shapes communication standards']
+              }
+            }
+          ];
+          break;
+        case 'Machine Learning':
+          detailedSkillsData = [
+            {
+              name: 'Model Development',
+              description: 'Develop and train machine learning models',
+              proficiencyLevels: {
+                foundational: 'Basic ML concepts',
+                intermediate: 'Model implementation',
+                advanced: 'Complex model development',
+                transformative: 'Novel algorithm design'
+              },
+              assessmentCriteria: {
+                foundational: ['Understands ML basics', 'Uses standard models'],
+                intermediate: ['Implements ML models', 'Tunes parameters'],
+                advanced: ['Develops custom models', 'Optimizes performance'],
+                transformative: ['Creates new algorithms', 'Advances ML field']
+              }
+            },
+            {
+              name: 'Feature Engineering',
+              description: 'Create and select features for ML models',
+              proficiencyLevels: {
+                foundational: 'Basic feature concepts',
+                intermediate: 'Feature development',
+                advanced: 'Advanced feature engineering',
+                transformative: 'Innovative feature design'
+              },
+              assessmentCriteria: {
+                foundational: ['Creates basic features', 'Understands importance'],
+                intermediate: ['Develops complex features', 'Selection methods'],
+                advanced: ['Designs feature systems', 'Optimization'],
+                transformative: ['Innovates techniques', 'Sets standards']
+              }
+            }
+          ];
+          break;
+        case 'Predictive Analytics':
+          detailedSkillsData = [
+            {
+              name: 'Predictive Modeling',
+              description: 'Build models to predict future outcomes',
+              proficiencyLevels: {
+                foundational: 'Basic predictive modeling concepts',
+                intermediate: 'Model implementation and evaluation',
+                advanced: 'Advanced predictive modeling techniques',
+                transformative: 'Develop novel prediction methods'
+              },
+              assessmentCriteria: {
+                foundational: ['Understands basic prediction methods', 'Builds simple models'],
+                intermediate: ['Implements predictive models', 'Evaluates model performance'],
+                advanced: ['Develops complex models', 'Optimizes model accuracy'],
+                transformative: ['Creates new prediction methods', 'Advances field']
+              }
+            },
+            {
+              name: 'Forecasting Techniques',
+              description: 'Apply time series analysis and forecasting methods',
+              proficiencyLevels: {
+                foundational: 'Basic forecasting methods',
+                intermediate: 'Time series analysis',
+                advanced: 'Advanced forecasting techniques',
+                transformative: 'Develop innovative forecasting methods'
+              },
+              assessmentCriteria: {
+                foundational: ['Understands forecasting basics', 'Applies simple methods'],
+                intermediate: ['Performs time series analysis', 'Evaluates forecast accuracy'],
+                advanced: ['Develops complex forecast models', 'Optimizes forecast accuracy'],
+                transformative: ['Creates new forecasting methods', 'Advances field']
+              }
+            }
+          ];
+          break;
+        case 'Demand Forecasting':
+          detailedSkillsData = [
+            {
+              name: 'Demand Pattern Analysis',
+              description: 'Analyze historical demand data to identify patterns',
+              proficiencyLevels: {
+                foundational: 'Basic demand pattern identification',
+                intermediate: 'Demand pattern analysis techniques',
+                advanced: 'Advanced demand pattern analysis',
+                transformative: 'Develop new demand pattern analysis methods'
+              },
+              assessmentCriteria: {
+                foundational: ['Identifies basic demand patterns', 'Uses simple methods'],
+                intermediate: ['Applies demand analysis techniques', 'Interprets results'],
+                advanced: ['Develops complex demand analysis methods', 'Optimizes accuracy'],
+                transformative: ['Creates new analysis methods', 'Advances field']
+              }
+            },
+            {
+              name: 'Forecasting Model Selection',
+              description: 'Select appropriate forecasting models for demand prediction',
+              proficiencyLevels: {
+                foundational: 'Basic forecasting model selection',
+                intermediate: 'Model selection techniques',
+                advanced: 'Advanced forecasting model selection',
+                transformative: 'Develop new model selection methods'
+              },
+              assessmentCriteria: {
+                foundational: ['Selects simple forecasting models', 'Understands limitations'],
+                intermediate: ['Applies model selection techniques', 'Justifies choice'],
+                advanced: ['Develops advanced model selection methods', 'Optimizes selection'],
+                transformative: ['Creates new selection methods', 'Advances field']
               }
             }
           ];
