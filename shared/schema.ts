@@ -701,6 +701,10 @@ export const webinarsRelations = relations(webinars, ({ one, many }) => ({
     fields: [webinars.presenterId],
     references: [users.id],
   }),
+  skills: many(skills, {
+    fields: [webinars.skillIds],
+    references: [skills.id],
+  }),
   learningPaths: many(learningPaths),
 }));
 
@@ -1053,6 +1057,10 @@ export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend
 // Add relation to skills table
 export const skillsRelations = relations(skills, ({ many }) => ({
   detailedSkills: many(detailedSkills),
+  webinars: many(webinars, {
+    fields: [skills.id],
+    references: [webinars.skillIds],
+  }),
 }));
 
 // Add relation to detailed skills table
