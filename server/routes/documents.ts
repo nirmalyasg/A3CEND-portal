@@ -278,11 +278,28 @@ router.get("/:id/extract-skills", async (req, res) => {
       });
     }
 
+    console.log("Starting skill extraction for document:", {
+      id: document.id,
+      fileKey: document.fileKey,
+      mimeType: document.metadata?.mimeType
+    });
+
     // Get file content from S3
+    console.log("Fetching file content from S3...");
     const fileContent = await getFileContentFromS3(document.fileKey);
+
+    if (!fileContent) {
+      console.error("No file content received from S3");
+      throw new Error("Failed to retrieve file content from S3");
+    }
+
+    console.log("File content retrieved, length:", fileContent.length);
+    console.log("Content starts with:", fileContent.substring(0, 100));
 
     // Extract skills using OpenAI
     const skills = await extractSkillsFromResume(fileContent);
+
+    console.log("Skills extracted:", skills);
 
     res.json({
       success: true,

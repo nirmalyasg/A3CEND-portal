@@ -6,7 +6,7 @@ function chunkText(text: string, maxChunkSize: number = 12000): string[] {
   const chunks: string[] = [];
   let currentChunk = "";
 
-  // Split by paragraphs
+  // Split by paragraphs first to preserve context
   const paragraphs = text.split(/\n\s*\n/);
 
   for (const paragraph of paragraphs) {
