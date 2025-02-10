@@ -14,20 +14,27 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Calendar, Clock, Users, Lightbulb } from "lucide-react";
+import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
 import { useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
-// Interface for learning path components response
 interface LearningPathComponents {
   courses: any[];
   assessments: any[];
   webinars: Webinar[];
   coachingTopics: any[];
+}
+
+// Add filter state interface
+interface FilterState {
+  category?: string;
+  competencyArea?: string;
+  skillId?: number;
 }
 
 const createWebinarSchema = insertWebinarSchema.extend({
@@ -42,6 +49,7 @@ export default function WebinarsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [filters, setFilters] = useState<FilterState>({});
 
   // Query for all webinars (admin only)
   const { data: allWebinars, isLoading: isLoadingAllWebinars } = useQuery<Webinar[]>({
@@ -49,10 +57,14 @@ export default function WebinarsPage() {
     enabled: user?.isAdmin,
   });
 
-  // Add skills query
+  // Query for skills and categories
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
   });
+
+  // Get unique categories and competency areas from skills
+  const categories = [...new Set(skills?.map(skill => skill.category))];
+  const competencyAreas = [...new Set(skills?.map(skill => skill.competencyArea))];
 
   // For regular users, get only assigned webinars from their learning paths
   const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
@@ -61,8 +73,21 @@ export default function WebinarsPage() {
   });
 
   // Use the appropriate webinars based on user type
-  const webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
+  let webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
   const isLoading = user?.isAdmin ? isLoadingAllWebinars : isLoadingComponents;
+
+  // Apply filters
+  if (filters.category) {
+    const skillsInCategory = skills?.filter(s => s.category === filters.category).map(s => s.id) || [];
+    webinars = webinars.filter(w => w.skillIds?.some(id => skillsInCategory.includes(id)));
+  }
+  if (filters.competencyArea) {
+    const skillsInArea = skills?.filter(s => s.competencyArea === filters.competencyArea).map(s => s.id) || [];
+    webinars = webinars.filter(w => w.skillIds?.some(id => skillsInArea.includes(id)));
+  }
+  if (filters.skillId) {
+    webinars = webinars.filter(w => w.skillIds?.includes(filters.skillId));
+  }
 
   const form = useForm({
     resolver: zodResolver(createWebinarSchema),
@@ -132,133 +157,212 @@ export default function WebinarsPage() {
               }
             </p>
           </div>
-          {user?.isAdmin && (
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create Webinar
+          <div className="flex gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline">
+                  <Filter className="mr-2 h-4 w-4" />
+                  Filter
                 </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Schedule New Webinar</DialogTitle>
-                </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="title"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Title</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description</FormLabel>
-                          <FormControl>
-                            <Textarea {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="format"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Format</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+              </PopoverTrigger>
+              <PopoverContent className="w-80">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <h4 className="font-medium">Category</h4>
+                    <Select
+                      value={filters.category}
+                      onValueChange={(value) => setFilters(f => ({ ...f, category: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All Categories</SelectItem>
+                        {categories.map((category) => (
+                          <SelectItem key={category} value={category}>
+                            {category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <h4 className="font-medium">Competency Area</h4>
+                    <Select
+                      value={filters.competencyArea}
+                      onValueChange={(value) => setFilters(f => ({ ...f, competencyArea: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select area" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All Areas</SelectItem>
+                        {competencyAreas.map((area) => (
+                          <SelectItem key={area} value={area}>
+                            {area}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <h4 className="font-medium">Skill</h4>
+                    <Select
+                      value={filters.skillId?.toString()}
+                      onValueChange={(value) => setFilters(f => ({ ...f, skillId: value ? parseInt(value) : undefined }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select skill" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">All Skills</SelectItem>
+                        {skills?.map((skill) => (
+                          <SelectItem key={skill.id} value={skill.id.toString()}>
+                            {skill.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setFilters({})}
+                    className="w-full"
+                  >
+                    Clear Filters
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            {user?.isAdmin && (
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create Webinar
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Schedule New Webinar</DialogTitle>
+                  </DialogHeader>
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Title</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select format" />
-                              </SelectTrigger>
+                              <Input {...field} />
                             </FormControl>
-                            <SelectContent>
-                              {WEBINAR_FORMATS.map((format) => (
-                                <SelectItem key={format} value={format}>
-                                  {format.charAt(0).toUpperCase() + format.slice(1)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="scheduledAt"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Scheduled Date and Time</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="datetime-local"
-                              {...field}
-                              value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                              onChange={(e) => field.onChange(e.target.value)}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="duration"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Duration (minutes)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="maxParticipants"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Maximum Participants</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button type="submit" disabled={createMutation.isPending}>
-                      {createMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Schedule Webinar
-                    </Button>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
-          )}
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Description</FormLabel>
+                            <FormControl>
+                              <Textarea {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="format"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Format</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select format" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {WEBINAR_FORMATS.map((format) => (
+                                  <SelectItem key={format} value={format}>
+                                    {format.charAt(0).toUpperCase() + format.slice(1)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="scheduledAt"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Scheduled Date and Time</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="datetime-local"
+                                {...field}
+                                value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                                onChange={(e) => field.onChange(e.target.value)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="duration"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Duration (minutes)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="maxParticipants"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Maximum Participants</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <Button type="submit" disabled={createMutation.isPending}>
+                        {createMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Schedule Webinar
+                      </Button>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
         </div>
 
         {isLoading ? (
@@ -326,6 +430,11 @@ export default function WebinarsPage() {
                             {webinarSkills.map(skill => (
                               <Badge key={skill.id} variant="secondary">
                                 {skill.name}
+                                {skill.category && (
+                                  <span className="ml-1 text-xs text-muted-foreground">
+                                    ({skill.category})
+                                  </span>
+                                )}
                               </Badge>
                             ))}
                           </div>
