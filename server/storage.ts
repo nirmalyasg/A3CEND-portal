@@ -41,6 +41,7 @@ export interface IStorage {
   getLearningPath(id: number): Promise<LearningPath | undefined>;
   getAllLearningPaths(): Promise<LearningPath[]>;
   updateLearningPath(id: number, data: Partial<LearningPath>): Promise<LearningPath>;
+  getAssignedLearningPaths(userId: number): Promise<LearningPath[]>;
 
   // Skills
   createSkill(skill: Omit<Skill, "id">): Promise<Skill>;
@@ -1604,6 +1605,27 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userDocuments.id, id));
   }
 
+  async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
+    try {
+      // Get assignments for the user
+      const assignments = await db
+        .select({
+          learningPath: learningPaths,
+        })
+        .from(learningPathAssignments)
+        .innerJoin(
+          learningPaths,
+          eq(learningPathAssignments.learningPathId, learningPaths.id)
+        )
+        .where(eq(learningPathAssignments.employeeId, String(userId)));
+
+      // Extract learning paths from assignments
+      return assignments.map(({ learningPath }) => learningPath);
+    } catch (error) {
+      console.error("Error fetching assigned learning paths:", error);
+      throw error;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();
