@@ -353,6 +353,7 @@ export class DatabaseStorage implements IStorage {
       const formattedPath = {
         ...path,
         components: path.components || { sequence: [] },
+        createdAt: new Date(),
         updatedAt: new Date()
       };
 
@@ -372,21 +373,46 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLearningPath(id: number): Promise<LearningPath | undefined> {
-    const [path] = await db.select().from(learningPaths).where(eq(learningPaths.id, id));
-    return path;
+    try {
+      const [path] = await db
+        .select()
+        .from(learningPaths)
+        .where(eq(learningPaths.id, id));
+      return path;
+    } catch (error) {
+      console.error("Error fetching learning path:", error);
+      throw error;
+    }
   }
 
   async getAllLearningPaths(): Promise<LearningPath[]> {
-    return db.select().from(learningPaths);
+    try {
+      const paths = await db
+        .select()
+        .from(learningPaths)
+        .orderBy(desc(learningPaths.updatedAt));
+      return paths;
+    } catch (error) {
+      console.error("Error fetching all learning paths:", error);
+      throw error;
+    }
   }
 
   async updateLearningPath(id: number, data: Partial<LearningPath>): Promise<LearningPath> {
-    const [updated] = await db
-      .update(learningPaths)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(learningPaths.id, id))
-      .returning();
-    return updated;
+    try {
+      const [updated] = await db
+        .update(learningPaths)
+        .set({ 
+          ...data, 
+          updatedAt: new Date() 
+        })
+        .where(eq(learningPaths.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating learning path:", error);
+      throw error;
+    }
   }
 
   // Skills
