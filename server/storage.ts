@@ -13,6 +13,8 @@ import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import session from "express-session";
 import { hashPassword } from "./auth";
+import { skills, Skill } from "@shared/schema";
+
 
 const PostgresSessionStore = connectPg(session);
 
@@ -45,8 +47,14 @@ export interface IStorage {
 
   // Skills
   createSkill(skill: Omit<Skill, "id">): Promise<Skill>;
-  getSkill(id: number): Promise<Skill | undefined>;
-  getAllSkills(): Promise<Skill[]>;
+  getSkill(id: number): Promise<(Skill & {
+    assignments?: any[];
+    competencyArea?: string;
+  }) | undefined>;
+  getAllSkills(): Promise<(Skill & {
+    assignments?: any[];
+    competencyArea?: string;
+  })[]>;
   updateSkill(id: number, data: Partial<Skill>): Promise<Skill>;
 
   // Enrollments
@@ -387,13 +395,49 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getSkill(id: number): Promise<Skill | undefined> {
-    const [skill] = await db.select().from(skills).where(eq(skills.id, id));
-    return skill;
+  async getSkill(id: number): Promise<(Skill & {
+    assignments?: any[];
+    competencyArea?: string;
+  }) | undefined> {
+    try {
+      const [skill] = await db.query.skills.findMany({
+        where: eq(skills.id, id),
+        with: {
+          assignments: {
+            with: {
+              department: true,
+              role: true
+            }
+          }
+        }
+      });
+      return skill;
+    } catch (error) {
+      console.error("Error fetching skill:", error);
+      throw error;
+    }
   }
 
-  async getAllSkills(): Promise<Skill[]> {
-    return db.select().from(skills);
+  async getAllSkills(): Promise<(Skill & {
+    assignments?: any[];
+    competencyArea?: string;
+  })[]> {
+    try {
+      const result = await db.query.skills.findMany({
+        with: {
+          assignments: {
+            with: {
+              department: true,
+              role: true
+            }
+          }
+        }
+      });
+      return result;
+    } catch (error) {
+      console.error("Error fetching all skills:", error);
+      throw error;
+    }
   }
 
   async updateSkill(id: number, data: Partial<Skill>): Promise<Skill> {

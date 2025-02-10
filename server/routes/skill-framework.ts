@@ -165,63 +165,62 @@ router.get('/initialize-detailed-skills', async (req, res) => {
   }
 });
 
-// Get all skills with their assignments and framework data
+// Update the skills endpoint to include framework details
 router.get('/skills', async (req, res) => {
   try {
     const allSkills = await db.select().from(skills);
 
     const skillsWithAssignments = await Promise.all(
       allSkills.map(async (skill) => {
-        // First get unique department-role combinations with their primary competency area
-        const uniqueAssignments = await db
+        // Get framework entries for this skill
+        const frameworkEntries = await db
           .select({
             departmentId: departments.id,
             departmentName: departments.name,
             roleId: roles.id,
             roleName: roles.name,
-            competencyName: sql<string>`MAX(${competencyAreas.name})`.as('competencyName'),
-          })
-          .from(skillFramework)
-          .where(eq(skillFramework.skillId, skill.id))
-          .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
-          .leftJoin(roles, eq(skillFramework.roleId, roles.id))
-          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-          .groupBy(departments.id, departments.name, roles.id, roles.name)
-          .having(sql`${departments.id} IS NOT NULL AND ${roles.id} IS NOT NULL`);
-
-        // Get the primary framework entry for this skill
-        const [primaryFramework] = await db
-          .select({
+            competencyAreaId: competencyAreas.id,
             competencyName: competencyAreas.name,
             proficiencyLevel: skillFramework.proficiencyLevel,
             assessmentCriteria: skillFramework.assessmentCriteria,
           })
           .from(skillFramework)
           .where(eq(skillFramework.skillId, skill.id))
-          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-          .limit(1);
+          .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+          .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
-        // Map the unique assignments
-        const assignments = uniqueAssignments.map(assignment => ({
-          departmentId: assignment.departmentId,
+        // Get detailed skills
+        const detailedSkillsList = await db
+          .select()
+          .from(detailedSkills)
+          .where(eq(detailedSkills.skillId, skill.id));
+
+        // Map framework entries to assignments
+        const assignments = frameworkEntries.map(entry => ({
           department: {
-            id: assignment.departmentId,
-            name: assignment.departmentName
+            id: entry.departmentId,
+            name: entry.departmentName
           },
-          roleId: assignment.roleId,
           role: {
-            id: assignment.roleId,
-            name: assignment.roleName
+            id: entry.roleId,
+            name: entry.roleName
           },
-          competencyArea: assignment.competencyName,
+          competencyArea: entry.competencyName,
+          proficiencyLevel: entry.proficiencyLevel,
+          assessmentCriteria: entry.assessmentCriteria
         }));
+
+        // Get the primary competency area from framework entries
+        const primaryCompetency = frameworkEntries[0]?.competencyName || 'Technical';
 
         return {
           ...skill,
-          competencyArea: primaryFramework?.competencyName || 'Technical',
-          proficiencyLevel: primaryFramework?.proficiencyLevel || 'Foundational',
-          assessmentCriteria: primaryFramework?.assessmentCriteria || 'Demonstrates basic understanding',
+          competencyArea: primaryCompetency,
           assignments: assignments,
+          detailedSkills: detailedSkillsList,
+          proficiencyLevels: detailedSkillsList.map(ds => ds.proficiencyLevels).flat(),
+          assessmentCriteria: detailedSkillsList.map(ds => ds.assessmentCriteria).flat()
         };
       })
     );
