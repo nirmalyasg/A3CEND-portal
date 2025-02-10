@@ -11,48 +11,66 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
       throw new Error('Invalid PDF buffer received');
     }
 
-    // Import pdf-parse dynamically.  Using the full path to ensure correct import
+    // Import pdf-parse dynamically
     const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
 
-    // Configure PDF parsing options
-    const options = {
-      // Preserve formatting and whitespace
-      preserveFormattingWhitespace: true,
-      // Get all pages
-      max: 0
-    };
-
-    console.log("PDF Buffer validation:", {
-      isBuffer: Buffer.isBuffer(pdfBuffer),
-      length: pdfBuffer.length,
-      startsWithPDF: pdfBuffer.toString().substring(0, 4) === '%PDF'
-    });
-
-    console.log("Attempting to parse PDF with options:", options);
-    const data = await pdfParse.default(pdfBuffer, options);
-
-    if (!data || !data.text) {
-      console.error("PDF parsing returned empty data:", data);
-      throw new Error('PDF parsing resulted in empty content');
+    // First attempt: Try parsing with default options
+    try {
+      console.log("Attempting first parse with default options");
+      const data = await pdfParse.default(pdfBuffer);
+      if (data.text && data.text.trim().length > 0) {
+        return data.text.trim();
+      }
+      console.log("First parse returned empty text, trying with modified options");
+    } catch (parseError) {
+      console.log("First parse attempt failed:", parseError);
     }
 
-    console.log("PDF parsing completed successfully:");
-    console.log("- Number of pages:", data.numpages);
-    console.log("- Text length:", data.text.length);
-    console.log("- First 200 chars:", data.text.substring(0, 200));
+    // Second attempt: Try with modified options
+    try {
+      console.log("Attempting second parse with modified options");
+      const options = {
+        pagerender: function(pageData: any) {
+          const renderOptions = {
+            normalizeWhitespace: false,
+            disableCombineTextItems: false
+          };
+          return pageData.getTextContent(renderOptions).then(function(textContent: any) {
+            let lastY, text = '';
+            for (let item of textContent.items) {
+              if (lastY == item.transform[5] || !lastY){
+                text += item.str;
+              } else {
+                text += '\n' + item.str;
+              }    
+              lastY = item.transform[5];
+            }
+            return text;
+          });
+        }
+      };
 
-    const cleanedText = data.text
-      .replace(/[\r\n]+/g, '\n') // Normalize line endings
-      .replace(/\s+/g, ' ') // Normalize whitespace
-      .trim();
+      const data = await pdfParse.default(pdfBuffer, options);
+      const text = data.text.trim();
 
-    return cleanedText;
+      if (text.length === 0) {
+        throw new Error('Extracted text is empty');
+      }
+
+      console.log("Successfully extracted text:", {
+        textLength: text.length,
+        firstChars: text.substring(0, 100)
+      });
+
+      return text;
+    } catch (parseError) {
+      console.error("Second parse attempt failed:", parseError);
+      throw parseError;
+    }
   } catch (error) {
-    console.error("Detailed PDF parsing error:", {
+    console.error("PDF parsing error:", {
       error: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined,
-      bufferValid: Buffer.isBuffer(pdfBuffer),
-      bufferLength: pdfBuffer.length
+      stack: error instanceof Error ? error.stack : undefined
     });
     throw new Error("Failed to extract text from PDF. The file might be corrupted or password protected.");
   }
@@ -119,26 +137,32 @@ export async function extractSkillsFromResume(fileContent: string): Promise<stri
     console.log("Starting skill extraction process");
     console.log("File content type:", typeof fileContent);
     console.log("File content length:", fileContent.length);
-    console.log("First 50 bytes:", Buffer.from(fileContent).toString('hex').substring(0, 100));
 
     // Step 1: Handle PDF content if needed
     let textContent = fileContent;
     if (fileContent.startsWith('%PDF')) {
       console.log("Detected PDF content, extracting text...");
+      // Create buffer from binary content
       const buffer = Buffer.from(fileContent, 'binary');
       console.log("Created buffer from content:", {
         bufferLength: buffer.length,
         bufferType: typeof buffer,
-        isBuffer: Buffer.isBuffer(buffer)
+        isBuffer: Buffer.isBuffer(buffer),
+        startsWithPDF: buffer.toString().substring(0, 4) === '%PDF'
       });
+
       textContent = await extractTextFromPDF(buffer);
-      console.log("PDF text extracted successfully, length:", textContent.length);
+
+      if (!textContent || textContent.trim().length === 0) {
+        throw new Error("Failed to extract readable content from PDF");
+      }
+
+      console.log("PDF text extracted successfully:", {
+        length: textContent.length,
+        preview: textContent.substring(0, 200)
+      });
     } else {
       console.log("Content is not in PDF format, using as plain text");
-    }
-
-    if (!textContent.trim()) {
-      throw new Error("No readable content found in the document");
     }
 
     // Step 2: Analyze the text content for skills
@@ -159,9 +183,6 @@ export async function extractSkillsFromResume(fileContent: string): Promise<stri
       fileContentLength: fileContent.length,
       fileContentType: typeof fileContent
     });
-    if (error instanceof Error) {
-      throw error;
-    }
-    throw new Error("Failed to extract skills from resume");
+    throw error;
   }
 }
