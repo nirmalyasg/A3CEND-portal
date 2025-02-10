@@ -137,11 +137,16 @@ export default function SkillsPage() {
                     disabled={extractSkillsMutation.isPending}
                   >
                     {extractSkillsMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Extracting Skills...
+                      </>
                     ) : (
-                      <Sparkles className="h-4 w-4 mr-2" />
+                      <>
+                        <Sparkles className="h-4 w-4 mr-2" />
+                        Extract Skills
+                      </>
                     )}
-                    Extract Skills
                   </Button>
                 </div>
                 {profile?.extractedSkills && profile.extractedSkills.length > 0 && (
