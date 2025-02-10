@@ -1,14 +1,15 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertLearningPathSchema } from "@shared/schema";
-import { useNavigate } from "wouter";
+import { useLocation, useNavigate } from "wouter"; // Import both useNavigate and useLocation
 import { apiRequest } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { LearningPathForm } from "@/components/learning-paths/LearningPathForm";
 import { useToast } from "@/hooks/use-toast";
+import * as z from 'zod'; // Import zod
 
 export default function NewLearningPathPage() {
-  const navigate = useNavigate();
+  const [, navigate] = useLocation(); // Use useLocation for navigation
   const { toast } = useToast();
 
   const form = useForm({
@@ -31,12 +32,19 @@ export default function NewLearningPathPage() {
   });
 
   const { mutate: createLearningPath, isPending } = useMutation({
-    mutationFn: async (data: any) => {
-      console.log("Submitting data:", data); // Debug log
-      return apiRequest("/api/learning-paths", {
+    mutationFn: async (data: z.infer<typeof insertLearningPathSchema>) => {
+      const response = await apiRequest("/api/learning-paths", {
         method: "POST",
+        headers: {
+          'Content-Type': 'application/json'
+        },
         body: JSON.stringify(data)
       });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create learning path");
+      }
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -45,7 +53,7 @@ export default function NewLearningPathPage() {
       });
       navigate("/learning-paths");
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       console.error("Error creating learning path:", error);
       toast({
         title: "Error",
@@ -55,8 +63,7 @@ export default function NewLearningPathPage() {
     }
   });
 
-  const onSubmit = (data: any) => {
-    console.log("Form data:", data); // Debug log
+  const onSubmit = (data: z.infer<typeof insertLearningPathSchema>) => {
     createLearningPath(data);
   };
 

@@ -23,11 +23,11 @@ router.get("/", async (req, res) => {
       return res.status(401).json({ message: "Authentication required" });
     }
 
-    const learningPaths = await storage.getLearningPaths();
-    res.json(learningPaths);
+    const learningPaths = await storage.getAllLearningPaths();
+    return res.json(learningPaths);
   } catch (error) {
     console.error("Error fetching learning paths:", error);
-    res.status(500).json({ 
+    return res.status(500).json({ 
       message: "Failed to fetch learning paths",
       error: error instanceof Error ? error.message : 'Unknown error'
     });
@@ -38,16 +38,16 @@ router.get("/", async (req, res) => {
 router.get("/assigned/:userId", async (req, res) => {
   try {
     const userId = parseInt(req.params.userId);
-    
+
     if (!req.user || (req.user.id !== userId && !req.user.isAdmin)) {
       return res.status(403).json({ message: "Unauthorized access" });
     }
 
     const assignedPaths = await storage.getAssignedLearningPaths(userId);
-    res.json(assignedPaths);
+    return res.json(assignedPaths);
   } catch (error) {
     console.error("Error fetching assigned learning paths:", error);
-    res.status(500).json({ 
+    return res.status(500).json({ 
       message: "Failed to fetch assigned learning paths",
       error: error instanceof Error ? error.message : 'Unknown error'
     });
