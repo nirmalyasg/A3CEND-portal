@@ -51,6 +51,7 @@ interface SkillFramework {
 export default function SkillFrameworkPage() {
   const [selectedDepartment, setSelectedDepartment] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
+  const [selectedCompetencyArea, setSelectedCompetencyArea] = useState<string | null>(null);
   const [selectedSkill, setSelectedSkill] = useState<SkillFramework | null>(null);
 
   // Initialize data
@@ -79,8 +80,22 @@ export default function SkillFrameworkPage() {
     )
   );
 
+  const competencyAreas = Array.from(
+    new Set(
+      framework
+        ?.filter(f => 
+          f.department.name === selectedDepartment && 
+          f.role.name === selectedRole
+        )
+        .map(f => f.competencyArea.name) || []
+    )
+  );
+
   const skills = framework?.filter(
-    f => f.department.name === selectedDepartment && f.role.name === selectedRole
+    f => 
+      f.department.name === selectedDepartment && 
+      f.role.name === selectedRole &&
+      f.competencyArea.name === selectedCompetencyArea
   ) || [];
 
   return (
@@ -99,6 +114,7 @@ export default function SkillFrameworkPage() {
               onValueChange={(value) => {
                 setSelectedDepartment(value);
                 setSelectedRole(null);
+                setSelectedCompetencyArea(null);
                 setSelectedSkill(null);
               }}
             >
@@ -122,6 +138,7 @@ export default function SkillFrameworkPage() {
                 value={selectedRole || ""}
                 onValueChange={(value) => {
                   setSelectedRole(value);
+                  setSelectedCompetencyArea(null);
                   setSelectedSkill(null);
                 }}
               >
@@ -138,10 +155,34 @@ export default function SkillFrameworkPage() {
               </Select>
             </div>
           )}
+
+          {/* Competency Area Selection */}
+          {selectedRole && (
+            <div className="w-[200px]">
+              <Select
+                value={selectedCompetencyArea || ""}
+                onValueChange={(value) => {
+                  setSelectedCompetencyArea(value);
+                  setSelectedSkill(null);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Competency Area" />
+                </SelectTrigger>
+                <SelectContent>
+                  {competencyAreas.map((area) => (
+                    <SelectItem key={area} value={area}>
+                      {area}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
 
         {/* Skills Display */}
-        {selectedRole && (
+        {selectedCompetencyArea && (
           <ScrollArea className="h-[calc(100vh-16rem)]">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {skills.map((skill) => (
@@ -158,9 +199,6 @@ export default function SkillFrameworkPage() {
                     <div>
                       <p className="text-sm text-muted-foreground">{skill.skill.definition}</p>
                     </div>
-                    <div>
-                      <Badge variant="outline">{skill.competencyArea.name}</Badge>
-                    </div>
                   </div>
                 </Card>
               ))}
@@ -168,7 +206,7 @@ export default function SkillFrameworkPage() {
           </ScrollArea>
         )}
 
-        {/* Skill Details */}
+        {/* Detailed Skills Display */}
         {selectedSkill && (
           <Card className="p-6">
             <div className="space-y-4">
@@ -176,32 +214,30 @@ export default function SkillFrameworkPage() {
                 <h3 className="text-lg font-semibold">{selectedSkill.skill.name}</h3>
                 <p className="text-sm text-muted-foreground">{selectedSkill.skill.definition}</p>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h4 className="font-medium">Competency Area</h4>
-                  <p className="text-sm text-muted-foreground">{selectedSkill.competencyArea.name}</p>
-                </div>
-                <div>
-                  <h4 className="font-medium">Proficiency Level</h4>
-                  <p className="text-sm text-muted-foreground">{selectedSkill.proficiencyLevel}</p>
-                </div>
+              <div className="grid gap-4">
                 <div className="col-span-2">
-                  <h4 className="font-medium">Assessment Criteria</h4>
-                  <p className="text-sm text-muted-foreground">{selectedSkill.assessmentCriteria}</p>
-                </div>
-                {selectedSkill.skill.detailedSkills.length > 0 && (
-                  <div className="col-span-2">
-                    <h4 className="font-medium mb-2">Detailed Skills</h4>
-                    <div className="space-y-2">
-                      {selectedSkill.skill.detailedSkills.map((detailedSkill) => (
-                        <Card key={detailedSkill.id} className="p-3">
+                  <h4 className="font-medium mb-2">Detailed Skills</h4>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {selectedSkill.skill.detailedSkills.map((detailedSkill) => (
+                      <Card key={detailedSkill.id} className="p-4">
+                        <div className="space-y-2">
                           <h5 className="font-medium">{detailedSkill.name}</h5>
                           <p className="text-sm text-muted-foreground">{detailedSkill.description}</p>
-                        </Card>
-                      ))}
-                    </div>
+                          <div className="space-y-2">
+                            <h6 className="text-sm font-medium">Proficiency Levels</h6>
+                            <div className="space-y-1">
+                              {Object.entries(detailedSkill.proficiencyLevels).map(([level, description]) => (
+                                <div key={level} className="text-sm">
+                                  <span className="font-medium capitalize">{level}:</span> {description}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
                   </div>
-                )}
+                </div>
               </div>
             </div>
           </Card>
