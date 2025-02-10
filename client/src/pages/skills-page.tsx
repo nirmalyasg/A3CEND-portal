@@ -5,7 +5,7 @@ import { Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Target, FileText, Sparkles } from "lucide-react";
+import { Loader2, Target, FileText, Sparkles, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -42,15 +42,15 @@ export default function SkillsPage() {
       const response = await fetch(`/api/documents/${resumeStatus.resumeDocument.id}/extract-skills`);
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to extract company names');
+        throw new Error(error.message || 'Failed to extract skills');
       }
       return response.json();
     },
     onSuccess: (result) => {
       if (result.success && result.data.skills) {
         toast({
-          title: "Companies Extracted",
-          description: "Test extraction successful! Found " + result.data.skills.length + " companies.",
+          title: "Skills Extracted",
+          description: `Successfully extracted ${result.data.skills.length} skills from your resume.`,
         });
         // Refetch profile to update skills
         queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/profile`] });
@@ -116,7 +116,7 @@ export default function SkillsPage() {
         </div>
 
         {/* Resume Skills Section */}
-        <Card className="mt-8">
+        <Card className="mt-8 mb-8">
           <CardHeader>
             <CardTitle className="text-xl">Skills from Resume</CardTitle>
             <CardDescription>
@@ -144,23 +144,11 @@ export default function SkillsPage() {
                     ) : (
                       <>
                         <Sparkles className="h-4 w-4 mr-2" />
-                        Test Extract (Companies)
+                        Extract Skills
                       </>
                     )}
                   </Button>
                 </div>
-                {profile?.extractedSkills && profile.extractedSkills.length > 0 && (
-                  <div className="mt-4">
-                    <h4 className="text-sm font-medium mb-2">Extracted Skills:</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {profile.extractedSkills.map((skill, index) => (
-                        <Badge key={index} variant="secondary">
-                          {skill}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             ) : (
               <div className="text-center py-6">
@@ -177,6 +165,28 @@ export default function SkillsPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Extracted Skills Display */}
+        {profile?.extractedSkills && profile.extractedSkills.length > 0 && (
+          <div className="mt-8">
+            <div className="flex items-center gap-2 mb-4">
+              <BookOpen className="h-5 w-5" />
+              <h2 className="text-xl font-semibold">Extracted Skills</h2>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {profile.extractedSkills.map((skill, index) => (
+                <Card key={index}>
+                  <CardHeader>
+                    <CardTitle className="text-lg">{skill}</CardTitle>
+                    <CardDescription>
+                      Extracted from Resume
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );
