@@ -350,4 +350,89 @@ router.get("/check-resume", async (req, res) => {
   }
 });
 
+// Add new test endpoint for PDF content extraction
+router.get("/:id/test-pdf-content", async (req, res) => {
+  try {
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid document ID"
+      });
+    }
+
+    // Get document details
+    const document = await storage.getUserDocument(documentId);
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found"
+      });
+    }
+
+    // Check if document belongs to the user
+    if (document.userId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to access this document"
+      });
+    }
+
+    console.log("Testing PDF extraction for document:", {
+      id: document.id,
+      fileKey: document.fileKey,
+      mimeType: document.metadata?.mimeType
+    });
+
+    // Get file content from S3
+    console.log("Fetching file content from S3...");
+    const fileContent = await getFileContentFromS3(document.fileKey);
+
+    if (!fileContent) {
+      console.error("No file content received from S3");
+      throw new Error("Failed to retrieve file content from S3");
+    }
+
+    // Try to parse PDF
+    const pdfParse = await import('pdf-parse');
+    const pdfBuffer = Buffer.from(fileContent);
+
+    console.log("PDF Buffer info:", {
+      isBuffer: Buffer.isBuffer(pdfBuffer),
+      length: pdfBuffer.length,
+      startsWithPDF: fileContent.startsWith('%PDF')
+    });
+
+    const data = await pdfParse.default(pdfBuffer, {
+      max: 0,
+      preserveFormattingWhitespace: true
+    });
+
+    res.json({
+      success: true,
+      data: {
+        numpages: data.numpages,
+        info: data.info,
+        metadata: data.metadata,
+        text: data.text,
+        version: data.version,
+        textLength: data.text.length,
+        firstChars: data.text.substring(0, 200)
+      }
+    });
+
+  } catch (error) {
+    console.error("Error in PDF test extraction:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to test PDF extraction",
+      error: error instanceof Error ? {
+        name: error.name,
+        message: error.message,
+        stack: error.stack
+      } : error
+    });
+  }
+});
+
 export const documentsRouter = router;
