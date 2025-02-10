@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2 } from "lucide-react";
+import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { HrmsProfile, TmsProfile, UserDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -110,6 +110,34 @@ export default function ProfilePage() {
       toast({
         title: "Document Deleted",
         description: "The document has been successfully deleted.",
+      });
+    },
+  });
+
+  const extractSkillsMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}/extract-skills`);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to extract skills');
+      }
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success && result.data.skills) {
+        toast({
+          title: "Skills Extracted",
+          description: "Skills have been successfully extracted from your resume.",
+        });
+        // Refetch profile to update skills
+        queryClient.invalidateQueries({ queryKey: [`/api/employee-profile/${user?.id}`] });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Extraction Failed",
+        description: error.message,
+        variant: "destructive",
       });
     },
   });
@@ -345,6 +373,21 @@ export default function ProfilePage() {
                             Download
                           </a>
                         </Button>
+                        {doc.documentType === 'resume' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => extractSkillsMutation.mutate(doc.id)}
+                            disabled={extractSkillsMutation.isPending}
+                          >
+                            {extractSkillsMutation.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            ) : (
+                              <Sparkles className="h-4 w-4 mr-2" />
+                            )}
+                            Extract Skills
+                          </Button>
+                        )}
                         <Button
                           variant="destructive"
                           size="sm"

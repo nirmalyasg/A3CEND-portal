@@ -4,7 +4,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HrmsProfile, TmsProfile } from "@shared/schema";
-import { Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, FileText, Upload, Trash2 } from "lucide-react";
+import { Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, FileText, Upload, Trash2, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -99,6 +99,35 @@ export default function UserProfilePage() {
       });
     },
   });
+
+  const extractSkillsMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}/extract-skills`);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to extract skills');
+      }
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success && result.data.skills) {
+        toast({
+          title: "Skills Extracted",
+          description: "Skills have been successfully extracted from your resume.",
+        });
+        // Refetch profile to update skills
+        queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/profile`] });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Extraction Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -377,6 +406,21 @@ export default function UserProfilePage() {
                               <span>View</span>
                             </a>
                           </Button>
+                          {doc.documentType === 'resume' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => extractSkillsMutation.mutate(doc.id)}
+                              disabled={extractSkillsMutation.isPending}
+                            >
+                              {extractSkillsMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                              ) : (
+                                <Sparkles className="h-4 w-4 mr-2" />
+                              )}
+                              Extract Skills
+                            </Button>
+                          )}
                           <Button
                             variant="destructive"
                             size="sm"

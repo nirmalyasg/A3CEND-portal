@@ -2,6 +2,7 @@ import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand } fro
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { storage } from "../storage";
+import { Readable } from "stream";
 
 // Initialize S3 client with debug logging
 const s3ClientConfig = {
@@ -178,6 +179,39 @@ export async function uploadFileToS3(
       bucket: BUCKET_NAME,
       key
     });
+    throw error;
+  }
+}
+
+// Add new function to get file content from S3
+export async function getFileContentFromS3(fileKey: string): Promise<string> {
+  if (!BUCKET_NAME) {
+    throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+  }
+
+  try {
+    const command = new GetObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: fileKey,
+    });
+
+    const response = await s3Client.send(command);
+
+    if (!response.Body) {
+      throw new Error('Empty response body from S3');
+    }
+
+    // Convert the readable stream to a string
+    const stream = response.Body as Readable;
+    const chunks: Buffer[] = [];
+
+    return new Promise((resolve, reject) => {
+      stream.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+      stream.on('error', (err) => reject(err));
+      stream.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
+    });
+  } catch (error) {
+    console.error('Error reading file from S3:', error);
     throw error;
   }
 }

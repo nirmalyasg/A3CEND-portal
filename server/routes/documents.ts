@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { storage } from "../storage";
-import { uploadFileToS3 } from "../utils/s3";
+import { uploadFileToS3, getFileContentFromS3 } from "../utils/s3";
 import { insertUserDocumentSchema } from "../../shared/schema";
 import { ZodError } from "zod";
 import fileUpload from "express-fileupload";
@@ -8,6 +8,7 @@ import fs from "fs/promises";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3Client } from "../utils/s3";
+import { extractSkillsFromResume } from "../utils/openai";
 
 const router = Router();
 
@@ -237,6 +238,61 @@ router.delete("/:id", async (req, res) => {
     res.status(500).json({ 
       success: false,
       message: "Failed to delete document" 
+    });
+  }
+});
+
+// Add new endpoint for extracting skills from resume
+router.get("/:id/extract-skills", async (req, res) => {
+  try {
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Invalid document ID" 
+      });
+    }
+
+    // Get document details
+    const document = await storage.getUserDocument(documentId);
+    if (!document) {
+      return res.status(404).json({ 
+        success: false, 
+        message: "Document not found" 
+      });
+    }
+
+    // Check if document belongs to the user
+    if (document.userId !== req.user?.id) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "Not authorized to access this document" 
+      });
+    }
+
+    // Check if document type is resume
+    if (document.documentType !== 'resume') {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Document is not a resume" 
+      });
+    }
+
+    // Get file content from S3
+    const fileContent = await getFileContentFromS3(document.fileKey);
+
+    // Extract skills using OpenAI
+    const skills = await extractSkillsFromResume(fileContent);
+
+    res.json({ 
+      success: true, 
+      data: { skills } 
+    });
+  } catch (error) {
+    console.error("Error extracting skills:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: error instanceof Error ? error.message : "Failed to extract skills" 
     });
   }
 });
