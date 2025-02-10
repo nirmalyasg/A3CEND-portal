@@ -47,7 +47,24 @@ export async function extractSkillsFromResume(text: string): Promise<string[]> {
           messages: [
             {
               role: "system",
-              content: `Extract only the company names where the person has worked. Return them as a JSON object with a 'companies' array of strings. Include only clear company names from work experience or employment history sections.`
+              content: `You are an expert resume analyst. Your task is to identify and extract company names from employment history.
+
+Instructions:
+1. Look for company/organization names in:
+   - Work experience section
+   - Employment history
+   - Professional experience
+   - Internships
+
+2. Identify organizations by looking for:
+   - Company names followed by job titles
+   - Organizations mentioned with dates
+   - Employers listed in chronological work history
+
+3. Only extract actual company/organization names, not departments or project names.
+4. Include both full names and commonly used abbreviations if present.
+
+Return response as a JSON object with a 'companies' array containing the unique company names.`
             },
             {
               role: "user",
