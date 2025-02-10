@@ -3,6 +3,7 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { storage } from "../storage";
 import { Readable } from "stream";
+import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 
 // Initialize S3 client with debug logging
 const s3ClientConfig = {
@@ -212,6 +213,41 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
     });
   } catch (error) {
     console.error('Error reading file from S3:', error);
+    throw error;
+  }
+}
+
+// Add new function to check for user's resume
+export async function checkUserResumeExists(username: string): Promise<boolean> {
+  if (!BUCKET_NAME) {
+    throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+  }
+
+  try {
+    // Create folder path for user's resumes
+    const userFolder = username.toLowerCase().replace(/[^a-z0-9]/g, '-');
+    const prefix = `${BUCKET_PREFIX}/${userFolder}/resume/`;
+
+    console.log('Checking for resume in path:', prefix);
+
+    const command = new ListObjectsV2Command({
+      Bucket: BUCKET_NAME,
+      Prefix: prefix,
+      MaxKeys: 1
+    });
+
+    const response = await s3Client.send(command);
+    const hasResume = (response.Contents?.length ?? 0) > 0;
+
+    console.log('Resume check result:', {
+      prefix,
+      hasResume,
+      filesFound: response.Contents?.length
+    });
+
+    return hasResume;
+  } catch (error) {
+    console.error('Error checking user resume:', error);
     throw error;
   }
 }

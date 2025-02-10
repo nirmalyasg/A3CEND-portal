@@ -27,19 +27,16 @@ export default function SkillsPage() {
     enabled: !!user?.id,
   });
 
-  // Fetch user's documents to check for resume
-  const { data: documents, isLoading: loadingDocuments } = useQuery({
-    queryKey: [`/api/documents/user/${user?.id}`],
+  // Check if user has a resume in S3
+  const { data: resumeStatus, isLoading: loadingResumeStatus } = useQuery({
+    queryKey: ['/api/documents/check-resume'],
     enabled: !!user?.id,
   });
 
-  // Find the most recent resume document
-  const resumeDoc = documents?.find(doc => doc.documentType === 'resume');
-
   // Extract skills mutation
   const extractSkillsMutation = useMutation({
-    mutationFn: async (documentId: number) => {
-      const response = await fetch(`/api/documents/${documentId}/extract-skills`);
+    mutationFn: async () => {
+      const response = await fetch(`/api/documents/extract-skills`);
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || 'Failed to extract skills');
@@ -65,7 +62,7 @@ export default function SkillsPage() {
     },
   });
 
-  if (loadingProfile || loadingSkills || loadingDocuments) {
+  if (loadingProfile || loadingSkills || loadingResumeStatus) {
     return (
       <DashboardLayout>
         <div className="flex justify-center items-center min-h-screen">
@@ -124,16 +121,16 @@ export default function SkillsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {resumeDoc ? (
+            {resumeStatus?.hasResume ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <FileText className="h-5 w-5 text-muted-foreground" />
-                    <span>{resumeDoc.title}</span>
+                    <span>Resume found in your documents</span>
                   </div>
                   <Button
                     variant="outline"
-                    onClick={() => extractSkillsMutation.mutate(resumeDoc.id)}
+                    onClick={() => extractSkillsMutation.mutate()}
                     disabled={extractSkillsMutation.isPending}
                   >
                     {extractSkillsMutation.isPending ? (

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { storage } from "../storage";
-import { uploadFileToS3, getFileContentFromS3 } from "../utils/s3";
+import { uploadFileToS3, getFileContentFromS3, checkUserResumeExists } from "../utils/s3";
 import { insertUserDocumentSchema } from "../../shared/schema";
 import { ZodError } from "zod";
 import fileUpload from "express-fileupload";
@@ -33,8 +33,8 @@ router.use(checkAuth);
 
 // Upload a document
 router.post("/upload", async (req, res) => {
-  console.log("Upload request received:", { 
-    user: req.user, 
+  console.log("Upload request received:", {
+    user: req.user,
     files: req.files,
     body: req.body,
     headers: req.headers
@@ -94,7 +94,7 @@ router.post("/upload", async (req, res) => {
       console.log("File uploaded to S3:", fileKey);
 
       // Clean up temp file
-      await fs.unlink(file.tempFilePath).catch(err => 
+      await fs.unlink(file.tempFilePath).catch(err =>
         console.warn("Failed to clean up temp file:", err)
       );
 
@@ -110,14 +110,14 @@ router.post("/upload", async (req, res) => {
 
       console.log("Document record created:", document);
       // Send a properly formatted success response
-      res.status(200).json({ 
+      res.status(200).json({
         success: true,
         data: document,
-        message: "Document uploaded successfully" 
+        message: "Document uploaded successfully"
       });
     } catch (s3Error) {
       console.error("S3 upload error:", s3Error);
-      res.status(500).json({ 
+      res.status(500).json({
         success: false,
         message: s3Error instanceof Error ? s3Error.message : 'Unknown error'
       });
@@ -125,13 +125,13 @@ router.post("/upload", async (req, res) => {
   } catch (error) {
     console.error("Error uploading document:", error);
     if (error instanceof ZodError) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: "Invalid input", 
-        errors: error.errors 
+        message: "Invalid input",
+        errors: error.errors
       });
     }
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
       message: error instanceof Error ? error.message : 'Failed to upload document'
     });
@@ -143,24 +143,24 @@ router.get("/:id/download", async (req, res) => {
   try {
     const documentId = parseInt(req.params.id);
     if (isNaN(documentId)) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: "Invalid document ID" 
+        message: "Invalid document ID"
       });
     }
 
     const document = await storage.getUserDocument(documentId);
     if (!document) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        message: "Document not found" 
+        message: "Document not found"
       });
     }
 
     if (document.userId !== req.user?.id) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         success: false,
-        message: "Not authorized to access this document" 
+        message: "Not authorized to access this document"
       });
     }
 
@@ -172,15 +172,15 @@ router.get("/:id/download", async (req, res) => {
 
     const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
 
-    res.json({ 
+    res.json({
       success: true,
-      url 
+      url
     });
   } catch (error) {
     console.error("Error generating download URL:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Failed to generate download URL" 
+      message: "Failed to generate download URL"
     });
   }
 });
@@ -195,9 +195,9 @@ router.get("/", async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching documents:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Failed to fetch documents" 
+      message: "Failed to fetch documents"
     });
   }
 });
@@ -207,37 +207,37 @@ router.delete("/:id", async (req, res) => {
   try {
     const documentId = parseInt(req.params.id);
     if (isNaN(documentId)) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: "Invalid document ID" 
+        message: "Invalid document ID"
       });
     }
 
     const document = await storage.getUserDocument(documentId);
     if (!document) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        message: "Document not found" 
+        message: "Document not found"
       });
     }
 
     if (document.userId !== req.user.id) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         success: false,
-        message: "Not authorized to delete this document" 
+        message: "Not authorized to delete this document"
       });
     }
 
     await storage.deleteUserDocument(documentId);
-    res.json({ 
+    res.json({
       success: true,
-      message: "Document deleted successfully" 
+      message: "Document deleted successfully"
     });
   } catch (error) {
     console.error("Error deleting document:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Failed to delete document" 
+      message: "Failed to delete document"
     });
   }
 });
@@ -247,34 +247,34 @@ router.get("/:id/extract-skills", async (req, res) => {
   try {
     const documentId = parseInt(req.params.id);
     if (isNaN(documentId)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Invalid document ID" 
+      return res.status(400).json({
+        success: false,
+        message: "Invalid document ID"
       });
     }
 
     // Get document details
     const document = await storage.getUserDocument(documentId);
     if (!document) {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Document not found" 
+      return res.status(404).json({
+        success: false,
+        message: "Document not found"
       });
     }
 
     // Check if document belongs to the user
     if (document.userId !== req.user?.id) {
-      return res.status(403).json({ 
-        success: false, 
-        message: "Not authorized to access this document" 
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to access this document"
       });
     }
 
     // Check if document type is resume
     if (document.documentType !== 'resume') {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Document is not a resume" 
+      return res.status(400).json({
+        success: false,
+        message: "Document is not a resume"
       });
     }
 
@@ -284,15 +284,40 @@ router.get("/:id/extract-skills", async (req, res) => {
     // Extract skills using OpenAI
     const skills = await extractSkillsFromResume(fileContent);
 
-    res.json({ 
-      success: true, 
-      data: { skills } 
+    res.json({
+      success: true,
+      data: { skills }
     });
   } catch (error) {
     console.error("Error extracting skills:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: error instanceof Error ? error.message : "Failed to extract skills" 
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to extract skills"
+    });
+  }
+});
+
+// Add new endpoint to check resume existence
+router.get("/check-resume", async (req, res) => {
+  try {
+    if (!req.user?.username) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required"
+      });
+    }
+
+    const hasResume = await checkUserResumeExists(req.user.username);
+
+    res.json({
+      success: true,
+      hasResume
+    });
+  } catch (error) {
+    console.error("Error checking resume existence:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to check resume existence"
     });
   }
 });
