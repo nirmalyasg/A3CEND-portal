@@ -9,6 +9,9 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3Client } from "../utils/s3";
 import { extractSkillsFromResume } from "../utils/openai";
+import { eq } from 'drizzle-orm';
+import { db } from "../db"; 
+import { hrmsProfiles } from '@shared/schema'; 
 
 const router = Router();
 
@@ -293,16 +296,27 @@ router.get("/:id/extract-skills", async (req, res) => {
       throw new Error("Failed to retrieve file content from S3");
     }
 
-    console.log("File content retrieved:", {
-      length: fileContent.length,
-      startsWith: fileContent.substring(0, 20),
-      isPDF: fileContent.startsWith('%PDF')
-    });
-
     // Extract skills using OpenAI
     const skills = await extractSkillsFromResume(fileContent);
 
     console.log("Skills extracted:", skills);
+
+    // Get user's HRMS profile
+    const profile = await storage.getHrmsProfile(req.user.id);
+    if (!profile) {
+      throw new Error("HRMS profile not found");
+    }
+
+    // Update the HRMS profile with extracted skills
+    await db
+      .update(hrmsProfiles)
+      .set({
+        extractedSkills: skills,
+        updatedAt: new Date()
+      })
+      .where(eq(hrmsProfiles.id, profile.id));
+
+    console.log("Updated HRMS profile with skills:", skills);
 
     res.json({
       success: true,
