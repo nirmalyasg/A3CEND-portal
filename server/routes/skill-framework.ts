@@ -5,6 +5,7 @@ import { departments, roles, competencyAreas, skillFramework, skills } from '@sh
 import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import path from 'path';
+import { createSkillHierarchy } from '../utils/skill-breakdown';
 
 const router = Router();
 
@@ -85,6 +86,21 @@ router.get('/initialize', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to initialize skill framework',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Add this new route after the '/initialize' endpoint
+router.post('/initialize-hierarchy', async (req, res) => {
+  try {
+    const result = await createSkillHierarchy();
+    res.json(result);
+  } catch (error) {
+    console.error('Error initializing skill hierarchy:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to initialize skill hierarchy',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
