@@ -9,6 +9,20 @@ import { createSkillHierarchy } from '../utils/skill-breakdown';
 
 const router = Router();
 
+// Initialize detailed skills on server start
+(async () => {
+  try {
+    const detailedSkillsCount = await db.select({ count: sql<number>`count(*)` }).from(detailedSkills);
+    if (detailedSkillsCount[0].count === 0) {
+      console.log('Initializing detailed skills...');
+      await initializeDetailedSkills();
+      console.log('Detailed skills initialized successfully');
+    }
+  } catch (error) {
+    console.error('Error initializing detailed skills:', error);
+  }
+})();
+
 // Update the complete framework endpoint to include detailed skills
 router.get('/complete', async (req, res) => {
   try {
