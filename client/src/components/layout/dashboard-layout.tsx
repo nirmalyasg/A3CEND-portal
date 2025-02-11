@@ -105,6 +105,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 </div>
               </div>
 
+              {/* Skills Section - Available for all users */}
+              <div className="space-y-2">
+                <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Skills</h2>
+                <div onClick={() => navigate("/skills")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <Award className="h-4 w-4" />
+                  My Skills
+                </div>
+              </div>
+
               {/* Admin Section */}
               {user?.isAdmin && (
                 <div className="space-y-2">
