@@ -54,11 +54,8 @@ export function registerRoutes(app: Express): Server {
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
     try {
-      console.log("Fetching courses for user:", req.user?.id);
-
       // If admin, return all courses
       if (req.user?.isAdmin) {
-        console.log("Admin user, returning all courses");
         const courses = await storage.getAllCourses();
         return res.json(courses);
       }
@@ -66,12 +63,10 @@ export function registerRoutes(app: Express): Server {
       // For regular users, get courses from their assigned learning paths
       const userId = req.user?.id;
       if (!userId) {
-        console.log("No user ID found in request");
         return res.status(401).json({ message: "Authentication required" });
       }
 
       const components = await storage.getUserLearningPathComponents(userId);
-      console.log(`Found ${components.courses.length} courses for user ${userId}`);
       res.json(components.courses);
     } catch (error) {
       console.error("Error fetching courses:", error);
@@ -82,14 +77,28 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.get("/api/courses/:id", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.id);
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+      res.json(course);
+    } catch (error) {
+      console.error("Error fetching course:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch course",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Webinars endpoints
   app.get("/api/webinars", async (req, res) => {
     try {
-      console.log("Fetching webinars for user:", req.user?.id);
-
       // If admin, return all webinars
       if (req.user?.isAdmin) {
-        console.log("Admin user, returning all webinars");
         const webinars = await storage.getAllWebinars();
         return res.json(webinars);
       }
@@ -97,12 +106,10 @@ export function registerRoutes(app: Express): Server {
       // For regular users, get webinars from their assigned learning paths
       const userId = req.user?.id;
       if (!userId) {
-        console.log("No user ID found in request");
         return res.status(401).json({ message: "Authentication required" });
       }
 
       const components = await storage.getUserLearningPathComponents(userId);
-      console.log(`Found ${components.webinars.length} webinars for user ${userId}`);
       res.json(components.webinars);
     } catch (error) {
       console.error("Error fetching webinars:", error);
@@ -113,14 +120,28 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.get("/api/webinars/:id", async (req, res) => {
+    try {
+      const webinarId = parseInt(req.params.id);
+      const webinar = await storage.getWebinar(webinarId);
+      if (!webinar) {
+        return res.status(404).json({ message: "Webinar not found" });
+      }
+      res.json(webinar);
+    } catch (error) {
+      console.error("Error fetching webinar:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch webinar",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Assessments endpoints
   app.get("/api/assessments", async (req, res) => {
     try {
-      console.log("Fetching assessments for user:", req.user?.id);
-
       // If admin, return all assessments
       if (req.user?.isAdmin) {
-        console.log("Admin user, returning all assessments");
         const assessments = await storage.getAllAssessments();
         return res.json(assessments);
       }
@@ -128,12 +149,10 @@ export function registerRoutes(app: Express): Server {
       // For regular users, get assessments from their assigned learning paths
       const userId = req.user?.id;
       if (!userId) {
-        console.log("No user ID found in request");
         return res.status(401).json({ message: "Authentication required" });
       }
 
       const components = await storage.getUserLearningPathComponents(userId);
-      console.log(`Found ${components.assessments.length} assessments for user ${userId}`);
       res.json(components.assessments);
     } catch (error) {
       console.error("Error fetching assessments:", error);
@@ -144,14 +163,28 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.get("/api/assessments/:id", async (req, res) => {
+    try {
+      const assessmentId = parseInt(req.params.id);
+      const assessment = await storage.getAssessment(assessmentId);
+      if (!assessment) {
+        return res.status(404).json({ message: "Assessment not found" });
+      }
+      res.json(assessment);
+    } catch (error) {
+      console.error("Error fetching assessment:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch assessment",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Coaching topics endpoints
   app.get("/api/coaching-topics", async (req, res) => {
     try {
-      console.log("Fetching coaching topics for user:", req.user?.id);
-
       // If admin, return all coaching topics
       if (req.user?.isAdmin) {
-        console.log("Admin user, returning all coaching topics");
         const topics = await storage.getAllCoachingTopics();
         return res.json(topics);
       }
@@ -159,12 +192,10 @@ export function registerRoutes(app: Express): Server {
       // For regular users, get coaching topics from their assigned learning paths
       const userId = req.user?.id;
       if (!userId) {
-        console.log("No user ID found in request");
         return res.status(401).json({ message: "Authentication required" });
       }
 
       const components = await storage.getUserLearningPathComponents(userId);
-      console.log(`Found ${components.coachingTopics.length} coaching topics for user ${userId}`);
       res.json(components.coachingTopics);
     } catch (error) {
       console.error("Error fetching coaching topics:", error);
