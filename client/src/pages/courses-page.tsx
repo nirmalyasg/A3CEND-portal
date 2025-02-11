@@ -72,6 +72,20 @@ export default function CoursesPage() {
   const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
     queryKey: [`/api/users/${user?.id}/learning-path-components`],
     enabled: !user?.isAdmin && !!user?.id,
+    onSuccess: (data) => {
+      console.log("Learning path components loaded:", {
+        coursesCount: data?.courses?.length,
+        courses: data?.courses
+      });
+    },
+    onError: (error) => {
+      console.error("Error loading learning path components:", error);
+      toast({
+        title: "Error loading courses",
+        description: "Failed to load your assigned courses",
+        variant: "destructive",
+      });
+    }
   });
 
   // Query for skills with full framework data
@@ -82,6 +96,9 @@ export default function CoursesPage() {
   // Use the appropriate courses based on user type
   const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses ?? [];
   const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
+
+  console.log("Current user:", user?.id, "Is admin:", user?.isAdmin);
+  console.log("Courses to display:", courses);
 
   const skillOptions = skills?.map(skill => ({
     value: skill.id.toString(),
@@ -458,8 +475,8 @@ export default function CoursesPage() {
                                           onChange={handleFileChange}
                                           accept={
                                             contentForm.watch("contentType") === 'video' ? 'video/*' :
-                                            contentForm.watch("contentType") === 'document' ? '.pdf,.doc,.docx' :
-                                            contentForm.watch("contentType") === 'audio' ? 'audio/*' : undefined
+                                              contentForm.watch("contentType") === 'document' ? '.pdf,.doc,.docx' :
+                                                contentForm.watch("contentType") === 'audio' ? 'audio/*' : undefined
                                           }
                                         />
                                         {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
