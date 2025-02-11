@@ -82,12 +82,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <Home className="h-4 w-4" />
                   Home
                 </div>
-                {!user?.isAdmin && (
-                  <div onClick={() => navigate("/user-profile")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                    <User className="h-4 w-4" />
-                    My Profile
-                  </div>
-                )}
               </div>
 
               {/* Learning Section */}
@@ -135,7 +129,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     <BarChart2 className="h-4 w-4" />
                     Skill Analytics
                   </div>
-                  <div onClick={() => navigate("/coaching/admin")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <div onClick={() => navigate("/coaching-admin")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                     <Headphones className="h-4 w-4" />
                     Coach Administration
                   </div>
