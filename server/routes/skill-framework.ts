@@ -632,9 +632,11 @@ router.get('/skills/:skillId/detailed', async (req, res) => {
   }
 });
 
-// Add CSV export endpoint with enriched data
-router.get('/export-csv', async (req, res) => {
+// Export CSV endpoint
+router.get('/skill-framework/export', async (req, res) => {
   try {
+    console.log('Starting CSV export...');
+
     const data = await db.execute(sql`
       SELECT 
         d.name as department,
@@ -659,11 +661,17 @@ router.get('/export-csv', async (req, res) => {
       ORDER BY d.name, r.name, ca.name, s.name, ds.name
     `);
 
-    // Set headers for CSV download
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename=skill_framework_enriched.csv');
+    if (!data || !data.rows || data.rows.length === 0) {
+      console.log('No data found');
+      return res.status(404).json({ message: 'No data found' });
+    }
 
-    // Write CSV header
+    console.log(`Found ${data.rows.length} rows`);
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=skill_framework.csv');
+
+    // Write headers
     const headers = [
       'Department',
       'Role',
@@ -676,32 +684,14 @@ router.get('/export-csv', async (req, res) => {
       'Framework Assessment Criteria',
       'Detailed Skill Name',
       'Detailed Skill Description',
-      'Foundational Proficiency Description',
-      'Foundational Assessment Criteria',
-      'Intermediate Proficiency Description',
-      'Intermediate Assessment Criteria',
-      'Advanced Proficiency Description',
-      'Advanced Assessment Criteria',
-      'Transformative Proficiency Description',
-      'Transformative Assessment Criteria'
+      'Proficiency Levels',
+      'Assessment Criteria'
     ];
+
     res.write(headers.join(',') + '\n');
 
     // Write data rows
     for (const row of data.rows) {
-      let proficiencyLevels = {};
-      let assessmentCriteria = {};
-
-      try {
-        proficiencyLevels = row.proficiency_levels ? JSON.parse(row.proficiency_levels) : {};
-        assessmentCriteria = row.detailed_assessment_criteria ? JSON.parse(row.detailed_assessment_criteria) : {};
-      } catch (error) {
-        console.error('Error parsing JSON:', error, {
-          proficiencyLevels: row.proficiency_levels,
-          assessmentCriteria: row.detailed_assessment_criteria
-        });
-      }
-
       const csvRow = [
         row.department,
         row.role,
@@ -712,34 +702,23 @@ router.get('/export-csv', async (req, res) => {
         row.skill_level,
         row.proficiency_level,
         (row.framework_assessment_criteria || '').replace(/[\n\r,\"]/g, ' '),
-        row.detailed_skill_name,
+        row.detailed_skill_name || '',
         (row.detailed_skill_description || '').replace(/[\n\r,\"]/g, ' '),
-        // Proficiency Levels with Assessment Criteria
-        proficiencyLevels.foundational || '',
-        Array.isArray(assessmentCriteria.foundational) 
-          ? assessmentCriteria.foundational.join('; ') 
-          : '',
-        proficiencyLevels.intermediate || '',
-        Array.isArray(assessmentCriteria.intermediate)
-          ? assessmentCriteria.intermediate.join('; ')
-          : '',
-        proficiencyLevels.advanced || '',
-        Array.isArray(assessmentCriteria.advanced)
-          ? assessmentCriteria.advanced.join('; ')
-          : '',
-        proficiencyLevels.transformative || '',
-        Array.isArray(assessmentCriteria.transformative)
-          ? assessmentCriteria.transformative.join('; ')
-          : ''
+        row.proficiency_levels || '',
+        row.detailed_assessment_criteria || ''
       ].map(value => `"${(value || '').replace(/\"/g, '""')}"`);
 
       res.write(csvRow.join(',') + '\n');
     }
 
     res.end();
+    console.log('CSV export completed successfully');
   } catch (error) {
     console.error('Error exporting framework to CSV:', error);
-    res.status(500).json({ message: 'Failed to export framework to CSV' });
+    res.status(500).json({ 
+      message: 'Failed to export framework to CSV',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
   }
 });
 
