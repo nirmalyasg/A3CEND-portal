@@ -172,7 +172,7 @@ export interface IStorage {
   })[]>;
 
   // Learning Path Assignments
-  getLearningPathAssignments(employeeId: string): Promise<LearningPath[]>;
+  getLearningPathAssignments(pathId: string): Promise<any[]>;
   getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]>;
   assignLearningPathToEmployee(assignment: Omit<LearningPathAssignment, "id">): Promise<LearningPathAssignment>;
   assignLearningPathToCohort(assignment: Omit<CohortLearningPathAssignment, "id">): Promise<CohortLearningPathAssignment>;
@@ -1273,51 +1273,52 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Learning Path Assignments
-  async getLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
+  async getLearningPathAssignments(pathId: string): Promise<any[]> {
     try {
-      console.log("[Storage] Getting all learning path assignments for employee:", employeeId);
-
-      // Get individual assignments
-      const individualAssignments = await db
+      // Get individual employee assignments
+      const employeeAssignments = await db
         .select({
-          path: learningPaths,
+          id: learningPathAssignments.id,
+          employeeId: learningPathAssignments.employeeId,
+          assignedAt: learningPathAssignments.assignedAt,
+          completedAt: learningPathAssignments.completedAt,
+          progress: learningPathAssignments.progress,
+          employee: {
+            id: hrmsProfiles.id,
+            name: sql<string>`concat(${hrmsProfiles.firstName}, ' ', ${hrmsProfiles.lastName})`,
+            email: hrmsProfiles.email
+          }
         })
         .from(learningPathAssignments)
-        .innerJoin(
-          learningPaths,
-          eq(learningPathAssignments.learningPathId, learningPaths.id)
-        )
-        .where(eq(learningPathAssignments.employeeId, employeeId));
-
-      console.log("[Storage] Found individual assignments:",
-        individualAssignments.map(a => ({ id: a.path.id, title: a.path.title }))
-      );
+        .innerJoin(hrmsProfiles, eq(learningPathAssignments.employeeId, hrmsProfiles.employeeId))
+        .where(eq(learningPathAssignments.learningPathId, pathId));
 
       // Get cohort assignments
-      const cohortAssignments = await this.getCohortLearningPathAssignments(employeeId);
-      console.log("[Storage] Found cohort assignments:",
-        cohortAssignments.map(a => ({ id: a.id, title: a.title }))
-      );
+      const cohortAssignments = await db
+        .select({
+          id: cohortLearningPathAssignments.id,
+          cohortId: cohortLearningPathAssignments.cohortId,
+          assignedAt: cohortLearningPathAssignments.assignedAt,
+          cohort: {
+            id: employeeCohorts.id,
+            name: employeeCohorts.name,
+            description: employeeCohorts.description
+          }
+        })
+        .from(cohortLearningPathAssignments)
+        .innerJoin(employeeCohorts, eq(cohortLearningPathAssignments.cohortId, employeeCohorts.id))
+        .where(eq(cohortLearningPathAssignments.learningPathId, pathId));
 
-      // Combine assignments, removing duplicates based on learning path ID
-      const allAssignments = [
-        ...individualAssignments.map(a => a.path),
-        ...cohortAssignments
-      ];
-
-      const uniqueAssignments = Array.from(
-        new Map(allAssignments.map(item => [item.id, item])).values()
-      );
-
-      console.log("[Storage] Found", uniqueAssignments.length, "total learning paths");
-      return uniqueAssignments;
+      return {
+        employeeAssignments,
+        cohortAssignments
+      };
     } catch (error) {
-      console.error("[Storage] Error in getLearningPathAssignments:", error);
+      console.error("Error fetching learning path assignments:", error);
       throw error;
     }
   }
 
-  // Update getCohortLearningPathAssignments method
   async getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]> {
     try {
       console.log("[Storage] Getting cohort learning path assignments for employee:", employeeId);

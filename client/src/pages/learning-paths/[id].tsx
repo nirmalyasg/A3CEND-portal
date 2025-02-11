@@ -232,29 +232,62 @@ export default function LearningPathDetails() {
             <Card>
               <CardHeader>
                 <CardTitle>Assignments</CardTitle>
-                <CardDescription>Employees assigned to this path</CardDescription>
+                <CardDescription>Employees and cohorts assigned to this path</CardDescription>
               </CardHeader>
               <CardContent>
                 <ScrollArea className="h-[500px] pr-4">
-                  <div className="space-y-4">
-                    {path.assignments.map((assignment: any) => (
-                      <div key={assignment.id} className="p-4 border rounded-lg">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">{assignment.employee.name}</p>
-                            <p className="text-sm text-muted-foreground">{assignment.employee.email}</p>
+                  {path.assignments.employeeAssignments?.length > 0 && (
+                    <>
+                      <h3 className="font-semibold mb-4">Individual Assignments</h3>
+                      <div className="space-y-4">
+                        {path.assignments.employeeAssignments.map((assignment: any) => (
+                          <div key={assignment.id} className="p-4 border rounded-lg">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="font-medium">{assignment.employee.name}</p>
+                                <p className="text-sm text-muted-foreground">{assignment.employee.email}</p>
+                              </div>
+                              <Progress value={assignment.progress || 0} className="w-20" />
+                            </div>
+                            <div className="mt-2 text-sm">
+                              <p>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</p>
+                              {assignment.completedAt && (
+                                <p>Completed: {new Date(assignment.completedAt).toLocaleDateString()}</p>
+                              )}
+                            </div>
                           </div>
-                          <Progress value={assignment.progress || 0} className="w-20" />
-                        </div>
-                        <div className="mt-2 text-sm">
-                          <p>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</p>
-                          {assignment.completedAt && (
-                            <p>Completed: {new Date(assignment.completedAt).toLocaleDateString()}</p>
-                          )}
-                        </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </>
+                  )}
+
+                  {path.assignments.cohortAssignments?.length > 0 && (
+                    <>
+                      <Separator className="my-6" />
+                      <h3 className="font-semibold mb-4">Cohort Assignments</h3>
+                      <div className="space-y-4">
+                        {path.assignments.cohortAssignments.map((assignment: any) => (
+                          <div key={assignment.id} className="p-4 border rounded-lg">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="font-medium">{assignment.cohort.name}</p>
+                                <p className="text-sm text-muted-foreground">{assignment.cohort.description}</p>
+                              </div>
+                            </div>
+                            <div className="mt-2 text-sm">
+                              <p>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {(!path.assignments.employeeAssignments?.length && !path.assignments.cohortAssignments?.length) && (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No assignments found for this learning path
+                    </div>
+                  )}
                 </ScrollArea>
               </CardContent>
             </Card>
