@@ -692,7 +692,6 @@ router.get('/export-csv', async (req, res) => {
       let proficiencyLevels = {};
       let assessmentCriteria = {};
 
-      // Parse JSON fields
       try {
         proficiencyLevels = row.proficiency_levels ? JSON.parse(row.proficiency_levels) : {};
         assessmentCriteria = row.detailed_assessment_criteria ? JSON.parse(row.detailed_assessment_criteria) : {};
