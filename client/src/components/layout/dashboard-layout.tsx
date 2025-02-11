@@ -20,7 +20,6 @@ import {
   BarChart2,
   Building,
   Users2,
-  Briefcase,
   ChevronDown,
 } from "lucide-react";
 
@@ -37,45 +36,46 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     }
   };
 
+  console.log("Current user:", user); // Debug log
+
   return (
     <div className="min-h-screen">
       {/* Top Navigation Bar */}
       <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-        <div className="container mx-auto h-full px-6">
-          <div className="flex items-center justify-between h-full">
-            {/* Logo */}
-            <Link href="/">
-              <div className="cursor-pointer">
-                <img
-                  src="/logo-horizontal.png"
-                  alt="ASCEND Learning"
-                  className="h-8 w-auto"
-                  style={{ objectFit: 'contain', maxHeight: '32px' }}
-                />
-              </div>
-            </Link>
-
-            {/* User Info and Logout */}
-            {user && (
-              <div className="flex items-center space-x-4">
-                <span className="text-sm text-muted-foreground">
-                  Welcome, {user.displayName || user.username}
-                </span>
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
-                  disabled={logoutMutation.isPending}
-                >
-                  {logoutMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <LogOut className="h-4 w-4" />
-                  )}
-                  Logout
-                </button>
-              </div>
-            )}
+        <div className="flex items-center justify-between px-6 h-full">
+          {/* Logo */}
+          <div 
+            onClick={() => navigate("/")} 
+            className="cursor-pointer"
+          >
+            <img
+              src="/logo-horizontal.png"
+              alt="ASCEND Learning"
+              className="h-8 w-auto"
+              style={{ objectFit: 'contain', maxHeight: '32px' }}
+            />
           </div>
+
+          {/* User Info and Logout Button */}
+          {user && (
+            <div className="flex items-center space-x-4">
+              <span className="text-sm font-medium">
+                Welcome, {user.displayName || user.username}
+              </span>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                disabled={logoutMutation.isPending}
+              >
+                {logoutMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <LogOut className="h-4 w-4" />
+                )}
+                Logout
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
