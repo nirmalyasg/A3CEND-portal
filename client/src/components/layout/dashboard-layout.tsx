@@ -40,41 +40,43 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       {/* Top Navigation Bar */}
-      <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-6 sticky top-0 z-50">
-        <div className="flex items-center space-x-4">
-          <div onClick={() => navigate("/")} className="cursor-pointer flex items-center">
-            <img
-              src="/logo-horizontal.png"
-              alt="ASCEND Learning"
-              className="h-8 w-auto"
-              style={{ objectFit: 'contain', maxHeight: '32px' }}
-              onError={(e) => {
-                console.error('Logo failed to load:', e);
-                e.currentTarget.onerror = null;
-              }}
-              onLoad={() => console.log('Logo loaded successfully')}
-            />
+      <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+        <div className="container mx-auto h-full px-6">
+          <div className="flex items-center justify-between h-full">
+            {/* Logo */}
+            <Link href="/">
+              <div className="cursor-pointer">
+                <img
+                  src="/logo-horizontal.png"
+                  alt="ASCEND Learning"
+                  className="h-8 w-auto"
+                  style={{ objectFit: 'contain', maxHeight: '32px' }}
+                />
+              </div>
+            </Link>
+
+            {/* User Info and Logout */}
+            {user && (
+              <div className="flex items-center space-x-4">
+                <span className="text-sm text-muted-foreground">
+                  Welcome, {user.displayName || user.username}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
+                  disabled={logoutMutation.isPending}
+                >
+                  {logoutMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LogOut className="h-4 w-4" />
+                  )}
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
         </div>
-        {user && (
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">
-              Welcome, {user.displayName || user.username}
-            </span>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
-              disabled={logoutMutation.isPending}
-            >
-              {logoutMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogOut className="h-4 w-4" />
-              )}
-              Logout
-            </button>
-          </div>
-        )}
       </div>
 
       <div className="flex h-[calc(100vh-4rem)]">
@@ -97,7 +99,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              {/* Admin Sections - Now at the top for admin users */}
+              {/* Admin Sections */}
               {user?.isAdmin && (
                 <div className="space-y-2">
                   <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
@@ -159,7 +161,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 </div>
               )}
 
-              {/* Learning Section - Now after admin sections */}
+              {/* Learning Section */}
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Learning</h2>
                 <div onClick={() => navigate("/learning-paths")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
@@ -196,7 +198,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              {/* System Settings - At the bottom for admin users */}
+              {/* System Settings */}
               {user?.isAdmin && (
                 <div onClick={() => navigate("/settings")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <Settings className="h-4 w-4" />
