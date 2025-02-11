@@ -1709,32 +1709,66 @@ export class DatabaseStorage implements IStorage {
 
   async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
     try {
-      // Get the user's HRMS profile to get employeeId
+      console.log("Fetching assigned learning paths for user:", userId);
+
+      // Get the user's HRMS profile
       const [hrmsProfile] = await db
         .select()
         .from(hrmsProfiles)
         .where(eq(hrmsProfiles.userId, userId));
 
       if (!hrmsProfile) {
+        console.log("No HRMS profile found for user:", userId);
         return [];
       }
 
-      // Get learning paths directly assigned to the employee
-      const employeeAssignments = await db
+      console.log("Found HRMS profile with employeeId:", hrmsProfile.employeeId);
+
+      // Get directly assigned learning paths
+      const directAssignments = await db
         .select({
-          learningPath: learningPaths
+          id: learningPaths.id,
+          title: learningPaths.title,
+          description: learningPaths.description,
+          objectives: learningPaths.objectives,
+          status: learningPaths.status,
+          components: learningPaths.components,
+          targetAudience: learningPaths.targetAudience,
+          estimatedDuration: learningPaths.estimatedDuration,
+          completionCriteria: learningPaths.completionCriteria,
+          createdAt: learningPaths.createdAt,
+          updatedAt: learningPaths.updatedAt,
+          isActive: learningPaths.isActive
         })
         .from(learningPathAssignments)
         .innerJoin(
           learningPaths,
           eq(learningPathAssignments.learningPathId, learningPaths.id)
         )
-        .where(eq(learningPathAssignments.employeeId, hrmsProfile.employeeId));
+        .where(
+          and(
+            eq(learningPathAssignments.employeeId, hrmsProfile.employeeId),
+            eq(learningPaths.isActive, true)
+          )
+        );
 
-      // Get employee's cohort assignments
+      console.log("Found direct assignments:", directAssignments.length);
+
+      // Get learning paths assigned through cohorts
       const cohortAssignments = await db
         .select({
-          learningPath: learningPaths
+          id: learningPaths.id,
+          title: learningPaths.title,
+          description: learningPaths.description,
+          objectives: learningPaths.objectives,
+          status: learningPaths.status,
+          components: learningPaths.components,
+          targetAudience: learningPaths.targetAudience,
+          estimatedDuration: learningPaths.estimatedDuration,
+          completionCriteria: learningPaths.completionCriteria,
+          createdAt: learningPaths.createdAt,
+          updatedAt: learningPaths.updatedAt,
+          isActive: learningPaths.isActive
         })
         .from(employeeCohorts)
         .innerJoin(
@@ -1745,23 +1779,26 @@ export class DatabaseStorage implements IStorage {
           learningPaths,
           eq(cohortLearningPathAssignments.learningPathId, learningPaths.id)
         )
-        .where(eq(employeeCohorts.employeeId, hrmsProfile.employeeId));
+        .where(
+          and(
+            inArray(hrmsProfile.employeeId, employeeCohorts.employeeIds),
+            eq(learningPaths.isActive, true)
+          )
+        );
 
-      // Combine and deduplicate learning paths
-      const allPaths = [
-        ...employeeAssignments.map(a => a.learningPath),
-        ...cohortAssignments.map(a => a.learningPath)
-      ];
+      console.log("Found cohort assignments:", cohortAssignments.length);
 
-      // Remove duplicates based on learning path ID
+      // Combine and deduplicate paths
+      const allPaths = [...directAssignments, ...cohortAssignments];
       const uniquePaths = Array.from(
         new Map(allPaths.map(path => [path.id, path])).values()
       );
 
+      console.log("Total unique paths:", uniquePaths.length);
       return uniquePaths;
     } catch (error) {
       console.error("Error in getAssignedLearningPaths:", error);
-      return [];
+      throw error;
     }
   }
 
