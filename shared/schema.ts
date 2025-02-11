@@ -702,10 +702,10 @@ export const webinarsRelations = relations(webinars, ({ one, many }) => ({
     references: [users.id],
   }),
   skills: many(skills, {
-    fields: [webinars.skillIds],
+    relationName: 'webinarSkills',
+    fields: [webinars.id],
     references: [skills.id],
   }),
-  learningPaths: many(learningPaths),
 }));
 
 export const coachingTopicsRelations = relations(coachingTopics, ({ many }) => ({
@@ -816,14 +816,14 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
   targetAudience: z.string().min(1, "Target audience is required"),
   components: z.object({
     sequence: z.array(z.object({
-      type: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
+      type: z.enum(["course", "webinar", "assessment", "coaching_cohort"]),
       componentId: z.number(),
       componentTitle: z.string(),
-      requiredForCompletion:boolean(),
+      requiredForCompletion: z.boolean(),
       estimatedDuration: z.number()
     }))
   }).optional().nullable(),
-  status: z.enum(['draft', 'published', 'archived']).default('draft'),
+  status: z.enum(["draft", "published", "archived"]).default("draft"),
 });
 
 export const insertSkillSchema = createInsertSchema(skills).extend({
@@ -837,7 +837,8 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
   assessmentCriteria: z.object({
     criteria: z.array(z.string()),
     minimumScore: z.number(),
-    evaluationMethods:z.array(z.string()),  }).optional().nullable(),
+    evaluationMethods: z.array(z.string()),
+  }).optional().nullable(),
 });
 
 export const insertCourseSchema = createInsertSchema(courses).extend({
@@ -1057,10 +1058,9 @@ export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend
 // Add relation to skills table
 export const skillsRelations = relations(skills, ({ many }) => ({
   detailedSkills: many(detailedSkills),
-  webinars: many(webinars, {
-    fields: [skills.id],
-    references: [webinars.skillIds],
-  }),
+  webinars: many(webinars),
+  learningPaths: many(learningPaths),
+  courses: many(courses),
 }));
 
 // Add relation to detailed skills table
