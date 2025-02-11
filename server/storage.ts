@@ -1709,22 +1709,89 @@ export class DatabaseStorage implements IStorage {
 
   async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
     try {
-      // Get assignments for the user
-      const assignments = await db
-        .select({
-          learningPath: learningPaths,
-        })
-        .from(learningPathAssignments)
-        .innerJoin(
-          learningPaths,
-          eq(learningPathAssignments.learningPathId, learningPaths.id)
-        )
-        .where(eq(learningPathAssignments.employeeId, String(userId)));
+      // First check if user exists
+      const user = await this.getUser(userId);
+      if (!user) {
+        throw new Error("User not found");
+      }
 
-      // Extract learning paths from assignments
-      return assignments.map(({ learningPath }) => learningPath);
+      // Get learning paths assigned directly to the user
+      const userAssignedPaths = await db
+        .select({
+          id: learningPaths.id,
+          title: learningPaths.title,
+          description: learningPaths.description,
+          objectives: learningPaths.objectives,
+          status: learningPaths.status,
+          components: learningPaths.components,
+          targetAudience: learningPaths.targetAudience,
+          estimatedDuration: learningPaths.estimatedDuration,
+          completionCriteria: learningPaths.completionCriteria,
+          createdAt: learningPaths.createdAt,
+          updatedAt: learningPaths.updatedAt
+        })
+        .from(learningPaths)
+        .innerJoin(
+          'learning_path_assignments', 
+          eq('learning_path_assignments.learningPathId', learningPaths.id)
+        )
+        .where(
+          and(
+            eq('learning_path_assignments.userId', userId),
+            eq(learningPaths.status, 'published')
+          )
+        );
+
+      // Get user's employee profile to check for cohort assignments
+      const [hrmsProfile] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
+      if (hrmsProfile) {
+        // Get learning paths assigned to user's cohorts
+        const cohortAssignedPaths = await db
+          .select({
+            id: learningPaths.id,
+            title: learningPaths.title,
+            description: learningPaths.description,
+            objectives: learningPaths.objectives,
+            status: learningPaths.status,
+            components: learningPaths.components,
+            targetAudience: learningPaths.targetAudience,
+            estimatedDuration: learningPaths.estimatedDuration,
+            completionCriteria: learningPaths.completionCriteria,
+            createdAt: learningPaths.createdAt,
+            updatedAt: learningPaths.updatedAt
+          })
+          .from(learningPaths)
+          .innerJoin(
+            'cohort_learning_path_assignments',
+            eq('cohort_learning_path_assignments.learningPathId', learningPaths.id)
+          )
+          .innerJoin(
+            'employee_cohorts',
+            eq('employee_cohorts.id', 'cohort_learning_path_assignments.cohortId')
+          )
+          .where(
+            and(
+              eq(learningPaths.status, 'published'),
+              eq('employee_cohorts.employeeId', hrmsProfile.employeeId)
+            )
+          );
+
+        // Combine and deduplicate paths
+        const allPaths = [...userAssignedPaths, ...cohortAssignedPaths];
+        const uniquePaths = Array.from(
+          new Map(allPaths.map(path => [path.id, path])).values()
+        );
+
+        return uniquePaths;
+      }
+
+      return userAssignedPaths;
     } catch (error) {
-      console.error("Error fetching assigned learning paths:", error);
+      console.error("Error in getAssignedLearningPaths:", error);
       throw error;
     }
   }
