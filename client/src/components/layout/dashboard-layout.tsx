@@ -10,7 +10,7 @@ import {
   Video,
   Users,
   Headphones,
-  Route,
+  Route as RouteIcon,
   LogOut,
   Settings,
   UserCog,
@@ -36,18 +36,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     }
   };
 
-  console.log("Current user:", user); // Debug log
-
   return (
     <div className="min-h-screen">
       {/* Top Navigation Bar */}
-      <div className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+      <header className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
         <div className="flex items-center justify-between px-6 h-full">
           {/* Logo */}
-          <div 
-            onClick={() => navigate("/")} 
-            className="cursor-pointer"
-          >
+          <div className="cursor-pointer" onClick={() => navigate("/")}>
             <img
               src="/logo-horizontal.png"
               alt="ASCEND Learning"
@@ -58,7 +53,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
           {/* User Info and Logout Button */}
           {user && (
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center gap-4">
               <span className="text-sm font-medium">
                 Welcome, {user.displayName || user.username}
               </span>
@@ -77,7 +72,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </div>
           )}
         </div>
-      </div>
+      </header>
 
       <div className="flex h-[calc(100vh-4rem)]">
         {/* Left Sidebar */}
@@ -99,7 +94,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              {/* Admin Sections */}
+              {/* Admin Sections - Moved to top for admin users */}
               {user?.isAdmin && (
                 <div className="space-y-2">
                   <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
@@ -165,7 +160,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Learning</h2>
                 <div onClick={() => navigate("/learning-paths")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                  <Route className="h-4 w-4" />
+                  <RouteIcon className="h-4 w-4" />
                   Learning Paths
                 </div>
                 <div onClick={() => navigate("/courses")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
