@@ -65,6 +65,27 @@ router.get("/assigned/:userId", async (req, res) => {
   }
 });
 
+// Get user's learning path components
+router.get("/components/:userId", async (req, res) => {
+  try {
+    const userId = parseInt(req.params.userId);
+
+    // Only allow users to view their own components or admins to view any
+    if (!req.user || (req.user.id !== userId && !req.user.isAdmin)) {
+      return res.status(403).json({ message: "Unauthorized access" });
+    }
+
+    const components = await storage.getUserLearningPathComponents(userId);
+    return res.json(components);
+  } catch (error) {
+    console.error("Error fetching user learning path components:", error);
+    return res.status(500).json({
+      message: "Failed to fetch learning path components",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
 // Get a specific learning path by ID with all related data
 router.get("/:id", async (req, res) => {
   try {

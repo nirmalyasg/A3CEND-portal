@@ -40,7 +40,7 @@ export default function HomePage() {
     webinars: Webinar[];
     coachingTopics: CoachingTopic[];
   }>({
-    queryKey: [`/api/users/${user?.id}/learning-path-components`],
+    queryKey: [`/api/learning-paths/components/${user?.id}`],
     enabled: !user?.isAdmin && !!user?.id,
   });
 

@@ -871,7 +871,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
+async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
     try{
       console.log("Creating coach cohort with data:", cohort);
       const [created] = await db.insert(coachCohorts).values({
