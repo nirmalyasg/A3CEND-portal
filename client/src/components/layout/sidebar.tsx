@@ -56,6 +56,12 @@ const baseItems = [
         adminOnly: true,
       },
       {
+        title: "Skill Management",
+        icon: ListChecks,
+        href: "/skill-management",
+        adminOnly: true,
+      },
+      {
         title: "Skill Analytics",
         icon: BarChart,
         href: "/skill-analytics",
@@ -111,6 +117,11 @@ const baseItems = [
             title: "Employee Cohorts",
             icon: Users,
             href: "/employee-cohorts",
+          },
+          {
+            title: "Employee Cohort Details",
+            icon: Briefcase,
+            href: "/employee-cohort-details",
           }
         ]
       },
