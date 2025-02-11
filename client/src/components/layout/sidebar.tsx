@@ -21,7 +21,6 @@ import {
   Network,
   Users2,
   Briefcase,
-  ListChecks,
   GitBranch
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -53,12 +52,6 @@ const baseItems = [
         title: "Skill Framework",
         icon: GitBranch,
         href: "/skill-framework",
-        adminOnly: true,
-      },
-      {
-        title: "Skill Management",
-        icon: ListChecks,
-        href: "/skill-management",
         adminOnly: true,
       },
       {
@@ -105,7 +98,7 @@ const baseItems = [
     adminOnly: true,
     items: [
       {
-        title: "Employee Management",
+        title: "Employee Administration",
         icon: Users2,
         items: [
           {
@@ -122,27 +115,6 @@ const baseItems = [
             title: "Employee Cohort Details",
             icon: Briefcase,
             href: "/employee-cohort-details",
-          }
-        ]
-      },
-      {
-        title: "Learning Management",
-        icon: BookOpen,
-        items: [
-          {
-            title: "Manage Courses",
-            icon: Book,
-            href: "/courses/manage",
-          },
-          {
-            title: "Learning Paths",
-            icon: BookMarked,
-            href: "/learning-paths/manage",
-          },
-          {
-            title: "Assessments",
-            icon: FileCheck,
-            href: "/assessments/manage",
           }
         ]
       },
