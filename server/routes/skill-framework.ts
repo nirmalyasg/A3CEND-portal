@@ -637,7 +637,7 @@ router.get('/skill-framework/export', async (req, res) => {
   try {
     console.log('Starting CSV export...');
 
-    const data = await db.execute(sql`
+    const result = await db.execute(sql`
       SELECT 
         d.name as department,
         r.name as role,
@@ -661,17 +661,17 @@ router.get('/skill-framework/export', async (req, res) => {
       ORDER BY d.name, r.name, ca.name, s.name, ds.name
     `);
 
-    if (!data || !data.rows || data.rows.length === 0) {
+    console.log('Query executed, rows:', result.rows?.length);
+
+    if (!result.rows || result.rows.length === 0) {
       console.log('No data found');
       return res.status(404).json({ message: 'No data found' });
     }
 
-    console.log(`Found ${data.rows.length} rows`);
+    const rows = result.rows;
+    console.log('Sample row:', JSON.stringify(rows[0], null, 2));
 
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename=skill_framework.csv');
-
-    // Write headers
+    // Prepare CSV content
     const headers = [
       'Department',
       'Role',
@@ -688,11 +688,10 @@ router.get('/skill-framework/export', async (req, res) => {
       'Assessment Criteria'
     ];
 
-    res.write(headers.join(',') + '\n');
+    let csvContent = headers.join(',') + '\n';
 
-    // Write data rows
-    for (const row of data.rows) {
-      const csvRow = [
+    for (const row of rows) {
+      const rowValues = [
         row.department,
         row.role,
         row.competency_area,
@@ -706,17 +705,137 @@ router.get('/skill-framework/export', async (req, res) => {
         (row.detailed_skill_description || '').replace(/[\n\r,\"]/g, ' '),
         row.proficiency_levels || '',
         row.detailed_assessment_criteria || ''
-      ].map(value => `"${(value || '').replace(/\"/g, '""')}"`);
+      ].map(value => `"${String(value || '').replace(/"/g, '""')}"`);
 
-      res.write(csvRow.join(',') + '\n');
+      csvContent += rowValues.join(',') + '\n';
     }
 
-    res.end();
+    // Set response headers
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="skill_framework.csv"');
+    res.setHeader('Content-Length', Buffer.byteLength(csvContent));
+
+    // Send the CSV content
+    res.send(csvContent);
     console.log('CSV export completed successfully');
+
   } catch (error) {
     console.error('Error exporting framework to CSV:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       message: 'Failed to export framework to CSV',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Export combined skill framework data as CSV
+router.get('/export-combined', async (req, res) => {
+  try {
+    console.log('Starting combined CSV export...');
+
+    const result = await db.execute(sql`
+      WITH enriched_data AS (
+        SELECT 
+          ca.name as competency_area,
+          ca.description as competency_description,
+          s.name as skill_name,
+          s.description as skill_description,
+          s.definition as skill_definition,
+          s.level as skill_level,
+          s.prerequisites as skill_prerequisites,
+          s.learning_outcomes as skill_learning_outcomes,
+          s.assessment_criteria as skill_assessment_criteria,
+          sf.proficiency_level as framework_proficiency_level,
+          sf.assessment_criteria as framework_assessment_criteria,
+          ds.name as detailed_skill_name,
+          ds.description as detailed_skill_description,
+          ds.proficiency_levels::text as detailed_proficiency_levels,
+          ds.assessment_criteria::text as detailed_assessment_criteria
+        FROM competency_areas ca
+        LEFT JOIN skill_framework sf ON ca.id = sf.competency_area_id
+        LEFT JOIN skills s ON sf.skill_id = s.id
+        LEFT JOIN detailed_skills ds ON s.id = ds.skill_id
+        ORDER BY 
+          ca.name,
+          s.name,
+          ds.name
+      )
+      SELECT * FROM enriched_data
+    `);
+
+    console.log('Query executed, rows:', result.rows?.length);
+
+    if (!result.rows || result.rows.length === 0) {
+      console.log('No data found');
+      return res.status(404).json({ message: 'No data found' });
+    }
+
+    const rows = result.rows;
+    console.log('Sample row:', JSON.stringify(rows[0], null, 2));
+
+    // Define CSV headers
+    const headers = [
+      'Competency Area',
+      'Competency Description',
+      'Skill Name',
+      'Skill Description',
+      'Skill Definition',
+      'Skill Level',
+      'Skill Prerequisites',
+      'Learning Outcomes',
+      'Skill Assessment Criteria',
+      'Framework Proficiency Level',
+      'Framework Assessment Criteria',
+      'Detailed Skill Name',
+      'Detailed Skill Description',
+      'Detailed Proficiency Levels',
+      'Detailed Assessment Criteria'
+    ];
+
+    let csvContent = headers.join(',') + '\n';
+
+    // Process each row
+    for (const row of rows) {
+      const processValue = (value: any): string => {
+        if (!value) return '';
+        if (typeof value === 'object') return JSON.stringify(value);
+        return String(value).replace(/[\n\r,\"]/g, ' ');
+      };
+
+      const rowValues = [
+        row.competency_area,
+        row.competency_description,
+        row.skill_name,
+        row.skill_description,
+        row.skill_definition,
+        row.skill_level,
+        processValue(row.skill_prerequisites),
+        processValue(row.skill_learning_outcomes),
+        processValue(row.skill_assessment_criteria),
+        row.framework_proficiency_level,
+        row.framework_assessment_criteria,
+        row.detailed_skill_name,
+        row.detailed_skill_description,
+        row.detailed_proficiency_levels,
+        row.detailed_assessment_criteria
+      ].map(value => `"${String(value || '').replace(/"/g, '""')}"`);
+
+      csvContent += rowValues.join(',') + '\n';
+    }
+
+    // Set response headers
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="combined_skill_framework.csv"');
+    res.setHeader('Content-Length', Buffer.byteLength(csvContent));
+
+    // Send the CSV content
+    res.send(csvContent);
+    console.log('Combined CSV export completed successfully');
+
+  } catch (error) {
+    console.error('Error exporting combined framework to CSV:', error);
+    res.status(500).json({
+      message: 'Failed to export combined framework to CSV',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
