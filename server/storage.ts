@@ -1,3 +1,13 @@
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort } from "@shared/schema";
+import { db } from "./db";
+import { and, eq, gt, not, or, inArray, sql } from "drizzle-orm";
+import connectPg from "connect-pg-simple";
+import { pool } from "./db";
+import session from "express-session";
+import { hashPassword } from "./auth";
+import { skills, Skill } from "@shared/schema";
+
+
 const DEFAULT_ADMIN = {
   username: "admin",
   password: "admin123",
@@ -5,16 +15,6 @@ const DEFAULT_ADMIN = {
   createdAt: new Date(),
   updatedAt: new Date()
 };
-
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, LearningPathAssignment, cohortLearningPathAssignments, CohortLearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument } from "@shared/schema";
-import { db } from "./db";
-import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
-import connectPg from "connect-pg-simple";
-import { pool } from "./db";
-import session from "express-session";
-import { hashPassword } from "./auth";
-import { skills, Skill } from "@shared/schema";
-
 
 const PostgresSessionStore = connectPg(session);
 
@@ -859,7 +859,7 @@ export class DatabaseStorage implements IStorage {
       console.log("Found assigned coaches:", results);
       return results;
     } catch (error) {
-      console.error("Error in getCohrtCoaches:", error);
+      console.error("Error ingetCohrtCoaches:", error);
       throw error;
     }
   }
@@ -1071,20 +1071,30 @@ export class DatabaseStorage implements IStorage {
 
   async getEmployeeCohort(id: number): Promise<(EmployeeCohort & { employees: HrmsProfile[] }) | undefined> {
     try {
+      console.log("Fetching employee cohort:", id);
       const [cohort] = await db
         .select()
         .from(employeeCohorts)
         .where(eq(employeeCohorts.id, id));
 
       if (!cohort) {
+        console.log("No cohort found with id:", id);
         return undefined;
       }
 
-      // Fetch employee details for the cohort
-      const employees = await db
-        .select()
-        .from(hrmsProfiles)
-        .where(sql`${hrmsProfiles.id} = ANY(${cohort.employeeIds}::int[])`);
+      // Cast the employeeIds to integers and fetch employees
+      const employeeIds = Array.isArray(cohort.employeeIds) ? cohort.employeeIds : [];
+      console.log("Fetching employees for ids:", employeeIds);
+
+      let employees: HrmsProfile[] = [];
+      if (employeeIds.length > 0) {
+        employees = await db
+          .select()
+          .from(hrmsProfiles)
+          .where(inArray(hrmsProfiles.id, employeeIds));
+      }
+
+      console.log(`Found ${employees.length} employees for cohort`);
 
       return {
         ...cohort,

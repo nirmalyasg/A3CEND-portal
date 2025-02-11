@@ -69,10 +69,11 @@ function Router() {
       <Route path="/admin/employees/:id">
         {params => <EmployeeDetail params={params} />}
       </Route>
-      <Route path="/employee-cohorts" component={EmployeeCohorts} />
+      <Route path="/employee-cohorts/create" component={EmployeeCohorts} />
       <Route path="/employee-cohorts/:id">
         {params => <EmployeeCohortDetails params={params} />}
       </Route>
+      <Route path="/employee-cohorts" component={EmployeeCohorts} />
       <Route path="/admin/coaching" component={CoachingAdmin} />
       <Route path="/admin/coaching/cohorts" component={CoachingAdmin} />
       <Route path="/admin/coaching/profile/:id">
