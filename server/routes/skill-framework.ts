@@ -635,7 +635,7 @@ router.get('/skills/:skillId/detailed', async (req, res) => {
 // Add CSV export endpoint with enriched data
 router.get('/export-csv', async (req, res) => {
   try {
-    const data = await db.execute(sql.raw(`
+    const data = await db.execute(sql`
       SELECT 
         d.name as department,
         r.name as role,
@@ -648,8 +648,8 @@ router.get('/export-csv', async (req, res) => {
         sf.assessment_criteria as framework_assessment_criteria,
         ds.name as detailed_skill_name,
         ds.description as detailed_skill_description,
-        ds.proficiency_levels,
-        ds.assessment_criteria as detailed_assessment_criteria
+        ds.proficiency_levels::text as proficiency_levels,
+        ds.assessment_criteria::text as detailed_assessment_criteria
       FROM skill_framework sf
       JOIN departments d ON sf.department_id = d.id
       JOIN roles r ON sf.role_id = r.id
@@ -657,7 +657,7 @@ router.get('/export-csv', async (req, res) => {
       JOIN skills s ON sf.skill_id = s.id
       LEFT JOIN detailed_skills ds ON s.id = ds.skill_id
       ORDER BY d.name, r.name, ca.name, s.name, ds.name
-    `));
+    `);
 
     // Set headers for CSV download
     res.setHeader('Content-Type', 'text/csv');
@@ -696,7 +696,10 @@ router.get('/export-csv', async (req, res) => {
         proficiencyLevels = row.proficiency_levels ? JSON.parse(row.proficiency_levels) : {};
         assessmentCriteria = row.detailed_assessment_criteria ? JSON.parse(row.detailed_assessment_criteria) : {};
       } catch (error) {
-        console.error('Error parsing JSON:', error);
+        console.error('Error parsing JSON:', error, {
+          proficiencyLevels: row.proficiency_levels,
+          assessmentCriteria: row.detailed_assessment_criteria
+        });
       }
 
       const csvRow = [
