@@ -1735,24 +1735,11 @@ export class DatabaseStorage implements IStorage {
 
       // Get directly assigned learning paths
       const directAssignments = await db
-        .select({
-          id: learningPaths.id,
-          title: learningPaths.title,
-          description: learningPaths.description,
-          objectives: learningPaths.objectives,
-          status: learningPaths.status,
-          components: learningPaths.components,
-          targetAudience: learningPaths.targetAudience,
-          estimatedDuration: learningPaths.estimatedDuration,
-          completionCriteria: learningPaths.completionCriteria,
-          createdAt: learningPaths.createdAt,
-          updatedAt: learningPaths.updatedAt,
-          isActive: learningPaths.isActive
-        })
-        .from(learningPathAssignments)
+        .select()
+        .from(learningPaths)
         .innerJoin(
-          learningPaths,
-          eq(learningPathAssignments.learningPathId, learningPaths.id)
+          learningPathAssignments,
+          eq(learningPaths.id, learningPathAssignments.learningPathId)
         )
         .where(
           and(
@@ -1763,26 +1750,13 @@ export class DatabaseStorage implements IStorage {
 
       console.log("Found direct assignments:", directAssignments.length);
 
-      // Get learning paths assigned through cohorts
+      // Get cohort-based assignments using a subquery to handle array membership
       const cohortAssignments = await db
-        .select({
-          id: learningPaths.id,
-          title: learningPaths.title,
-          description: learningPaths.description,
-          objectives: learningPaths.objectives,
-          status: learningPaths.status,
-          components: learningPaths.components,
-          targetAudience: learningPaths.targetAudience,
-          estimatedDuration: learningPaths.estimatedDuration,
-          completionCriteria: learningPaths.completionCriteria,
-          createdAt: learningPaths.createdAt,
-          updatedAt: learningPaths.updatedAt,
-          isActive: learningPaths.isActive
-        })
-        .from(cohortLearningPathAssignments)
+        .select()
+        .from(learningPaths)
         .innerJoin(
-          learningPaths,
-          eq(cohortLearningPathAssignments.learningPathId, learningPaths.id)
+          cohortLearningPathAssignments,
+          eq(learningPaths.id, cohortLearningPathAssignments.learningPathId)
         )
         .innerJoin(
           employeeCohorts,
@@ -1790,7 +1764,7 @@ export class DatabaseStorage implements IStorage {
         )
         .where(
           and(
-            inArray(hrmsProfile.employeeId, employeeCohorts.employeeIds),
+            sql`${hrmsProfile.employeeId} = ANY(${employeeCohorts.employeeIds})`,
             eq(learningPaths.isActive, true)
           )
         );
