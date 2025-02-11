@@ -9,19 +9,14 @@ import {
   Award,
   Video,
   Users,
-  Headphones,
-  Route as RouteIcon,
   LogOut,
   Settings,
-  UserCog,
   Network,
-  ListPlus,
   Loader2,
   BarChart2,
-  Building,
   Users2,
-  ChevronDown,
-  Briefcase
+  Headphones,
+  Route as RouteIcon
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -128,10 +123,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     <Users className="h-4 w-4" />
                     Employee Cohorts
                   </div>
-                  <div onClick={() => navigate("/employee-cohort-details")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                    <Briefcase className="h-4 w-4" />
-                    Employee Cohort Details
-                  </div>
                   <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                     <Network className="h-4 w-4" />
                     Skill Framework
@@ -143,6 +134,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                     <BarChart2 className="h-4 w-4" />
                     Skill Analytics
+                  </div>
+                  <div onClick={() => navigate("/coaching/admin")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Headphones className="h-4 w-4" />
+                    Coach Administration
+                  </div>
+                  <div onClick={() => navigate("/coaching/cohorts")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Users className="h-4 w-4" />
+                    Coach Cohorts
                   </div>
                 </div>
               )}
