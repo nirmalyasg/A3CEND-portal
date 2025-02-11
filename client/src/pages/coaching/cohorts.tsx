@@ -54,7 +54,7 @@ export default function CoachCohortsPage() {
           <Button asChild>
             <Link href="/coaching-admin">
               <Plus className="mr-2 h-4 w-4" />
-              Create New Cohort
+              Manage Cohorts
             </Link>
           </Button>
         </div>
@@ -75,9 +75,35 @@ export default function CoachCohortsPage() {
               </CardHeader>
               <CardContent>
                 <div className="flex justify-between items-center">
-                  <div className="text-sm text-muted-foreground">
-                    {cohort.locationPreference && `Location: ${cohort.locationPreference}`}
-                    {cohort.costRange && ` · Cost Range: ${cohort.costRange.min}-${cohort.costRange.max} ${cohort.costRange.currency}`}
+                  <div className="space-y-2">
+                    {cohort.competencyAreas && cohort.competencyAreas.length > 0 && (
+                      <p className="text-sm">
+                        <span className="font-medium">Competency Areas:</span>{" "}
+                        {cohort.competencyAreas.join(", ")}
+                      </p>
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-medium">Location:</span>{" "}
+                      {cohort.locationPreference || "Not specified"}
+                      {cohort.costRange && (
+                        <>
+                          <span className="mx-2">·</span>
+                          <span className="font-medium">Cost Range:</span>{" "}
+                          {cohort.costRange.min}-{cohort.costRange.max} {cohort.costRange.currency}
+                        </>
+                      )}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-medium">Created:</span>{" "}
+                      {new Date(cohort.createdAt).toLocaleDateString()}
+                      {cohort.updatedAt && (
+                        <>
+                          <span className="mx-2">·</span>
+                          <span className="font-medium">Last Updated:</span>{" "}
+                          {new Date(cohort.updatedAt).toLocaleDateString()}
+                        </>
+                      )}
+                    </p>
                   </div>
                   <Button asChild variant="outline">
                     <Link href={`/coaching/cohorts/${cohort.id}`}>
