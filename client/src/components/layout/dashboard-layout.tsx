@@ -28,6 +28,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, logoutMutation } = useAuth();
   const [, navigate] = useLocation();
 
+  const handleLogout = async () => {
+    try {
+      await logoutMutation.mutateAsync();
+      navigate('/auth');
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
+
   return (
     <div className="min-h-screen">
       {/* Top Navigation Bar */}
@@ -53,12 +62,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               Welcome, {user.displayName || user.username}
             </span>
             <button
-              onClick={() => logoutMutation.mutate()}
+              onClick={handleLogout}
               className="flex items-center gap-2 px-3 py-2 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950 transition-colors"
               disabled={logoutMutation.isPending}
             >
-              {logoutMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              <LogOut className="h-4 w-4" />
+              {logoutMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <LogOut className="h-4 w-4" />
+              )}
               Logout
             </button>
           </div>
