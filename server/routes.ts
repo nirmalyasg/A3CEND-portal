@@ -54,8 +54,20 @@ export function registerRoutes(app: Express): Server {
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
     try {
-      const courses = await storage.getAllCourses();
-      res.json(courses);
+      // If admin, return all courses
+      if (req.user?.isAdmin) {
+        const courses = await storage.getAllCourses();
+        return res.json(courses);
+      }
+
+      // For regular users, get courses from their assigned learning paths
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const components = await storage.getUserLearningPathComponents(userId);
+      res.json(components.courses);
     } catch (error) {
       console.error("Error fetching courses:", error);
       res.status(500).json({ 
@@ -85,8 +97,20 @@ export function registerRoutes(app: Express): Server {
   // Webinars endpoints
   app.get("/api/webinars", async (req, res) => {
     try {
-      const webinars = await storage.getAllWebinars();
-      res.json(webinars);
+      // If admin, return all webinars
+      if (req.user?.isAdmin) {
+        const webinars = await storage.getAllWebinars();
+        return res.json(webinars);
+      }
+
+      // For regular users, get webinars from their assigned learning paths
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const components = await storage.getUserLearningPathComponents(userId);
+      res.json(components.webinars);
     } catch (error) {
       console.error("Error fetching webinars:", error);
       res.status(500).json({ 
@@ -116,8 +140,20 @@ export function registerRoutes(app: Express): Server {
   // Assessments endpoints
   app.get("/api/assessments", async (req, res) => {
     try {
-      const assessments = await storage.getAllAssessments();
-      res.json(assessments);
+      // If admin, return all assessments
+      if (req.user?.isAdmin) {
+        const assessments = await storage.getAllAssessments();
+        return res.json(assessments);
+      }
+
+      // For regular users, get assessments from their assigned learning paths
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const components = await storage.getUserLearningPathComponents(userId);
+      res.json(components.assessments);
     } catch (error) {
       console.error("Error fetching assessments:", error);
       res.status(500).json({ 
@@ -139,6 +175,32 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching assessment:", error);
       res.status(500).json({ 
         message: "Failed to fetch assessment",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Coaching topics endpoints
+  app.get("/api/coaching-topics", async (req, res) => {
+    try {
+      // If admin, return all coaching topics
+      if (req.user?.isAdmin) {
+        const topics = await storage.getAllCoachingTopics();
+        return res.json(topics);
+      }
+
+      // For regular users, get coaching topics from their assigned learning paths
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const components = await storage.getUserLearningPathComponents(userId);
+      res.json(components.coachingTopics);
+    } catch (error) {
+      console.error("Error fetching coaching topics:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch coaching topics",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
