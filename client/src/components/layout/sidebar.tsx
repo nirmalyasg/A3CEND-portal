@@ -21,8 +21,8 @@ import {
   Network,
   Users2,
   Briefcase,
-  PuzzlePiece,
-  ListChecks
+  ListChecks,
+  GitBranch
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -42,39 +42,39 @@ const baseItems = [
   },
   {
     title: "Skills & Competencies",
-    icon: Library,
+    icon: Award,
     items: [
       {
-        title: "Skills Library",
+        title: "My Skills",
         icon: Award,
         href: "/skills",
       },
       {
         title: "Skill Framework",
-        icon: Network,
+        icon: GitBranch,
         href: "/skill-framework",
         adminOnly: true,
+      },
+      {
+        title: "Skill Analytics",
+        icon: BarChart,
+        href: "/skill-analytics",
       }
     ]
   },
   {
-    title: "Learning Paths",
-    icon: BookMarked,
-    href: "/learning-paths",
-  },
-  {
-    title: "Development",
+    title: "Learning",
     icon: Book,
     items: [
+      {
+        title: "Learning Paths",
+        icon: BookMarked,
+        href: "/learning-paths",
+      },
       {
         title: "Courses",
         icon: BookOpen,
         href: "/courses",
-      },
-      {
-        title: "Webinars",
-        icon: Video,
-        href: "/webinars",
       },
       {
         title: "Assessments",
@@ -82,11 +82,16 @@ const baseItems = [
         href: "/assessments",
       },
       {
-        title: "Coaching",
-        icon: Users,
-        href: "/coaching",
-      },
+        title: "Webinars",
+        icon: Video,
+        href: "/webinars",
+      }
     ]
+  },
+  {
+    title: "Coaching",
+    icon: Users,
+    href: "/coaching",
   },
   {
     title: "Administration",
@@ -94,43 +99,42 @@ const baseItems = [
     adminOnly: true,
     items: [
       {
-        title: "Skill Administration",
-        icon: PuzzlePiece,
-        items: [
-          {
-            title: "Skill Framework",
-            icon: Network,
-            href: "/skill-framework",
-          },
-          {
-            title: "Skill Management",
-            icon: ListChecks,
-            href: "/skill-management",
-          }
-        ]
-      },
-      {
-        title: "Employee Administration",
+        title: "Employee Management",
         icon: Users2,
+        href: "/admin/employees",
+      },
+      {
+        title: "Employee Cohorts",
+        icon: Users,
+        href: "/employee-cohorts",
+      },
+      {
+        title: "Learning Management",
+        icon: BookOpen,
         items: [
           {
-            title: "Manage Employees",
-            icon: UserCog,
-            href: "/admin/employees",
+            title: "Manage Courses",
+            icon: Book,
+            href: "/courses/manage",
           },
           {
-            title: "Employee Cohorts",
-            icon: Users,
-            href: "/employee-cohorts",
+            title: "Learning Paths",
+            icon: BookMarked,
+            href: "/learning-paths/manage",
+          },
+          {
+            title: "Assessments",
+            icon: FileCheck,
+            href: "/assessments/manage",
           }
         ]
       },
       {
-        title: "Learning Administration",
-        icon: Book,
+        title: "Coaching Management",
+        icon: Users,
         items: [
           {
-            title: "Coaching Admin",
+            title: "Coach Administration",
             icon: Settings,
             href: "/coaching/admin",
           },
@@ -140,11 +144,6 @@ const baseItems = [
             href: "/coaching/cohorts",
           }
         ]
-      },
-      {
-        title: "Analytics",
-        icon: BarChart,
-        href: "/skill-analytics",
       }
     ]
   }
@@ -184,7 +183,7 @@ function NavItem({ item, isNested = false }: { item: any, isNested?: boolean }) 
         </CollapsibleTrigger>
         <CollapsibleContent className="space-y-2">
           {item.items.map((subItem: any) => (
-            <NavItem key={subItem.href} item={subItem} isNested />
+            <NavItem key={subItem.href || subItem.title} item={subItem} isNested />
           ))}
         </CollapsibleContent>
       </Collapsible>
