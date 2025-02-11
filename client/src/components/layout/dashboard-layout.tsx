@@ -21,6 +21,7 @@ import {
   Building,
   Users2,
   ChevronDown,
+  Briefcase
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -96,63 +97,52 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
               {/* Learning Section */}
               <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">
-                  {user?.isAdmin ? "Learning Management" : "My Learning"}
-                </h2>
+                <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Learning</h2>
                 <div onClick={() => navigate("/learning-paths")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <RouteIcon className="h-4 w-4" />
-                  {user?.isAdmin ? "Learning Paths" : "My Learning Paths"}
+                  Learning Paths
                 </div>
                 <div onClick={() => navigate("/courses")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <BookOpen className="h-4 w-4" />
-                  {user?.isAdmin ? "Courses" : "My Courses"}
+                  Courses
                 </div>
                 <div onClick={() => navigate("/assessments")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <GraduationCap className="h-4 w-4" />
-                  {user?.isAdmin ? "Assessments" : "My Assessments"}
-                </div>
-                <div onClick={() => navigate("/coaching")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                  <Headphones className="h-4 w-4" />
-                  {user?.isAdmin ? "Coaching" : "My Coaching Sessions"}
+                  Assessments
                 </div>
                 <div onClick={() => navigate("/webinars")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <Video className="h-4 w-4" />
-                  {user?.isAdmin ? "Webinars" : "My Webinars"}
+                  Webinars
                 </div>
               </div>
 
-              {/* Admin Sections */}
+              {/* Admin Section */}
               {user?.isAdmin && (
-                <>
-                  <div className="space-y-2">
-                    <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
-                    <div onClick={() => navigate("/admin/employees")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                      <Users2 className="h-4 w-4" />
-                      Manage Employees
-                    </div>
-                    <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                      <Network className="h-4 w-4" />
-                      Skill Framework
-                    </div>
-                    <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                      <BarChart2 className="h-4 w-4" />
-                      Skill Analytics
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* User Skills Section */}
-              {!user?.isAdmin && (
                 <div className="space-y-2">
-                  <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Skills</h2>
-                  <div onClick={() => navigate("/skills")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                    <Award className="h-4 w-4" />
-                    My Skills
+                  <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
+                  <div onClick={() => navigate("/admin/employees")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Users2 className="h-4 w-4" />
+                    Manage Employees
+                  </div>
+                  <div onClick={() => navigate("/employee-cohorts")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Users className="h-4 w-4" />
+                    Employee Cohorts
+                  </div>
+                  <div onClick={() => navigate("/employee-cohort-details")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Briefcase className="h-4 w-4" />
+                    Employee Cohort Details
+                  </div>
+                  <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Network className="h-4 w-4" />
+                    Skill Framework
+                  </div>
+                  <div onClick={() => navigate("/skill-management")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Settings className="h-4 w-4" />
+                    Skill Management
                   </div>
                   <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                     <BarChart2 className="h-4 w-4" />
-                    My Skill Analytics
+                    Skill Analytics
                   </div>
                 </div>
               )}
