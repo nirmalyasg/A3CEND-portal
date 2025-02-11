@@ -1,5 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -10,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 
 export default function CoachCohortsPage() {
   const { user } = useAuth();
-  
+  const [, setLocation] = useLocation();
+
   const { data: cohorts, isLoading } = useQuery<CoachCohort[]>({
     queryKey: ["/api/coach-cohorts"],
     enabled: user?.isAdmin,
@@ -48,9 +51,11 @@ export default function CoachCohortsPage() {
       <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Coach Cohorts</h1>
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Create New Cohort
+          <Button asChild>
+            <Link href="/coaching-admin">
+              <Plus className="mr-2 h-4 w-4" />
+              Create New Cohort
+            </Link>
           </Button>
         </div>
 
@@ -71,7 +76,8 @@ export default function CoachCohortsPage() {
               <CardContent>
                 <div className="flex justify-between items-center">
                   <div className="text-sm text-muted-foreground">
-                    {cohort.coachIds?.length || 0} Coaches · {cohort.employeeIds?.length || 0} Employees
+                    {cohort.locationPreference && `Location: ${cohort.locationPreference}`}
+                    {cohort.costRange && ` · Cost Range: ${cohort.costRange.min}-${cohort.costRange.max} ${cohort.costRange.currency}`}
                   </div>
                   <Button asChild variant="outline">
                     <Link href={`/coaching/cohorts/${cohort.id}`}>
