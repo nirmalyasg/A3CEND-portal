@@ -23,8 +23,15 @@ router.get("/", async (req, res) => {
       return res.status(401).json({ message: "Authentication required" });
     }
 
-    const learningPaths = await storage.getAllLearningPaths();
-    return res.json(learningPaths);
+    // If admin, return all paths
+    if (req.user.isAdmin) {
+      const learningPaths = await storage.getAllLearningPaths();
+      return res.json(learningPaths);
+    }
+
+    // For regular users, only return assigned paths
+    const assignedPaths = await storage.getAssignedLearningPaths(req.user.id);
+    return res.json(assignedPaths);
   } catch (error) {
     console.error("Error fetching learning paths:", error);
     return res.status(500).json({ 
@@ -38,8 +45,16 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const pathId = parseInt(req.params.id);
-    const path = await storage.getLearningPath(pathId);
 
+    // For regular users, verify if they have access to this path
+    if (!req.user?.isAdmin) {
+      const assignedPaths = await storage.getAssignedLearningPaths(req.user!.id);
+      if (!assignedPaths.some(p => p.id === pathId)) {
+        return res.status(403).json({ message: "Access denied to this learning path" });
+      }
+    }
+
+    const path = await storage.getLearningPath(pathId);
     if (!path) {
       return res.status(404).json({ message: "Learning path not found" });
     }
@@ -70,6 +85,7 @@ router.get("/assigned/:userId", async (req, res) => {
   try {
     const userId = parseInt(req.params.userId);
 
+    // Only allow users to view their own assignments or admins to view any
     if (!req.user || (req.user.id !== userId && !req.user.isAdmin)) {
       return res.status(403).json({ message: "Unauthorized access" });
     }
@@ -85,20 +101,25 @@ router.get("/assigned/:userId", async (req, res) => {
   }
 });
 
-// Get assignments for a specific learning path
-router.get("/:id/assignments", async (req, res) => {
+// Get components for a learning path
+router.get("/:id/components", async (req, res) => {
   try {
+    const pathId = parseInt(req.params.id);
+
+    // For regular users, verify if they have access to this path
     if (!req.user?.isAdmin) {
-      return res.status(403).json({ message: "Unauthorized access" });
+      const assignedPaths = await storage.getAssignedLearningPaths(req.user!.id);
+      if (!assignedPaths.some(p => p.id === pathId)) {
+        return res.status(403).json({ message: "Access denied to this learning path" });
+      }
     }
 
-    const pathId = parseInt(req.params.id);
-    const assignments = await storage.getLearningPathAssignments(pathId);
-    return res.json(assignments);
+    const components = await storage.getLearningPathComponents(pathId);
+    return res.json(components);
   } catch (error) {
-    console.error("Error fetching learning path assignments:", error);
+    console.error("Error fetching learning path components:", error);
     return res.status(500).json({
-      message: "Failed to fetch learning path assignments",
+      message: "Failed to fetch learning path components",
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }

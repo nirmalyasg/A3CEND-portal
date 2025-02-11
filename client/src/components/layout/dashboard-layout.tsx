@@ -86,7 +86,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <Home className="h-4 w-4" />
                   Home
                 </div>
-                {!user?.isAdmin && user?.id && (
+                {!user?.isAdmin && (
                   <div onClick={() => navigate("/user-profile")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                     <User className="h-4 w-4" />
                     My Profile
@@ -94,110 +94,66 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 )}
               </div>
 
-              {/* Admin Sections - Moved to top for admin users */}
-              {user?.isAdmin && (
-                <div className="space-y-2">
-                  <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
-
-                  {/* Skill Administration */}
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 p-2 text-sm font-medium">
-                      <Award className="h-4 w-4" />
-                      Skill Administration
-                      <ChevronDown className="h-4 w-4 ml-auto" />
-                    </div>
-                    <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <Network className="h-4 w-4" />
-                      Skill Framework
-                    </div>
-                    <div onClick={() => navigate("/skill-management")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <ListPlus className="h-4 w-4" />
-                      Skill Management
-                    </div>
-                    <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <BarChart2 className="h-4 w-4" />
-                      Skill Analytics
-                    </div>
-                  </div>
-
-                  {/* Employee Administration */}
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 p-2 text-sm font-medium">
-                      <Building className="h-4 w-4" />
-                      Employee Administration
-                      <ChevronDown className="h-4 w-4 ml-auto" />
-                    </div>
-                    <div onClick={() => navigate("/admin/employees")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <Users2 className="h-4 w-4" />
-                      Manage Employees
-                    </div>
-                    <div onClick={() => navigate("/employee-cohorts")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <Users className="h-4 w-4" />
-                      Employee Cohorts
-                    </div>
-                  </div>
-
-                  {/* Coach Administration */}
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 p-2 text-sm font-medium">
-                      <Headphones className="h-4 w-4" />
-                      Coach Administration
-                      <ChevronDown className="h-4 w-4 ml-auto" />
-                    </div>
-                    <div onClick={() => navigate("/admin/coaching")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <UserCog className="h-4 w-4" />
-                      Manage Coaches
-                    </div>
-                    <div onClick={() => navigate("/admin/coaching/cohorts")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <Users className="h-4 w-4" />
-                      Coach Cohorts
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {/* Learning Section */}
               <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Learning</h2>
+                <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">
+                  {user?.isAdmin ? "Learning Management" : "My Learning"}
+                </h2>
                 <div onClick={() => navigate("/learning-paths")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <RouteIcon className="h-4 w-4" />
-                  Learning Paths
+                  {user?.isAdmin ? "Learning Paths" : "My Learning Paths"}
                 </div>
                 <div onClick={() => navigate("/courses")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <BookOpen className="h-4 w-4" />
-                  Courses
+                  {user?.isAdmin ? "Courses" : "My Courses"}
                 </div>
                 <div onClick={() => navigate("/assessments")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <GraduationCap className="h-4 w-4" />
-                  Assessments
+                  {user?.isAdmin ? "Assessments" : "My Assessments"}
                 </div>
                 <div onClick={() => navigate("/coaching")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <Headphones className="h-4 w-4" />
-                  Coaching
+                  {user?.isAdmin ? "Coaching" : "My Coaching Sessions"}
                 </div>
                 <div onClick={() => navigate("/webinars")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <Video className="h-4 w-4" />
-                  Webinars
+                  {user?.isAdmin ? "Webinars" : "My Webinars"}
                 </div>
-                {!user?.isAdmin && (
-                  <>
-                    <div onClick={() => navigate("/skills")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                      <Award className="h-4 w-4" />
-                      Skills
+              </div>
+
+              {/* Admin Sections */}
+              {user?.isAdmin && (
+                <>
+                  <div className="space-y-2">
+                    <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
+                    <div onClick={() => navigate("/admin/employees")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                      <Users2 className="h-4 w-4" />
+                      Manage Employees
+                    </div>
+                    <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                      <Network className="h-4 w-4" />
+                      Skill Framework
                     </div>
                     <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                       <BarChart2 className="h-4 w-4" />
                       Skill Analytics
                     </div>
-                  </>
-                )}
-              </div>
+                  </div>
+                </>
+              )}
 
-              {/* System Settings */}
-              {user?.isAdmin && (
-                <div onClick={() => navigate("/settings")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
-                  <Settings className="h-4 w-4" />
-                  System Settings
+              {/* User Skills Section */}
+              {!user?.isAdmin && (
+                <div className="space-y-2">
+                  <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Skills</h2>
+                  <div onClick={() => navigate("/skills")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Award className="h-4 w-4" />
+                    My Skills
+                  </div>
+                  <div onClick={() => navigate("/skill-analytics")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <BarChart2 className="h-4 w-4" />
+                    My Skill Analytics
+                  </div>
                 </div>
               )}
             </div>
