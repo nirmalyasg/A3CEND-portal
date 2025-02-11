@@ -29,6 +29,7 @@ import EmployeeCohortDetails from "@/pages/employee-cohort-details";
 import EmployeeDetail from "@/pages/employee-detail";
 import CoachingAdmin from "@/pages/coaching-admin";
 import CoachCohortsPage from "@/pages/coaching/cohorts";
+import CoachCohortDetailsPage from "@/pages/coach-cohort-details";
 import SkillFrameworkPage from "@/pages/skill-framework-page";
 import SkillManagementPage from "@/pages/skill-management";
 import SkillAnalyticsPage from "@/pages/skill-analytics";
@@ -65,6 +66,7 @@ function Router() {
       {/* Coaching Admin Routes */}
       <ProtectedRoute path="/coaching-admin" component={CoachingAdmin} />
       <ProtectedRoute path="/coaching/cohorts" component={CoachCohortsPage} />
+      <ProtectedRoute path="/coaching/cohorts/:id" component={({ params }) => <CoachCohortDetailsPage params={params} />} />
 
       <Route component={NotFound} />
     </Switch>

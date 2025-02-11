@@ -10,16 +10,18 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { Loader2 } from "lucide-react";
 
 type CohortWithCoaches = CoachCohort & {
-  coaches: Coach[];
+  cohortCoaches: {
+    coach: Coach;
+  }[];
 };
 
 export default function CoachCohortDetails({ params }: { params: { id: string } }) {
   const [, setLocation] = useLocation();
   const cohortId = parseInt(params.id);
 
-  const { data: cohortData, isLoading: cohortLoading } = useQuery<CohortWithCoaches>({
+  const { data: cohort, isLoading: cohortLoading } = useQuery<CohortWithCoaches>({
     queryKey: [`/api/coach-cohorts/${cohortId}`],
-    enabled: !!cohortId,
+    enabled: !isNaN(cohortId),
   });
 
   if (cohortLoading) {
@@ -32,7 +34,7 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
     );
   }
 
-  if (!cohortData) {
+  if (!cohort) {
     return (
       <DashboardLayout>
         <div className="text-center py-8">
@@ -42,7 +44,7 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
     );
   }
 
-  const { coaches = [] } = cohortData;
+  const coaches = cohort.cohortCoaches?.map(cc => cc.coach) || [];
 
   return (
     <DashboardLayout>
@@ -54,7 +56,7 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>{cohortData.name}</BreadcrumbPage>
+              <BreadcrumbPage>{cohort.name}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
@@ -63,8 +65,8 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
           <CardHeader>
             <div className="flex justify-between items-start">
               <div>
-                <CardTitle>{cohortData.name}</CardTitle>
-                <CardDescription>{cohortData.description}</CardDescription>
+                <CardTitle>{cohort.name}</CardTitle>
+                <CardDescription>{cohort.description}</CardDescription>
               </div>
               <Button variant="outline" onClick={() => setLocation(`/coaching-admin/cohorts/${cohortId}/edit`)}>
                 <Edit className="w-4 h-4 mr-2" /> Edit Cohort
@@ -75,7 +77,7 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
             <div className="grid gap-4">
               <div>
                 <h3 className="font-semibold mb-2">Location</h3>
-                <Badge>{cohortData.locationPreference}</Badge>
+                <Badge>{cohort.locationPreference}</Badge>
               </div>
 
               <div>
