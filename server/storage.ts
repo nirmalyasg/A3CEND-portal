@@ -7,7 +7,7 @@ import { users, User, courses, Course, learningPaths, LearningPath, skills, Skil
   Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, 
   coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, 
   tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, 
-  cohortLearningPathAssignments, CohortLearningPathAssignment, LearningPathAssignment } from "@shared/schema";
+  cohortLearningPathAssignments, CohortLearningPathAssignment, LearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -1750,7 +1750,7 @@ export class DatabaseStorage implements IStorage {
 
       console.log("Found direct assignments:", directAssignments.length);
 
-      // Get cohort-based assignments using a subquery to handle array membership
+      // Get cohort-based assignments
       const cohortAssignments = await db
         .select()
         .from(learningPaths)
@@ -1764,7 +1764,7 @@ export class DatabaseStorage implements IStorage {
         )
         .where(
           and(
-            sql`${hrmsProfile.employeeId} = ANY(${employeeCohorts.employeeIds})`,
+            sql`${hrmsProfile.employeeId} = ANY(SELECT unnest(${employeeCohorts.employeeIds}::text[]))`,
             eq(learningPaths.isActive, true)
           )
         );
@@ -1772,7 +1772,21 @@ export class DatabaseStorage implements IStorage {
       console.log("Found cohort assignments:", cohortAssignments.length);
 
       // Combine and deduplicate paths
-      const allPaths = [...directAssignments, ...cohortAssignments];
+      const allPaths = [...directAssignments, ...cohortAssignments].map(row => ({
+        id: row.learning_paths.id,
+        title: row.learning_paths.title,
+        description: row.learning_paths.description,
+        objectives: row.learning_paths.objectives,
+        targetAudience: row.learning_paths.targetAudience,
+        components: row.learning_paths.components,
+        estimatedDuration: row.learning_paths.estimatedDuration,
+        completionCriteria: row.learning_paths.completionCriteria,
+        status: row.learning_paths.status,
+        isActive: row.learning_paths.isActive,
+        createdAt: row.learning_paths.createdAt,
+        updatedAt: row.learning_paths.updatedAt
+      }));
+
       const uniquePaths = Array.from(
         new Map(allPaths.map(path => [path.id, path])).values()
       );
