@@ -632,4 +632,87 @@ router.get('/skills/:skillId/detailed', async (req, res) => {
   }
 });
 
+// Add after existing routes, before export statement
+// Add CSV export endpoint
+router.get('/export-csv', async (req, res) => {
+  try {
+    const query = `
+      WITH framework_data AS (
+        SELECT 
+          d.name as department,
+          r.name as role,
+          ca.name as competency_area,
+          s.name as skill_name,
+          s.description as skill_description,
+          s.definition as skill_definition,
+          s.level as skill_level,
+          sf.proficiency_level,
+          sf.assessment_criteria as framework_assessment_criteria,
+          ds.name as detailed_skill_name,
+          ds.description as detailed_skill_description,
+          ds.proficiency_levels::text as detailed_proficiency_levels,
+          ds.assessment_criteria::text as detailed_assessment_criteria
+        FROM skill_framework sf
+        JOIN departments d ON sf.department_id = d.id
+        JOIN roles r ON sf.role_id = r.id
+        JOIN competency_areas ca ON sf.competency_area_id = ca.id
+        JOIN skills s ON sf.skill_id = s.id
+        LEFT JOIN detailed_skills ds ON s.id = ds.skill_id
+        ORDER BY d.name, r.name, ca.name, s.name
+      )
+      SELECT * FROM framework_data;
+    `;
+
+    const result = await db.execute(sql.raw(query));
+
+    // Set headers for CSV download
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=skill_framework.csv');
+
+    // Write CSV header
+    const headers = [
+      'Department',
+      'Role',
+      'Competency Area',
+      'Skill Name',
+      'Skill Description',
+      'Skill Definition',
+      'Skill Level',
+      'Proficiency Level',
+      'Framework Assessment Criteria',
+      'Detailed Skill Name',
+      'Detailed Skill Description',
+      'Detailed Proficiency Levels',
+      'Detailed Assessment Criteria'
+    ];
+    res.write(headers.join(',') + '\n');
+
+    // Write data rows
+    for (const row of result.rows) {
+      const csvRow = [
+        row.department,
+        row.role,
+        row.competency_area,
+        row.skill_name,
+        row.skill_description?.replace(/,/g, ';'),
+        row.skill_definition?.replace(/,/g, ';'),
+        row.skill_level,
+        row.proficiency_level,
+        row.framework_assessment_criteria?.replace(/,/g, ';'),
+        row.detailed_skill_name,
+        row.detailed_skill_description?.replace(/,/g, ';'),
+        row.detailed_proficiency_levels?.replace(/,/g, ';'),
+        row.detailed_assessment_criteria?.replace(/,/g, ';')
+      ].map(value => `"${value || ''}"`);
+
+      res.write(csvRow.join(',') + '\n');
+    }
+
+    res.end();
+  } catch (error) {
+    console.error('Error exporting framework to CSV:', error);
+    res.status(500).json({ message: 'Failed to export framework to CSV' });
+  }
+});
+
 export { router as skillFrameworkRouter };
