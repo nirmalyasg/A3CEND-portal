@@ -14,9 +14,10 @@ export default function CoachCohortsPage() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
 
+  // Fetch coach cohorts data
   const { data: cohorts, isLoading } = useQuery<CoachCohort[]>({
     queryKey: ["/api/coach-cohorts"],
-    enabled: user?.isAdmin,
+    enabled: !!user?.isAdmin,
   });
 
   if (!user?.isAdmin) {
@@ -76,10 +77,6 @@ export default function CoachCohortsPage() {
               <CardContent>
                 <div className="flex justify-between items-center">
                   <div className="space-y-2">
-                    <p className="text-sm">
-                      <span className="font-medium">Competency Areas:</span>{" "}
-                      {cohort.competencyAreas?.join(", ") || "None specified"}
-                    </p>
                     <p className="text-sm">
                       <span className="font-medium">Location:</span>{" "}
                       {cohort.locationPreference || "Not specified"}
