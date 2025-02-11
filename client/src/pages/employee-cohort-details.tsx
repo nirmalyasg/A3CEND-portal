@@ -22,7 +22,11 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
     enabled: !!cohortId,
   });
 
-  if (cohortLoading) {
+  const { data: allEmployees, isLoading: employeesLoading } = useQuery<HrmsProfile[]>({
+    queryKey: ['/api/employees'],
+  });
+
+  if (cohortLoading || employeesLoading) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-96">
@@ -42,7 +46,10 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
     );
   }
 
-  const { employees = [] } = cohortData;
+  // Filter employees based on cohort's employeeIds
+  const cohortEmployees = allEmployees?.filter(
+    employee => cohortData.employeeIds?.includes(employee.id)
+  ) || [];
 
   return (
     <DashboardLayout>
@@ -75,19 +82,19 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
             <div className="grid gap-4">
               <div>
                 <h3 className="font-semibold mb-2">Location Preference</h3>
-                <Badge>{cohortData.locationPreference}</Badge>
+                <Badge variant="secondary" className="capitalize">{cohortData.locationPreference}</Badge>
               </div>
 
               <div>
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="font-semibold">Assigned Employees ({employees.length})</h3>
+                  <h3 className="font-semibold">Assigned Employees ({cohortEmployees.length})</h3>
                   <Button variant="outline" onClick={() => setLocation(`/employee-cohorts/${cohortId}/assign`)}>
                     <Users className="w-4 h-4 mr-2" /> Assign Employees
                   </Button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {employees.map((employee) => (
+                  {cohortEmployees.map((employee) => (
                     <Card key={employee.id} className="cursor-pointer hover:bg-accent">
                       <CardHeader>
                         <CardTitle className="text-lg">{employee.firstName} {employee.lastName}</CardTitle>
@@ -102,14 +109,14 @@ export default function EmployeeCohortDetailsPage({ params }: { params: { id: st
                       <CardFooter>
                         <Button variant="ghost" size="sm" onClick={(e) => {
                           e.stopPropagation();
-                          setLocation(`/admin/employees/${employee.id}`);
+                          setLocation(`/employees/${employee.id}`);
                         }}>
                           <Edit className="w-4 h-4 mr-2" /> View Profile
                         </Button>
                       </CardFooter>
                     </Card>
                   ))}
-                  {employees.length === 0 && (
+                  {cohortEmployees.length === 0 && (
                     <div className="col-span-full text-center py-8 text-muted-foreground">
                       <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
                       <p>No employees assigned to this cohort yet</p>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { EmployeeCohort } from "@shared/schema";
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -35,15 +35,17 @@ export default function EmployeeCohortsPage() {
       accessorKey: "locationPreference",
       header: "Location",
       cell: ({ row }: { row: any }) => (
-        <span className="capitalize">{row.original.locationPreference}</span>
+        <Badge variant="secondary" className="capitalize">
+          {row.original.locationPreference}
+        </Badge>
       ),
     },
     {
       accessorKey: "employeeIds",
       header: "Employees",
       cell: ({ row }: { row: any }) => (
-        <Badge variant="secondary">
-          {row.original.employeeIds?.length || 0} Members
+        <Badge variant="outline">
+          {Array.isArray(row.original.employeeIds) ? row.original.employeeIds.length : 0} Members
         </Badge>
       ),
     },
@@ -64,7 +66,7 @@ export default function EmployeeCohortsPage() {
   if (cohortsLoading) {
     return (
       <DashboardLayout>
-        <div className="flex h-screen items-center justify-center">
+        <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       </DashboardLayout>
@@ -83,6 +85,10 @@ export default function EmployeeCohortsPage() {
                   View and manage employee learning cohorts
                 </CardDescription>
               </div>
+              <Button onClick={() => setLocation('/employee-cohorts/create')}>
+                <Plus className="w-4 h-4 mr-2" />
+                Create Cohort
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
