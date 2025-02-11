@@ -30,7 +30,6 @@ interface LearningPathComponents {
   coachingTopics: any[];
 }
 
-// Add filter state interface
 interface FilterState {
   category?: string;
   competencyArea?: string;
@@ -57,37 +56,40 @@ export default function WebinarsPage() {
     enabled: user?.isAdmin,
   });
 
+  // For regular users, get webinars from their learning paths
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
+    queryKey: [`/api/users/${user?.id}/learning-path-components`],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+
   // Query for skills and categories
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
   });
 
   // Get unique categories and competency areas from skills
-  const categories = [...new Set(skills?.map(skill => skill.category))];
-  const competencyAreas = [...new Set(skills?.map(skill => skill.competencyArea))];
-
-  // For regular users, get only assigned webinars from their learning paths
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
-    queryKey: [`/api/users/${user?.id}/learning-path-components`],
-    enabled: !user?.isAdmin && !!user?.id,
-  });
+  const categories = Array.from(new Set(skills?.map(skill => skill.category) || []));
+  const competencyAreas = Array.from(new Set(skills?.filter(s => s.competencyArea).map(s => s.competencyArea)));
 
   // Use the appropriate webinars based on user type
-  let webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
+  const webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
   const isLoading = user?.isAdmin ? isLoadingAllWebinars : isLoadingComponents;
 
-  // Apply filters
-  if (filters.category) {
-    const skillsInCategory = skills?.filter(s => s.category === filters.category).map(s => s.id) || [];
-    webinars = webinars.filter(w => w.skillIds?.some(id => skillsInCategory.includes(id)));
-  }
-  if (filters.competencyArea) {
-    const skillsInArea = skills?.filter(s => s.competencyArea === filters.competencyArea).map(s => s.id) || [];
-    webinars = webinars.filter(w => w.skillIds?.some(id => skillsInArea.includes(id)));
-  }
-  if (filters.skillId) {
-    webinars = webinars.filter(w => w.skillIds?.includes(filters.skillId));
-  }
+  // Apply filters to webinars
+  const filteredWebinars = webinars?.filter(webinar => {
+    if (filters.category && webinar.skillIds) {
+      const skillsInCategory = skills?.filter(s => s.category === filters.category).map(s => s.id) || [];
+      if (!webinar.skillIds.some(id => skillsInCategory.includes(id))) return false;
+    }
+    if (filters.competencyArea && webinar.skillIds) {
+      const skillsInArea = skills?.filter(s => s.competencyArea === filters.competencyArea).map(s => s.id) || [];
+      if (!webinar.skillIds.some(id => skillsInArea.includes(id))) return false;
+    }
+    if (filters.skillId && webinar.skillIds) {
+      if (!webinar.skillIds.includes(filters.skillId)) return false;
+    }
+    return true;
+  });
 
   const form = useForm({
     resolver: zodResolver(createWebinarSchema),
@@ -139,7 +141,6 @@ export default function WebinarsPage() {
 
   const onSubmit = (data: z.infer<typeof createWebinarSchema>) => {
     if (user?.isAdmin) {
-      data.presenterId = user.id;
       createMutation.mutate(data);
     }
   };
@@ -369,7 +370,7 @@ export default function WebinarsPage() {
           <div className="flex justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
-        ) : !webinars || webinars.length === 0 ? (
+        ) : !filteredWebinars || filteredWebinars.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
               {user?.isAdmin
@@ -380,7 +381,7 @@ export default function WebinarsPage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {webinars.map((webinar) => {
+            {filteredWebinars.map((webinar) => {
               const webinarSkills = skills?.filter(skill =>
                 webinar.skillIds?.includes(skill.id)
               ) || [];
