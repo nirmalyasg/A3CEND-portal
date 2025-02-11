@@ -151,10 +151,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                       Skill Administration
                       <ChevronDown className="h-4 w-4 ml-auto" />
                     </div>
-                    <div onClick={() => navigate("/skills")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
-                      <Award className="h-4 w-4" />
-                      Skills Overview
-                    </div>
                     <div onClick={() => navigate("/skill-framework")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer pl-8">
                       <Network className="h-4 w-4" />
                       Skill Framework
