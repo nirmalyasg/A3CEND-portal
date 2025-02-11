@@ -16,7 +16,7 @@ import {
   BarChart2,
   Users2,
   Headphones,
-  Route as RouteIcon
+  RouteIcon
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -102,6 +102,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <div onClick={() => navigate("/webinars")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                   <Video className="h-4 w-4" />
                   Webinars
+                </div>
+                <div onClick={() => navigate("/coaching")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                  <Headphones className="h-4 w-4" />
+                  Coaching
                 </div>
               </div>
 
