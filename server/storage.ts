@@ -871,7 +871,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
+  async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
     try{
       console.log("Creating coach cohort with data:", cohort);
       const [created] = await db.insert(coachCohorts).values({
@@ -1456,109 +1456,44 @@ async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
     try {
       console.log("Getting learning path components for user:", userId);
 
-      // Get employee profile for the user
-      const [employee] = await db
-        .select()
-        .from(hrmsProfiles)
-        .where(eq(hrmsProfiles.userId, userId));
+      // First, get all learning paths assigned to the user
+      const assignedPaths = await this.getAssignedLearningPaths(userId);
+      console.log("Found assigned learning paths:", assignedPaths.map(p => p.id));
 
-      if (!employee) {
-        console.log("No employee profile found for user:", userId);
-        return { courses: [], assessments: [], webinars: [], coachingTopics: [] };
+      // Initialize arrays to store all components
+      let allCourses: Course[] = [];
+      let allAssessments: Assessment[] = [];
+      let allWebinars: Webinar[] = [];
+      let allCoachingTopics: CoachingTopic[] = [];
+
+      // For each learning path, get its components and combine them
+      for (const path of assignedPaths) {
+        const pathComponents = await this.getLearningPathComponents(path.id);
+        allCourses = [...allCourses, ...pathComponents.courses];
+        allAssessments = [...allAssessments, ...pathComponents.assessments];
+        allWebinars = [...allWebinars, ...pathComponents.webinars];
+        allCoachingTopics = [...allCoachingTopics, ...pathComponents.coachingTopics];
       }
 
-      console.log("Found employee:", employee);
+      // Remove duplicates by ID
+      const uniqueCourses = Array.from(new Map(allCourses.map(c => [c.id, c])).values());
+      const uniqueAssessments = Array.from(new Map(allAssessments.map(a => [a.id, a])).values());
+      const uniqueWebinars = Array.from(new Map(allWebinars.map(w => [w.id, w])).values());
+      const uniqueCoachingTopics = Array.from(new Map(allCoachingTopics.map(t => [t.id, t])).values());
 
-      // Get learning path assignments for the employee with learning path details
-      const assignments = await db
-        .select({
-          learningPath: learningPaths
-        })
-        .from(learningPathAssignments)
-        .innerJoin(
-          learningPaths,
-          eq(learningPathAssignments.learningPathId, learningPaths.id)
-        )
-        .where(eq(learningPathAssignments.employeeId, employee.employeeId));
+      console.log("Total components found:", {
+        courses: uniqueCourses.length,
+        assessments: uniqueAssessments.length,
+        webinars: uniqueWebinars.length,
+        coachingTopics: uniqueCoachingTopics.length
+      });
 
-      console.log("Found learning path assignments:", assignments.length);
-
-      // Initialize sets to store unique component IDs
-      const componentIds = {
-        courses: new Set<number>(),
-        assessments: new Set<number>(),
-        webinars: new Set<number>(),
-        coachingTopics: new Set<number>()
+      return {
+        courses: uniqueCourses,
+        assessments: uniqueAssessments,
+        webinars: uniqueWebinars,
+        coachingTopics: uniqueCoachingTopics
       };
-
-      // Extract component IDs from learning paths
-      assignments.forEach(({ learningPath }) => {
-        console.log("Processing learning path components:", learningPath.components);
-        if (learningPath.components?.sequence) {
-          learningPath.components.sequence.forEach((component: any) => {
-            // Components use componentId in the sequence
-            const componentId = component.componentId;
-            if (componentId && component.type) {
-              console.log(`Found component: type=${component.type}, id=${componentId}`);
-              switch (component.type) {
-                case 'course':
-                  componentIds.courses.add(componentId);
-                  break;
-                case 'assessment':
-                  componentIds.assessments.add(componentId);
-                  break;
-                case 'webinar':
-                  componentIds.webinars.add(componentId);
-                  break;
-                case 'coaching_topic':
-                case 'coaching_cohort':
-                  componentIds.coachingTopics.add(componentId);
-                  break;
-              }
-            }
-          });
-        }
-      });
-
-      console.log("Extracted component IDs:", {
-        courses: Array.from(componentIds.courses),
-        assessments: Array.from(componentIds.assessments),
-        webinars: Array.from(componentIds.webinars),
-        coachingTopics: Array.from(componentIds.coachingTopics)
-      });
-
-      // Fetch details for each type of component
-      const [courseDetails, assessmentDetails, webinarDetails, coachingTopicDetails] = await Promise.all([
-        componentIds.courses.size > 0
-          ? db.select().from(courses).where(inArray(courses.id, Array.from(componentIds.courses)))
-          : Promise.resolve([]),
-        componentIds.assessments.size > 0
-          ? db.select().from(assessments).where(inArray(assessments.id, Array.from(componentIds.assessments)))
-          : Promise.resolve([]),
-        componentIds.webinars.size > 0
-          ? db.select().from(webinars).where(inArray(webinars.id, Array.from(componentIds.webinars)))
-          : Promise.resolve([]),
-        componentIds.coachingTopics.size > 0
-          ? db.select().from(coachingTopics).where(inArray(coachingTopics.id, Array.from(componentIds.coachingTopics)))
-          : Promise.resolve([])
-      ]);
-
-      const result = {
-        courses: courseDetails,
-        assessments: assessmentDetails,
-        webinars: webinarDetails,
-        coachingTopics: coachingTopicDetails
-      };
-
-      console.log("Final component details:", {
-        courses: result.courses.length,
-        assessments: result.assessments.length,
-        webinars: result.webinars.length,
-        coachingTopics: result.coachingTopics.length
-      });
-
-      return result;
-
     } catch (error) {
       console.error("Error in getUserLearningPathComponents:", error);
       throw error;
