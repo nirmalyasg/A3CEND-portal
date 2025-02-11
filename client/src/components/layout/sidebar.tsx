@@ -18,7 +18,11 @@ import {
   Book,
   Layers,
   BarChart,
-  Network 
+  Network,
+  Users2,
+  Briefcase,
+  PuzzlePiece,
+  ListChecks
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -85,30 +89,63 @@ const baseItems = [
     ]
   },
   {
-    title: "Talent Admin",
-    icon: Layers,
+    title: "Administration",
+    icon: Settings,
     adminOnly: true,
     items: [
       {
-        title: "Coaching Admin",
-        icon: Settings,
-        href: "/coaching/admin",
+        title: "Skill Administration",
+        icon: PuzzlePiece,
+        items: [
+          {
+            title: "Skill Framework",
+            icon: Network,
+            href: "/skill-framework",
+          },
+          {
+            title: "Skill Management",
+            icon: ListChecks,
+            href: "/skill-management",
+          }
+        ]
       },
       {
-        title: "Employee Management",
-        icon: UserCog,
-        href: "/admin/employees",
+        title: "Employee Administration",
+        icon: Users2,
+        items: [
+          {
+            title: "Manage Employees",
+            icon: UserCog,
+            href: "/admin/employees",
+          },
+          {
+            title: "Employee Cohorts",
+            icon: Users,
+            href: "/employee-cohorts",
+          }
+        ]
       },
       {
-        title: "Employee Cohorts",
-        icon: Users,
-        href: "/employee-cohorts",
+        title: "Learning Administration",
+        icon: Book,
+        items: [
+          {
+            title: "Coaching Admin",
+            icon: Settings,
+            href: "/coaching/admin",
+          },
+          {
+            title: "Coach Cohorts",
+            icon: Briefcase,
+            href: "/coaching/cohorts",
+          }
+        ]
       },
       {
-        title: "Coach Cohorts",
+        title: "Analytics",
         icon: BarChart,
-        href: "/coaching/cohorts",
-      },
+        href: "/skill-analytics",
+      }
     ]
   }
 ];
