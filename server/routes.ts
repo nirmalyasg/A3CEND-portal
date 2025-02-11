@@ -7,6 +7,8 @@ import { learningPathsRouter } from "./routes/learning-paths";
 import express from "express";
 import session from "express-session";
 import { testS3Connection } from "./utils/s3";
+import { coachCohorts, cohortCoaches, coaches } from "@shared/schema";
+import { db } from "./db";
 
 export function registerRoutes(app: Express): Server {
   // Initialize basic middleware first
@@ -270,6 +272,57 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+
+  // Add coach cohorts endpoint
+  app.get("/api/coach-cohorts", async (req, res) => {
+    try {
+      const cohorts = await db.query.coachCohorts.findMany({
+        with: {
+          cohortCoaches: {
+            with: {
+              coach: true,
+            },
+          },
+        },
+      });
+
+      res.json(cohorts);
+    } catch (error) {
+      console.error("Error fetching coach cohorts:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch coach cohorts",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.get("/api/coach-cohorts/:id", async (req, res) => {
+    try {
+      const cohortId = parseInt(req.params.id);
+      const cohort = await db.query.coachCohorts.findFirst({
+        where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
+        with: {
+          cohortCoaches: {
+            with: {
+              coach: true,
+            },
+          },
+        },
+      });
+
+      if (!cohort) {
+        return res.status(404).json({ message: "Coach cohort not found" });
+      }
+
+      res.json(cohort);
+    } catch (error) {
+      console.error("Error fetching coach cohort:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch coach cohort",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;
