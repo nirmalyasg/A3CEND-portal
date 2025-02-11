@@ -635,34 +635,29 @@ router.get('/skills/:skillId/detailed', async (req, res) => {
 // Add CSV export endpoint with enriched data
 router.get('/export-csv', async (req, res) => {
   try {
-    const query = `
-      WITH framework_data AS (
-        SELECT 
-          d.name as department,
-          r.name as role,
-          ca.name as competency_area,
-          s.name as skill_name,
-          s.description as skill_description,
-          s.definition as skill_definition,
-          s.level as skill_level,
-          sf.proficiency_level,
-          sf.assessment_criteria as framework_assessment_criteria,
-          ds.name as detailed_skill_name,
-          ds.description as detailed_skill_description,
-          CAST(ds.proficiency_levels AS TEXT) as detailed_proficiency_levels,
-          CAST(ds.assessment_criteria AS TEXT) as detailed_assessment_criteria
-        FROM skill_framework sf
-        JOIN departments d ON sf.department_id = d.id
-        JOIN roles r ON sf.role_id = r.id
-        JOIN competency_areas ca ON sf.competency_area_id = ca.id
-        JOIN skills s ON sf.skill_id = s.id
-        LEFT JOIN detailed_skills ds ON s.id = ds.skill_id
-        ORDER BY d.name, r.name, ca.name, s.name, ds.name
-      )
-      SELECT * FROM framework_data;
-    `;
-
-    const result = await db.execute(sql.raw(query));
+    const data = await db.execute(sql.raw(`
+      SELECT 
+        d.name as department,
+        r.name as role,
+        ca.name as competency_area,
+        s.name as skill_name,
+        s.description as skill_description,
+        s.definition as skill_definition,
+        s.level as skill_level,
+        sf.proficiency_level,
+        sf.assessment_criteria as framework_assessment_criteria,
+        ds.name as detailed_skill_name,
+        ds.description as detailed_skill_description,
+        ds.proficiency_levels,
+        ds.assessment_criteria as detailed_assessment_criteria
+      FROM skill_framework sf
+      JOIN departments d ON sf.department_id = d.id
+      JOIN roles r ON sf.role_id = r.id
+      JOIN competency_areas ca ON sf.competency_area_id = ca.id
+      JOIN skills s ON sf.skill_id = s.id
+      LEFT JOIN detailed_skills ds ON s.id = ds.skill_id
+      ORDER BY d.name, r.name, ca.name, s.name, ds.name
+    `));
 
     // Set headers for CSV download
     res.setHeader('Content-Type', 'text/csv');
@@ -681,7 +676,6 @@ router.get('/export-csv', async (req, res) => {
       'Framework Assessment Criteria',
       'Detailed Skill Name',
       'Detailed Skill Description',
-      // Proficiency Levels with Assessment Criteria
       'Foundational Proficiency Description',
       'Foundational Assessment Criteria',
       'Intermediate Proficiency Description',
@@ -694,17 +688,14 @@ router.get('/export-csv', async (req, res) => {
     res.write(headers.join(',') + '\n');
 
     // Write data rows
-    for (const row of result.rows) {
+    for (const row of data.rows) {
       let proficiencyLevels = {};
       let assessmentCriteria = {};
 
+      // Parse JSON fields
       try {
-        if (row.detailed_proficiency_levels) {
-          proficiencyLevels = JSON.parse(row.detailed_proficiency_levels);
-        }
-        if (row.detailed_assessment_criteria) {
-          assessmentCriteria = JSON.parse(row.detailed_assessment_criteria);
-        }
+        proficiencyLevels = row.proficiency_levels ? JSON.parse(row.proficiency_levels) : {};
+        assessmentCriteria = row.detailed_assessment_criteria ? JSON.parse(row.detailed_assessment_criteria) : {};
       } catch (error) {
         console.error('Error parsing JSON:', error);
       }
@@ -722,20 +713,20 @@ router.get('/export-csv', async (req, res) => {
         row.detailed_skill_name,
         (row.detailed_skill_description || '').replace(/[\n\r,\"]/g, ' '),
         // Proficiency Levels with Assessment Criteria
-        proficiencyLevels?.foundational || '',
-        Array.isArray(assessmentCriteria?.foundational) 
+        proficiencyLevels.foundational || '',
+        Array.isArray(assessmentCriteria.foundational) 
           ? assessmentCriteria.foundational.join('; ') 
           : '',
-        proficiencyLevels?.intermediate || '',
-        Array.isArray(assessmentCriteria?.intermediate)
+        proficiencyLevels.intermediate || '',
+        Array.isArray(assessmentCriteria.intermediate)
           ? assessmentCriteria.intermediate.join('; ')
           : '',
-        proficiencyLevels?.advanced || '',
-        Array.isArray(assessmentCriteria?.advanced)
+        proficiencyLevels.advanced || '',
+        Array.isArray(assessmentCriteria.advanced)
           ? assessmentCriteria.advanced.join('; ')
           : '',
-        proficiencyLevels?.transformative || '',
-        Array.isArray(assessmentCriteria?.transformative)
+        proficiencyLevels.transformative || '',
+        Array.isArray(assessmentCriteria.transformative)
           ? assessmentCriteria.transformative.join('; ')
           : ''
       ].map(value => `"${(value || '').replace(/\"/g, '""')}"`);
