@@ -55,13 +55,20 @@ export default function EmployeeCohortsPage() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setLocation(`/employee-cohorts/${row.original.id}`)}
+          onClick={(e) => {
+            e.stopPropagation(); // Prevent row click when clicking the button
+            setLocation(`/employee-cohorts/${row.original.id}`);
+          }}
         >
           View Details
         </Button>
       ),
     },
   ];
+
+  const handleRowClick = (row: any) => {
+    setLocation(`/employee-cohorts/${row.original.id}`);
+  };
 
   if (cohortsLoading) {
     return (
@@ -96,6 +103,7 @@ export default function EmployeeCohortsPage() {
               columns={columns}
               data={cohorts || []}
               pagination
+              onRowClick={handleRowClick}
             />
           </CardContent>
         </Card>
