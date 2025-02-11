@@ -1572,12 +1572,13 @@ export class DatabaseStorage implements IStorage {
     coachingTopics: CoachingTopic[];
   }> {
     try {
+      // Get the learning path first to access its components
       const [path] = await db
         .select()
         .from(learningPaths)
         .where(eq(learningPaths.id, pathId));
 
-      if (!path?.components?.sequence) {
+      if (!path || !path.components || !path.components.sequence) {
         return {
           courses: [],
           assessments: [],
@@ -1586,65 +1587,63 @@ export class DatabaseStorage implements IStorage {
         };
       }
 
-      // Group component IDs by type
-      const componentsByType = path.components.sequence.reduce((acc: Record<string, number[]>, curr: any) => {
-        const type = curr.type.replace('coaching_cohort', 'coachingTopic');
-        if (!acc[type]) acc[type] = [];
-        acc[type].push(curr.componentId);
+      // Extract component IDs by type
+      const componentsByType = path.components.sequence.reduce((acc: { [key: string]: number[] }, component: any) => {
+        if (!acc[component.type]) {
+          acc[component.type] = [];
+        }
+        acc[component.type].push(component.componentId);
         return acc;
       }, {});
 
-      // Fetch component details in parallel
-      const [coursesData, assessmentsData, webinarsData, coachingTopicsData] = await Promise.all([
-        componentsByType.course ? db
-          .select({
-            id: courses.id,
-            title: courses.title,
-            description: courses.description,
-            type: sql<string>`'course'`.as('type')
-          })
-          .from(courses)
-          .where(inArray(courses.id, componentsByType.course)) : Promise.resolve([]),
-
-        componentsByType.assessment ? db
-          .select({
-            id: assessments.id,
-            title: assessments.title,
-            description: assessments.description,
-            type: sql<string>`'assessment'`.as('type')
-          })
-          .from(assessments)
-          .where(inArray(assessments.id, componentsByType.assessment)) : Promise.resolve([]),
-
-        componentsByType.webinar ? db
-          .select({
-            id: webinars.id,
-            title: webinars.title,
-            description: webinars.description,
-            type: sql<string>`'webinar'`.as('type')
-          })
-          .from(webinars)
-          .where(inArray(webinars.id, componentsByType.webinar)) : Promise.resolve([]),
-
-        componentsByType.coachingTopic ? db
-          .select({
-            id: coachingTopics.id,
-            title: coachingTopics.name,
-            description: coachingTopics.description,
-            type: sql<string>`'coaching_cohort'`.as('type')
-          })
-          .from(coachingTopics)
-          .where(inArray(coachingTopics.id, componentsByType.coachingTopic)) : Promise.resolve([])
+      // Fetch all component details in parallel
+      const [
+        coursesResult,
+        assessmentsResult,
+        webinarsResult,
+        coachingTopicsResult
+      ] = await Promise.all([
+        componentsByType['course']?.length > 0
+          ? db
+              .select()
+              .from(courses)
+              .where(inArray(courses.id, componentsByType['course']))
+          : Promise.resolve([]),
+        componentsByType['assessment']?.length > 0
+          ? db
+              .select()
+              .from(assessments)
+              .where(inArray(assessments.id, componentsByType['assessment']))
+          : Promise.resolve([]),
+        componentsByType['webinar']?.length > 0
+          ? db
+              .select()
+              .from(webinars)
+              .where(inArray(webinars.id, componentsByType['webinar']))
+          : Promise.resolve([]),
+        componentsByType['coaching_cohort']?.length > 0
+          ? db
+              .select()
+              .from(coachingTopics)
+              .where(inArray(coachingTopics.id, componentsByType['coaching_cohort']))
+          : Promise.resolve([])
       ]);
 
+      console.log('Retrieved learning path components:', {
+        courses: coursesResult.length,
+        assessments: assessmentsResult.length,
+        webinars: webinarsResult.length,
+        coachingTopics: coachingTopicsResult.length
+      });
+
       return {
-        courses: coursesData,
-        assessments: assessmentsData,
-        webinars: webinarsData,
-        coachingTopics: coachingTopicsData
+        courses: coursesResult,
+        assessments: assessmentsResult,
+        webinars: webinarsResult,
+        coachingTopics: coachingTopicsResult
       };
     } catch (error) {
-      console.error("Error fetching learning path components:", error);
+      console.error('Error in getLearningPathComponents:', error);
       throw error;
     }
   }
