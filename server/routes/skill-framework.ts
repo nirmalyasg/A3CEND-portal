@@ -649,9 +649,8 @@ router.get('/export-csv', async (req, res) => {
           sf.assessment_criteria as framework_assessment_criteria,
           ds.name as detailed_skill_name,
           ds.description as detailed_skill_description,
-          ds.proficiency_levels as detailed_proficiency_levels,
-          ds.assessment_criteria as detailed_assessment_criteria,
-          ds.id as detailed_skill_id
+          CAST(ds.proficiency_levels AS TEXT) as detailed_proficiency_levels,
+          CAST(ds.assessment_criteria AS TEXT) as detailed_assessment_criteria
         FROM skill_framework sf
         JOIN departments d ON sf.department_id = d.id
         JOIN roles r ON sf.role_id = r.id
@@ -701,18 +700,13 @@ router.get('/export-csv', async (req, res) => {
 
       try {
         if (row.detailed_proficiency_levels) {
-          proficiencyLevels = typeof row.detailed_proficiency_levels === 'string' 
-            ? JSON.parse(row.detailed_proficiency_levels) 
-            : row.detailed_proficiency_levels;
+          proficiencyLevels = JSON.parse(row.detailed_proficiency_levels);
         }
-
         if (row.detailed_assessment_criteria) {
-          assessmentCriteria = typeof row.detailed_assessment_criteria === 'string'
-            ? JSON.parse(row.detailed_assessment_criteria)
-            : row.detailed_assessment_criteria;
+          assessmentCriteria = JSON.parse(row.detailed_assessment_criteria);
         }
-      } catch (e) {
-        console.error('Error parsing JSON:', e);
+      } catch (error) {
+        console.error('Error parsing JSON:', error);
       }
 
       const csvRow = [
@@ -720,13 +714,13 @@ router.get('/export-csv', async (req, res) => {
         row.role,
         row.competency_area,
         row.skill_name,
-        row.skill_description?.replace(/[,"\n]/g, ' '),
-        row.skill_definition?.replace(/[,"\n]/g, ' '),
+        (row.skill_description || '').replace(/[\n\r,\"]/g, ' '),
+        (row.skill_definition || '').replace(/[\n\r,\"]/g, ' '),
         row.skill_level,
         row.proficiency_level,
-        row.framework_assessment_criteria?.replace(/[,"\n]/g, ' '),
+        (row.framework_assessment_criteria || '').replace(/[\n\r,\"]/g, ' '),
         row.detailed_skill_name,
-        row.detailed_skill_description?.replace(/[,"\n]/g, ' '),
+        (row.detailed_skill_description || '').replace(/[\n\r,\"]/g, ' '),
         // Proficiency Levels with Assessment Criteria
         proficiencyLevels?.foundational || '',
         Array.isArray(assessmentCriteria?.foundational) 
@@ -744,7 +738,7 @@ router.get('/export-csv', async (req, res) => {
         Array.isArray(assessmentCriteria?.transformative)
           ? assessmentCriteria.transformative.join('; ')
           : ''
-      ].map(value => `"${(value || '').replace(/"/g, '""')}"`);
+      ].map(value => `"${(value || '').replace(/\"/g, '""')}"`);
 
       res.write(csvRow.join(',') + '\n');
     }
