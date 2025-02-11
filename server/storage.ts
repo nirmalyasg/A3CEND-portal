@@ -859,7 +859,7 @@ export class DatabaseStorage implements IStorage {
       console.error("Error in getCohortCoaches:", error);
       throw error;
     }
-  }
+    }
 
   async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
     try {
@@ -1278,7 +1278,7 @@ export class DatabaseStorage implements IStorage {
     cohortAssignments: any[];
   }> {
     try {
-      // Get individual employee assignments
+      // Get individual employee assignments with full employee details
       const employeeAssignments = await db
         .select({
           id: learningPathAssignments.id,
@@ -1288,15 +1288,15 @@ export class DatabaseStorage implements IStorage {
           employee: {
             id: hrmsProfiles.id,
             employeeId: hrmsProfiles.employeeId,
-            name: sql`concat(${hrmsProfiles.firstName}, ' ', ${hrmsProfiles.lastName})`,
+            name: sql`CONCAT(${hrmsProfiles.firstName}, ' ', ${hrmsProfiles.lastName})`,
             email: hrmsProfiles.email
           }
         })
         .from(learningPathAssignments)
         .innerJoin(hrmsProfiles, eq(learningPathAssignments.employeeId, hrmsProfiles.employeeId))
-        .where(eq(learningPathAssignments.learningPathId, parseInt(pathId)));
+        .where(eq(learningPathAssignments.learningPathId, parseInt(pathId, 10)));
 
-      // Get cohort assignments
+      // Get cohort assignments with full cohort details
       const cohortAssignments = await db
         .select({
           id: cohortLearningPathAssignments.id,
@@ -1309,7 +1309,7 @@ export class DatabaseStorage implements IStorage {
         })
         .from(cohortLearningPathAssignments)
         .innerJoin(employeeCohorts, eq(cohortLearningPathAssignments.cohortId, employeeCohorts.id))
-        .where(eq(cohortLearningPathAssignments.learningPathId, parseInt(pathId)));
+        .where(eq(cohortLearningPathAssignments.learningPathId, parseInt(pathId, 10)));
 
       return {
         employeeAssignments,
@@ -1563,31 +1563,55 @@ export class DatabaseStorage implements IStorage {
         };
       }
 
-      // Extract component IDs by type
+      // Group component IDs by type
       const componentsByType = path.components.sequence.reduce((acc: Record<string, number[]>, curr: any) => {
-        if (!acc[curr.type]) acc[curr.type] = [];
-        acc[curr.type].push(curr.componentId);
+        const type = curr.type.replace('coaching_cohort', 'coachingTopic');
+        if (!acc[type]) acc[type] = [];
+        acc[type].push(curr.componentId);
         return acc;
       }, {});
 
-      // Fetch all component details in parallel
+      // Fetch component details in parallel
       const [coursesData, assessmentsData, webinarsData, coachingTopicsData] = await Promise.all([
         componentsByType.course ? db
-          .select()
+          .select({
+            id: courses.id,
+            title: courses.title,
+            description: courses.description,
+            type: sql<string>`'course'`.as('type')
+          })
           .from(courses)
-          .where(inArray(courses.id, componentsByType.course)) : [],
+          .where(inArray(courses.id, componentsByType.course)) : Promise.resolve([]),
+
         componentsByType.assessment ? db
-          .select()
+          .select({
+            id: assessments.id,
+            title: assessments.title,
+            description: assessments.description,
+            type: sql<string>`'assessment'`.as('type')
+          })
           .from(assessments)
-          .where(inArray(assessments.id, componentsByType.assessment)) : [],
+          .where(inArray(assessments.id, componentsByType.assessment)) : Promise.resolve([]),
+
         componentsByType.webinar ? db
-          .select()
+          .select({
+            id: webinars.id,
+            title: webinars.title,
+            description: webinars.description,
+            type: sql<string>`'webinar'`.as('type')
+          })
           .from(webinars)
-          .where(inArray(webinars.id, componentsByType.webinar)) : [],
-        componentsByType.coaching_cohort ? db
-          .select()
+          .where(inArray(webinars.id, componentsByType.webinar)) : Promise.resolve([]),
+
+        componentsByType.coachingTopic ? db
+          .select({
+            id: coachingTopics.id,
+            title: coachingTopics.name,
+            description: coachingTopics.description,
+            type: sql<string>`'coaching_cohort'`.as('type')
+          })
           .from(coachingTopics)
-          .where(inArray(coachingTopics.id, componentsByType.coaching_cohort)) : []
+          .where(inArray(coachingTopics.id, componentsByType.coachingTopic)) : Promise.resolve([])
       ]);
 
       return {

@@ -36,7 +36,6 @@ export default function LearningPathDetails() {
     }
   };
 
-  // Helper function to find component details with proper type handling
   const getComponentDetails = (component: { type: string; componentId: number }) => {
     if (!path.componentDetails) return null;
 

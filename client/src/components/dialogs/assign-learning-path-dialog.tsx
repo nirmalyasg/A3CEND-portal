@@ -30,10 +30,20 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
   // Fetch employees and cohorts
   const { data: employees = [] } = useQuery({
     queryKey: ["/api/employees"],
+    select: (data) => data.map((employee: any) => ({
+      id: employee.id,
+      name: `${employee.firstName} ${employee.lastName}`,
+      email: employee.email
+    }))
   });
 
   const { data: cohorts = [] } = useQuery({
     queryKey: ["/api/employee-cohorts"],
+    select: (data) => data.map((cohort: any) => ({
+      id: cohort.id,
+      name: cohort.name,
+      description: cohort.description
+    }))
   });
 
   const handleAssign = async () => {
@@ -134,7 +144,7 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
                         key={employee.id} 
                         value={employee.id.toString()}
                       >
-                        {employee.firstName} {employee.lastName}
+                        {employee.name}
                       </SelectItem>
                     ))
                   : cohorts.map((cohort) => (
