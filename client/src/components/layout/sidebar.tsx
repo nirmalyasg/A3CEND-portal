@@ -21,7 +21,8 @@ import {
   Network,
   Users2,
   Briefcase,
-  GitBranch
+  GitBranch,
+  ListChecks
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,12 @@ const baseItems = [
         icon: GitBranch,
         href: "/skill-framework",
         adminOnly: true,
+      },
+      {
+        title: "Skill Management",
+        icon: ListChecks,
+        href: "/skill-management",
+        adminOnly: true
       },
       {
         title: "Skill Analytics",
