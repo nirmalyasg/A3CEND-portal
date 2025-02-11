@@ -1,4 +1,4 @@
-import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort } from "@shared/schema";
+import { users, User, courses, Course, learningPaths, LearningPath, skills, Skill, enrollments, Enrollment, courseModules, CourseModule, assignments, Assignment, submissions, Submission, discussions, Discussion, discussionReplies, DiscussionReply, achievements, Achievement, userAchievements, UserAchievement, analytics, Analytics, events, Event, coaches, Coach, assessmentTypes, AssessmentType, studyTopics, StudyTopic, eventRegistrations, EventRegistration, coachingSessions, CoachingSession, assessments, Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, CohortLearningPathAssignment, LearningPathAssignment } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -857,7 +857,7 @@ export class DatabaseStorage implements IStorage {
       console.log("Found assigned coaches:", results);
       return results;
     } catch (error) {
-      console.error("Error ingetCohrtCoaches:", error);
+      console.error("Error in getCohortCoaches:", error);
       throw error;
     }
   }
@@ -1709,13 +1709,9 @@ export class DatabaseStorage implements IStorage {
 
   async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
     try {
-      // First check if user exists
-      const user = await this.getUser(userId);
-      if (!user) {
-        throw new Error("User not found");
-      }
+      console.log("Fetching assigned learning paths for user:", userId);
 
-      // Get learning paths assigned directly to the user
+      // Get directly assigned paths
       const userAssignedPaths = await db
         .select({
           id: learningPaths.id,
@@ -1728,73 +1724,78 @@ export class DatabaseStorage implements IStorage {
           estimatedDuration: learningPaths.estimatedDuration,
           completionCriteria: learningPaths.completionCriteria,
           createdAt: learningPaths.createdAt,
-          updatedAt: learningPaths.updatedAt
+          updatedAt: learningPaths.updatedAt,
+          isActive: learningPaths.isActive
         })
         .from(learningPaths)
-        .innerJoin(
-          'learning_path_assignments', 
-          eq('learning_path_assignments.learningPathId', learningPaths.id)
+        .leftJoin(
+          learningPathAssignments,
+          eq(learningPathAssignments.learningPathId, learningPaths.id)
         )
         .where(
           and(
-            eq('learning_path_assignments.userId', userId),
-            eq(learningPaths.status, 'published')
+            eq(learningPathAssignments.userId, userId),
+            eq(learningPaths.status, 'published'),
+            eq(learningPaths.isActive, true)
           )
         );
 
-      // Get user's employee profile to check for cohort assignments
+      // Get user's employee profile
       const [hrmsProfile] = await db
         .select()
         .from(hrmsProfiles)
         .where(eq(hrmsProfiles.userId, userId));
 
-      if (hrmsProfile) {
-        // Get learning paths assigned to user's cohorts
-        const cohortAssignedPaths = await db
-          .select({
-            id: learningPaths.id,
-            title: learningPaths.title,
-            description: learningPaths.description,
-            objectives: learningPaths.objectives,
-            status: learningPaths.status,
-            components: learningPaths.components,
-            targetAudience: learningPaths.targetAudience,
-            estimatedDuration: learningPaths.estimatedDuration,
-            completionCriteria: learningPaths.completionCriteria,
-            createdAt: learningPaths.createdAt,
-            updatedAt: learningPaths.updatedAt
-          })
-          .from(learningPaths)
-          .innerJoin(
-            'cohort_learning_path_assignments',
-            eq('cohort_learning_path_assignments.learningPathId', learningPaths.id)
-          )
-          .innerJoin(
-            'employee_cohorts',
-            eq('employee_cohorts.id', 'cohort_learning_path_assignments.cohortId')
-          )
-          .where(
-            and(
-              eq(learningPaths.status, 'published'),
-              eq('employee_cohorts.employeeId', hrmsProfile.employeeId)
-            )
-          );
-
-        // Combine and deduplicate paths
-        const allPaths = [...userAssignedPaths, ...cohortAssignedPaths];
-        const uniquePaths = Array.from(
-          new Map(allPaths.map(path => [path.id, path])).values()
-        );
-
-        return uniquePaths;
+      if (!hrmsProfile) {
+        return userAssignedPaths;
       }
 
-      return userAssignedPaths;
+      // Get paths assigned through cohorts
+      const cohortPaths = await db
+        .select({
+          id: learningPaths.id,
+          title: learningPaths.title,
+          description: learningPaths.description,
+          objectives: learningPaths.objectives,
+          status: learningPaths.status,
+          components: learningPaths.components,
+          targetAudience: learningPaths.targetAudience,
+          estimatedDuration: learningPaths.estimatedDuration,
+          completionCriteria: learningPaths.completionCriteria,
+          createdAt: learningPaths.createdAt,
+          updatedAt: learningPaths.updatedAt,
+          isActive: learningPaths.isActive
+        })
+        .from(learningPaths)
+        .leftJoin(
+          cohortLearningPathAssignments,
+          eq(cohortLearningPathAssignments.learningPathId, learningPaths.id)
+        )
+        .leftJoin(
+          employeeCohorts,
+          eq(employeeCohorts.id, cohortLearningPathAssignments.cohortId)
+        )
+        .where(
+          and(
+            eq(employeeCohorts.employeeId, hrmsProfile.employeeId),
+            eq(learningPaths.status, 'published'),
+            eq(learningPaths.isActive, true)
+          )
+        );
+
+      // Combine and deduplicate paths
+      const allPaths = [...userAssignedPaths, ...cohortPaths];
+      const uniquePaths = Array.from(
+        new Map(allPaths.map(path => [path.id, path])).values()
+      );
+
+      return uniquePaths;
     } catch (error) {
       console.error("Error in getAssignedLearningPaths:", error);
       throw error;
     }
   }
+
   async getAllHrmsProfiles(): Promise<HrmsProfile[]> {
     try {
       console.log("Fetching all HRMS profiles...");
