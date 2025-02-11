@@ -52,7 +52,7 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="/coaching-admin">Coach Administration</BreadcrumbLink>
+              <BreadcrumbLink href="/coaching/cohorts">Coach Cohorts</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
@@ -68,7 +68,7 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
                 <CardTitle>{cohort.name}</CardTitle>
                 <CardDescription>{cohort.description}</CardDescription>
               </div>
-              <Button variant="outline" onClick={() => setLocation(`/coaching-admin/cohorts/${cohortId}/edit`)}>
+              <Button variant="outline" onClick={() => setLocation(`/coaching/cohorts/edit/${cohortId}`)}>
                 <Edit className="w-4 h-4 mr-2" /> Edit Cohort
               </Button>
             </div>
@@ -83,7 +83,7 @@ export default function CoachCohortDetails({ params }: { params: { id: string } 
               <div>
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="font-semibold">Assigned Coaches ({coaches.length})</h3>
-                  <Button variant="outline" onClick={() => setLocation(`/coaching-admin/cohorts/${cohortId}/assign`)}>
+                  <Button variant="outline" onClick={() => setLocation(`/coaching/cohorts/assign/${cohortId}`)}>
                     <Users className="w-4 h-4 mr-2" /> Assign Coaches
                   </Button>
                 </div>
