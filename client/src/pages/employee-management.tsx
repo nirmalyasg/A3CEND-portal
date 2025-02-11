@@ -60,7 +60,7 @@ interface EmployeeProfile {
     yearsOfExperience: number;
   }[];
   careerAspirations: string;
-  performanceRating: number;
+  performanceRating: number | null;
 }
 
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
@@ -151,7 +151,7 @@ export default function EmployeeManagementPage() {
 
     const matchesPerformance =
       performanceFilter === "all" ||
-      employee.performanceRating >= Number(performanceFilter);
+      (employee.performanceRating !== null && employee.performanceRating >= Number(performanceFilter));
 
     const matchesSkill =
       skillFilter === "all" ||
@@ -252,6 +252,9 @@ export default function EmployeeManagementPage() {
       header: "Performance",
       cell: ({ row }: { row: any }) => {
         const rating = row.original.performanceRating;
+        if (rating === undefined || rating === null) {
+          return <Badge variant="secondary">N/A</Badge>;
+        }
         return (
           <Badge variant={rating >= 4 ? "default" : "secondary"}>
             {rating.toFixed(1)}
