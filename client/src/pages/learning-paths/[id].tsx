@@ -2,11 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
-import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Progress } from "@/components/ui/progress";
 
 export default function LearningPathDetails() {
   const { user } = useAuth();
@@ -14,10 +18,12 @@ export default function LearningPathDetails() {
   const [, navigate] = useLocation();
   const pathId = params?.id ? parseInt(params.id) : null;
 
-  const { data: path } = useQuery<LearningPath>({
+  const { data: pathData, isLoading } = useQuery({
     queryKey: [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
   });
+
+  const path = pathData as LearningPath & { assignments?: any[] };
 
   // Fetch all available components regardless of whether they're used in the current path
   const { data: courses } = useQuery<Array<{ id: number; title: string; description: string }>>({
@@ -35,6 +41,24 @@ export default function LearningPathDetails() {
   const { data: coachCohorts } = useQuery<Array<{ id: number; name: string; description: string }>>({
     queryKey: ['/api/coach-cohorts'],
   });
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-8">
+          <div className="animate-pulse space-y-4">
+            <div className="h-8 w-1/3 bg-muted rounded"></div>
+            <div className="h-4 w-1/2 bg-muted rounded"></div>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="h-32 bg-muted rounded"></div>
+              <div className="h-32 bg-muted rounded"></div>
+              <div className="h-32 bg-muted rounded"></div>
+            </div>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   if (!path) {
     return (
@@ -85,12 +109,6 @@ export default function LearningPathDetails() {
     }
   };
 
-  console.log('Path components:', path.components.sequence);
-  console.log('Available courses:', courses);
-  console.log('Available webinars:', webinars);
-  console.log('Available assessments:', assessments);
-  console.log('Available coach cohorts:', coachCohorts);
-
   return (
     <DashboardLayout>
       <div className="container mx-auto py-8">
@@ -105,9 +123,12 @@ export default function LearningPathDetails() {
               <p className="text-muted-foreground">{path.description}</p>
             </div>
           </div>
-          {user?.isAdmin && (
-            <AssignLearningPathDialog pathId={path.id} />
-          )}
+          <div className="flex items-center gap-4">
+            <Badge variant={path.status === 'published' ? 'default' : 'secondary'}>
+              {path.status}
+            </Badge>
+            {user?.isAdmin && <AssignLearningPathDialog pathId={path.id} />}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
@@ -134,10 +155,13 @@ export default function LearningPathDetails() {
           <Card>
             <CardHeader className="flex flex-row items-center space-x-4">
               <Award className="h-5 w-5 text-primary" />
-              <CardTitle>Status</CardTitle>
+              <CardTitle>Completion Criteria</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="capitalize">{path.status || "Not specified"}</p>
+              <div className="space-y-2">
+                <p>Minimum Score: {path.completionCriteria?.minimumScore || 70}%</p>
+                <p>Time Limit: {path.completionCriteria?.timeLimit || 30} days</p>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -157,48 +181,85 @@ export default function LearningPathDetails() {
           </Card>
         )}
 
-        {path.components?.sequence && path.components.sequence.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Learning Path Components</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {path.components.sequence.map((component, index) => {
-                  const details = getComponentDetails(component);
-                  console.log('Component:', component);
-                  console.log('Component details:', details);
-                  const title = component.componentTitle || details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
-                  return (
-                    <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg">
-                      <div className="flex-shrink-0">
-                        {getComponentIcon(component.type)}
-                      </div>
-                      <div className="flex-grow">
-                        <div className="font-medium">
-                          {title}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          {details?.description && (
-                            <p className="mb-1">{details.description}</p>
-                          )}
-                          <div className="flex items-center gap-4">
-                            <span className="text-sm text-muted-foreground">
-                              {component.estimatedDuration} minutes • {component.type.replace('_', ' ')}
-                            </span>
-                            {component.requiredForCompletion && (
-                              <span className="text-primary font-medium">Required</span>
-                            )}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            {path.components?.sequence && path.components.sequence.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Learning Path Components</CardTitle>
+                  <CardDescription>Required components are marked with a checkmark</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ScrollArea className="h-[500px] pr-4">
+                    <div className="space-y-4">
+                      {path.components.sequence.map((component, index) => {
+                        const details = getComponentDetails(component);
+                        const title = component.componentTitle || details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
+                        return (
+                          <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors">
+                            <div className="flex-shrink-0">
+                              {getComponentIcon(component.type)}
+                            </div>
+                            <div className="flex-grow">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium">{title}</span>
+                                {component.requiredForCompletion && (
+                                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                                )}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                {details?.description && (
+                                  <p className="mb-1">{details.description}</p>
+                                )}
+                                <div className="flex items-center gap-4 mt-2">
+                                  <span className="text-sm">
+                                    {component.estimatedDuration} minutes • {component.type.replace('_', ' ')}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
                           </div>
+                        );
+                      })}
+                    </div>
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {user?.isAdmin && path.assignments && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Assignments</CardTitle>
+                <CardDescription>Employees assigned to this path</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-[500px] pr-4">
+                  <div className="space-y-4">
+                    {path.assignments.map((assignment: any) => (
+                      <div key={assignment.id} className="p-4 border rounded-lg">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium">{assignment.employee.name}</p>
+                            <p className="text-sm text-muted-foreground">{assignment.employee.email}</p>
+                          </div>
+                          <Progress value={assignment.progress || 0} className="w-20" />
+                        </div>
+                        <div className="mt-2 text-sm">
+                          <p>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</p>
+                          {assignment.completedAt && (
+                            <p>Completed: {new Date(assignment.completedAt).toLocaleDateString()}</p>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                    ))}
+                  </div>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       </div>
     </DashboardLayout>
   );

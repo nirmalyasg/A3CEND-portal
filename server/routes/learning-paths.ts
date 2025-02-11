@@ -34,6 +34,35 @@ router.get("/", async (req, res) => {
   }
 });
 
+// Get a specific learning path by ID with all related data
+router.get("/:id", async (req, res) => {
+  try {
+    const pathId = parseInt(req.params.id);
+    const path = await storage.getLearningPath(pathId);
+
+    if (!path) {
+      return res.status(404).json({ message: "Learning path not found" });
+    }
+
+    // Get assignments if user is admin
+    let assignments = [];
+    if (req.user.isAdmin) {
+      assignments = await storage.getLearningPathAssignments(pathId);
+    }
+
+    return res.json({
+      ...path,
+      assignments
+    });
+  } catch (error) {
+    console.error("Error fetching learning path:", error);
+    return res.status(500).json({
+      message: "Failed to fetch learning path details",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
 // Get assigned learning paths for a specific user
 router.get("/assigned/:userId", async (req, res) => {
   try {
@@ -49,6 +78,25 @@ router.get("/assigned/:userId", async (req, res) => {
     console.error("Error fetching assigned learning paths:", error);
     return res.status(500).json({ 
       message: "Failed to fetch assigned learning paths",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Get assignments for a specific learning path
+router.get("/:id/assignments", async (req, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Unauthorized access" });
+    }
+
+    const pathId = parseInt(req.params.id);
+    const assignments = await storage.getLearningPathAssignments(pathId);
+    return res.json(assignments);
+  } catch (error) {
+    console.error("Error fetching learning path assignments:", error);
+    return res.status(500).json({
+      message: "Failed to fetch learning path assignments",
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
