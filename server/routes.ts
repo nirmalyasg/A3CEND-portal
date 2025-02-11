@@ -225,6 +225,52 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Employee Cohorts endpoints
+  app.get("/api/employee-cohorts", async (req, res) => {
+    try {
+      const cohorts = await storage.getAllEmployeeCohorts();
+      res.json(cohorts);
+    } catch (error) {
+      console.error("Error fetching employee cohorts:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch employee cohorts",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.get("/api/employee-cohorts/:id", async (req, res) => {
+    try {
+      const cohortId = parseInt(req.params.id);
+      const cohort = await storage.getEmployeeCohort(cohortId);
+      if (!cohort) {
+        return res.status(404).json({ message: "Employee cohort not found" });
+      }
+      res.json(cohort);
+    } catch (error) {
+      console.error("Error fetching employee cohort:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch employee cohort",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Employees endpoint
+  app.get("/api/employees", async (req, res) => {
+    try {
+      const employees = await storage.getAllHrmsProfiles();
+      res.json(employees);
+    } catch (error) {
+      console.error("Error fetching employees:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch employees",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -172,7 +172,10 @@ export interface IStorage {
   })[]>;
 
   // Learning Path Assignments
-  getLearningPathAssignments(pathId: string): Promise<any>;
+  getLearningPathAssignments(pathId: string): Promise<{
+    employeeAssignments: any[];
+    cohortAssignments: any[];
+  }>;
   getCohortLearningPathAssignments(employeeId: string): Promise<LearningPath[]>;
   assignLearningPathToEmployee(assignment: Omit<LearningPathAssignment, "id">): Promise<LearningPathAssignment>;
   assignLearningPathToCohort(assignment: Omit<CohortLearningPathAssignment, "id">): Promise<CohortLearningPathAssignment>;
@@ -856,10 +859,10 @@ export class DatabaseStorage implements IStorage {
       console.log("Found assigned coaches:", results);
       return results;
     } catch (error) {
-      console.error("Error in getCohortCoaches:", error);
+      console.error("Error in getCohrtCoaches:", error);
       throw error;
     }
-    }
+  }
 
   async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
     try {
@@ -1053,7 +1056,11 @@ export class DatabaseStorage implements IStorage {
   async getAllEmployeeCohorts(): Promise<EmployeeCohort[]> {
     try {
       console.log("Fetching all employee cohorts...");
-      const cohorts = await db.select().from(employeeCohorts);
+      const cohorts = await db
+        .select()
+        .from(employeeCohorts)
+        .orderBy(desc(employeeCohorts.createdAt));
+
       console.log(`Found ${cohorts.length} employee cohorts`);
       return cohorts;
     } catch (error) {
@@ -1073,16 +1080,15 @@ export class DatabaseStorage implements IStorage {
         return undefined;
       }
 
-      const employees = await Promise.all(
-        (cohort.employeeIds || []).map(async (empId) => {
-          const employee = await this.getEmployee(empId);
-          return employee;
-        })
-      );
+      // Fetch employee details for the cohort
+      const employees = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(sql`${hrmsProfiles.id} = ANY(${cohort.employeeIds}::int[])`);
 
       return {
         ...cohort,
-        employees: employees.filter((emp): emp is HrmsProfile => emp !== undefined)
+        employees
       };
     } catch (error) {
       console.error("Error in getEmployeeCohort:", error);
@@ -1711,6 +1717,21 @@ export class DatabaseStorage implements IStorage {
       return assignments.map(({ learningPath }) => learningPath);
     } catch (error) {
       console.error("Error fetching assigned learning paths:", error);
+      throw error;
+    }
+  }
+  async getAllHrmsProfiles(): Promise<HrmsProfile[]> {
+    try {
+      console.log("Fetching all HRMS profiles...");
+      const profiles = await db
+        .select()
+        .from(hrmsProfiles)
+        .orderBy(hrmsProfiles.lastName, hrmsProfiles.firstName);
+
+      console.log(`Found ${profiles.length} HRMS profiles`);
+      return profiles;
+    } catch (error) {
+      console.error("Error in getAllHrmsProfiles:", error);
       throw error;
     }
   }
