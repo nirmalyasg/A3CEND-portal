@@ -703,25 +703,6 @@ export const coachTopicsRelations = relations(coachTopics, ({ one }) => ({
   }),
 }));
 
-export const coachCohortsRelations = relations(coachCohorts, ({ many }) => ({
-  cohortCoaches: many(cohortCoaches),
-}));
-
-export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
-  cohort: one(coachCohorts, {
-    fields: [cohortCoaches.cohortId],
-    references: [coachCohorts.id],
-  }),
-  coach: one(coaches, {
-    fields: [cohortCoaches.coachId],
-    references: [coaches.id],
-  }),
-}));
-
-export const employeeCohortsRelations = relations(employeeCohorts, ({ many }) => ({
-  employees: many(hrmsProfiles),
-}));
-
 export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
   tmsProfile: one(tmsProfiles, {
     fields: [hrmsProfiles.employeeId],
@@ -737,6 +718,25 @@ export const tmsProfilesRelations = relations(tmsProfiles, ({ one }) => ({
   hrmsProfile: one(hrmsProfiles, {
     fields: [tmsProfiles.hrmsEmployeeId],
     references: [hrmsProfiles.employeeId],
+  }),
+}));
+
+export const employeeCohortsRelations = relations(employeeCohorts, ({ many }) => ({
+  employees: many(hrmsProfiles),
+}));
+
+export const coachCohortsRelations = relations(coachCohorts, ({ many }) => ({
+  cohortCoaches: many(cohortCoaches),
+}));
+
+export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
+  cohort: one(coachCohorts, {
+    fields: [cohortCoaches.cohortId],
+    references: [coachCohorts.id],
+  }),
+  coach: one(coaches, {
+    fields: [cohortCoaches.coachId],
+    references: [coaches.id],
   }),
 }));
 
@@ -811,28 +811,6 @@ export const learningPathAssignmentsRelations = relations(learningPathAssignment
   }),
 }));
 
-export const competencyAreasRelations = relations(competencyAreas, ({ many }) => ({
-  skillFramework: many(skillFramework),
-}));
-
-export const skillFrameworkRelations = relations(skillFramework, ({ one }) => ({
-  department: one(departments, {
-    fields: [skillFramework.departmentId],
-    references: [departments.id],
-  }),
-  role: one(roles, {
-    fields: [skillFramework.roleId],
-    references: [roles.id],
-  }),
-  competencyArea: one(competencyAreas, {
-    fields: [skillFramework.competencyAreaId],
-    references: [competencyAreas.id],
-  }),
-  skill: one(skills, {
-    fields: [skillFramework.skillId],
-    references: [skills.id],
-  }),
-}));
 
 // =====================
 // Types
@@ -896,11 +874,11 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
 export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
-  proficiencyLevels: z.object({
+  proficiencyLevels:z.object({
     foundational: z.string(),
     intermediate: z.string(),
     advanced: z.string(),
-    transformative: string(),
+    transformative: z.string(),
   }),
   assessmentCriteria: z.object({
     foundational: z.array(z.string()),
@@ -915,8 +893,7 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
   category: z.string().min(1, "Category is required"),
-  difficulty: z.string().min(1, "Difficulty level is required"),
-  format: z.enum(["self-paced", "instructor-led", "hybrid"]),
+  difficulty: z.string().min(1, "Difficulty level is required"),format: z.enum(["self-paced", "instructor-led", "hybrid"]),
   learningObjectives: z.array(z.string()).optional().nullable(),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
 });
@@ -1066,8 +1043,9 @@ export const insertEmployeeCohortSchema = createInsertSchema(employeeCohorts).ex
 export const insertLearningPathAssignmentSchema = createInsertSchema(learningPathAssignments).extend({
   learningPathId: z.number(),
   employeeId: z.string(),
+  status: z.enum(['not_started', 'in_progress', 'completed', 'overdue']),
+  progress: z.number().min(0).max(100),
   dueDate: z.coerce.date().optional(),
-  status: z.enum(['in_progress', 'completed', 'overdue']).default('in_progress'),
 });
 
 export const insertCohortLearningPathAssignmentSchema = createInsertSchema(cohortLearningPathAssignments).extend({
@@ -1075,5 +1053,3 @@ export const insertCohortLearningPathAssignmentSchema = createInsertSchema(cohor
   cohortId: z.number(),
   dueDate: z.coerce.date().optional(),
 });
-
-// Relations are defined above, removing duplicates
