@@ -28,6 +28,7 @@ import EmployeeCohorts from "@/pages/employee-cohorts";
 import EmployeeCohortDetails from "@/pages/employee-cohort-details";
 import EmployeeDetail from "@/pages/employee-detail";
 import CoachingAdmin from "@/pages/coaching-admin";
+import CoachCohortsPage from "@/pages/coaching/cohorts";
 import CoachCohortDetails from "@/pages/coach-cohort-details";
 import SkillFrameworkPage from "@/pages/skill-framework-page";
 import SkillManagementPage from "@/pages/skill-management";
@@ -61,10 +62,13 @@ function Router() {
       <ProtectedRoute path="/employee-cohorts/create" component={EmployeeCohorts} />
       <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetails} />
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />
-      <ProtectedRoute path="/admin/coaching" component={CoachingAdmin} />
-      <ProtectedRoute path="/admin/coaching/cohorts" component={CoachingAdmin} />
-      <ProtectedRoute path="/admin/coaching/profile/:id" component={CoachingProfilePage} />
-      <ProtectedRoute path="/admin/coaching/cohorts/:id" component={CoachCohortDetails} />
+
+      {/* Coaching Admin Routes */}
+      <ProtectedRoute path="/coaching-admin" component={CoachingAdmin} />
+      <ProtectedRoute path="/coaching/cohorts" component={CoachCohortsPage} />
+      <ProtectedRoute path="/coaching/cohorts/:id" component={CoachCohortDetails} />
+      <ProtectedRoute path="/coaching/profile/:id" component={CoachingProfilePage} />
+
       <Route component={NotFound} />
     </Switch>
   );
