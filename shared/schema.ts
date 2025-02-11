@@ -739,12 +739,17 @@ export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
   }),
 }));
 
+
 export const learningPathsRelations = relations(learningPaths, ({ many }) => ({
   assignments: many(learningPathAssignments),
   cohortAssignments: many(cohortLearningPathAssignments),
 }));
 
+export const employeeCohortsRelations = relations(employeeCohorts, ({ many }) => ({
+  employees: many(hrmsProfiles),
+}));
 
+// Add relation for courseContent
 export const courseContentRelations = relations(courseContent, ({ one }) => ({
   course: one(courses, {
     fields: [courseContent.courseId],
@@ -752,6 +757,16 @@ export const courseContentRelations = relations(courseContent, ({ one }) => ({
   }),
 }));
 
+// Add the type definition
+export type CourseContent = typeof courseContent.$inferSelect;
+export const insertCourseContentSchema = createInsertSchema(courseContent).extend({
+  contentType: z.enum(['video', 'document', 'audio', 'link']),
+  url: z.string().url().optional(),
+  fileKey: z.string().optional(),
+  isRequired: z.boolean().default(false),
+});
+
+// Add relations for the new tables
 export const departmentsRelations = relations(departments, ({ many }) => ({
   roles: many(roles),
   skillFramework: many(skillFramework),
@@ -788,45 +803,6 @@ export const skillFrameworkRelations = relations(skillFramework, ({ one }) => ({
   }),
 }));
 
-export const skillsRelations = relations(skills, ({ many }) => ({
-  detailedSkills: many(detailedSkills),
-  webinars: many(webinars),
-  learningPaths: many(learningPaths),
-  courses: many(courses),
-}));
-
-export const detailedSkillsRelations = relations(detailedSkills, ({ one }) => ({
-  skill: one(skills, {
-    fields: [detailedSkills.skillId],
-    references: [skills.id],
-  }),
-}));
-
-
-export const learningPathAssignmentsRelations = relations(learningPathAssignments, ({ one }) => ({
-  learningPath: one(learningPaths, {
-    fields: [learningPathAssignments.learningPathId],
-    references: [learningPaths.id]
-  }),
-  employee: one(hrmsProfiles, {
-    fields: [learningPathAssignments.employeeId],
-    references: [hrmsProfiles.employeeId]
-  })
-}));
-
-export const employeeCohortsRelations = relations(employeeCohorts, ({ many }) => ({
-  employees: many(hrmsProfiles),
-}));
-
-// Add the type definition
-export type CourseContent = typeof courseContent.$inferSelect;
-export const insertCourseContentSchema = createInsertSchema(courseContent).extend({
-  contentType: z.enum(['video', 'document', 'audio', 'link']),
-  url: z.string().url().optional(),
-  fileKey: z.string().optional(),
-  isRequired: z.boolean().default(false),
-});
-
 // Add after other export types
 export type UserDocument = typeof userDocuments.$inferSelect;
 export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend({
@@ -842,6 +818,56 @@ export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend
   }),
 });
 
+// Add relation to skills table
+export const skillsRelations = relations(skills, ({ many }) => ({
+  detailedSkills: many(detailedSkills),
+  webinars: many(webinars),
+  learningPaths: many(learningPaths),
+  courses: many(courses),
+}));
+
+// Add relation to detailed skills table
+export const detailedSkillsRelations = relations(detailedSkills, ({ one }) => ({
+  skill: one(skills, {
+    fields: [detailedSkills.skillId],
+    references: [skills.id],
+  }),
+}));
+
+// Add insert schema for detailed skills
+export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  proficiencyLevels: z.object({
+    foundational: z.string(),
+    intermediate: z.string(),
+    advanced: z.string(),
+    transformative: z.string(),
+  }),
+  assessmentCriteria: z.object({
+    foundational: z.array(z.string()),
+    intermediate: z.array(z.string()),
+    advanced: z.array(z.string()),
+    transformative: z.array(z.string()),
+  }),
+});
+
+// Add type for detailed skills
+export type DetailedSkill = typeof detailedSkills.$inferSelect;
+export type InsertDetailedSkill = z.infer<typeof insertDetailedSkillSchema>;
+export type EmployeeCohort = typeof employeeCohorts.$inferSelect;
+export const insertEmployeeCohortSchema= createInsertSchema(employeeCohorts).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  locationPreference: z.enum(["remote", "in-person", "hybrid"]),
+  employeeIds: z.array(z.number()).optional().nullable(),
+});
+
+export const employeeCohortsRelations = relations(employeeCohorts, ({ many }) => ({
+  employees: many(hrmsProfiles),
+}));
+
+// Add new relation types
 export type Assessment = typeof assessments.$inferSelect;
 export type Webinar = typeof webinars.$inferSelect;
 export type CoachingTopic = typeof coachingTopics.$inferSelect;
@@ -869,84 +895,34 @@ export type CoachCohort = typeof coachCohorts.$inferSelect;
 export type CohortCoach = typeof cohortCoaches.$inferSelect;
 export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
 export type TmsProfile = typeof tmsProfiles.$inferSelect;
-export type DetailedSkill = typeof detailedSkills.$inferSelect;
-export type EmployeeCohort = typeof employeeCohorts.$inferSelect;
+export type InsertLearningPath = z.infer<typeof insertLearningPathSchema>;
 
-// Insert schemas
+// Add new insert schemas
 export const insertAssessmentSchema = createInsertSchema(assessments).extend({
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
   type: z.enum(["quiz", "project", "peer-review"]),
-  questions: z.array(z.object({
-    id: z.number(),
-    question: z.string(),
-    type: z.enum(["multiple-choice", "open-ended", "true-false"]),
-    options: z.array(z.string()).optional(),
-    correctAnswer: z.union([z.string(), z.number()]).optional(),
-    points: z.number(),
-  })).optional(),
+  passingScore: z.number().min(0).max(100),
 });
-
 export const insertWebinarSchema = createInsertSchema(webinars).extend({
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
+  scheduledAt: z.coerce.date(),
+  presenterId: z.number(),
   format: z.enum(["live", "recorded", "hybrid"]),
-  scheduledAt: z.string().transform((str) => new Date(str)),
-  duration: z.number().min(15, "Duration must be at least 15 minutes"),
+  duration: z.number().min(1, "Durationmust be greater than 0"),
 });
-
 export const insertCoachingTopicSchema = createInsertSchema(coachingTopics).extend({
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
 });
+export const insertCoachTopicSchema = createInsertSchema(coachTopics);
+export const insertUserSchema = createInsertSchema(users);
 
-export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
-  proficiencyLevels: z.object({
-    foundational: z.string(),
-    intermediate: z.string(),
-    advanced: z.string(),
-    transformative: z.string(),
-  }),
-  assessmentCriteria: z.object({
-    foundational: z.array(z.string()),
-    intermediate: z.array(z.string()),
-    advanced: z.array(z.string()),
-    transformative: z.array(z.string()),
-  }),
-});
-
-export const insertEmployeeCohortSchema = createInsertSchema(employeeCohorts).extend({
-  name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
-  locationPreference: z.enum(["remote", "in-person", "hybrid"]),
-  employeeIds: z.array(z.number()).optional().nullable(),
-});
-
-export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend({
-  title: z.string().min(1, "Title is required"),
-  documentType: z.enum(["resume", "certification", "link"]),
-  metadata: z.object({
-    fileSize: z.number().optional(),
-    mimeType: z.string().optional(),
-    uploadedAt: z.string(),
-    description: z.string().optional(),
-    expiryDate: z.string().optional(),
-    issuer: z.string().optional(),
-  }),
-});
-
-export type InsertAssessment = z.infer<typeof insertAssessmentSchema>;
-export type InsertWebinar = z.infer<typeof insertWebinarSchema>;
-export type InsertCoachingTopic = z.infer<typeof insertCoachingTopicSchema>;
-export type InsertDetailedSkill = z.infer<typeof insertDetailedSkillSchema>;
-export type InsertEmployeeCohort = z.infer<typeof insertEmployeeCohortSchema>;
-export type InsertUserDocument = z.infer<typeof insertUserDocumentSchema>;
-
+// Update the learning path insert schema
 export const insertLearningPathSchema = createInsertSchema(learningPaths).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
@@ -1095,3 +1071,41 @@ export const learningPathsRelations = relations(learningPaths, ({ many }) => ({
   assignments: many(learningPathAssignments),
   cohortAssignments: many(cohortLearningPathAssignments),
 }));
+
+
+export const skillsRelations = relations(skills, ({ many }) => ({
+  detailedSkills: many(detailedSkills),
+  webinars: many(webinars),
+  learningPaths: many(learningPaths),
+  courses: many(courses),
+}));
+
+// Add relation to detailed skills table
+export const detailedSkillsRelations = relations(detailedSkills, ({ one }) => ({
+  skill: one(skills, {
+    fields: [detailedSkills.skillId],
+    references: [skills.id],
+  }),
+}));
+
+// Add insert schema for detailed skills
+export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().min(1, "Description is required"),
+  proficiencyLevels: z.object({
+    foundational: z.string(),
+    intermediate: z.string(),
+    advanced: z.string(),
+    transformative: z.string(),
+  }),
+  assessmentCriteria: z.object({
+    foundational: z.array(z.string()),
+    intermediate: z.array(z.string()),
+    advanced: z.array(z.string()),
+    transformative: z.array(z.string()),
+  }),
+});
+
+// Add type for detailed skills
+export type DetailedSkill = typeof detailedSkills.$inferSelect;
+export type InsertDetailedSkill = z.infer<typeof insertDetailedSkillSchema>;
