@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -14,11 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, File, Link as LinkIcon, Upload } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { z } from "zod";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Badge } from "@/components/ui/badge";
+import { Loader2, Plus, FileText, Link as LinkIcon } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface LearningPathComponents {
   courses: Course[];
@@ -62,6 +62,32 @@ export default function CoursesPage() {
   const [contentDialogOpen, setContentDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
+  // For admin: fetch all courses
+  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
+    queryKey: ["/api/courses"],
+    enabled: user?.isAdmin,
+  });
+
+  // For regular users: fetch courses from their learning paths
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
+    queryKey: [`/api/users/${user?.id}/learning-path-components`],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+
+  // Query for skills with full framework data
+  const { data: skills } = useQuery<Skill[]>({
+    queryKey: ['/api/skill-framework/skills'],
+  });
+
+  // Use the appropriate courses based on user type
+  const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses ?? [];
+  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
+
+  const skillOptions = skills?.map(skill => ({
+    value: skill.id.toString(),
+    label: skill.name,
+  })) || [];
+
   const contentForm = useForm<ContentFormData>({
     resolver: zodResolver(contentSchema),
     defaultValues: {
@@ -93,47 +119,6 @@ export default function CoursesPage() {
       content: []
     },
   });
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
-    }
-  };
-
-  const handleContentSubmit = async (data: ContentFormData) => {
-    try {
-      if (data.contentType !== 'link' && selectedFile) {
-        setUploading(true);
-        const formData = new FormData();
-        formData.append('file', selectedFile);
-
-        const uploadResponse = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!uploadResponse.ok) {
-          throw new Error('Failed to upload file');
-        }
-
-        const { fileKey } = await uploadResponse.json();
-        data.fileKey = fileKey;
-      }
-
-      setContentItems([...contentItems, data]);
-      setContentDialogOpen(false);
-      contentForm.reset();
-      setSelectedFile(null);
-    } catch (error) {
-      toast({
-        title: "Failed to add content",
-        description: error instanceof Error ? error.message : "Unknown error occurred",
-        variant: "destructive",
-      });
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
@@ -178,39 +163,52 @@ export default function CoursesPage() {
     },
   });
 
-  const onSubmit = (data: CourseFormData) => {
-    if (user?.isAdmin) {
-      createMutation.mutate({...data, content: contentItems});
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
     }
   };
 
-  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
-    queryKey: ["/api/courses"],
-    enabled: user?.isAdmin,
-  });
+  const handleContentSubmit = async (data: ContentFormData) => {
+    try {
+      if (data.contentType !== 'link' && selectedFile) {
+        setUploading(true);
+        const formData = new FormData();
+        formData.append('file', selectedFile);
 
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
-    queryKey: [`/api/users/${user?.id}/learning-path-components`],
-    enabled: !user?.isAdmin && !!user?.id,
-  });
+        const uploadResponse = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData,
+        });
 
-  // Query for skills with full framework data
-  const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
-    queryKey: ['/api/skill-framework/skills'],
-  });
+        if (!uploadResponse.ok) {
+          throw new Error('Failed to upload file');
+        }
 
-  // Update the skill options to use framework skills
-  const skillOptions = skills?.map(skill => ({
-    value: skill.id.toString(),
-    label: skill.name,
-  })) || [];
+        const { fileKey } = await uploadResponse.json();
+        data.fileKey = fileKey;
+      }
 
+      setContentItems([...contentItems, data]);
+      setContentDialogOpen(false);
+      contentForm.reset();
+      setSelectedFile(null);
+    } catch (error) {
+      toast({
+        title: "Failed to add content",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
 
-  const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses || [];
-  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
-
-  const watchContentType = contentForm.watch("contentType");
-
+  const onSubmit = (data: CourseFormData) => {
+    if (user?.isAdmin) {
+      createMutation.mutate(data);
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -357,7 +355,7 @@ export default function CoursesPage() {
                             <Input
                               type="number"
                               {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              onChange={(e) => field.onChange(parseInt(e.target.value, 10))}
                             />
                           </FormControl>
                           <FormMessage />
@@ -436,7 +434,7 @@ export default function CoursesPage() {
                                   )}
                                 />
 
-                                {watchContentType === 'link' ? (
+                                {contentForm.watch("contentType") === 'link' ? (
                                   <FormField
                                     control={contentForm.control}
                                     name="url"
@@ -449,7 +447,7 @@ export default function CoursesPage() {
                                         <FormMessage />
                                       </FormItem>
                                     )}
-                                  /> 
+                                  />
                                 ) : (
                                   <FormItem>
                                     <FormLabel>Upload File</FormLabel>
@@ -459,9 +457,9 @@ export default function CoursesPage() {
                                           type="file"
                                           onChange={handleFileChange}
                                           accept={
-                                            watchContentType === 'video' ? 'video/*' :
-                                            watchContentType === 'document' ? '.pdf,.doc,.docx' :
-                                            watchContentType === 'audio' ? 'audio/*' : undefined
+                                            contentForm.watch("contentType") === 'video' ? 'video/*' :
+                                            contentForm.watch("contentType") === 'document' ? '.pdf,.doc,.docx' :
+                                            contentForm.watch("contentType") === 'audio' ? 'audio/*' : undefined
                                           }
                                         />
                                         {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -515,7 +513,7 @@ export default function CoursesPage() {
                                   {content.contentType === "link" ? (
                                     <LinkIcon className="h-4 w-4" />
                                   ) : (
-                                    <File className="h-4 w-4" />
+                                    <FileText className="h-4 w-4" />
                                   )}
                                   <CardTitle className="text-sm font-medium">
                                     {content.title}
@@ -568,7 +566,7 @@ export default function CoursesPage() {
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => {
               // Map course skills using the framework skills data
-              const courseSkills = skills?.filter(skill => 
+              const courseSkills = skills?.filter(skill =>
                 course.skillIds?.includes(skill.id)
               ) || [];
 
