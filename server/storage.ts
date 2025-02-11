@@ -863,7 +863,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
-    try {
+    try{
       console.log("Creating coach cohort with data:", cohort);
       const [created] = await db.insert(coachCohorts).values({
         name: cohort.name,
@@ -1709,82 +1709,51 @@ export class DatabaseStorage implements IStorage {
 
   async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
     try {
-      console.log("Fetching assigned learning paths for user:", userId);
-
-      // Get directly assigned paths
-      const userAssignedPaths = await db
-        .select({
-          id: learningPaths.id,
-          title: learningPaths.title,
-          description: learningPaths.description,
-          objectives: learningPaths.objectives,
-          status: learningPaths.status,
-          components: learningPaths.components,
-          targetAudience: learningPaths.targetAudience,
-          estimatedDuration: learningPaths.estimatedDuration,
-          completionCriteria: learningPaths.completionCriteria,
-          createdAt: learningPaths.createdAt,
-          updatedAt: learningPaths.updatedAt,
-          isActive: learningPaths.isActive
-        })
-        .from(learningPaths)
-        .leftJoin(
-          learningPathAssignments,
-          eq(learningPathAssignments.learningPathId, learningPaths.id)
-        )
-        .where(
-          and(
-            eq(learningPathAssignments.userId, userId),
-            eq(learningPaths.status, 'published'),
-            eq(learningPaths.isActive, true)
-          )
-        );
-
-      // Get user's employee profile
+      // Get the user's HRMS profile to get employeeId
       const [hrmsProfile] = await db
         .select()
         .from(hrmsProfiles)
         .where(eq(hrmsProfiles.userId, userId));
 
       if (!hrmsProfile) {
-        return userAssignedPaths;
+        return [];
       }
 
-      // Get paths assigned through cohorts
-      const cohortPaths = await db
+      // Get learning paths directly assigned to the employee
+      const employeeAssignments = await db
         .select({
-          id: learningPaths.id,
-          title: learningPaths.title,
-          description: learningPaths.description,
-          objectives: learningPaths.objectives,
-          status: learningPaths.status,
-          components: learningPaths.components,
-          targetAudience: learningPaths.targetAudience,
-          estimatedDuration: learningPaths.estimatedDuration,
-          completionCriteria: learningPaths.completionCriteria,
-          createdAt: learningPaths.createdAt,
-          updatedAt: learningPaths.updatedAt,
-          isActive: learningPaths.isActive
+          learningPath: learningPaths
         })
-        .from(learningPaths)
-        .leftJoin(
+        .from(learningPathAssignments)
+        .innerJoin(
+          learningPaths,
+          eq(learningPathAssignments.learningPathId, learningPaths.id)
+        )
+        .where(eq(learningPathAssignments.employeeId, hrmsProfile.employeeId));
+
+      // Get employee's cohort assignments
+      const cohortAssignments = await db
+        .select({
+          learningPath: learningPaths
+        })
+        .from(employeeCohorts)
+        .innerJoin(
           cohortLearningPathAssignments,
+          eq(employeeCohorts.cohortId, cohortLearningPathAssignments.cohortId)
+        )
+        .innerJoin(
+          learningPaths,
           eq(cohortLearningPathAssignments.learningPathId, learningPaths.id)
         )
-        .leftJoin(
-          employeeCohorts,
-          eq(employeeCohorts.id, cohortLearningPathAssignments.cohortId)
-        )
-        .where(
-          and(
-            eq(employeeCohorts.employeeId, hrmsProfile.employeeId),
-            eq(learningPaths.status, 'published'),
-            eq(learningPaths.isActive, true)
-          )
-        );
+        .where(eq(employeeCohorts.employeeId, hrmsProfile.employeeId));
 
-      // Combine and deduplicate paths
-      const allPaths = [...userAssignedPaths, ...cohortPaths];
+      // Combine and deduplicate learning paths
+      const allPaths = [
+        ...employeeAssignments.map(a => a.learningPath),
+        ...cohortAssignments.map(a => a.learningPath)
+      ];
+
+      // Remove duplicates based on learning path ID
       const uniquePaths = Array.from(
         new Map(allPaths.map(path => [path.id, path])).values()
       );
@@ -1792,7 +1761,7 @@ export class DatabaseStorage implements IStorage {
       return uniquePaths;
     } catch (error) {
       console.error("Error in getAssignedLearningPaths:", error);
-      throw error;
+      return [];
     }
   }
 
