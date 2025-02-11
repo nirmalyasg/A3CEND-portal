@@ -101,12 +101,18 @@ const baseItems = [
       {
         title: "Employee Management",
         icon: Users2,
-        href: "/admin/employees",
-      },
-      {
-        title: "Employee Cohorts",
-        icon: Users,
-        href: "/employee-cohorts",
+        items: [
+          {
+            title: "Manage Employees",
+            icon: UserCog,
+            href: "/admin/employees",
+          },
+          {
+            title: "Employee Cohorts",
+            icon: Users,
+            href: "/employee-cohorts",
+          }
+        ]
       },
       {
         title: "Learning Management",
