@@ -27,11 +27,12 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: employees } = useQuery<any[]>({
+  // Fetch employees and cohorts
+  const { data: employees = [] } = useQuery({
     queryKey: ["/api/employees"],
   });
 
-  const { data: cohorts } = useQuery<any[]>({
+  const { data: cohorts = [] } = useQuery({
     queryKey: ["/api/employee-cohorts"],
   });
 
@@ -46,13 +47,10 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
         return;
       }
 
-      const response = await apiRequest(`/api/learning-paths/${pathId}/assign`, {
-        method: "POST",
-        body: JSON.stringify({
-          assigneeType: assignType,
-          assigneeId: selectedId,
-          dueDate: dueDate ? new Date(dueDate).toISOString() : null,
-        }),
+      const response = await apiRequest("POST", `/api/learning-paths/${pathId}/assign`, {
+        assignType,
+        assigneeId: parseInt(selectedId),
+        dueDate: dueDate ? new Date(dueDate).toISOString() : undefined
       });
 
       if (!response.ok) {
@@ -61,12 +59,11 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
 
       toast({
         title: "Success",
-        description: `Learning path assigned to ${assignType} successfully`,
+        description: `Learning path assigned successfully`,
       });
 
       // Invalidate relevant queries
-      queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/users/${selectedId}/learning-paths`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/learning-paths/${pathId}`] });
       setOpen(false);
     } catch (error) {
       console.error("Assignment error:", error);
@@ -132,13 +129,19 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
               </SelectTrigger>
               <SelectContent>
                 {assignType === "employee"
-                  ? employees?.map((employee) => (
-                      <SelectItem key={employee.employeeId} value={employee.employeeId}>
+                  ? employees.map((employee) => (
+                      <SelectItem 
+                        key={employee.id} 
+                        value={employee.id.toString()}
+                      >
                         {employee.firstName} {employee.lastName}
                       </SelectItem>
                     ))
-                  : cohorts?.map((cohort) => (
-                      <SelectItem key={cohort.id} value={cohort.id.toString()}>
+                  : cohorts.map((cohort) => (
+                      <SelectItem 
+                        key={cohort.id} 
+                        value={cohort.id.toString()}
+                      >
                         {cohort.name}
                       </SelectItem>
                     ))}

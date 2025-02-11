@@ -23,24 +23,51 @@ export default function LearningPathDetails() {
     enabled: !!pathId && !isNaN(pathId),
   });
 
-  const path = pathData as LearningPath & { assignments?: any[] };
+  const path = pathData as LearningPath & { 
+    assignments?: { 
+      employeeAssignments: any[],
+      cohortAssignments: any[] 
+    },
+    componentDetails?: {
+      courses: any[],
+      webinars: any[],
+      assessments: any[],
+      coachingTopics: any[]
+    }
+  };
 
-  // Fetch all available components regardless of whether they're used in the current path
-  const { data: courses } = useQuery<Array<{ id: number; title: string; description: string }>>({
-    queryKey: ['/api/courses'],
-  });
+  // Helper function to find component details with proper type handling
+  const getComponentDetails = (component: { type: string; componentId: number }) => {
+    if (!path.componentDetails) return null;
 
-  const { data: webinars } = useQuery<Array<{ id: number; title: string; description: string }>>({
-    queryKey: ['/api/webinars'],
-  });
+    switch (component.type) {
+      case 'course':
+        return path.componentDetails.courses?.find(c => c.id === component.componentId);
+      case 'webinar':
+        return path.componentDetails.webinars?.find(w => w.id === component.componentId);
+      case 'assessment':
+        return path.componentDetails.assessments?.find(a => a.id === component.componentId);
+      case 'coaching_cohort':
+        return path.componentDetails.coachingTopics?.find(c => c.id === component.componentId);
+      default:
+        return null;
+    }
+  };
 
-  const { data: assessments } = useQuery<Array<{ id: number; title: string; description: string }>>({
-    queryKey: ['/api/assessments'],
-  });
-
-  const { data: coachCohorts } = useQuery<Array<{ id: number; name: string; description: string }>>({
-    queryKey: ['/api/coach-cohorts'],
-  });
+  const getComponentIcon = (type: string) => {
+    switch (type) {
+      case 'course':
+        return <BookOpen className="h-5 w-5 text-primary" />;
+      case 'webinar':
+        return <Video className="h-5 w-5 text-primary" />;
+      case 'assessment':
+        return <GraduationCap className="h-5 w-5 text-primary" />;
+      case 'coaching_cohort':
+        return <Users2 className="h-5 w-5 text-primary" />;
+      default:
+        return <BookOpen className="h-5 w-5 text-primary" />;
+    }
+  };
 
   if (isLoading) {
     return (
@@ -77,37 +104,6 @@ export default function LearningPathDetails() {
     );
   }
 
-  // Helper function to find component details with proper type handling
-  const getComponentDetails = (component: { type: string; componentId: number; componentTitle: string }) => {
-    switch (component.type) {
-      case 'course':
-        return courses?.find(c => c.id === component.componentId);
-      case 'webinar':
-        return webinars?.find(w => w.id === component.componentId);
-      case 'assessment':
-        return assessments?.find(a => a.id === component.componentId);
-      case 'coaching_cohort':
-        const cohort = coachCohorts?.find(c => c.id === component.componentId);
-        return cohort ? { ...cohort, title: cohort.name } : null;
-      default:
-        return null;
-    }
-  };
-
-  const getComponentIcon = (type: string) => {
-    switch (type) {
-      case 'course':
-        return <BookOpen className="h-5 w-5 text-primary" />;
-      case 'webinar':
-        return <Video className="h-5 w-5 text-primary" />;
-      case 'assessment':
-        return <GraduationCap className="h-5 w-5 text-primary" />;
-      case 'coaching_cohort':
-        return <Users2 className="h-5 w-5 text-primary" />;
-      default:
-        return <BookOpen className="h-5 w-5 text-primary" />;
-    }
-  };
 
   return (
     <DashboardLayout>
@@ -194,7 +190,7 @@ export default function LearningPathDetails() {
                     <div className="space-y-4">
                       {path.components.sequence.map((component, index) => {
                         const details = getComponentDetails(component);
-                        const title = component.componentTitle || details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
+                        const title = details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
                         return (
                           <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors">
                             <div className="flex-shrink-0">

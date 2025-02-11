@@ -44,15 +44,17 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ message: "Learning path not found" });
     }
 
-    // Get assignments if user is admin
-    let assignments = [];
-    if (req.user.isAdmin) {
-      assignments = await storage.getLearningPathAssignments(pathId);
-    }
+    // Get all related data in parallel
+    const [components, assignments] = await Promise.all([
+      storage.getLearningPathComponents(pathId),
+      req.user?.isAdmin ? storage.getLearningPathAssignments(pathId) : null
+    ]);
 
+    // Return complete path data
     return res.json({
       ...path,
-      assignments
+      componentDetails: components,
+      assignments: assignments || { employeeAssignments: [], cohortAssignments: [] }
     });
   } catch (error) {
     console.error("Error fetching learning path:", error);
