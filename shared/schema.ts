@@ -272,6 +272,7 @@ export const coachTopics = pgTable("coach_topics", {
 
 // Competency areas
 
+
 // Skill framework to link everything together
 export const skillFramework = pgTable("skill_framework", {
   id: serial("id").primaryKey(),
@@ -833,50 +834,6 @@ export const skillFrameworkRelations = relations(skillFramework, ({ one }) => ({
   }),
 }));
 
-export const hrmsProfilesRelations = relations(hrmsProfiles, ({ one }) => ({
-  tmsProfile: one(tmsProfiles, {
-    fields: [hrmsProfiles.employeeId],
-    references: [tmsProfiles.hrmsEmployeeId],
-  }),
-  user: one(users, {
-    fields: [hrmsProfiles.userId],
-    references: [users.id],
-  }),
-}));
-
-export const tmsProfilesRelations = relations(tmsProfiles, ({ one }) => ({
-  hrmsProfile: one(hrmsProfiles, {
-    fields: [tmsProfiles.hrmsEmployeeId],
-    references: [hrmsProfiles.employeeId],
-  }),
-}));
-
-export const employeeCohortsRelations = relations(employeeCohorts, ({ many }) => ({
-  employees: many(hrmsProfiles),
-}));
-
-export const learningPathsRelations = relations(learningPaths, ({ many }) => ({
-  assessments: many(assessments),
-  assignments: many(learningPathAssignments),
-  cohortAssignments: many(cohortLearningPathAssignments),
-}));
-
-export const coachCohortsRelations = relations(coachCohorts, ({ many }) => ({
-  cohortCoaches: many(cohortCoaches),
-}));
-
-export const cohortCoachesRelations = relations(cohortCoaches, ({ one }) => ({
-  cohort: one(coachCohorts, {
-    fields: [cohortCoaches.cohortId],
-    references: [coachCohorts.id],
-  }),
-  coach: one(coaches, {
-    fields: [cohortCoaches.coachId],
-    references: [coaches.id],
-  }),
-}));
-
-
 // =====================
 // Types
 // =====================
@@ -909,11 +866,9 @@ export type CoachCohort = typeof coachCohorts.$inferSelect;
 export type CohortCoach = typeof cohortCoaches.$inferSelect;
 export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
 export type TmsProfile = typeof tmsProfiles.$inferSelect;
-export type LearningPathAssignment = typeoflearningPathAssignments.$inferSelect;
+export type LearningPathAssignment = typeof learningPathAssignments.$inferSelect;
 export type CohortLearningPathAssignment = typeof cohortLearningPathAssignments.$inferSelect;
 export type UserDocument = typeof userDocuments.$inferSelect;
-
-
 
 // =====================
 // Insert Schemas
@@ -945,7 +900,7 @@ export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).exte
     foundational: z.string(),
     intermediate: z.string(),
     advanced: z.string(),
-    transformative: z.string(),
+    transformative: string(),
   }),
   assessmentCriteria: z.object({
     foundational: z.array(z.string()),
