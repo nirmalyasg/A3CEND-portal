@@ -4,6 +4,7 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { documentsRouter } from "./routes/documents";
 import { learningPathsRouter } from "./routes/learning-paths";
+import { skillFrameworkRouter } from "./routes/skill-framework"; // Add this import
 import express from "express";
 import session from "express-session";
 import { testS3Connection } from "./utils/s3";
@@ -36,20 +37,10 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication after session middleware
   setupAuth(app);
 
-  // Debug middleware to log session and auth state
-  app.use((req, res, next) => {
-    console.log("Session debug:", {
-      hasSession: !!req.session,
-      isAuthenticated: req.isAuthenticated?.(),
-      sessionID: req.sessionID,
-      user: req.user ? { id: req.user.id } : null
-    });
-    next();
-  });
-
   // Mount routers
   app.use("/api/documents", documentsRouter);
   app.use("/api/learning-paths", learningPathsRouter);
+  app.use("/api", skillFrameworkRouter); // Add this line to mount the skill framework router
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
