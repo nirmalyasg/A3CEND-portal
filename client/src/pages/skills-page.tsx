@@ -5,7 +5,11 @@ import { Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Target, FileText, Sparkles, BookOpen, Star, ChevronRight, Upload, BrainCircuit } from "lucide-react";
+import { 
+  Loader2, Target, FileText, Sparkles, BookOpen, 
+  Star, ChevronRight, Upload, BrainCircuit, 
+  Briefcase, ArrowUpRight, Lightbulb, TrendingUp 
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -14,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
+import { useLocation } from "wouter";
 
 type ResumeStatus = {
   hasResume: boolean;
@@ -26,6 +31,7 @@ type ResumeStatus = {
 export default function SkillsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, navigate] = useLocation();
 
   // Fetch user's profile to get department and role
   const { data: profile, isLoading: loadingProfile } = useQuery({
@@ -162,52 +168,154 @@ export default function SkillsPage() {
         <div className="space-y-2">
           <h1 className="text-3xl font-bold">My Skills Dashboard</h1>
           <p className="text-muted-foreground">
-            Manage and track your skills development journey as a {jobTitle} in {department}
+            Manage and track your skills development journey
           </p>
         </div>
 
-        {/* Resume Upload Section */}
+        {/* Main Cards Section */}
+        <div className="grid gap-6 md:grid-cols-2">
+          {/* My Role Card */}
+          <Card className="hover:shadow-lg transition-all cursor-pointer" 
+                onClick={() => navigate(`/admin/roles/${profile?.hrms?.roleId}`)}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Briefcase className="h-5 w-5 text-primary" />
+                My Role
+              </CardTitle>
+              <CardDescription>
+                {jobTitle} - {department}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {skills?.slice(0, 5).map((skill) => (
+                    <Badge key={skill.id} variant="secondary">
+                      {skill.name}
+                    </Badge>
+                  ))}
+                  {skills && skills.length > 5 && (
+                    <Badge variant="outline">+{skills.length - 5} more</Badge>
+                  )}
+                </div>
+                <Button variant="ghost" className="w-full mt-4">
+                  View Role Details <ArrowUpRight className="h-4 w-4 ml-2" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Current Skills Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Star className="h-5 w-5 text-primary" />
+                My Current Skills
+              </CardTitle>
+              <CardDescription>
+                Skills identified from your resume and other sources
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {extractedSkills.slice(0, 5).map((skill, index) => (
+                    <Badge key={index} variant="secondary">
+                      {skill}
+                    </Badge>
+                  ))}
+                  {extractedSkills.length > 5 && (
+                    <Badge variant="outline">+{extractedSkills.length - 5} more</Badge>
+                  )}
+                </div>
+                {!resumeStatus?.hasResume && (
+                  <Button variant="outline" className="w-full" onClick={() => document.getElementById('resumeUploadForm')?.scrollIntoView({ behavior: 'smooth' })}>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Resume to Extract Skills
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Skill Gaps Section */}
         <Card className="bg-primary/5 border-primary/20">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Upload className="h-5 w-5 text-primary" />
-              Resume Analysis
+              <TrendingUp className="h-5 w-5 text-primary" />
+              Skill Gaps Analysis
             </CardTitle>
             <CardDescription>
-              Upload your resume to automatically identify and track your skills
+              Areas for improvement based on your role requirements
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {resumeStatus?.hasResume ? (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 rounded-lg bg-background/50">
-                  <div className="flex items-center gap-3">
-                    <FileText className="h-5 w-5 text-primary" />
-                    <div>
-                      <p className="font-medium">{resumeStatus.resumeDocument?.title}</p>
-                      <p className="text-sm text-muted-foreground">Your current resume</p>
+            <div className="space-y-6">
+              {skills?.map((skill) => {
+                const hasSkill = extractedSkills.includes(skill.name);
+                return (
+                  <div key={skill.id} className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium">{skill.name}</span>
+                      <Badge variant={hasSkill ? "default" : "destructive"}>
+                        {hasSkill ? "Present" : "Gap"}
+                      </Badge>
                     </div>
+                    <Progress value={hasSkill ? 100 : 0} className="h-2" />
                   </div>
-                  <Button
-                    variant="outline"
-                    onClick={() => extractSkillsMutation.mutate()}
-                    disabled={extractSkillsMutation.isPending}
-                  >
-                    {extractSkillsMutation.isPending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Analyzing...
-                      </>
-                    ) : (
-                      <>
-                        <BrainCircuit className="h-4 w-4 mr-2" />
-                        Analyze Skills
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            ) : (
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recommendations Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-primary" />
+              Personalized Recommendations
+            </CardTitle>
+            <CardDescription>
+              Suggested learning paths and courses based on your skill gaps
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {/* Add recommendations based on skill gaps */}
+              {skills?.filter(skill => !extractedSkills.includes(skill.name))
+                .map((skill) => (
+                  <Card key={skill.id} className="p-4">
+                    <h3 className="font-semibold flex items-center gap-2">
+                      <BookOpen className="h-4 w-4 text-primary" />
+                      Master {skill.name}
+                    </h3>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Develop expertise in {skill.name} through our curated learning paths
+                    </p>
+                    <Button variant="link" className="px-0 mt-2">
+                      View Learning Path <ChevronRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </Card>
+                ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Resume Upload Section */}
+        {!resumeStatus?.hasResume && (
+          <Card id="resumeUploadForm" className="bg-primary/5 border-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="h-5 w-5 text-primary" />
+                Resume Upload
+              </CardTitle>
+              <CardDescription>
+                Upload your resume to automatically identify and track your skills
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
               <div className="space-y-4">
                 <div className="rounded-lg border-2 border-dashed p-6">
                   <form onSubmit={handleResumeUpload} className="space-y-4">
@@ -245,90 +353,8 @@ export default function SkillsPage() {
                   </form>
                 </div>
               </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Framework Skills Section */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Target className="h-6 w-6 text-primary" />
-            <h2 className="text-2xl font-semibold">Role-Based Skills Framework</h2>
-          </div>
-          <p className="text-muted-foreground">
-            Key skills and competencies required for your current role
-          </p>
-
-          <ScrollArea className="h-[400px]">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {skills?.map((skill) => (
-                <Card key={skill.id} className="relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-24 h-24 -mr-8 -mt-8 bg-primary/5 rounded-full" />
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">{skill.name}</CardTitle>
-                      <Badge variant="outline" className="ml-2">Level {skill.level}</Badge>
-                    </div>
-                    <CardDescription className="flex items-center gap-2">
-                      <Target className="h-4 w-4" />
-                      {skill.category}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground mb-4">{skill.description}</p>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span>Proficiency</span>
-                        <span>Level {skill.level}/4</span>
-                      </div>
-                      <Progress value={(skill.level / 4) * 100} className="h-2" />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-
-              {(!skills || skills.length === 0) && (
-                <div className="col-span-full text-center py-8 text-muted-foreground">
-                  No skills have been mapped to your current role.
-                </div>
-              )}
-            </div>
-          </ScrollArea>
-        </div>
-
-        {/* Current Skills Section */}
-        {extractedSkills && extractedSkills.length > 0 && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Star className="h-6 w-6 text-primary" />
-              <h2 className="text-2xl font-semibold">Your Current Skills</h2>
-            </div>
-            <p className="text-muted-foreground">
-              Skills extracted from your resume and professional experience
-            </p>
-
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {extractedSkills.map((skill, index) => (
-                <Card key={index} className="group hover:shadow-md transition-all">
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-primary" />
-                      {skill}
-                    </CardTitle>
-                    <CardDescription>
-                      Identified from your resume
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span>Skill verified</span>
-                      <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         )}
       </div>
     </DashboardLayout>
