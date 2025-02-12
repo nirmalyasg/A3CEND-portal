@@ -16,7 +16,8 @@ import {
   BarChart2,
   Users2,
   Headphones,
-  RouteIcon
+  RouteIcon,
+  Briefcase
 } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -109,7 +110,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 </div>
               </div>
 
-              {/* Skills Section - Available for all users */}
+              {/* Skills Section */}
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Skills</h2>
                 <div onClick={() => navigate("/skills")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
@@ -125,6 +126,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   <div onClick={() => navigate("/admin/employees")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                     <Users2 className="h-4 w-4" />
                     Manage Employees
+                  </div>
+                  <div onClick={() => navigate("/admin/roles")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
+                    <Briefcase className="h-4 w-4" />
+                    Role Management
                   </div>
                   <div onClick={() => navigate("/employee-cohorts")} className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer">
                     <Users className="h-4 w-4" />

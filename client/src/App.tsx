@@ -27,6 +27,7 @@ import EmployeeManagementPage from "@/pages/employee-management";
 import EmployeeCohorts from "@/pages/employee-cohorts";
 import EmployeeCohortDetails from "@/pages/employee-cohort-details";
 import EmployeeDetail from "@/pages/employee-detail";
+import RoleManagementPage from "@/pages/role-management"; // Add this import
 import CoachingAdmin from "@/pages/coaching-admin";
 import CoachCohortsPage from "@/pages/coaching/cohorts";
 import CoachCohortDetailsPage from "@/pages/coach-cohort-details";
@@ -61,6 +62,7 @@ function Router() {
       {/* Admin Routes */}
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
       <ProtectedRoute path="/admin/employees/:id" component={EmployeeDetail} />
+      <ProtectedRoute path="/admin/roles" component={RoleManagementPage} /> {/* Add this route */}
       <ProtectedRoute path="/employee-cohorts/create" component={EmployeeCohorts} />
       <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetails} />
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />

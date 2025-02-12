@@ -841,4 +841,74 @@ router.get('/export-combined', async (req, res) => {
   }
 });
 
+// Get departments with roles
+router.get('/departments/with-roles', async (req, res) => {
+  try {
+    const departmentsWithRoles = await db
+      .select({
+        id: departments.id,
+        name: departments.name,
+        description: departments.description,
+        roles: sql<Role[]>`json_agg(
+          json_build_object(
+            'id', ${roles.id},
+            'name', ${roles.name},
+            'description', ${roles.description},
+            'departmentId', ${roles.departmentId}
+          )
+        )`
+      })
+      .from(departments)
+      .leftJoin(roles, eq(departments.id, roles.departmentId))
+      .groupBy(departments.id, departments.name, departments.description)
+      .orderBy(departments.name);
+
+    // Clean up the roles array for departments with no roles
+    const cleanedDepartments = departmentsWithRoles.map(dept => ({
+      ...dept,
+      roles: dept.roles[0] === null ? [] : dept.roles
+    }));
+
+    res.json(cleanedDepartments);
+  } catch (error) {
+    console.error('Error fetching departments with roles:', error);
+    res.status(500).json({ message: 'Failed to fetch departments with roles' });
+  }
+});
+
+// Get skills for each role
+router.get('/role-skills', async (req, res) => {
+  try {
+    const roleSkills = await db
+      .select({
+        roleId: roles.id,
+        skills: sql<any[]>`json_agg(
+          distinct jsonb_build_object(
+            'id', ${skills.id},
+            'name', ${skills.name},
+            'definition', ${skills.definition}
+          )
+        )`
+      })
+      .from(skillFramework)
+      .innerJoin(roles, eq(skillFramework.roleId, roles.id))
+      .innerJoin(skills, eq(skillFramework.skillId, skills.id))
+      .groupBy(roles.id);
+
+    // Transform into a map of roleId -> skills
+    const roleSkillsMap = roleSkills.reduce((acc, { roleId, skills }) => {
+      acc[roleId] = {
+        skillCount: skills.length,
+        skills: skills
+      };
+      return acc;
+    }, {});
+
+    res.json(roleSkillsMap);
+  } catch (error) {
+    console.error('Error fetching role skills:', error);
+    res.status(500).json({ message: 'Failed to fetch role skills' });
+  }
+});
+
 export { router as skillFrameworkRouter };
