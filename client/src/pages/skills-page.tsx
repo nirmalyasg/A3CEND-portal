@@ -28,13 +28,29 @@ type ResumeStatus = {
   };
 };
 
+interface UserProfile {
+  id: number;
+  employeeId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  jobTitle: string;
+  department: string;
+  employmentStatus: string;
+  hireDate: string;
+  userId: number;
+  extractedSkills: string[];
+  roleId?: number; // Optional role ID field
+}
+
 export default function SkillsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
   // Fetch user's profile to get department and role
-  const { data: profile, isLoading: loadingProfile } = useQuery({
+  const { data: profile, isLoading: loadingProfile } = useQuery<UserProfile>({
     queryKey: [`/api/users/${user?.id}/profile`],
     enabled: !!user?.id,
   });
@@ -177,12 +193,12 @@ export default function SkillsPage() {
           {/* My Role Card */}
           <Card className="hover:shadow-lg transition-all cursor-pointer" 
                 onClick={() => {
-                  if (profile?.id) {
-                    navigate(`/admin/roles/${profile.id}`);
+                  if (profile?.roleId) {
+                    navigate(`/admin/roles/${profile.roleId}`);
                   } else {
                     toast({
                       title: "Error",
-                      description: "Role information not available",
+                      description: "Role information not available. Please contact your administrator.",
                       variant: "destructive"
                     });
                   }
