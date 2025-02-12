@@ -3,6 +3,15 @@ import { Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { useState } from "react";
+import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 
 interface Role {
@@ -29,6 +38,9 @@ interface RoleSkills {
 }
 
 export default function RoleManagementPage() {
+  const [, navigate] = useLocation();
+  const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
+
   // Fetch departments with roles
   const { data: departments, isLoading: loadingDepartments, error: departmentsError } = useQuery<Department[]>({
     queryKey: ['/api/departments/with-roles'],
@@ -62,6 +74,10 @@ export default function RoleManagementPage() {
     );
   }
 
+  const filteredDepartments = selectedDepartment === "all" 
+    ? departments
+    : departments?.filter(dept => dept.id === parseInt(selectedDepartment));
+
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6 space-y-8">
@@ -72,15 +88,38 @@ export default function RoleManagementPage() {
           </p>
         </div>
 
+        <div className="w-[250px]">
+          <Select
+            value={selectedDepartment}
+            onValueChange={setSelectedDepartment}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by department" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Departments</SelectItem>
+              {departments?.map((department) => (
+                <SelectItem key={department.id} value={department.id.toString()}>
+                  {department.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         <ScrollArea className="h-[calc(100vh-12rem)]">
-          {departments?.map((department) => (
+          {filteredDepartments?.map((department) => (
             <div key={department.id} className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">{department.name}</h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {department.roles.map((role) => {
                   const skills = roleSkills?.[role.id];
                   return (
-                    <Card key={role.id} className="p-6">
+                    <Card 
+                      key={role.id} 
+                      className="p-6 cursor-pointer hover:shadow-lg transition-shadow"
+                      onClick={() => navigate(`/admin/roles/${role.id}`)}
+                    >
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
                           <h3 className="text-lg font-semibold">{role.name}</h3>
