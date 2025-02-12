@@ -918,7 +918,7 @@ router.get('/roles/:id', async (req, res) => {
 
     // Get role with department info
     const [roleData] = await db
-      .select({
+            .select({
         id: roles.id,
         name: roles.name,
         description: roles.description,
@@ -958,8 +958,7 @@ router.get('/roles/:id', async (req, res) => {
             CASE WHEN hp.first_name IS NOT NULL AND hp.last_name IS NOT NULL THEN ' ' ELSE '' END,
             COALESCE(hp.last_name, '')
           )), '') as name,
-          u.email,
-          COALESCE(hp.profile_image, '') as avatar
+          u.email
         FROM users u
         JOIN hrms_profiles hp ON hp.user_id = u.id
         WHERE hp.job_title = ${roleData.name}
@@ -973,8 +972,7 @@ router.get('/roles/:id', async (req, res) => {
       employees: employeesResult.rows.map(emp => ({
         id: emp.id,
         name: emp.name || 'Unknown',
-        email: emp.email,
-        avatar: emp.avatar || '',
+        email: emp.email
       })),
     };
 
