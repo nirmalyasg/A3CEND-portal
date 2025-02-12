@@ -31,27 +31,15 @@ interface RoleDetails {
   employees: Employee[];
 }
 
-export default function RoleDetailsPage({ params }: { params: { id: string } }) {
+export default function RoleDetailsPage({ params }: { params: { department: string; title: string } }) {
   const [, navigate] = useLocation();
-  const roleId = parseInt(params.id);
+  const { department, title } = params;
 
+  // Fetch role details using department and title
   const { data: roleDetails, isLoading, error } = useQuery<RoleDetails>({
-    queryKey: [`/api/skill-framework/roles/${roleId}`],
-    enabled: !isNaN(roleId), // Only fetch if roleId is a valid number
+    queryKey: [`/api/skill-framework/roles/by-dept-title/${department}/${title}`],
+    enabled: !!department && !!title,
   });
-
-  if (isNaN(roleId)) {
-    return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6">
-          <div className="text-center text-red-500">
-            <h2 className="text-2xl font-bold">Invalid Role ID</h2>
-            <p>Please provide a valid role ID</p>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
 
   if (isLoading) {
     return (
@@ -82,10 +70,10 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
         <Button
           variant="ghost"
           className="flex items-center gap-2"
-          onClick={() => navigate("/admin/roles")}
+          onClick={() => navigate(-1)}
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Roles
+          Back
         </Button>
 
         <div className="grid gap-6">
