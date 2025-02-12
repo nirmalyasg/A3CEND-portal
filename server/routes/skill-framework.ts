@@ -952,13 +952,18 @@ router.get('/roles/:id', async (req, res) => {
     const employeesResult = await db
       .execute(sql`
         SELECT 
-          id,
-          COALESCE(first_name || ' ' || last_name, username) as name,
-          email,
-          COALESCE(profile_image, '') as avatar
-        FROM hrms_profiles
-        WHERE job_title = ${roleData.name}
-        AND department = ${roleData.department.name}
+          u.id,
+          NULLIF(TRIM(CONCAT(
+            COALESCE(hp.first_name, ''),
+            CASE WHEN hp.first_name IS NOT NULL AND hp.last_name IS NOT NULL THEN ' ' ELSE '' END,
+            COALESCE(hp.last_name, '')
+          )), '') as name,
+          u.email,
+          COALESCE(hp.profile_image, '') as avatar
+        FROM users u
+        JOIN hrms_profiles hp ON hp.user_id = u.id
+        WHERE hp.job_title = ${roleData.name}
+        AND hp.department = ${roleData.department.name}
       `);
 
     // Combine all data
@@ -967,7 +972,7 @@ router.get('/roles/:id', async (req, res) => {
       skills: roleSkills,
       employees: employeesResult.rows.map(emp => ({
         id: emp.id,
-        name: emp.name,
+        name: emp.name || 'Unknown',
         email: emp.email,
         avatar: emp.avatar || '',
       })),
