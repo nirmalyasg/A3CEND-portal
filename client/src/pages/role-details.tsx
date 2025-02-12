@@ -37,7 +37,21 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
 
   const { data: roleDetails, isLoading, error } = useQuery<RoleDetails>({
     queryKey: [`/api/skill-framework/roles/${roleId}`],
+    enabled: !isNaN(roleId), // Only fetch if roleId is a valid number
   });
+
+  if (isNaN(roleId)) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-6">
+          <div className="text-center text-red-500">
+            <h2 className="text-2xl font-bold">Invalid Role ID</h2>
+            <p>Please provide a valid role ID</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -111,7 +125,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
                     <div className="flex items-center gap-4">
                       <Avatar>
                         <AvatarFallback>
-                          {employee.name.split(" ").map(n => n[0]).join("")}
+                          {employee.name.split(" ").map((n) => n[0]).join("")}
                         </AvatarFallback>
                       </Avatar>
                       <div>

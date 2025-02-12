@@ -176,7 +176,17 @@ export default function SkillsPage() {
         <div className="grid gap-6 md:grid-cols-2">
           {/* My Role Card */}
           <Card className="hover:shadow-lg transition-all cursor-pointer" 
-                onClick={() => navigate(`/admin/roles/${profile?.hrms?.roleId}`)}>
+                onClick={() => {
+                  if (profile?.hrms?.roleId) {
+                    navigate(`/admin/roles/${profile.hrms.roleId}`);
+                  } else {
+                    toast({
+                      title: "Error",
+                      description: "Role information not available",
+                      variant: "destructive"
+                    });
+                  }
+                }}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Briefcase className="h-5 w-5 text-primary" />
