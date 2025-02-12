@@ -916,7 +916,7 @@ router.get('/roles/:id', async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
 
-    // Get role with department info
+        // Get role with department info
     const [roleData] = await db
       .select({
         id: roles.id,
@@ -960,11 +960,14 @@ router.get('/roles/:id', async (req, res) => {
           u.email
         FROM users u
         INNER JOIN hrms_profiles hp ON hp.user_id = u.id
-        WHERE hp.job_title = ${roleData.name}
-        AND hp.department = ${roleData.department.name}
+        WHERE LOWER(hp.job_title) = LOWER(${roleData.name})
+        AND LOWER(hp.department) = LOWER(${roleData.department.name})
       `);
 
     console.log('Employees found:', employeesResult.rows?.length);
+    console.log('Role name:', roleData.name);
+    console.log('Department name:', roleData.department.name);
+    console.log('Sample employee:', employeesResult.rows?.[0]);
 
     // Combine all data
     const roleDetails = {
