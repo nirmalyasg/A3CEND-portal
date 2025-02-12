@@ -20,14 +20,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { useLocation } from "wouter";
 
-type ResumeStatus = {
-  hasResume: boolean;
-  resumeDocument?: {
-    id: number;
-    title: string;
-  };
-};
-
 interface UserProfile {
   id: number;
   employeeId: string;
@@ -41,15 +33,23 @@ interface UserProfile {
   hireDate: string;
   userId: number;
   extractedSkills: string[];
-  roleId?: number; // Optional role ID field
+  roleId?: number;
 }
+
+type ResumeStatus = {
+  hasResume: boolean;
+  resumeDocument?: {
+    id: number;
+    title: string;
+  };
+};
 
 export default function SkillsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
-  // Fetch user's profile to get department and role
+  // Fetch user's profile data
   const { data: profile, isLoading: loadingProfile } = useQuery<UserProfile>({
     queryKey: [`/api/employee-profile/${user?.id}`],
     enabled: !!user?.id,
@@ -174,9 +174,22 @@ export default function SkillsPage() {
     );
   }
 
-  const jobTitle = profile?.jobTitle || 'Unknown Role';
-  const department = profile?.department || 'Unknown Department';
-  const extractedSkills = profile?.extractedSkills || [];
+  if (!profile) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto p-6">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-red-500">Profile Not Found</h2>
+            <p className="text-muted-foreground">Unable to load your profile information</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const jobTitle = profile.jobTitle || 'Unknown Role';
+  const department = profile.department || 'Unknown Department';
+  const extractedSkills = profile.extractedSkills || [];
 
   return (
     <DashboardLayout>
@@ -193,7 +206,7 @@ export default function SkillsPage() {
           {/* My Role Card */}
           <Card className="hover:shadow-lg transition-all cursor-pointer" 
                 onClick={() => {
-                  if (profile?.roleId) {
+                  if (profile.roleId) {
                     navigate(`/admin/roles/${profile.roleId}`);
                   } else {
                     toast({
@@ -209,7 +222,7 @@ export default function SkillsPage() {
                 My Role
               </CardTitle>
               <CardDescription>
-                {jobTitle} - {department}
+                {profile.jobTitle || 'Unknown Role'} - {profile.department || 'Unknown Department'}
               </CardDescription>
             </CardHeader>
             <CardContent>

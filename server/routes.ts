@@ -248,6 +248,29 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add employee profile endpoint
+  app.get("/api/employee-profile/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (!userId) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+
+      const profile = await storage.getHrmsProfile(userId);
+      if (!profile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+
+      res.json(profile);
+    } catch (error) {
+      console.error("Error fetching employee profile:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch employee profile",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Add S3 connection test endpoint
   app.get("/api/test-s3-connection", async (_req, res) => {
     try {
