@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 
@@ -12,7 +12,6 @@ interface Employee {
   id: number;
   name: string;
   email: string;
-  avatar?: string;
 }
 
 interface RoleDetails {
@@ -102,27 +101,34 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
           </Card>
 
           <Card className="p-6">
-            <h2 className="text-xl font-semibold mb-4">Employees in this Role</h2>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {roleDetails.employees.map((employee) => (
-                <Card key={employee.id} className="p-4">
-                  <div className="flex items-center gap-4">
-                    <Avatar>
-                      <AvatarImage src={employee.avatar} />
-                      <AvatarFallback>
-                        {employee.name.split(" ").map(n => n[0]).join("")}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <h3 className="font-semibold">{employee.name}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {employee.email}
-                      </p>
+            <h2 className="text-xl font-semibold mb-4">
+              Employees in this Role ({roleDetails.employees.length})
+            </h2>
+            {roleDetails.employees.length > 0 ? (
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {roleDetails.employees.map((employee) => (
+                  <Card key={employee.id} className="p-4">
+                    <div className="flex items-center gap-4">
+                      <Avatar>
+                        <AvatarFallback>
+                          {employee.name.split(" ").map(n => n[0]).join("")}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <h3 className="font-semibold">{employee.name}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {employee.email}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-center py-4">
+                No employees currently assigned to this role
+              </p>
+            )}
           </Card>
         </div>
       </div>
