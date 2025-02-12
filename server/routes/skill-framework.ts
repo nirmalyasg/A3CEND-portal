@@ -918,10 +918,9 @@ router.get('/roles/:id', async (req, res) => {
 
     // Get role with department info
     const [roleData] = await db
-            .select({
+      .select({
         id: roles.id,
-        name: roles.name,
-        description: roles.description,
+        name: roles.name,        description: roles.description,
         department: {
           id: departments.id,
           name: departments.name,
@@ -951,7 +950,7 @@ router.get('/roles/:id', async (req, res) => {
     // Get employees with this role from hrms_profiles
     const employeesResult = await db
       .execute(sql`
-        SELECT 
+        SELECT DISTINCT
           u.id,
           NULLIF(TRIM(CONCAT(
             COALESCE(hp.first_name, ''),
@@ -960,10 +959,12 @@ router.get('/roles/:id', async (req, res) => {
           )), '') as name,
           u.email
         FROM users u
-        JOIN hrms_profiles hp ON hp.user_id = u.id
+        INNER JOIN hrms_profiles hp ON hp.user_id = u.id
         WHERE hp.job_title = ${roleData.name}
         AND hp.department = ${roleData.department.name}
       `);
+
+    console.log('Employees found:', employeesResult.rows?.length);
 
     // Combine all data
     const roleDetails = {
