@@ -206,8 +206,10 @@ export default function SkillsPage() {
           {/* My Role Card */}
           <Card className="hover:shadow-lg transition-all cursor-pointer" 
                 onClick={() => {
-                  if (profile.roleId) {
-                    navigate(`/admin/roles/${profile.roleId}`);
+                  // Check profile role ID
+                  const roleId = profile?.roleId;
+                  if (roleId) {
+                    navigate(`/roles/${roleId}`);
                   } else {
                     toast({
                       title: "Error",
