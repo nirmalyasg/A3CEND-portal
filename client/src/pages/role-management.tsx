@@ -30,12 +30,12 @@ interface RoleSkills {
 
 export default function RoleManagementPage() {
   // Fetch departments with roles
-  const { data: departments, isLoading: loadingDepartments } = useQuery<Department[]>({
+  const { data: departments, isLoading: loadingDepartments, error: departmentsError } = useQuery<Department[]>({
     queryKey: ['/api/departments/with-roles'],
   });
 
   // Fetch role skills mapping
-  const { data: roleSkills, isLoading: loadingSkills } = useQuery<Record<number, RoleSkills>>({
+  const { data: roleSkills, isLoading: loadingSkills, error: skillsError } = useQuery<Record<number, RoleSkills>>({
     queryKey: ['/api/skill-framework/role-skills'],
   });
 
@@ -44,6 +44,19 @@ export default function RoleManagementPage() {
       <DashboardLayout>
         <div className="flex h-full items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (departmentsError || skillsError) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-6">
+          <div className="text-center text-red-500">
+            <h2 className="text-2xl font-bold">Error Loading Data</h2>
+            <p>{departmentsError?.message || skillsError?.message}</p>
+          </div>
         </div>
       </DashboardLayout>
     );
