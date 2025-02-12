@@ -51,7 +51,7 @@ export default function SkillsPage() {
 
   // Fetch user's profile to get department and role
   const { data: profile, isLoading: loadingProfile } = useQuery<UserProfile>({
-    queryKey: [`/api/users/${user?.id}/profile`],
+    queryKey: [`/api/employee-profile/${user?.id}`],
     enabled: !!user?.id,
   });
 
@@ -116,7 +116,7 @@ export default function SkillsPage() {
           title: "Skills Extracted",
           description: `Successfully extracted ${result.data.skills.length} skills from your resume.`,
         });
-        queryClient.invalidateQueries({ queryKey: [`/api/users/${user?.id}/profile`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/employee-profile/${user?.id}`] });
       }
     },
     onError: (error: Error) => {
@@ -245,13 +245,19 @@ export default function SkillsPage() {
             <CardContent>
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-2">
-                  {extractedSkills.slice(0, 5).map((skill, index) => (
-                    <Badge key={index} variant="secondary">
-                      {skill}
-                    </Badge>
-                  ))}
-                  {extractedSkills.length > 5 && (
-                    <Badge variant="outline">+{extractedSkills.length - 5} more</Badge>
+                  {extractedSkills.length > 0 ? (
+                    <>
+                      {extractedSkills.slice(0, 5).map((skill, index) => (
+                        <Badge key={index} variant="secondary">
+                          {skill}
+                        </Badge>
+                      ))}
+                      {extractedSkills.length > 5 && (
+                        <Badge variant="outline">+{extractedSkills.length - 5} more</Badge>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No skills extracted yet</p>
                   )}
                 </div>
                 {!resumeStatus?.hasResume && (
