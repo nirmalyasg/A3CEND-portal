@@ -917,7 +917,7 @@ router.get('/roles/:id', async (req, res) => {
     const roleId = parseInt(req.params.id);
 
     // Get role with department info
-    const [role] = await db
+    const [roleData] = await db
       .select({
         id: roles.id,
         name: roles.name,
@@ -931,12 +931,12 @@ router.get('/roles/:id', async (req, res) => {
       .leftJoin(departments, eq(roles.departmentId, departments.id))
       .where(eq(roles.id, roleId));
 
-    if (!role) {
+    if (!roleData) {
       return res.status(404).json({ message: 'Role not found' });
     }
 
     // Get skills for this role
-    const skills = await db
+    const roleSkills = await db
       .select({
         id: skills.id,
         name: skills.name,
@@ -949,7 +949,7 @@ router.get('/roles/:id', async (req, res) => {
       .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
     // Get employees with this role from hrms_profiles
-    const employees = await db
+    const employeesResult = await db
       .execute(sql`
         SELECT 
           id,
@@ -957,15 +957,15 @@ router.get('/roles/:id', async (req, res) => {
           email,
           avatar_url as avatar
         FROM hrms_profiles
-        WHERE job_title = ${role.name}
-        AND department = ${role.department.name}
+        WHERE job_title = ${roleData.name}
+        AND department = ${roleData.department.name}
       `);
 
     // Combine all data
     const roleDetails = {
-      ...role,
-      skills,
-      employees: employees.rows.map(emp => ({
+      ...roleData,
+      skills: roleSkills,
+      employees: employeesResult.rows.map(emp => ({
         id: emp.id,
         name: emp.name,
         email: emp.email,
