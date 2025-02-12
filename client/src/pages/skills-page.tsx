@@ -158,9 +158,9 @@ export default function SkillsPage() {
     );
   }
 
-  const jobTitle = profile?.hrms?.jobTitle || 'Unknown Role';
-  const department = profile?.hrms?.department || 'Unknown Department';
-  const extractedSkills = profile?.hrms?.extractedSkills || [];
+  const jobTitle = profile?.jobTitle || 'Unknown Role';
+  const department = profile?.department || 'Unknown Department';
+  const extractedSkills = profile?.extractedSkills || [];
 
   return (
     <DashboardLayout>
@@ -177,8 +177,8 @@ export default function SkillsPage() {
           {/* My Role Card */}
           <Card className="hover:shadow-lg transition-all cursor-pointer" 
                 onClick={() => {
-                  if (profile?.hrms?.roleId) {
-                    navigate(`/admin/roles/${profile.hrms.roleId}`);
+                  if (profile?.id) {
+                    navigate(`/admin/roles/${profile.id}`);
                   } else {
                     toast({
                       title: "Error",
