@@ -447,7 +447,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Upload file to S3
-      const { fileKey, url } = await uploadCourseContent(
+      const { fileKey } = await uploadCourseContent(
         fileBuffer,
         fileName,
         fileMimeType,
@@ -455,37 +455,22 @@ export function registerRoutes(app: Express): Server {
         category
       );
 
-      // Get content summary using OpenAI
-      const fileContent = fileBuffer.toString();
-      const contentSummary = await summarizeCourseContent(fileContent);
-
-      // Analyze content relevance
-      const relevanceAnalysis = await analyzeCourseContentRelevance(
-        fileContent,
-        course.learningObjectives || []
-      );
-
-      // Create course content record
+      // Create course content record with proper types
       const contentData = {
         courseId,
         title,
-        description,
+        description: description || null,
         category,
         contentType: fileMimeType.startsWith('video/') ? 'video' :
                     fileMimeType.startsWith('audio/') ? 'audio' :
                     'document',
         fileKey,
-        url,
+        url: null, // URL will be generated on-demand when fetching
         isRequired: isRequired === 'true',
+        isActive: true,
         metadata: {
           fileSize: uploadedFile.size,
-          mimeType: fileMimeType,
-          ...contentSummary,
-          relevanceScore: relevanceAnalysis.relevanceScore,
-          contentAnalysis: {
-            analysis: relevanceAnalysis.analysis,
-            recommendations: relevanceAnalysis.recommendations
-          }
+          mimeType: fileMimeType
         }
       };
 

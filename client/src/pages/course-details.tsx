@@ -264,8 +264,8 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
               </FormItem>
             )}
           />
-          <Button 
-            type="submit" 
+          <Button
+            type="submit"
             disabled={isUploading || uploadMutation.isPending}
           >
             {(isUploading || uploadMutation.isPending) && (
@@ -321,9 +321,19 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   React.useEffect(() => {
     if (course) {
       form.reset({
-        ...course,
+        title: course.title,
+        description: course.description || "",
         format: course.format as typeof COURSE_FORMATS[number],
         difficulty: course.difficulty as typeof DIFFICULTY_LEVELS[number],
+        estimatedDuration: course.estimatedDuration || 60, 
+        skillIds: course.skillIds || [],
+        prerequisites: course.prerequisites || {
+          requiredSkills: [],
+          requiredCourses: [],
+          recommendedSkills: []
+        },
+        learningObjectives: course.learningObjectives || [],
+        isActive: course.isActive,
       });
     }
   }, [course, form]);
