@@ -35,9 +35,13 @@ export default function RoleDetailsPage({ params }: { params: { department: stri
   const [, navigate] = useLocation();
   const { department, title } = params;
 
-  // Fetch role details using department and title
+  // Decode the slugs back to readable text
+  const decodedDepartment = decodeURIComponent(department).replace(/-/g, ' ');
+  const decodedTitle = decodeURIComponent(title).replace(/-/g, ' ');
+
+  // Fetch role details using department name and title
   const { data: roleDetails, isLoading, error } = useQuery<RoleDetails>({
-    queryKey: [`/api/skill-framework/roles/by-dept-title/${department}/${title}`],
+    queryKey: ['/api/roles/details', decodedDepartment, decodedTitle],
     enabled: !!department && !!title,
   });
 

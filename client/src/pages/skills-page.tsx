@@ -5,10 +5,10 @@ import { Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Loader2, Target, FileText, Sparkles, BookOpen, 
-  Star, ChevronRight, Upload, BrainCircuit, 
-  Briefcase, ArrowUpRight, Lightbulb, TrendingUp 
+import {
+  Loader2, Target, FileText, Sparkles, BookOpen,
+  Star, ChevronRight, Upload, BrainCircuit,
+  Briefcase, ArrowUpRight, Lightbulb, TrendingUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -204,13 +204,13 @@ export default function SkillsPage() {
         {/* Main Cards Section */}
         <div className="grid gap-6 md:grid-cols-2">
           {/* My Role Card */}
-          <Card className="hover:shadow-lg transition-all cursor-pointer" 
+          <Card className="hover:shadow-lg transition-all cursor-pointer"
                 onClick={() => {
                   // Since we have the department and job title, we can use this to navigate
                   if (profile.department && profile.jobTitle) {
                     const deptSlug = profile.department.toLowerCase().replace(/\s+/g, '-');
                     const titleSlug = profile.jobTitle.toLowerCase().replace(/\s+/g, '-');
-                    navigate(`/roles/${deptSlug}/${titleSlug}`);
+                    navigate(`/role/${deptSlug}/${titleSlug}`);
                   } else {
                     toast({
                       title: "Error",
