@@ -47,7 +47,7 @@ router.get('/auth', async (req, res) => {
       client_id: process.env.LINKEDIN_CLIENT_ID,
       redirect_uri: redirectUri,
       state,
-      scope: 'r_liteprofile'
+      scope: 'r_liteprofile r_emailaddress w_member_social'
     });
 
     const authUrl = `${LINKEDIN_AUTH_URL}?${params}`;
@@ -80,12 +80,21 @@ router.get('/callback', async (req, res) => {
       console.error('Invalid OAuth callback:', {
         hasCode: !!code,
         hasState: !!state,
-        stateMatch: state === storedState
+        stateMatch: state === storedState,
+        storedState
       });
       return res.redirect('/skills?linkedin=error');
     }
 
     const redirectUri = getRedirectUri(req);
+
+    // Log the token request details
+    console.log('LinkedIn Token Request Details:', {
+      code,
+      redirectUri,
+      hasClientId: !!process.env.LINKEDIN_CLIENT_ID,
+      hasClientSecret: !!process.env.LINKEDIN_CLIENT_SECRET
+    });
 
     const tokenResponse = await fetch(LINKEDIN_TOKEN_URL, {
       method: 'POST',
@@ -101,20 +110,33 @@ router.get('/callback', async (req, res) => {
       })
     });
 
-    const tokenData = await tokenResponse.text();
+    // Log the complete token response for debugging
+    const responseText = await tokenResponse.text();
     console.log('LinkedIn Token Response:', {
       status: tokenResponse.status,
       statusText: tokenResponse.statusText,
-      data: tokenData
+      headers: Object.fromEntries(tokenResponse.headers),
+      body: responseText
     });
 
     if (!tokenResponse.ok) {
-      throw new Error(`Failed to get access token: ${tokenData}`);
+      throw new Error(`Token request failed: ${responseText}`);
     }
 
-    const parsedTokenData = JSON.parse(tokenData);
-    req.session.linkedInAccessToken = parsedTokenData.access_token;
+    let tokenData;
+    try {
+      tokenData = JSON.parse(responseText);
+    } catch (e) {
+      console.error('Failed to parse token response:', e);
+      throw new Error('Invalid token response format');
+    }
 
+    if (!tokenData.access_token) {
+      console.error('No access token in response:', tokenData);
+      throw new Error('No access token received');
+    }
+
+    req.session.linkedInAccessToken = tokenData.access_token;
     res.redirect('/skills?linkedin=connected');
   } catch (error) {
     console.error('LinkedIn OAuth error:', error);
@@ -146,6 +168,12 @@ router.post('/import-skills', async (req, res) => {
     });
 
     if (!profileResponse.ok) {
+      const errorText = await profileResponse.text();
+      console.error('LinkedIn Profile Error:', {
+        status: profileResponse.status,
+        statusText: profileResponse.statusText,
+        error: errorText
+      });
       throw new Error('Failed to fetch LinkedIn profile');
     }
 
