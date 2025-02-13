@@ -35,8 +35,9 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
   const [, navigate] = useLocation();
   const roleId = parseInt(params.id);
 
+  // Updated query key to match the API endpoint structure
   const { data: roleDetails, isLoading, error } = useQuery<RoleDetails>({
-    queryKey: ['/api/skill-framework/roles', roleId],
+    queryKey: ['/api/departments/roles', roleId],
     enabled: !isNaN(roleId),
   });
 
