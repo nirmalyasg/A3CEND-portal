@@ -7,7 +7,7 @@ import { learningPathsRouter } from "./routes/learning-paths";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import express from "express";
 import session from "express-session";
-import { testS3Connection } from "./utils/s3";
+import { testS3Connection, testBucketPath } from "./utils/s3";
 import { coachCohorts, cohortCoaches, coaches } from "@shared/schema";
 import { db } from "./db";
 import fileUpload from "express-fileupload";
@@ -525,6 +525,36 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         message: "Failed to fetch course content",
         error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Add a new test endpoint to check specific bucket paths
+  app.get("/api/test-bucket-path", async (req, res) => {
+    try {
+      // Test the specific path where content was uploaded
+      const specificPath = "Courses/Content 1";
+      const result = await testBucketPath(specificPath);
+
+      if (result.success) {
+        res.json({
+          status: 'success',
+          message: result.message,
+          exists: result.exists,
+          path: specificPath
+        });
+      } else {
+        res.status(500).json({
+          status: 'error',
+          message: result.message,
+          path: specificPath
+        });
+      }
+    } catch (error) {
+      console.error("Error testing bucket path:", error);
+      res.status(500).json({
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Failed to test bucket path'
       });
     }
   });
