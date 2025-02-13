@@ -227,6 +227,9 @@ export interface IStorage {
   getUserDocument(id: number): Promise<UserDocument | undefined>;
   getUserDocuments(userId: number): Promise<UserDocument[]>;
   deleteUserDocument(id: number): Promise<void>;
+
+  // User Skills Management
+  updateUserSkills(userId: number, skills: string[]): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -861,7 +864,7 @@ export class DatabaseStorage implements IStorage {
         })
         .from(cohortCoaches)
         .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
-        .where(eq(cohortCoaches.cohortId, cohortId));
+                .where(eq(cohortCoaches.cohortId, cohortId));
 
       console.log("Found assigned coaches:", results);
       return results;
@@ -1625,7 +1628,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Course Content Implementation
+  // Course Content Management
   async createCourseContent(content: Omit<CourseContent,"id">): Promise<CourseContent> {
     try {
       console.log("Creating course content:", content);
@@ -1867,7 +1870,7 @@ export class DatabaseStorage implements IStorage {
       const[
         coursesResult,
         assessmentsResult,
-        webinarsResult,
+                webinarsResult,
         coachingTopicsResult
       ] = await Promise.all([
         componentsByType['course']?.length > 0
@@ -1994,6 +1997,89 @@ export class DatabaseStorage implements IStorage {
       return profiles;
     } catch (error) {
       console.error("Error in getAllHrmsProfiles:", error);
+      throw error;
+    }
+  }
+  async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
+    try {
+      console.log("Getting assigned learning paths for user:", userId);
+
+      // First get the employee profile for the user
+      const [employee] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
+      if (!employee) {
+        console.log("No employee profile found for user:", userId);
+        return [];
+      }
+
+      // Get learning paths from direct assignments
+      const assignedPaths = await db
+        .select({
+          learningPath: learningPaths
+        })
+        .from(learningPathAssignments)
+        .innerJoin(
+          learningPaths,
+          eq(learningPathAssignments.learningPathId, learningPaths.id)
+        )
+        .where(eq(learningPathAssignments.employeeId, employee.employeeId));
+
+      // Get learning paths from cohort assignments
+      const cohortPaths = await db
+        .select({
+          learningPath: learningPaths
+        })
+        .from(cohortLearningPathAssignments)
+        .innerJoin(
+          employeeCohorts,
+          eq(cohortLearningPathAssignments.cohortId, employeeCohorts.id)
+        )
+        .innerJoin(
+          learningPaths,
+          eq(cohortLearningPathAssignments.learningPathId, learningPaths.id)
+        )
+        .where(eq(employeeCohorts.id, employee.cohortId));
+
+      // Combine and deduplicate paths
+      const allPaths = [...assignedPaths, ...cohortPaths].map(x => x.learningPath);
+      const uniquePaths = Array.from(new Map(allPaths.map(p => [p.id, p])).values());
+
+      console.log(`Found ${uniquePaths.length} learning paths for user ${userId}`);
+      return uniquePaths;
+    } catch (error) {
+      console.error("Error in getAssignedLearningPaths:", error);
+      throw error;
+    }
+  }
+
+  // Implement updateUserSkills
+  async updateUserSkills(userId: number, skills: string[]): Promise<void> {
+    try {
+      // Get the user's HRMS profile
+      const [hrmsProfile] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
+      if (!hrmsProfile) {
+        throw new Error("User profile not found");
+      }
+
+      // Update the extractedSkills field in the HRMS profile
+      await db
+        .update(hrmsProfiles)
+        .set({
+          extractedSkills: skills,
+          updatedAt: new Date(),
+        })
+        .where(eq(hrmsProfiles.userId, userId));
+
+      console.log(`Updated skills for user ${userId}:`, skills);
+    } catch (error) {
+      console.error("Error updating user skills:", error);
       throw error;
     }
   }

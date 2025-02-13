@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Skill } from "@shared/schema";
@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { useLocation } from "wouter";
+import { parse } from "query-string";
 
 interface UserProfile {
   id: number;
@@ -48,29 +49,40 @@ export default function SkillsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const location = useLocation();
+  const queryParams = parse(location[0].search.substring(1));
 
-  console.log("Current user:", user);
+
+  useEffect(() => {
+    const linkedinStatus = queryParams.linkedin;
+    if (linkedinStatus === 'connected') {
+      toast({
+        title: "LinkedIn Connected",
+        description: "Your LinkedIn account has been successfully connected.",
+      });
+    } else if (linkedinStatus === 'error') {
+      toast({
+        title: "LinkedIn Connection Failed",
+        description: "Failed to connect your LinkedIn account. Please try again.",
+        variant: "destructive",
+      });
+    }
+  }, [queryParams, toast]);
 
   const { data: profile, isLoading: loadingProfile, error: profileError } = useQuery<UserProfile>({
     queryKey: [`/api/employee-profile/${user?.id}`],
     enabled: !!user?.id,
   });
 
-  console.log("Profile data:", profile, "Profile error:", profileError);
-
   const { data: skills, isLoading: loadingSkills, error: skillsError } = useQuery<Skill[]>({
     queryKey: [`/api/skill-framework/users/${user?.id}/relevant-skills`],
     enabled: !!user?.id,
   });
 
-  console.log("Skills data:", skills, "Skills error:", skillsError);
-
   const { data: resumeStatus, isLoading: loadingResumeStatus, error: resumeError } = useQuery<ResumeStatus>({
     queryKey: ['/api/documents/check-resume'],
     enabled: !!user?.id,
   });
-
-  console.log("Resume status:", resumeStatus, "Resume error:", resumeError);
 
   const uploadDocumentMutation = useMutation({
     mutationFn: async (formData: FormData) => {
@@ -142,15 +154,19 @@ export default function SkillsPage() {
       });
       if (!response.ok) {
         const error = await response.json();
+        if (error.needsAuth) {
+          window.location.href = '/api/linkedin/auth';
+          return null;
+        }
         throw new Error(error.message || 'Failed to import LinkedIn skills');
       }
       return response.json();
     },
     onSuccess: (result) => {
-      if (result.success) {
+      if (result && result.success) {
         toast({
           title: "Skills Imported",
-          description: "Successfully imported skills from your LinkedIn profile.",
+          description: `Successfully imported ${result.skills?.length || 0} skills from your LinkedIn profile.`,
         });
         queryClient.invalidateQueries({ queryKey: [`/api/employee-profile/${user?.id}`] });
       }
@@ -373,7 +389,7 @@ export default function SkillsPage() {
                   ) : (
                     <>
                       <LinkedinIcon className="h-4 w-4 mr-2" />
-                      Import LinkedIn Skills
+                      Connect & Import LinkedIn Skills
                     </>
                   )}
                 </Button>
