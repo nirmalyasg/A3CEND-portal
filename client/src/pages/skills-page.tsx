@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Loader2, Target, FileText, Sparkles, BookOpen,
   Star, ChevronRight, Upload, BrainCircuit,
-  Briefcase, ArrowUpRight, Lightbulb, TrendingUp
+  Briefcase, ArrowUpRight, Lightbulb, TrendingUp, LinkedinIcon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -49,10 +49,8 @@ export default function SkillsPage() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
 
-  // Add console logs for debugging
   console.log("Current user:", user);
 
-  // Fetch user's profile data
   const { data: profile, isLoading: loadingProfile, error: profileError } = useQuery<UserProfile>({
     queryKey: [`/api/employee-profile/${user?.id}`],
     enabled: !!user?.id,
@@ -60,7 +58,6 @@ export default function SkillsPage() {
 
   console.log("Profile data:", profile, "Profile error:", profileError);
 
-  // Fetch skills based on department and role
   const { data: skills, isLoading: loadingSkills, error: skillsError } = useQuery<Skill[]>({
     queryKey: [`/api/skill-framework/users/${user?.id}/relevant-skills`],
     enabled: !!user?.id,
@@ -68,7 +65,6 @@ export default function SkillsPage() {
 
   console.log("Skills data:", skills, "Skills error:", skillsError);
 
-  // Check if user has a resume in S3
   const { data: resumeStatus, isLoading: loadingResumeStatus, error: resumeError } = useQuery<ResumeStatus>({
     queryKey: ['/api/documents/check-resume'],
     enabled: !!user?.id,
@@ -76,7 +72,6 @@ export default function SkillsPage() {
 
   console.log("Resume status:", resumeStatus, "Resume error:", resumeError);
 
-  // Upload document mutation
   const uploadDocumentMutation = useMutation({
     mutationFn: async (formData: FormData) => {
       const response = await fetch('/api/documents/upload', {
@@ -106,7 +101,6 @@ export default function SkillsPage() {
     },
   });
 
-  // Extract skills mutation
   const extractSkillsMutation = useMutation({
     mutationFn: async () => {
       if (!resumeStatus?.resumeDocument?.id) {
@@ -134,6 +128,36 @@ export default function SkillsPage() {
     onError: (error: Error) => {
       toast({
         title: "Extraction Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const importLinkedInSkillsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/linkedin/import-skills', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to import LinkedIn skills');
+      }
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success) {
+        toast({
+          title: "Skills Imported",
+          description: "Successfully imported skills from your LinkedIn profile.",
+        });
+        queryClient.invalidateQueries({ queryKey: [`/api/employee-profile/${user?.id}`] });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Import Failed",
         description: error.message,
         variant: "destructive",
       });
@@ -186,7 +210,6 @@ export default function SkillsPage() {
     );
   }
 
-  // Show any errors that occurred
   if (profileError || skillsError || resumeError) {
     return (
       <DashboardLayout>
@@ -227,106 +250,142 @@ export default function SkillsPage() {
           </p>
         </div>
 
-        {/* Resume Upload Section - Always visible at the top */}
-        <Card className="bg-primary/5 border-primary/20">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Upload className="h-5 w-5 text-primary" />
-              Resume Management
-            </CardTitle>
-            <CardDescription>
-              {resumeStatus?.hasResume 
-                ? "Your resume is uploaded. You can extract skills or upload a new version."
-                : "Upload your resume to automatically identify and track your skills"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {resumeStatus?.hasResume ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">{resumeStatus.resumeDocument?.title}</p>
-                      <p className="text-sm text-muted-foreground">Current Resume</p>
-                    </div>
-                    <Button
-                      onClick={() => extractSkillsMutation.mutate()}
-                      disabled={extractSkillsMutation.isPending}
-                    >
-                      {extractSkillsMutation.isPending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                          Extracting Skills...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="h-4 w-4 mr-2" />
-                          Extract Skills
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                  <div className="border-t pt-4">
-                    <p className="text-sm font-medium mb-2">Upload New Version</p>
-                    <form onSubmit={handleResumeUpload} className="space-y-4">
-                      <Input 
-                        id="document" 
-                        name="document" 
-                        type="file" 
-                        accept=".pdf,.doc,.docx"
-                        className="cursor-pointer" 
-                      />
-                      <Button type="submit" disabled={uploadDocumentMutation.isPending} variant="secondary">
-                        {uploadDocumentMutation.isPending ? "Uploading..." : "Upload New Version"}
-                      </Button>
-                    </form>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-lg border-2 border-dashed p-6">
-                  <form onSubmit={handleResumeUpload} className="space-y-4">
-                    <div className="space-y-4">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card className="bg-primary/5 border-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="h-5 w-5 text-primary" />
+                Resume Management
+              </CardTitle>
+              <CardDescription>
+                {resumeStatus?.hasResume
+                  ? "Your resume is uploaded. You can extract skills or upload a new version."
+                  : "Upload your resume to automatically identify and track your skills"}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {resumeStatus?.hasResume ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
                       <div>
-                        <Label htmlFor="title">Resume Title</Label>
-                        <Input id="title" name="title" required placeholder="e.g., Current Professional Resume" />
+                        <p className="font-medium">{resumeStatus.resumeDocument?.title}</p>
+                        <p className="text-sm text-muted-foreground">Current Resume</p>
                       </div>
-                      <div>
-                        <Label htmlFor="document">Upload Resume</Label>
-                        <Input 
-                          id="document" 
-                          name="document" 
-                          type="file" 
-                          accept=".pdf,.doc,.docx"
-                          className="cursor-pointer" 
-                        />
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Supported formats: PDF, Word documents
-                        </p>
-                      </div>
-                      <Button type="submit" disabled={uploadDocumentMutation.isPending} className="w-full">
-                        {uploadDocumentMutation.isPending ? (
+                      <Button
+                        onClick={() => extractSkillsMutation.mutate()}
+                        disabled={extractSkillsMutation.isPending}
+                      >
+                        {extractSkillsMutation.isPending ? (
                           <>
                             <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                            Uploading...
+                            Extracting Skills...
                           </>
                         ) : (
                           <>
-                            <Upload className="h-4 w-4 mr-2" />
-                            Upload Resume
+                            <Sparkles className="h-4 w-4 mr-2" />
+                            Extract Skills
                           </>
                         )}
                       </Button>
                     </div>
-                  </form>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                    <div className="border-t pt-4">
+                      <p className="text-sm font-medium mb-2">Upload New Version</p>
+                      <form onSubmit={handleResumeUpload} className="space-y-4">
+                        <Input
+                          id="document"
+                          name="document"
+                          type="file"
+                          accept=".pdf,.doc,.docx"
+                          className="cursor-pointer"
+                        />
+                        <Button type="submit" disabled={uploadDocumentMutation.isPending} variant="secondary">
+                          {uploadDocumentMutation.isPending ? "Uploading..." : "Upload New Version"}
+                        </Button>
+                      </form>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border-2 border-dashed p-6">
+                    <form onSubmit={handleResumeUpload} className="space-y-4">
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="title">Resume Title</Label>
+                          <Input id="title" name="title" required placeholder="e.g., Current Professional Resume" />
+                        </div>
+                        <div>
+                          <Label htmlFor="document">Upload Resume</Label>
+                          <Input
+                            id="document"
+                            name="document"
+                            type="file"
+                            accept=".pdf,.doc,.docx"
+                            className="cursor-pointer"
+                          />
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Supported formats: PDF, Word documents
+                          </p>
+                        </div>
+                        <Button type="submit" disabled={uploadDocumentMutation.isPending} className="w-full">
+                          {uploadDocumentMutation.isPending ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                              Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="h-4 w-4 mr-2" />
+                              Upload Resume
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* My Role and Current Skills Section */}
+          <Card className="bg-primary/5 border-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <LinkedinIcon className="h-5 w-5 text-primary" />
+                LinkedIn Integration
+              </CardTitle>
+              <CardDescription>
+                Import your professional skills directly from LinkedIn
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <Button
+                  onClick={() => importLinkedInSkillsMutation.mutate()}
+                  disabled={importLinkedInSkillsMutation.isPending}
+                  className="w-full"
+                  variant="outline"
+                >
+                  {importLinkedInSkillsMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Importing Skills...
+                    </>
+                  ) : (
+                    <>
+                      <LinkedinIcon className="h-4 w-4 mr-2" />
+                      Import LinkedIn Skills
+                    </>
+                  )}
+                </Button>
+                <p className="text-sm text-muted-foreground">
+                  Connect your LinkedIn profile to automatically import your professional skills and keep them in sync
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
         <div className="grid gap-6 md:grid-cols-2">
-          {/* My Role Card */}
           <Card className="hover:shadow-lg transition-all cursor-pointer"
                 onClick={() => {
                   if (profile.roleId) {
@@ -360,14 +419,13 @@ export default function SkillsPage() {
                     <Badge variant="outline">+{skills.length - 5} more</Badge>
                   )}
                 </div>
-                <Button variant="ghost" className="w-full mt-4">
+                <Button variant="ghost" className="w-full">
                   View Role Details <ArrowUpRight className="h-4 w-4 ml-2" />
                 </Button>
               </div>
             </CardContent>
           </Card>
 
-          {/* Current Skills Card */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -401,7 +459,6 @@ export default function SkillsPage() {
           </Card>
         </div>
 
-        {/* Skill Gaps Analysis */}
         <Card className="bg-primary/5 border-primary/20">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

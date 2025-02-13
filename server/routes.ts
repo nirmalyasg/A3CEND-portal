@@ -14,6 +14,7 @@ import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
+import { linkedInRouter } from "./routes/linkedin"; // Added import
 
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
@@ -56,6 +57,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/documents", documentsRouter);
   app.use("/api/learning-paths", learningPathsRouter);
   app.use("/api", skillFrameworkRouter);
+  app.use("/api/linkedin", linkedInRouter); // Added route registration
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
