@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,7 +18,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
-import {Checkbox} from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const COURSE_FORMATS = ["video", "text", "interactive", "live"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -292,7 +292,10 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest("PATCH", `/api/courses/${courseId}`, data);
+      const response = await apiRequest(`/api/courses/${courseId}`, {
+        method: "PATCH",
+        body: JSON.stringify(data)
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to update course");
