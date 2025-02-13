@@ -100,7 +100,11 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
       try {
         const response = await fetch(`/api/courses/${courseId}/content`, {
           method: "POST",
-          body: formData
+          body: formData,
+          headers: {
+            // Don't set Content-Type header - browser will set it with boundary for multipart/form-data
+            'Accept': 'application/json',
+          },
         });
 
         if (!response.ok) {

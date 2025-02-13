@@ -231,7 +231,44 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
   }
 }
 
-// Add course content upload function
+// Add test for specific bucket path
+export async function testBucketPath(path: string = BUCKET_PREFIX) {
+  try {
+    if (!BUCKET_NAME) {
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+    }
+
+    console.log(`Testing bucket path: ${BUCKET_NAME}/${path}`);
+
+    const command = new ListObjectsV2Command({
+      Bucket: BUCKET_NAME,
+      Prefix: path,
+      MaxKeys: 1
+    });
+
+    const response = await s3Client.send(command);
+    console.log('Bucket path test response:', {
+      path,
+      exists: response.$metadata.httpStatusCode === 200,
+      items: response.Contents?.length
+    });
+
+    return {
+      success: true,
+      message: `Successfully accessed path ${path}`,
+      exists: response.Contents && response.Contents.length > 0
+    };
+  } catch (error) {
+    console.error('Error testing bucket path:', error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'Unknown error occurred',
+      error
+    };
+  }
+}
+
+// Enhanced uploadCourseContent with better folder handling
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -243,13 +280,17 @@ export async function uploadCourseContent(
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
   }
 
-  // Create path: Courses/category/courseId/filename
+  // Create path: Courses/category/courseId/timestamp-filename
   const sanitizedCategory = category.toLowerCase().replace(/[^a-z0-9]/g, '-');
   const timestamp = Date.now();
   const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
   const key = `${BUCKET_PREFIX}/${sanitizedCategory}/${courseId}/${timestamp}-${sanitizedFileName}`;
 
   try {
+    // First test if we can access the path
+    const pathTest = await testBucketPath(`${BUCKET_PREFIX}/${sanitizedCategory}`);
+    console.log('Path test result:', pathTest);
+
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
       key,
