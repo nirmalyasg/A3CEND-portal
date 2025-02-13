@@ -6,7 +6,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { useToast } from "@/hooks/use-toast";
 
 interface DetailedSkill {
   id: number;
@@ -50,22 +49,14 @@ interface SkillFramework {
 }
 
 export default function SkillFrameworkPage() {
-  const { toast } = useToast();
   const [selectedDepartment, setSelectedDepartment] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [selectedCompetencyArea, setSelectedCompetencyArea] = useState<string | null>(null);
   const [selectedSkill, setSelectedSkill] = useState<SkillFramework | null>(null);
 
-  const { data: framework, isLoading: loadingFramework, error } = useQuery<SkillFramework[], Error>({
+  // Initialize data
+  const { data: framework, isLoading: loadingFramework } = useQuery<SkillFramework[]>({
     queryKey: ['/api/skill-framework/complete'],
-    retry: 1,
-    onError: (error) => {
-      toast({
-        title: "Error loading skills framework",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
   });
 
   if (loadingFramework) {
@@ -78,19 +69,7 @@ export default function SkillFrameworkPage() {
     );
   }
 
-  if (error || !framework) {
-    return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6 space-y-6">
-          <h1 className="text-3xl font-bold">Skill Framework</h1>
-          <div className="text-red-500">
-            Failed to load skill framework data. Please try again later.
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
+  // Process framework data
   const departments = Array.from(new Set(framework?.map(f => f.department.name) || []));
 
   const roles = Array.from(
@@ -104,8 +83,8 @@ export default function SkillFrameworkPage() {
   const competencyAreas = Array.from(
     new Set(
       framework
-        ?.filter(f =>
-          f.department.name === selectedDepartment &&
+        ?.filter(f => 
+          f.department.name === selectedDepartment && 
           f.role.name === selectedRole
         )
         .map(f => f.competencyArea.name) || []
@@ -113,8 +92,8 @@ export default function SkillFrameworkPage() {
   );
 
   const skills = framework?.filter(
-    f =>
-      f.department.name === selectedDepartment &&
+    f => 
+      f.department.name === selectedDepartment && 
       f.role.name === selectedRole &&
       f.competencyArea.name === selectedCompetencyArea
   ) || [];
@@ -128,6 +107,7 @@ export default function SkillFrameworkPage() {
         </p>
 
         <div className="flex gap-4">
+          {/* Department Selection */}
           <div className="w-[200px]">
             <Select
               value={selectedDepartment || ""}
@@ -151,6 +131,7 @@ export default function SkillFrameworkPage() {
             </Select>
           </div>
 
+          {/* Role Selection */}
           {selectedDepartment && (
             <div className="w-[200px]">
               <Select
@@ -175,6 +156,7 @@ export default function SkillFrameworkPage() {
             </div>
           )}
 
+          {/* Competency Area Selection */}
           {selectedRole && (
             <div className="w-[200px]">
               <Select
@@ -199,11 +181,12 @@ export default function SkillFrameworkPage() {
           )}
         </div>
 
+        {/* Skills Display */}
         {selectedCompetencyArea && (
           <ScrollArea className="h-[calc(100vh-16rem)]">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {skills.map((skill) => (
-                <Card
+                <Card 
                   key={`${skill.skill.id}-${skill.competencyArea.id}`}
                   className="p-4 hover:bg-accent/50 cursor-pointer transition-colors"
                   onClick={() => setSelectedSkill(skill)}
@@ -223,6 +206,7 @@ export default function SkillFrameworkPage() {
           </ScrollArea>
         )}
 
+        {/* Detailed Skills Display */}
         {selectedSkill && (
           <Card className="p-6">
             <div className="space-y-4">

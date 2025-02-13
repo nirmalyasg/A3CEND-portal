@@ -27,68 +27,46 @@ const getRedirectUri = (req: express.Request) => {
 // Endpoint to initiate LinkedIn OAuth flow
 router.get('/auth', async (req, res) => {
   try {
-    console.log('Starting OAuth Flow:', {
-      session: req.session ? 'exists' : 'missing',
-      sessionID: req.sessionID,
-      cookies: req.cookies,
-      headers: {
-        host: req.headers.host,
-        origin: req.headers.origin,
-        referer: req.headers.referer
-      }
-    });
-
     if (!process.env.LINKEDIN_CLIENT_ID) {
       console.error('LinkedIn Client ID not configured');
-      return res.status(500).json({ message: "LinkedIn integration not configured" });
+      return res.status(500).json({ message: "LinkedIn client ID not configured" });
     }
 
     const state = Math.random().toString(36).substring(7);
     req.session.linkedInState = state;
-
-    // Ensure session is saved before redirect
     await new Promise<void>((resolve, reject) => {
       req.session.save((err) => {
-        if (err) {
-          console.error('Session Save Error:', err);
-          reject(err);
-        } else {
-          console.log('Session Saved Successfully:', {
-            sessionID: req.sessionID,
-            state: state
-          });
-          resolve();
-        }
+        if (err) reject(err);
+        else resolve();
       });
     });
 
     const redirectUri = getRedirectUri(req);
 
-    // Log complete configuration
-    console.log('OAuth Configuration:', {
-      clientIdPrefix: process.env.LINKEDIN_CLIENT_ID?.substring(0, 4) + '...',
-      state: state,
-      redirectUri: redirectUri,
+    // Log full authorization details
+    console.log('Starting LinkedIn OAuth:', {
+      clientId: process.env.LINKEDIN_CLIENT_ID?.substring(0, 4) + '...',
+      state,
+      redirectUri,
+      sessionID: req.sessionID,
+      hasSession: !!req.session,
       sessionState: req.session.linkedInState,
-      sessionID: req.sessionID
+      headers: req.headers
     });
 
     const params = querystring.stringify({
       response_type: 'code',
       client_id: process.env.LINKEDIN_CLIENT_ID,
       redirect_uri: redirectUri,
-      state: state,
+      state,
       scope: 'r_liteprofile r_emailaddress'
     });
 
     const authUrl = `${LINKEDIN_AUTH_URL}?${params}`;
-    console.log('Redirecting to:', authUrl);
+    console.log('LinkedIn Auth URL:', authUrl);
     res.redirect(authUrl);
   } catch (error) {
-    console.error('Auth Flow Error:', error instanceof Error ? {
-      message: error.message,
-      stack: error.stack
-    } : error);
+    console.error('LinkedIn Auth Error:', error);
     res.redirect('/skills?linkedin=error');
   }
 });
@@ -96,60 +74,59 @@ router.get('/auth', async (req, res) => {
 // LinkedIn OAuth callback endpoint
 router.get('/callback', async (req, res) => {
   try {
-    console.log('Callback Received:', {
+    console.log('LinkedIn Callback Received:', {
       query: req.query,
-      sessionExists: !!req.session,
       sessionID: req.sessionID,
-      cookies: req.cookies,
-      headers: {
-        host: req.headers.host,
-        origin: req.headers.origin,
-        referer: req.headers.referer
-      }
+      headers: req.headers,
+      cookies: req.cookies
     });
 
     const { code, state, error, error_description } = req.query;
-
-    if (error) {
-      console.error('LinkedIn Error Response:', { error, error_description });
-      return res.redirect('/skills?linkedin=error');
-    }
-
-    // Validate session and state
-    if (!req.session) {
-      console.error('No session found in callback');
-      return res.redirect('/skills?linkedin=error');
-    }
-
     const storedState = req.session.linkedInState;
-    console.log('State Validation:', {
-      receivedState: state,
-      storedState: storedState,
+
+    // Detailed logging of session and state
+    console.log('LinkedIn Callback State Check:', {
+      queryState: state,
+      storedState,
+      hasError: !!error,
+      errorDesc: error_description,
       sessionID: req.sessionID,
-      match: state === storedState
+      hasSession: !!req.session,
+      hasCode: !!code,
+      sessionData: req.session
     });
 
-    if (!storedState || state !== storedState) {
-      console.error('State Mismatch:', {
-        received: state,
+    if (error) {
+      console.error('LinkedIn Authorization Error:', { error, error_description });
+      return res.redirect('/skills?linkedin=error');
+    }
+
+    if (!code || !state) {
+      console.error('Missing code or state:', { hasCode: !!code, hasState: !!state });
+      return res.redirect('/skills?linkedin=error');
+    }
+
+    if (!storedState) {
+      console.error('No stored state found in session');
+      return res.redirect('/skills?linkedin=error');
+    }
+
+    if (state !== storedState) {
+      console.error('State mismatch:', { 
+        received: state, 
         stored: storedState,
-        sessionID: req.sessionID
+        sessionID: req.sessionID 
       });
       return res.redirect('/skills?linkedin=error');
     }
 
-    if (!code) {
-      console.error('No authorization code received');
-      return res.redirect('/skills?linkedin=error');
-    }
-
-    // Exchange code for token
     const redirectUri = getRedirectUri(req);
-    console.log('Token Exchange Params:', {
+
+    console.log('Initiating Token Exchange:', {
       code: code.toString().substring(0, 4) + '...',
-      redirectUri: redirectUri,
-      clientIdExists: !!process.env.LINKEDIN_CLIENT_ID,
-      clientSecretExists: !!process.env.LINKEDIN_CLIENT_SECRET
+      redirectUri,
+      hasClientId: !!process.env.LINKEDIN_CLIENT_ID,
+      hasClientSecret: !!process.env.LINKEDIN_CLIENT_SECRET
     });
 
     const tokenResponse = await fetch(LINKEDIN_TOKEN_URL, {
@@ -175,51 +152,42 @@ router.get('/callback', async (req, res) => {
     });
 
     if (!tokenResponse.ok) {
-      console.error('Token Request Failed:', {
+      console.error('Token Exchange Failed:', {
         status: tokenResponse.status,
         response: responseText
       });
-      return res.redirect('/skills?linkedin=error');
+      throw new Error(`Token request failed: ${responseText}`);
     }
 
     let tokenData;
     try {
       tokenData = JSON.parse(responseText);
-      console.log('Token Data:', {
+      console.log('Token Data Parsed:', {
         hasAccessToken: !!tokenData.access_token,
         tokenType: tokenData.token_type,
         expiresIn: tokenData.expires_in
       });
-    } catch (error) {
-      console.error('Token Parse Error:', error instanceof Error ? error.message : error);
-      return res.redirect('/skills?linkedin=error');
+    } catch (e) {
+      console.error('Failed to parse token response:', e);
+      throw new Error('Invalid token response format');
     }
 
     if (!tokenData.access_token) {
-      console.error('Missing Access Token in Response');
-      return res.redirect('/skills?linkedin=error');
+      console.error('No access token in response:', tokenData);
+      throw new Error('No access token received');
     }
 
-    // Save token in session
     req.session.linkedInAccessToken = tokenData.access_token;
     await new Promise<void>((resolve, reject) => {
       req.session.save((err) => {
-        if (err) {
-          console.error('Session Save Error:', err);
-          reject(err);
-        } else {
-          console.log('Access Token Saved to Session');
-          resolve();
-        }
+        if (err) reject(err);
+        else resolve();
       });
     });
 
     res.redirect('/skills?linkedin=connected');
   } catch (error) {
-    console.error('Callback Error:', error instanceof Error ? {
-      message: error.message,
-      stack: error.stack
-    } : error);
+    console.error('LinkedIn OAuth Error:', error);
     res.redirect('/skills?linkedin=error');
   }
 });

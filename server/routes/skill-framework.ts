@@ -1,94 +1,13 @@
 import { Router } from 'express';
+import { importSkillFramework, initializeDetailedSkills } from '../utils/skill-framework-import';
 import { db } from '../db';
 import { departments, roles, competencyAreas, skillFramework, skills, detailedSkills } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
+import path from 'path';
+import { createSkillHierarchy } from '../utils/skill-breakdown';
 
 const router = Router();
-
-// Authentication middleware
-const checkAuth = (req: any, res: any, next: any) => {
-  if (!req.isAuthenticated()) {
-    return res.status(401).json({ message: "Authentication required" });
-  }
-  next();
-};
-
-// Add JSON content-type header and auth check to all routes
-router.use((req, res, next) => {
-  res.setHeader('Content-Type', 'application/json');
-  next();
-});
-
-router.use(checkAuth);
-
-// Update the complete framework endpoint to include detailed skills
-router.get('/complete', async (req, res, next) => {
-  try {
-    const framework = await db
-      .select({
-        departmentId: departments.id,
-        departmentName: departments.name,
-        roleId: roles.id,
-        roleName: roles.name,
-        competencyAreaId: competencyAreas.id,
-        competencyName: competencyAreas.name,
-        skillId: skills.id,
-        skillName: skills.name,
-        skillDefinition: skills.definition,
-        detailedSkills: detailedSkills,
-        proficiencyLevel: skillFramework.proficiencyLevel,
-        assessmentCriteria: skillFramework.assessmentCriteria,
-      })
-      .from(skillFramework)
-      .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
-      .leftJoin(roles, eq(skillFramework.roleId, roles.id))
-      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
-      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
-      .leftJoin(detailedSkills, eq(detailedSkills.skillId, skills.id));
-
-    // Transform the data to include detailed skills in a nested structure
-    const transformedFramework = framework.map(entry => ({
-      department: {
-        id: entry.departmentId,
-        name: entry.departmentName,
-      },
-      role: {
-        id: entry.roleId,
-        name: entry.roleName,
-      },
-      competencyArea: {
-        id: entry.competencyAreaId,
-        name: entry.competencyName,
-      },
-      skill: {
-        id: entry.skillId,
-        name: entry.skillName,
-        definition: entry.skillDefinition,
-        detailedSkills: entry.detailedSkills ? [entry.detailedSkills] : [],
-      },
-      proficiencyLevel: entry.proficiencyLevel,
-      assessmentCriteria: entry.assessmentCriteria,
-    }));
-
-    console.log('Fetched framework entries:', transformedFramework.length);
-    res.json(transformedFramework);
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Error handling middleware - must be last
-router.use((err: any, req: any, res: any, next: any) => {
-  console.error('Skill Framework Router Error:', err);
-  if (!res.headersSent) {
-    res.status(500).json({
-      message: "Internal server error",
-      error: err instanceof Error ? err.message : 'Unknown error'
-    });
-  }
-});
-
 
 // Add the role details endpoint before other routes
 router.get('/roles/:id', async (req, res) => {
@@ -170,14 +89,12 @@ router.get('/roles/:id', async (req, res) => {
     res.json(roleDetails);
   } catch (error) {
     console.error('Error fetching role details:', error);
-    res.status(500).json({
+    res.status(500).json({ 
       message: 'Failed to fetch role details',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
-
-
 
 // Initialize detailed skills on server start
 (async () => {
@@ -192,6 +109,63 @@ router.get('/roles/:id', async (req, res) => {
     console.error('Error initializing detailed skills:', error);
   }
 })();
+
+// Update the complete framework endpoint to include detailed skills
+router.get('/complete', async (req, res) => {
+  try {
+    const framework = await db
+      .select({
+        departmentId: departments.id,
+        departmentName: departments.name,
+        roleId: roles.id,
+        roleName: roles.name,
+        competencyAreaId: competencyAreas.id,
+        competencyName: competencyAreas.name,
+        skillId: skills.id,
+        skillName: skills.name,
+        skillDefinition: skills.definition,
+        detailedSkills: detailedSkills,
+        proficiencyLevel: skillFramework.proficiencyLevel,
+        assessmentCriteria: skillFramework.assessmentCriteria,
+      })
+      .from(skillFramework)
+      .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
+      .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id))
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+      .leftJoin(detailedSkills, eq(detailedSkills.skillId, skills.id));
+
+    // Transform the data to include detailed skills in a nested structure
+    const transformedFramework = framework.map(entry => ({
+      department: {
+        id: entry.departmentId,
+        name: entry.departmentName,
+      },
+      role: {
+        id: entry.roleId,
+        name: entry.roleName,
+      },
+      competencyArea: {
+        id: entry.competencyAreaId,
+        name: entry.competencyName,
+      },
+      skill: {
+        id: entry.skillId,
+        name: entry.skillName,
+        definition: entry.skillDefinition,
+        detailedSkills: entry.detailedSkills ? [entry.detailedSkills] : [],
+      },
+      proficiencyLevel: entry.proficiencyLevel,
+      assessmentCriteria: entry.assessmentCriteria,
+    }));
+
+    console.log('Fetched framework entries:', transformedFramework.length);
+    res.json(transformedFramework);
+  } catch (error) {
+    console.error('Error fetching complete framework:', error);
+    res.status(500).json({ message: 'Failed to fetch framework' });
+  }
+});
 
 // Import skill framework from CSV
 router.post('/import', async (req, res) => {
@@ -341,7 +315,7 @@ router.get('/skills', async (req, res) => {
     res.json(skillsWithAssignments);
   } catch (error) {
     console.error('Error fetching skills:', error);
-    res.status(500).json({ message: 'Failed to fetch skills', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch skills' });
   }
 });
 
@@ -353,7 +327,7 @@ router.get('/departments', async (req, res) => {
     res.json(allDepartments);
   } catch (error) {
     console.error('Error fetching departments:', error);
-    res.status(500).json({ message: 'Failed to fetch departments', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch departments' });
   }
 });
 
@@ -390,7 +364,7 @@ router.get('/departments/:departmentId/roles', async (req, res) => {
     res.json(departmentRoles);
   } catch (error) {
     console.error('Error fetching department roles:', error);
-    res.status(500).json({ message: 'Failed to fetch roles', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch roles' });
   }
 });
 
@@ -439,7 +413,7 @@ router.post('/skills', async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating skill:', error);
-    res.status(500).json({ message: 'Failed to create skill', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to create skill' });
   }
 });
 
@@ -607,7 +581,7 @@ router.get('/users/:userId/relevant-skills', async (req, res) => {
     res.json(relevantSkills);
   } catch (error) {
     console.error('Error fetching relevant skills:', error);
-    res.status(500).json({ message: 'Failed to fetch relevant skills', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch relevant skills' });
   }
 });
 
@@ -694,7 +668,7 @@ router.get('/filtered', async (req, res) => {
 
   } catch (error) {
     console.error('Error fetching filtered framework:', error);
-    res.status(500).json({ message: 'Failed to fetch filtered framework', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch filtered framework' });
   }
 });
 
@@ -716,7 +690,7 @@ router.post('/detailed-skills', async (req, res) => {
     res.json(detailedSkill);
   } catch (error) {
     console.error('Error creating detailed skill:', error);
-    res.status(500).json({ message: 'Failed to create detailed skill', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to create detailed skill' });
   }
 });
 
@@ -741,7 +715,7 @@ router.get('/skills/:skillId/detailed', async (req, res) => {
     res.json(detailedSkillsList);
   } catch (error) {
     console.error('Error fetching detailed skills:', error);
-    res.status(500).json({ message: 'Failed to fetch detailed skills', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch detailed skills' });
   }
 });
 
@@ -909,7 +883,8 @@ router.get('/export-combined', async (req, res) => {
 
     // Process each row
     for (const row of rows) {
-      const processValue = (value: any): string => {        if (!value) return '';
+      const processValue = (value: any): string => {
+        if (!value) return '';
         if (typeof value === 'object') return JSON.stringify(value);
         return String(value).replace(/[\n\r,\"]/g, ' ');
       };
@@ -984,7 +959,7 @@ router.get('/departments/with-roles', async (req, res) => {
     res.json(cleanedDepartments);
   } catch (error) {
     console.error('Error fetching departments with roles:', error);
-    res.status(500).json({ message: 'Failed to fetch departments with roles', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch departments with roles' });
   }
 });
 
@@ -1019,7 +994,7 @@ router.get('/role-skills', async (req, res) => {
     res.json(roleSkillsMap);
   } catch (error) {
     console.error('Error fetching role skills:', error);
-    res.status(500).json({ message: 'Failed to fetch role skills', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch role skills' });
   }
 });
 
@@ -1130,7 +1105,7 @@ router.get('/departments/with-roles', async (req, res) => {
     res.json(cleanedDepartments);
   } catch (error) {
     console.error('Error fetching departments with roles:', error);
-    res.status(500).json({ message: 'Failed to fetch departments with roles', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch departments with roles' });
   }
 });
 
@@ -1165,8 +1140,8 @@ router.get('/role-skills', async (req, res) => {
     res.json(roleSkillsMap);
   } catch (error) {
     console.error('Error fetching role skills:', error);
-    res.status(500).json({ message: 'Failed to fetch role skills', error: error instanceof Error ? error.message : 'Unknown error' });
+    res.status(500).json({ message: 'Failed to fetch role skills' });
   }
 });
 
-export const skillFrameworkRouter = router;
+export { router as skillFrameworkRouter };
