@@ -16,15 +16,20 @@ import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/o
 import { insertCourseContentSchema } from "@shared/schema";
 
 export function registerRoutes(app: Express): Server {
-  // Initialize basic middleware first
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  // Configure file upload middleware first
   app.use(fileUpload({
     limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max file size
+    useTempFiles: true,
+    tempFileDir: '/tmp/',
     abortOnLimit: true,
-    createParentPath: true,
-    debug: true
+    debug: true,
+    safeFileNames: true,
+    preserveExtension: true
   }));
+
+  // Then configure other middleware
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
 
   // Initialize session middleware
   const sessionSettings: session.SessionOptions = {
@@ -410,7 +415,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add course content upload endpoint
+  // Add course content upload endpoint (This is from the edited snippet and replaces the original)
   app.post("/api/courses/:courseId/content", async (req, res) => {
     try {
       const courseId = parseInt(req.params.courseId);
