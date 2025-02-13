@@ -118,12 +118,13 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
           body: data,
         });
 
+        const responseData = await response.json();
+
         if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.message || "Failed to upload content");
+          throw new Error(responseData.message || "Failed to upload content");
         }
 
-        return response.json();
+        return responseData;
       } finally {
         setIsUploading(false);
       }

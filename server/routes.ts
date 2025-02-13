@@ -442,6 +442,16 @@ export function registerRoutes(app: Express): Server {
       const fileMimeType = uploadedFile.mimetype;
       const { category, title, description, isRequired } = req.body;
 
+      console.log('Debug - Upload request:', {
+        fileName,
+        fileMimeType,
+        fileSize: uploadedFile.size,
+        category,
+        title,
+        description,
+        isRequired
+      });
+
       // Validate allowed file types
       const allowedMimeTypes = [
         // PDF
@@ -482,56 +492,65 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ message: "Category and title are required" });
       }
 
-      // Upload file to S3
-      const { fileKey } = await uploadCourseContent(
-        fileBuffer,
-        fileName,
-        fileMimeType,
-        courseId,
-        category
-      );
+      try {
+        // Upload file to S3
+        const { fileKey } = await uploadCourseContent(
+          fileBuffer,
+          fileName,
+          fileMimeType,
+          courseId,
+          category
+        );
 
-      // Determine content type based on mime type
-      const getContentType = (mimeType: string) => {
-        if (mimeType.startsWith('video/')) return 'video';
-        if (mimeType.startsWith('audio/')) return 'audio';
-        if (mimeType.startsWith('application/vnd.ms-powerpoint') || 
-            mimeType.includes('presentation')) return 'presentation';
-        if (mimeType === 'application/pdf') return 'pdf';
-        if (mimeType.startsWith('application/msword') || 
-            mimeType.includes('wordprocessing')) return 'document';
-        if (mimeType.startsWith('application/vnd.ms-excel') || 
-            mimeType.includes('spreadsheet')) return 'spreadsheet';
-        return 'document';
-      };
+        // Determine content type based on mime type
+        const getContentType = (mimeType: string) => {
+          if (mimeType.startsWith('video/')) return 'video';
+          if (mimeType.startsWith('audio/')) return 'audio';
+          if (mimeType.startsWith('application/vnd.ms-powerpoint') || 
+              mimeType.includes('presentation')) return 'presentation';
+          if (mimeType === 'application/pdf') return 'pdf';
+          if (mimeType.startsWith('application/msword') || 
+              mimeType.includes('wordprocessing')) return 'document';
+          if (mimeType.startsWith('application/vnd.ms-excel') || 
+              mimeType.includes('spreadsheet')) return 'spreadsheet';
+          return 'document';
+        };
 
-      // Create course content record with proper types
-      const contentData = {
-        courseId,
-        title: title.trim(),
-        description: description ? description.trim() : null,
-        category: category.trim(),
-        contentType: getContentType(fileMimeType),
-        fileKey,
-        url: null, // URL will be generated on-demand when accessing content
-        isRequired: isRequired === 'true',
-        isActive: true,
-        metadata: {
-          fileSize: uploadedFile.size,
-          mimeType: fileMimeType,
-          fileName: fileName
-        },
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
+        // Create course content record with proper types
+        const contentData = {
+          courseId,
+          title: title.trim(),
+          description: description ? description.trim() : null,
+          category: category.trim(),
+          contentType: getContentType(fileMimeType),
+          fileKey,
+          url: null, // URL will be generated on-demand when accessing content
+          isRequired: isRequired === 'true',
+          isActive: true,
+          metadata: {
+            fileSize: uploadedFile.size,
+            mimeType: fileMimeType,
+            fileName: fileName
+          },
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
 
-      const parsedContent = insertCourseContentSchema.parse(contentData);
-      const uploadedContent = await storage.createCourseContent(parsedContent);
+        console.log('Debug - Content data before parsing:', contentData);
 
-      res.json({
-        ...uploadedContent,
-        message: "Content uploaded successfully"
-      });
+        const parsedContent = insertCourseContentSchema.parse(contentData);
+        const uploadedContent = await storage.createCourseContent(parsedContent);
+
+        console.log('Debug - Upload successful:', uploadedContent);
+
+        return res.json({
+          ...uploadedContent,
+          message: "Content uploaded successfully"
+        });
+      } catch (uploadError) {
+        console.error('Debug - Upload or parsing error:', uploadError);
+        throw uploadError;
+      }
     } catch (error) {
       console.error("Error uploading course content:", error);
       res.status(500).json({ 

@@ -918,10 +918,10 @@ export const insertCourseModuleSchema = createInsertSchema(courseModules).extend
 
 // Update the insert schema for course content
 export const insertCourseContentSchema = createInsertSchema(courseContent).extend({
-  contentType: z.enum(['document', 'video', 'audio', 'link']),
+  contentType: z.enum(['document', 'video', 'audio', 'link', 'pdf', 'presentation', 'spreadsheet']),
   category: z.string().min(1, "Category is required"),
-  url: z.string().url().optional(),
-  fileKey: z.string().optional(),
+  url: z.string().url().optional().nullable(),
+  fileKey: z.string().optional().nullable(),
   isRequired: z.boolean().default(false),
   metadata: z.object({
     fileSize: z.number().optional(),
