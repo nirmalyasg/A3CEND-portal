@@ -19,6 +19,12 @@ export function registerRoutes(app: Express): Server {
   // Initialize basic middleware first
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+  app.use(fileUpload({
+    limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max file size
+    abortOnLimit: true,
+    createParentPath: true,
+    debug: true
+  }));
 
   // Initialize session middleware
   const sessionSettings: session.SessionOptions = {
@@ -404,31 +410,42 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.use(fileUpload());
-
   // Add course content upload endpoint
   app.post("/api/courses/:courseId/content", async (req, res) => {
     try {
       const courseId = parseInt(req.params.courseId);
-      const course = await storage.getCourse(courseId);
+      if (isNaN(courseId)) {
+        return res.status(400).json({ message: "Invalid course ID" });
+      }
 
+      const course = await storage.getCourse(courseId);
       if (!course) {
         return res.status(404).json({ message: "Course not found" });
       }
 
-      if (!req.files || !req.files.file) {
+      if (!req.files || !('file' in req.files)) {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      const file = req.files.file;
-      const fileBuffer = Buffer.from(file.data);
+      const uploadedFile = req.files.file;
+      if (Array.isArray(uploadedFile)) {
+        return res.status(400).json({ message: "Multiple files not supported" });
+      }
+
+      const fileBuffer = uploadedFile.data;
+      const fileName = uploadedFile.name;
+      const fileMimeType = uploadedFile.mimetype;
       const { category, title, description, isRequired } = req.body;
+
+      if (!category || !title) {
+        return res.status(400).json({ message: "Category and title are required" });
+      }
 
       // Upload file to S3
       const { fileKey, url } = await uploadCourseContent(
         fileBuffer,
-        file.name,
-        file.mimetype,
+        fileName,
+        fileMimeType,
         courseId,
         category
       );
@@ -449,15 +466,15 @@ export function registerRoutes(app: Express): Server {
         title,
         description,
         category,
-        contentType: file.mimetype.startsWith('video/') ? 'video' :
-                    file.mimetype.startsWith('audio/') ? 'audio' :
+        contentType: fileMimeType.startsWith('video/') ? 'video' :
+                    fileMimeType.startsWith('audio/') ? 'audio' :
                     'document',
         fileKey,
         url,
         isRequired: isRequired === 'true',
         metadata: {
-          fileSize: file.size,
-          mimeType: file.mimetype,
+          fileSize: uploadedFile.size,
+          mimeType: fileMimeType,
           ...contentSummary,
           relevanceScore: relevanceAnalysis.relevanceScore,
           contentAnalysis: {
@@ -473,7 +490,7 @@ export function registerRoutes(app: Express): Server {
       res.json(uploadedContent);
     } catch (error) {
       console.error("Error uploading course content:", error);
-      res.status(500).json({
+      res.status(500).json({ 
         message: "Failed to upload course content",
         error: error instanceof Error ? error.message : 'Unknown error'
       });

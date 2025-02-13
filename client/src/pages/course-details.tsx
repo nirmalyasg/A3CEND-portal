@@ -82,6 +82,8 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
 
 function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) {
   const { toast } = useToast();
+  const [isUploading, setIsUploading] = useState(false);
+
   const form = useForm({
     defaultValues: {
       title: "",
@@ -94,18 +96,26 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
 
   const uploadMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      const response = await fetch(`/api/courses/${courseId}/content`, {
-        method: "POST",
-        body: formData
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to upload content");
+      setIsUploading(true);
+      try {
+        const response = await fetch(`/api/courses/${courseId}/content`, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.message || "Failed to upload content");
+        }
+
+        return response.json();
+      } finally {
+        setIsUploading(false);
       }
-      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Content uploaded successfully" });
+      form.reset();
       onUploadSuccess();
     },
     onError: (error: Error) => {
@@ -117,23 +127,43 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
     }
   });
 
-  const onSubmit = (data: any) => {
-    if (!data.file) {
-      toast({
-        title: "Please select a file",
-        variant: "destructive"
-      });
-      return;
+  const onSubmit = async (data: any) => {
+    try {
+      if (!data.file) {
+        toast({
+          title: "Please select a file",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      if (!data.title.trim()) {
+        toast({
+          title: "Please enter a title",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      if (!data.category.trim()) {
+        toast({
+          title: "Please enter a category",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", data.file);
+      formData.append("title", data.title.trim());
+      formData.append("description", data.description?.trim() || "");
+      formData.append("category", data.category.trim());
+      formData.append("isRequired", String(data.isRequired));
+
+      await uploadMutation.mutateAsync(formData);
+    } catch (error) {
+      console.error("Error in form submission:", error);
     }
-
-    const formData = new FormData();
-    formData.append("file", data.file);
-    formData.append("title", data.title);
-    formData.append("description", data.description || "");
-    formData.append("category", data.category);
-    formData.append("isRequired", String(data.isRequired));
-
-    uploadMutation.mutate(formData);
   };
 
   return (
@@ -159,7 +189,7 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
               <FormItem>
                 <FormLabel>Title</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input {...field} required />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -185,7 +215,7 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
               <FormItem>
                 <FormLabel>Category</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="e.g., Introduction, Advanced Topics" />
+                  <Input {...field} placeholder="e.g., Introduction, Advanced Topics" required />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -207,6 +237,7 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
                       }
                     }}
                     {...field}
+                    required
                   />
                 </FormControl>
                 <FormMessage />
@@ -229,8 +260,11 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
               </FormItem>
             )}
           />
-          <Button type="submit" disabled={uploadMutation.isPending}>
-            {uploadMutation.isPending && (
+          <Button 
+            type="submit" 
+            disabled={isUploading || uploadMutation.isPending}
+          >
+            {(isUploading || uploadMutation.isPending) && (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             )}
             Upload Content
