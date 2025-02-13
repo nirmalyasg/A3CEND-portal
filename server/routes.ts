@@ -415,7 +415,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add course content upload endpoint (This is from the edited snippet and replaces the original)
+  // Add content type validation and handling for common document types
   app.post("/api/courses/:courseId/content", async (req, res) => {
     try {
       const courseId = parseInt(req.params.courseId);
@@ -442,6 +442,42 @@ export function registerRoutes(app: Express): Server {
       const fileMimeType = uploadedFile.mimetype;
       const { category, title, description, isRequired } = req.body;
 
+      // Validate allowed file types
+      const allowedMimeTypes = [
+        // PDF
+        'application/pdf',
+        // Microsoft Office
+        'application/msword', // .doc
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
+        'application/vnd.ms-powerpoint', // .ppt
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation', // .pptx
+        'application/vnd.ms-excel', // .xls
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+        // Open Document Format
+        'application/vnd.oasis.opendocument.text', // .odt
+        'application/vnd.oasis.opendocument.presentation', // .odp
+        'application/vnd.oasis.opendocument.spreadsheet', // .ods
+        // Video formats
+        'video/mp4',
+        'video/webm',
+        // Audio formats
+        'audio/mpeg',
+        'audio/wav',
+        'audio/ogg',
+        // Other document types
+        'text/plain',
+        'text/csv',
+        'application/json',
+        'application/xml',
+      ];
+
+      if (!allowedMimeTypes.includes(fileMimeType)) {
+        return res.status(400).json({ 
+          message: "File type not supported",
+          allowedTypes: allowedMimeTypes.join(', ')
+        });
+      }
+
       if (!category || !title) {
         return res.status(400).json({ message: "Category and title are required" });
       }
@@ -455,15 +491,27 @@ export function registerRoutes(app: Express): Server {
         category
       );
 
+      // Determine content type based on mime type
+      const getContentType = (mimeType: string) => {
+        if (mimeType.startsWith('video/')) return 'video';
+        if (mimeType.startsWith('audio/')) return 'audio';
+        if (mimeType.startsWith('application/vnd.ms-powerpoint') || 
+            mimeType.includes('presentation')) return 'presentation';
+        if (mimeType === 'application/pdf') return 'pdf';
+        if (mimeType.startsWith('application/msword') || 
+            mimeType.includes('wordprocessing')) return 'document';
+        if (mimeType.startsWith('application/vnd.ms-excel') || 
+            mimeType.includes('spreadsheet')) return 'spreadsheet';
+        return 'document';
+      };
+
       // Create course content record with proper types
       const contentData = {
         courseId,
         title: title.trim(),
         description: description ? description.trim() : null,
         category: category.trim(),
-        contentType: fileMimeType.startsWith('video/') ? 'video' :
-                    fileMimeType.startsWith('audio/') ? 'audio' :
-                    'document',
+        contentType: getContentType(fileMimeType),
         fileKey,
         url: null, // URL will be generated on-demand when accessing content
         isRequired: isRequired === 'true',

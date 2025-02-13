@@ -84,6 +84,21 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
 
+  const allowedFileTypes = [
+    // PDF
+    '.pdf',
+    // Microsoft Office
+    '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx',
+    // Open Document Format
+    '.odt', '.odp', '.ods',
+    // Video formats
+    '.mp4', '.webm',
+    // Audio formats
+    '.mp3', '.wav', '.ogg',
+    // Other document types
+    '.txt', '.csv', '.json', '.xml'
+  ];
+
   const form = useForm({
     defaultValues: {
       title: "",
@@ -137,6 +152,17 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
         return;
       }
 
+      // Check file extension
+      const fileExtension = data.file.name.toLowerCase().split('.').pop();
+      if (!allowedFileTypes.includes(`.${fileExtension}`)) {
+        toast({
+          title: "File type not supported",
+          description: `Supported file types: ${allowedFileTypes.join(', ')}`,
+          variant: "destructive"
+        });
+        return;
+      }
+
       if (!data.title.trim()) {
         toast({
           title: "Please enter a title",
@@ -178,7 +204,7 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
         <DialogHeader>
           <DialogTitle>Upload Course Content</DialogTitle>
           <DialogDescription>
-            Add new content to this course. The content will be analyzed and summarized automatically.
+            Add new content to this course. Supported file types: PDF, Word, PowerPoint, Excel, and media files.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -230,6 +256,7 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
                 <FormControl>
                   <Input
                     type="file"
+                    accept={allowedFileTypes.join(',')}
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
