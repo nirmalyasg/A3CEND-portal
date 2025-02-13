@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import { useLocation } from "wouter";
-import { parse } from "query-string";
+import * as queryString from "query-string";
 
 interface UserProfile {
   id: number;
@@ -50,7 +50,7 @@ export default function SkillsPage() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const location = useLocation();
-  const queryParams = parse(location[0].search.substring(1));
+  const queryParams = queryString.parse(location[0].split('?')[1] || '');
 
 
   useEffect(() => {
