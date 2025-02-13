@@ -95,13 +95,12 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
   });
 
   const uploadMutation = useMutation({
-    mutationFn: async (formData: FormData) => {
+    mutationFn: async (data: FormData) => {
       setIsUploading(true);
       try {
         const response = await fetch(`/api/courses/${courseId}/content`, {
           method: "POST",
-          body: formData,
-          // Remove all headers and let the browser set them automatically for multipart/form-data
+          body: data,
         });
 
         if (!response.ok) {
@@ -322,7 +321,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
         description: course.description || "",
         format: course.format as typeof COURSE_FORMATS[number],
         difficulty: course.difficulty as typeof DIFFICULTY_LEVELS[number],
-        estimatedDuration: course.estimatedDuration || 60, 
+        estimatedDuration: course.estimatedDuration || 60,
         skillIds: course.skillIds || [],
         prerequisites: course.prerequisites || {
           requiredSkills: [],

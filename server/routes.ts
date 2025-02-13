@@ -458,26 +458,32 @@ export function registerRoutes(app: Express): Server {
       // Create course content record with proper types
       const contentData = {
         courseId,
-        title,
-        description: description || null,
-        category,
+        title: title.trim(),
+        description: description ? description.trim() : null,
+        category: category.trim(),
         contentType: fileMimeType.startsWith('video/') ? 'video' :
                     fileMimeType.startsWith('audio/') ? 'audio' :
                     'document',
         fileKey,
-        url: null, // URL will be generated on-demand when fetching
+        url: null, // URL will be generated on-demand when accessing content
         isRequired: isRequired === 'true',
         isActive: true,
         metadata: {
           fileSize: uploadedFile.size,
-          mimeType: fileMimeType
-        }
+          mimeType: fileMimeType,
+          fileName: fileName
+        },
+        createdAt: new Date(),
+        updatedAt: new Date()
       };
 
       const parsedContent = insertCourseContentSchema.parse(contentData);
       const uploadedContent = await storage.createCourseContent(parsedContent);
 
-      res.json(uploadedContent);
+      res.json({
+        ...uploadedContent,
+        message: "Content uploaded successfully"
+      });
     } catch (error) {
       console.error("Error uploading course content:", error);
       res.status(500).json({ 
