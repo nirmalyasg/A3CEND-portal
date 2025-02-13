@@ -9,6 +9,93 @@ import { createSkillHierarchy } from '../utils/skill-breakdown';
 
 const router = Router();
 
+// Add the role details endpoint before other routes
+router.get('/roles/:id', async (req, res) => {
+  try {
+    const roleId = parseInt(req.params.id);
+    if (isNaN(roleId)) {
+      return res.status(400).json({ message: 'Invalid role ID' });
+    }
+
+    // Get role with department info
+    const [roleData] = await db
+      .select({
+        id: roles.id,
+        name: roles.name,
+        description: roles.description,
+        department: {
+          id: departments.id,
+          name: departments.name,
+        },
+      })
+      .from(roles)
+      .leftJoin(departments, eq(roles.departmentId, departments.id))
+      .where(eq(roles.id, roleId));
+
+    if (!roleData) {
+      console.log('Role not found:', roleId);
+      return res.status(404).json({ message: 'Role not found' });
+    }
+
+    console.log('Found role:', roleData);
+
+    // Get skills for this role
+    const roleSkills = await db
+      .select({
+        id: skills.id,
+        name: skills.name,
+        definition: skills.definition,
+        category: competencyAreas.name,
+      })
+      .from(skillFramework)
+      .where(eq(skillFramework.roleId, roleId))
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
+
+    // Get employees with this role from hrms_profiles
+    const employeesResult = await db
+      .execute(sql`
+        SELECT DISTINCT
+          u.id,
+          NULLIF(TRIM(CONCAT(
+            COALESCE(hp.first_name, ''),
+            CASE WHEN hp.first_name IS NOT NULL AND hp.last_name IS NOT NULL THEN ' ' ELSE '' END,
+            COALESCE(hp.last_name, '')
+          )), '') as name,
+          u.email
+        FROM users u
+        INNER JOIN hrms_profiles hp ON hp.user_id = u.id
+        WHERE LOWER(hp.job_title) = LOWER(${roleData.name})
+        AND LOWER(hp.department) = LOWER(${roleData.department?.name || ''})
+      `);
+
+    console.log('Role details found:', {
+      roleData,
+      skillsCount: roleSkills.length,
+      employeesCount: employeesResult.rows?.length
+    });
+
+    // Combine all data
+    const roleDetails = {
+      ...roleData,
+      skills: roleSkills,
+      employees: employeesResult.rows.map(emp => ({
+        id: emp.id,
+        name: emp.name || 'Unknown',
+        email: emp.email
+      })),
+    };
+
+    res.json(roleDetails);
+  } catch (error) {
+    console.error('Error fetching role details:', error);
+    res.status(500).json({ 
+      message: 'Failed to fetch role details',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
 // Initialize detailed skills on server start
 (async () => {
   try {
@@ -916,11 +1003,12 @@ router.get('/roles/:id', async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
 
-        // Get role with department info
+    // Get role with department info
     const [roleData] = await db
       .select({
         id: roles.id,
-        name: roles.name,        description: roles.description,
+        name: roles.name,
+        description: roles.description,
         department: {
           id: departments.id,
           name: departments.name,
@@ -964,10 +1052,6 @@ router.get('/roles/:id', async (req, res) => {
         AND LOWER(hp.department) = LOWER(${roleData.department.name})
       `);
 
-    console.log('Employees found:', employeesResult.rows?.length);
-    console.log('Role name:', roleData.name);
-    console.log('Department name:', roleData.department.name);
-    console.log('Sample employee:', employeesResult.rows?.[0]);
 
     // Combine all data
     const roleDetails = {
