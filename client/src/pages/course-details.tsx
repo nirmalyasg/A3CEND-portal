@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, type Skill } from "@shared/schema";
+import { Course, type Skill, type CourseContent } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -11,13 +11,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, Link as LinkIcon, Video, Music, Lightbulb } from "lucide-react";
+import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb, Upload } from "lucide-react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
+import {Checkbox} from "@/components/ui/checkbox";
 
 const COURSE_FORMATS = ["video", "text", "interactive", "live"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -79,6 +80,167 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
   );
 };
 
+function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) {
+  const { toast } = useToast();
+  const form = useForm({
+    defaultValues: {
+      title: "",
+      description: "",
+      category: "",
+      file: null as File | null,
+      isRequired: false
+    }
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch(`/api/courses/${courseId}/content`, {
+        method: "POST",
+        body: formData
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to upload content");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Content uploaded successfully" });
+      onUploadSuccess();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to upload content",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  const onSubmit = (data: any) => {
+    if (!data.file) {
+      toast({
+        title: "Please select a file",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", data.file);
+    formData.append("title", data.title);
+    formData.append("description", data.description || "");
+    formData.append("category", data.category);
+    formData.append("isRequired", String(data.isRequired));
+
+    uploadMutation.mutate(formData);
+  };
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button>
+          <Upload className="mr-2 h-4 w-4" />
+          Upload Content
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Upload Course Content</DialogTitle>
+          <DialogDescription>
+            Add new content to this course. The content will be analyzed and summarized automatically.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Title</FormLabel>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description</FormLabel>
+                <FormControl>
+                  <Textarea {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="category"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Category</FormLabel>
+                <FormControl>
+                  <Input {...field} placeholder="e.g., Introduction, Advanced Topics" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="file"
+            render={({ field: { onChange, value, ...field } }) => (
+              <FormItem>
+                <FormLabel>File</FormLabel>
+                <FormControl>
+                  <Input
+                    type="file"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        onChange(file);
+                      }
+                    }}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="isRequired"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center space-x-2">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormLabel>Required Content</FormLabel>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button type="submit" disabled={uploadMutation.isPending}>
+            {uploadMutation.isPending && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            Upload Content
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function CourseDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
@@ -96,7 +258,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     enabled: !!course?.skillIds,
   });
 
-  const courseSkills = skills?.filter(skill => 
+  const courseSkills = skills?.filter(skill =>
     course?.skillIds?.includes(skill.id)
   ) || [];
 
@@ -454,8 +616,21 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
             </Card>
           )}
 
+          {user?.isAdmin && (
+            <div className="mt-6 flex justify-end">
+              <UploadContentDialog
+                courseId={courseId}
+                onUploadSuccess={() => {
+                  queryClient.invalidateQueries({
+                    queryKey: [`/api/courses/${courseId}/content`]
+                  });
+                }}
+              />
+            </div>
+          )}
+
           {courseContent && courseContent.length > 0 && (
-            <Card>
+            <Card className="mt-6">
               <CardHeader>
                 <CardTitle>Course Content</CardTitle>
                 <CardDescription>

@@ -4,12 +4,16 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { documentsRouter } from "./routes/documents";
 import { learningPathsRouter } from "./routes/learning-paths";
-import { skillFrameworkRouter } from "./routes/skill-framework"; // Add this import
+import { skillFrameworkRouter } from "./routes/skill-framework";
 import express from "express";
 import session from "express-session";
 import { testS3Connection } from "./utils/s3";
 import { coachCohorts, cohortCoaches, coaches } from "@shared/schema";
 import { db } from "./db";
+import fileUpload from "express-fileupload";
+import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
+import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
+import { insertCourseContentSchema } from "@shared/schema";
 
 export function registerRoutes(app: Express): Server {
   // Initialize basic middleware first
@@ -40,7 +44,7 @@ export function registerRoutes(app: Express): Server {
   // Mount routers
   app.use("/api/documents", documentsRouter);
   app.use("/api/learning-paths", learningPathsRouter);
-  app.use("/api", skillFrameworkRouter); // Add this line to mount the skill framework router
+  app.use("/api", skillFrameworkRouter);
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
@@ -395,6 +399,109 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching coach cohort:", error);
       res.status(500).json({ 
         message: "Failed to fetch coach cohort",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.use(fileUpload());
+
+  // Add course content upload endpoint
+  app.post("/api/courses/:courseId/content", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.courseId);
+      const course = await storage.getCourse(courseId);
+
+      if (!course) {
+        return res.status(404).json({ message: "Course not found" });
+      }
+
+      if (!req.files || !req.files.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const file = req.files.file;
+      const fileBuffer = Buffer.from(file.data);
+      const { category, title, description, isRequired } = req.body;
+
+      // Upload file to S3
+      const { fileKey, url } = await uploadCourseContent(
+        fileBuffer,
+        file.name,
+        file.mimetype,
+        courseId,
+        category
+      );
+
+      // Get content summary using OpenAI
+      const fileContent = fileBuffer.toString();
+      const contentSummary = await summarizeCourseContent(fileContent);
+
+      // Analyze content relevance
+      const relevanceAnalysis = await analyzeCourseContentRelevance(
+        fileContent,
+        course.learningObjectives || []
+      );
+
+      // Create course content record
+      const contentData = {
+        courseId,
+        title,
+        description,
+        category,
+        contentType: file.mimetype.startsWith('video/') ? 'video' :
+                    file.mimetype.startsWith('audio/') ? 'audio' :
+                    'document',
+        fileKey,
+        url,
+        isRequired: isRequired === 'true',
+        metadata: {
+          fileSize: file.size,
+          mimeType: file.mimetype,
+          ...contentSummary,
+          relevanceScore: relevanceAnalysis.relevanceScore,
+          contentAnalysis: {
+            analysis: relevanceAnalysis.analysis,
+            recommendations: relevanceAnalysis.recommendations
+          }
+        }
+      };
+
+      const parsedContent = insertCourseContentSchema.parse(contentData);
+      const uploadedContent = await storage.createCourseContent(parsedContent);
+
+      res.json(uploadedContent);
+    } catch (error) {
+      console.error("Error uploading course content:", error);
+      res.status(500).json({
+        message: "Failed to upload course content",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Add course content listing endpoint
+  app.get("/api/courses/:courseId/content", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.courseId);
+      const content = await storage.getCourseContent(courseId);
+
+      // Generate signed URLs for each content item
+      const contentWithUrls = await Promise.all(
+        content.map(async (item) => {
+          if (item.fileKey) {
+            const url = await generateSignedUrl(item.fileKey);
+            return { ...item, url };
+          }
+          return item;
+        })
+      );
+
+      res.json(contentWithUrls);
+    } catch (error) {
+      console.error("Error fetching course content:", error);
+      res.status(500).json({
+        message: "Failed to fetch course content",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
