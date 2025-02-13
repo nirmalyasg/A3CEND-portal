@@ -2,6 +2,14 @@ import express from 'express';
 import { storage } from '../storage';
 import querystring from 'querystring';
 
+// Extend express-session declarations
+declare module 'express-session' {
+  interface SessionData {
+    linkedInState: string;
+    linkedInAccessToken: string;
+  }
+}
+
 const router = express.Router();
 
 const LINKEDIN_AUTH_URL = 'https://www.linkedin.com/oauth/v2/authorization';
@@ -10,15 +18,9 @@ const LINKEDIN_PROFILE_URL = 'https://api.linkedin.com/v2/me';
 
 // Helper function to get redirect URI
 const getRedirectUri = (req: express.Request) => {
-  const protocol = req.secure || req.get('x-forwarded-proto') === 'https' ? 'https' : 'http';
   const host = req.get('host');
-  const redirectUri = `${protocol}://${host}/api/linkedin/callback`;
-  console.log('Generated Redirect URI:', redirectUri, {
-    protocol,
-    host,
-    secure: req.secure,
-    xForwardedProto: req.get('x-forwarded-proto')
-  });
+  const redirectUri = `https://${host}/api/linkedin/callback`;
+  console.log('Generated Redirect URI:', redirectUri);
   return redirectUri;
 };
 
@@ -32,20 +34,23 @@ router.get('/auth', async (req, res) => {
 
     const state = Math.random().toString(36).substring(7);
     req.session.linkedInState = state;
-    await new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       req.session.save((err) => {
         if (err) reject(err);
-        else resolve(true);
+        else resolve();
       });
     });
 
     const redirectUri = getRedirectUri(req);
 
-    console.log('LinkedIn Auth Configuration:', {
-      clientId: process.env.LINKEDIN_CLIENT_ID ? 'Set' : 'Not Set',
-      clientSecret: process.env.LINKEDIN_CLIENT_SECRET ? 'Set' : 'Not Set',
+    // Log all relevant auth parameters
+    console.log('LinkedIn Auth Request:', {
+      clientId: process.env.LINKEDIN_CLIENT_ID?.substring(0, 4) + '...',
       state,
-      redirectUri
+      redirectUri,
+      sessionID: req.sessionID,
+      hasSession: !!req.session,
+      sessionState: req.session.linkedInState
     });
 
     const params = querystring.stringify({
@@ -57,7 +62,6 @@ router.get('/auth', async (req, res) => {
     });
 
     const authUrl = `${LINKEDIN_AUTH_URL}?${params}`;
-    console.log('LinkedIn Auth URL:', authUrl);
     res.redirect(authUrl);
   } catch (error) {
     console.error('LinkedIn Auth Error:', error);
@@ -68,15 +72,20 @@ router.get('/auth', async (req, res) => {
 // LinkedIn OAuth callback endpoint
 router.get('/callback', async (req, res) => {
   try {
-    console.log('LinkedIn Callback - Query params:', req.query);
-    console.log('LinkedIn Callback - Session:', {
-      hasState: !!req.session.linkedInState,
-      receivedState: req.query.state,
-      sessionID: req.sessionID
-    });
-
     const { code, state, error, error_description } = req.query;
     const storedState = req.session.linkedInState;
+
+    // Detailed logging of callback parameters
+    console.log('LinkedIn Callback Debug:', {
+      queryState: state,
+      storedState,
+      hasError: !!error,
+      errorDesc: error_description,
+      sessionID: req.sessionID,
+      hasSession: !!req.session,
+      hasCode: !!code,
+      requestHeaders: req.headers
+    });
 
     if (error) {
       console.error('LinkedIn OAuth Error:', { error, error_description });
@@ -89,16 +98,16 @@ router.get('/callback', async (req, res) => {
         hasState: !!state,
         stateMatch: state === storedState,
         storedState,
-        sessionID: req.sessionID
+        receivedState: state
       });
       return res.redirect('/skills?linkedin=error');
     }
 
     const redirectUri = getRedirectUri(req);
 
-    // Log the token request details
-    console.log('LinkedIn Token Request Details:', {
-      code,
+    // Log token exchange request details
+    console.log('Token Exchange Request:', {
+      code: code.toString().substring(0, 4) + '...',
       redirectUri,
       hasClientId: !!process.env.LINKEDIN_CLIENT_ID,
       hasClientSecret: !!process.env.LINKEDIN_CLIENT_SECRET
@@ -118,16 +127,21 @@ router.get('/callback', async (req, res) => {
       })
     });
 
-    // Log the complete token response for debugging
     const responseText = await tokenResponse.text();
-    console.log('LinkedIn Token Response:', {
+
+    // Log detailed token response
+    console.log('Token Response Details:', {
       status: tokenResponse.status,
       statusText: tokenResponse.statusText,
       headers: Object.fromEntries(tokenResponse.headers),
-      body: responseText
+      responseLength: responseText.length
     });
 
     if (!tokenResponse.ok) {
+      console.error('Token Error Details:', {
+        status: tokenResponse.status,
+        response: responseText
+      });
       throw new Error(`Token request failed: ${responseText}`);
     }
 
@@ -135,26 +149,26 @@ router.get('/callback', async (req, res) => {
     try {
       tokenData = JSON.parse(responseText);
     } catch (e) {
-      console.error('Failed to parse token response:', e);
+      console.error('Token Parse Error:', e);
       throw new Error('Invalid token response format');
     }
 
     if (!tokenData.access_token) {
-      console.error('No access token in response:', tokenData);
+      console.error('Missing Access Token:', tokenData);
       throw new Error('No access token received');
     }
 
     req.session.linkedInAccessToken = tokenData.access_token;
-    await new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       req.session.save((err) => {
         if (err) reject(err);
-        else resolve(true);
+        else resolve();
       });
     });
 
     res.redirect('/skills?linkedin=connected');
   } catch (error) {
-    console.error('LinkedIn OAuth error:', error);
+    console.error('LinkedIn OAuth Error:', error);
     res.redirect('/skills?linkedin=error');
   }
 });
@@ -174,7 +188,6 @@ router.post('/import-skills', async (req, res) => {
       });
     }
 
-    // Fetch user profile from LinkedIn API
     const profileResponse = await fetch(LINKEDIN_PROFILE_URL, {
       headers: {
         'Authorization': `Bearer ${accessToken}`,
@@ -186,7 +199,6 @@ router.post('/import-skills', async (req, res) => {
       const errorText = await profileResponse.text();
       console.error('LinkedIn Profile Error:', {
         status: profileResponse.status,
-        statusText: profileResponse.statusText,
         error: errorText
       });
       throw new Error('Failed to fetch LinkedIn profile');
@@ -198,7 +210,6 @@ router.post('/import-skills', async (req, res) => {
     // Since we can't directly get skills, we'll use basic profile data for now
     const mockSkills = ['Leadership', 'Management', 'Communication'];
 
-    // Update user's skills in our database
     await storage.updateUserSkills(req.user.id, mockSkills);
 
     res.json({ 
