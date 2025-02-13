@@ -4,10 +4,34 @@ import { db } from '../db';
 import { departments, roles, competencyAreas, skillFramework, skills, detailedSkills } from '@shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import path from 'path';
-import { createSkillHierarchy } from '../utils/skill-breakdown';
 
 const router = Router();
+
+// Authentication middleware
+const checkAuth = (req: any, res: any, next: any) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  next();
+};
+
+// Apply auth check to all routes
+router.use(checkAuth);
+
+// Add JSON content-type header to all responses
+router.use((req, res, next) => {
+  res.setHeader('Content-Type', 'application/json');
+  next();
+});
+
+// Error handling middleware
+router.use((err: any, req: any, res: any, next: any) => {
+  console.error('Skill Framework Router Error:', err);
+  res.status(500).json({
+    message: "Internal server error",
+    error: err instanceof Error ? err.message : 'Unknown error'
+  });
+});
 
 // Add the role details endpoint before other routes
 router.get('/roles/:id', async (req, res) => {
@@ -89,7 +113,7 @@ router.get('/roles/:id', async (req, res) => {
     res.json(roleDetails);
   } catch (error) {
     console.error('Error fetching role details:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       message: 'Failed to fetch role details',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
