@@ -16,7 +16,7 @@ const router = express.Router();
 const LINKEDIN_AUTH_URL = 'https://www.linkedin.com/oauth/v2/authorization';
 const LINKEDIN_TOKEN_URL = 'https://www.linkedin.com/oauth/v2/accessToken';
 const LINKEDIN_PROFILE_URL = 'https://api.linkedin.com/v2/me';
-const LINKEDIN_SKILLS_URL = 'https://api.linkedin.com/v2/skillsV2';
+const LINKEDIN_SKILLS_URL = 'https://api.linkedin.com/v2/skills'; //Corrected URL
 
 // Endpoint to initiate LinkedIn OAuth flow
 router.get('/auth', async (req, res) => {
@@ -56,7 +56,7 @@ router.get('/callback', async (req, res) => {
       },
       body: querystring.stringify({
         grant_type: 'authorization_code',
-        code,
+        code: code.toString(), //Corrected line
         redirect_uri: `${req.protocol}://${req.get('host')}/api/linkedin/callback`,
         client_id: process.env.LINKEDIN_CLIENT_ID,
         client_secret: process.env.LINKEDIN_CLIENT_SECRET,
@@ -96,21 +96,22 @@ router.post('/import-skills', async (req, res) => {
       });
     }
 
-    // Fetch skills from LinkedIn API
-    const skillsResponse = await fetch(LINKEDIN_SKILLS_URL, {
+    // Fetch user profile and skills from LinkedIn API
+    const profileResponse = await fetch(`${LINKEDIN_PROFILE_URL}~:(id,firstName,lastName,skills)?format=json`, {
       headers: {
         'Authorization': `Bearer ${accessToken}`,
-        'cache-control': 'no-cache',
-        'X-Restli-Protocol-Version': '2.0.0',
+        'X-RestLi-Protocol-Version': '2.0.0',
       },
     });
 
-    if (!skillsResponse.ok) {
-      throw new Error('Failed to fetch LinkedIn skills');
+    if (!profileResponse.ok) {
+      throw new Error('Failed to fetch LinkedIn profile');
     }
 
-    const skillsData = await skillsResponse.json();
-    const skills = skillsData.elements.map((skill: any) => skill.name);
+    const profileData = await profileResponse.json();
+
+    // Extract skills from profile data
+    const skills = profileData.skills?.values?.map((skill: any) => skill.skill.name) || [];
 
     // Update user's skills in our database
     await storage.updateUserSkills(req.user.id, skills);
