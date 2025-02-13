@@ -32,6 +32,12 @@ router.get('/auth', async (req, res) => {
 
     const state = Math.random().toString(36).substring(7);
     req.session.linkedInState = state;
+    await new Promise((resolve, reject) => {
+      req.session.save((err) => {
+        if (err) reject(err);
+        else resolve(true);
+      });
+    });
 
     const redirectUri = getRedirectUri(req);
 
@@ -47,7 +53,7 @@ router.get('/auth', async (req, res) => {
       client_id: process.env.LINKEDIN_CLIENT_ID,
       redirect_uri: redirectUri,
       state,
-      scope: 'r_liteprofile r_emailaddress w_member_social'
+      scope: 'r_liteprofile r_emailaddress'
     });
 
     const authUrl = `${LINKEDIN_AUTH_URL}?${params}`;
@@ -65,7 +71,8 @@ router.get('/callback', async (req, res) => {
     console.log('LinkedIn Callback - Query params:', req.query);
     console.log('LinkedIn Callback - Session:', {
       hasState: !!req.session.linkedInState,
-      receivedState: req.query.state
+      receivedState: req.query.state,
+      sessionID: req.sessionID
     });
 
     const { code, state, error, error_description } = req.query;
@@ -81,7 +88,8 @@ router.get('/callback', async (req, res) => {
         hasCode: !!code,
         hasState: !!state,
         stateMatch: state === storedState,
-        storedState
+        storedState,
+        sessionID: req.sessionID
       });
       return res.redirect('/skills?linkedin=error');
     }
@@ -137,6 +145,13 @@ router.get('/callback', async (req, res) => {
     }
 
     req.session.linkedInAccessToken = tokenData.access_token;
+    await new Promise((resolve, reject) => {
+      req.session.save((err) => {
+        if (err) reject(err);
+        else resolve(true);
+      });
+    });
+
     res.redirect('/skills?linkedin=connected');
   } catch (error) {
     console.error('LinkedIn OAuth error:', error);
