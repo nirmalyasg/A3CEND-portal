@@ -16,7 +16,7 @@ const router = express.Router();
 const LINKEDIN_AUTH_URL = 'https://www.linkedin.com/oauth/v2/authorization';
 const LINKEDIN_TOKEN_URL = 'https://www.linkedin.com/oauth/v2/accessToken';
 const LINKEDIN_PROFILE_URL = 'https://api.linkedin.com/v2/me';
-const LINKEDIN_SKILLS_URL = 'https://api.linkedin.com/v2/skills'; //Corrected URL
+const LINKEDIN_SKILLS_URL = 'https://api.linkedin.com/v2/skills';
 
 // Endpoint to initiate LinkedIn OAuth flow
 router.get('/auth', async (req, res) => {
@@ -27,12 +27,19 @@ router.get('/auth', async (req, res) => {
   const state = Math.random().toString(36).substring(7);
   req.session.linkedInState = state;
 
+  // Get the full URL from the request
+  const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+  const host = req.get('host');
+  const redirectUri = `${protocol}://${host}/api/linkedin/callback`;
+
+  console.log('LinkedIn Auth - Redirect URI:', redirectUri); // Debug log
+
   const params = querystring.stringify({
     response_type: 'code',
     client_id: process.env.LINKEDIN_CLIENT_ID,
-    redirect_uri: `${req.protocol}://${req.get('host')}/api/linkedin/callback`,
+    redirect_uri: redirectUri,
     state: state,
-    scope: 'r_liteprofile r_emailaddress r_basicprofile',
+    scope: 'r_liteprofile r_emailaddress',
   });
 
   res.redirect(`${LINKEDIN_AUTH_URL}?${params}`);
@@ -43,11 +50,20 @@ router.get('/callback', async (req, res) => {
   const { code, state } = req.query;
   const storedState = req.session.linkedInState;
 
+  console.log('LinkedIn Callback - Received state:', state); // Debug log
+  console.log('LinkedIn Callback - Stored state:', storedState); // Debug log
+
   if (!code || !state || state !== storedState) {
-    return res.status(400).json({ message: "Invalid OAuth callback" });
+    return res.redirect('/skills?linkedin=error');
   }
 
   try {
+    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+    const host = req.get('host');
+    const redirectUri = `${protocol}://${host}/api/linkedin/callback`;
+
+    console.log('LinkedIn Callback - Using redirect URI:', redirectUri); // Debug log
+
     // Exchange code for access token
     const tokenResponse = await fetch(LINKEDIN_TOKEN_URL, {
       method: 'POST',
@@ -56,14 +72,16 @@ router.get('/callback', async (req, res) => {
       },
       body: querystring.stringify({
         grant_type: 'authorization_code',
-        code: code.toString(), //Corrected line
-        redirect_uri: `${req.protocol}://${req.get('host')}/api/linkedin/callback`,
+        code: code.toString(),
+        redirect_uri: redirectUri,
         client_id: process.env.LINKEDIN_CLIENT_ID,
         client_secret: process.env.LINKEDIN_CLIENT_SECRET,
       }),
     });
 
     if (!tokenResponse.ok) {
+      const errorData = await tokenResponse.text();
+      console.error('LinkedIn Token Error:', errorData); // Debug log
       throw new Error('Failed to get access token');
     }
 
@@ -97,7 +115,7 @@ router.post('/import-skills', async (req, res) => {
     }
 
     // Fetch user profile and skills from LinkedIn API
-    const profileResponse = await fetch(`${LINKEDIN_PROFILE_URL}~:(id,firstName,lastName,skills)?format=json`, {
+    const profileResponse = await fetch(`${LINKEDIN_PROFILE_URL}~:(id,firstName,lastName,positions,skills)?format=json`, {
       headers: {
         'Authorization': `Bearer ${accessToken}`,
         'X-RestLi-Protocol-Version': '2.0.0',
