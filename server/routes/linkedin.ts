@@ -43,14 +43,15 @@ router.get('/auth', async (req, res) => {
 
     const redirectUri = getRedirectUri(req);
 
-    // Log all relevant auth parameters
-    console.log('LinkedIn Auth Request:', {
+    // Log full authorization details
+    console.log('Starting LinkedIn OAuth:', {
       clientId: process.env.LINKEDIN_CLIENT_ID?.substring(0, 4) + '...',
       state,
       redirectUri,
       sessionID: req.sessionID,
       hasSession: !!req.session,
-      sessionState: req.session.linkedInState
+      sessionState: req.session.linkedInState,
+      headers: req.headers
     });
 
     const params = querystring.stringify({
@@ -62,6 +63,7 @@ router.get('/auth', async (req, res) => {
     });
 
     const authUrl = `${LINKEDIN_AUTH_URL}?${params}`;
+    console.log('LinkedIn Auth URL:', authUrl);
     res.redirect(authUrl);
   } catch (error) {
     console.error('LinkedIn Auth Error:', error);
@@ -72,11 +74,18 @@ router.get('/auth', async (req, res) => {
 // LinkedIn OAuth callback endpoint
 router.get('/callback', async (req, res) => {
   try {
+    console.log('LinkedIn Callback Received:', {
+      query: req.query,
+      sessionID: req.sessionID,
+      headers: req.headers,
+      cookies: req.cookies
+    });
+
     const { code, state, error, error_description } = req.query;
     const storedState = req.session.linkedInState;
 
-    // Detailed logging of callback parameters
-    console.log('LinkedIn Callback Debug:', {
+    // Detailed logging of session and state
+    console.log('LinkedIn Callback State Check:', {
       queryState: state,
       storedState,
       hasError: !!error,
@@ -84,29 +93,36 @@ router.get('/callback', async (req, res) => {
       sessionID: req.sessionID,
       hasSession: !!req.session,
       hasCode: !!code,
-      requestHeaders: req.headers
+      sessionData: req.session
     });
 
     if (error) {
-      console.error('LinkedIn OAuth Error:', { error, error_description });
+      console.error('LinkedIn Authorization Error:', { error, error_description });
       return res.redirect('/skills?linkedin=error');
     }
 
-    if (!code || !state || state !== storedState) {
-      console.error('Invalid OAuth callback:', {
-        hasCode: !!code,
-        hasState: !!state,
-        stateMatch: state === storedState,
-        storedState,
-        receivedState: state
+    if (!code || !state) {
+      console.error('Missing code or state:', { hasCode: !!code, hasState: !!state });
+      return res.redirect('/skills?linkedin=error');
+    }
+
+    if (!storedState) {
+      console.error('No stored state found in session');
+      return res.redirect('/skills?linkedin=error');
+    }
+
+    if (state !== storedState) {
+      console.error('State mismatch:', { 
+        received: state, 
+        stored: storedState,
+        sessionID: req.sessionID 
       });
       return res.redirect('/skills?linkedin=error');
     }
 
     const redirectUri = getRedirectUri(req);
 
-    // Log token exchange request details
-    console.log('Token Exchange Request:', {
+    console.log('Initiating Token Exchange:', {
       code: code.toString().substring(0, 4) + '...',
       redirectUri,
       hasClientId: !!process.env.LINKEDIN_CLIENT_ID,
@@ -128,17 +144,15 @@ router.get('/callback', async (req, res) => {
     });
 
     const responseText = await tokenResponse.text();
-
-    // Log detailed token response
-    console.log('Token Response Details:', {
+    console.log('Token Response:', {
       status: tokenResponse.status,
       statusText: tokenResponse.statusText,
       headers: Object.fromEntries(tokenResponse.headers),
-      responseLength: responseText.length
+      responsePreview: responseText.substring(0, 100) + '...'
     });
 
     if (!tokenResponse.ok) {
-      console.error('Token Error Details:', {
+      console.error('Token Exchange Failed:', {
         status: tokenResponse.status,
         response: responseText
       });
@@ -148,13 +162,18 @@ router.get('/callback', async (req, res) => {
     let tokenData;
     try {
       tokenData = JSON.parse(responseText);
+      console.log('Token Data Parsed:', {
+        hasAccessToken: !!tokenData.access_token,
+        tokenType: tokenData.token_type,
+        expiresIn: tokenData.expires_in
+      });
     } catch (e) {
-      console.error('Token Parse Error:', e);
+      console.error('Failed to parse token response:', e);
       throw new Error('Invalid token response format');
     }
 
     if (!tokenData.access_token) {
-      console.error('Missing Access Token:', tokenData);
+      console.error('No access token in response:', tokenData);
       throw new Error('No access token received');
     }
 
