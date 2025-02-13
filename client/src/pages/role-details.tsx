@@ -35,9 +35,9 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
   const [, navigate] = useLocation();
   const roleId = parseInt(params.id);
 
-  // Updated query key to match the API endpoint structure
+  // Updated query key to match the server route structure
   const { data: roleDetails, isLoading, error } = useQuery<RoleDetails>({
-    queryKey: ['/api/departments/roles', roleId],
+    queryKey: ['/api/skill-framework/role', roleId],
     enabled: !isNaN(roleId),
   });
 
@@ -83,10 +83,10 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
         <Button
           variant="ghost"
           className="flex items-center gap-2"
-          onClick={() => navigate("/admin/roles")}
+          onClick={() => navigate("/skill-framework")}
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Roles
+          Back to Skill Framework
         </Button>
 
         <div className="grid gap-6">

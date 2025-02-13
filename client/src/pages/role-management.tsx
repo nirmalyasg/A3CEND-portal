@@ -118,7 +118,7 @@ export default function RoleManagementPage() {
                     <Card 
                       key={role.id} 
                       className="p-6 cursor-pointer hover:shadow-lg transition-shadow"
-                      onClick={() => navigate(`/departments/roles/${role.id}`)}
+                      onClick={() => navigate(`/skill-framework/role/${role.id}`)}
                     >
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
