@@ -51,10 +51,7 @@ router.get("/assigned/:userId", async (req, res) => {
       return res.status(403).json({ message: "Unauthorized access" });
     }
 
-    console.log(`Fetching assigned learning paths for user ${userId}`);
     const assignedPaths = await storage.getAssignedLearningPaths(userId);
-    console.log(`Found ${assignedPaths.length} assigned paths`);
-
     return res.json(assignedPaths);
   } catch (error) {
     console.error("Error fetching assigned learning paths:", error);
@@ -69,6 +66,7 @@ router.get("/assigned/:userId", async (req, res) => {
 router.get("/components/:userId", async (req, res) => {
   try {
     const userId = parseInt(req.params.userId);
+    console.log('Fetching components for user:', userId);
 
     // Only allow users to view their own components or admins to view any
     if (!req.user || (req.user.id !== userId && !req.user.isAdmin)) {

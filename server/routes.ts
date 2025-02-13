@@ -43,6 +43,15 @@ export function registerRoutes(app: Express): Server {
 
   app.use(session(sessionSettings));
 
+  // Error handling middleware
+  app.use((err: any, req: any, res: any, next: any) => {
+    console.error('Global error handler:', err);
+    res.status(500).json({
+      message: "Internal server error",
+      error: err instanceof Error ? err.message : 'Unknown error'
+    });
+  });
+
   // Setup authentication after session middleware
   setupAuth(app);
 
