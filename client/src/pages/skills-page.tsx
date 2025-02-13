@@ -201,9 +201,105 @@ export default function SkillsPage() {
           </p>
         </div>
 
-        {/* Main Cards Section */}
+        {/* Resume Upload Section - Moving this to top for better visibility */}
+        {!resumeStatus?.hasResume && (
+          <Card className="bg-primary/5 border-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="h-5 w-5 text-primary" />
+                Resume Upload
+              </CardTitle>
+              <CardDescription>
+                Upload your resume to automatically identify and track your skills
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="rounded-lg border-2 border-dashed p-6">
+                  <form onSubmit={handleResumeUpload} className="space-y-4">
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="title">Resume Title</Label>
+                        <Input id="title" name="title" required placeholder="e.g., Current Professional Resume" />
+                      </div>
+                      <div>
+                        <Label htmlFor="description">Description (Optional)</Label>
+                        <Textarea
+                          id="description"
+                          name="description"
+                          placeholder="Brief description of your resume"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="document">Upload Resume</Label>
+                        <Input 
+                          id="document" 
+                          name="document" 
+                          type="file" 
+                          accept=".pdf,.doc,.docx"
+                          className="cursor-pointer" 
+                        />
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Supported formats: PDF, Word documents
+                        </p>
+                      </div>
+                      <Button type="submit" disabled={uploadDocumentMutation.isPending} className="w-full">
+                        {uploadDocumentMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 mr-2" />
+                            Upload Resume
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Show Extract Skills button if resume exists */}
+        {resumeStatus?.hasResume && !profile?.extractedSkills?.length && (
+          <Card className="bg-primary/5 border-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" />
+                Extract Skills
+              </CardTitle>
+              <CardDescription>
+                Extract skills from your uploaded resume to update your profile
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button
+                onClick={() => extractSkillsMutation.mutate()}
+                disabled={extractSkillsMutation.isPending}
+                className="w-full"
+              >
+                {extractSkillsMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Extracting Skills...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4 mr-2" />
+                    Extract Skills from Resume
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* My Role Card */}
         <div className="grid gap-6 md:grid-cols-2">
-          {/* My Role Card */}
           <Card className="hover:shadow-lg transition-all cursor-pointer"
                 onClick={() => {
                   // Use the roleId from profile to navigate
@@ -348,60 +444,6 @@ export default function SkillsPage() {
             </div>
           </CardContent>
         </Card>
-
-        {/* Resume Upload Section */}
-        {!resumeStatus?.hasResume && (
-          <Card id="resumeUploadForm" className="bg-primary/5 border-primary/20">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Upload className="h-5 w-5 text-primary" />
-                Resume Upload
-              </CardTitle>
-              <CardDescription>
-                Upload your resume to automatically identify and track your skills
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="rounded-lg border-2 border-dashed p-6">
-                  <form onSubmit={handleResumeUpload} className="space-y-4">
-                    <div className="space-y-4">
-                      <div>
-                        <Label htmlFor="title">Resume Title</Label>
-                        <Input id="title" name="title" required placeholder="e.g., Current Professional Resume" />
-                      </div>
-                      <div>
-                        <Label htmlFor="description">Description (Optional)</Label>
-                        <Textarea
-                          id="description"
-                          name="description"
-                          placeholder="Brief description of your resume"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="document">Upload Resume</Label>
-                        <Input id="document" name="document" type="file" accept=".pdf,.doc,.docx" />
-                      </div>
-                      <Button type="submit" disabled={uploadDocumentMutation.isPending} className="w-full">
-                        {uploadDocumentMutation.isPending ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                            Uploading...
-                          </>
-                        ) : (
-                          <>
-                            <Upload className="h-4 w-4 mr-2" />
-                            Upload Resume
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
       </div>
     </DashboardLayout>
   );
