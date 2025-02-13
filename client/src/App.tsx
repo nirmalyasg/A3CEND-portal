@@ -36,7 +36,7 @@ import AssignCoachesPage from "@/pages/coaching/assign-coaches";
 import SkillFrameworkPage from "@/pages/skill-framework-page";
 import SkillManagementPage from "@/pages/skill-management";
 import SkillAnalyticsPage from "@/pages/skill-analytics";
-import RoleDetailsPage from "@/pages/role-details"; // Add this import
+import RoleDetailsPage from "@/pages/role-details";
 
 
 function Router() {
@@ -65,7 +65,7 @@ function Router() {
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
       <ProtectedRoute path="/admin/employees/:id" component={EmployeeDetail} />
       <ProtectedRoute path="/admin/roles" component={RoleManagementPage} />
-      <ProtectedRoute path="/admin/roles/:id" component={RoleDetailsPage} /> {/* Add this route */}
+      <ProtectedRoute path="/admin/roles/:id" component={RoleDetailsPage} />
       <ProtectedRoute path="/employee-cohorts/create" component={EmployeeCohorts} />
       <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetails} />
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />

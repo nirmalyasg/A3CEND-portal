@@ -74,7 +74,7 @@ export default function RoleManagementPage() {
     );
   }
 
-  const filteredDepartments = selectedDepartment === "all" 
+  const filteredDepartments = selectedDepartment === "all"
     ? departments
     : departments?.filter(dept => dept.id === parseInt(selectedDepartment));
 
@@ -115,10 +115,10 @@ export default function RoleManagementPage() {
                 {department.roles.map((role) => {
                   const skills = roleSkills?.[role.id];
                   return (
-                    <Card 
-                      key={role.id} 
+                    <Card
+                      key={role.id}
                       className="p-6 cursor-pointer hover:shadow-lg transition-shadow"
-                      onClick={() => navigate(`/skill-framework/role/${role.id}`)}
+                      onClick={() => navigate(`/admin/roles/${role.id}`)}
                     >
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
