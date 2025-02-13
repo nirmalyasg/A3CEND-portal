@@ -206,11 +206,9 @@ export default function SkillsPage() {
           {/* My Role Card */}
           <Card className="hover:shadow-lg transition-all cursor-pointer"
                 onClick={() => {
-                  // Since we have the department and job title, we can use this to navigate
-                  if (profile.department && profile.jobTitle) {
-                    const deptSlug = profile.department.toLowerCase().replace(/\s+/g, '-');
-                    const titleSlug = profile.jobTitle.toLowerCase().replace(/\s+/g, '-');
-                    navigate(`/role/${deptSlug}/${titleSlug}`);
+                  // Use the roleId from profile to navigate
+                  if (profile.roleId) {
+                    navigate(`/admin/roles/${profile.roleId}`);
                   } else {
                     toast({
                       title: "Error",
