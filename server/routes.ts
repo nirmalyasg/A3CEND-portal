@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { documentsRouter } from "./routes/documents";
 import { learningPathsRouter } from "./routes/learning-paths";
 import { skillFrameworkRouter } from "./routes/skill-framework";
+import skillAnalyticsRouter from "./routes/skill-analytics";
 import express from "express";
 import session from "express-session";
 import { testS3Connection, testBucketPath } from "./utils/s3";
@@ -43,23 +44,26 @@ export function registerRoutes(app: Express): Server {
 
   app.use(session(sessionSettings));
 
-  // Error handling middleware
-  app.use((err: any, req: any, res: any, next: any) => {
-    console.error('Global error handler:', err);
-    res.status(500).json({
-      message: "Internal server error",
-      error: err instanceof Error ? err.message : 'Unknown error'
-    });
-  });
-
   // Setup authentication after session middleware
   setupAuth(app);
 
   // Mount routers
   app.use("/api/documents", documentsRouter);
   app.use("/api/learning-paths", learningPathsRouter);
-  app.use("/api", skillFrameworkRouter);
+  app.use("/api/skill-framework", skillFrameworkRouter);
+  app.use("/api/skill-analytics", skillAnalyticsRouter);
   app.use("/api/linkedin", linkedInRouter);
+
+  // Global error handling middleware - after all routes
+  app.use((err: any, req: any, res: any, next: any) => {
+    console.error('Global error handler:', err);
+    if (!res.headersSent) {
+      res.status(500).json({
+        message: "Internal server error",
+        error: err instanceof Error ? err.message : 'Unknown error'
+      });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;
