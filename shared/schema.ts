@@ -139,12 +139,14 @@ export const courseModules = pgTable("course_modules", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Update the courseContent table definition
 export const courseContent = pgTable("course_content", {
   id: serial("id").primaryKey(),
   courseId: integer("course_id").notNull().references(() => courses.id),
   title: text("title").notNull(),
   description: text("description"),
   contentType: text("content_type").notNull(),
+  category: text("category").notNull(),
   url: text("url"),
   fileKey: text("file_key"),
   metadata: jsonb("metadata").$type<{
@@ -153,6 +155,14 @@ export const courseContent = pgTable("course_content", {
     mimeType?: string;
     thumbnailUrl?: string;
     order?: number;
+    summary?: string;
+    keyPoints?: string[];
+    estimatedReadingTime?: number;
+    relevanceScore?: number;
+    contentAnalysis?: {
+      analysis: string;
+      recommendations: string[];
+    };
   }>(),
   isRequired: boolean("is_required").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
@@ -906,11 +916,28 @@ export const insertCourseModuleSchema = createInsertSchema(courseModules).extend
   objectives: z.array(z.string()).optional().nullable(),
 });
 
+// Update the insert schema for course content
 export const insertCourseContentSchema = createInsertSchema(courseContent).extend({
-  contentType: z.enum(['video', 'document', 'audio', 'link']),
+  contentType: z.enum(['document', 'video', 'audio', 'link']),
+  category: z.string().min(1, "Category is required"),
   url: z.string().url().optional(),
   fileKey: z.string().optional(),
   isRequired: z.boolean().default(false),
+  metadata: z.object({
+    fileSize: z.number().optional(),
+    duration: z.number().optional(),
+    mimeType: z.string().optional(),
+    thumbnailUrl: z.string().optional(),
+    order: z.number().optional(),
+    summary: z.string().optional(),
+    keyPoints: z.array(z.string()).optional(),
+    estimatedReadingTime: z.number().optional(),
+    relevanceScore: z.number().optional(),
+    contentAnalysis: z.object({
+      analysis: z.string(),
+      recommendations: z.array(z.string())
+    }).optional(),
+  }).optional(),
 });
 
 export const insertAssessmentSchema = createInsertSchema(assessments).extend({

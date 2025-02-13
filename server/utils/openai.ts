@@ -183,8 +183,106 @@ async function extractSkillsFromResume(fileContent: string): Promise<string[]> {
   }
 }
 
+// Add new function for course content summarization
+async function summarizeCourseContent(content: string): Promise<{
+  summary: string;
+  keyPoints: string[];
+  estimatedReadingTime: number;
+}> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: "system",
+          content: `You are a learning content analyst. Analyze the provided course content and create:
+1. A concise summary
+2. Key learning points
+3. Estimated reading time in minutes
+
+Format your response as a JSON object with this structure:
+{
+  "summary": "concise summary",
+  "keyPoints": ["key point 1", "key point 2", ...],
+  "estimatedReadingTime": number
+}`
+        },
+        {
+          role: "user",
+          content
+        }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+      max_tokens: 1000
+    });
+
+    const result = JSON.parse(response.choices[0].message.content || "{}");
+
+    return {
+      summary: result.summary || "",
+      keyPoints: result.keyPoints || [],
+      estimatedReadingTime: result.estimatedReadingTime || 
+        Math.ceil(content.split(/\s+/).length / 200) // Fallback: ~200 words per minute
+    };
+  } catch (error) {
+    console.error("Error summarizing course content:", error);
+    throw error;
+  }
+}
+
+// Add new function to analyze content relevance to course objectives
+async function analyzeCourseContentRelevance(
+  content: string,
+  courseObjectives: string[]
+): Promise<{
+  relevanceScore: number;
+  analysis: string;
+  recommendations: string[];
+}> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: "system",
+          content: `You are a learning content analyst. Analyze how well the content matches the course objectives.
+Provide:
+1. A relevance score (0-100)
+2. Brief analysis
+3. Recommendations for improvement
+
+Format as JSON:
+{
+  "relevanceScore": number,
+  "analysis": "string",
+  "recommendations": ["string"]
+}`
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            content,
+            objectives: courseObjectives
+          })
+        }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+      max_tokens: 1000
+    });
+
+    return JSON.parse(response.choices[0].message.content || "{}");
+  } catch (error) {
+    console.error("Error analyzing content relevance:", error);
+    throw error;
+  }
+}
+
 export {
   analyzeTextForSkills,
   analyzeSkillGaps,
-  extractSkillsFromResume
+  extractSkillsFromResume,
+  summarizeCourseContent,
+  analyzeCourseContentRelevance
 };

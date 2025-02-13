@@ -16,10 +16,10 @@ const s3ClientConfig = {
 };
 
 // Get clean bucket name without any paths
-const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0];
+const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'learningmanageemnt';
 const BUCKET_PREFIX = process.env.S3_BUCKET_NAME?.includes('/') ?
   process.env.S3_BUCKET_NAME.split('/').slice(1).join('/') :
-  'uploads';
+  'Courses';
 
 console.log("Initializing S3 client with config:", {
   region: s3ClientConfig.region,
@@ -231,6 +231,98 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
   }
 }
 
+// Add course content upload function
+export async function uploadCourseContent(
+  fileBuffer: Buffer,
+  fileName: string,
+  contentType: string,
+  courseId: number,
+  category: string
+): Promise<{ fileKey: string; url: string }> {
+  if (!BUCKET_NAME) {
+    throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+  }
+
+  // Create path: Courses/category/courseId/filename
+  const sanitizedCategory = category.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  const timestamp = Date.now();
+  const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
+  const key = `${BUCKET_PREFIX}/${sanitizedCategory}/${courseId}/${timestamp}-${sanitizedFileName}`;
+
+  try {
+    console.log('Starting course content upload:', {
+      bucketName: BUCKET_NAME,
+      key,
+      contentType,
+      fileSize: fileBuffer.length,
+      category,
+      courseId
+    });
+
+    const upload = new Upload({
+      client: s3Client,
+      params: {
+        Bucket: BUCKET_NAME,
+        Key: key,
+        Body: fileBuffer,
+        ContentType: contentType,
+        ACL: 'private'
+      },
+    });
+
+    upload.on('httpUploadProgress', (progress) => {
+      console.log('Upload progress:', {
+        loaded: progress.loaded,
+        total: progress.total,
+        key
+      });
+    });
+
+    await upload.done();
+
+    // Generate signed URL
+    const url = await generateSignedUrl(key);
+
+    console.log('Successfully uploaded course content to S3:', {
+      bucket: BUCKET_NAME,
+      key,
+      url
+    });
+
+    return { fileKey: key, url };
+  } catch (error) {
+    console.error('Error uploading course content to S3:', {
+      error,
+      bucket: BUCKET_NAME,
+      key
+    });
+    throw error;
+  }
+}
+
+// Add function to list course content
+export async function listCourseContent(courseId: number, category: string): Promise<string[]> {
+  if (!BUCKET_NAME) {
+    throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+  }
+
+  const sanitizedCategory = category.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  const prefix = `${BUCKET_PREFIX}/${sanitizedCategory}/${courseId}/`;
+
+  try {
+    const command = new ListObjectsV2Command({
+      Bucket: BUCKET_NAME,
+      Prefix: prefix,
+    });
+
+    const response = await s3Client.send(command);
+    return (response.Contents || []).map(item => item.Key!);
+  } catch (error) {
+    console.error('Error listing course content:', error);
+    throw error;
+  }
+}
+
 // Add new function to check for user's resume
 export async function checkUserResumeExists(username: string): Promise<boolean> {
   if (!BUCKET_NAME) {
@@ -265,3 +357,5 @@ export async function checkUserResumeExists(username: string): Promise<boolean> 
     throw error;
   }
 }
+
+const COURSES_PREFIX = 'Courses';
