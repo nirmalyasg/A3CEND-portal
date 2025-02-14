@@ -81,9 +81,11 @@ router.get('/auth', async (req, res) => {
 // LinkedIn OAuth callback endpoint
 router.get('/callback', async (req, res) => {
   try {
+    const redirectUri = getRedirectUri(req);
     console.log('LinkedIn Callback Received:', {
       query: req.query,
       sessionID: req.sessionID,
+      redirectUri,
       headers: req.headers,
       cookies: req.cookies
     });
@@ -104,8 +106,8 @@ router.get('/callback', async (req, res) => {
     });
 
     if (error) {
-      console.error('LinkedIn Authorization Error:', { error, error_description });
-      return res.redirect('/skills?linkedin=error');
+      console.error('LinkedIn Authorization Error:', { error, error_description, state, storedState });
+      return res.redirect('/skills?linkedin=error&reason=' + encodeURIComponent(error_description?.toString() || 'unknown'));
     }
 
     if (!code || !state) {
