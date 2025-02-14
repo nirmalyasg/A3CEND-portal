@@ -28,6 +28,11 @@ const getRedirectUri = (req: express.Request) => {
 // Endpoint to initiate LinkedIn OAuth flow
 router.get('/auth', async (req, res) => {
   try {
+    console.log('LinkedIn Auth - Environment check:', {
+      clientId: process.env.LINKEDIN_CLIENT_ID ? 'Present' : 'Missing',
+      clientSecret: process.env.LINKEDIN_CLIENT_SECRET ? 'Present' : 'Missing'
+    });
+
     if (!process.env.LINKEDIN_CLIENT_ID) {
       console.error('LinkedIn Client ID not configured');
       return res.status(500).json({ message: "LinkedIn client ID not configured" });
@@ -35,6 +40,7 @@ router.get('/auth', async (req, res) => {
 
     const state = Math.random().toString(36).substring(7);
     req.session.linkedInState = state;
+    console.log('LinkedIn Auth - Generated state:', state);
     await new Promise<void>((resolve, reject) => {
       req.session.save((err) => {
         if (err) reject(err);
