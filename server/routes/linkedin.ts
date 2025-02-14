@@ -61,16 +61,31 @@ router.get('/auth', async (req, res) => {
       headers: req.headers
     });
 
+    // Basic scope for profile access
+    const scope = 'r_liteprofile';
+    
+    // Log scope being requested
+    console.log('LinkedIn OAuth - Requesting scope:', scope);
+
     const params = querystring.stringify({
       response_type: 'code',
       client_id: process.env.LINKEDIN_CLIENT_ID,
       redirect_uri: redirectUri,
       state,
-      scope: 'r_liteprofile'
+      scope
     });
 
     const authUrl = `${LINKEDIN_AUTH_URL}?${params}`;
     console.log('LinkedIn Auth URL:', authUrl);
+    
+    // Add debug information to help troubleshoot
+    console.log('LinkedIn OAuth Configuration:', {
+      clientId: process.env.LINKEDIN_CLIENT_ID ? 'Present' : 'Missing',
+      redirectUri,
+      scope,
+      state
+    });
+
     res.redirect(authUrl);
   } catch (error) {
     console.error('LinkedIn Auth Error:', error);
