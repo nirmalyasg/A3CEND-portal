@@ -66,7 +66,7 @@ router.get('/auth', async (req, res) => {
       client_id: process.env.LINKEDIN_CLIENT_ID,
       redirect_uri: redirectUri,
       state,
-      scope: 'r_liteprofile r_emailaddress'
+      scope: 'r_liteprofile'
     });
 
     const authUrl = `${LINKEDIN_AUTH_URL}?${params}`;
