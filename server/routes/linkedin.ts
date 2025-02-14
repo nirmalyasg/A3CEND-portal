@@ -129,8 +129,6 @@ router.get('/callback', async (req, res) => {
       return res.redirect('/skills?linkedin=error');
     }
 
-    const redirectUri = getRedirectUri(req);
-
     console.log('Initiating Token Exchange:', {
       code: code.toString().substring(0, 4) + '...',
       redirectUri,
