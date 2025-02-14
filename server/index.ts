@@ -121,7 +121,9 @@ app.use((req, res, next) => {
         resolve(true);
       });
 
-      server.listen(port, "0.0.0.0", () => {});
+      server.listen(port, "0.0.0.0", () => {
+        console.log(`Server listening on 0.0.0.0:${port}`);
+      });
     });
   };
 
