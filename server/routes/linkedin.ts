@@ -18,11 +18,10 @@ const LINKEDIN_PROFILE_URL = 'https://api.linkedin.com/v2/me';
 
 // Helper function to get redirect URI
 const getRedirectUri = (req: express.Request) => {
-  const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+  // Always use HTTPS for Replit
   const host = req.get('host');
-  const redirectUri = `${protocol}://${host}/api/linkedin/callback`;
+  const redirectUri = `https://${host}/api/linkedin/callback`;
   console.log('Generated Redirect URI:', redirectUri);
-  console.log('Request headers:', req.headers);
   return redirectUri;
 };
 
