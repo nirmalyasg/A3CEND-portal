@@ -268,7 +268,7 @@ export async function testBucketPath(path: string = BUCKET_PREFIX) {
   }
 }
 
-// Enhanced uploadCourseContent with better folder handling
+// Enhanced uploadCourseContent with better error handling and logging
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -307,7 +307,12 @@ export async function uploadCourseContent(
         Key: key,
         Body: fileBuffer,
         ContentType: contentType,
-        ACL: 'private'
+        ACL: 'private',
+        Metadata: {
+          courseName: courseFolderName,
+          category: sanitizedCategory,
+          originalFileName: fileName
+        }
       },
     });
 
@@ -321,7 +326,7 @@ export async function uploadCourseContent(
 
     await upload.done();
 
-    // Generate signed URL
+    // Generate signed URL with longer expiration for initial preview
     const url = await generateSignedUrl(key);
 
     console.log('Successfully uploaded course content to S3:', {
@@ -337,7 +342,7 @@ export async function uploadCourseContent(
       bucket: BUCKET_NAME,
       key
     });
-    throw error;
+    throw new Error(error instanceof Error ? error.message : 'Failed to upload file to S3');
   }
 }
 

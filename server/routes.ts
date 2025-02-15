@@ -420,29 +420,52 @@ export function registerRoutes(app: Express): Server {
   // Add content type validation and handling for common document types
   app.post("/api/courses/:courseId/content", async (req, res) => {
     try {
+      // Input validation
       const courseId = parseInt(req.params.courseId);
       if (isNaN(courseId)) {
-        return res.status(400).json({ message: "Invalid course ID" });
+        return res.status(400).json({ 
+          success: false,
+          message: "Invalid course ID" 
+        });
       }
 
+      // Course existence check
       const course = await storage.getCourse(courseId);
       if (!course) {
-        return res.status(404).json({ message: "Course not found" });
+        return res.status(404).json({ 
+          success: false,
+          message: "Course not found" 
+        });
       }
 
+      // File upload validation
       if (!req.files || !('file' in req.files)) {
-        return res.status(400).json({ message: "No file uploaded" });
+        return res.status(400).json({ 
+          success: false,
+          message: "No file uploaded" 
+        });
       }
 
       const uploadedFile = req.files.file;
       if (Array.isArray(uploadedFile)) {
-        return res.status(400).json({ message: "Multiple files not supported" });
+        return res.status(400).json({ 
+          success: false,
+          message: "Multiple files not supported" 
+        });
+      }
+
+      // Metadata validation
+      const { category, title, description, isRequired } = req.body;
+      if (!category || !title) {
+        return res.status(400).json({ 
+          success: false,
+          message: "Category and title are required" 
+        });
       }
 
       const fileBuffer = uploadedFile.data;
       const fileName = uploadedFile.name;
       const fileMimeType = uploadedFile.mimetype;
-      const { category, title, description, isRequired } = req.body;
 
       console.log('Debug - Upload request:', {
         fileName,
@@ -451,60 +474,50 @@ export function registerRoutes(app: Express): Server {
         category,
         title,
         description,
-        isRequired
+        isRequired,
+        courseId
       });
 
       // Validate allowed file types
       const allowedMimeTypes = [
-        // PDF
         'application/pdf',
-        // Microsoft Office
-        'application/msword', // .doc
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
-        'application/vnd.ms-powerpoint', // .ppt
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation', // .pptx
-        'application/vnd.ms-excel', // .xls
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
-        // Open Document Format
-        'application/vnd.oasis.opendocument.text', // .odt
-        'application/vnd.oasis.opendocument.presentation', // .odp
-        'application/vnd.oasis.opendocument.spreadsheet', // .ods
-        // Video formats
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.oasis.opendocument.text',
+        'application/vnd.oasis.opendocument.presentation',
+        'application/vnd.oasis.opendocument.spreadsheet',
         'video/mp4',
         'video/webm',
-        // Audio formats
         'audio/mpeg',
         'audio/wav',
         'audio/ogg',
-        // Other document types
         'text/plain',
         'text/csv',
         'application/json',
         'application/xml',
+        'image/jpeg',
+        'image/png',
+        'image/gif'
       ];
 
       if (!allowedMimeTypes.includes(fileMimeType)) {
         return res.status(400).json({ 
+          success: false,
           message: "File type not supported",
           allowedTypes: allowedMimeTypes.join(', ')
         });
       }
 
-      if (!category || !title) {
-        return res.status(400).json({ message: "Category and title are required" });
-      }
+      // Create safe course folder name
+      const courseFolderName = `course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 
       try {
-        // Get course details for folder naming
-        const course = await storage.getCourse(courseId);
-        if (!course) {
-          return res.status(404).json({ message: "Course not found" });
-        }
-
-        const courseFolderName = `${course.id}-${course.title.replace(/[^a-zA-Z0-9]/g, '_')}`;
-
         // Upload file to S3 with course-specific folder
-        const { fileKey } = await uploadCourseContent(
+        const { fileKey, url } = await uploadCourseContent(
           fileBuffer,
           fileName,
           fileMimeType,
@@ -523,10 +536,11 @@ export function registerRoutes(app: Express): Server {
               mimeType.includes('wordprocessing')) return 'document';
           if (mimeType.startsWith('application/vnd.ms-excel') || 
               mimeType.includes('spreadsheet')) return 'spreadsheet';
+          if (mimeType.startsWith('image/')) return 'image';
           return 'document';
         };
 
-        // Create course content record with proper types
+        // Create content record with validation
         const contentData = {
           courseId,
           title: title.trim(),
@@ -534,14 +548,15 @@ export function registerRoutes(app: Express): Server {
           category: category.trim(),
           contentType: getContentType(fileMimeType),
           fileKey,
-          url: null, // URL will be generated on-demand when accessing content
+          url,
           isRequired: isRequired === 'true',
           isActive: true,
           metadata: {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
             fileName: fileName,
-            courseFolderName
+            courseFolderName,
+            uploadedAt: new Date().toISOString()
           },
           createdAt: new Date(),
           updatedAt: new Date()
@@ -554,17 +569,21 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Debug - Upload successful:', uploadedContent);
 
-        return res.json({
-          ...uploadedContent,
+        return res.status(200).json({
+          success: true,
+          data: uploadedContent,
           message: "Content uploaded successfully"
         });
+
       } catch (uploadError) {
         console.error('Debug - Upload or parsing error:', uploadError);
         throw uploadError;
       }
+
     } catch (error) {
       console.error("Error uploading course content:", error);
       res.status(500).json({ 
+        success: false,
         message: "Failed to upload course content",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
