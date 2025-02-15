@@ -495,12 +495,20 @@ export function registerRoutes(app: Express): Server {
       }
 
       try {
-        // Upload file to S3
+        // Get course details for folder naming
+        const course = await storage.getCourse(courseId);
+        if (!course) {
+          return res.status(404).json({ message: "Course not found" });
+        }
+
+        const courseFolderName = `${course.id}-${course.title.replace(/[^a-zA-Z0-9]/g, '_')}`;
+
+        // Upload file to S3 with course-specific folder
         const { fileKey } = await uploadCourseContent(
           fileBuffer,
           fileName,
           fileMimeType,
-          courseId,
+          courseFolderName,
           category
         );
 
@@ -532,7 +540,8 @@ export function registerRoutes(app: Express): Server {
           metadata: {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
-            fileName: fileName
+            fileName: fileName,
+            courseFolderName
           },
           createdAt: new Date(),
           updatedAt: new Date()

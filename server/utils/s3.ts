@@ -273,22 +273,22 @@ export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
   contentType: string,
-  courseId: number,
+  courseFolderName: string,
   category: string
 ): Promise<{ fileKey: string; url: string }> {
   if (!BUCKET_NAME) {
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
   }
 
-  // Create path: Courses/category/courseId/timestamp-filename
+  // Create path: Courses/courseFolderName/category/timestamp-filename
   const sanitizedCategory = category.toLowerCase().replace(/[^a-z0-9]/g, '-');
   const timestamp = Date.now();
   const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-  const key = `${BUCKET_PREFIX}/${sanitizedCategory}/${courseId}/${timestamp}-${sanitizedFileName}`;
+  const key = `${BUCKET_PREFIX}/${courseFolderName}/${sanitizedCategory}/${timestamp}-${sanitizedFileName}`;
 
   try {
     // First test if we can access the path
-    const pathTest = await testBucketPath(`${BUCKET_PREFIX}/${sanitizedCategory}`);
+    const pathTest = await testBucketPath(`${BUCKET_PREFIX}/${courseFolderName}`);
     console.log('Path test result:', pathTest);
 
     console.log('Starting course content upload:', {
@@ -296,8 +296,8 @@ export async function uploadCourseContent(
       key,
       contentType,
       fileSize: fileBuffer.length,
-      category,
-      courseId
+      courseFolderName,
+      category
     });
 
     const upload = new Upload({
