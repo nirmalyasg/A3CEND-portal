@@ -291,17 +291,35 @@ export function registerRoutes(app: Express): Server {
   // Add S3 connection test endpoint
   app.get("/api/test-s3-connection", async (_req, res) => {
     try {
+      console.log("Starting S3 connection test with config:", {
+        region: process.env.AWS_REGION,
+        bucketName: process.env.S3_BUCKET_NAME,
+        hasAccessKey: !!process.env.AWS_ACCESS_KEY_ID,
+        hasSecretKey: !!process.env.AWS_SECRET_ACCESS_KEY
+      });
+
       const result = await testS3Connection();
+      console.log("S3 connection test result:", result);
+
       if (result.success) {
-        res.json({ status: 'success', message: result.message });
+        res.json({ 
+          status: 'success', 
+          message: result.message,
+          buckets: result.buckets
+        });
       } else {
-        res.status(500).json({ status: 'error', message: result.message });
+        res.status(500).json({ 
+          status: 'error', 
+          message: result.message,
+          error: result.error 
+        });
       }
     } catch (error) {
       console.error("Error testing S3 connection:", error);
       res.status(500).json({
         status: 'error',
-        message: error instanceof Error ? error.message : 'Failed to test S3 connection'
+        message: error instanceof Error ? error.message : 'Failed to test S3 connection',
+        error: error instanceof Error ? error.stack : undefined
       });
     }
   });
