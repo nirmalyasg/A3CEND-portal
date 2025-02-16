@@ -62,23 +62,42 @@ export function registerRoutes(app: Express): Server {
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
     try {
+      console.log("Fetching courses for user:", {
+        isAuthenticated: req.isAuthenticated(),
+        user: req.user,
+        isAdmin: req.user?.isAdmin
+      });
+
       // If admin, return all courses
       if (req.user?.isAdmin) {
         const courses = await storage.getAllCourses();
-        return res.json(courses);
+        console.log("Admin courses retrieved:", courses?.length);
+        return res.json({
+          success: true,
+          data: courses
+        });
       }
 
       // For regular users, get courses from their assigned learning paths
       const userId = req.user?.id;
       if (!userId) {
-        return res.status(401).json({ message: "Authentication required" });
+        return res.status(401).json({ 
+          success: false,
+          message: "Authentication required" 
+        });
       }
 
       const components = await storage.getUserLearningPathComponents(userId);
-      res.json(components.courses);
+      console.log("User courses retrieved:", components?.courses?.length);
+
+      res.json({
+        success: true,
+        data: components.courses || []
+      });
     } catch (error) {
       console.error("Error fetching courses:", error);
       res.status(500).json({ 
+        success: false,
         message: "Failed to fetch courses",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
