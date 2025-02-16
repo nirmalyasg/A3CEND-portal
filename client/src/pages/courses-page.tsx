@@ -63,29 +63,15 @@ export default function CoursesPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // For admin: fetch all courses
-  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
+  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<{ success: boolean; data: Course[] }>({
     queryKey: ["/api/courses"],
     enabled: user?.isAdmin,
   });
 
   // For regular users: fetch courses from their learning paths
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<{ success: boolean; data: LearningPathComponents }>({
     queryKey: [`/api/users/${user?.id}/learning-path-components`],
-    enabled: !user?.isAdmin && !!user?.id,
-    onSuccess: (data) => {
-      console.log("Learning path components loaded:", {
-        coursesCount: data?.courses?.length,
-        courses: data?.courses
-      });
-    },
-    onError: (error) => {
-      console.error("Error loading learning path components:", error);
-      toast({
-        title: "Error loading courses",
-        description: "Failed to load your assigned courses",
-        variant: "destructive",
-      });
-    }
+    enabled: !user?.isAdmin && !!user?.id
   });
 
   // Query for skills with full framework data
@@ -94,7 +80,7 @@ export default function CoursesPage() {
   });
 
   // Use the appropriate courses based on user type
-  const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses ?? [];
+  const courses = user?.isAdmin ? allCourses?.data : learningPathComponents?.data?.courses ?? [];
   const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
 
   console.log("Current user:", user?.id, "Is admin:", user?.isAdmin);

@@ -317,17 +317,61 @@ export class DatabaseStorage implements IStorage {
 
   // Courses and Modules
   async createCourse(course: Omit<Course, "id">): Promise<Course> {
-    const [created] = await db.insert(courses).values(course).returning();
+    const [created] = await db.insert(courses).values({
+      title: course.title,
+      description: course.description,
+      category: course.category,
+      skillIds: course.skillIds || [],
+      format: course.format,
+      difficulty: course.difficulty,
+      estimatedDuration: course.estimatedDuration,
+      learningObjectives: course.learningObjectives || [],
+      isActive: course.isActive,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }).returning();
     return created;
   }
 
   async getCourse(id: number): Promise<Course | undefined> {
-    const [course] = await db.select().from(courses).where(eq(courses.id, id));
+    const [course] = await db
+      .select({
+        id: courses.id,
+        title: courses.title,
+        description: courses.description,
+        category: courses.category,
+        skillIds: courses.skillIds,
+        format: courses.format,
+        difficulty: courses.difficulty,
+        estimatedDuration: courses.estimatedDuration,
+        learningObjectives: courses.learningObjectives,
+        isActive: courses.isActive,
+        createdAt: courses.createdAt,
+        updatedAt: courses.updatedAt
+      })
+      .from(courses)
+      .where(eq(courses.id, id));
     return course;
   }
 
   async getAllCourses(): Promise<Course[]> {
-    return db.select().from(courses);
+    return db
+      .select({
+        id: courses.id,
+        title: courses.title,
+        description: courses.description,
+        category: courses.category,
+        skillIds: courses.skillIds,
+        format: courses.format,
+        difficulty: courses.difficulty,
+        estimatedDuration: courses.estimatedDuration,
+        learningObjectives: courses.learningObjectives,
+        isActive: courses.isActive,
+        createdAt: courses.createdAt,
+        updatedAt: courses.updatedAt
+      })
+      .from(courses)
+      .orderBy(desc(courses.updatedAt));
   }
 
   async updateCourse(id: number, data: Partial<Course>): Promise<Course> {
@@ -1581,296 +1625,6 @@ export class DatabaseStorage implements IStorage {
         coursesResult,
         assessmentsResult,
         webinarsResult,
-        coachingTopicsResult
-      ] = await Promise.all([
-        componentsByType['course']?.length > 0
-          ? db
-              .select()
-              .from(courses)
-              .where(inArray(courses.id, componentsByType['course']))
-          : Promise.resolve([]),
-        componentsByType['assessment']?.length > 0
-          ? db
-              .select()
-              .from(assessments)
-              .where(inArray(assessments.id, componentsByType['assessment']))
-          : Promise.resolve([]),
-        componentsByType['webinar']?.length > 0
-          ? db
-              .select()
-              .from(webinars)
-              .where(inArray(webinars.id, componentsByType['webinar']))
-          : Promise.resolve([]),
-        componentsByType['coaching_cohort']?.length > 0
-          ? db
-              .select()
-              .from(coachingTopics)
-              .where(inArray(coachingTopics.id, componentsByType['coaching_cohort']))
-          : Promise.resolve([])
-      ]);
-
-      console.log('Retrieved learning path components:', {
-        courses: coursesResult.length,
-        assessments: assessmentsResult.length,
-        webinars: webinarsResult.length,
-        coachingTopics: coachingTopicsResult.length
-      });
-
-      return {
-        courses: coursesResult,
-        assessments: assessmentsResult,
-        webinars: webinarsResult,
-        coachingTopics: coachingTopicsResult
-      };
-    } catch (error) {
-      console.error('Error in getLearningPathComponents:', error);
-      throw error;
-    }
-  }
-
-  // Course Content Management
-  async createCourseContent(content: Omit<CourseContent,"id">): Promise<CourseContent> {
-    try {
-      console.log("Creating course content:", content);
-      const [created] = await db.insert(courseContent).values({
-        ...content,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }).returning();
-      console.log("Created course content:", created);
-      return created;
-    } catch (error) {
-      console.error("Error creating course content:", error);
-      throw error;
-    }
-  }
-
-  async getCourseContent(courseId: number): Promise<CourseContent[]> {
-    try {
-      console.log("Fetching content for course:", courseId);
-      // Simplified query without orderBy to debug the issue
-      const content = await db
-        .select()
-        .from(courseContent)
-        .where(eq(courseContent.courseId, courseId));
-
-      console.log("Found course content:", content);
-      return content;
-    } catch (error) {
-      console.error("Error fetching course content:", error);
-      throw error;
-    }
-  }
-
-  // Alias for backward compatibility
-  async getAllCourseContent(courseId: number): Promise<CourseContent[]> {
-    return this.getCourseContent(courseId);
-  }
-
-  // Document Management
-  async createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument> {
-    const [created] = await db.insert(userDocuments).values(document).returning();
-    return created;
-  }
-
-  async getUserDocument(id: number): Promise<UserDocument | undefined> {
-    const [document] = await db
-      .select()
-      .from(userDocuments)
-      .where(eq(userDocuments.id, id));
-    return document;
-  }
-
-  async getUserDocuments(userId: number): Promise<UserDocument[]> {
-    return db
-      .select()
-      .from(userDocuments)
-      .where(eq(userDocuments.userId, userId))
-      .orderBy(desc(userDocuments.createdAt));
-  }
-
-  async deleteUserDocument(id: number): Promise<void> {
-    await db
-      .delete(userDocuments)
-      .where(eq(userDocuments.id, id));
-  }
-
-  async getAllHrmsProfiles(): Promise<HrmsProfile[]> {
-    try {
-      console.log("Fetching all HRMS profiles...");
-      const profiles = await db
-        .select()
-        .from(hrmsProfiles)
-        .orderBy(hrmsProfiles.lastName, hrmsProfiles.firstName);
-
-      console.log(`Found ${profiles.length} HRMS profiles`);
-      return profiles;
-    } catch (error) {
-      console.error("Error in getAllHrmsProfiles:", error);
-      throw error;
-    }
-  }
-  async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
-    try {
-      console.log("Getting assigned learning paths for user:", userId);
-
-      // First get the employee profile for the user
-      const [employee] = await db
-        .select()
-        .from(hrmsProfiles)
-        .where(eq(hrmsProfiles.userId, userId));
-
-      if (!employee) {
-        console.log("No employee profile found for user:", userId);
-        return [];
-      }
-
-      // Get learning paths from direct assignments
-      const assignedPaths = await db
-        .select({
-          learningPath: learningPaths
-        })
-        .from(learningPathAssignments)
-        .innerJoin(
-          learningPaths,
-          eq(learningPathAssignments.learningPathId, learningPaths.id)
-        )
-        .where(eq(learningPathAssignments.employeeId, employee.employeeId));
-
-      // Get learning paths from cohort assignments
-      const cohortPaths = await db
-        .select({
-          learningPath: learningPaths
-        })
-        .from(cohortLearningPathAssignments)
-        .innerJoin(
-          employeeCohorts,
-          eq(cohortLearningPathAssignments.cohortId, employeeCohorts.id)
-        )
-        .innerJoin(
-          learningPaths,
-          eq(cohortLearningPathAssignments.learningPathId, learningPaths.id)
-        )
-        .where(eq(employeeCohorts.id, employee.cohortId));
-
-      // Combine and deduplicate paths
-      const allPaths = [...assignedPaths, ...cohortPaths].map(x => x.learningPath);
-      const uniquePaths = Array.from(new Map(allPaths.map(p => [p.id, p])).values());
-
-      console.log(`Found ${uniquePaths.length} learning paths for user ${userId}`);
-      return uniquePaths;
-    } catch (error) {
-      console.error("Error in getAssignedLearningPaths:", error);
-      throw error;
-    }
-  }
-
-  async getUserLearningPathComponents(userId: number): Promise<{
-    courses: Course[];
-    assessments: Assessment[];
-    webinars: Webinar[];
-    coachingTopics: CoachingTopic[];
-  }> {
-    try {
-      console.log("Fetching components for user:", userId);
-
-      // First get all learning paths assigned to the user
-      const assignedPaths = await this.getAssignedLearningPaths(userId);
-      console.log("Found assigned paths:", assignedPaths?.length);
-
-      // Initialize arrays to store components
-      const courseIds: number[] = [];
-      const assessmentIds: number[] = [];
-      const webinarIds: number[] = [];
-      const coachingTopicIds: number[] = [];
-
-      // Extract component IDs from each learning path
-      assignedPaths?.forEach(path => {
-        if (path.components?.sequence) {
-          path.components.sequence.forEach((component: any) => {
-            switch (component.type) {
-              case "course":
-                if (component.id) courseIds.push(component.id);
-                break;
-              case "assessment":
-                if (component.id) assessmentIds.push(component.id);
-                break;
-              case "webinar":
-                if (component.id) webinarIds.push(component.id);
-                break;
-              case "coaching_cohort":
-                if (component.topicId) coachingTopicIds.push(component.topicId);
-                break;
-            }
-          });
-        }
-      });
-
-      console.log("Extracted IDs:", { courseIds, assessmentIds, webinarIds, coachingTopicIds });
-
-      // Fetch all components in parallel
-      const [fetchedCourses, fetchedAssessments, fetchedWebinars, fetchedTopics] = await Promise.all([
-        courseIds.length > 0 ? db.select().from(courses).where(inArray(courses.id, courseIds)) : [],
-        assessmentIds.length > 0 ? db.select().from(assessments).where(inArray(assessments.id, assessmentIds)) : [],
-        webinarIds.length > 0 ? db.select().from(webinars).where(inArray(webinars.id, webinarIds)) : [],
-        coachingTopicIds.length > 0 ? db.select().from(coachingTopics).where(inArray(coachingTopics.id, coachingTopicIds)) : []
-      ]);
-
-      console.log("Fetched components:", {
-        coursesCount: fetchedCourses.length,
-        assessmentsCount: fetchedAssessments.length,
-        webinarsCount: fetchedWebinars.length,
-        topicsCount: fetchedTopics.length
-      });
-
-      return {
-        courses: fetchedCourses,
-        assessments: fetchedAssessments,
-        webinars: fetchedWebinars,
-        coachingTopics: fetchedTopics
-      };
-    } catch (error) {
-      console.error("Error in getUserLearningPathComponents:", error);
-      throw error;
-    }
-  }
-
-  async getLearningPathComponents(pathId: number): Promise<{
-    courses: Course[];
-    assessments: Assessment[];
-    webinars: Webinar[];
-    coachingTopics: CoachingTopic[];
-  }> {
-    try {
-      // Get the learning path first to access its components
-      const [path] = await db
-        .select()
-        .from(learningPaths)
-        .where(eq(learningPaths.id, pathId));
-
-      if (!path || !path.components || !path.components.sequence) {
-        return {
-          courses: [],
-          assessments: [],
-          webinars: [],
-          coachingTopics: []
-        };
-      }
-
-      // Extract component IDs by type
-      const componentsByType = path.components.sequence.reduce((acc: { [key: string]: number[] }, component: any) => {
-        if (!acc[component.type]) {
-          acc[component.type] = [];
-        }
-        acc[component.type].push(component.componentId);
-        return acc;
-      }, {});
-
-      // Fetch all component details in parallel
-      const[
-        coursesResult,
-        assessmentsResult,
-                webinarsResult,
         coachingTopicsResult
       ] = await Promise.all([
         componentsByType['course']?.length > 0
