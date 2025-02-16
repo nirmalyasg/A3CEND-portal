@@ -18,26 +18,9 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import * as z from "zod";
 
-const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
-const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
-
-type CourseFormData = {
-  title: string;
-  description: string;
-  format: typeof COURSE_FORMATS[number];
-  difficulty: typeof DIFFICULTY_LEVELS[number];
-  category: string;
-  skillIds: number[];
-  estimatedDuration: number;
-  isActive: boolean;
-  prerequisites: {
-    requiredSkills: number[];
-    requiredCourses: number[];
-    recommendedSkills: number[];
-  };
-  learningObjectives: string[];
-};
+type CourseFormData = z.infer<typeof insertCourseSchema>;
 
 export default function CoursesPage() {
   const [, navigate] = useLocation();
@@ -76,6 +59,7 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
+      console.log("Submitting course data:", data);
       const result = await apiRequest("POST", "/api/courses", {
         ...data,
         estimatedDuration: Number(data.estimatedDuration)
@@ -115,7 +99,7 @@ export default function CoursesPage() {
     enabled: user?.isAdmin,
   });
 
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery({
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
     queryKey: [`/api/users/${user?.id}/learning-path-components`],
     enabled: !user?.isAdmin && !!user?.id
   });
@@ -202,13 +186,9 @@ export default function CoursesPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {COURSE_FORMATS.map((format) => (
-                                <SelectItem key={format} value={format}>
-                                  {format.split('-').map(word => 
-                                    word.charAt(0).toUpperCase() + word.slice(1)
-                                  ).join(' ')}
-                                </SelectItem>
-                              ))}
+                              <SelectItem value="self-paced">Self Paced</SelectItem>
+                              <SelectItem value="instructor-led">Instructor Led</SelectItem>
+                              <SelectItem value="hybrid">Hybrid</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -228,11 +208,9 @@ export default function CoursesPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {DIFFICULTY_LEVELS.map((level) => (
-                                <SelectItem key={level} value={level}>
-                                  {level.charAt(0).toUpperCase() + level.slice(1)}
-                                </SelectItem>
-                              ))}
+                              <SelectItem value="beginner">Beginner</SelectItem>
+                              <SelectItem value="intermediate">Intermediate</SelectItem>
+                              <SelectItem value="advanced">Advanced</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -269,7 +247,7 @@ export default function CoursesPage() {
                           <FormControl>
                             <Textarea 
                               {...field} 
-                              value={field.value.join('\n')}
+                              value={field.value?.join('\n') || ''}
                               onChange={(e) => {
                                 const objectives = e.target.value
                                   .split('\n')
