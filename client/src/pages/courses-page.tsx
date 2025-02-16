@@ -139,30 +139,14 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
-      const courseResponse = await apiRequest("POST", "/api/courses", {
+      const result = await apiRequest("POST", "/api/courses", {
         ...data,
-        content: undefined
+        content: undefined // Remove content from initial course creation
       });
-
-      if (!courseResponse.ok) {
-        const error = await courseResponse.json();
-        throw new Error(error.message || "Failed to create course");
+      if (!result.ok) {
+        throw new Error(result.error || "Failed to create course");
       }
-
-      const course = await courseResponse.json();
-
-      if (contentItems.length > 0) {
-        const contentPromises = contentItems.map((content, index) =>
-          apiRequest("POST", `/api/courses/${course.id}/content`, {
-            ...content,
-            metadata: { order: index }
-          })
-        );
-
-        await Promise.all(contentPromises);
-      }
-
-      return course;
+      return result.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
@@ -172,6 +156,7 @@ export default function CoursesPage() {
       toast({ title: "Course created successfully" });
     },
     onError: (error: Error) => {
+      console.error("Course creation error:", error);
       toast({
         title: "Failed to create course",
         description: error.message,
@@ -197,23 +182,20 @@ export default function CoursesPage() {
         formData.append('description', data.description || '');
         formData.append('isRequired', String(data.isRequired));
 
-        const uploadResponse = await fetch(`/api/courses/${form.watch('id')}/content`, {
-          method: 'POST',
-          body: formData,
-        });
+        // Use apiRequest wrapper for content upload
+        const result = await apiRequest(
+          "POST", 
+          `/api/courses/${form.getValues('id')}/content`,
+          formData,
+          true // Skip JSON.stringify for FormData
+        );
 
-        if (!uploadResponse.ok) {
-          const errorData = await uploadResponse.json();
-          throw new Error(errorData.message || 'Failed to upload file');
+        if (!result.ok) {
+          throw new Error(result.error || "Failed to upload content");
         }
 
-        const responseData = await uploadResponse.json();
-        if (!responseData.success) {
-          throw new Error(responseData.message || 'Failed to process content');
-        }
-
-        data.fileKey = responseData.data.fileKey;
-        data.url = responseData.data.url;
+        data.fileKey = result.data.fileKey;
+        data.url = result.data.url;
       }
 
       setContentItems([...contentItems, data]);
