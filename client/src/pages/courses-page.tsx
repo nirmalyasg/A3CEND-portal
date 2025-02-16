@@ -42,10 +42,10 @@ export default function CoursesPage() {
     defaultValues: {
       title: "",
       description: "",
-      format: "self-paced",
-      difficulty: "beginner",
-      category: "",
       skillIds: [],
+      category: "",
+      difficulty: "beginner",
+      format: "self-paced",
       prerequisites: {
         requiredSkills: [],
         requiredCourses: [],
@@ -58,16 +58,27 @@ export default function CoursesPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (data: CourseFormData) => {
-      console.log("Submitting course data:", data);
-      const result = await apiRequest("POST", "/api/courses", {
-        ...data,
-        estimatedDuration: Number(data.estimatedDuration)
+    mutationFn: async (values: CourseFormData) => {
+      const data = {
+        ...values,
+        estimatedDuration: Number(values.estimatedDuration)
+      };
+
+      const response = await fetch('/api/courses', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+        credentials: 'include'
       });
-      if (!result.ok) {
-        throw new Error(result.error || "Failed to create course");
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to create course');
       }
-      return result.data;
+
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
@@ -94,18 +105,10 @@ export default function CoursesPage() {
     }
   };
 
-  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
+  const { data: courses, isLoading } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
-    enabled: user?.isAdmin,
+    enabled: !!user?.id,
   });
-
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
-    queryKey: [`/api/users/${user?.id}/learning-path-components`],
-    enabled: !user?.isAdmin && !!user?.id
-  });
-
-  const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses ?? [];
-  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
 
   return (
     <DashboardLayout>
@@ -298,7 +301,7 @@ export default function CoursesPage() {
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "No courses have been created yet"
-                : "You don't have any courses assigned in your learning paths"
+                : "No courses available"
               }
             </p>
           </div>
