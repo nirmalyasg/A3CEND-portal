@@ -74,7 +74,7 @@ export function registerRoutes(app: Express): Server {
         console.log("Admin courses retrieved:", courses?.length);
         return res.json({
           success: true,
-          data: courses
+          data: courses || []
         });
       }
 
