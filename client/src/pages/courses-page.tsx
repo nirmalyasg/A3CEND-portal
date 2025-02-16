@@ -7,7 +7,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -20,11 +19,25 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-// Update course formats to match backend schema
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
-type CourseFormData = z.infer<typeof insertCourseSchema>;
+type CourseFormData = {
+  title: string;
+  description: string;
+  format: typeof COURSE_FORMATS[number];
+  difficulty: typeof DIFFICULTY_LEVELS[number];
+  category: string;
+  skillIds: number[];
+  estimatedDuration: number;
+  isActive: boolean;
+  prerequisites: {
+    requiredSkills: number[];
+    requiredCourses: number[];
+    recommendedSkills: number[];
+  };
+  learningObjectives: string[];
+};
 
 export default function CoursesPage() {
   const [, navigate] = useLocation();
@@ -32,7 +45,6 @@ export default function CoursesPage() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
 
-  // Query for skills
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
   });
@@ -47,14 +59,14 @@ export default function CoursesPage() {
     defaultValues: {
       title: "",
       description: "",
-      format: "self-paced", // Update default format
+      format: "self-paced",
       difficulty: "beginner",
       category: "",
       skillIds: [],
       prerequisites: {
         requiredSkills: [],
         requiredCourses: [],
-        recommendedSkills: [],
+        recommendedSkills: []
       },
       learningObjectives: [],
       estimatedDuration: 60,
@@ -64,8 +76,10 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
-      console.log("Submitting course data:", data);
-      const result = await apiRequest("POST", "/api/courses", data);
+      const result = await apiRequest("POST", "/api/courses", {
+        ...data,
+        estimatedDuration: Number(data.estimatedDuration)
+      });
       if (!result.ok) {
         throw new Error(result.error || "Failed to create course");
       }
@@ -96,7 +110,6 @@ export default function CoursesPage() {
     }
   };
 
-  // Fetch courses based on user type
   const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
     enabled: user?.isAdmin,
@@ -241,6 +254,29 @@ export default function CoursesPage() {
                               }))}
                               onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
                               placeholder="Select skills..."
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="learningObjectives"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Learning Objectives</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              value={field.value.join('\n')}
+                              onChange={(e) => {
+                                const objectives = e.target.value
+                                  .split('\n')
+                                  .filter(obj => obj.trim() !== '');
+                                field.onChange(objectives);
+                              }}
+                              placeholder="Enter each objective on a new line"
                             />
                           </FormControl>
                           <FormMessage />
