@@ -192,18 +192,28 @@ export default function CoursesPage() {
         setUploading(true);
         const formData = new FormData();
         formData.append('file', selectedFile);
+        formData.append('category', data.contentType);
+        formData.append('title', data.title);
+        formData.append('description', data.description || '');
+        formData.append('isRequired', String(data.isRequired));
 
-        const uploadResponse = await fetch('/api/upload', {
+        const uploadResponse = await fetch(`/api/courses/${form.watch('id')}/content`, {
           method: 'POST',
           body: formData,
         });
 
         if (!uploadResponse.ok) {
-          throw new Error('Failed to upload file');
+          const errorData = await uploadResponse.json();
+          throw new Error(errorData.message || 'Failed to upload file');
         }
 
-        const { fileKey } = await uploadResponse.json();
-        data.fileKey = fileKey;
+        const responseData = await uploadResponse.json();
+        if (!responseData.success) {
+          throw new Error(responseData.message || 'Failed to process content');
+        }
+
+        data.fileKey = responseData.data.fileKey;
+        data.url = responseData.data.url;
       }
 
       setContentItems([...contentItems, data]);
@@ -211,6 +221,7 @@ export default function CoursesPage() {
       contentForm.reset();
       setSelectedFile(null);
     } catch (error) {
+      console.error('Content upload error:', error);
       toast({
         title: "Failed to add content",
         description: error instanceof Error ? error.message : "Unknown error occurred",
