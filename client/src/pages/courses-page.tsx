@@ -20,7 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-const COURSE_FORMATS = ["video", "text", "interactive", "mixed"] as const;
+// Update course formats to match backend schema
+const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
 type CourseFormData = z.infer<typeof insertCourseSchema>;
@@ -46,7 +47,7 @@ export default function CoursesPage() {
     defaultValues: {
       title: "",
       description: "",
-      format: "video",
+      format: "self-paced", // Update default format
       difficulty: "beginner",
       category: "",
       skillIds: [],
@@ -95,39 +96,19 @@ export default function CoursesPage() {
     }
   };
 
-  // For admin: fetch all courses
+  // Fetch courses based on user type
   const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
     enabled: user?.isAdmin,
   });
 
-  // For regular users: fetch courses from their learning paths
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
+  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery({
     queryKey: [`/api/users/${user?.id}/learning-path-components`],
-    enabled: !user?.isAdmin && !!user?.id,
-    onSuccess: (data) => {
-      console.log("Learning path components loaded:", {
-        coursesCount: data?.courses?.length,
-        courses: data?.courses
-      });
-    },
-    onError: (error) => {
-      console.error("Error loading learning path components:", error);
-      toast({
-        title: "Error loading courses",
-        description: "Failed to load your assigned courses",
-        variant: "destructive",
-      });
-    }
+    enabled: !user?.isAdmin && !!user?.id
   });
 
-  // Use the appropriate courses based on user type
   const courses = user?.isAdmin ? allCourses : learningPathComponents?.courses ?? [];
   const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
-
-  console.log("Current user:", user?.id, "Is admin:", user?.isAdmin);
-  console.log("Courses to display:", courses);
-
 
   return (
     <DashboardLayout>
@@ -210,7 +191,9 @@ export default function CoursesPage() {
                             <SelectContent>
                               {COURSE_FORMATS.map((format) => (
                                 <SelectItem key={format} value={format}>
-                                  {format.charAt(0).toUpperCase() + format.slice(1)}
+                                  {format.split('-').map(word => 
+                                    word.charAt(0).toUpperCase() + word.slice(1)
+                                  ).join(' ')}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -308,7 +291,6 @@ export default function CoursesPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => {
-              // Map course skills using the framework skills data
               const courseSkills = skills?.filter(skill =>
                 course.skillIds?.includes(skill.id)
               ) || [];
@@ -359,20 +341,3 @@ interface LearningPathComponents {
   webinars: any[];
   coachingTopics: any[];
 }
-
-const contentSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
-  contentType: z.enum(["video", "document", "audio", "link"]),
-  url: z.string().url("Please enter a valid URL").optional(),
-  fileKey: z.string().optional(),
-  isRequired: z.boolean().default(false)
-});
-
-type ContentFormData = z.infer<typeof contentSchema>;
-
-const createCourseSchema = insertCourseSchema.extend({
-  format: z.enum(COURSE_FORMATS),
-  difficulty: z.enum(DIFFICULTY_LEVELS),
-  content: z.array(contentSchema).optional()
-});
