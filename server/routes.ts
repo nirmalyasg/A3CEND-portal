@@ -437,6 +437,9 @@ export function registerRoutes(app: Express): Server {
 
   // Add content type validation and handling for common document types
   app.post("/api/courses/:courseId/content", async (req, res) => {
+    // Ensure we always send JSON responses
+    res.setHeader('Content-Type', 'application/json');
+
     try {
       // Input validation
       const courseId = parseInt(req.params.courseId);
@@ -447,6 +450,8 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      console.log("Processing upload request for course:", courseId);
+
       // Course existence check
       const course = await storage.getCourse(courseId);
       if (!course) {
@@ -456,11 +461,22 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      console.log("Course found:", course.title);
+
       // File upload validation
-      if (!req.files || !('file' in req.files)) {
+      if (!req.files) {
+        console.log("No files object in request");
         return res.status(400).json({ 
           success: false,
           message: "No file uploaded" 
+        });
+      }
+
+      if (!('file' in req.files)) {
+        console.log("No 'file' field in uploaded files");
+        return res.status(400).json({ 
+          success: false,
+          message: "No file found in upload" 
         });
       }
 
@@ -481,11 +497,13 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      console.log("File and metadata validation passed");
+
       const fileBuffer = uploadedFile.data;
       const fileName = uploadedFile.name;
       const fileMimeType = uploadedFile.mimetype;
 
-      console.log('Debug - Upload request:', {
+      console.log('Upload request details:', {
         fileName,
         fileMimeType,
         fileSize: uploadedFile.size,
@@ -534,6 +552,8 @@ export function registerRoutes(app: Express): Server {
       const courseFolderName = `course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 
       try {
+        console.log("Starting S3 upload process");
+
         // Upload file to S3 with course-specific folder
         const { fileKey, url } = await uploadCourseContent(
           fileBuffer,
@@ -542,6 +562,8 @@ export function registerRoutes(app: Express): Server {
           courseFolderName,
           category
         );
+
+        console.log("S3 upload successful:", { fileKey, url });
 
         // Determine content type based on mime type
         const getContentType = (mimeType: string) => {
@@ -580,12 +602,12 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date()
         };
 
-        console.log('Debug - Content data before parsing:', contentData);
+        console.log('Preparing to save content record:', contentData);
 
         const parsedContent = insertCourseContentSchema.parse(contentData);
         const uploadedContent = await storage.createCourseContent(parsedContent);
 
-        console.log('Debug - Upload successful:', uploadedContent);
+        console.log('Content record created successfully:', uploadedContent);
 
         return res.status(200).json({
           success: true,
@@ -594,13 +616,17 @@ export function registerRoutes(app: Express): Server {
         });
 
       } catch (uploadError) {
-        console.error('Debug - Upload or parsing error:', uploadError);
-        throw uploadError;
+        console.error('Upload or parsing error:', uploadError);
+        return res.status(500).json({
+          success: false,
+          message: "Error during upload process",
+          error: uploadError instanceof Error ? uploadError.message : 'Unknown upload error'
+        });
       }
 
     } catch (error) {
       console.error("Error uploading course content:", error);
-      res.status(500).json({ 
+      return res.status(500).json({ 
         success: false,
         message: "Failed to upload course content",
         error: error instanceof Error ? error.message : 'Unknown error'
