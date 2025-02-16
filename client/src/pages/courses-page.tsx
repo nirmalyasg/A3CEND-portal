@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Course, insertCourseSchema, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -45,6 +46,11 @@ export default function CoursesPage() {
       category: "",
       difficulty: "beginner",
       format: "self-paced",
+      prerequisites: {
+        requiredSkills: [],
+        requiredCourses: [],
+        recommendedSkills: []
+      },
       learningObjectives: [],
       estimatedDuration: 60,
       isActive: true
@@ -53,15 +59,17 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (values: CourseFormData) => {
+      const data = {
+        ...values,
+        estimatedDuration: Number(values.estimatedDuration)
+      };
+
       const response = await fetch('/api/courses', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          ...values,
-          estimatedDuration: Number(values.estimatedDuration)
-        }),
+        body: JSON.stringify(data),
         credentials: 'include'
       });
 
@@ -342,4 +350,11 @@ export default function CoursesPage() {
       </div>
     </DashboardLayout>
   );
+}
+
+interface LearningPathComponents {
+  courses: Course[];
+  assessments: any[];
+  webinars: any[];
+  coachingTopics: any[];
 }

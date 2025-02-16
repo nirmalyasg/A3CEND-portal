@@ -107,6 +107,11 @@ export const courses = pgTable("courses", {
   category: text("category").notNull(),
   difficulty: text("difficulty").notNull(),
   format: text("format").notNull(),
+  prerequisites: jsonb("prerequisites").$type<{
+    requiredSkills: number[];
+    requiredCourses: number[];
+    recommendedSkills: number[];
+  }>(),
   learningObjectives: text("learning_objectives").array(),
   estimatedDuration: integer("estimated_duration"),
   isActive: boolean("is_active").notNull().default(true),
@@ -898,8 +903,7 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
   category: z.string().min(1, "Category is required"),
-  difficulty: z.string().min(1, "Difficulty level is required"),
-  format: z.enum(["self-paced", "instructor-led", "hybrid"]),
+  difficulty: z.string().min(1, "Difficulty level is required"),format: z.enum(["self-paced", "instructor-led", "hybrid"]),
   learningObjectives: z.array(z.string()).optional().nullable(),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
 });
