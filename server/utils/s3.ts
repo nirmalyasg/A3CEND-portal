@@ -31,7 +31,7 @@ console.log("Initializing S3 client with config:", {
 
 export const s3Client = new S3Client(s3ClientConfig);
 
-// Update the test connection function to be more verbose
+// Test S3 connection
 export async function testS3Connection() {
   try {
     if (!BUCKET_NAME) {
