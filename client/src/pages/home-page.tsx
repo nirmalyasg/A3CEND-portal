@@ -55,7 +55,7 @@ export default function HomePage() {
     enabled: user?.isAdmin,
   });
 
-  const { data: courses, isLoading: loadingCourses } = useQuery<Course[]>({
+  const { data: courses, isLoading: loadingCourses } = useQuery<{ success: boolean; data: Course[] }>({
     queryKey: ["/api/courses"],
     enabled: user?.isAdmin,
   });
@@ -98,7 +98,7 @@ export default function HomePage() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">
-                    {cohorts?.filter(c => c.isActive).length ?? 0}
+                    {cohorts?.filter((c) => c.isActive).length ?? 0}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
                     Total {cohorts?.length ?? 0} cohorts
@@ -127,7 +127,7 @@ export default function HomePage() {
                   <Library className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">{courses?.length ?? 0}</div>
+                  <div className="text-2xl font-bold">{courses?.data?.length ?? 0}</div>
                   <p className="text-xs text-muted-foreground mt-1">
                     Total courses available
                   </p>
@@ -237,9 +237,20 @@ export default function HomePage() {
                   <div>
                     <div className="flex justify-between text-sm mb-2">
                       <span>Course Completion</span>
-                      <span>{Math.round((enrollments?.filter(e => e.progress === 100).length || 0) / (enrollments?.length || 1) * 100)}%</span>
+                      <span>
+                        {Math.round(
+                          (enrollments?.filter((e) => e.progress === 100).length || 0) /
+                            (enrollments?.length || 1) *
+                            100
+                        )}%
+                      </span>
                     </div>
-                    <Progress value={(enrollments?.filter(e => e.progress === 100).length || 0) / (enrollments?.length || 1) * 100} className="h-2" />
+                    <Progress
+                      value={
+                        (enrollments?.filter((e) => e.progress === 100).length || 0) / (enrollments?.length || 1) * 100
+                      }
+                      className="h-2"
+                    />
                   </div>
                 </div>
               </div>
