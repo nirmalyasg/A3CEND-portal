@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Course, insertCourseSchema, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -343,11 +342,4 @@ export default function CoursesPage() {
       </div>
     </DashboardLayout>
   );
-}
-
-interface LearningPathComponents {
-  courses: Course[];
-  assessments: any[];
-  webinars: any[];
-  coachingTopics: any[];
 }
