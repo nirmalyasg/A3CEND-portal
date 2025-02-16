@@ -588,7 +588,7 @@ export function registerRoutes(app: Express): Server {
           category: category.trim(),
           contentType: getContentType(fileMimeType),
           fileKey,
-          url,
+          url: url || null, // Ensure url is never undefined
           isRequired: isRequired === 'true',
           isActive: true,
           metadata: {
