@@ -46,11 +46,6 @@ export default function CoursesPage() {
       category: "",
       difficulty: "beginner",
       format: "self-paced",
-      prerequisites: {
-        requiredSkills: [],
-        requiredCourses: [],
-        recommendedSkills: []
-      },
       learningObjectives: [],
       estimatedDuration: 60,
       isActive: true
@@ -59,17 +54,15 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (values: CourseFormData) => {
-      const data = {
-        ...values,
-        estimatedDuration: Number(values.estimatedDuration)
-      };
-
       const response = await fetch('/api/courses', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...values,
+          estimatedDuration: Number(values.estimatedDuration)
+        }),
         credentials: 'include'
       });
 
