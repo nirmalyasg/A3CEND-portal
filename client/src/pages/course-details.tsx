@@ -3,23 +3,21 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Course, type Skill, type CourseContent } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb, Upload, Send } from "lucide-react";
-import { useLocation } from "wouter";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest } from "@/lib/queryClient";
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb, Upload, Send } from "lucide-react";
 
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -440,8 +438,8 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
       },
       learningObjectives: [] as string[],
       isActive: true,
+      useKnowledgeBase: false,
       knowledgeBase: {
-        enabled: false,
         modelId: BEDROCK_MODELS[0],
         maxTokens: 1000,
         temperature: 0.7,
@@ -467,15 +465,8 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         },
         learningObjectives: course.learningObjectives || [],
         isActive: course.isActive,
-        knowledgeBase: course.knowledgeBase ? {
-          enabled: true,
-          modelId: course.knowledgeBase.modelId || BEDROCK_MODELS[0],
-          maxTokens: course.knowledgeBase.maxTokens || 1000,
-          temperature: course.knowledgeBase.temperature || 0.7,
-          contextInstructions: course.knowledgeBase.contextInstructions || [],
-          promptTemplate: course.knowledgeBase.promptTemplate || ""
-        } : {
-          enabled: false,
+        useKnowledgeBase: !!course.knowledgeBase,
+        knowledgeBase: course.knowledgeBase || {
           modelId: BEDROCK_MODELS[0],
           maxTokens: 1000,
           temperature: 0.7,
@@ -490,7 +481,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
     mutationFn: async (data: any) => {
       const formattedData = {
         ...data,
-        knowledgeBase: data.knowledgeBase.enabled ? {
+        knowledgeBase: data.useKnowledgeBase ? {
           modelId: String(data.knowledgeBase.modelId),
           maxTokens: Number(data.knowledgeBase.maxTokens),
           temperature: Number(data.knowledgeBase.temperature),
@@ -500,6 +491,9 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
           promptTemplate: String(data.knowledgeBase.promptTemplate || "")
         } : null
       };
+
+      delete formattedData.useKnowledgeBase;
+
 
       const response = await apiRequest(`/api/courses/${courseId}`, {
         method: "PATCH",
@@ -689,7 +683,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
                       <FormField
                         control={form.control}
-                        name="knowledgeBase.enabled"
+                        name="useKnowledgeBase"
                         render={({ field }) => (
                           <FormItem className="flex flex-row items-center space-x-2">
                             <FormControl>
@@ -704,7 +698,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                         )}
                       />
 
-                      {form.watch("knowledgeBase.enabled") && (
+                      {form.watch("useKnowledgeBase") && (
                         <>
                           <FormField
                             control={form.control}
@@ -714,7 +708,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                                 <FormLabel>Model ID</FormLabel>
                                 <Select
                                   onValueChange={field.onChange}
-                                  defaultValue={field.value || BEDROCK_MODELS[0]}
+                                  defaultValue={field.value}
                                 >
                                   <FormControl>
                                     <SelectTrigger>
@@ -776,6 +770,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                               </FormItem>
                             )}
                           />
+
                           <FormField
                             control={form.control}
                             name="knowledgeBase.contextInstructions"
