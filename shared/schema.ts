@@ -114,8 +114,7 @@ export const courses = pgTable("courses", {
   }>(),
   learningObjectives: text("learning_objectives").array(),
   estimatedDuration: integer("estimated_duration"),
-  // Add new fields for Bedrock integration
-  knowledgeBase: jsonb("knowledge_base").$type<{
+  knowledge_base: jsonb("knowledge_base").$type<{
     enabled: boolean;
     modelId: string;
     promptTemplate: string;
@@ -899,11 +898,11 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
 export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
-  proficiencyLevels:z.object({
-    foundational:z.string(),
+  proficiencyLevels: z.object({
+    foundational: z.string(),
     intermediate: z.string(),
     advanced: z.string(),
-    transformative: z.string(),
+transformative: z.string(),
   }),
   assessmentCriteria: z.object({
     foundational: z.array(z.string()),
@@ -928,7 +927,7 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
   }).optional().nullable(),
   learningObjectives: z.array(z.string()).optional().nullable(),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
-  knowledgeBase: z.object({
+  knowledge_base: z.object({
     enabled: z.boolean(),
     modelId: z.string(),
     promptTemplate: z.string(),

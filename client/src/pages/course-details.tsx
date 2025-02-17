@@ -7,7 +7,14 @@ import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -440,7 +447,8 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
       learningObjectives: [] as string[],
       isActive: true,
       useKnowledgeBase: false,
-      knowledgeBase: {
+      knowledge_base: {
+        enabled: false,
         modelId: BEDROCK_MODELS[0],
         maxTokens: 1000,
         temperature: 0.7,
@@ -466,8 +474,9 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         },
         learningObjectives: course.learningObjectives || [],
         isActive: course.isActive,
-        useKnowledgeBase: !!course.knowledgeBase,
-        knowledgeBase: course.knowledgeBase || {
+        useKnowledgeBase: !!course.knowledge_base?.enabled,
+        knowledge_base: course.knowledge_base || {
+          enabled: false,
           modelId: BEDROCK_MODELS[0],
           maxTokens: 1000,
           temperature: 0.7,
@@ -481,19 +490,19 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
       // Clean up and transform the data
-      const { useKnowledgeBase, knowledgeBase, ...rest } = data;
+      const { useKnowledgeBase, knowledge_base, ...rest } = data;
 
       const formattedData = {
         ...rest,
-        knowledgeBase: useKnowledgeBase ? {
+        knowledge_base: useKnowledgeBase ? {
           enabled: true,
-          modelId: knowledgeBase.modelId,
-          maxTokens: parseInt(knowledgeBase.maxTokens),
-          temperature: parseFloat(knowledgeBase.temperature),
-          contextInstructions: Array.isArray(knowledgeBase.contextInstructions)
-            ? knowledgeBase.contextInstructions.filter((instruction: string) => instruction.trim() !== '')
+          modelId: knowledge_base.modelId,
+          maxTokens: parseInt(knowledge_base.maxTokens),
+          temperature: parseFloat(knowledge_base.temperature),
+          contextInstructions: Array.isArray(knowledge_base.contextInstructions)
+            ? knowledge_base.contextInstructions.filter((instruction: string) => instruction.trim() !== '')
             : [],
-          promptTemplate: knowledgeBase.promptTemplate || ""
+          promptTemplate: knowledge_base.promptTemplate || ""
         } : null
       };
 
@@ -704,7 +713,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                         <>
                           <FormField
                             control={form.control}
-                            name="knowledgeBase.modelId"
+                            name="knowledge_base.modelId"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Model ID</FormLabel>
@@ -734,7 +743,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
                           <FormField
                             control={form.control}
-                            name="knowledgeBase.maxTokens"
+                            name="knowledge_base.maxTokens"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Max Tokens</FormLabel>
@@ -753,7 +762,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
                           <FormField
                             control={form.control}
-                            name="knowledgeBase.temperature"
+                            name="knowledge_base.temperature"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Temperature</FormLabel>
@@ -775,7 +784,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
                           <FormField
                             control={form.control}
-                            name="knowledgeBase.contextInstructions"
+                            name="knowledge_base.contextInstructions"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Context Instructions</FormLabel>
@@ -970,7 +979,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
           )}
-          {course.knowledgeBase?.enabled && (
+          {course.knowledge_base?.enabled && (
             <CourseChat course={course} />
           )}
         </div>
