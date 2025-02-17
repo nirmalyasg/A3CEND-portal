@@ -111,11 +111,6 @@ export default function CoursesPage() {
       difficulty: "beginner",
       category: "",
       skillIds: [],
-      prerequisites: {
-        requiredSkills: [],
-        requiredCourses: [],
-        recommendedSkills: [],
-      },
       learningObjectives: [],
       estimatedDuration: 60,
       isActive: true,
@@ -135,14 +130,12 @@ export default function CoursesPage() {
         difficulty: data.difficulty,
         estimatedDuration: Number(data.estimatedDuration),
         learningObjectives: data.learningObjectives || [],
-        isActive: true
+        isActive: true,
       };
 
       console.log("Sending course data:", courseData);
 
-      const courseResponse = await apiRequest<Course>("POST", "/api/courses", {
-        body: courseData
-      });
+      const courseResponse = await apiRequest<Course>("POST", "/api/courses", courseData);
 
       if (!courseResponse.ok) {
         throw new Error(courseResponse.error || "Failed to create course");
@@ -151,10 +144,8 @@ export default function CoursesPage() {
       if (contentItems.length > 0) {
         const contentPromises = contentItems.map((content, index) =>
           apiRequest("POST", `/api/courses/${courseResponse.data.id}/content`, {
-            body: {
-              ...content,
-              metadata: { order: index }
-            }
+            ...content,
+            metadata: { order: index }
           })
         );
 
