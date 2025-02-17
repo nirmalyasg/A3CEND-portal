@@ -126,17 +126,11 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
       Key: key,
     };
 
-    // Always set content type and disposition for PDFs
+    // For PDFs, we want them to display inline in the browser
     if (isPdf) {
       commandParams.ResponseContentType = 'application/pdf';
-      commandParams.ResponseContentDisposition = 'inline';
-      commandParams.ResponseCacheControl = 'public, max-age=300';
-    } else {
-      // For non-PDFs, use provided content type or default
-      if (contentType) {
-        commandParams.ResponseContentType = contentType;
-      }
-      commandParams.ResponseContentDisposition = 'attachment';
+      // Setting this to inline tells browsers to display the PDF in the browser
+      commandParams.ResponseContentDisposition = `inline; filename="${key.split('/').pop()}"`;
     }
 
     const command = new GetObjectCommand(commandParams);
@@ -320,7 +314,7 @@ export async function testBucketPath(path: string = BUCKET_PREFIX) {
   }
 }
 
-// Update upload function to match content handling
+// Update upload function to match simplified URL generation
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -349,9 +343,9 @@ export async function uploadCourseContent(
       Bucket: BUCKET_NAME,
       Key: key,
       Body: fileBuffer,
-      ContentType: isPdf ? 'application/pdf' : contentType,
-      ContentDisposition: isPdf ? 'inline' : 'attachment',
-      CacheControl: isPdf ? 'public, max-age=300' : 'private, no-cache',
+      ContentType: contentType,
+      // For PDFs, set to inline display
+      ContentDisposition: isPdf ? `inline; filename="${sanitizedFileName}"` : `attachment; filename="${sanitizedFileName}"`,
       Metadata: {
         originalFileName: fileName,
         uploadTimestamp: timestamp.toString(),
@@ -367,7 +361,7 @@ export async function uploadCourseContent(
     await upload.done();
     console.log('File uploaded successfully to S3:', key);
 
-    // Verify upload and generate URL
+    // Generate signed URL
     const url = await generateSignedUrl(key, contentType);
     console.log('Generated signed URL for uploaded file');
     return { fileKey: key, url };
