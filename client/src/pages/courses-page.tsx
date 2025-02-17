@@ -95,7 +95,11 @@ export default function CoursesPage() {
         isActive: true
       };
 
-      const response = await apiRequest("POST", "/api/courses", courseData);
+      const response = await apiRequest({
+        path: "/api/courses",
+        method: "POST",
+        body: courseData
+      });
 
       if (!response.ok) {
         throw new Error(response.error || "Failed to create course");
