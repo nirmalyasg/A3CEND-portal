@@ -90,22 +90,25 @@ export default function CoursesPage() {
         format: data.format || 'self-paced',
         difficulty: data.difficulty || 'beginner',
         estimatedDuration: Math.max(1, parseInt(data.estimatedDuration?.toString() || '0')),
-        learningObjectives: Array.isArray(data.learningObjectives) ? 
+        learningObjectives: Array.isArray(data.learningObjectives) ?
           data.learningObjectives.map(obj => sanitizeString(obj)).filter(Boolean) : [],
         isActive: true
       };
 
-      const response = await apiRequest({
-        path: "/api/courses",
+      const response = await apiRequest(`/api/courses`, {
         method: "POST",
-        body: courseData
+        body: JSON.stringify(courseData),
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
 
       if (!response.ok) {
-        throw new Error(response.error || "Failed to create course");
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create course");
       }
 
-      return response.data;
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
