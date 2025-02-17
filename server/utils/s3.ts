@@ -92,12 +92,14 @@ async function checkDocumentExists(userId: number, title: string, documentType: 
   }
 }
 
-// Add new function to generate signed URLs
-export async function generateSignedUrl(key: string): Promise<string> {
+// Add new function to generate signed URLs with proper content handling
+export async function generateSignedUrl(key: string, contentType?: string): Promise<string> {
   try {
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
       Key: key,
+      ResponseContentDisposition: 'inline',
+      ResponseContentType: contentType
     });
 
     return await getSignedUrl(s3Client, command, { expiresIn: 3600 }); // URL expires in 1 hour
@@ -165,7 +167,7 @@ export async function uploadFileToS3(
     await upload.done();
 
     // Generate signed URL
-    const url = await generateSignedUrl(key);
+    const url = await generateSignedUrl(key, contentType);
 
     console.log('Successfully uploaded file to S3:', {
       bucket: BUCKET_NAME,
@@ -281,9 +283,12 @@ export async function uploadCourseContent(
 
   try {
     // Simple path structure: Courses/course_name/timestamp_filename
+    // Ensure no double slashes by using path.join-like logic
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = `${BUCKET_PREFIX}/${courseFolderName}/${timestamp}-${sanitizedFileName}`;
+    const key = [BUCKET_PREFIX, courseFolderName, `${timestamp}-${sanitizedFileName}`]
+      .filter(Boolean)
+      .join('/');
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
@@ -299,6 +304,7 @@ export async function uploadCourseContent(
         Key: key,
         Body: fileBuffer,
         ContentType: contentType,
+        ContentDisposition: `inline; filename="${fileName}"`,
         ACL: 'private',
         Metadata: {
           courseName: courseFolderName,
@@ -318,8 +324,8 @@ export async function uploadCourseContent(
 
     await upload.done();
 
-    // Generate signed URL
-    const url = await generateSignedUrl(key);
+    // Generate signed URL with content disposition
+    const url = await generateSignedUrl(key, contentType);
 
     console.log('Successfully uploaded course content to S3:', {
       bucket: BUCKET_NAME,
