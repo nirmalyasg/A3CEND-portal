@@ -122,14 +122,14 @@ export const courses = pgTable("courses", {
     contextInstructions: string[];
     maxTokens: number;
     temperature: number;
-  }>(),
+  } | null>(),
   chatHistory: jsonb("chat_history").$type<{
-    messages: {
+    messages: Array<{
       role: 'user' | 'assistant';
       content: string;
       timestamp: string;
-    }[];
-  }>(),
+    }>;
+  } | null>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -900,7 +900,7 @@ export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).exte
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
   proficiencyLevels:z.object({
-    foundational: z.string(),
+    foundational:z.string(),
     intermediate: z.string(),
     advanced: z.string(),
     transformative: z.string(),
@@ -935,14 +935,14 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
     contextInstructions: z.array(z.string()),
     maxTokens: z.number().min(1).max(4096),
     temperature: z.number().min(0).max(1)
-  }).optional().nullable(),
+  }).nullable(),
   chatHistory: z.object({
     messages: z.array(z.object({
       role: z.enum(['user', 'assistant']),
       content: z.string(),
       timestamp: z.string()
     }))
-  }).optional().nullable()
+  }).nullable()
 });
 export const insertCourseModuleSchema = createInsertSchema(courseModules).extend({
   title: z.string().min(1, "Title is required"),

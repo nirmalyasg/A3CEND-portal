@@ -446,7 +446,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         maxTokens: 1000,
         temperature: 0.7,
         contextInstructions: [] as string[],
-        promptTemplate: "",
+        promptTemplate: ""
       }
     }
   });
@@ -467,13 +467,20 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         },
         learningObjectives: course.learningObjectives || [],
         isActive: course.isActive,
-        knowledgeBase: {
-          enabled: course.knowledgeBase?.enabled || false,
-          modelId: course.knowledgeBase?.modelId || BEDROCK_MODELS[0],
-          maxTokens: course.knowledgeBase?.maxTokens || 1000,
-          temperature: course.knowledgeBase?.temperature || 0.7,
-          contextInstructions: course.knowledgeBase?.contextInstructions || [],
-          promptTemplate: course.knowledgeBase?.promptTemplate || ""
+        knowledgeBase: course.knowledgeBase ? {
+          enabled: true,
+          modelId: course.knowledgeBase.modelId || BEDROCK_MODELS[0],
+          maxTokens: course.knowledgeBase.maxTokens || 1000,
+          temperature: course.knowledgeBase.temperature || 0.7,
+          contextInstructions: course.knowledgeBase.contextInstructions || [],
+          promptTemplate: course.knowledgeBase.promptTemplate || ""
+        } : {
+          enabled: false,
+          modelId: BEDROCK_MODELS[0],
+          maxTokens: 1000,
+          temperature: 0.7,
+          contextInstructions: [],
+          promptTemplate: ""
         }
       });
     }
@@ -484,7 +491,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
       const formattedData = {
         ...data,
         knowledgeBase: data.knowledgeBase.enabled ? {
-          enabled: true,
           modelId: String(data.knowledgeBase.modelId),
           maxTokens: Number(data.knowledgeBase.maxTokens),
           temperature: Number(data.knowledgeBase.temperature),
