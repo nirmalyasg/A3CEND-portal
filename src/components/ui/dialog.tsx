@@ -6,8 +6,7 @@ export const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
-  props["aria-describedby"] = "dialog-description",
-  <DialogPrimitive.Content ref={ref} className={className} {...props}>
+  <DialogPrimitive.Content ref={ref} className={className} aria-describedby="dialog-description" {...props}>
     {children}
   </DialogPrimitive.Content>
 ));
