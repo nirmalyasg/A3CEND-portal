@@ -212,9 +212,19 @@ export function registerRoutes(app: Express): Server {
         body: req.body
       });
 
+      // Format knowledge base data
+      const knowledge_base = req.body.knowledge_base ? {
+        enabled: Boolean(req.body.knowledge_base.enabled),
+        modelId: req.body.knowledge_base.modelId || "anthropic.claude-v2",
+        maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "500"))),
+        temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
+        contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ? 
+          req.body.knowledge_base.contextInstructions : [],
+        promptTemplate: req.body.knowledge_base.promptTemplate || ""
+      } : existingCourse.knowledge_base;
+
       // Update course data
       const courseData = {
-        ...existingCourse,
         title: req.body.title?.trim() || existingCourse.title,
         description: req.body.description?.trim() || existingCourse.description,
         category: req.body.category?.trim() || existingCourse.category,
@@ -223,14 +233,7 @@ export function registerRoutes(app: Express): Server {
         difficulty: req.body.difficulty || existingCourse.difficulty,
         estimatedDuration: req.body.estimatedDuration ? 
           Math.max(1, parseInt(req.body.estimatedDuration.toString())) : existingCourse.estimatedDuration,
-        knowledge_base: {
-          ...existingCourse.knowledge_base,
-          ...req.body.knowledge_base,
-          enabled: Boolean(req.body.knowledge_base?.enabled),
-          modelId: req.body.knowledge_base?.modelId || "anthropic.claude-v2",
-          maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base?.maxTokens?.toString() || "500"))),
-          temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base?.temperature?.toString() || "0.7")))
-        }
+        knowledge_base
       };
 
       console.log("Processed course update data:", courseData);
@@ -246,7 +249,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Course updated successfully:", updatedCourse);
 
-      return res.status(200).json({
+      return res.json({
         success: true,
         data: updatedCourse
       });
