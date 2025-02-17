@@ -486,10 +486,11 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
       const formattedData = {
         ...rest,
         knowledgeBase: useKnowledgeBase ? {
+          enabled: true,
           modelId: knowledgeBase.modelId,
           maxTokens: parseInt(knowledgeBase.maxTokens),
           temperature: parseFloat(knowledgeBase.temperature),
-          contextInstructions: Array.isArray(knowledgeBase.contextInstructions) 
+          contextInstructions: Array.isArray(knowledgeBase.contextInstructions)
             ? knowledgeBase.contextInstructions.filter((instruction: string) => instruction.trim() !== '')
             : [],
           promptTemplate: knowledgeBase.promptTemplate || ""

@@ -116,6 +116,7 @@ export const courses = pgTable("courses", {
   estimatedDuration: integer("estimated_duration"),
   // Add new fields for Bedrock integration
   knowledgeBase: jsonb("knowledge_base").$type<{
+    enabled: boolean;
     modelId: string;
     promptTemplate: string;
     contextInstructions: string[];
@@ -928,6 +929,7 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
   learningObjectives: z.array(z.string()).optional().nullable(),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
   knowledgeBase: z.object({
+    enabled: z.boolean(),
     modelId: z.string(),
     promptTemplate: z.string(),
     contextInstructions: z.array(z.string()),
