@@ -12,7 +12,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
   try {
     // Get course details including knowledge base settings
     const course = await storage.getCourse(courseId);
-    if (!course || !course.knowledgeBase?.enabled) {
+    if (!course || !course.knowledge_base?.enabled) {
       throw new Error("Course knowledge base is not enabled");
     }
 
@@ -22,7 +22,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
 
     // Construct the prompt
     const prompt = `
-${course.knowledgeBase.contextInstructions.join('\n')}
+${course.knowledge_base.contextInstructions?.join('\n') || ''}
 
 Course Title: ${course.title}
 Course Description: ${course.description}
@@ -35,11 +35,11 @@ Assistant:`;
 
     // Call Bedrock
     const command = new InvokeModelCommand({
-      modelId: course.knowledgeBase.modelId,
+      modelId: course.knowledge_base.modelId,
       body: JSON.stringify({
         prompt,
-        max_tokens: course.knowledgeBase.maxTokens,
-        temperature: course.knowledgeBase.temperature,
+        max_tokens: course.knowledge_base.maxTokens,
+        temperature: course.knowledge_base.temperature,
         stop_sequences: ["\n\nUser:", "\n\nHuman:"]
       }),
       contentType: "application/json",
@@ -48,10 +48,10 @@ Assistant:`;
 
     const response = await bedrockClient.send(command);
     const responseData = JSON.parse(new TextDecoder().decode(response.body));
-    
+
     // Extract the completion text from the response
     const completion = responseData.completion || responseData.generated_text;
-    
+
     if (!completion) {
       throw new Error("No response generated from the model");
     }
