@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, insertCourseSchema, Skill } from "@shared/schema";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Course, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,37 +17,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, FileText, Link as LinkIcon } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Loader2, Plus } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 
-interface LearningPathComponents {
-  courses: Course[];
-  assessments: any[];
-  webinars: any[];
-  coachingTopics: any[];
-}
-
-const COURSE_FORMATS = ["video", "interactive", "hybrid", "self-paced", "instructor-led"] as const;
-const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
-const CONTENT_TYPES = ["video", "document", "audio", "link"] as const;
-
-type ContentType = typeof CONTENT_TYPES[number];
-
-const contentSchema = z.object({
+// Form validation schema
+const createCourseSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
-  contentType: z.enum(CONTENT_TYPES),
-  url: z.string().url("Please enter a valid URL").optional(),
-  fileKey: z.string().optional(),
-  isRequired: z.boolean().default(false)
-});
-
-type ContentFormData = z.infer<typeof contentSchema>;
-
-const createCourseSchema = insertCourseSchema.extend({
-  format: z.enum(COURSE_FORMATS),
-  difficulty: z.enum(DIFFICULTY_LEVELS),
-  content: z.array(contentSchema).optional()
+  description: z.string().min(1, "Description is required"),
+  category: z.string().min(1, "Category is required"),
+  skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
+  format: z.enum(["video", "interactive", "hybrid", "self-paced", "instructor-led"]),
+  difficulty: z.enum(["beginner", "intermediate", "advanced"]),
+  estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
+  learningObjectives: z.array(z.string()).default([]),
+  isActive: z.boolean().default(true),
 });
 
 type CourseFormData = z.infer<typeof createCourseSchema>;
@@ -57,107 +40,55 @@ export default function CoursesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [contentItems, setContentItems] = useState<ContentFormData[]>([]);
-  const [contentDialogOpen, setContentDialogOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const queryClient = useQueryClient();
 
-  // For admin: fetch all courses
-  const { data: allCourses, isLoading: isLoadingAllCourses } = useQuery<{ success: boolean; data: Course[] }>({
+  // Fetch courses based on user role
+  const { data: coursesData, isLoading } = useQuery<{ success: boolean; data: Course[] }>({
     queryKey: ["/api/courses"],
-    enabled: user?.isAdmin,
+    enabled: !!user,
   });
 
-  // For regular users: fetch courses from their learning paths
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<{ success: boolean; data: LearningPathComponents }>({
-    queryKey: [`/api/users/${user?.id}/learning-path-components`],
-    enabled: !user?.isAdmin && !!user?.id
-  });
-
-  // Query for skills with full framework data
+  // Fetch skills for the form
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
   });
 
-  // Use the appropriate courses based on user type
-  const courses = user?.isAdmin ? allCourses?.data : learningPathComponents?.data?.courses ?? [];
-  const isLoading = user?.isAdmin ? isLoadingAllCourses : isLoadingComponents;
-
-  console.log("Current user:", user?.id, "Is admin:", user?.isAdmin);
-  console.log("Courses to display:", courses);
-
+  const courses = coursesData?.data || [];
   const skillOptions = skills?.map(skill => ({
     value: skill.id.toString(),
     label: skill.name,
   })) || [];
-
-  const contentForm = useForm<ContentFormData>({
-    resolver: zodResolver(contentSchema),
-    defaultValues: {
-      title: "",
-      description: "",
-      contentType: "link",
-      url: "",
-      isRequired: false
-    }
-  });
 
   const form = useForm<CourseFormData>({
     resolver: zodResolver(createCourseSchema),
     defaultValues: {
       title: "",
       description: "",
-      format: "video",
-      difficulty: "beginner",
       category: "",
       skillIds: [],
-      learningObjectives: [],
+      format: "video",
+      difficulty: "beginner",
       estimatedDuration: 60,
+      learningObjectives: [],
       isActive: true,
-      content: []
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
-      try {
-        const courseData = {
-          title: data.title.trim(),
-          description: data.description.trim(),
-          category: data.category.trim(),
-          skillIds: data.skillIds?.map(id => Number(id)) || [],
-          format: data.format,
-          difficulty: data.difficulty,
-          estimatedDuration: Number(data.estimatedDuration),
-          learningObjectives: Array.isArray(data.learningObjectives) ? data.learningObjectives : [],
-          isActive: true
-        };
-
-        console.log("Sending course data:", JSON.stringify(courseData, null, 2));
-
-        const courseResponse = await apiRequest("POST", "/api/courses", courseData);
-
-        if (!courseResponse.ok) {
-          console.error("Course creation failed:", courseResponse);
-          throw new Error(courseResponse.error || "Failed to create course");
-        }
-
-        console.log("Course created successfully:", courseResponse.data);
-        return courseResponse.data;
-      } catch (error) {
-        console.error("Course creation error:", error);
-        throw error;
+      const response = await apiRequest("POST", "/api/courses", data);
+      if (!response.ok) {
+        throw new Error(response.error || "Failed to create course");
       }
+      return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      toast({ title: "Course created successfully" });
       setOpen(false);
       form.reset();
-      setContentItems([]);
-      toast({ title: "Course created successfully" });
     },
     onError: (error: Error) => {
-      console.error("Course creation error:", error);
       toast({
         title: "Failed to create course",
         description: error.message,
@@ -165,53 +96,6 @@ export default function CoursesPage() {
       });
     },
   });
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
-    }
-  };
-
-  const handleContentSubmit = async (data: ContentFormData) => {
-    try {
-      if (data.contentType !== 'link' && selectedFile) {
-        setUploading(true);
-        const formData = new FormData();
-        formData.append('file', selectedFile);
-
-        const uploadResponse = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!uploadResponse.ok) {
-          throw new Error('Failed to upload file');
-        }
-
-        const { fileKey } = await uploadResponse.json();
-        data.fileKey = fileKey;
-      }
-
-      setContentItems([...contentItems, data]);
-      setContentDialogOpen(false);
-      contentForm.reset();
-      setSelectedFile(null);
-    } catch (error) {
-      toast({
-        title: "Failed to add content",
-        description: error instanceof Error ? error.message : "Unknown error occurred",
-        variant: "destructive",
-      });
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const onSubmit = (data: CourseFormData) => {
-    if (user?.isAdmin) {
-      createMutation.mutate(data);
-    }
-  };
 
   return (
     <DashboardLayout>
@@ -222,7 +106,7 @@ export default function CoursesPage() {
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "Browse and manage available courses"
-                : "Your assigned courses from learning paths"
+                : "Your assigned courses"
               }
             </p>
           </div>
@@ -239,7 +123,7 @@ export default function CoursesPage() {
                   <DialogTitle>Create New Course</DialogTitle>
                 </DialogHeader>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <form onSubmit={form.handleSubmit(data => createMutation.mutate(data))} className="space-y-4">
                     <FormField
                       control={form.control}
                       name="title"
@@ -253,6 +137,7 @@ export default function CoursesPage() {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="description"
@@ -266,6 +151,7 @@ export default function CoursesPage() {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="category"
@@ -279,6 +165,7 @@ export default function CoursesPage() {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="skillIds"
@@ -300,20 +187,21 @@ export default function CoursesPage() {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="format"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Format</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select format" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {COURSE_FORMATS.map((format) => (
+                              {["video", "interactive", "hybrid", "self-paced", "instructor-led"].map((format) => (
                                 <SelectItem key={format} value={format}>
                                   {format.charAt(0).toUpperCase() + format.slice(1)}
                                 </SelectItem>
@@ -324,20 +212,21 @@ export default function CoursesPage() {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="difficulty"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Difficulty</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select difficulty" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {DIFFICULTY_LEVELS.map((level) => (
+                              {["beginner", "intermediate", "advanced"].map((level) => (
                                 <SelectItem key={level} value={level}>
                                   {level.charAt(0).toUpperCase() + level.slice(1)}
                                 </SelectItem>
@@ -348,6 +237,7 @@ export default function CoursesPage() {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="estimatedDuration"
@@ -358,7 +248,7 @@ export default function CoursesPage() {
                             <Input
                               type="number"
                               {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value, 10))}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
                             />
                           </FormControl>
                           <FormMessage />
@@ -366,184 +256,15 @@ export default function CoursesPage() {
                       )}
                     />
 
-                    {/* Content Section */}
-                    <div className="space-y-4">
-                      <div className="flex justify-between items-center">
-                        <h3 className="text-lg font-medium">Course Content</h3>
-                        <Dialog open={contentDialogOpen} onOpenChange={setContentDialogOpen}>
-                          <DialogTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="outline"
-                            >
-                              <Plus className="mr-2 h-4 w-4" />
-                              Add Content
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle>Add Course Content</DialogTitle>
-                            </DialogHeader>
-                            <Form {...contentForm}>
-                              <form onSubmit={contentForm.handleSubmit(handleContentSubmit)} className="space-y-4">
-                                <FormField
-                                  control={contentForm.control}
-                                  name="title"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Title</FormLabel>
-                                      <FormControl>
-                                        <Input {...field} />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <FormField
-                                  control={contentForm.control}
-                                  name="description"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Description</FormLabel>
-                                      <FormControl>
-                                        <Textarea {...field} />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <FormField
-                                  control={contentForm.control}
-                                  name="contentType"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Content Type</FormLabel>
-                                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                          <SelectTrigger>
-                                            <SelectValue placeholder="Select content type" />
-                                          </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                          {CONTENT_TYPES.map((type) => (
-                                            <SelectItem key={type} value={type}>
-                                              {type.charAt(0).toUpperCase() + type.slice(1)}
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-
-                                {contentForm.watch("contentType") === 'link' ? (
-                                  <FormField
-                                    control={contentForm.control}
-                                    name="url"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <FormLabel>URL</FormLabel>
-                                        <FormControl>
-                                          <Input {...field} type="url" placeholder="https://" />
-                                        </FormControl>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                ) : (
-                                  <FormItem>
-                                    <FormLabel>Upload File</FormLabel>
-                                    <FormControl>
-                                      <div className="flex items-center space-x-2">
-                                        <Input
-                                          type="file"
-                                          onChange={handleFileChange}
-                                          accept={
-                                            contentForm.watch("contentType") === 'video' ? 'video/*' :
-                                              contentForm.watch("contentType") === 'document' ? '.pdf,.doc,.docx' :
-                                                contentForm.watch("contentType") === 'audio' ? 'audio/*' : undefined
-                                          }
-                                        />
-                                        {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
-                                      </div>
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-
-                                <FormField
-                                  control={contentForm.control}
-                                  name="isRequired"
-                                  render={({ field }) => (
-                                    <FormItem className="flex items-center space-x-2">
-                                      <FormControl>
-                                        <input
-                                          type="checkbox"
-                                          checked={field.value}
-                                          onChange={field.onChange}
-                                          className="h-4 w-4"
-                                        />
-                                      </FormControl>
-                                      <FormLabel className="!mt-0">Required Content</FormLabel>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <Button type="submit" disabled={uploading}>
-                                  {uploading ? (
-                                    <>
-                                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                      Uploading...
-                                    </>
-                                  ) : (
-                                    'Add Content'
-                                  )}
-                                </Button>
-                              </form>
-                            </Form>
-                          </DialogContent>
-                        </Dialog>
-                      </div>
-
-                      {/* List of added content */}
-                      <div className="space-y-2">
-                        {contentItems.map((content, index) => (
-                          <Card key={index}>
-                            <CardHeader className="py-3">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center space-x-2">
-                                  {content.contentType === "link" ? (
-                                    <LinkIcon className="h-4 w-4" />
-                                  ) : (
-                                    <FileText className="h-4 w-4" />
-                                  )}
-                                  <CardTitle className="text-sm font-medium">
-                                    {content.title}
-                                  </CardTitle>
-                                </div>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => {
-                                    setContentItems(contentItems.filter((_, i) => i !== index));
-                                  }}
-                                >
-                                  Remove
-                                </Button>
-                              </div>
-                            </CardHeader>
-                          </Card>
-                        ))}
-                      </div>
-                    </div>
-
                     <Button type="submit" disabled={createMutation.isPending}>
-                      {createMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {createMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Creating...
+                        </>
+                      ) : (
+                        'Create Course'
                       )}
-                      Create Course
                     </Button>
                   </form>
                 </Form>
@@ -556,19 +277,13 @@ export default function CoursesPage() {
           <div className="flex justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
-        ) : !courses || courses.length === 0 ? (
+        ) : courses.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-muted-foreground">
-              {user?.isAdmin
-                ? "No courses have been created yet"
-                : "You don't have any courses assigned in your learning paths"
-              }
-            </p>
+            <p className="text-muted-foreground">No courses available</p>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => {
-              // Map course skills using the framework skills data
               const courseSkills = skills?.filter(skill =>
                 course.skillIds?.includes(skill.id)
               ) || [];
@@ -586,10 +301,10 @@ export default function CoursesPage() {
                   <CardContent>
                     <div className="space-y-2 text-sm">
                       <p><span className="font-medium">Category:</span> {course.category}</p>
-                      <p><span className="font-medium">Difficulty:</span> {course.difficulty}</p>
                       <p><span className="font-medium">Format:</span> {course.format}</p>
+                      <p><span className="font-medium">Difficulty:</span> {course.difficulty}</p>
                       <p><span className="font-medium">Duration:</span> {course.estimatedDuration} minutes</p>
-                      {courseSkills && courseSkills.length > 0 && (
+                      {courseSkills.length > 0 && (
                         <div>
                           <span className="font-medium">Skills:</span>
                           <div className="flex flex-wrap gap-1 mt-1">
