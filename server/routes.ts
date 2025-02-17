@@ -131,20 +131,17 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      console.log("Creating course with data:", JSON.stringify(req.body, null, 2));
+      console.log("Creating course with data:", req.body);
 
-      const { body } = req;
-
-      // Ensure data matches database schema exactly
       const courseData = {
-        title: body.title,
-        description: body.description,
-        category: body.category,
-        skillIds: body.skillIds || [],
-        format: body.format,
-        difficulty: body.difficulty,
-        estimatedDuration: body.estimatedDuration,
-        learningObjectives: body.learningObjectives || [],
+        title: req.body.title,
+        description: req.body.description,
+        category: req.body.category,
+        skillIds: req.body.skillIds || [],
+        format: req.body.format,
+        difficulty: req.body.difficulty,
+        estimatedDuration: req.body.estimatedDuration,
+        learningObjectives: req.body.learningObjectives || [],
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date()
