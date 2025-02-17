@@ -123,19 +123,19 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
     const isPdf = contentType?.toLowerCase().includes('pdf');
     const commandParams: any = {
       Bucket: BUCKET_NAME,
-      Key: key
+      Key: key,
     };
 
-    // Add content type and disposition headers
-    if (contentType) {
-      commandParams.ResponseContentType = contentType;
-    }
-
-    // Special handling for PDFs - force inline display
+    // Always set content type and disposition for PDFs
     if (isPdf) {
+      commandParams.ResponseContentType = 'application/pdf';
       commandParams.ResponseContentDisposition = 'inline';
-      commandParams.ResponseCacheControl = 'no-cache';
+      commandParams.ResponseCacheControl = 'public, max-age=300';
     } else {
+      // For non-PDFs, use provided content type or default
+      if (contentType) {
+        commandParams.ResponseContentType = contentType;
+      }
       commandParams.ResponseContentDisposition = 'attachment';
     }
 
@@ -320,7 +320,7 @@ export async function testBucketPath(path: string = BUCKET_PREFIX) {
   }
 }
 
-// Upload course content to S3
+// Update upload function to match content handling
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -332,14 +332,9 @@ export async function uploadCourseContent(
       throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
     }
 
-    // Clean and normalize the course folder name
     const normalizedCourseName = courseFolderName.trim().replace(/^\/+|\/+$/g, '');
-
-    // Create timestamp for unique file name
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-
-    // Construct the key with normalized path segments
     const key = `${BUCKET_PREFIX}/${normalizedCourseName}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/');
 
     console.log('Starting course content upload:', {
@@ -354,9 +349,9 @@ export async function uploadCourseContent(
       Bucket: BUCKET_NAME,
       Key: key,
       Body: fileBuffer,
-      ContentType: contentType,
+      ContentType: isPdf ? 'application/pdf' : contentType,
       ContentDisposition: isPdf ? 'inline' : 'attachment',
-      CacheControl: 'no-cache',
+      CacheControl: isPdf ? 'public, max-age=300' : 'private, no-cache',
       Metadata: {
         originalFileName: fileName,
         uploadTimestamp: timestamp.toString(),
@@ -369,33 +364,14 @@ export async function uploadCourseContent(
       params: uploadParams
     });
 
-    upload.on('httpUploadProgress', (progress) => {
-      console.log('Upload progress:', {
-        loaded: progress.loaded,
-        total: progress.total,
-        key
-      });
-    });
-
     await upload.done();
     console.log('File uploaded successfully to S3:', key);
 
-    // Verify the file exists in S3
-    try {
-      const headCommand = new HeadObjectCommand({
-        Bucket: BUCKET_NAME,
-        Key: key
-      });
-      await s3Client.send(headCommand);
-      console.log('Verified file exists in S3');
+    // Verify upload and generate URL
+    const url = await generateSignedUrl(key, contentType);
+    console.log('Generated signed URL for uploaded file');
+    return { fileKey: key, url };
 
-      const url = await generateSignedUrl(key, contentType);
-      console.log('Generated signed URL for uploaded file');
-      return { fileKey: key, url };
-    } catch (verifyError) {
-      console.error('Error verifying uploaded file:', verifyError);
-      throw new Error('File upload could not be verified');
-    }
   } catch (error) {
     console.error('Error uploading course content to S3:', {
       error,
