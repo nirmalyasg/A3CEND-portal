@@ -29,7 +29,7 @@ const createCourseSchema = z.object({
   format: z.enum(["self-paced", "instructor-led", "hybrid"]),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
-  learningObjectives: z.array(z.string()).default([]),
+  learningObjectives: z.array(z.string()).min(1, "At least one learning objective is required"),
   isActive: z.boolean().default(true),
 });
 
@@ -263,6 +263,27 @@ export default function CoursesPage() {
                               type="number"
                               {...field}
                               onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="learningObjectives"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Learning Objectives</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Enter learning objectives (one per line)"
+                              onChange={(e) => {
+                                const objectives = e.target.value.split('\n').filter(Boolean);
+                                field.onChange(objectives);
+                              }}
+                              value={field.value?.join('\n') || ''}
                             />
                           </FormControl>
                           <FormMessage />
