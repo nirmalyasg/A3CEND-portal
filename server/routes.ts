@@ -133,19 +133,19 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Creating course with data:", JSON.stringify(req.body, null, 2));
 
-      // Ensure required fields are present
+      // Ensure data matches database schema exactly
       const courseData = {
         title: req.body.title,
         description: req.body.description,
         category: req.body.category,
-        skillIds: req.body.skillIds || [],
+        skill_ids: req.body.skill_ids || [], // Match snake_case column name
         format: req.body.format,
         difficulty: req.body.difficulty,
-        estimatedDuration: req.body.estimatedDuration,
-        learningObjectives: req.body.learningObjectives || [],
-        isActive: req.body.isActive !== false,
-        createdAt: new Date(),
-        updatedAt: new Date()
+        estimated_duration: req.body.estimated_duration,
+        learning_objectives: req.body.learning_objectives || [],
+        is_active: true,
+        created_at: new Date(),
+        updated_at: new Date()
       };
 
       // Validate required fields

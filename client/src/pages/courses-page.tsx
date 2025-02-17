@@ -120,22 +120,22 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
-      // Transform data to match the database schema
+      // Transform data to match the database schema exactly
       const courseData = {
         title: data.title.trim(),
         description: data.description.trim(),
         category: data.category.trim(),
-        skillIds: data.skillIds || [],
         format: data.format,
         difficulty: data.difficulty,
-        estimatedDuration: Number(data.estimatedDuration),
-        learningObjectives: data.learningObjectives || [],
-        isActive: true,
+        skill_ids: data.skillIds || [], // Match the snake_case column name
+        estimated_duration: Number(data.estimatedDuration),
+        learning_objectives: data.learningObjectives || [],
+        is_active: true
       };
 
       console.log("Sending course data:", courseData);
 
-      const courseResponse = await apiRequest<Course>("POST", "/api/courses", courseData);
+      const courseResponse = await apiRequest("POST", "/api/courses", courseData);
 
       if (!courseResponse.ok) {
         throw new Error(courseResponse.error || "Failed to create course");
