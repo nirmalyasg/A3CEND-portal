@@ -931,7 +931,7 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
     modelId: z.string(),
     promptTemplate: z.string(),
     contextInstructions: z.array(z.string()),
-    maxTokens: z.number().min(1).max(4096),
+    maxTokens: z.number().int().min(1).max(4096),
     temperature: z.number().min(0).max(1)
   }).nullable(),
   chatHistory: z.object({
