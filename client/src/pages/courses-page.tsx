@@ -77,14 +77,15 @@ export default function CoursesPage() {
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
       const courseData = {
-        title: data.title.trim(),
-        description: data.description.trim(),
-        category: data.category.trim(),
-        skillIds: data.skillIds,
-        format: data.format,
-        difficulty: data.difficulty,
-        estimatedDuration: Number(data.estimatedDuration),
-        learningObjectives: data.learningObjectives || [],
+        title: (data.title || '').trim(),
+        description: (data.description || '').trim(),
+        category: (data.category || '').trim(),
+        skillIds: Array.isArray(data.skillIds) ? data.skillIds.map(id => Number(id)) : [],
+        format: data.format || 'self-paced',
+        difficulty: data.difficulty || 'beginner',
+        estimatedDuration: parseInt(data.estimatedDuration?.toString() || '0'),
+        learningObjectives: Array.isArray(data.learningObjectives) ? 
+          data.learningObjectives.filter(obj => typeof obj === 'string') : [],
         isActive: true
       };
 
