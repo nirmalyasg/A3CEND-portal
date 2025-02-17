@@ -645,7 +645,8 @@ export function registerRoutes(app: Express): Server {
               return { 
                 ...item, 
                 url,
-                directDownload: true // Flag to indicate this is a direct S3 URL
+                signedUrl: url, // Add an explicit signedUrl field
+                directDownload: true 
               };
             } catch (urlError) {
               console.error('Error generating signed URL:', {
@@ -653,10 +654,10 @@ export function registerRoutes(app: Express): Server {
                 fileKey: item.fileKey,
                 error: urlError
               });
-              // Return item without URL if generation fails
               return { 
                 ...item, 
                 url: null,
+                signedUrl: null,
                 error: 'Failed to generate access URL',
                 directDownload: false
               };
@@ -666,10 +667,13 @@ export function registerRoutes(app: Express): Server {
         })
       );
 
-      res.json({
-        success: true,
-        data: contentWithUrls
+      // Log the response for debugging
+      console.log('Sending content response:', {
+        totalItems: contentWithUrls.length,
+        itemsWithUrls: contentWithUrls.filter(item => item.url).length
       });
+
+      res.json(contentWithUrls); // Return the array directly as before
     } catch (error) {
       console.error("Error fetching course content:", error);
       res.status(500).json({
