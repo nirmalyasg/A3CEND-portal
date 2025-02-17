@@ -235,24 +235,21 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Processed course update data:", courseData);
 
-      try {
-        // Update the course
-        const updatedCourse = await storage.updateCourse(courseId, courseData);
+      const updatedCourse = await storage.updateCourse(courseId, courseData);
 
-        if (!updatedCourse) {
-          throw new Error("Failed to update course");
-        }
-
-        console.log("Course updated successfully:", updatedCourse);
-
-        return res.status(200).json({
-          success: true,
-          data: updatedCourse
+      if (!updatedCourse) {
+        return res.status(500).json({
+          success: false,
+          message: "Failed to update course"
         });
-      } catch (updateError) {
-        console.error("Error during course update:", updateError);
-        throw updateError;
       }
+
+      console.log("Course updated successfully:", updatedCourse);
+
+      return res.status(200).json({
+        success: true,
+        data: updatedCourse
+      });
 
     } catch (error) {
       console.error("Error updating course:", error);
@@ -263,7 +260,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Webinars endpoints
   app.get("/api/webinars", async (req, res) => {
     try {
