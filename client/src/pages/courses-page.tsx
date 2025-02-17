@@ -27,7 +27,7 @@ interface LearningPathComponents {
   coachingTopics: any[];
 }
 
-const COURSE_FORMATS = ["video", "text", "interactive", "mixed"] as const;
+const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 const CONTENT_TYPES = ["video", "document", "audio", "link"] as const;
 
