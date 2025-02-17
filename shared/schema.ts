@@ -114,6 +114,22 @@ export const courses = pgTable("courses", {
   }>(),
   learningObjectives: text("learning_objectives").array(),
   estimatedDuration: integer("estimated_duration"),
+  // Add new fields for Bedrock integration
+  knowledgeBase: jsonb("knowledge_base").$type<{
+    enabled: boolean;
+    modelId: string;
+    promptTemplate: string;
+    contextInstructions: string[];
+    maxTokens: number;
+    temperature: number;
+  }>(),
+  chatHistory: jsonb("chat_history").$type<{
+    messages: {
+      role: 'user' | 'assistant';
+      content: string;
+      timestamp: string;
+    }[];
+  }>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -295,7 +311,6 @@ export const skillFramework = pgTable("skill_framework", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
-
 
 // Course content with modules and resources
 
@@ -913,6 +928,21 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
   }).optional().nullable(),
   learningObjectives: z.array(z.string()).optional().nullable(),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
+  knowledgeBase: z.object({
+    enabled: z.boolean(),
+    modelId: z.string(),
+    promptTemplate: z.string(),
+    contextInstructions: z.array(z.string()),
+    maxTokens: z.number(),
+    temperature: z.number(),
+  }).optional().nullable(),
+  chatHistory: z.object({
+    messages: z.array(z.object({
+      role: z.enum(['user', 'assistant']),
+      content: z.string(),
+      timestamp: z.string(),
+    })),
+  }).optional().nullable(),
 });
 export const insertCourseModuleSchema = createInsertSchema(courseModules).extend({
   title: z.string().min(1, "Title is required"),

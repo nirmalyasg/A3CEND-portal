@@ -230,6 +230,9 @@ export interface IStorage {
 
   // User Skills Management
   updateUserSkills(userId: number, skills: string[]): Promise<void>;
+
+  // Course Chat History Management
+  updateCourseChatHistory(courseId: number, chatHistory: { messages: { role: 'user' | 'assistant'; content: string; timestamp: string; }[] }): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1845,6 +1848,21 @@ export class DatabaseStorage implements IStorage {
       console.log(`Updated skills for user ${userId}:`, skills);
     } catch (error) {
       console.error("Error updating user skills:", error);
+      throw error;
+    }
+  }
+  // Implement the chat history update method
+  async updateCourseChatHistory(courseId: number, chatHistory: { messages: { role: 'user' | 'assistant'; content: string; timestamp: string; }[] }): Promise<void> {
+    try {
+      await db
+        .update(courses)
+        .set({
+          chatHistory,
+          updatedAt: new Date()
+        })
+        .where(eq(courses.id, courseId));
+    } catch (error) {
+      console.error("Error updating course chat history:", error);
       throw error;
     }
   }

@@ -7,14 +7,16 @@ import { learningPathsRouter } from "./routes/learning-paths";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import express from "express";
 import session from "express-session";
-import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3"; // Added import for checkFileExistsInS3
+import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3"; 
 import { coachCohorts, cohortCoaches, coaches } from "@shared/schema";
 import { db } from "./db";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
-import { linkedInRouter } from "./routes/linkedin"; // Added import
+import { linkedInRouter } from "./routes/linkedin"; 
+import { generateCourseResponse } from "./utils/bedrock";
+
 
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
@@ -731,6 +733,58 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         status: 'error',
         message: error instanceof Error ? error.message : 'Failed to test bucket path'
+      });
+    }
+  });
+
+  // Add course chat endpoint
+  app.post("/api/courses/:courseId/chat", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.courseId);
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({
+          success: false,
+          message: "Course not found"
+        });
+      }
+
+      if (!course.knowledgeBase?.enabled) {
+        return res.status(400).json({
+          success: false,
+          message: "Course knowledge base is not enabled"
+        });
+      }
+
+      const userMessage = req.body.message;
+      if (!userMessage || typeof userMessage !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: "Message is required"
+        });
+      }
+
+      // Generate response using Bedrock
+      const assistantResponse = await generateCourseResponse(courseId, userMessage);
+
+      res.json({
+        success: true,
+        data: {
+          message: assistantResponse
+        }
+      });
+    } catch (error) {
+      console.error("Error in course chat endpoint:", error);
+      res.status(500).json({
+        success: false,
+        message: error instanceof Error ? error.message : "Internal server error"
       });
     }
   });
