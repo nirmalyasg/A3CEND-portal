@@ -125,11 +125,11 @@ export default function CoursesPage() {
         title: data.title.trim(),
         description: data.description.trim(),
         category: data.category.trim(),
-        skillIds: data.skillIds.map(id => Number(id)) || [], 
-        format: data.format,
-        difficulty: data.difficulty,
-        estimatedDuration: Number(data.estimatedDuration),
-        learningObjectives: data.learningObjectives || [],
+        skillIds: data.skillIds?.map(id => Number(id)) || [],
+        format: data.format || 'self-paced',
+        difficulty: data.difficulty || 'beginner',
+        estimatedDuration: Number(data.estimatedDuration) || 0,
+        learningObjectives: Array.isArray(data.learningObjectives) ? data.learningObjectives : [],
         isActive: true
       };
 

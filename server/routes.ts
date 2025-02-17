@@ -140,14 +140,14 @@ export function registerRoutes(app: Express): Server {
         title: body.title,
         description: body.description,
         category: body.category,
-        skill_ids: body.skill_ids || [], // Match snake_case column name
+        skillIds: body.skillIds || [],
         format: body.format,
         difficulty: body.difficulty,
-        estimated_duration: body.estimated_duration,
-        learning_objectives: body.learning_objectives || [],
-        is_active: true,
-        created_at: new Date(),
-        updated_at: new Date()
+        estimatedDuration: body.estimatedDuration,
+        learningObjectives: body.learningObjectives || [],
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
       };
 
       // Validate required fields
