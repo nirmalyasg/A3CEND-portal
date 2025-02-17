@@ -111,7 +111,7 @@ export const courses = pgTable("courses", {
     requiredSkills: number[];
     requiredCourses: number[];
     recommendedSkills: number[];
-  }>(),
+  }>().default({}),
   learningObjectives: text("learning_objectives").array(),
   estimatedDuration: integer("estimated_duration"),
   isActive: boolean("is_active").notNull().default(true),
