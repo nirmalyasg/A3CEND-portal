@@ -402,6 +402,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   const { toast } = useToast();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const courseId = parseInt(params.id);
+  const queryClient = useQueryClient();
 
   const { data: course, isLoading } = useQuery<Course>({
     queryKey: [`/api/courses/${courseId}`],
@@ -421,7 +422,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     defaultValues: {
       title: "",
       description: "",
-      format: "video" as typeof COURSE_FORMATS[number],
+      format: "self-paced" as typeof COURSE_FORMATS[number],
       difficulty: "beginner" as typeof DIFFICULTY_LEVELS[number],
       estimatedDuration: 60,
       skillIds: [],
@@ -432,6 +433,14 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
       },
       learningObjectives: [],
       isActive: true,
+      knowledgeBase: {
+        enabled: false,
+        modelId: "anthropic.claude-v2",
+        maxTokens: 1000,
+        temperature: 0.7,
+        contextInstructions: [],
+        promptTemplate: "",
+      }
     },
   });
 
@@ -451,6 +460,14 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
         },
         learningObjectives: course.learningObjectives || [],
         isActive: course.isActive,
+        knowledgeBase: course.knowledgeBase || {
+          enabled: false,
+          modelId: "anthropic.claude-v2",
+          maxTokens: 1000,
+          temperature: 0.7,
+          contextInstructions: [],
+          promptTemplate: "",
+        }
       });
     }
   }, [course, form]);
@@ -638,6 +655,97 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
                         </FormItem>
                       )}
                     />
+
+                    <div className="space-y-4 border rounded-lg p-4">
+                      <h3 className="font-medium">Knowledge Base Settings</h3>
+
+                      <FormField
+                        control={form.control}
+                        name="knowledgeBase.enabled"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center space-x-2">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <FormLabel>Enable Knowledge Base</FormLabel>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {form.watch("knowledgeBase.enabled") && (
+                        <>
+                          <FormField
+                            control={form.control}
+                            name="knowledgeBase.modelId"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Model ID</FormLabel>
+                                <Select
+                                  onValueChange={field.onChange}
+                                  defaultValue={field.value}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select Bedrock model" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    <SelectItem value="anthropic.claude-v2">Claude V2</SelectItem>
+                                    <SelectItem value="anthropic.claude-instant-v1">Claude Instant V1</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name="knowledgeBase.maxTokens"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Max Tokens</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    {...field}
+                                    onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                    placeholder="1000"
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name="knowledgeBase.temperature"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Temperature</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    type="number"
+                                    step="0.1"
+                                    min="0"
+                                    max="1"
+                                    {...field}
+                                    onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                                    placeholder="0.7"
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </>
+                      )}
+                    </div>
 
                     <Button type="submit" disabled={updateMutation.isPending}>
                       {updateMutation.isPending && (
