@@ -149,6 +149,11 @@ export function registerRoutes(app: Express): Server {
         format: req.body.format || 'self-paced',
         difficulty: req.body.difficulty || 'beginner',
         estimatedDuration: Math.max(1, parseInt(req.body.estimatedDuration?.toString() || '0')),
+        prerequisites: req.body.prerequisites || {
+          requiredSkills: [],
+          requiredCourses: [],
+          recommendedSkills: []
+        },
         learningObjectives: Array.isArray(req.body.learningObjectives) ? 
           req.body.learningObjectives.filter(obj => typeof obj === 'string' && obj.trim().length > 0) : [],
         isActive: true,
@@ -161,27 +166,17 @@ export function registerRoutes(app: Express): Server {
       // Log the processed data
       console.log("Processing course data:", JSON.stringify(courseData, null, 2));
 
-      // Validate required fields
-      if (!courseData.title || !courseData.description || !courseData.category || 
-          !courseData.format || !courseData.difficulty) {
-        return res.status(400).json({
-          success: false,
-          message: "Missing required fields"
-        });
-      }
-
-      console.log("Formatted course data:", JSON.stringify(courseData, null, 2));
-
       const course = await storage.createCourse(courseData);
       console.log("Created course:", JSON.stringify(course, null, 2));
 
-      res.json({
+      return res.status(200).json({
         success: true,
         data: course
       });
+
     } catch (error) {
       console.error("Error creating course:", error);
-      res.status(500).json({ 
+      return res.status(500).json({ 
         success: false,
         message: "Failed to create course",
         error: error instanceof Error ? error.message : 'Unknown error'
