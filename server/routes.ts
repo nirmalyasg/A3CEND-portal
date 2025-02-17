@@ -17,7 +17,6 @@ import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin"; 
 import { generateCourseResponse } from "./utils/bedrock";
 
-
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
   app.use(fileUpload({
@@ -176,6 +175,80 @@ export function registerRoutes(app: Express): Server {
       return res.status(500).json({
         success: false,
         message: "Failed to create course",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Add course update endpoint after existing course endpoints
+  app.patch("/api/courses/:id", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can update courses"
+        });
+      }
+
+      const courseId = parseInt(req.params.id);
+      if (isNaN(courseId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid course ID"
+        });
+      }
+
+      // Validate that course exists
+      const existingCourse = await storage.getCourse(courseId);
+      if (!existingCourse) {
+        return res.status(404).json({
+          success: false,
+          message: "Course not found"
+        });
+      }
+
+      console.log("Updating course with data:", {
+        courseId,
+        body: req.body
+      });
+
+      // Update course data
+      const courseData = {
+        ...existingCourse,
+        title: req.body.title?.trim() || existingCourse.title,
+        description: req.body.description?.trim() || existingCourse.description,
+        category: req.body.category?.trim() || existingCourse.category,
+        skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : existingCourse.skillIds,
+        format: req.body.format || existingCourse.format,
+        difficulty: req.body.difficulty || existingCourse.difficulty,
+        estimatedDuration: req.body.estimatedDuration ? 
+          Math.max(1, parseInt(req.body.estimatedDuration.toString())) : existingCourse.estimatedDuration,
+        knowledge_base: {
+          ...existingCourse.knowledge_base,
+          ...req.body.knowledge_base,
+          enabled: Boolean(req.body.knowledge_base?.enabled),
+          modelId: req.body.knowledge_base?.modelId || "anthropic.claude-v2",
+          maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base?.maxTokens?.toString() || "500"))),
+          temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base?.temperature?.toString() || "0.7")))
+        }
+      };
+
+      console.log("Processed course update data:", courseData);
+
+      // Update the course
+      const updatedCourse = await storage.updateCourse(courseId, courseData);
+      console.log("Course updated successfully:", updatedCourse);
+
+      return res.json({
+        success: true,
+        data: updatedCourse
+      });
+
+    } catch (error) {
+      console.error("Error updating course:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update course",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
