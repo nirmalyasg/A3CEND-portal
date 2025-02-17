@@ -480,21 +480,22 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
+      // Extract and transform the data to match the schema
       const formattedData = {
         ...data,
         knowledgeBase: data.useKnowledgeBase ? {
-          modelId: String(data.knowledgeBase.modelId),
+          modelId: data.knowledgeBase.modelId,
           maxTokens: Number(data.knowledgeBase.maxTokens),
           temperature: Number(data.knowledgeBase.temperature),
           contextInstructions: Array.isArray(data.knowledgeBase.contextInstructions)
             ? data.knowledgeBase.contextInstructions.filter(Boolean)
             : [],
-          promptTemplate: String(data.knowledgeBase.promptTemplate || "")
+          promptTemplate: data.knowledgeBase.promptTemplate || ""
         } : null
       };
 
+      // Remove the temporary useKnowledgeBase field
       delete formattedData.useKnowledgeBase;
-
 
       const response = await apiRequest(`/api/courses/${courseId}`, {
         method: "PATCH",
