@@ -131,9 +131,10 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
       commandParams.ResponseContentType = contentType;
     }
 
-    // Special handling for PDFs
+    // Special handling for PDFs - force inline display
     if (isPdf) {
       commandParams.ResponseContentDisposition = 'inline';
+      commandParams.ResponseCacheControl = 'no-cache';
     } else {
       commandParams.ResponseContentDisposition = 'attachment';
     }
@@ -356,7 +357,6 @@ export async function uploadCourseContent(
       ContentType: contentType,
       ContentDisposition: isPdf ? 'inline' : 'attachment',
       CacheControl: 'no-cache',
-      ACL: 'private',
       Metadata: {
         originalFileName: fileName,
         uploadTimestamp: timestamp.toString(),
@@ -399,8 +399,7 @@ export async function uploadCourseContent(
   } catch (error) {
     console.error('Error uploading course content to S3:', {
       error,
-      bucket: BUCKET_NAME,
-      errorMessage: error instanceof Error ? error.message : 'Unknown error'
+      bucket: BUCKET_NAME
     });
     throw error;
   }
