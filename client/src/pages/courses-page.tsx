@@ -127,29 +127,19 @@ export default function CoursesPage() {
         category: data.category.trim(),
         format: data.format,
         difficulty: data.difficulty,
-        skill_ids: data.skillIds || [], // Match the snake_case column name
+        skill_ids: data.skillIds.map(id => Number(id)) || [], // Ensure IDs are numbers
         estimated_duration: Number(data.estimatedDuration),
         learning_objectives: data.learningObjectives || [],
         is_active: true
       };
 
-      console.log("Sending course data:", courseData);
+      console.log("Sending course data:", JSON.stringify(courseData, null, 2));
 
-      const courseResponse = await apiRequest("POST", "/api/courses", courseData);
+      // Use explicit type and send data as body property
+      const courseResponse = await apiRequest("POST", "/api/courses", { body: courseData });
 
       if (!courseResponse.ok) {
         throw new Error(courseResponse.error || "Failed to create course");
-      }
-
-      if (contentItems.length > 0) {
-        const contentPromises = contentItems.map((content, index) =>
-          apiRequest("POST", `/api/courses/${courseResponse.data.id}/content`, {
-            ...content,
-            metadata: { order: index }
-          })
-        );
-
-        await Promise.all(contentPromises);
       }
 
       return courseResponse.data;
