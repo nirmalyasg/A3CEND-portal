@@ -131,21 +131,32 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      console.log("Creating course with data:", req.body);
+      console.log("Creating course with data:", JSON.stringify(req.body, null, 2));
+
+      // Validate required fields first
+      if (!req.body.title || !req.body.description || !req.body.category) {
+        return res.status(400).json({
+          success: false,
+          message: "Missing required fields"
+        });
+      }
 
       const courseData = {
         title: req.body.title.trim(),
         description: req.body.description.trim(),
         category: req.body.category.trim(),
-        skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : [],
-        format: req.body.format,
-        difficulty: req.body.difficulty,
-        estimatedDuration: parseInt(req.body.estimatedDuration),
-        learningObjectives: Array.isArray(req.body.learningObjectives) ? req.body.learningObjectives : [],
+        skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds.map(id => Number(id)) : [],
+        format: req.body.format || 'self-paced',
+        difficulty: req.body.difficulty || 'beginner',
+        estimatedDuration: Math.max(1, parseInt(req.body.estimatedDuration?.toString() || '0')),
+        learningObjectives: Array.isArray(req.body.learningObjectives) ? 
+          req.body.learningObjectives.filter(obj => typeof obj === 'string' && obj.trim().length > 0) : [],
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date()
       };
+
+      console.log("Processed course data:", JSON.stringify(courseData, null, 2));
 
       // Log the processed data
       console.log("Processing course data:", JSON.stringify(courseData, null, 2));
