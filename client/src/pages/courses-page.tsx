@@ -125,9 +125,9 @@ export default function CoursesPage() {
         title: data.title.trim(),
         description: data.description.trim(),
         category: data.category.trim(),
+        skill_ids: data.skillIds.map(id => Number(id)) || [], // Ensure IDs are numbers
         format: data.format,
         difficulty: data.difficulty,
-        skill_ids: data.skillIds.map(id => Number(id)) || [], // Ensure IDs are numbers
         estimated_duration: Number(data.estimatedDuration),
         learning_objectives: data.learningObjectives || [],
         is_active: true
