@@ -23,6 +23,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+const BEDROCK_MODELS = [
+  "anthropic.claude-v2",
+  "anthropic.claude-v1",
+  "anthropic.claude-instant-v1",
+  "amazon.titan-text-express-v1",
+  "ai21.j2-ultra-v1"
+] as const;
 
 const ContentItem = ({ content }: { content: CourseContent }) => {
   const getIcon = () => {
@@ -425,20 +432,20 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
       format: "self-paced" as typeof COURSE_FORMATS[number],
       difficulty: "beginner" as typeof DIFFICULTY_LEVELS[number],
       estimatedDuration: 60,
-      skillIds: [],
+      skillIds: [] as number[],
       prerequisites: {
-        requiredSkills: [],
-        requiredCourses: [],
-        recommendedSkills: []
+        requiredSkills: [] as string[],
+        requiredCourses: [] as number[],
+        recommendedSkills: [] as string[]
       },
-      learningObjectives: [],
+      learningObjectives: [] as string[],
       isActive: true,
       knowledgeBase: {
         enabled: false,
-        modelId: "anthropic.claude-v2",
+        modelId: BEDROCK_MODELS[0],
         maxTokens: 1000,
         temperature: 0.7,
-        contextInstructions: [],
+        contextInstructions: [] as string[],
         promptTemplate: "",
       }
     },
@@ -694,8 +701,13 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
                                     </SelectTrigger>
                                   </FormControl>
                                   <SelectContent>
-                                    <SelectItem value="anthropic.claude-v2">Claude V2</SelectItem>
-                                    <SelectItem value="anthropic.claude-instant-v1">Claude Instant V1</SelectItem>
+                                    {BEDROCK_MODELS.map(model => (
+                                      <SelectItem key={model} value={model}>
+                                        {model.split('.').map(part =>
+                                          part.charAt(0).toUpperCase() + part.slice(1)
+                                        ).join(' ')}
+                                      </SelectItem>
+                                    ))}
                                   </SelectContent>
                                 </Select>
                                 <FormMessage />
@@ -737,6 +749,24 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
                                     {...field}
                                     onChange={(e) => field.onChange(parseFloat(e.target.value))}
                                     placeholder="0.7"
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="knowledgeBase.contextInstructions"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Context Instructions</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    {...field}
+                                    placeholder="Enter context instructions, one per line"
+                                    onChange={(e) => field.onChange(e.target.value.split('\n'))}
+                                    value={field.value?.join('\n') || ''}
                                   />
                                 </FormControl>
                                 <FormMessage />
