@@ -317,20 +317,31 @@ export class DatabaseStorage implements IStorage {
 
   // Courses and Modules
   async createCourse(course: Omit<Course, "id">): Promise<Course> {
-    const [created] = await db.insert(courses).values({
-      title: course.title,
-      description: course.description,
-      category: course.category,
-      skillIds: course.skillIds || [],
-      format: course.format,
-      difficulty: course.difficulty,
-      estimatedDuration: course.estimatedDuration,
-      learningObjectives: course.learningObjectives || [],
-      isActive: course.isActive,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    }).returning();
-    return created;
+    try {
+      const [created] = await db.insert(courses).values({
+        title: course.title,
+        description: course.description,
+        category: course.category,
+        skillIds: course.skillIds || [],
+        format: course.format,
+        difficulty: course.difficulty,
+        estimatedDuration: course.estimatedDuration,
+        prerequisites: course.prerequisites || {
+          requiredSkills: [],
+          requiredCourses: [],
+          recommendedSkills: []
+        },
+        learningObjectives: course.learningObjectives || [],
+        isActive: course.isActive,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+
+      return created;
+    } catch (error) {
+      console.error("Error in createCourse:", error);
+      throw error;
+    }
   }
 
   async getCourse(id: number): Promise<Course | undefined> {
@@ -908,18 +919,18 @@ export class DatabaseStorage implements IStorage {
         })
         .from(cohortCoaches)
         .innerJoin(coaches, eq(cohortCoaches.coachId, coaches.id))
-                .where(eq(cohortCoaches.cohortId, cohortId));
+        .where(eq(cohortCoaches.cohortId, cohortId));
 
       console.log("Found assigned coaches:", results);
       return results;
-    } catch (error){
+    } catch (error) {
       console.error("Error in getCohortCoaches:", error);
       throw error;
     }
   }
 
   async createCoachCohort(cohort: Omit<CoachCohort, "id">): Promise<CoachCohort> {
-    try{
+    try {
       console.log("Creating coach cohort with data:", cohort);
       const [created] = await db.insert(coachCohorts).values({
         name: cohort.name,
@@ -1505,7 +1516,7 @@ export class DatabaseStorage implements IStorage {
 
       // Get all assigned learning paths
       const assignedPaths = await this.getAssignedLearningPaths(userId);
-      console.log(`Found ${assignedPaths.length} assigned learning paths:`, 
+      console.log(`Found ${assignedPaths.length} assigned learning paths:`,
         assignedPaths.map(p => ({ id: p.id, title: p.title })));
 
       // Initialize arrays for components
@@ -1556,7 +1567,7 @@ export class DatabaseStorage implements IStorage {
 
       // Fetch all components in parallel
       const [coursesList, assessmentsList, webinarsList, topicsList] = await Promise.all([
-        courseIds.size > 0 
+        courseIds.size > 0
           ? db.select().from(courses).where(inArray(courses.id, Array.from(courseIds)))
           : Promise.resolve([]),
         assessmentIds.size > 0
@@ -1673,7 +1684,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Course Content Management
-  async createCourseContent(content: Omit<CourseContent,"id">): Promise<CourseContent> {
+  async createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent> {
     try {
       console.log("Creating course content:", content);
       const [created] = await db.insert(courseContent).values({

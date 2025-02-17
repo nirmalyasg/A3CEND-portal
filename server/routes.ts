@@ -145,26 +145,21 @@ export function registerRoutes(app: Express): Server {
         title: req.body.title.trim(),
         description: req.body.description.trim(),
         category: req.body.category.trim(),
-        skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds.map(id => Number(id)) : [],
+        skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : [],
         format: req.body.format || 'self-paced',
         difficulty: req.body.difficulty || 'beginner',
         estimatedDuration: Math.max(1, parseInt(req.body.estimatedDuration?.toString() || '0')),
-        prerequisites: req.body.prerequisites || {
+        prerequisites: {
           requiredSkills: [],
           requiredCourses: [],
           recommendedSkills: []
         },
         learningObjectives: Array.isArray(req.body.learningObjectives) ? 
           req.body.learningObjectives.filter(obj => typeof obj === 'string' && obj.trim().length > 0) : [],
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date()
+        isActive: true
       };
 
       console.log("Processed course data:", JSON.stringify(courseData, null, 2));
-
-      // Log the processed data
-      console.log("Processing course data:", JSON.stringify(courseData, null, 2));
 
       const course = await storage.createCourse(courseData);
       console.log("Created course:", JSON.stringify(course, null, 2));
