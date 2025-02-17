@@ -467,13 +467,13 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
         },
         learningObjectives: course.learningObjectives || [],
         isActive: course.isActive,
-        knowledgeBase: course.knowledgeBase || {
-          enabled: false,
-          modelId: "anthropic.claude-v2",
-          maxTokens: 1000,
-          temperature: 0.7,
-          contextInstructions: [],
-          promptTemplate: "",
+        knowledgeBase: {
+          enabled: course.knowledgeBase?.enabled || false,
+          modelId: course.knowledgeBase?.modelId || BEDROCK_MODELS[0],
+          maxTokens: course.knowledgeBase?.maxTokens || 1000,
+          temperature: course.knowledgeBase?.temperature || 0.7,
+          contextInstructions: course.knowledgeBase?.contextInstructions || [],
+          promptTemplate: course.knowledgeBase?.promptTemplate || ""
         }
       });
     }
@@ -506,7 +506,21 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   });
 
   const onSubmit = (data: any) => {
-    updateMutation.mutate(data);
+    // Ensure knowledgeBase data is properly formatted
+    const formattedData = {
+      ...data,
+      knowledgeBase: {
+        ...data.knowledgeBase,
+        enabled: Boolean(data.knowledgeBase?.enabled),
+        maxTokens: Number(data.knowledgeBase?.maxTokens),
+        temperature: Number(data.knowledgeBase?.temperature),
+        contextInstructions: Array.isArray(data.knowledgeBase?.contextInstructions)
+          ? data.knowledgeBase.contextInstructions.filter(Boolean)
+          : []
+      }
+    };
+
+    updateMutation.mutate(formattedData);
   };
 
   const { data: courseContent, isLoading: isLoadingContent } = useQuery<CourseContent[]>({
@@ -693,7 +707,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
                                 <FormLabel>Model ID</FormLabel>
                                 <Select
                                   onValueChange={field.onChange}
-                                  defaultValue={field.value}
+                                  defaultValue={field.value || BEDROCK_MODELS[0]}
                                 >
                                   <FormControl>
                                     <SelectTrigger>
