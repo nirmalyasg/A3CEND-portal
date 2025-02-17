@@ -670,11 +670,17 @@ export function registerRoutes(app: Express): Server {
       const courseId = parseInt(req.params.courseId);
       const content = await storage.getCourseContent(courseId);
 
-      // Generate signed URLs for each content item with content type
+      // Filter out inactive content
+      const activeContent = content.filter(item => item.isActive);
+
+      // Generate signed URLs for each content item with proper content type and disposition
       const contentWithUrls = await Promise.all(
-        content.map(async (item) => {
+        activeContent.map(async (item) => {
           if (item.fileKey) {
-            const url = await generateSignedUrl(item.fileKey, item.metadata?.mimeType);
+            const url = await generateSignedUrl(
+              item.fileKey, 
+              item.metadata?.mimeType || 'application/octet-stream'
+            );
             return { ...item, url };
           }
           return item;

@@ -95,11 +95,17 @@ async function checkDocumentExists(userId: number, title: string, documentType: 
 // Add new function to generate signed URLs with proper content handling
 export async function generateSignedUrl(key: string, contentType?: string): Promise<string> {
   try {
+    // Special handling for PDFs and common document types
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
       Key: key,
       ResponseContentDisposition: 'inline',
-      ResponseContentType: contentType
+      ResponseContentType: contentType || 'application/octet-stream',
+      // Add response headers for better browser handling
+      ...(contentType === 'application/pdf' && {
+        ResponseCacheControl: 'no-cache',
+        ResponseExpires: new Date().toUTCString()
+      })
     });
 
     return await getSignedUrl(s3Client, command, { expiresIn: 3600 }); // URL expires in 1 hour
@@ -305,6 +311,7 @@ export async function uploadCourseContent(
         Body: fileBuffer,
         ContentType: contentType,
         ContentDisposition: `inline; filename="${fileName}"`,
+        CacheControl: 'no-cache',
         ACL: 'private',
         Metadata: {
           courseName: courseFolderName,
