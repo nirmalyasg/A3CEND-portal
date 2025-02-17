@@ -108,7 +108,7 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
       contentType
     });
 
-    const url = await getSignedUrl(s3Client, command, { 
+    const url = await getSignedUrl(s3Client, command, {
       expiresIn: 3600 // URL expires in 1 hour
     });
 
@@ -300,9 +300,13 @@ export async function uploadCourseContent(
     // Simple path structure: Courses/course_name/timestamp_filename
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = [BUCKET_PREFIX, courseFolderName, `${timestamp}-${sanitizedFileName}`]
-      .filter(Boolean)
-      .join('/');
+    // Clean up path segments and join them properly
+    const pathSegments = [BUCKET_PREFIX, courseFolderName, `${timestamp}-${sanitizedFileName}`]
+      .filter(Boolean)  // Remove any empty segments
+      .map(segment => segment.trim())  // Trim any whitespace
+      .filter(segment => segment.length > 0);  // Remove any segments that are empty after trimming
+
+    const key = pathSegments.join('/');
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
@@ -354,7 +358,7 @@ export async function uploadCourseContent(
       error,
       bucket: BUCKET_NAME
     });
-    throw new Error(error instanceof Error ? error.message : 'Failed to upload file to S3');
+    throw error;
   }
 }
 
