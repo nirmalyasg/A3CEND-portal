@@ -111,7 +111,7 @@ export const courses = pgTable("courses", {
     requiredSkills: number[];
     requiredCourses: number[];
     recommendedSkills: number[];
-  }>().default({}),
+  }>(),
   learningObjectives: text("learning_objectives").array(),
   estimatedDuration: integer("estimated_duration"),
   isActive: boolean("is_active").notNull().default(true),
@@ -898,12 +898,19 @@ export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).exte
   }),
 });
 
+// Fix the insertCourseSchema
 export const insertCourseSchema = createInsertSchema(courses).extend({
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
   category: z.string().min(1, "Category is required"),
-  difficulty: z.string().min(1, "Difficulty level is required"),format: z.enum(["self-paced", "instructor-led", "hybrid"]),
+  difficulty: z.string().min(1, "Difficulty level is required"),
+  format: z.enum(["self-paced", "instructor-led", "hybrid"]),
+  prerequisites: z.object({
+    requiredSkills: z.array(z.number()),
+    requiredCourses: z.array(z.number()),
+    recommendedSkills: z.array(z.number()),
+  }).optional().nullable(),
   learningObjectives: z.array(z.string()).optional().nullable(),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
 });
