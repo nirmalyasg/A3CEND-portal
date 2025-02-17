@@ -904,12 +904,11 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
 
 export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
   name: z.string().min(1, "Name is required"),
-  description: z.string().min(1, "Description is required"),
+  description: z.string().min(1,"Description is required"),
   proficiencyLevels: z.object({
     foundational: z.string(),
     intermediate: z.string(),
-    advanced: z.string(),
-    transformative: z.string(),
+    advanced: z.string(),    transformative: z.string(),
   }),
   assessmentCriteria: z.object({
     foundational: z.array(z.string()),
@@ -932,7 +931,7 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
     requiredCourses: z.array(z.number()),
     recommendedSkills: z.array(z.number()),
   }).default({ requiredSkills: [], requiredCourses: [], recommendedSkills: [] }),
-  learningObjectives: z.array(z.string()).optional().nullable(),
+  learningObjectives: z.array(z.string()).optional(),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
   knowledge_base: z.object({
     enabled: z.boolean(),
