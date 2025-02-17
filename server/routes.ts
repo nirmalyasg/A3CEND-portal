@@ -618,27 +618,43 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/courses/:courseId/content", async (req, res) => {
     try {
       const courseId = parseInt(req.params.courseId);
+      if (isNaN(courseId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid course ID"
+        });
+      }
+
       const content = await storage.getCourseContent(courseId);
+      console.log(`Retrieved ${content.length} content items for course ${courseId}`);
 
       // Filter out inactive content
       const activeContent = content.filter(item => item.isActive);
+      console.log(`${activeContent.length} active content items found`);
 
       // Generate signed URLs for each content item
       const contentWithUrls = await Promise.all(
         activeContent.map(async (item) => {
           if (item.fileKey) {
             try {
+              console.log(`Generating signed URL for content: ${item.title}`);
               const url = await generateSignedUrl(
-                item.fileKey, 
+                item.fileKey,
                 item.metadata?.mimeType || 'application/octet-stream'
               );
               return { ...item, url };
             } catch (urlError) {
               console.error('Error generating signed URL:', {
+                contentId: item.id,
                 fileKey: item.fileKey,
                 error: urlError
               });
-              return item;
+              // Return item without URL if generation fails
+              return { 
+                ...item, 
+                url: null,
+                error: 'Failed to generate access URL'
+              };
             }
           }
           return item;
