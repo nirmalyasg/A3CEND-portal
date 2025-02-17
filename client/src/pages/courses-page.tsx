@@ -125,12 +125,12 @@ export default function CoursesPage() {
         title: data.title.trim(),
         description: data.description.trim(),
         category: data.category.trim(),
-        skillIds: data.skillIds.map(id => Number(id)) || [], // Using camelCase as per schema
+        skill_ids: data.skillIds.map(id => Number(id)) || [],
         format: data.format,
         difficulty: data.difficulty,
-        estimatedDuration: Number(data.estimatedDuration),
-        learningObjectives: data.learningObjectives || [],
-        isActive: true
+        estimated_duration: Number(data.estimatedDuration),
+        learning_objectives: data.learningObjectives || [],
+        is_active: true
       };
 
       console.log("Sending course data:", JSON.stringify(courseData, null, 2));

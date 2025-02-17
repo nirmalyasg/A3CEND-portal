@@ -20,7 +20,7 @@ import React from 'react';
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 
-const COURSE_FORMATS = ["video", "text", "interactive", "live"] as const;
+const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
 const ContentItem = ({ content }: { content: CourseContent }) => {
