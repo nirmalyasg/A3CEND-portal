@@ -7,7 +7,7 @@ import { learningPathsRouter } from "./routes/learning-paths";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import express from "express";
 import session from "express-session";
-import { testS3Connection, testBucketPath } from "./utils/s3";
+import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3"; // Added import for checkFileExistsInS3
 import { coachCohorts, cohortCoaches, coaches } from "@shared/schema";
 import { db } from "./db";
 import fileUpload from "express-fileupload";
@@ -81,9 +81,9 @@ export function registerRoutes(app: Express): Server {
       // For regular users, get courses from their assigned learning paths
       const userId = req.user?.id;
       if (!userId) {
-        return res.status(401).json({ 
+        return res.status(401).json({
           success: false,
-          message: "Authentication required" 
+          message: "Authentication required"
         });
       }
 
@@ -96,7 +96,7 @@ export function registerRoutes(app: Express): Server {
       });
     } catch (error) {
       console.error("Error fetching courses:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         success: false,
         message: "Failed to fetch courses",
         error: error instanceof Error ? error.message : 'Unknown error'
@@ -114,7 +114,7 @@ export function registerRoutes(app: Express): Server {
       res.json(course);
     } catch (error) {
       console.error("Error fetching course:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch course",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -125,9 +125,9 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/courses", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
-        return res.status(403).json({ 
+        return res.status(403).json({
           success: false,
-          message: "Only administrators can create courses" 
+          message: "Only administrators can create courses"
         });
       }
 
@@ -154,7 +154,7 @@ export function registerRoutes(app: Express): Server {
           requiredCourses: [],
           recommendedSkills: []
         },
-        learningObjectives: Array.isArray(req.body.learningObjectives) ? 
+        learningObjectives: Array.isArray(req.body.learningObjectives) ?
           req.body.learningObjectives.filter(obj => typeof obj === 'string' && obj.trim().length > 0) : [],
         isActive: true
       };
@@ -171,7 +171,7 @@ export function registerRoutes(app: Express): Server {
 
     } catch (error) {
       console.error("Error creating course:", error);
-      return res.status(500).json({ 
+      return res.status(500).json({
         success: false,
         message: "Failed to create course",
         error: error instanceof Error ? error.message : 'Unknown error'
@@ -198,7 +198,7 @@ export function registerRoutes(app: Express): Server {
       res.json(components.webinars);
     } catch (error) {
       console.error("Error fetching webinars:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch webinars",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -215,7 +215,7 @@ export function registerRoutes(app: Express): Server {
       res.json(webinar);
     } catch (error) {
       console.error("Error fetching webinar:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch webinar",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -241,7 +241,7 @@ export function registerRoutes(app: Express): Server {
       res.json(components.assessments);
     } catch (error) {
       console.error("Error fetching assessments:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch assessments",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -258,7 +258,7 @@ export function registerRoutes(app: Express): Server {
       res.json(assessment);
     } catch (error) {
       console.error("Error fetching assessment:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch assessment",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -284,7 +284,7 @@ export function registerRoutes(app: Express): Server {
       res.json(components.coachingTopics);
     } catch (error) {
       console.error("Error fetching coaching topics:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch coaching topics",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -298,7 +298,7 @@ export function registerRoutes(app: Express): Server {
       res.json(coaches);
     } catch (error) {
       console.error("Error fetching coaches:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch coaches",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -315,7 +315,7 @@ export function registerRoutes(app: Express): Server {
       res.json(coach);
     } catch (error) {
       console.error("Error fetching coach:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch coach",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -358,7 +358,7 @@ export function registerRoutes(app: Express): Server {
       res.json(profile);
     } catch (error) {
       console.error("Error fetching employee profile:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch employee profile",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -390,7 +390,7 @@ export function registerRoutes(app: Express): Server {
       res.json(skills);
     } catch (error) {
       console.error("Error fetching skills:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch skills",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -404,7 +404,7 @@ export function registerRoutes(app: Express): Server {
       res.json(cohorts);
     } catch (error) {
       console.error("Error fetching employee cohorts:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch employee cohorts",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -421,7 +421,7 @@ export function registerRoutes(app: Express): Server {
       res.json(cohort);
     } catch (error) {
       console.error("Error fetching employee cohort:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch employee cohort",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -435,7 +435,7 @@ export function registerRoutes(app: Express): Server {
       res.json(employees);
     } catch (error) {
       console.error("Error fetching employees:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch employees",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -459,7 +459,7 @@ export function registerRoutes(app: Express): Server {
       res.json(cohorts);
     } catch (error) {
       console.error("Error fetching coach cohorts:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch coach cohorts",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -487,7 +487,7 @@ export function registerRoutes(app: Express): Server {
       res.json(cohort);
     } catch (error) {
       console.error("Error fetching coach cohort:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch coach cohort",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
@@ -500,43 +500,43 @@ export function registerRoutes(app: Express): Server {
       // Input validation
       const courseId = parseInt(req.params.courseId);
       if (isNaN(courseId)) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           success: false,
-          message: "Invalid course ID" 
+          message: "Invalid course ID"
         });
       }
 
       // Course existence check
       const course = await storage.getCourse(courseId);
       if (!course) {
-        return res.status(404).json({ 
+        return res.status(404).json({
           success: false,
-          message: "Course not found" 
+          message: "Course not found"
         });
       }
 
       // File upload validation
       if (!req.files || !('file' in req.files)) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           success: false,
-          message: "No file uploaded" 
+          message: "No file uploaded"
         });
       }
 
       const uploadedFile = req.files.file;
       if (Array.isArray(uploadedFile)) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           success: false,
-          message: "Multiple files not supported" 
+          message: "Multiple files not supported"
         });
       }
 
       // Metadata validation
       const { category, title, description, isRequired } = req.body;
       if (!category || !title) {
-        return res.status(400).json({ 
+        return res.status(400).json({
           success: false,
-          message: "Category and title are required" 
+          message: "Category and title are required"
         });
       }
 
@@ -606,7 +606,7 @@ export function registerRoutes(app: Express): Server {
 
     } catch (error) {
       console.error("Error uploading course content:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         success: false,
         message: "Failed to upload course content",
         error: error instanceof Error ? error.message : 'Unknown error'
@@ -625,6 +625,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      // Get all content items for the course
       const content = await storage.getCourseContent(courseId);
       console.log(`Retrieved ${content.length} content items for course ${courseId}`);
 
@@ -632,33 +633,50 @@ export function registerRoutes(app: Express): Server {
       const activeContent = content.filter(item => item.isActive);
       console.log(`${activeContent.length} active content items found`);
 
-      // Generate signed URLs for each content item
+      // Check existence in S3 and generate signed URLs
       const contentWithUrls = await Promise.all(
         activeContent.map(async (item) => {
           if (item.fileKey) {
             try {
+              // First check if file exists in S3
+              const exists = await checkFileExistsInS3(item.fileKey);
+
+              if (!exists) {
+                console.log(`File not found in S3: ${item.fileKey}`);
+                // Update item status in database to mark as unavailable
+                await storage.updateCourseContentStatus(item.id, false);
+                return {
+                  ...item,
+                  isActive: false,
+                  url: null,
+                  error: 'File not found in storage'
+                };
+              }
+
+              // Generate signed URL only if file exists
               console.log(`Generating signed URL for content: ${item.title}, fileKey: ${item.fileKey}`);
               const url = await generateSignedUrl(
                 item.fileKey,
                 item.metadata?.mimeType || 'application/octet-stream'
               );
-              return { 
-                ...item, 
+
+              return {
+                ...item,
                 url,
-                signedUrl: url, // Add an explicit signedUrl field
-                directDownload: true 
+                signedUrl: url,
+                directDownload: true
               };
-            } catch (urlError) {
-              console.error('Error generating signed URL:', {
+            } catch (error) {
+              console.error('Error processing content item:', {
                 contentId: item.id,
                 fileKey: item.fileKey,
-                error: urlError
+                error
               });
-              return { 
-                ...item, 
+              return {
+                ...item,
                 url: null,
                 signedUrl: null,
-                error: 'Failed to generate access URL',
+                error: 'Failed to access content',
                 directDownload: false
               };
             }
@@ -667,13 +685,16 @@ export function registerRoutes(app: Express): Server {
         })
       );
 
-      // Log the response for debugging
-      console.log('Sending content response:', {
+      // Only return items that are still active and accessible
+      const availableContent = contentWithUrls.filter(item => item.isActive && !item.error);
+
+      console.log('Content response summary:', {
         totalItems: contentWithUrls.length,
-        itemsWithUrls: contentWithUrls.filter(item => item.url).length
+        availableItems: availableContent.length,
+        itemsWithUrls: availableContent.filter(item => item.url).length
       });
 
-      res.json(contentWithUrls); // Return the array directly as before
+      res.json(availableContent);
     } catch (error) {
       console.error("Error fetching course content:", error);
       res.status(500).json({

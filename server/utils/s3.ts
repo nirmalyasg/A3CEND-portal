@@ -77,6 +77,25 @@ export async function testS3Connection() {
   }
 }
 
+// Add new function to check if file exists in S3
+export async function checkFileExistsInS3(fileKey: string): Promise<boolean> {
+  try {
+    console.log('Checking if file exists in S3:', fileKey);
+
+    const command = new HeadObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: fileKey,
+    });
+
+    await s3Client.send(command);
+    console.log('File exists in S3:', fileKey);
+    return true;
+  } catch (error) {
+    console.log('File does not exist in S3:', fileKey);
+    return false;
+  }
+}
+
 // Check if document already exists
 async function checkDocumentExists(userId: number, title: string, documentType: string): Promise<boolean> {
   try {
