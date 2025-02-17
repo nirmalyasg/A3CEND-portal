@@ -121,6 +121,61 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add course creation endpoint
+  app.post("/api/courses", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ 
+          success: false,
+          message: "Only administrators can create courses" 
+        });
+      }
+
+      console.log("Creating course with data:", JSON.stringify(req.body, null, 2));
+
+      // Ensure required fields are present
+      const courseData = {
+        title: req.body.title,
+        description: req.body.description,
+        category: req.body.category,
+        skillIds: req.body.skillIds || [],
+        format: req.body.format,
+        difficulty: req.body.difficulty,
+        estimatedDuration: req.body.estimatedDuration,
+        learningObjectives: req.body.learningObjectives || [],
+        isActive: req.body.isActive !== false,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+
+      // Validate required fields
+      if (!courseData.title || !courseData.description || !courseData.category || 
+          !courseData.format || !courseData.difficulty) {
+        return res.status(400).json({
+          success: false,
+          message: "Missing required fields"
+        });
+      }
+
+      console.log("Formatted course data:", JSON.stringify(courseData, null, 2));
+
+      const course = await storage.createCourse(courseData);
+      console.log("Created course:", JSON.stringify(course, null, 2));
+
+      res.json({
+        success: true,
+        data: course
+      });
+    } catch (error) {
+      console.error("Error creating course:", error);
+      res.status(500).json({ 
+        success: false,
+        message: "Failed to create course",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Webinars endpoints
   app.get("/api/webinars", async (req, res) => {
     try {

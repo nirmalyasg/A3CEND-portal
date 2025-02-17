@@ -125,30 +125,43 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
-      const courseResponse = await apiRequest("POST", "/api/courses", {
-        ...data,
-        content: undefined
+      // Transform data to match the database schema
+      const courseData = {
+        title: data.title.trim(),
+        description: data.description.trim(),
+        category: data.category.trim(),
+        skillIds: data.skillIds || [],
+        format: data.format,
+        difficulty: data.difficulty,
+        estimatedDuration: Number(data.estimatedDuration),
+        learningObjectives: data.learningObjectives || [],
+        isActive: true
+      };
+
+      console.log("Sending course data:", courseData);
+
+      const courseResponse = await apiRequest<Course>("POST", "/api/courses", {
+        body: courseData
       });
 
       if (!courseResponse.ok) {
-        const error = await courseResponse.json();
-        throw new Error(error.message || "Failed to create course");
+        throw new Error(courseResponse.error || "Failed to create course");
       }
-
-      const course = await courseResponse.json();
 
       if (contentItems.length > 0) {
         const contentPromises = contentItems.map((content, index) =>
-          apiRequest("POST", `/api/courses/${course.id}/content`, {
-            ...content,
-            metadata: { order: index }
+          apiRequest("POST", `/api/courses/${courseResponse.data.id}/content`, {
+            body: {
+              ...content,
+              metadata: { order: index }
+            }
           })
         );
 
         await Promise.all(contentPromises);
       }
 
-      return course;
+      return courseResponse.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
@@ -158,6 +171,7 @@ export default function CoursesPage() {
       toast({ title: "Course created successfully" });
     },
     onError: (error: Error) => {
+      console.error("Course creation error:", error);
       toast({
         title: "Failed to create course",
         description: error.message,
