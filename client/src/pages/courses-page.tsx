@@ -27,7 +27,7 @@ interface LearningPathComponents {
   coachingTopics: any[];
 }
 
-const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
+const COURSE_FORMATS = ["video", "interactive", "hybrid", "self-paced", "instructor-led"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 const CONTENT_TYPES = ["video", "document", "audio", "link"] as const;
 
@@ -120,27 +120,34 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
-      const courseData = {
-        title: data.title.trim(),
-        description: data.description.trim(),
-        category: data.category.trim(),
-        skillIds: data.skillIds?.map(id => Number(id)) || [],
-        format: data.format,
-        difficulty: data.difficulty,
-        estimatedDuration: Number(data.estimatedDuration),
-        learningObjectives: data.learningObjectives || [],
-        isActive: true
-      };
+      try {
+        const courseData = {
+          title: data.title.trim(),
+          description: data.description.trim(),
+          category: data.category.trim(),
+          skillIds: data.skillIds?.map(id => Number(id)) || [],
+          format: data.format,
+          difficulty: data.difficulty,
+          estimatedDuration: Number(data.estimatedDuration),
+          learningObjectives: Array.isArray(data.learningObjectives) ? data.learningObjectives : [],
+          isActive: true
+        };
 
-      console.log("Sending course data:", courseData);
+        console.log("Sending course data:", JSON.stringify(courseData, null, 2));
 
-      const courseResponse = await apiRequest("POST", "/api/courses", courseData);
+        const courseResponse = await apiRequest("POST", "/api/courses", courseData);
 
-      if (!courseResponse.ok) {
-        throw new Error(courseResponse.error || "Failed to create course");
+        if (!courseResponse.ok) {
+          console.error("Course creation failed:", courseResponse);
+          throw new Error(courseResponse.error || "Failed to create course");
+        }
+
+        console.log("Course created successfully:", courseResponse.data);
+        return courseResponse.data;
+      } catch (error) {
+        console.error("Course creation error:", error);
+        throw error;
       }
-
-      return courseResponse.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
