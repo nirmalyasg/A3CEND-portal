@@ -16,7 +16,7 @@ const s3ClientConfig = {
 };
 
 // Get clean bucket name without any paths
-const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'learningmanageemnt';
+const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 const BUCKET_PREFIX = process.env.S3_BUCKET_NAME?.includes('/') ?
   process.env.S3_BUCKET_NAME.split('/').slice(1).join('/') :
   'Courses';
@@ -95,30 +95,46 @@ async function checkDocumentExists(userId: number, title: string, documentType: 
 // Add new function to generate signed URLs with proper content handling
 export async function generateSignedUrl(key: string, contentType?: string): Promise<string> {
   try {
-    // Create basic command with only essential parameters
-    const command = new GetObjectCommand({
-      Bucket: BUCKET_NAME,
-      Key: key,
-      ResponseContentType: contentType || 'application/octet-stream',
-    });
-
     console.log('Generating signed URL for:', {
       bucket: BUCKET_NAME,
       key,
       contentType
     });
 
+    const isPdf = contentType?.toLowerCase().includes('pdf');
+    const commandParams = {
+      Bucket: BUCKET_NAME,
+      Key: key,
+      ResponseContentType: contentType || 'application/octet-stream'
+    };
+
+    // Add specific parameters for PDFs
+    if (isPdf) {
+      Object.assign(commandParams, {
+        ResponseContentDisposition: 'inline',
+        ResponseCacheControl: 'no-cache, no-store, must-revalidate',
+        ResponseExpires: '0'
+      });
+    }
+
+    const command = new GetObjectCommand(commandParams);
     const url = await getSignedUrl(s3Client, command, {
       expiresIn: 3600 // URL expires in 1 hour
     });
 
-    console.log('Successfully generated signed URL');
+    console.log('Successfully generated signed URL:', {
+      isPdf,
+      contentType,
+      urlStart: url.substring(0, 100) + '...'
+    });
+
     return url;
   } catch (error) {
     console.error('Error generating signed URL:', {
       error,
       key,
-      contentType
+      contentType,
+      errorMessage: error instanceof Error ? error.message : 'Unknown error'
     });
     throw error;
   }
@@ -292,21 +308,20 @@ export async function uploadCourseContent(
   contentType: string,
   courseFolderName: string
 ): Promise<{ fileKey: string; url: string }> {
-  if (!BUCKET_NAME) {
-    throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
-  }
-
   try {
-    // Simple path structure: Courses/course_name/timestamp_filename
+    if (!BUCKET_NAME) {
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+    }
+
+    // Clean and normalize the course folder name
+    const normalizedCourseName = courseFolderName.trim().replace(/^\/+|\/+$/g, '');
+
+    // Create timestamp for unique file name
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    // Clean up path segments and join them properly
-    const pathSegments = [BUCKET_PREFIX, courseFolderName, `${timestamp}-${sanitizedFileName}`]
-      .filter(Boolean)  // Remove any empty segments
-      .map(segment => segment.trim())  // Trim any whitespace
-      .filter(segment => segment.length > 0);  // Remove any segments that are empty after trimming
 
-    const key = pathSegments.join('/');
+    // Construct the key with normalized path segments
+    const key = `${BUCKET_PREFIX}/${normalizedCourseName}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/');
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
@@ -315,22 +330,25 @@ export async function uploadCourseContent(
       fileSize: fileBuffer.length
     });
 
+    const isPdf = contentType.toLowerCase().includes('pdf');
+    const uploadParams = {
+      Bucket: BUCKET_NAME,
+      Key: key,
+      Body: fileBuffer,
+      ContentType: contentType,
+      ContentDisposition: isPdf ? 'inline' : 'attachment',
+      CacheControl: 'no-cache',
+      ACL: 'private',
+      Metadata: {
+        originalFileName: fileName,
+        uploadTimestamp: timestamp.toString(),
+        mimeType: contentType
+      }
+    };
+
     const upload = new Upload({
       client: s3Client,
-      params: {
-        Bucket: BUCKET_NAME,
-        Key: key,
-        Body: fileBuffer,
-        ContentType: contentType,
-        ContentDisposition: `inline; filename="${fileName}"`,
-        CacheControl: 'no-cache',
-        ACL: 'private',
-        Metadata: {
-          courseName: courseFolderName,
-          originalFileName: fileName,
-          uploadTimestamp: timestamp.toString()
-        }
-      },
+      params: uploadParams
     });
 
     upload.on('httpUploadProgress', (progress) => {
@@ -344,19 +362,27 @@ export async function uploadCourseContent(
     await upload.done();
     console.log('File uploaded successfully to S3:', key);
 
-    // Generate signed URL with proper error handling
+    // Verify the file exists in S3
     try {
+      const headCommand = new HeadObjectCommand({
+        Bucket: BUCKET_NAME,
+        Key: key
+      });
+      await s3Client.send(headCommand);
+      console.log('Verified file exists in S3');
+
       const url = await generateSignedUrl(key, contentType);
       console.log('Generated signed URL for uploaded file');
       return { fileKey: key, url };
-    } catch (urlError) {
-      console.error('Error generating signed URL after upload:', urlError);
-      throw new Error('File uploaded but failed to generate access URL');
+    } catch (verifyError) {
+      console.error('Error verifying uploaded file:', verifyError);
+      throw new Error('File upload could not be verified');
     }
   } catch (error) {
     console.error('Error uploading course content to S3:', {
       error,
-      bucket: BUCKET_NAME
+      bucket: BUCKET_NAME,
+      errorMessage: error instanceof Error ? error.message : 'Unknown error'
     });
     throw error;
   }
