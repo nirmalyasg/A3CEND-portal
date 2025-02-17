@@ -102,41 +102,40 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
     });
 
     const isPdf = contentType?.toLowerCase().includes('pdf');
-    const commandParams = {
+    const commandParams: any = {
       Bucket: BUCKET_NAME,
-      Key: key,
-      ResponseContentType: contentType || 'application/octet-stream'
+      Key: key
     };
 
-    // Add specific parameters for PDFs
+    // Add content type and disposition headers
+    if (contentType) {
+      commandParams.ResponseContentType = contentType;
+    }
+
+    // Special handling for PDFs
     if (isPdf) {
-      Object.assign(commandParams, {
-        ResponseContentDisposition: 'inline',
-        ResponseCacheControl: 'no-cache, no-store, must-revalidate',
-        ResponseExpires: '0'
-      });
+      commandParams.ResponseContentDisposition = 'inline';
+    } else {
+      commandParams.ResponseContentDisposition = 'attachment';
     }
 
     const command = new GetObjectCommand(commandParams);
+
     const url = await getSignedUrl(s3Client, command, {
       expiresIn: 3600 // URL expires in 1 hour
     });
 
-    console.log('Successfully generated signed URL:', {
+    console.log('Generated signed URL:', {
+      key,
       isPdf,
       contentType,
-      urlStart: url.substring(0, 100) + '...'
+      urlLength: url.length
     });
 
     return url;
   } catch (error) {
-    console.error('Error generating signed URL:', {
-      error,
-      key,
-      contentType,
-      errorMessage: error instanceof Error ? error.message : 'Unknown error'
-    });
-    throw error;
+    console.error('Error generating signed URL:', error);
+    throw new Error(`Failed to generate signed URL: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

@@ -637,12 +637,16 @@ export function registerRoutes(app: Express): Server {
         activeContent.map(async (item) => {
           if (item.fileKey) {
             try {
-              console.log(`Generating signed URL for content: ${item.title}`);
+              console.log(`Generating signed URL for content: ${item.title}, fileKey: ${item.fileKey}`);
               const url = await generateSignedUrl(
                 item.fileKey,
                 item.metadata?.mimeType || 'application/octet-stream'
               );
-              return { ...item, url };
+              return { 
+                ...item, 
+                url,
+                directDownload: true // Flag to indicate this is a direct S3 URL
+              };
             } catch (urlError) {
               console.error('Error generating signed URL:', {
                 contentId: item.id,
@@ -653,7 +657,8 @@ export function registerRoutes(app: Express): Server {
               return { 
                 ...item, 
                 url: null,
-                error: 'Failed to generate access URL'
+                error: 'Failed to generate access URL',
+                directDownload: false
               };
             }
           }
@@ -661,7 +666,10 @@ export function registerRoutes(app: Express): Server {
         })
       );
 
-      res.json(contentWithUrls);
+      res.json({
+        success: true,
+        data: contentWithUrls
+      });
     } catch (error) {
       console.error("Error fetching course content:", error);
       res.status(500).json({
