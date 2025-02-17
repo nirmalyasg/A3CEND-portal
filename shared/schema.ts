@@ -933,16 +933,16 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
     modelId: z.string(),
     promptTemplate: z.string(),
     contextInstructions: z.array(z.string()),
-    maxTokens: z.number(),
-    temperature: z.number(),
+    maxTokens: z.number().min(1).max(4096),
+    temperature: z.number().min(0).max(1)
   }).optional().nullable(),
   chatHistory: z.object({
     messages: z.array(z.object({
       role: z.enum(['user', 'assistant']),
       content: z.string(),
-      timestamp: z.string(),
-    })),
-  }).optional().nullable(),
+      timestamp: z.string()
+    }))
+  }).optional().nullable()
 });
 export const insertCourseModuleSchema = createInsertSchema(courseModules).extend({
   title: z.string().min(1, "Title is required"),

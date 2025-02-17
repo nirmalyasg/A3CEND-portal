@@ -403,7 +403,7 @@ function CourseChat({ course }: { course: Course }) {
   );
 }
 
-export default function CourseDetailsPage({ params }: { params: { id: string } }) {
+function CourseDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -448,7 +448,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
         contextInstructions: [] as string[],
         promptTemplate: "",
       }
-    },
+    }
   });
 
   React.useEffect(() => {
@@ -481,10 +481,25 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
+      const formattedData = {
+        ...data,
+        knowledgeBase: data.knowledgeBase.enabled ? {
+          enabled: true,
+          modelId: String(data.knowledgeBase.modelId),
+          maxTokens: Number(data.knowledgeBase.maxTokens),
+          temperature: Number(data.knowledgeBase.temperature),
+          contextInstructions: Array.isArray(data.knowledgeBase.contextInstructions)
+            ? data.knowledgeBase.contextInstructions.filter(Boolean)
+            : [],
+          promptTemplate: String(data.knowledgeBase.promptTemplate || "")
+        } : null
+      };
+
       const response = await apiRequest(`/api/courses/${courseId}`, {
         method: "PATCH",
-        body: JSON.stringify(data)
+        body: JSON.stringify(formattedData)
       });
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to update course");
@@ -506,21 +521,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   });
 
   const onSubmit = (data: any) => {
-    // Ensure knowledgeBase data is properly formatted
-    const formattedData = {
-      ...data,
-      knowledgeBase: {
-        ...data.knowledgeBase,
-        enabled: Boolean(data.knowledgeBase?.enabled),
-        maxTokens: Number(data.knowledgeBase?.maxTokens),
-        temperature: Number(data.knowledgeBase?.temperature),
-        contextInstructions: Array.isArray(data.knowledgeBase?.contextInstructions)
-          ? data.knowledgeBase.contextInstructions.filter(Boolean)
-          : []
-      }
-    };
-
-    updateMutation.mutate(formattedData);
+    updateMutation.mutate(data);
   };
 
   const { data: courseContent, isLoading: isLoadingContent } = useQuery<CourseContent[]>({
@@ -974,3 +975,5 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     </DashboardLayout>
   );
 }
+
+export default CourseDetailsPage;
