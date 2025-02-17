@@ -1,52 +1,55 @@
-import React from 'react';
-import { DialogPrimitive } from './DialogPrimitive';
+import * as React from "react"
+import * as DialogPrimitive from "@radix-ui/react-dialog"
+import { X } from "lucide-react"
+import { cn } from "@/lib/utils"
 
+const Dialog = DialogPrimitive.Root
+const DialogTrigger = DialogPrimitive.Trigger
+const DialogPortal = DialogPrimitive.Portal
 
-export const DialogContent = React.forwardRef<
+const DialogOverlay = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Overlay>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
+>(({ className, ...props }, ref) => (
+  <DialogPrimitive.Overlay
+    ref={ref}
+    className={cn(
+      "fixed inset-0 z-50 bg-black/80",
+      className
+    )}
+    {...props}
+  />
+))
+
+const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
-  <DialogPrimitive.Content ref={ref} className={className} aria-describedby="dialog-description" {...props}>
-    {children}
-  </DialogPrimitive.Content>
-));
+  <DialogPortal>
+    <DialogOverlay />
+    <DialogPrimitive.Content
+      ref={ref}
+      className={cn(
+        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg",
+        className
+      )}
+      {...props}
+    >
+      {children}
+      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+        <X className="h-4 w-4" />
+        <span className="sr-only">Close</span>
+      </DialogPrimitive.Close>
+    </DialogPrimitive.Content>
+  </DialogPortal>
+))
 
 
-export const DialogFooter = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Footer>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Footer>
->(({ className, children, ...props }, ref) => (
-  <DialogPrimitive.Footer ref={ref} className={className} {...props}>
-    {children}
-  </DialogPrimitive.Footer>
-));
-
-
-export const DialogHeader = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Header>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Header>
->(({ className, children, ...props }, ref) => (
-  <DialogPrimitive.Header ref={ref} className={className} {...props}>
-    {children}
-  </DialogPrimitive.Header>
-));
-
-
-export const DialogPrimitive = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive>
->(({ className, children, ...props }, ref) => (
-  <div className={className} ref={ref} role="dialog" {...props}>
-    {children}
-  </div>
-));
-
-
-export const DialogTrigger = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
-  <DialogPrimitive.Trigger ref={ref} className={className} {...props}>
-    {children}
-  </DialogPrimitive.Trigger>
-));
+export {
+  Dialog,
+  DialogPortal,
+  DialogContent,
+  DialogOverlay,
+  DialogTrigger,
+  DialogPrimitive
+};
