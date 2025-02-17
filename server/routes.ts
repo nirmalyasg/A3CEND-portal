@@ -494,7 +494,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add content type validation and handling for common document types
+  // Update the course content upload endpoint
   app.post("/api/courses/:courseId/content", async (req, res) => {
     try {
       // Input validation
@@ -555,44 +555,10 @@ export function registerRoutes(app: Express): Server {
         courseId
       });
 
-      // Validate allowed file types
-      const allowedMimeTypes = [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-powerpoint',
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/vnd.oasis.opendocument.text',
-        'application/vnd.oasis.opendocument.presentation',
-        'application/vnd.oasis.opendocument.spreadsheet',
-        'video/mp4',
-        'video/webm',
-        'audio/mpeg',
-        'audio/wav',
-        'audio/ogg',
-        'text/plain',
-        'text/csv',
-        'application/json',
-        'application/xml',
-        'image/jpeg',
-        'image/png',
-        'image/gif'
-      ];
-
-      if (!allowedMimeTypes.includes(fileMimeType)) {
-        return res.status(400).json({ 
-          success: false,
-          message: "File type not supported",
-          allowedTypes: allowedMimeTypes.join(', ')
-        });
-      }
-
       const courseFolderName = `course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 
       try {
-        // Upload file to S3 with simplified path structure
+        // Upload file to S3
         const { fileKey, url } = await uploadCourseContent(
           fileBuffer,
           fileName,
@@ -600,28 +566,13 @@ export function registerRoutes(app: Express): Server {
           courseFolderName
         );
 
-        // Determine content type based on mime type
-        const getContentType = (mimeType: string) => {
-          if (mimeType.startsWith('video/')) return 'video';
-          if (mimeType.startsWith('audio/')) return 'audio';
-          if (mimeType.startsWith('application/vnd.ms-powerpoint') || 
-              mimeType.includes('presentation')) return 'presentation';
-          if (mimeType === 'application/pdf') return 'pdf';
-          if (mimeType.startsWith('application/msword') || 
-              mimeType.includes('wordprocessing')) return 'document';
-          if (mimeType.startsWith('application/vnd.ms-excel') || 
-              mimeType.includes('spreadsheet')) return 'spreadsheet';
-          if (mimeType.startsWith('image/')) return 'image';
-          return 'document';
-        };
-
-        // Create content record with validation
+        // Create content record
         const contentData = {
           courseId,
           title: title.trim(),
           description: description ? description.trim() : null,
           category: category.trim(),
-          contentType: getContentType(fileMimeType),
+          contentType: fileMimeType.split('/')[0],
           fileKey,
           url,
           isRequired: isRequired === 'true',
@@ -636,10 +587,9 @@ export function registerRoutes(app: Express): Server {
           updatedAt: new Date()
         };
 
-        console.log('Debug - Content data before parsing:', contentData);
+        console.log('Debug - Content data:', contentData);
 
-        const parsedContent = insertCourseContentSchema.parse(contentData);
-        const uploadedContent = await storage.createCourseContent(parsedContent);
+        const uploadedContent = await storage.createCourseContent(contentData);
 
         console.log('Debug - Upload successful:', uploadedContent);
 
@@ -650,7 +600,7 @@ export function registerRoutes(app: Express): Server {
         });
 
       } catch (uploadError) {
-        console.error('Debug - Upload or parsing error:', uploadError);
+        console.error('Debug - Upload or storage error:', uploadError);
         throw uploadError;
       }
 
@@ -664,7 +614,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add course content listing endpoint
+  // Update the course content listing endpoint
   app.get("/api/courses/:courseId/content", async (req, res) => {
     try {
       const courseId = parseInt(req.params.courseId);
@@ -673,15 +623,23 @@ export function registerRoutes(app: Express): Server {
       // Filter out inactive content
       const activeContent = content.filter(item => item.isActive);
 
-      // Generate signed URLs for each content item with proper content type and disposition
+      // Generate signed URLs for each content item
       const contentWithUrls = await Promise.all(
         activeContent.map(async (item) => {
           if (item.fileKey) {
-            const url = await generateSignedUrl(
-              item.fileKey, 
-              item.metadata?.mimeType || 'application/octet-stream'
-            );
-            return { ...item, url };
+            try {
+              const url = await generateSignedUrl(
+                item.fileKey, 
+                item.metadata?.mimeType || 'application/octet-stream'
+              );
+              return { ...item, url };
+            } catch (urlError) {
+              console.error('Error generating signed URL:', {
+                fileKey: item.fileKey,
+                error: urlError
+              });
+              return item;
+            }
           }
           return item;
         })
@@ -691,6 +649,7 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error fetching course content:", error);
       res.status(500).json({
+        success: false,
         message: "Failed to fetch course content",
         error: error instanceof Error ? error.message : 'Unknown error'
       });

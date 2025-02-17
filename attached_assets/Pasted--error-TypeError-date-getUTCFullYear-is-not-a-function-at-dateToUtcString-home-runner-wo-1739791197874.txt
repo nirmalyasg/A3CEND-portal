@@ -1,0 +1,62 @@
+  error: TypeError: date.getUTCFullYear is not a function
+      at dateToUtcString (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:588:21)
+      at query (/home/runner/workspace/node_modules/@aws-sdk/client-s3/dist-cjs/protocols/Aws_restXml.js:827:99)
+      at applyInstruction (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:1100:27)
+      at map (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:1041:5)
+      at se_GetObjectCommand (/home/runner/workspace/node_modules/@aws-sdk/client-s3/dist-cjs/protocols/Aws_restXml.js:820:43)
+      at /home/runner/workspace/node_modules/@smithy/middleware-serde/dist-cjs/index.js:64:25
+      at /home/runner/workspace/node_modules/@smithy/middleware-endpoint/dist-cjs/index.js:199:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/region-redirect-endpoint-middleware.js:14:24
+      at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/region-redirect-middleware.js:9:20
+      at async /home/runner/workspace/node_modules/@aws-sdk/middleware-logger/dist-cjs/loggerMiddleware.js:7:26
+      at async getSignedUrl (/home/runner/workspace/node_modules/@aws-sdk/s3-request-presigner/dist-cjs/index.js:176:22)
+      at async generateSignedUrl (/home/runner/workspace/server/utils/s3.ts:111:12)
+      at async uploadCourseContent (/home/runner/workspace/server/utils/s3.ts:335:17)
+      at async <anonymous> (/home/runner/workspace/server/routes.ts:596:34),
+  metadata: undefined
+}
+Error generating signed URL: TypeError: date.getUTCFullYear is not a function
+    at dateToUtcString (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:588:21)
+    at query (/home/runner/workspace/node_modules/@aws-sdk/client-s3/dist-cjs/protocols/Aws_restXml.js:827:99)
+    at applyInstruction (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:1100:27)
+    at map (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:1041:5)
+    at se_GetObjectCommand (/home/runner/workspace/node_modules/@aws-sdk/client-s3/dist-cjs/protocols/Aws_restXml.js:820:43)
+    at /home/runner/workspace/node_modules/@smithy/middleware-serde/dist-cjs/index.js:64:25
+    at /home/runner/workspace/node_modules/@smithy/middleware-endpoint/dist-cjs/index.js:199:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/region-redirect-endpoint-middleware.js:14:24
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/region-redirect-middleware.js:9:20
+    at async /home/runner/workspace/node_modules/@aws-sdk/middleware-logger/dist-cjs/loggerMiddleware.js:7:26
+    at async getSignedUrl (/home/runner/workspace/node_modules/@aws-sdk/s3-request-presigner/dist-cjs/index.js:176:22)
+    at async generateSignedUrl (/home/runner/workspace/server/utils/s3.ts:111:12)
+    at async uploadCourseContent (/home/runner/workspace/server/utils/s3.ts:335:17)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:596:34)
+Error uploading course content to S3: {
+  error: TypeError: date.getUTCFullYear is not a function
+      at dateToUtcString (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:588:21)
+      at query (/home/runner/workspace/node_modules/@aws-sdk/client-s3/dist-cjs/protocols/Aws_restXml.js:827:99)
+      at applyInstruction (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:1100:27)
+      at map (/home/runner/workspace/node_modules/@smithy/smithy-client/dist-cjs/index.js:1041:5)
+      at se_GetObjectCommand (/home/runner/workspace/node_modules/@aws-sdk/client-s3/dist-cjs/protocols/Aws_restXml.js:820:43)
+      at /home/runner/workspace/node_modules/@smithy/middleware-serde/dist-cjs/index.js:64:25
+      at /home/runner/workspace/node_modules/@smithy/middleware-endpoint/dist-cjs/index.js:199:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/region-redirect-endpoint-middleware.js:14:24
+      at async /home/runner/workspace/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/region-redirect-middleware.js:9:20
+      at async /home/runner/workspace/node_modules/@aws-sdk/middleware-logger/dist-cjs/loggerMiddleware.js:7:26
+      at async getSignedUrl (/home/runner/workspace/node_modules/@aws-sdk/s3-request-presigner/dist-cjs/index.js:176:22)
+      at async generateSignedUrl (/home/runner/workspace/server/utils/s3.ts:111:12)
+      at async uploadCourseContent (/home/runner/workspace/server/utils/s3.ts:335:17)
+      at async <anonymous> (/home/runner/workspace/server/routes.ts:596:34),
+  bucket: 'a3cend-kb'
+}
+Debug - Upload or parsing error: Error: date.getUTCFullYear is not a function
+    at uploadCourseContent (/home/runner/workspace/server/utils/s3.ts:349:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:596:34)
+Error uploading course content: Error: date.getUTCFullYear is not a function
+    at uploadCourseContent (/home/runner/workspace/server/utils/s3.ts:349:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:596:34)
+11:18:26 AM [express] POST /api/courses/4/content 500 in 1842ms :: {"success":false,"message":"Failed…

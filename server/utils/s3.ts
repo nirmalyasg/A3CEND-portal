@@ -104,7 +104,7 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
       // Add response headers for better browser handling
       ...(contentType === 'application/pdf' && {
         ResponseCacheControl: 'no-cache',
-        ResponseExpires: new Date().toUTCString()
+        ResponseExpires: new Date() // Changed from string to Date object
       })
     });
 
@@ -276,7 +276,7 @@ export async function testBucketPath(path: string = BUCKET_PREFIX) {
   }
 }
 
-// Enhanced uploadCourseContent with better error handling and logging
+// Upload course content to S3
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -289,7 +289,6 @@ export async function uploadCourseContent(
 
   try {
     // Simple path structure: Courses/course_name/timestamp_filename
-    // Ensure no double slashes by using path.join-like logic
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
     const key = [BUCKET_PREFIX, courseFolderName, `${timestamp}-${sanitizedFileName}`]
@@ -330,17 +329,17 @@ export async function uploadCourseContent(
     });
 
     await upload.done();
+    console.log('File uploaded successfully to S3:', key);
 
-    // Generate signed URL with content disposition
-    const url = await generateSignedUrl(key, contentType);
-
-    console.log('Successfully uploaded course content to S3:', {
-      bucket: BUCKET_NAME,
-      key,
-      url
-    });
-
-    return { fileKey: key, url };
+    // Generate signed URL with proper error handling
+    try {
+      const url = await generateSignedUrl(key, contentType);
+      console.log('Generated signed URL for uploaded file');
+      return { fileKey: key, url };
+    } catch (urlError) {
+      console.error('Error generating signed URL after upload:', urlError);
+      throw new Error('File uploaded but failed to generate access URL');
+    }
   } catch (error) {
     console.error('Error uploading course content to S3:', {
       error,
