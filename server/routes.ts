@@ -589,17 +589,15 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Create safe course folder name
       const courseFolderName = `course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 
       try {
-        // Upload file to S3 with course-specific folder
+        // Upload file to S3 with simplified path structure
         const { fileKey, url } = await uploadCourseContent(
           fileBuffer,
           fileName,
           fileMimeType,
-          courseFolderName,
-          category
+          courseFolderName
         );
 
         // Determine content type based on mime type
@@ -632,7 +630,6 @@ export function registerRoutes(app: Express): Server {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
             fileName: fileName,
-            courseFolderName,
             uploadedAt: new Date().toISOString()
           },
           createdAt: new Date(),

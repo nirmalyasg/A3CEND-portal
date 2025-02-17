@@ -273,31 +273,23 @@ export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
   contentType: string,
-  courseFolderName: string,
-  category: string
+  courseFolderName: string
 ): Promise<{ fileKey: string; url: string }> {
   if (!BUCKET_NAME) {
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
   }
 
-  // Create path: Courses/courseFolderName/category/timestamp-filename
-  const sanitizedCategory = category.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  const timestamp = Date.now();
-  const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-  const key = `${BUCKET_PREFIX}/${courseFolderName}/${sanitizedCategory}/${timestamp}-${sanitizedFileName}`;
-
   try {
-    // First test if we can access the path
-    const pathTest = await testBucketPath(`${BUCKET_PREFIX}/${courseFolderName}`);
-    console.log('Path test result:', pathTest);
+    // Simple path structure: Courses/course_name/timestamp_filename
+    const timestamp = Date.now();
+    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
+    const key = `${BUCKET_PREFIX}/${courseFolderName}/${timestamp}-${sanitizedFileName}`;
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
       key,
       contentType,
-      fileSize: fileBuffer.length,
-      courseFolderName,
-      category
+      fileSize: fileBuffer.length
     });
 
     const upload = new Upload({
@@ -310,8 +302,8 @@ export async function uploadCourseContent(
         ACL: 'private',
         Metadata: {
           courseName: courseFolderName,
-          category: sanitizedCategory,
-          originalFileName: fileName
+          originalFileName: fileName,
+          uploadTimestamp: timestamp.toString()
         }
       },
     });
@@ -326,7 +318,7 @@ export async function uploadCourseContent(
 
     await upload.done();
 
-    // Generate signed URL with longer expiration for initial preview
+    // Generate signed URL
     const url = await generateSignedUrl(key);
 
     console.log('Successfully uploaded course content to S3:', {
@@ -339,8 +331,7 @@ export async function uploadCourseContent(
   } catch (error) {
     console.error('Error uploading course content to S3:', {
       error,
-      bucket: BUCKET_NAME,
-      key
+      bucket: BUCKET_NAME
     });
     throw new Error(error instanceof Error ? error.message : 'Failed to upload file to S3');
   }
