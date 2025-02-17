@@ -76,16 +76,22 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
+      // Clean and validate all strings to ensure no HTML content
+      const sanitizeString = (str: string | null | undefined): string => {
+        if (!str) return '';
+        return str.replace(/[<>]/g, '').trim();
+      };
+
       const courseData = {
-        title: (data.title || '').trim(),
-        description: (data.description || '').trim(),
-        category: (data.category || '').trim(),
+        title: sanitizeString(data.title),
+        description: sanitizeString(data.description),
+        category: sanitizeString(data.category),
         skillIds: Array.isArray(data.skillIds) ? data.skillIds.map(id => Number(id)) : [],
         format: data.format || 'self-paced',
         difficulty: data.difficulty || 'beginner',
-        estimatedDuration: parseInt(data.estimatedDuration?.toString() || '0'),
+        estimatedDuration: Math.max(1, parseInt(data.estimatedDuration?.toString() || '0')),
         learningObjectives: Array.isArray(data.learningObjectives) ? 
-          data.learningObjectives.filter(obj => typeof obj === 'string') : [],
+          data.learningObjectives.map(obj => sanitizeString(obj)).filter(Boolean) : [],
         isActive: true
       };
 
