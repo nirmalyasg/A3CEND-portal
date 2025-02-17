@@ -235,14 +235,24 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Processed course update data:", courseData);
 
-      // Update the course
-      const updatedCourse = await storage.updateCourse(courseId, courseData);
-      console.log("Course updated successfully:", updatedCourse);
+      try {
+        // Update the course
+        const updatedCourse = await storage.updateCourse(courseId, courseData);
 
-      return res.json({
-        success: true,
-        data: updatedCourse
-      });
+        if (!updatedCourse) {
+          throw new Error("Failed to update course");
+        }
+
+        console.log("Course updated successfully:", updatedCourse);
+
+        return res.status(200).json({
+          success: true,
+          data: updatedCourse
+        });
+      } catch (updateError) {
+        console.error("Error during course update:", updateError);
+        throw updateError;
+      }
 
     } catch (error) {
       console.error("Error updating course:", error);
