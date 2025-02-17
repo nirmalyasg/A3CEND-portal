@@ -26,7 +26,7 @@ const createCourseSchema = z.object({
   description: z.string().min(1, "Description is required"),
   category: z.string().min(1, "Category is required"),
   skillIds: z.array(z.number()).min(1, "At least one skill must be selected"),
-  format: z.enum(["video", "interactive", "hybrid", "self-paced", "instructor-led"]),
+  format: z.enum(["self-paced", "instructor-led", "hybrid"]),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
   learningObjectives: z.array(z.string()).default([]),
@@ -66,7 +66,7 @@ export default function CoursesPage() {
       description: "",
       category: "",
       skillIds: [],
-      format: "video",
+      format: "self-paced",
       difficulty: "beginner",
       estimatedDuration: 60,
       learningObjectives: [],
@@ -76,10 +76,24 @@ export default function CoursesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
-      const response = await apiRequest("POST", "/api/courses", data);
+      const courseData = {
+        title: data.title.trim(),
+        description: data.description.trim(),
+        category: data.category.trim(),
+        skillIds: data.skillIds?.map(id => Number(id)) || [],
+        format: data.format as "self-paced" | "instructor-led" | "hybrid",
+        difficulty: data.difficulty,
+        estimatedDuration: Number(data.estimatedDuration),
+        learningObjectives: [],
+        isActive: true
+      };
+
+      const response = await apiRequest("POST", "/api/courses", courseData);
+
       if (!response.ok) {
         throw new Error(response.error || "Failed to create course");
       }
+
       return response.data;
     },
     onSuccess: () => {
@@ -201,7 +215,7 @@ export default function CoursesPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {["video", "interactive", "hybrid", "self-paced", "instructor-led"].map((format) => (
+                              {["self-paced", "instructor-led", "hybrid"].map((format) => (
                                 <SelectItem key={format} value={format}>
                                   {format.charAt(0).toUpperCase() + format.slice(1)}
                                 </SelectItem>
