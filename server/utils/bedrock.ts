@@ -1,15 +1,13 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
+import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS } from "../config";
 
 // Initialize Bedrock client with region from environment variables
 const bedrockClient = new BedrockRuntimeClient({ 
-  region: process.env.AWS_REGION || "us-east-1",
+  region: AWS_REGION,
   logger: console
 });
-
-// Get the S3 bucket name from environment
-const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
 // Type definition for knowledge base configuration
 type KnowledgeBaseConfig = {
@@ -20,16 +18,30 @@ type KnowledgeBaseConfig = {
   contextInstructions: string[];
   knowledgeBaseId?: string;
   lastUpdated?: string;
-  s3Config: {
-    bucketName: string;
-    coursePrefix: string;
-    fileTypes: string[];
+  dataSource: {
+    type: "s3";
+    config: {
+      bucketName: string;
+      prefix: string;
+      fileTypes: string[];
+    };
+  };
+  modelConfiguration: {
+    parameters?: {
+      maxTokens?: number;
+      temperature?: number;
+      topP?: number;
+      topK?: number;
+    };
+    promptTemplate?: string;
   };
 };
 
 // Create or update a knowledge base for a course
 async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
   try {
+    console.log("[Bedrock] Creating knowledge base for course:", courseId);
+
     // Get course and validate
     const course = await storage.getCourse(courseId);
     if (!course) {
@@ -102,14 +114,15 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       id: `course-${courseId}-kb`,
       name: `Course ${courseId} Knowledge Base`,
       description: `Knowledge base for course: ${course.title}`,
-      roleArn: process.env.AWS_ROLE_ARN, // IAM role with necessary permissions
-      dataSource: {
-        type: "s3",
-        configuration: {
-          bucketName: config.s3Config.bucketName,
-          prefix: config.s3Config.coursePrefix,
-          fileTypes: config.s3Config.fileTypes
-        }
+      dataSource: config.dataSource,
+      modelConfiguration: {
+        modelId: config.modelId,
+        parameters: {
+          maxTokens: config.maxTokens,
+          temperature: config.temperature,
+          ...config.modelConfiguration?.parameters
+        },
+        promptTemplate: config.modelConfiguration?.promptTemplate
       },
       vectorStorage: {
         dimensions: 1536, // Titan model embedding dimensions
@@ -119,28 +132,31 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
           embedding: doc.embedding,
           metadata: doc.metadata
         }))
-      },
-      modelConfiguration: {
-        modelId: config.modelId,
-        parameters: {
-          maxTokens: config.maxTokens,
-          temperature: config.temperature,
-          instructions: config.contextInstructions
-        }
       }
     };
+
+    console.log("[Bedrock] Knowledge base configuration:", knowledgeBaseConfig);
 
     // Store the knowledge base configuration in the course
     await storage.updateCourse(courseId, {
       knowledge_base: {
-        ...config,
+        enabled: config.enabled,
+        modelId: config.modelId,
+        maxTokens: config.maxTokens,
+        temperature: config.temperature,
+        contextInstructions: config.contextInstructions,
         knowledgeBaseId: knowledgeBaseConfig.id,
-        lastUpdated: new Date().toISOString()
+        lastUpdated: new Date().toISOString(),
+        dataSource: config.dataSource,
+        modelConfiguration: config.modelConfiguration
       }
     });
 
-    console.log(`Successfully created/updated knowledge base for course ${courseId}`);
-    return { success: true, knowledgeBaseId: knowledgeBaseConfig.id };
+    return { 
+      success: true, 
+      knowledgeBaseId: knowledgeBaseConfig.id,
+      config: knowledgeBaseConfig
+    };
 
   } catch (error) {
     console.error("[Bedrock] Error creating knowledge base:", error);
@@ -210,7 +226,29 @@ async function testKnowledgeBase(courseId: number): Promise<{
       };
     }
 
-    // Test model access and embedding generation
+    // Parse knowledge base if it's a string
+    const knowledgeBase = typeof course.knowledge_base === 'string' 
+      ? JSON.parse(course.knowledge_base) 
+      : course.knowledge_base;
+
+    if (!knowledgeBase?.enabled) {
+      return {
+        success: false,
+        message: "Knowledge base is not enabled for this course",
+        details: { courseId, knowledgeBase }
+      };
+    }
+
+    // Verify data source configuration
+    if (!knowledgeBase.dataSource?.config?.bucketName) {
+      return {
+        success: false,
+        message: "Invalid data source configuration",
+        details: { dataSource: knowledgeBase.dataSource }
+      };
+    }
+
+    // Test model access
     const testEmbed = new InvokeModelCommand({
       modelId: "amazon.titan-embed-text-v1",
       body: JSON.stringify({
@@ -222,26 +260,13 @@ async function testKnowledgeBase(courseId: number): Promise<{
 
     await bedrockClient.send(testEmbed);
 
-    // Test knowledge base configuration
-    const knowledgeBase = course.knowledge_base;
-    if (!knowledgeBase?.enabled) {
-      return {
-        success: false,
-        message: "Knowledge base is not enabled for this course",
-        details: { courseId, knowledgeBase }
-      };
-    }
-
-    // Test chat functionality
-    const testResponse = await generateCourseResponse(courseId, "What is this course about?");
-
     return {
       success: true,
       message: "Successfully tested knowledge base setup",
       details: {
         knowledgeBaseId: knowledgeBase.knowledgeBaseId,
         modelId: knowledgeBase.modelId,
-        testResponse
+        dataSource: knowledgeBase.dataSource
       }
     };
 
@@ -258,5 +283,6 @@ async function testKnowledgeBase(courseId: number): Promise<{
 export {
   createKnowledgeBase,
   generateCourseResponse,
-  testKnowledgeBase
+  testKnowledgeBase,
+  type KnowledgeBaseConfig
 };

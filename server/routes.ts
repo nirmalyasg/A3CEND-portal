@@ -269,6 +269,8 @@ export function registerRoutes(app: Express): Server {
       // Format knowledge base data if provided
       let knowledge_base;
       if (req.body.knowledge_base) {
+        const coursePrefix = `courses/course_${courseId}_${req.body.title?.toLowerCase().replace(/[^a-z0-9]/g, '_') || existingCourse.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+
         knowledge_base = {
           enabled: Boolean(req.body.knowledge_base.enabled),
           modelId: req.body.knowledge_base.modelId || "anthropic.claude-v2",
@@ -276,10 +278,22 @@ export function registerRoutes(app: Express): Server {
           temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
           contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ?
             req.body.knowledge_base.contextInstructions.filter(Boolean) : [],
-          s3Config: {
-            bucketName: BUCKET_NAME,
-            coursePrefix: `courses/course_${courseId}_${req.body.title?.toLowerCase().replace(/[^a-z0-9]/g, '_') || existingCourse.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
-            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
+          dataSource: {
+            type: "s3",
+            config: {
+              bucketName: BUCKET_NAME,
+              prefix: coursePrefix,
+              fileTypes: [".pdf", ".txt", ".doc", ".docx"]
+            }
+          },
+          modelConfiguration: {
+            parameters: {
+              maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "1000"))),
+              temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
+              topP: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.topP?.toString() || "0.7"))),
+              topK: Math.min(100, Math.max(1, parseInt(req.body.knowledge_base.topK?.toString() || "50")))
+            },
+            promptTemplate: req.body.knowledge_base.promptTemplate || "Please answer the following question based on the course materials:"
           }
         };
 
@@ -293,9 +307,6 @@ export function registerRoutes(app: Express): Server {
           try {
             const result = await createKnowledgeBase(courseId, knowledge_base);
             console.log("[Knowledge Base] Creation result:", result);
-
-            // Update knowledge base with the created ID
-            knowledge_base.knowledgeBaseId = result.knowledgeBaseId;
           } catch (kbError) {
             console.error("[Knowledge Base] Creation error:", kbError);
             return res.status(500).json({
@@ -313,8 +324,8 @@ export function registerRoutes(app: Express): Server {
       const courseData = {
         title: req.body.title?.trim() || existingCourse.title,
         description: req.body.description?.trim() || existingCourse.description,
-        category: existingCourse.category, // Keep existing category
-        skillIds: existingCourse.skillIds, // Keep existing skills
+        category: existingCourse.category,
+        skillIds: existingCourse.skillIds,
         format: req.body.format || existingCourse.format,
         difficulty: req.body.difficulty || existingCourse.difficulty,
         estimatedDuration: req.body.estimatedDuration ?
