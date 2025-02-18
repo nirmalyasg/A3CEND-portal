@@ -1204,6 +1204,56 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Add a test endpoint for knowledge base creation
+  app.post("/api/courses/:courseId/knowledge-base/test", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can test knowledge base creation"
+        });
+      }
+
+      const courseId = parseInt(req.params.courseId);
+      if (isNaN(courseId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid course ID"
+        });
+      }
+
+      console.log("[Knowledge Base Test] Starting test for course:", {
+        courseId,
+        config: req.body
+      });
+
+      // Create a test knowledge base
+      const result = await createKnowledgeBase(courseId, req.body);
+
+      // Test the knowledge base functionality
+      const testResult = await testKnowledgeBase(courseId);
+
+      console.log("[Knowledge Base Test] Results:", {
+        creation: result,
+        test: testResult
+      });
+
+      res.json({
+        success: true,
+        creation: result,
+        test: testResult
+      });
+
+    } catch (error) {
+      console.error("[Knowledge Base Test] Error:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to test knowledge base",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
