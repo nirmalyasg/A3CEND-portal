@@ -25,14 +25,146 @@ interface KnowledgeBaseConfig {
 // Get the S3 bucket name from environment
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
-// Update path handling function to ensure consistent casing and no double slashes
-export function getCourseMaterialLocation(courseId: number, courseName: string): string {
+// Update path handling function to ensure consistent casing
+function getCourseMaterialLocation(courseId: number, courseName: string): string {
   const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
   return `courses/course_${courseId}_${sanitizedName}`.toLowerCase();
 }
 
-// Update generateCourseResponse function with better error handling and logging
-export async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
+// Test S3 content access
+async function testS3ContentAccess(courseId: number): Promise<{
+  success: boolean;
+  message: string;
+  details?: any;
+}> {
+  try {
+    console.log("[Bedrock Test] Starting S3 content access test for course:", courseId);
+
+    const course = await storage.getCourse(courseId);
+    if (!course) {
+      return {
+        success: false,
+        message: "Course not found"
+      };
+    }
+
+    const courseContent = await storage.getCourseContent(courseId);
+    if (!courseContent?.length) {
+      return {
+        success: false,
+        message: "No course content found"
+      };
+    }
+
+    const expectedPath = getCourseMaterialLocation(courseId, course.title);
+    console.log("[Bedrock Test] Testing with path:", {
+      expectedPath,
+      courseTitle: course.title
+    });
+
+    const results = [];
+    for (const content of courseContent) {
+      if (!content.fileKey || !content.isActive) continue;
+
+      const normalizedFileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
+      try {
+        console.log("[Bedrock Test] Attempting to read:", {
+          title: content.title,
+          originalPath: content.fileKey,
+          normalizedPath: normalizedFileKey
+        });
+
+        const fileContent = await getFileContentFromS3(content.fileKey);
+        results.push({
+          title: content.title,
+          success: !!fileContent,
+          contentLength: fileContent?.length || 0,
+          fileKey: content.fileKey,
+          normalizedKey: normalizedFileKey
+        });
+      } catch (error) {
+        results.push({
+          title: content.title,
+          success: false,
+          error: error instanceof Error ? error.message : "Unknown error",
+          fileKey: content.fileKey,
+          normalizedKey: normalizedFileKey
+        });
+      }
+    }
+
+    return {
+      success: results.some(r => r.success),
+      message: results.some(r => r.success) ? 
+        "Successfully accessed some content" : 
+        "Failed to access any content",
+      details: {
+        results,
+        expectedPath
+      }
+    };
+  } catch (error) {
+    console.error("[Bedrock Test] Error testing S3 access:", error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Unknown error occurred"
+    };
+  }
+}
+
+// Test Bedrock model
+async function testBedrockModel(modelId: string): Promise<{
+  success: boolean;
+  message: string;
+  details?: any;
+}> {
+  try {
+    console.log("[Bedrock Test] Testing model:", modelId);
+
+    const command = new InvokeModelCommand({
+      modelId,
+      body: JSON.stringify({
+        anthropic_version: "bedrock-2023-05-31",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful AI assistant. Please respond with a simple 'Test successful' if you receive this message."
+          },
+          {
+            role: "user",
+            content: "Are you working?"
+          }
+        ],
+        max_tokens: 100,
+        temperature: 0.1,
+      }),
+      contentType: "application/json",
+      accept: "application/json",
+    });
+
+    const response = await bedrockClient.send(command);
+    const responseBody = new TextDecoder().decode(response.body);
+    const parsedResponse = JSON.parse(responseBody);
+
+    return {
+      success: true,
+      message: "Successfully tested Bedrock model",
+      details: {
+        response: parsedResponse,
+        modelId
+      }
+    };
+  } catch (error) {
+    console.error("[Bedrock Test] Error testing model:", error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Unknown error occurred"
+    };
+  }
+}
+
+// Generate course response
+async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
     console.log("[Bedrock] Starting response generation for course:", {
       courseId,
@@ -101,7 +233,6 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
           continue;
         }
 
-        // Normalize file paths consistently
         const normalizedFileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
         const normalizedExpectedPath = expectedPath.toLowerCase().replace(/\/+/g, '/');
 
@@ -241,3 +372,10 @@ ${knowledgeBase.contextInstructions?.join('\n') || ''}`
     throw error;
   }
 }
+
+// Export functions
+export {
+  generateCourseResponse,
+  testS3ContentAccess,
+  testBedrockModel
+};

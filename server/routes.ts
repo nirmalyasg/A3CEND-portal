@@ -7,15 +7,15 @@ import { learningPathsRouter } from "./routes/learning-paths";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import express from "express";
 import session from "express-session";
-import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3"; 
+import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3";
 import { coachCohorts, cohortCoaches, coaches } from "@shared/schema";
 import { db } from "./db";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
-import { linkedInRouter } from "./routes/linkedin"; 
-import { generateCourseResponse } from "./utils/bedrock";
+import { linkedInRouter } from "./routes/linkedin";
+import { generateCourseResponse, testS3ContentAccess, testBedrockModel } from "./utils/bedrock"; 
 
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
@@ -213,7 +213,7 @@ export function registerRoutes(app: Express): Server {
         modelId: req.body.knowledge_base.modelId || "anthropic.claude-v2",
         maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "1000"))),
         temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
-        contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ? 
+        contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ?
           req.body.knowledge_base.contextInstructions.filter(Boolean) : []
       } : existingCourse.knowledge_base;
 
@@ -225,7 +225,7 @@ export function registerRoutes(app: Express): Server {
         skillIds: existingCourse.skillIds, // Keep existing skills
         format: req.body.format || existingCourse.format,
         difficulty: req.body.difficulty || existingCourse.difficulty,
-        estimatedDuration: req.body.estimatedDuration ? 
+        estimatedDuration: req.body.estimatedDuration ?
           Math.max(1, parseInt(req.body.estimatedDuration.toString())) : existingCourse.estimatedDuration,
         isActive: req.body.isActive ?? existingCourse.isActive,
         knowledge_base
@@ -842,8 +842,8 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Parse knowledge_base if it's a string
-      const knowledgeBase = typeof course.knowledge_base === 'string' 
-        ? JSON.parse(course.knowledge_base) 
+      const knowledgeBase = typeof course.knowledge_base === 'string'
+        ? JSON.parse(course.knowledge_base)
         : course.knowledge_base;
 
       if (!knowledgeBase?.enabled) {
@@ -888,6 +888,62 @@ export function registerRoutes(app: Express): Server {
       });
     } catch (error) {
       console.error("[Chat] Error in course chat endpoint:", error);
+      res.status(500).json({
+        success: false,
+        message: error instanceof Error ? error.message : "Internal server error"
+      });
+    }
+  });
+
+  // Add diagnostic endpoint for Bedrock and S3
+  app.get("/api/courses/:courseId/chat/test", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.courseId);
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({
+          success: false,
+          message: "Course not found"
+        });
+      }
+
+      // Parse knowledge base configuration
+      const knowledgeBase = typeof course.knowledge_base === 'string'
+        ? JSON.parse(course.knowledge_base)
+        : course.knowledge_base;
+
+      console.log("[Chat Test] Running diagnostics:", {
+        courseId,
+        hasKnowledgeBase: !!knowledgeBase,
+        modelId: knowledgeBase?.modelId
+      });
+
+      // Test S3 content access
+      const s3Test = await testS3ContentAccess(courseId);
+      console.log("[Chat Test] S3 test results:", s3Test);
+
+      // Only test Bedrock if S3 test passes and knowledge base is configured
+      let bedrockTest = { success: false, message: "Bedrock test not run" };
+      if (knowledgeBase?.enabled && knowledgeBase?.modelId) {
+        bedrockTest = await testBedrockModel(knowledgeBase.modelId);
+        console.log("[Chat Test] Bedrock test results:", bedrockTest);
+      }
+
+      res.json({
+        success: s3Test.success && bedrockTest.success,
+        s3Test,
+        bedrockTest
+      });
+
+    } catch (error) {
+      console.error("[Chat Test] Error running diagnostics:", error);
       res.status(500).json({
         success: false,
         message: error instanceof Error ? error.message : "Internal server error"
