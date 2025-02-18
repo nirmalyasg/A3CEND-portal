@@ -262,54 +262,43 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
           continue;
         }
 
-        const normalizedFileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
-        const normalizedExpectedPath = expectedPath.toLowerCase().replace(/\/+/g, '/');
+        // Keep original casing for S3 path comparison
+        const fileKey = content.fileKey;
 
         console.log("[Bedrock] Processing content item:", {
           id: content.id,
           title: content.title,
-          originalFileKey: content.fileKey,
-          normalizedFileKey,
-          normalizedExpectedPath,
-          pathMatch: normalizedFileKey.includes(normalizedExpectedPath)
+          fileKey,
+          expectedPath
         });
 
-        if (normalizedFileKey.includes(normalizedExpectedPath)) {
-          try {
-            console.log("[Bedrock] Attempting to get content from S3:", content.fileKey);
-            const fileContent = await getFileContentFromS3(content.fileKey);
+        try {
+          console.log("[Bedrock] Attempting to get content from S3:", fileKey);
+          const fileContent = await getFileContentFromS3(fileKey);
 
-            if (fileContent && fileContent.trim()) {
-              contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
-              validContentCount++;
-              console.log("[Bedrock] Successfully processed content:", {
-                title: content.title,
-                contentLength: fileContent.length,
-                validContentCount
-              });
-            } else {
-              console.error("[Bedrock] Empty content received:", {
-                title: content.title,
-                fileKey: content.fileKey
-              });
-            }
-          } catch (contentError) {
-            contentErrors.push({
+          if (fileContent && fileContent.trim()) {
+            contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
+            validContentCount++;
+            console.log("[Bedrock] Successfully processed content:", {
               title: content.title,
-              error: contentError instanceof Error ? contentError.message : 'Unknown error'
+              contentLength: fileContent.length,
+              validContentCount
             });
-            console.error("[Bedrock] Failed to process content:", {
+          } else {
+            console.error("[Bedrock] Empty content received:", {
               title: content.title,
-              error: contentError,
-              fileKey: content.fileKey
+              fileKey
             });
           }
-        } else {
-          console.log("[Bedrock] Path mismatch for content:", {
+        } catch (contentError) {
+          contentErrors.push({
             title: content.title,
-            normalizedFileKey,
-            normalizedExpectedPath,
-            includes: normalizedFileKey.includes(normalizedExpectedPath)
+            error: contentError instanceof Error ? contentError.message : 'Unknown error'
+          });
+          console.error("[Bedrock] Failed to process content:", {
+            title: content.title,
+            error: contentError,
+            fileKey
           });
         }
       } catch (err) {
