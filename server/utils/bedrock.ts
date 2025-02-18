@@ -1,13 +1,7 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import { storage } from "../storage";
 
-const bedrockClient = new BedrockRuntimeClient({ 
-  region: "us-east-1",
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
-  }
-});
+const bedrockClient = new BedrockRuntimeClient({ region: "us-east-1" });
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -32,55 +26,36 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
     const chatHistory = course.chatHistory?.messages || [];
     const recentMessages = chatHistory.slice(-5); // Get last 5 messages for context
 
-    // Construct the prompt with additional context and clear instructions
+    // Construct the prompt
     const prompt = `
-You are a helpful course assistant with access to the course materials stored in S3 at s3://a3cend-kb/courses/course_${courseId}.
-Your role is to help students understand the course content and answer their questions based on the available materials.
+${course.knowledge_base.contextInstructions?.join('\n') || ''}
 
-Instructions:
-${course.knowledge_base.contextInstructions?.join('\n') || 'Help students understand the course materials and answer their questions accurately.'}
-
-Course Context:
-Title: ${course.title}
-Description: ${course.description || 'No description available'}
-Format: ${course.format}
-Difficulty Level: ${course.difficulty}
+Course Title: ${course.title}
+Course Description: ${course.description}
 
 Recent conversation:
-${recentMessages.map(msg => `${msg.role === 'user' ? 'Student' : 'Assistant'}: ${msg.content}`).join('\n')}
+${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
 
-Student: ${userMessage}
+User: ${userMessage}
 Assistant:`;
 
-    console.log("[Bedrock] Sending prompt to model:", { 
-      modelId: course.knowledge_base.modelId,
-      maxTokens: course.knowledge_base.maxTokens,
-      temperature: course.knowledge_base.temperature 
-    });
+    console.log("[Bedrock] Sending prompt to model:", { modelId: course.knowledge_base.modelId });
 
-    // Call Bedrock with improved error handling
+    // Call Bedrock
     const command = new InvokeModelCommand({
       modelId: course.knowledge_base.modelId || "anthropic.claude-v2",
       body: JSON.stringify({
         prompt,
-        max_tokens: Math.min(4096, Math.max(1, course.knowledge_base.maxTokens || 1000)),
-        temperature: Math.min(1, Math.max(0, course.knowledge_base.temperature || 0.7)),
-        stop_sequences: ["\n\nStudent:", "\n\nHuman:", "\n\nUser:"],
-        top_p: 0.9,
-        top_k: 250,
-        anthropic_version: "bedrock-2023-05-31"
+        max_tokens: course.knowledge_base.maxTokens || 1000,
+        temperature: course.knowledge_base.temperature || 0.7,
+        stop_sequences: ["\n\nUser:", "\n\nHuman:"]
       }),
       contentType: "application/json",
       accept: "application/json",
     });
 
     const response = await bedrockClient.send(command);
-    if (!response || !response.body) {
-      throw new Error("Empty response from Bedrock");
-    }
-
     const responseData = JSON.parse(new TextDecoder().decode(response.body));
-    console.log("[Bedrock] Raw response:", responseData);
 
     // Extract the completion text from the response
     const completion = responseData.completion || responseData.generated_text;
@@ -105,8 +80,8 @@ Assistant:`;
     await storage.updateCourseChatHistory(courseId, updatedHistory);
 
     return completion.trim();
-  } catch (error: any) {
+  } catch (error) {
     console.error("[Bedrock] Error generating response:", error);
-    throw new Error(`Failed to generate response: ${error.message}`);
+    throw error;
   }
 }
