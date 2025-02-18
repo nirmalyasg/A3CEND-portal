@@ -1,9 +1,16 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import { BedrockClient } from "@aws-sdk/client-bedrock";
-import { BedrockAgentClient, CreateKnowledgeBaseCommand, DeleteKnowledgeBaseCommand, ListKnowledgeBasesCommand, KnowledgeBaseType } from "@aws-sdk/client-bedrock-agent";
+import { 
+  BedrockAgentClient, 
+  CreateKnowledgeBaseCommand, 
+  DeleteKnowledgeBaseCommand, 
+  ListKnowledgeBasesCommand, 
+  KnowledgeBaseType,
+  KnowledgeBaseStorageType
+} from "@aws-sdk/client-bedrock-agent";
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
-import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS } from "../config";
+import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS, AWS_ROLE_ARN } from "../config";
 
 // Initialize Bedrock clients
 const bedrockClient = new BedrockClient({ 
@@ -51,7 +58,7 @@ type KnowledgeBaseConfig = {
 // Create a knowledge base for a course
 async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
   try {
-    console.log("[Bedrock] Creating knowledge base for course:", courseId);
+    console.log("[Bedrock] Creating knowledge base for course:", courseId, "with config:", JSON.stringify(config));
 
     // Get course and validate
     const course = await storage.getCourse(courseId);
@@ -59,20 +66,24 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       throw new Error("Course not found");
     }
 
+    if (!AWS_ROLE_ARN) {
+      throw new Error("AWS Role ARN is not configured");
+    }
+
     // Create knowledge base configuration for AWS Bedrock
     const createKnowledgeBaseParams = {
       name: config.name,
       description: config.description,
-      roleArn: process.env.AWS_ROLE_ARN,
+      roleArn: AWS_ROLE_ARN,
       knowledgeBaseConfiguration: {
-        type: "VECTOR" as KnowledgeBaseType,
+        type: KnowledgeBaseType.VECTOR,
         vectorKnowledgeBaseConfiguration: {
           embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
           dimensions: config.vectorStore.dimensions
         }
       },
       storageConfiguration: {
-        type: "AMAZON_S3",
+        type: KnowledgeBaseStorageType.AMAZON_S3,
         amazonS3StorageConfiguration: {
           bucketArn: `arn:aws:s3:::${config.dataSource.config.bucketName}`,
           prefix: config.dataSource.config.prefix
@@ -88,20 +99,27 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       }
     };
 
+    console.log("[Bedrock] Sending create knowledge base request with params:", JSON.stringify(createKnowledgeBaseParams));
+
     // Create the knowledge base in AWS Bedrock
     const command = new CreateKnowledgeBaseCommand(createKnowledgeBaseParams);
     const response = await agentClient.send(command);
 
+    console.log("[Bedrock] Create knowledge base response:", JSON.stringify(response));
+
+    if (!response.knowledgeBase?.knowledgeBaseId) {
+      throw new Error("Failed to create knowledge base - no ID returned");
+    }
+
     // Store the knowledge base configuration in the course
     const savedConfig = {
-      knowledgeBaseId: response.knowledgeBase?.knowledgeBaseId,
-      name: config.name,
-      description: config.description,
-      vectorStore: config.vectorStore,
-      dataSource: config.dataSource,
-      embeddingModel: config.embeddingModel,
-      queryModel: config.queryModel,
-      lastUpdated: new Date().toISOString()
+      enabled: true,
+      modelId: config.queryModel.modelId,
+      promptTemplate: "Using the course materials, please answer the following question:\n\nQuestion: {question}\n\nAnswer:",
+      contextInstructions: config.queryModel.contextInstructions,
+      maxTokens: config.embeddingModel.maxTokens,
+      temperature: config.queryModel.temperature,
+      knowledgeBaseId: response.knowledgeBase.knowledgeBaseId
     };
 
     await storage.updateCourse(courseId, {
@@ -110,8 +128,8 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
 
     return { 
       success: true, 
-      knowledgeBaseId: response.knowledgeBase?.knowledgeBaseId,
-      config: response.knowledgeBase
+      knowledgeBaseId: response.knowledgeBase.knowledgeBaseId,
+      config: savedConfig
     };
 
   } catch (error) {

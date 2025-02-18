@@ -3,6 +3,10 @@ export const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-
 export const AWS_REGION = process.env.AWS_REGION || 'us-east-1';
 export const AWS_ROLE_ARN = process.env.AWS_ROLE_ARN;
 
+if (!AWS_ROLE_ARN) {
+  console.warn("Warning: AWS_ROLE_ARN is not set. Knowledge base creation will fail.");
+}
+
 // AWS Bedrock Models
 export const BEDROCK_MODELS = [
   "anthropic.claude-v2",
