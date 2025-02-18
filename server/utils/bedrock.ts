@@ -12,20 +12,32 @@ import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
 import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS, AWS_ROLE_ARN } from "../config";
 
-// Initialize Bedrock clients
+// Initialize Bedrock clients with credentials configuration
 const bedrockClient = new BedrockClient({ 
   region: AWS_REGION,
-  logger: console
+  logger: console,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
+  }
 });
 
 const agentClient = new BedrockAgentClient({
   region: AWS_REGION,
-  logger: console
+  logger: console,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
+  }
 });
 
 const runtimeClient = new BedrockRuntimeClient({ 
   region: AWS_REGION,
-  logger: console
+  logger: console,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
+  }
 });
 
 // Type definition for knowledge base configuration
@@ -47,11 +59,8 @@ type KnowledgeBaseConfig = {
   embeddingModel: {
     modelId: string;
     maxTokens: number;
-  };
-  queryModel: {
-    modelId: typeof BEDROCK_MODELS[number];
-    temperature: number;
-    contextInstructions: string[];
+    chunkSize: number;
+    overlapSize: number;
   };
 };
 
@@ -93,8 +102,8 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
         maximumIngestedTokens: config.embeddingModel.maxTokens,
         chunkingConfiguration: {
-          chunkSize: 300,
-          overlapSize: 50
+          chunkSize: config.embeddingModel.chunkSize,
+          overlapSize: config.embeddingModel.overlapSize
         }
       }
     };
@@ -103,34 +112,44 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
 
     // Create the knowledge base in AWS Bedrock
     const command = new CreateKnowledgeBaseCommand(createKnowledgeBaseParams);
-    const response = await agentClient.send(command);
 
-    console.log("[Bedrock] Create knowledge base response:", JSON.stringify(response));
+    try {
+      const response = await agentClient.send(command);
+      console.log("[Bedrock] Create knowledge base response:", JSON.stringify(response));
 
-    if (!response.knowledgeBase?.knowledgeBaseId) {
-      throw new Error("Failed to create knowledge base - no ID returned");
+      if (!response.knowledgeBase?.knowledgeBaseId) {
+        throw new Error("Failed to create knowledge base - no ID returned");
+      }
+
+      // Store the knowledge base configuration in the course
+      const savedConfig = {
+        enabled: true,
+        modelId: "anthropic.claude-v2", // Default model for querying
+        promptTemplate: "Using the course materials, please answer the following question:\n\nQuestion: {question}\n\nAnswer:",
+        contextInstructions: [
+          "You are a helpful course assistant.",
+          "Answer questions based on the course content only.",
+          "Use the provided course materials to give accurate responses."
+        ],
+        maxTokens: config.embeddingModel.maxTokens,
+        temperature: 0.7,
+        knowledgeBaseId: response.knowledgeBase.knowledgeBaseId
+      };
+
+      await storage.updateCourse(courseId, {
+        knowledge_base: savedConfig
+      });
+
+      return { 
+        success: true, 
+        knowledgeBaseId: response.knowledgeBase.knowledgeBaseId,
+        config: savedConfig
+      };
+
+    } catch (err) {
+      console.error("[Bedrock] Error from AWS:", err);
+      throw new Error(`AWS Bedrock error: ${err.message}`);
     }
-
-    // Store the knowledge base configuration in the course
-    const savedConfig = {
-      enabled: true,
-      modelId: config.queryModel.modelId,
-      promptTemplate: "Using the course materials, please answer the following question:\n\nQuestion: {question}\n\nAnswer:",
-      contextInstructions: config.queryModel.contextInstructions,
-      maxTokens: config.embeddingModel.maxTokens,
-      temperature: config.queryModel.temperature,
-      knowledgeBaseId: response.knowledgeBase.knowledgeBaseId
-    };
-
-    await storage.updateCourse(courseId, {
-      knowledge_base: savedConfig
-    });
-
-    return { 
-      success: true, 
-      knowledgeBaseId: response.knowledgeBase.knowledgeBaseId,
-      config: savedConfig
-    };
 
   } catch (error) {
     console.error("[Bedrock] Error creating knowledge base:", error);

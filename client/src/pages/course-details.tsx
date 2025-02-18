@@ -39,16 +39,18 @@ const BEDROCK_MODELS = [
 
 const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
-// Knowledge Base Creation Steps
-const CREATION_STEPS = ["details", "vector-store", "data-source", "embeddings", "review"] as const;
-
 // Knowledge Base Settings Schema
 const knowledgeBaseSchema = z.object({
-  enabled: z.boolean().default(true),
-  modelId: z.enum(BEDROCK_MODELS),
-  maxTokens: z.number().min(1).max(4096),
-  temperature: z.number().min(0).max(1),
-  contextInstructions: z.array(z.string()).min(1),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(50, "Name must be 50 characters or less")
+    .regex(/^[a-zA-Z0-9-]+$/, "Only alphanumeric characters and hyphens are allowed"),
+  description: z.string().max(200, "Description must be 200 characters or less").optional(),
+  vectorStore: z.object({
+    type: z.literal("vector"),
+    dimensions: z.number().default(1536),
+  }),
   dataSource: z.object({
     type: z.literal("s3"),
     config: z.object({
@@ -57,14 +59,11 @@ const knowledgeBaseSchema = z.object({
       fileTypes: z.array(z.string())
     })
   }),
-  modelConfiguration: z.object({
-    parameters: z.object({
-      maxTokens: z.number().min(1).max(4096),
-      temperature: z.number().min(0).max(1),
-      topP: z.number().min(0).max(1),
-      topK: z.number().min(1).max(100)
-    }),
-    promptTemplate: z.string()
+  embeddingModel: z.object({
+    modelId: z.string().default("amazon.titan-embed-text-v1"),
+    maxTokens: z.number().min(1).max(4096),
+    chunkSize: z.number().min(1).max(1000),
+    overlapSize: z.number().min(0).max(100)
   })
 });
 
@@ -84,31 +83,25 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const form = useForm<KnowledgeBaseConfig>({
     resolver: zodResolver(knowledgeBaseSchema),
     defaultValues: {
-      enabled: true,
-      modelId: "anthropic.claude-v2",
-      maxTokens: 1000,
-      temperature: 0.7,
-      contextInstructions: [
-        "You are a helpful course assistant.",
-        "Answer questions based on the course content only.",
-        "Use the provided course materials to give accurate responses."
-      ],
+      name: `knowledge-base-${getCourseFolderName(course.id, course.title)}`,
+      description: `Knowledge base for course: ${course.title}`,
+      vectorStore: {
+        type: "vector",
+        dimensions: 1536
+      },
       dataSource: {
         type: "s3",
         config: {
           bucketName: BUCKET_NAME,
-          prefix: `courses/course_${course.id}`,
+          prefix: `courses/${getCourseFolderName(course.id, course.title)}`,
           fileTypes: [".pdf", ".txt", ".doc", ".docx"]
         }
       },
-      modelConfiguration: {
-        parameters: {
-          maxTokens: 1000,
-          temperature: 0.7,
-          topP: 0.7,
-          topK: 50
-        },
-        promptTemplate: "Using the course materials, please answer the following question:\n\nQuestion: {question}\n\nAnswer:"
+      embeddingModel: {
+        modelId: "amazon.titan-embed-text-v1",
+        maxTokens: 1000,
+        chunkSize: 300,
+        overlapSize: 50
       }
     }
   });
@@ -176,75 +169,134 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
               <DialogHeader>
                 <DialogTitle>Configure AWS Bedrock Knowledge Base</DialogTitle>
                 <DialogDescription>
-                  Configure the knowledge base settings for this course
+                  Configure the knowledge base settings for this course. The knowledge base will be created in AWS Bedrock.
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                   <FormField
                     control={form.control}
-                    name="modelId"
+                    name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Query Model</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a model" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {BEDROCK_MODELS.map((model) => (
-                              <SelectItem key={model} value={model}>
-                                {model}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <FormLabel>Knowledge Base Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
                         <FormMessage />
+                        <p className="text-xs text-muted-foreground">
+                          Only alphanumeric characters and hyphens are allowed. Maximum 50 characters.
+                        </p>
                       </FormItem>
                     )}
                   />
                   <FormField
                     control={form.control}
-                    name="maxTokens"
+                    name="description"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Maximum Tokens</FormLabel>
+                        <FormLabel>Description (Optional)</FormLabel>
                         <FormControl>
-                          <Input
-                            type="number"
-                            {...field}
-                            onChange={(e) => field.onChange(parseInt(e.target.value))}
-                          />
+                          <Textarea {...field} />
                         </FormControl>
                         <FormMessage />
+                        <p className="text-xs text-muted-foreground">Maximum 200 characters.</p>
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="temperature"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Temperature</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            step="0.1"
-                            {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium">Vector Store Configuration</h4>
+                    <div className="rounded-md border p-4">
+                      <FormField
+                        control={form.control}
+                        name="embeddingModel.modelId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Embedding Model</FormLabel>
+                            <FormControl>
+                              <Input {...field} disabled />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <div className="grid grid-cols-2 gap-4 mt-4">
+                        <FormField
+                          control={form.control}
+                          name="embeddingModel.chunkSize"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Chunk Size</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="embeddingModel.overlapSize"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Overlap Size</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium">Data Source Configuration</h4>
+                    <div className="rounded-md border p-4">
+                      <FormField
+                        control={form.control}
+                        name="dataSource.config.bucketName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>S3 Bucket</FormLabel>
+                            <FormControl>
+                              <Input {...field} disabled />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="dataSource.config.prefix"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>S3 Prefix</FormLabel>
+                            <FormControl>
+                              <Input {...field} disabled />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+
                   <Button type="submit" disabled={isCreating}>
                     {isCreating ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Creating...
+                        Creating Knowledge Base...
                       </>
                     ) : (
                       'Create Knowledge Base'

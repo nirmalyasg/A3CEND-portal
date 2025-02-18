@@ -9,15 +9,12 @@ fetch(`${BASE_URL}/api/courses/4/knowledge-base/create`, {
   },
   credentials: 'include',
   body: JSON.stringify({
-    enabled: true,
-    modelId: "anthropic.claude-v2",
-    maxTokens: 1000,
-    temperature: 0.7,
-    contextInstructions: [
-      "You are a helpful course assistant.",
-      "Answer questions based on the course content only.",
-      "Use the provided course materials to give accurate responses."
-    ],
+    name: "knowledge-base-quick-start-54cyp",
+    description: "Knowledge base for course content",
+    vectorStore: {
+      type: "vector",
+      dimensions: 1536
+    },
     dataSource: {
       type: "s3",
       config: {
@@ -26,14 +23,11 @@ fetch(`${BASE_URL}/api/courses/4/knowledge-base/create`, {
         fileTypes: [".pdf", ".txt", ".doc", ".docx"]
       }
     },
-    modelConfiguration: {
-      parameters: {
-        maxTokens: 1000,
-        temperature: 0.7,
-        topP: 0.7,
-        topK: 50
-      },
-      promptTemplate: "Using the course materials, please answer the following question:\n\nQuestion: {question}\n\nAnswer:"
+    embeddingModel: {
+      modelId: "amazon.titan-embed-text-v1",
+      maxTokens: 1000,
+      chunkSize: 300,
+      overlapSize: 50
     }
   })
 })
