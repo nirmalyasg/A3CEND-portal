@@ -31,29 +31,46 @@ export function getCourseMaterialLocation(courseId: number, courseName: string):
   return `courses/course_${courseId}_${sanitizedName}`.toLowerCase();
 }
 
-// Update generateCourseResponse function with better error handling and response parsing
+// Update generateCourseResponse function with better error handling and logging
 export async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
-    console.log("[Bedrock] Generating response for course:", courseId);
+    console.log("[Bedrock] Starting response generation for course:", {
+      courseId,
+      messageLength: userMessage.length
+    });
 
     const course = await storage.getCourse(courseId);
     if (!course) {
+      console.error("[Bedrock] Course not found:", courseId);
       throw new Error("Course not found");
     }
+
+    console.log("[Bedrock] Found course:", {
+      courseId,
+      title: course.title,
+      hasKnowledgeBase: !!course.knowledge_base
+    });
 
     const knowledgeBase = typeof course.knowledge_base === 'string' 
       ? JSON.parse(course.knowledge_base) 
       : course.knowledge_base;
 
     if (!knowledgeBase?.enabled) {
+      console.error("[Bedrock] Knowledge base not enabled for course:", courseId);
       throw new Error("Course knowledge base is not enabled");
     }
 
     const courseContent = await storage.getCourseContent(courseId);
-    console.log("[Bedrock] Found course content:", {
+    console.log("[Bedrock] Retrieved course content:", {
       courseId,
       contentCount: courseContent?.length,
-      hasContent: !!courseContent?.length
+      hasContent: !!courseContent?.length,
+      contentItems: courseContent?.map(c => ({
+        id: c.id,
+        title: c.title,
+        fileKey: c.fileKey,
+        isActive: c.isActive
+      }))
     });
 
     if (!courseContent?.length) {
@@ -65,47 +82,56 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
     let validContentCount = 0;
     let contentErrors: Array<{title: string, error: string}> = [];
 
-    // Debug log before processing content
-    console.log("[Bedrock] Starting content processing with following items:", 
-      courseContent.map(c => ({
-        id: c.id,
-        title: c.title,
-        fileKey: c.fileKey,
-        isActive: c.isActive
-      }))
-    );
+    const expectedPath = getCourseMaterialLocation(courseId, course.title);
+    console.log("[Bedrock] Expected content path:", {
+      expectedPath,
+      courseId,
+      courseTitle: course.title
+    });
 
     for (const content of courseContent) {
       try {
         if (!content.fileKey || !content.isActive) {
-          console.log("[Bedrock] Skipping inactive or missing file key content:", content.title);
+          console.log("[Bedrock] Skipping inactive/missing file key content:", {
+            id: content.id,
+            title: content.title,
+            hasFileKey: !!content.fileKey,
+            isActive: content.isActive
+          });
           continue;
         }
 
-        // Normalize all paths to lowercase and clean slashes
-        const fileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
-        const expectedPath = getCourseMaterialLocation(courseId, course.title);
+        // Normalize file paths consistently
+        const normalizedFileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
+        const normalizedExpectedPath = expectedPath.toLowerCase().replace(/\/+/g, '/');
 
         console.log("[Bedrock] Processing content item:", {
           id: content.id,
           title: content.title,
-          fileKey,
-          expectedPath,
-          mimeType: content.metadata?.mimeType
+          originalFileKey: content.fileKey,
+          normalizedFileKey,
+          normalizedExpectedPath,
+          pathMatch: normalizedFileKey.includes(normalizedExpectedPath)
         });
 
-        if (fileKey.includes(expectedPath)) {
+        if (normalizedFileKey.includes(normalizedExpectedPath)) {
           try {
+            console.log("[Bedrock] Attempting to get content from S3:", content.fileKey);
             const fileContent = await getFileContentFromS3(content.fileKey);
+
             if (fileContent && fileContent.trim()) {
               contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
               validContentCount++;
               console.log("[Bedrock] Successfully processed content:", {
                 title: content.title,
-                contentLength: fileContent.length
+                contentLength: fileContent.length,
+                validContentCount
               });
             } else {
-              console.log("[Bedrock] Empty content received for:", content.title);
+              console.error("[Bedrock] Empty content received:", {
+                title: content.title,
+                fileKey: content.fileKey
+              });
             }
           } catch (contentError) {
             contentErrors.push({
@@ -114,18 +140,16 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
             });
             console.error("[Bedrock] Failed to process content:", {
               title: content.title,
-              error: contentError
+              error: contentError,
+              fileKey: content.fileKey
             });
           }
         } else {
-          console.log("[Bedrock] Path mismatch:", {
-            fileKey,
-            expectedPath,
-            comparison: {
-              normalizedFileKey: fileKey,
-              normalizedExpectedPath: expectedPath,
-              includes: fileKey.includes(expectedPath)
-            }
+          console.log("[Bedrock] Path mismatch for content:", {
+            title: content.title,
+            normalizedFileKey,
+            normalizedExpectedPath,
+            includes: normalizedFileKey.includes(normalizedExpectedPath)
           });
         }
       } catch (err) {
@@ -135,6 +159,13 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
         });
       }
     }
+
+    console.log("[Bedrock] Content processing summary:", {
+      validContentCount,
+      totalContentLength: contextText.length,
+      errorCount: contentErrors.length,
+      errors: contentErrors
+    });
 
     if (validContentCount === 0) {
       console.error("[Bedrock] No valid content processed:", {
@@ -160,10 +191,12 @@ ${knowledgeBase.contextInstructions?.join('\n') || ''}`
       }
     ];
 
-    console.log("[Bedrock] Sending request to Bedrock:", {
+    console.log("[Bedrock] Preparing Bedrock request:", {
       modelId: knowledgeBase.modelId,
       messagesCount: messages.length,
-      contextLength: contextText.length
+      contextLength: contextText.length,
+      maxTokens: knowledgeBase.maxTokens || 1000,
+      temperature: knowledgeBase.temperature || 0.7
     });
 
     const command = new InvokeModelCommand({
@@ -182,8 +215,12 @@ ${knowledgeBase.contextInstructions?.join('\n') || ''}`
     const responseBody = new TextDecoder().decode(response.body);
 
     try {
-      const parsedResponse = JSON.stringify(JSON.parse(responseBody));
-      const content = JSON.parse(parsedResponse).content?.[0]?.text || JSON.parse(parsedResponse).completion;
+      const parsedResponse = JSON.parse(responseBody);
+      console.log("[Bedrock] Raw response:", {
+        responseBody: responseBody.substring(0, 500)
+      });
+
+      const content = parsedResponse.content?.[0]?.text || parsedResponse.completion;
 
       if (!content) {
         console.error("[Bedrock] No response content found:", parsedResponse);
