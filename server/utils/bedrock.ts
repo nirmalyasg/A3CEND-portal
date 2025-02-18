@@ -66,26 +66,30 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
           continue;
         }
 
-        const fileKey = content.fileKey.toLowerCase();
-        const expectedPath = s3BasePath.toLowerCase();
+        const fileKey = content.fileKey;
+        const expectedPath = s3BasePath;
 
-        console.log("[Bedrock] Comparing paths:", {
+        console.log("[Bedrock] Processing content:", {
           fileKey,
           expectedPath,
-          startsWith: fileKey.startsWith(expectedPath.toLowerCase())
+          startsWith: fileKey.toLowerCase().startsWith(expectedPath.toLowerCase()),
+          mimeType: content.metadata?.mimeType
         });
 
-        if (fileKey.startsWith(expectedPath.toLowerCase())) {
-          if (content.metadata?.mimeType?.toLowerCase().includes('pdf')) {
-            console.log("[Bedrock] Skipping PDF content:", content.fileKey);
-            continue;
-          }
-
+        if (fileKey.toLowerCase().startsWith(expectedPath.toLowerCase())) {
           const fileContent = await getFileContentFromS3(content.fileKey);
           if (fileContent) {
             contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
             validContentCount++;
+            console.log("[Bedrock] Added content from:", content.title);
+          } else {
+            console.log("[Bedrock] No content extracted from:", content.fileKey);
           }
+        } else {
+          console.log("[Bedrock] File path doesn't match expected path:", {
+            fileKey,
+            expectedPath
+          });
         }
       } catch (err) {
         console.warn("[Bedrock] Error processing content:", {
@@ -160,16 +164,6 @@ ${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}`
       console.error("[Bedrock] No response content found:", responseData);
       throw new Error("No response generated from the model");
     }
-
-    const updatedHistory = {
-      messages: [
-        ...chatHistory,
-        { role: 'user' as const, content: userMessage, timestamp: new Date().toISOString() },
-        { role: 'assistant' as const, content: completion.trim(), timestamp: new Date().toISOString() }
-      ]
-    };
-
-    await storage.updateCourseChatHistory(courseId, updatedHistory);
 
     return completion.trim();
   } catch (error) {

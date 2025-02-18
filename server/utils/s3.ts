@@ -261,30 +261,38 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
     return new Promise((resolve, reject) => {
       stream.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
       stream.on('error', (err) => reject(err));
-      stream.on('end', () => {
+      stream.on('end', async () => {
         const fullBuffer = Buffer.concat(chunks);
-        let content = fullBuffer.toString('utf-8');
-
-        // Check if content appears to be HTML
-        if (content.trim().toLowerCase().startsWith('<!doctype') ||
-            content.trim().toLowerCase().startsWith('<html')) {
-          console.error('Received HTML content instead of expected format:',
-            content.substring(0, 200));
-          throw new Error('Received HTML content instead of expected format');
-        }
-
-        // For PDFs or other binary formats, we might want to handle differently
         const contentType = response.ContentType?.toLowerCase() || '';
-        if (contentType.includes('pdf')) {
-          console.log('PDF content detected, special handling might be needed');
-          // For now, we'll skip PDF content
-          throw new Error('PDF content is not supported for text extraction');
+
+        try {
+          // For PDFs, use pdf-parse
+          if (contentType.includes('pdf')) {
+            console.log('Processing PDF content');
+            const pdfParse = require('pdf-parse/lib/pdf-parse.js');
+            const data = await pdfParse(fullBuffer);
+            console.log('PDF processing complete, extracted text length:', data.text.length);
+            return resolve(data.text);
+          }
+
+          // For text content
+          let content = fullBuffer.toString('utf-8');
+
+          // Check if content appears to be HTML
+          if (content.trim().toLowerCase().startsWith('<!doctype') ||
+              content.trim().toLowerCase().startsWith('<html')) {
+            console.error('Received HTML content instead of expected format:',
+              content.substring(0, 200));
+            throw new Error('Received HTML content instead of expected format');
+          }
+
+          // Log first 100 characters for debugging
+          console.log("Retrieved file content preview:", content.slice(0, 100));
+          resolve(content);
+        } catch (error) {
+          console.error('Error processing file content:', error);
+          reject(error);
         }
-
-        // Log first 100 characters for debugging
-        console.log("Retrieved file content preview:", content.slice(0, 100));
-
-        resolve(content);
       });
     });
   } catch (error) {
