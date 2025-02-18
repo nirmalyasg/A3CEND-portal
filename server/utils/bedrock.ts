@@ -49,9 +49,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
     }
 
     // Construct the course folder name for S3 path
-    const courseFolderName = `course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-    const s3BasePath = `Courses/${courseFolderName}`;
-
+    const s3BasePath = `courses/course_${courseId}`;
     console.log("[Bedrock] Looking for content in S3 path:", s3BasePath);
 
     // Construct context from course content, filtering for files in the correct S3 path
@@ -59,7 +57,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
     let validContentCount = 0;
 
     for (const content of courseContent) {
-      if (content.fileKey && content.fileKey.startsWith(s3BasePath)) {
+      if (content.fileKey && content.fileKey.toLowerCase().includes(s3BasePath.toLowerCase())) {
         try {
           console.log("[Bedrock] Processing content:", {
             title: content.title,

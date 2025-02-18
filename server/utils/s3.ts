@@ -344,10 +344,15 @@ export async function uploadCourseContent(
       throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
     }
 
-    const normalizedCourseName = courseFolderName.trim().replace(/^\/+|\/+$/g, '');
+    // Ensure we use lowercase 'courses' in the path
+    const courseId = courseFolderName.match(/course_(\d+)/)?.[1];
+    if (!courseId) {
+      throw new Error('Invalid course folder name format');
+    }
+
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = `${BUCKET_PREFIX}/${normalizedCourseName}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/');
+    const key = `courses/course_${courseId}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/');
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
@@ -362,7 +367,6 @@ export async function uploadCourseContent(
       Key: key,
       Body: fileBuffer,
       ContentType: contentType,
-      // For PDFs, set to inline display
       ContentDisposition: isPdf ? `inline; filename="${sanitizedFileName}"` : `attachment; filename="${sanitizedFileName}"`,
       Metadata: {
         originalFileName: fileName,
