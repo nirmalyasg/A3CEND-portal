@@ -321,25 +321,32 @@ function CourseChat({ course }: { course: Course }) {
   const [message, setMessage] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
 
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
+      console.log('Sending chat message:', message);
       const response = await apiRequest(`/api/courses/${course.id}/chat`, {
         method: "POST",
         body: JSON.stringify({ message }),
       });
+
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to send message");
       }
+
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Chat response:', data);
       setMessage("");
+      setError(null);
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
-      toast({ title: "Message sent successfully" });
     },
     onError: (error: Error) => {
+      console.error('Chat error:', error);
+      setError(error.message);
       toast({
         title: "Failed to send message",
         description: error.message,
@@ -354,10 +361,14 @@ function CourseChat({ course }: { course: Course }) {
     chatMutation.mutate(message);
   };
 
+  if (!course.knowledge_base?.enabled) {
+    return null;
+  }
+
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle>Course Assistant</CardTitle>
+        <CardTitle>Course Assistant (AWS Bedrock)</CardTitle>
         <CardDescription>Ask questions about the course content</CardDescription>
       </CardHeader>
       <CardContent>
@@ -389,7 +400,7 @@ function CourseChat({ course }: { course: Course }) {
             <Input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Type your message..."
+              placeholder="Ask a question..."
               disabled={chatMutation.isPending}
             />
             <Button
@@ -403,6 +414,9 @@ function CourseChat({ course }: { course: Course }) {
               )}
             </Button>
           </div>
+          {error && (
+            <p className="text-sm text-destructive mt-2">{error}</p>
+          )}
         </form>
       </CardContent>
     </Card>
@@ -416,6 +430,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
+      // Format data to match API expectations
       const formattedData = {
         knowledge_base: {
           enabled: data.enabled,
@@ -427,6 +442,8 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
         }
       };
 
+      console.log('Submitting knowledge base update:', formattedData);
+
       const response = await fetch(`/api/courses/${course.id}`, {
         method: "PATCH",
         headers: {
@@ -436,18 +453,20 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Failed to update knowledge base settings");
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to update knowledge base settings");
       }
 
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Knowledge base update successful:', data);
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
       setIsDialogOpen(false);
       toast({ title: "Knowledge base settings updated successfully" });
     },
     onError: (error: Error) => {
+      console.error('Knowledge base update error:', error);
       toast({
         title: "Failed to update knowledge base settings",
         description: error.message,
@@ -456,10 +475,11 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
     },
   });
 
+  // Initialize form with current knowledge base settings or defaults
   const form = useForm({
     defaultValues: {
       enabled: course.knowledge_base?.enabled || false,
-      modelId: course.knowledge_base?.modelId || BEDROCK_MODELS[0],
+      modelId: course.knowledge_base?.modelId || "anthropic.claude-v2",
       maxTokens: course.knowledge_base?.maxTokens || 1000,
       temperature: course.knowledge_base?.temperature || 0.7,
       contextInstructions: course.knowledge_base?.contextInstructions || []
@@ -467,6 +487,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
   });
 
   const onSubmit = (data: any) => {
+    console.log('Form submission data:', data);
     updateMutation.mutate(data);
   };
 
@@ -487,9 +508,9 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Knowledge Base Settings</DialogTitle>
+                <DialogTitle>AWS Bedrock Knowledge Base Settings</DialogTitle>
                 <DialogDescription>
-                  Configure the AI knowledge base for this course
+                  Configure the AWS Bedrock AI knowledge base for this course
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
@@ -505,7 +526,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
                             onCheckedChange={field.onChange}
                           />
                         </FormControl>
-                        <FormLabel>Enable Knowledge Base</FormLabel>
+                        <FormLabel>Enable AWS Bedrock Knowledge Base</FormLabel>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -518,14 +539,14 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
                         name="modelId"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Model</FormLabel>
+                            <FormLabel>AWS Bedrock Model</FormLabel>
                             <Select
                               onValueChange={field.onChange}
                               defaultValue={field.value}
                             >
                               <FormControl>
                                 <SelectTrigger>
-                                  <SelectValue placeholder="Select Bedrock model" />
+                                  <SelectValue placeholder="Select AWS Bedrock model" />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
@@ -593,7 +614,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
                             <FormControl>
                               <Textarea
                                 {...field}
-                                placeholder="Enter instructions for the AI, one per line"
+                                placeholder="Enter instructions for AWS Bedrock, one per line"
                                 onChange={(e) => field.onChange(e.target.value.split('\n'))}
                                 value={field.value?.join('\n') || ''}
                               />
@@ -1001,8 +1022,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                   <CardTitle>Related Skills</CardTitle>
                 </div>
                 <CardDescription>
-                  Skills you'll develop in this course
-                </CardDescription>
+                  Skills you'll develop in this course                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-2">
@@ -1015,6 +1035,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
           )}
+
 
 
           {course.prerequisites?.requiredSkills && course.prerequisites.requiredSkills.length > 0 && (
@@ -1036,6 +1057,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
           )}
+
 
 
 

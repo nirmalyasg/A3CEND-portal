@@ -6,15 +6,21 @@ const bedrockClient = new BedrockRuntimeClient({ region: "us-east-1" });
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  timestamp: string;
 }
 
 export async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
+    console.log("[Bedrock] Generating response for course:", courseId);
+
     // Get course details including knowledge base settings
     const course = await storage.getCourse(courseId);
     if (!course || !course.knowledge_base?.enabled) {
+      console.error("[Bedrock] Course knowledge base not enabled:", { courseId, course });
       throw new Error("Course knowledge base is not enabled");
     }
+
+    console.log("[Bedrock] Using model settings:", course.knowledge_base);
 
     // Construct the chat history
     const chatHistory = course.chatHistory?.messages || [];
@@ -33,13 +39,15 @@ ${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
 User: ${userMessage}
 Assistant:`;
 
+    console.log("[Bedrock] Sending prompt to model:", { modelId: course.knowledge_base.modelId });
+
     // Call Bedrock
     const command = new InvokeModelCommand({
-      modelId: course.knowledge_base.modelId,
+      modelId: course.knowledge_base.modelId || "anthropic.claude-v2",
       body: JSON.stringify({
         prompt,
-        max_tokens: course.knowledge_base.maxTokens,
-        temperature: course.knowledge_base.temperature,
+        max_tokens: course.knowledge_base.maxTokens || 1000,
+        temperature: course.knowledge_base.temperature || 0.7,
         stop_sequences: ["\n\nUser:", "\n\nHuman:"]
       }),
       contentType: "application/json",
@@ -53,8 +61,11 @@ Assistant:`;
     const completion = responseData.completion || responseData.generated_text;
 
     if (!completion) {
+      console.error("[Bedrock] No response generated:", responseData);
       throw new Error("No response generated from the model");
     }
+
+    console.log("[Bedrock] Successfully generated response");
 
     // Update chat history
     const updatedHistory = {
