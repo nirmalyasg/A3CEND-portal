@@ -330,6 +330,8 @@ function CourseChat({ course }: { course: Course }) {
 
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
+      console.log('Sending chat request with path:', `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`);
+
       const response = await fetch(`/api/courses/${course.id}/chat`, {
         method: 'POST',
         headers: {
@@ -340,7 +342,7 @@ function CourseChat({ course }: { course: Course }) {
           modelId: course.knowledge_base?.modelId || 'anthropic.claude-v2',
           maxTokens: course.knowledge_base?.maxTokens || 1000,
           temperature: course.knowledge_base?.temperature || 0.7,
-          s3Path: `courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
+          s3Path: `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
         }),
         credentials: 'include'
       });

@@ -27,7 +27,7 @@ const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
 export function getCourseMaterialLocation(courseId: number, courseName: string): string {
   const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  return `s3://${BUCKET_NAME}/courses/course_${courseId}_${sanitizedName}`;
+  return `s3://${BUCKET_NAME}/Courses/course_${courseId}_${sanitizedName}`;
 }
 
 export async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
@@ -53,18 +53,29 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       throw new Error("No course content available");
     }
 
-    const s3BasePath = `courses/course_${courseId}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+    const s3BasePath = `Courses/course_${courseId}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
     console.log("[Bedrock] Looking for content in S3 path:", s3BasePath);
 
     let contextText = "";
     let validContentCount = 0;
 
     for (const content of courseContent) {
-      const fileKey = content.fileKey?.toLowerCase();
-      const expectedPath = s3BasePath.toLowerCase();
+      try {
+        if (!content.fileKey) {
+          console.log("[Bedrock] No fileKey for content:", content);
+          continue;
+        }
 
-      if (fileKey?.startsWith(expectedPath)) {
-        try {
+        const fileKey = content.fileKey.toLowerCase();
+        const expectedPath = s3BasePath.toLowerCase();
+
+        console.log("[Bedrock] Comparing paths:", {
+          fileKey,
+          expectedPath,
+          startsWith: fileKey.startsWith(expectedPath.toLowerCase())
+        });
+
+        if (fileKey.startsWith(expectedPath.toLowerCase())) {
           if (content.metadata?.mimeType?.toLowerCase().includes('pdf')) {
             console.log("[Bedrock] Skipping PDF content:", content.fileKey);
             continue;
@@ -75,12 +86,12 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
             contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
             validContentCount++;
           }
-        } catch (err) {
-          console.warn("[Bedrock] Error processing content:", {
-            fileKey: content.fileKey,
-            error: err instanceof Error ? err.message : 'Unknown error'
-          });
         }
+      } catch (err) {
+        console.warn("[Bedrock] Error processing content:", {
+          fileKey: content.fileKey,
+          error: err instanceof Error ? err.message : 'Unknown error'
+        });
       }
     }
 
