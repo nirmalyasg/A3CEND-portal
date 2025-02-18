@@ -180,7 +180,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update course update endpoint after existing course endpoints
+  // Update the course update endpoint
   app.patch("/api/courses/:id", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -207,7 +207,17 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // Update course data - focusing on basic fields only
+      // Format knowledge base data if provided
+      const knowledge_base = req.body.knowledge_base ? {
+        enabled: Boolean(req.body.knowledge_base.enabled),
+        modelId: req.body.knowledge_base.modelId || "anthropic.claude-v2",
+        maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "1000"))),
+        temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
+        contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ? 
+          req.body.knowledge_base.contextInstructions.filter(Boolean) : []
+      } : existingCourse.knowledge_base;
+
+      // Update course data
       const courseData = {
         title: req.body.title?.trim() || existingCourse.title,
         description: req.body.description?.trim() || existingCourse.description,
@@ -217,7 +227,8 @@ export function registerRoutes(app: Express): Server {
         difficulty: req.body.difficulty || existingCourse.difficulty,
         estimatedDuration: req.body.estimatedDuration ? 
           Math.max(1, parseInt(req.body.estimatedDuration.toString())) : existingCourse.estimatedDuration,
-        isActive: req.body.isActive ?? existingCourse.isActive
+        isActive: req.body.isActive ?? existingCourse.isActive,
+        knowledge_base
       };
 
       console.log("Processed course update data:", courseData);
