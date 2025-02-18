@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Brain, Settings, Upload, Loader2 } from "lucide-react";
+import { Brain, Settings, Upload, Loader2, Send } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -992,7 +992,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                                 <SelectValue placeholder="Select difficulty" />
                               </SelectTrigger>
                             </FormControl>
-                            <SelectContent>
+<SelectContent>
                               {DIFFICULTY_LEVELS.map((level) => (
                                 <SelectItem key={level} value={level}>
                                   {level.charAt(0).toUpperCase() + level.slice(1)}
@@ -1004,7 +1004,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                         </FormItem>
                       )}
                     />
-                  </div>
+                    </div>
                     <FormField
                       control={form.control}
                       name="estimatedDuration"
