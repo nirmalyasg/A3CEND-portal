@@ -25,11 +25,13 @@ interface KnowledgeBaseConfig {
 // Get the S3 bucket name from environment
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
+// Update path handling function
 export function getCourseMaterialLocation(courseId: number, courseName: string): string {
   const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  return `s3://${BUCKET_NAME}/Courses/course_${courseId}_${sanitizedName}`;
+  return `s3://${BUCKET_NAME}/courses/course_${courseId}_${sanitizedName}`;
 }
 
+// Update generateCourseResponse function with better path handling
 export async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
     console.log("[Bedrock] Generating response for course:", courseId);
@@ -59,7 +61,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       throw new Error("No course content available");
     }
 
-    const s3BasePath = `Courses/course_${courseId}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+    const s3BasePath = `courses/course_${courseId}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
     console.log("[Bedrock] Looking for content in S3 path:", s3BasePath);
 
     let contextText = "";
@@ -73,7 +75,8 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
           continue;
         }
 
-        const fileKey = content.fileKey;
+        // Remove any double slashes and normalize path
+        const fileKey = content.fileKey.replace(/\/+/g, '/');
         const expectedPath = s3BasePath;
 
         console.log("[Bedrock] Processing content:", {

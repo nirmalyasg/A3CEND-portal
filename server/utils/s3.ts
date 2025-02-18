@@ -316,7 +316,7 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
 
           // Check if content appears to be HTML
           if (content.trim().toLowerCase().startsWith('<!doctype') ||
-              content.trim().toLowerCase().startsWith('<html')) {
+            content.trim().toLowerCase().startsWith('<html')) {
             console.error('Received HTML content instead of expected format:', content.substring(0, 200));
             throw new Error('Received HTML content instead of expected format');
           }
