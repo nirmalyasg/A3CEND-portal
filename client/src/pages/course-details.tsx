@@ -322,6 +322,7 @@ function CourseChat({ course }: { course: Course }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Add debug logging
   console.log('CourseChat rendered with course:', {
@@ -334,11 +335,12 @@ function CourseChat({ course }: { course: Course }) {
     mutationFn: async (message: string) => {
       console.log('Sending chat message:', message);
       const response = await apiRequest("POST", `/api/courses/${course.id}/chat`, {
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           message,
           modelId: course.knowledge_base?.modelId || 'anthropic.claude-v2',
           maxTokens: course.knowledge_base?.maxTokens || 1000,
-          temperature: course.knowledge_base?.temperature || 0.7
+          temperature: course.knowledge_base?.temperature || 0.7,
+          s3Path: `courses/course_${course.id}`  // Add S3 path for course documents
         }),
       });
 
@@ -380,11 +382,11 @@ function CourseChat({ course }: { course: Course }) {
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle>Course Assistant (AWS Bedrock)</CardTitle>
+        <CardTitle>Course Knowledge Base (AWS Bedrock)</CardTitle>
         <CardDescription>
-          Using {course.knowledge_base?.modelId.split('.').map(part =>
+          Chat with course materials using {course.knowledge_base?.modelId.split('.').map(part =>
             part.charAt(0).toUpperCase() + part.slice(1)
-          ).join(' ')} for intelligent responses
+          ).join(' ')}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -403,20 +405,25 @@ function CourseChat({ course }: { course: Course }) {
                     : "bg-muted"
                 }`}
               >
-                <p className="text-sm">{msg.content}</p>
+                <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                 <span className="text-xs mt-1 opacity-70">
                   {new Date(msg.timestamp).toLocaleTimeString()}
                 </span>
               </div>
             </div>
           ))}
+          {chatMutation.isPending && (
+            <div className="flex items-center justify-center py-4">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          )}
         </ScrollArea>
         <form onSubmit={handleSendMessage} className="mt-4">
           <div className="flex gap-2">
             <Input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Ask a question about the course content..."
+              placeholder="Ask about any content in the course materials..."
               disabled={chatMutation.isPending}
             />
             <Button
@@ -454,7 +461,12 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
           maxTokens: Math.min(4096, Math.max(1, parseInt(data.maxTokens?.toString() || "1000"))),
           temperature: Math.min(1, Math.max(0, parseFloat(data.temperature?.toString() || "0.7"))),
           contextInstructions: Array.isArray(data.contextInstructions) ?
-            data.contextInstructions.filter(Boolean) : []
+            data.contextInstructions.filter(Boolean) : [],
+          s3Config: {
+            bucketName: "your-bucket-name",
+            coursePrefix: `courses/course_${course.id}`,
+            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
+          }
         }
       };
 
@@ -491,14 +503,17 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
     },
   });
 
-  // Initialize form with current knowledge base settings or defaults
   const form = useForm({
     defaultValues: {
       enabled: course.knowledge_base?.enabled || false,
       modelId: course.knowledge_base?.modelId || "anthropic.claude-v2",
       maxTokens: course.knowledge_base?.maxTokens || 1000,
       temperature: course.knowledge_base?.temperature || 0.7,
-      contextInstructions: course.knowledge_base?.contextInstructions || []
+      contextInstructions: course.knowledge_base?.contextInstructions || [
+        "You are a helpful course assistant that has access to all course materials.",
+        "When answering questions, reference specific documents or sections from the course materials.",
+        "If you're not sure about something, admit it and suggest consulting the course instructor."
+      ]
     }
   });
 
@@ -513,7 +528,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Brain className="h-5 w-5" />
-            <CardTitle>Knowledge Base</CardTitle>
+            <CardTitle>Course Knowledge Base</CardTitle>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
@@ -526,7 +541,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
               <DialogHeader>
                 <DialogTitle>AWS Bedrock Knowledge Base Settings</DialogTitle>
                 <DialogDescription>
-                  Configure the AWS Bedrock AI knowledge base for this course
+                  Configure the AWS Bedrock AI knowledge base for course materials
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
@@ -542,7 +557,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
                             onCheckedChange={field.onChange}
                           />
                         </FormControl>
-                        <FormLabel>Enable AWS Bedrock Knowledge Base</FormLabel>
+                        <FormLabel>Enable Course Knowledge Base</FormLabel>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -585,7 +600,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
                         name="maxTokens"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Max Tokens</FormLabel>
+                            <FormLabel>Max Tokens per Response</FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -605,7 +620,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
                         name="temperature"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Temperature</FormLabel>
+                            <FormLabel>Response Temperature</FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -630,7 +645,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
                             <FormControl>
                               <Textarea
                                 {...field}
-                                placeholder="Enter instructions for AWS Bedrock, one per line"
+                                placeholder="Enter instructions for the AI assistant, one per line"
                                 onChange={(e) => field.onChange(e.target.value.split('\n'))}
                                 value={field.value?.join('\n') || ''}
                               />
@@ -655,20 +670,31 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium">Status</p>
-            <p className="text-sm text-muted-foreground">
-              {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
-            </p>
-          </div>
-          {course.knowledge_base?.enabled && (
-            <div className="text-right">
-              <p className="text-sm font-medium">Model</p>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Status</p>
               <p className="text-sm text-muted-foreground">
-                {course.knowledge_base.modelId.split('.').map(part =>
-                  part.charAt(0).toUpperCase() + part.slice(1)
-                ).join(' ')}
+                {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
+              </p>
+            </div>
+            {course.knowledge_base?.enabled && (
+              <div className="text-right">
+                <p className="text-sm font-medium">Model</p>
+                <p className="text-sm text-muted-foreground">
+                  {course.knowledge_base.modelId.split('.').map(part =>
+                    part.charAt(0).toUpperCase() + part.slice(1)
+                  ).join(' ')}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {course.knowledge_base?.enabled && (
+            <div>
+              <p className="text-sm font-medium">Course Materials Location</p>
+              <p className="text-sm text-muted-foreground">
+                s3://your-bucket-name/courses/course_{course.id}
               </p>
             </div>
           )}
@@ -1072,7 +1098,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
           )}
-
 
 
 
