@@ -405,7 +405,14 @@ export async function testBucketPath(path: string = BUCKET_PREFIX) {
   }
 }
 
-// Update upload function to use the new path format
+// Update the getCleanS3Path function
+export function getCleanS3Path(courseId: number, courseName: string = ''): string {
+  // Sanitize course name for use in path and ensure consistent casing
+  const sanitizedCourseName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  return `courses/course_${courseId}_${sanitizedCourseName}`.toLowerCase();
+}
+
+// Update the uploadCourseContent function to use consistent path handling
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -426,10 +433,9 @@ export async function uploadCourseContent(
     const courseNameMatch = courseFolderName.match(/_([^/]+)$/);
     const courseName = courseNameMatch ? courseNameMatch[1] : '';
 
-
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = `${getCleanS3Path(parseInt(courseId), courseName)}/${timestamp}-${sanitizedFileName}`;
+    const key = `${getCleanS3Path(parseInt(courseId), courseName)}/${timestamp}-${sanitizedFileName}`.toLowerCase();
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
@@ -530,10 +536,4 @@ export async function checkUserResumeExists(username: string): Promise<boolean> 
     console.error('Error checking user resume:', error);
     throw error;
   }
-}
-
-export function getCleanS3Path(courseId: number, courseName: string = ''): string {
-  // Sanitize course name for use in path
-  const sanitizedCourseName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  return `courses/course_${courseId}_${sanitizedCourseName}`;
 }

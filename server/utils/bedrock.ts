@@ -25,13 +25,13 @@ interface KnowledgeBaseConfig {
 // Get the S3 bucket name from environment
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
-// Update path handling function
+// Update path handling function to ensure consistent casing and no double slashes
 export function getCourseMaterialLocation(courseId: number, courseName: string): string {
   const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  return `s3://${BUCKET_NAME}/courses/course_${courseId}_${sanitizedName}`;
+  return `courses/course_${courseId}_${sanitizedName}`.toLowerCase();
 }
 
-// Update generateCourseResponse function with better path handling
+// Update generateCourseResponse function with better error handling and response parsing
 export async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
     console.log("[Bedrock] Generating response for course:", courseId);
@@ -61,7 +61,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       throw new Error("No course content available");
     }
 
-    const s3BasePath = `courses/course_${courseId}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+    const s3BasePath = getCourseMaterialLocation(courseId, course.title);
     console.log("[Bedrock] Looking for content in S3 path:", s3BasePath);
 
     let contextText = "";
@@ -75,8 +75,8 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
           continue;
         }
 
-        // Remove any double slashes and normalize path
-        const fileKey = content.fileKey.replace(/\/+/g, '/');
+        // Normalize the file path to ensure consistent casing and no double slashes
+        const fileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
         const expectedPath = s3BasePath;
 
         console.log("[Bedrock] Processing content:", {
@@ -85,10 +85,11 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
           fileKey,
           expectedPath,
           mimeType: content.metadata?.mimeType,
-          matchesPath: fileKey.toLowerCase().startsWith(expectedPath.toLowerCase())
+          matchesPath: fileKey.includes(expectedPath)
         });
 
-        if (fileKey.toLowerCase().startsWith(expectedPath.toLowerCase())) {
+        // Check if the normalized file path contains the expected path
+        if (fileKey.includes(expectedPath)) {
           try {
             const fileContent = await getFileContentFromS3(content.fileKey);
             if (fileContent && fileContent.trim()) {
@@ -98,12 +99,6 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
                 title: content.title,
                 contentLength: fileContent.length
               });
-            } else {
-              contentErrors.push({
-                title: content.title,
-                error: 'Empty content received'
-              });
-              console.log("[Bedrock] Empty content received from:", content.fileKey);
             }
           } catch (contentError) {
             contentErrors.push({
@@ -121,10 +116,6 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       } catch (err) {
         contentErrors.push({
           title: content.title || 'Unknown',
-          error: err instanceof Error ? err.message : 'Unknown error'
-        });
-        console.warn("[Bedrock] Error processing content item:", {
-          fileKey: content.fileKey,
           error: err instanceof Error ? err.message : 'Unknown error'
         });
       }
@@ -152,8 +143,7 @@ Use the following course materials to provide accurate and relevant responses:
 
 ${contextText}
 
-${knowledgeBase.contextInstructions?.join('\n') || ''}
-`
+${knowledgeBase.contextInstructions?.join('\n') || ''}`
       },
       {
         role: "user",
@@ -180,28 +170,26 @@ ${knowledgeBase.contextInstructions?.join('\n') || ''}
     });
 
     const response = await bedrockClient.send(command);
-    const responseText = new TextDecoder().decode(response.body);
+    const responseBody = new TextDecoder().decode(response.body);
 
-    console.log("[Bedrock] Received response");
-
-    let responseData;
     try {
-      responseData = JSON.stringify(responseText);
-    } catch (error) {
+      const parsedResponse = JSON.parse(responseBody);
+      const content = parsedResponse.content?.[0]?.text || parsedResponse.completion;
+
+      if (!content) {
+        console.error("[Bedrock] No response content found:", parsedResponse);
+        throw new Error("No response generated from the model");
+      }
+
+      return content.trim();
+    } catch (parseError) {
       console.error("[Bedrock] Failed to parse response:", {
-        error,
-        responseText: responseText.substring(0, 500)
+        error: parseError,
+        responseBody: responseBody.substring(0, 500)
       });
       throw new Error("Failed to parse Bedrock response");
     }
 
-    const completion = responseData.content?.[0]?.text;
-    if (!completion) {
-      console.error("[Bedrock] No response content found:", responseData);
-      throw new Error("No response generated from the model");
-    }
-
-    return completion.trim();
   } catch (error) {
     console.error("[Bedrock] Error generating response:", error);
     throw error;
