@@ -3,8 +3,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Course, type Skill, type CourseContent } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { useLocation } from "wouter";
-import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
@@ -21,11 +19,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Brain, Settings, Upload, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { apiRequest } from "@/lib/queryClient";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useLocation } from "wouter";
+import DashboardLayout from "@/components/layout/dashboard-layout";
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb, Upload, Send, Brain, Settings } from "lucide-react";
+import { ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb } from "lucide-react";
+
 
 const BEDROCK_MODELS = [
   "anthropic.claude-v2",
@@ -37,13 +41,325 @@ const BEDROCK_MODELS = [
 
 const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
-const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
-const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+// Knowledge Base Settings Schema
+const knowledgeBaseSchema = z.object({
+  enabled: z.boolean(),
+  modelId: z.enum(BEDROCK_MODELS),
+  maxTokens: z.number().min(1).max(4096),
+  temperature: z.number().min(0).max(1),
+  contextInstructions: z.array(z.string()).min(1),
+  s3Config: z.object({
+    bucketName: z.string(),
+    coursePrefix: z.string(),
+    fileTypes: z.array(z.string())
+  })
+});
 
-type Prerequisites = {
-  requiredSkills: string[];
-  requiredCourses: number[];
-  recommendedSkills: string[];
+type KnowledgeBaseConfig = z.infer<typeof knowledgeBaseSchema>;
+
+const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const getCourseFolderName = (courseId: number, title: string) => {
+    const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
+    return `course_${courseId}_${sanitizedTitle}`;
+  };
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: KnowledgeBaseConfig) => {
+      const response = await fetch(`/api/courses/${course.id}`, {
+        method: "PATCH",
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ knowledge_base: data })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update knowledge base settings");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
+      setIsDialogOpen(false);
+      toast({ title: "Knowledge base settings updated successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update knowledge base settings",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const form = useForm<KnowledgeBaseConfig>({
+    resolver: zodResolver(knowledgeBaseSchema),
+    defaultValues: {
+      enabled: course.knowledge_base?.enabled || false,
+      modelId: course.knowledge_base?.modelId || "anthropic.claude-v2",
+      maxTokens: course.knowledge_base?.maxTokens || 1000,
+      temperature: course.knowledge_base?.temperature || 0.7,
+      contextInstructions: course.knowledge_base?.contextInstructions || [
+        "You are a helpful course assistant that has access to all course materials.",
+        "When answering questions, reference specific documents or sections from the course materials.",
+        "If you're not sure about something, admit it and suggest consulting the course instructor."
+      ],
+      s3Config: {
+        bucketName: BUCKET_NAME,
+        coursePrefix: `courses/${getCourseFolderName(course.id, course.title)}`,
+        fileTypes: [".pdf", ".txt", ".doc", ".docx"]
+      }
+    }
+  });
+
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Brain className="h-5 w-5" />
+            <CardTitle>Course Knowledge Base</CardTitle>
+          </div>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                <Settings className="mr-2 h-4 w-4" />
+                Configure
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-3xl">
+              <DialogHeader>
+                <DialogTitle>AWS Bedrock Knowledge Base Settings</DialogTitle>
+                <DialogDescription>
+                  Configure the AWS Bedrock AI knowledge base for course materials
+                </DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))} className="space-y-4">
+                  <Tabs defaultValue="general" className="w-full">
+                    <TabsList>
+                      <TabsTrigger value="general">General</TabsTrigger>
+                      <TabsTrigger value="model">Model Configuration</TabsTrigger>
+                      <TabsTrigger value="data">Data Source</TabsTrigger>
+                      <TabsTrigger value="instructions">Instructions</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="general">
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="enabled"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-2">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                />
+                              </FormControl>
+                              <FormLabel>Enable Course Knowledge Base</FormLabel>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="model">
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="modelId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>AWS Bedrock Model</FormLabel>
+                              <Select
+                                onValueChange={field.onChange}
+                                defaultValue={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select AWS Bedrock model" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {BEDROCK_MODELS.map(model => (
+                                    <SelectItem key={model} value={model}>
+                                      {model}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="maxTokens"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Max Tokens per Response</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  max="4096"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="temperature"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Response Temperature</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
+                                  max="1"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="data">
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="s3Config.bucketName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>S3 Bucket Name</FormLabel>
+                              <FormControl>
+                                <Input {...field} disabled />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="s3Config.coursePrefix"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Course Materials Prefix</FormLabel>
+                              <FormControl>
+                                <Input {...field} disabled />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <div className="pt-4">
+                          <h4 className="text-sm font-medium mb-2">Supported File Types</h4>
+                          <div className="flex flex-wrap gap-2">
+                            {form.watch("s3Config.fileTypes").map((type) => (
+                              <Badge key={type} variant="secondary">
+                                {type}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="instructions">
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="contextInstructions"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Context Instructions</FormLabel>
+                              <FormControl>
+                                <Textarea
+                                  {...field}
+                                  placeholder="Enter instructions for the AI assistant, one per line"
+                                  onChange={(e) => field.onChange(e.target.value.split('\n'))}
+                                  value={field.value?.join('\n') || ''}
+                                  className="min-h-[200px]"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </TabsContent>
+                  </Tabs>
+
+                  <div className="flex justify-end">
+                    <Button type="submit" disabled={updateMutation.isPending}>
+                      {updateMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Saving...
+                        </>
+                      ) : (
+                        'Save Settings'
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Status</p>
+              <p className="text-sm text-muted-foreground">
+                {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
+              </p>
+            </div>
+            {course.knowledge_base?.enabled && (
+              <div className="text-right">
+                <p className="text-sm font-medium">Model</p>
+                <p className="text-sm text-muted-foreground">
+                  {course.knowledge_base.modelId}
+                </p>
+              </div>
+            )}
+          </div>
+          {course.knowledge_base?.enabled && (
+            <div>
+              <p className="text-sm font-medium">Course Materials Location</p>
+              <p className="text-sm text-muted-foreground">
+                s3://{BUCKET_NAME}/courses/{getCourseFolderName(course.id, course.title)}/
+              </p>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
 };
 
 const ContentItem = ({ content }: { content: CourseContent }) => {
@@ -103,252 +419,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
   );
 };
 
-const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  const getCourseFolderName = (courseId: number, title: string) => {
-    const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
-    return `course_${courseId}_${sanitizedTitle}`;
-  };
-
-  const updateMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const formattedData = {
-        knowledge_base: {
-          enabled: data.enabled,
-          modelId: data.modelId || "anthropic.claude-v2",
-          maxTokens: Math.min(4096, Math.max(1, parseInt(data.maxTokens?.toString() || "1000"))),
-          temperature: Math.min(1, Math.max(0, parseFloat(data.temperature?.toString() || "0.7"))),
-          contextInstructions: Array.isArray(data.contextInstructions) ?
-            data.contextInstructions.filter(Boolean) : [],
-          s3Config: {
-            bucketName: BUCKET_NAME,
-            coursePrefix: `courses/${getCourseFolderName(course.id, course.title)}`,
-            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
-          }
-        }
-      };
-
-      const response = await apiRequest(`/api/courses/${course.id}`, {
-        method: "PATCH",
-        body: JSON.stringify(formattedData)
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update knowledge base settings");
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
-      setIsDialogOpen(false);
-      toast({ title: "Knowledge base settings updated successfully" });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to update knowledge base settings",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const form = useForm({
-    defaultValues: {
-      enabled: course.knowledge_base?.enabled || false,
-      modelId: course.knowledge_base?.modelId || "anthropic.claude-v2",
-      maxTokens: course.knowledge_base?.maxTokens || 1000,
-      temperature: course.knowledge_base?.temperature || 0.7,
-      contextInstructions: course.knowledge_base?.contextInstructions || [
-        "You are a helpful course assistant that has access to all course materials.",
-        "When answering questions, reference specific documents or sections from the course materials.",
-        "If you're not sure about something, admit it and suggest consulting the course instructor."
-      ]
-    }
-  });
-
-  return (
-    <Card className="mt-6">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Brain className="h-5 w-5" />
-            <CardTitle>Course Knowledge Base</CardTitle>
-          </div>
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Settings className="mr-2 h-4 w-4" />
-                Configure
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>AWS Bedrock Knowledge Base Settings</DialogTitle>
-                <DialogDescription>
-                  Configure the AWS Bedrock AI knowledge base for course materials
-                </DialogDescription>
-              </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="enabled"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center space-x-2">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormLabel>Enable Course Knowledge Base</FormLabel>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {form.watch("enabled") && (
-                    <div className="space-y-4">
-                      <FormField
-                        control={form.control}
-                        name="modelId"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>AWS Bedrock Model</FormLabel>
-                            <Select
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select AWS Bedrock model" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {BEDROCK_MODELS.map(model => (
-                                  <SelectItem key={model} value={model}>
-                                    {model}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="maxTokens"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Max Tokens per Response</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                min="1"
-                                max="4096"
-                                {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="temperature"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Response Temperature</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                step="0.1"
-                                min="0"
-                                max="1"
-                                {...field}
-                                onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="contextInstructions"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Context Instructions</FormLabel>
-                            <FormControl>
-                              <Textarea
-                                {...field}
-                                placeholder="Enter instructions for the AI assistant, one per line"
-                                onChange={(e) => field.onChange(e.target.value.split('\n'))}
-                                value={field.value?.join('\n') || ''}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  )}
-
-                  <Button type="submit" disabled={updateMutation.isPending}>
-                    {updateMutation.isPending && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    Save Settings
-                  </Button>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Status</p>
-              <p className="text-sm text-muted-foreground">
-                {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
-              </p>
-            </div>
-            {course.knowledge_base?.enabled && (
-              <div className="text-right">
-                <p className="text-sm font-medium">Model</p>
-                <p className="text-sm text-muted-foreground">
-                  {course.knowledge_base.modelId}
-                </p>
-              </div>
-            )}
-          </div>
-          {course.knowledge_base?.enabled && (
-            <div>
-              <p className="text-sm font-medium">Course Materials Location</p>
-              <p className="text-sm text-muted-foreground">
-                s3://{BUCKET_NAME}/courses/{getCourseFolderName(course.id, course.title)}/
-              </p>
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
-
-function CourseChat({ course }: { course: Course }) {
+const CourseChat = ({ course }: { course: Course }) => {
   const [message, setMessage] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -466,9 +537,9 @@ function CourseChat({ course }: { course: Course }) {
       </CardContent>
     </Card>
   );
-}
+};
 
-function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) {
+const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
 
@@ -682,7 +753,7 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
       </DialogContent>
     </Dialog>
   );
-}
+};
 
 function CourseDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
@@ -801,6 +872,9 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
     enabled: !isNaN(courseId),
   });
 
+  const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
+  const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+
   if (isLoading) {
     return (
       <DashboardLayout>
@@ -908,30 +982,29 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                         control={form.control}
                         name="difficulty"
                         render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Difficulty</FormLabel>
-                            <Select
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select difficulty" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {DIFFICULTY_LEVELS.map((level) => (
-                                  <SelectItem key={level} value={level}>
-                                    {level.charAt(0).toUpperCase() + level.slice(1)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                          <FormItem><FormLabel>Difficulty</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select difficulty" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {DIFFICULTY_LEVELS.map((level) => (
+                                <SelectItem key={level} value={level}>
+                                  {level.charAt(0).toUpperCase() + level.slice(1)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                     <FormField
                       control={form.control}
                       name="estimatedDuration"
