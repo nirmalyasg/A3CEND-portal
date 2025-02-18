@@ -1003,7 +1003,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
           )}
         </div>
 
-        <div className="space-y-6">
+<div className="space-y-6">
           <div>
             <h1 className="text-3xl font-bold">{course.title}</h1>
             <p className="text-muted-foreground mt-2">{course.description}</p>
@@ -1018,7 +1018,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             )}
           </div>
 
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card>
               <CardHeader className="flex flex-row items-center space-y-0 pb-2">
                 <BookOpen className="mr-2 h-4 w-4" />
@@ -1047,13 +1047,20 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               <CardHeader className="flex flex-row items-center space-y-0 pb-2">
                 <BarChart className="mr-2 h-4 w-4" />
                 <CardTitle className="text-sm font-medium">Difficulty</CardTitle>
-              </CardHeader>              <CardContent>
+              </CardHeader>
+              <CardContent>
                 <div className="text-2xl font-bold">
                   {course.difficulty.charAt(0).toUpperCase() + course.difficulty.slice(1)}
                 </div>
               </CardContent>
             </Card>
           </div>
+
+          {user?.isAdmin && <KnowledgeBaseSettings course={course} />}
+
+          {course && course.knowledge_base?.enabled && (
+            <CourseChat course={course} />
+          )}
 
           {courseSkills.length > 0 && (
             <Card>
@@ -1063,7 +1070,8 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                   <CardTitle>Related Skills</CardTitle>
                 </div>
                 <CardDescription>
-                  Skills you'll develop in this course                </CardDescription>
+                  Skills you'll develop in this course
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-2">
@@ -1076,7 +1084,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
           )}
-
 
 
           {course.prerequisites?.requiredSkills && course.prerequisites.requiredSkills.length > 0 && (
@@ -1098,7 +1105,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
           )}
-
 
 
           {course.prerequisites?.recommendedSkills && course.prerequisites.recommendedSkills.length > 0 && (
@@ -1137,59 +1143,56 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
           )}
 
           {user?.isAdmin && (
-            <div className="mt-6 flex justify-end">
-              <UploadContentDialog
-                courseId={courseId}
-                onUploadSuccess={() => {
-                  queryClient.invalidateQueries({
-                    queryKey: [`/api/courses/${courseId}/content`]
-                  });
-                }}
-              />
-            </div>
-          )}
-
-          {isLoadingContent ? (
-            <div className="flex justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : courseContent && courseContent.length > 0 ? (
-            <div className="space-y-4">
-              {Object.entries(
-                courseContent.reduce((acc, content) => {
-                  const category = content.category || 'Uncategorized';
-                  if (!acc[category]) {
-                    acc[category] = [];
-                  }
-                  acc[category].push(content);
-                  return acc;
-                }, {} as Record<string, CourseContent[]>)
-              ).map(([category, contents]) => (
-                <Card key={category}>
-                  <CardHeader>
-                    <CardTitle>{category}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {contents.map((content) => (
-                        <ContentItem key={content.id} content={content} />
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">No content available for this course</p>
-            </div>
-          )}
-          {user?.isAdmin && (
-            <KnowledgeBaseSettings course={course} />
-          )}
-
-          {course && course.knowledge_base?.enabled && (
-            <CourseChat course={course} />
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle>Course Content</CardTitle>
+                  <UploadContentDialog
+                    courseId={courseId}
+                    onUploadSuccess={() => {
+                      queryClient.invalidateQueries([`/api/courses/${courseId}/content`]);
+                    }}
+                  />
+                </div>
+              </CardHeader>
+              <CardContent>
+                {isLoadingContent ? (
+                  <div className="flex justify-center">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  </div>
+                ) : courseContent && courseContent.length > 0 ? (
+                  <div className="space-y-4">
+                    {Object.entries(
+                      courseContent.reduce((acc, content) => {
+                        const category = content.category || 'Uncategorized';
+                        if (!acc[category]) {
+                          acc[category] = [];
+                        }
+                        acc[category].push(content);
+                        return acc;
+                      }, {} as Record<string, CourseContent[]>)
+                    ).map(([category, contents]) => (
+                      <Card key={category}>
+                        <CardHeader>
+                          <CardTitle>{category}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-4">
+                            {contents.map((content) => (
+                              <ContentItem key={content.id} content={content} />
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-muted-foreground">No content available for this course</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           )}
         </div>
       </div>
