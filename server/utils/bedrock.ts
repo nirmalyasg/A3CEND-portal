@@ -1,4 +1,4 @@
-import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
+import { BedrockRuntimeClient } from "@aws-sdk/client-bedrock-runtime";
 import { BedrockClient } from "@aws-sdk/client-bedrock";
 import { 
   BedrockAgentClient, 
@@ -6,7 +6,8 @@ import {
   DeleteKnowledgeBaseCommand,
   ListKnowledgeBasesCommand,
   KnowledgeBaseType,
-  StorageConfiguration
+  StorageConfiguration,
+  KnowledgeBaseStatus
 } from "@aws-sdk/client-bedrock-agent";
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
@@ -38,7 +39,7 @@ const runtimeClient = new BedrockRuntimeClient({
 });
 
 // Type definition for knowledge base configuration
-type KnowledgeBaseConfig = {
+export type KnowledgeBaseConfig = {
   name: string;
   description?: string;
   vectorStore: {
@@ -64,7 +65,7 @@ type KnowledgeBaseConfig = {
 // Create a knowledge base for a course
 async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
   try {
-    console.log("[Bedrock] Creating knowledge base for course:", courseId, "with config:", JSON.stringify(config));
+    console.log("[Bedrock] Creating knowledge base for course:", courseId, "with config:", JSON.stringify(config, null, 2));
 
     // Get course and validate
     const course = await storage.getCourse(courseId);
@@ -76,10 +77,13 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       throw new Error("AWS Role ARN is not configured");
     }
 
+    // Sanitize the knowledge base name to match AWS requirements
+    const sanitizedName = config.name.replace(/[^a-zA-Z0-9-]/g, '-').toLowerCase();
+
     // Create knowledge base configuration for AWS Bedrock
     const createKnowledgeBaseParams = {
-      name: config.name,
-      description: config.description,
+      name: sanitizedName,
+      description: config.description || `Knowledge base for course: ${course.title}`,
       roleArn: AWS_ROLE_ARN,
       knowledgeBaseConfiguration: {
         type: KnowledgeBaseType.VECTOR,
@@ -89,6 +93,7 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         }
       },
       storageConfiguration: {
+        type: "S3",
         s3Configuration: {
           bucketArn: `arn:aws:s3:::${config.dataSource.config.bucketName}`,
           prefix: config.dataSource.config.prefix
@@ -104,14 +109,14 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       }
     };
 
-    console.log("[Bedrock] Sending create knowledge base request with params:", JSON.stringify(createKnowledgeBaseParams));
+    console.log("[Bedrock] Sending create knowledge base request with params:", JSON.stringify(createKnowledgeBaseParams, null, 2));
 
     // Create the knowledge base in AWS Bedrock
     const command = new CreateKnowledgeBaseCommand(createKnowledgeBaseParams);
 
     try {
       const response = await agentClient.send(command);
-      console.log("[Bedrock] Create knowledge base response:", JSON.stringify(response));
+      console.log("[Bedrock] Create knowledge base response:", JSON.stringify(response, null, 2));
 
       if (!response.knowledgeBase?.knowledgeBaseId) {
         throw new Error("Failed to create knowledge base - no ID returned");
@@ -130,7 +135,7 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         maxTokens: config.embeddingModel.maxTokens,
         temperature: 0.7,
         knowledgeBaseId: response.knowledgeBase.knowledgeBaseId,
-        status: response.knowledgeBase.status,
+        status: response.knowledgeBase.status || KnowledgeBaseStatus.CREATING,
         createdAt: new Date(),
         lastUpdatedAt: new Date()
       };
@@ -191,7 +196,7 @@ async function testKnowledgeBase(courseId: number): Promise<{
   try {
     // List existing knowledge bases
     const knowledgeBases = await listKnowledgeBases();
-    console.log("[Bedrock] Found knowledge bases:", JSON.stringify(knowledgeBases));
+    console.log("[Bedrock] Found knowledge bases:", JSON.stringify(knowledgeBases, null, 2));
 
     const course = await storage.getCourse(courseId);
     if (!course) {
@@ -237,8 +242,8 @@ async function testKnowledgeBase(courseId: number): Promise<{
           name: knowledgeBase.name,
           description: knowledgeBase.description,
           status: existingKnowledgeBase.status,
-          createdAt: existingKnowledgeBase.creationTime,
-          lastUpdatedAt: existingKnowledgeBase.lastUpdatedTime
+          createdAt: new Date(),
+          lastUpdatedAt: new Date()
         }
       }
     };
