@@ -827,6 +827,12 @@ export function registerRoutes(app: Express): Server {
       }
 
       const course = await storage.getCourse(courseId);
+      console.log("[Chat] Course data:", {
+        courseId,
+        foundCourse: !!course,
+        knowledgeBase: course?.knowledge_base
+      });
+
       if (!course) {
         return res.status(404).json({
           success: false,
@@ -834,7 +840,16 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      if (!course.knowledge_base?.enabled) {
+      // Parse knowledge_base if it's a string
+      const knowledgeBase = typeof course.knowledge_base === 'string' 
+        ? JSON.parse(course.knowledge_base) 
+        : course.knowledge_base;
+
+      if (!knowledgeBase?.enabled) {
+        console.log("[Chat] Knowledge base not enabled:", {
+          courseId,
+          knowledgeBase
+        });
         return res.status(400).json({
           success: false,
           message: "Course knowledge base is not enabled"
@@ -852,7 +867,8 @@ export function registerRoutes(app: Express): Server {
       console.log("[Chat] Processing request:", {
         courseId,
         userId: req.user.id,
-        messageLength: userMessage.length
+        messageLength: userMessage.length,
+        knowledgeBaseConfig: knowledgeBase
       });
 
       // Generate response using Bedrock

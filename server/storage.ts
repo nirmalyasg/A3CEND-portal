@@ -349,24 +349,35 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCourse(id: number): Promise<Course | undefined> {
-    const [course] = await db
-      .select({
-        id: courses.id,
-        title: courses.title,
-        description: courses.description,
-        category: courses.category,
-        skillIds: courses.skillIds,
-        format: courses.format,
-        difficulty: courses.difficulty,
-        estimatedDuration: courses.estimatedDuration,
-        learningObjectives: courses.learningObjectives,
-        isActive: courses.isActive,
-        createdAt: courses.createdAt,
-        updatedAt: courses.updatedAt
-      })
-      .from(courses)
-      .where(eq(courses.id, id));
-    return course;
+    try {
+      console.log("[Storage] Getting course with ID:", id);
+      const [course] = await db
+        .select({
+          id: courses.id,
+          title: courses.title,
+          description: courses.description,
+          category: courses.category,
+          skillIds: courses.skillIds,
+          format: courses.format,
+          difficulty: courses.difficulty,
+          estimatedDuration: courses.estimatedDuration,
+          prerequisites: courses.prerequisites,
+          learningObjectives: courses.learningObjectives,
+          isActive: courses.isActive,
+          knowledge_base: courses.knowledge_base,
+          chatHistory: courses.chatHistory,
+          createdAt: courses.createdAt,
+          updatedAt: courses.updatedAt
+        })
+        .from(courses)
+        .where(eq(courses.id, id));
+
+      console.log("[Storage] Retrieved course:", course);
+      return course;
+    } catch (error) {
+      console.error("[Storage] Error getting course:", error);
+      throw error;
+    }
   }
 
   async getAllCourses(): Promise<Course[]> {
@@ -860,7 +871,7 @@ export class DatabaseStorage implements IStorage {
   async updateCoachingTopic(id: number, data: Partial<CoachingTopic>): Promise<CoachingTopic> {
     const [updated] = await db
       .update(coachingTopics)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...data, updatedAt: newDate() })
       .where(eq(coachingTopics.id, id))
       .returning();
     return updated;
@@ -1869,7 +1880,7 @@ export class DatabaseStorage implements IStorage {
   }
   async updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent> {
     try {
-      const [updated] = await db
+            const [updated] = await db
         .update(courseContent)
         .set({
           status,
