@@ -61,54 +61,71 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       throw new Error("No course content available");
     }
 
-    const s3BasePath = getCourseMaterialLocation(courseId, course.title);
-    console.log("[Bedrock] Looking for content in S3 path:", s3BasePath);
-
     let contextText = "";
     let validContentCount = 0;
     let contentErrors: Array<{title: string, error: string}> = [];
 
+    // Debug log before processing content
+    console.log("[Bedrock] Starting content processing with following items:", 
+      courseContent.map(c => ({
+        id: c.id,
+        title: c.title,
+        fileKey: c.fileKey,
+        isActive: c.isActive
+      }))
+    );
+
     for (const content of courseContent) {
       try {
-        if (!content.fileKey) {
-          console.log("[Bedrock] No fileKey for content:", content);
+        if (!content.fileKey || !content.isActive) {
+          console.log("[Bedrock] Skipping inactive or missing file key content:", content.title);
           continue;
         }
 
-        // Normalize the file path to ensure consistent casing and no double slashes
+        // Normalize all paths to lowercase and clean slashes
         const fileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
+        const expectedPath = getCourseMaterialLocation(courseId, course.title);
 
-        console.log("[Bedrock] Processing content:", {
+        console.log("[Bedrock] Processing content item:", {
           id: content.id,
           title: content.title,
           fileKey,
-          expectedPath: s3BasePath,
+          expectedPath,
           mimeType: content.metadata?.mimeType
         });
 
-        // Check if the file path contains the expected path
-        if (fileKey.includes(s3BasePath)) {
+        if (fileKey.includes(expectedPath)) {
           try {
             const fileContent = await getFileContentFromS3(content.fileKey);
             if (fileContent && fileContent.trim()) {
               contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
               validContentCount++;
-              console.log("[Bedrock] Successfully added content:", {
+              console.log("[Bedrock] Successfully processed content:", {
                 title: content.title,
                 contentLength: fileContent.length
               });
+            } else {
+              console.log("[Bedrock] Empty content received for:", content.title);
             }
           } catch (contentError) {
             contentErrors.push({
               title: content.title,
               error: contentError instanceof Error ? contentError.message : 'Unknown error'
             });
-            console.error("[Bedrock] Failed to process content:", content.title, contentError);
+            console.error("[Bedrock] Failed to process content:", {
+              title: content.title,
+              error: contentError
+            });
           }
         } else {
-          console.log("[Bedrock] File path doesn't match expected path:", {
+          console.log("[Bedrock] Path mismatch:", {
             fileKey,
-            expectedPath: s3BasePath
+            expectedPath,
+            comparison: {
+              normalizedFileKey: fileKey,
+              normalizedExpectedPath: expectedPath,
+              includes: fileKey.includes(expectedPath)
+            }
           });
         }
       } catch (err) {
@@ -126,12 +143,6 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       });
       throw new Error("No valid course content available for context");
     }
-
-    console.log("[Bedrock] Content processing complete:", {
-      validContentCount,
-      totalContentLength: contextText.length,
-      errorCount: contentErrors.length
-    });
 
     const messages = [
       {
@@ -171,8 +182,8 @@ ${knowledgeBase.contextInstructions?.join('\n') || ''}`
     const responseBody = new TextDecoder().decode(response.body);
 
     try {
-      const parsedResponse = JSON.parse(responseBody);
-      const content = parsedResponse.content?.[0]?.text || parsedResponse.completion;
+      const parsedResponse = JSON.stringify(JSON.parse(responseBody));
+      const content = JSON.parse(parsedResponse).content?.[0]?.text || JSON.parse(parsedResponse).completion;
 
       if (!content) {
         console.error("[Bedrock] No response content found:", parsedResponse);
