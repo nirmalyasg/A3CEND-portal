@@ -44,14 +44,23 @@ const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cen
 // Knowledge Base Settings Schema
 const knowledgeBaseSchema = z.object({
   enabled: z.boolean(),
+  name: z.string().min(1).max(50),
+  description: z.string().max(200).optional(),
   modelId: z.enum(BEDROCK_MODELS),
   maxTokens: z.number().min(1).max(4096),
   temperature: z.number().min(0).max(1),
   contextInstructions: z.array(z.string()).min(1),
-  s3Config: z.object({
-    bucketName: z.string(),
-    coursePrefix: z.string(),
-    fileTypes: z.array(z.string())
+  dataSource: z.object({
+    type: z.literal("s3"),
+    config: z.object({
+      bucketName: z.string(),
+      prefix: z.string(),
+      fileTypes: z.array(z.string())
+    })
+  }),
+  vectorConfiguration: z.object({
+    embeddingModel: z.string().default("amazon.titan-embed-text-v1"),
+    embeddingDimensions: z.number().default(1536)
   })
 });
 
@@ -68,6 +77,35 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
     const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
     return `course_${courseId}_${sanitizedTitle}`;
   };
+
+  const form = useForm<KnowledgeBaseConfig>({
+    resolver: zodResolver(knowledgeBaseSchema),
+    defaultValues: {
+      enabled: course.knowledge_base?.enabled || false,
+      name: course.knowledge_base?.name || `Course ${course.id} - ${course.title}`,
+      description: course.knowledge_base?.description || `Knowledge base for course: ${course.title}`,
+      modelId: course.knowledge_base?.modelId || "anthropic.claude-v2",
+      maxTokens: course.knowledge_base?.maxTokens || 1000,
+      temperature: course.knowledge_base?.temperature || 0.7,
+      contextInstructions: course.knowledge_base?.contextInstructions || [
+        "You are a helpful course assistant that has access to all course materials.",
+        "When answering questions, reference specific documents or sections from the course materials.",
+        "If you're not sure about something, admit it and suggest consulting the course instructor."
+      ],
+      dataSource: {
+        type: "s3",
+        config: {
+          bucketName: BUCKET_NAME,
+          prefix: `courses/${getCourseFolderName(course.id, course.title)}`,
+          fileTypes: [".pdf", ".txt", ".doc", ".docx", ".md"]
+        }
+      },
+      vectorConfiguration: {
+        embeddingModel: "amazon.titan-embed-text-v1",
+        embeddingDimensions: 1536
+      }
+    }
+  });
 
   const createMutation = useMutation({
     mutationFn: async (data: KnowledgeBaseConfig) => {
@@ -173,26 +211,6 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
     },
   });
 
-  const form = useForm<KnowledgeBaseConfig>({
-    resolver: zodResolver(knowledgeBaseSchema),
-    defaultValues: {
-      enabled: course.knowledge_base?.enabled || false,
-      modelId: course.knowledge_base?.modelId || "anthropic.claude-v2",
-      maxTokens: course.knowledge_base?.maxTokens || 1000,
-      temperature: course.knowledge_base?.temperature || 0.7,
-      contextInstructions: course.knowledge_base?.contextInstructions || [
-        "You are a helpful course assistant that has access to all course materials.",
-        "When answering questions, reference specific documents or sections from the course materials.",
-        "If you're not sure about something, admit it and suggest consulting the course instructor."
-      ],
-      s3Config: {
-        bucketName: BUCKET_NAME,
-        coursePrefix: `courses/${getCourseFolderName(course.id, course.title)}`,
-        fileTypes: [".pdf", ".txt", ".doc", ".docx"]
-      }
-    }
-  });
-
   const handleSubmit = async (data: KnowledgeBaseConfig) => {
     if (data.enabled && !course.knowledge_base?.knowledgeBaseId) {
       // Create new knowledge base
@@ -225,7 +243,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
               <DialogHeader>
                 <DialogTitle>AWS Bedrock Knowledge Base Settings</DialogTitle>
                 <DialogDescription>
-                  Configure the AWS Bedrock AI knowledge base for course materials
+                  Configure the AWS Bedrock AI knowledge base for course materials using vector embeddings
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
@@ -233,7 +251,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                   <Tabs defaultValue="general" className="w-full">
                     <TabsList>
                       <TabsTrigger value="general">General</TabsTrigger>
-                      <TabsTrigger value="model">Model Configuration</TabsTrigger>
+                      <TabsTrigger value="vector">Vector Store</TabsTrigger>
                       <TabsTrigger value="data">Data Source</TabsTrigger>
                       <TabsTrigger value="instructions">Instructions</TabsTrigger>
                     </TabsList>
@@ -256,32 +274,58 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                             </FormItem>
                           )}
                         />
+
+                        <FormField
+                          control={form.control}
+                          name="name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Knowledge Base Name</FormLabel>
+                              <FormControl>
+                                <Input {...field} maxLength={50} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="description"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Description</FormLabel>
+                              <FormControl>
+                                <Textarea {...field} maxLength={200} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                       </div>
                     </TabsContent>
 
-                    <TabsContent value="model">
+                    <TabsContent value="vector">
                       <div className="space-y-4">
                         <FormField
                           control={form.control}
-                          name="modelId"
+                          name="vectorConfiguration.embeddingModel"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>AWS Bedrock Model</FormLabel>
+                              <FormLabel>Embedding Model</FormLabel>
                               <Select
                                 onValueChange={field.onChange}
                                 defaultValue={field.value}
                               >
                                 <FormControl>
                                   <SelectTrigger>
-                                    <SelectValue placeholder="Select AWS Bedrock model" />
+                                    <SelectValue placeholder="Select embedding model" />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                  {BEDROCK_MODELS.map(model => (
-                                    <SelectItem key={model} value={model}>
-                                      {model}
-                                    </SelectItem>
-                                  ))}
+                                  <SelectItem value="amazon.titan-embed-text-v1">
+                                    Amazon Titan Embeddings
+                                  </SelectItem>
                                 </SelectContent>
                               </Select>
                               <FormMessage />
@@ -291,38 +335,16 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
 
                         <FormField
                           control={form.control}
-                          name="maxTokens"
+                          name="vectorConfiguration.embeddingDimensions"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Max Tokens per Response</FormLabel>
+                              <FormLabel>Embedding Dimensions</FormLabel>
                               <FormControl>
                                 <Input
                                   type="number"
-                                  min="1"
-                                  max="4096"
                                   {...field}
                                   onChange={(e) => field.onChange(parseInt(e.target.value))}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-
-                        <FormField
-                          control={form.control}
-                          name="temperature"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Response Temperature</FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  step="0.1"
-                                  min="0"
-                                  max="1"
-                                  {...field}
-                                  onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                                  disabled
                                 />
                               </FormControl>
                               <FormMessage />
@@ -336,7 +358,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                       <div className="space-y-4">
                         <FormField
                           control={form.control}
-                          name="s3Config.bucketName"
+                          name="dataSource.config.bucketName"
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel>S3 Bucket Name</FormLabel>
@@ -350,7 +372,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
 
                         <FormField
                           control={form.control}
-                          name="s3Config.coursePrefix"
+                          name="dataSource.config.prefix"
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel>Course Materials Prefix</FormLabel>
@@ -365,7 +387,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                         <div className="pt-4">
                           <h4 className="text-sm font-medium mb-2">Supported File Types</h4>
                           <div className="flex flex-wrap gap-2">
-                            {form.watch("s3Config.fileTypes").map((type) => (
+                            {form.watch("dataSource.config.fileTypes").map((type) => (
                               <Badge key={type} variant="secondary">
                                 {type}
                               </Badge>

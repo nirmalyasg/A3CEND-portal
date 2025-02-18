@@ -24,12 +24,12 @@ const runtimeClient = new BedrockRuntimeClient({
 // Type definition for knowledge base configuration
 type KnowledgeBaseConfig = {
   enabled: boolean;
+  name: string;
+  description?: string;
   modelId: string;
   maxTokens: number;
   temperature: number;
   contextInstructions: string[];
-  knowledgeBaseId?: string;
-  lastUpdated?: string;
   dataSource: {
     type: "s3";
     config: {
@@ -38,15 +38,11 @@ type KnowledgeBaseConfig = {
       fileTypes: string[];
     };
   };
-  modelConfiguration: {
-    parameters?: {
-      maxTokens?: number;
-      temperature?: number;
-      topP?: number;
-      topK?: number;
-    };
-    promptTemplate?: string;
+  vectorConfiguration: {
+    embeddingModel: string;
+    embeddingDimensions: number;
   };
+  knowledgeBaseId?: string;
 };
 
 // Create or update a knowledge base for a course
@@ -62,8 +58,8 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
 
     // Create knowledge base configuration for AWS Bedrock
     const createKnowledgeBaseParams = {
-      name: `Course ${courseId} - ${course.title}`,
-      description: `Knowledge base for course: ${course.title}`,
+      name: config.name,
+      description: config.description,
       roleArn: process.env.AWS_ROLE_ARN,
       storageConfiguration: {
         type: "S3",
@@ -77,13 +73,13 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         maximumIngestedTokens: config.maxTokens
       },
       embeddingModelConfiguration: {
-        modelArn: "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v1"
+        modelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.vectorConfiguration.embeddingModel}`
       },
       type: "VECTOR",
       knowledgeBaseConfiguration: {
         type: "VECTOR",
         vectorKnowledgeBaseConfiguration: {
-          embeddingModelArn: "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v1"
+          embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.vectorConfiguration.embeddingModel}`
         }
       }
     };
@@ -93,18 +89,22 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
     const response = await agentClient.send(command);
 
     // Store the knowledge base configuration in the course
+    const savedConfig = {
+      enabled: config.enabled,
+      name: config.name,
+      description: config.description,
+      modelId: config.modelId,
+      maxTokens: config.maxTokens,
+      temperature: config.temperature,
+      contextInstructions: config.contextInstructions,
+      knowledgeBaseId: response.knowledgeBase?.knowledgeBaseId,
+      lastUpdated: new Date().toISOString(),
+      dataSource: config.dataSource,
+      vectorConfiguration: config.vectorConfiguration
+    };
+
     await storage.updateCourse(courseId, {
-      knowledge_base: {
-        enabled: config.enabled,
-        modelId: config.modelId,
-        maxTokens: config.maxTokens,
-        temperature: config.temperature,
-        contextInstructions: config.contextInstructions,
-        knowledgeBaseId: response.knowledgeBase?.knowledgeBaseId,
-        lastUpdated: new Date().toISOString(),
-        dataSource: config.dataSource,
-        modelConfiguration: config.modelConfiguration
-      }
+      knowledge_base: savedConfig
     });
 
     return { 
