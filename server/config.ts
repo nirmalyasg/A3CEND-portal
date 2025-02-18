@@ -1,0 +1,14 @@
+// AWS and S3 configuration
+export const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
+export const AWS_REGION = process.env.AWS_REGION || 'us-east-1';
+export const AWS_ROLE_ARN = process.env.AWS_ROLE_ARN;
+
+// AWS Bedrock Models
+export const BEDROCK_MODELS = [
+  "anthropic.claude-v2",
+  "anthropic.claude-v1",
+  "amazon.titan-text-express-v1",
+  "amazon.titan-text-lite-v1",
+  "cohere.command-text-v14",
+  "ai21.j2-ultra-v1"
+] as const;

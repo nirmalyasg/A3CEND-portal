@@ -11,6 +11,143 @@ const bedrockClient = new BedrockRuntimeClient({
 // Get the S3 bucket name from environment
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
+// Type definition for knowledge base configuration
+type KnowledgeBaseConfig = {
+  enabled: boolean;
+  modelId: string;
+  maxTokens: number;
+  temperature: number;
+  contextInstructions: string[];
+  knowledgeBaseId?: string;
+  lastUpdated?: string;
+  s3Config: {
+    bucketName: string;
+    coursePrefix: string;
+    fileTypes: string[];
+  };
+};
+
+// Create or update a knowledge base for a course
+async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
+  try {
+    // Get course and validate
+    const course = await storage.getCourse(courseId);
+    if (!course) {
+      throw new Error("Course not found");
+    }
+
+    // Get course content for the knowledge base
+    const courseContent = await storage.getCourseContent(courseId);
+    if (!courseContent?.length) {
+      throw new Error("No course content available");
+    }
+
+    // Process content and prepare embeddings
+    const validContent = await Promise.all(
+      courseContent
+        .filter(content => content.fileKey && content.isActive)
+        .map(async (content) => {
+          try {
+            if (!content.fileKey) return null;
+            const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
+            const fileContent = await getFileContentFromS3(cleanFileKey);
+
+            if (!fileContent?.trim()) {
+              console.warn(`Empty content for ${cleanFileKey}`);
+              return null;
+            }
+
+            // Create embeddings for the content using Titan Embeddings model
+            const embeddingCommand = new InvokeModelCommand({
+              modelId: "amazon.titan-embed-text-v1",
+              body: JSON.stringify({
+                inputText: fileContent.trim(),
+              }),
+              contentType: "application/json",
+              accept: "application/json",
+            });
+
+            const embeddingResponse = await bedrockClient.send(embeddingCommand);
+            const embeddingResult = JSON.parse(new TextDecoder().decode(embeddingResponse.body));
+
+            return {
+              id: content.id,
+              title: content.title || 'Untitled',
+              content: fileContent.trim(),
+              fileKey: cleanFileKey,
+              embedding: embeddingResult.embedding,
+              metadata: {
+                courseId: courseId,
+                title: content.title,
+                category: content.category,
+                contentType: content.contentType,
+                isRequired: content.isRequired
+              }
+            };
+          } catch (error) {
+            console.error(`Error processing content ${content.id}:`, error);
+            return null;
+          }
+        })
+    );
+
+    // Filter out null results and validate
+    const processedContent = validContent.filter((doc): doc is NonNullable<typeof doc> => doc !== null);
+    if (!processedContent.length) {
+      throw new Error("No valid course content available for knowledge base");
+    }
+
+    // Create knowledge base configuration
+    const knowledgeBaseConfig = {
+      id: `course-${courseId}-kb`,
+      name: `Course ${courseId} Knowledge Base`,
+      description: `Knowledge base for course: ${course.title}`,
+      roleArn: process.env.AWS_ROLE_ARN, // IAM role with necessary permissions
+      dataSource: {
+        type: "s3",
+        configuration: {
+          bucketName: config.s3Config.bucketName,
+          prefix: config.s3Config.coursePrefix,
+          fileTypes: config.s3Config.fileTypes
+        }
+      },
+      vectorStorage: {
+        dimensions: 1536, // Titan model embedding dimensions
+        documents: processedContent.map(doc => ({
+          id: doc.fileKey,
+          content: doc.content,
+          embedding: doc.embedding,
+          metadata: doc.metadata
+        }))
+      },
+      modelConfiguration: {
+        modelId: config.modelId,
+        parameters: {
+          maxTokens: config.maxTokens,
+          temperature: config.temperature,
+          instructions: config.contextInstructions
+        }
+      }
+    };
+
+    // Store the knowledge base configuration in the course
+    await storage.updateCourse(courseId, {
+      knowledge_base: {
+        ...config,
+        knowledgeBaseId: knowledgeBaseConfig.id,
+        lastUpdated: new Date().toISOString()
+      }
+    });
+
+    console.log(`Successfully created/updated knowledge base for course ${courseId}`);
+    return { success: true, knowledgeBaseId: knowledgeBaseConfig.id };
+
+  } catch (error) {
+    console.error("[Bedrock] Error creating knowledge base:", error);
+    throw error;
+  }
+}
+
 // Core function to generate course response using Bedrock
 async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
@@ -29,81 +166,27 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
       throw new Error("Course knowledge base is not enabled");
     }
 
-    // Get course content
-    const courseContent = await storage.getCourseContent(courseId);
-    if (!courseContent?.length) {
-      throw new Error("No course content available");
-    }
-
-    // Process content and prepare embeddings
-    const validContent = await Promise.all(
-      courseContent
-        .filter(content => content.fileKey && content.isActive)
-        .map(async (content) => {
-          try {
-            if (!content.fileKey) return null; // Extra safety check
-            const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
-            const fileContent = await getFileContentFromS3(cleanFileKey);
-
-            if (!fileContent?.trim()) {
-              console.warn(`Empty content for ${cleanFileKey}`);
-              return null;
-            }
-
-            return {
-              id: content.id,
-              title: content.title || 'Untitled',
-              content: fileContent.trim(),
-              fileKey: cleanFileKey
-            };
-          } catch (error) {
-            console.error(`Error processing content ${content.id}:`, error);
-            return null;
-          }
-        })
-    );
-
-    // Filter out null results and validate
-    const processedContent = validContent.filter((doc): doc is NonNullable<typeof doc> => doc !== null);
-    if (!processedContent.length) {
-      throw new Error("No valid course content available for context");
-    }
-
-    // Prepare the request payload
-    const payload = {
-      inputText: userMessage,
-      knowledgeBase: {
-        id: knowledgeBase.knowledgeBaseId || `course-${courseId}`,
-        documents: processedContent.map(doc => ({
-          id: doc.fileKey,
-          content: doc.content,
-          metadata: {
-            title: doc.title,
-            courseId: courseId
-          }
-        }))
-      },
-      parameters: {
-        maxTokens: knowledgeBase.maxTokens || 1000,
-        temperature: knowledgeBase.temperature || 0.7,
-        topP: 0.9,
-        instructions: knowledgeBase.contextInstructions || []
-      }
-    };
-
-    // Make the API call
-    const command = new InvokeModelCommand({
-      modelId: "amazon.titan-embed-text-v1", // Text2Text Embeddings v2 model
-      body: JSON.stringify(payload),
+    // Get relevant content from the knowledge base
+    const contentQuery = new InvokeModelCommand({
+      modelId: knowledgeBase.modelId || "anthropic.claude-v2",
+      body: JSON.stringify({
+        knowledgeBaseId: knowledgeBase.knowledgeBaseId,
+        query: userMessage,
+        configuration: {
+          maxTokens: knowledgeBase.maxTokens || 1000,
+          temperature: knowledgeBase.temperature || 0.7,
+          instructions: knowledgeBase.contextInstructions || []
+        }
+      }),
       contentType: "application/json",
       accept: "application/json",
     });
 
-    const response = await bedrockClient.send(command);
+    const response = await bedrockClient.send(contentQuery);
     const responseBody = new TextDecoder().decode(response.body);
     const result = JSON.parse(responseBody);
 
-    return result.results?.[0]?.text || "No response generated from the model";
+    return result.answer || "No response generated from the model";
 
   } catch (error) {
     console.error("[Bedrock] Error generating response:", error);
@@ -111,56 +194,13 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
   }
 }
 
-// Test function to verify Bedrock model access
-async function testBedrockModel(): Promise<{
+// Test function to verify Bedrock knowledge base setup
+async function testKnowledgeBase(courseId: number): Promise<{
   success: boolean;
   message: string;
   details?: any;
 }> {
   try {
-    const testPayload = {
-      inputText: "Test connection",
-      parameters: {
-        maxTokens: 100,
-        temperature: 0.1
-      }
-    };
-
-    const command = new InvokeModelCommand({
-      modelId: "amazon.titan-embed-text-v1",
-      body: JSON.stringify(testPayload),
-      contentType: "application/json",
-      accept: "application/json",
-    });
-
-    const response = await bedrockClient.send(command);
-    const responseBody = new TextDecoder().decode(response.body);
-
-    return {
-      success: true,
-      message: "Successfully tested Bedrock model",
-      details: {
-        response: JSON.parse(responseBody),
-        modelId: "amazon.titan-embed-text-v1"
-      }
-    };
-  } catch (error) {
-    console.error("[Bedrock] Test error:", error);
-    return {
-      success: false,
-      message: error instanceof Error ? error.message : "Unknown error occurred"
-    };
-  }
-}
-
-// Function to test the chat endpoint functionality
-async function testChatEndpoint(courseId: number): Promise<{
-  success: boolean;
-  message: string;
-  details?: any;
-}> {
-  try {
-    // First test the course existence
     const course = await storage.getCourse(courseId);
     if (!course) {
       return {
@@ -170,35 +210,43 @@ async function testChatEndpoint(courseId: number): Promise<{
       };
     }
 
-    // Then test model connection
-    const modelTest = await testBedrockModel();
-    if (!modelTest.success) {
+    // Test model access and embedding generation
+    const testEmbed = new InvokeModelCommand({
+      modelId: "amazon.titan-embed-text-v1",
+      body: JSON.stringify({
+        inputText: "Test embedding generation",
+      }),
+      contentType: "application/json",
+      accept: "application/json",
+    });
+
+    await bedrockClient.send(testEmbed);
+
+    // Test knowledge base configuration
+    const knowledgeBase = course.knowledge_base;
+    if (!knowledgeBase?.enabled) {
       return {
         success: false,
-        message: "Failed to connect to Bedrock model",
-        details: modelTest
+        message: "Knowledge base is not enabled for this course",
+        details: { courseId, knowledgeBase }
       };
     }
 
-    // Finally test the chat functionality
-    const testMessage = "Can you summarize what this course is about?";
-    const response = await generateCourseResponse(courseId, testMessage);
+    // Test chat functionality
+    const testResponse = await generateCourseResponse(courseId, "What is this course about?");
 
     return {
       success: true,
-      message: "Successfully tested chat functionality",
+      message: "Successfully tested knowledge base setup",
       details: {
-        modelTest,
-        response,
-        course: {
-          id: course.id,
-          title: course.title
-        }
+        knowledgeBaseId: knowledgeBase.knowledgeBaseId,
+        modelId: knowledgeBase.modelId,
+        testResponse
       }
     };
 
   } catch (error) {
-    console.error("[Chat Test] Error:", error);
+    console.error("[Knowledge Base Test] Error:", error);
     return {
       success: false,
       message: error instanceof Error ? error.message : "Unknown error occurred",
@@ -208,7 +256,7 @@ async function testChatEndpoint(courseId: number): Promise<{
 }
 
 export {
+  createKnowledgeBase,
   generateCourseResponse,
-  testBedrockModel,
-  testChatEndpoint
+  testKnowledgeBase
 };

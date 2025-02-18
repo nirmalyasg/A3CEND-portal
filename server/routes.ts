@@ -15,8 +15,8 @@ import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
-import { generateCourseResponse, testBedrockModel, testChatEndpoint } from "./utils/bedrock";
-
+import { generateCourseResponse, createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
+import {BUCKET_NAME} from "./config"; // Assuming BUCKET_NAME is defined here or imported
 
 // Add helper function (implementation depends on your S3 setup)
 async function getFileContentFromS3(fileKey: string): Promise<string | null> {
@@ -54,32 +54,22 @@ async function testS3ContentAccess(courseId: number): Promise<{ success: boolean
       }
     }
 
-    return { 
+    return {
       success: validContentCount > 0,
-      message: validContentCount > 0 ? 
-        `Successfully accessed ${validContentCount} content items` : 
+      message: validContentCount > 0 ?
+        `Successfully accessed ${validContentCount} content items` :
         "No content could be accessed"
     };
   } catch (error) {
     console.error("[S3 Test] Error:", error);
-    return { 
-      success: false, 
+    return {
+      success: false,
       message: error instanceof Error ? error.message : "Failed to test content access"
     };
   }
 }
 
-// Add testChatEndpoint function here.  This is a guess based on the edited code.  A real implementation would require more information about the chat functionality.
-async function testChatEndpoint(courseId: number): Promise<{ success: boolean; message: string }> {
-  try {
-    // Simulate a chat interaction. Replace with actual chat logic.
-    const response = await generateCourseResponse(courseId, "Test message");
-    return { success: response.length > 0, message: `Chat endpoint test successful. Response length: ${response.length}` };
-  } catch (error) {
-    return { success: false, message: `Chat endpoint test failed: ${error instanceof Error ? error.message : 'Unknown error'}` };
-  }
-}
-
+// testChatEndpoint function removed, replaced with testKnowledgeBase in the edited code
 
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
@@ -244,7 +234,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Update the course update endpoint
+  // Update the course update endpoint to integrate knowledge base creation
   app.patch("/api/courses/:id", async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -272,14 +262,47 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Format knowledge base data if provided
-      const knowledge_base = req.body.knowledge_base ? {
-        enabled: Boolean(req.body.knowledge_base.enabled),
-        modelId: req.body.knowledge_base.modelId || "anthropic.claude-v2",
-        maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "1000"))),
-        temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
-        contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ?
-          req.body.knowledge_base.contextInstructions.filter(Boolean) : []
-      } : existingCourse.knowledge_base;
+      let knowledge_base;
+      if (req.body.knowledge_base) {
+        knowledge_base = {
+          enabled: Boolean(req.body.knowledge_base.enabled),
+          modelId: req.body.knowledge_base.modelId || "anthropic.claude-v2",
+          maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "1000"))),
+          temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
+          contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ?
+            req.body.knowledge_base.contextInstructions.filter(Boolean) : [],
+          s3Config: {
+            bucketName: BUCKET_NAME,
+            coursePrefix: `courses/course_${courseId}_${req.body.title?.toLowerCase().replace(/[^a-z0-9]/g, '_') || existingCourse.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
+          }
+        };
+
+        // Create or update the knowledge base in AWS Bedrock
+        if (knowledge_base.enabled) {
+          console.log("[Knowledge Base] Creating/updating knowledge base:", {
+            courseId,
+            config: knowledge_base
+          });
+
+          try {
+            const result = await createKnowledgeBase(courseId, knowledge_base);
+            console.log("[Knowledge Base] Creation result:", result);
+
+            // Update knowledge base with the created ID
+            knowledge_base.knowledgeBaseId = result.knowledgeBaseId;
+          } catch (kbError) {
+            console.error("[Knowledge Base] Creation error:", kbError);
+            return res.status(500).json({
+              success: false,
+              message: "Failed to create knowledge base",
+              error: kbError instanceof Error ? kbError.message : "Unknown error"
+            });
+          }
+        }
+      } else {
+        knowledge_base = existingCourse.knowledge_base;
+      }
 
       // Update course data
       const courseData = {
@@ -901,8 +924,7 @@ export function registerRoutes(app: Express): Server {
       if (!course) {
         return res.status(404).json({
           success: false,
-          message: "Course not found"
-        });
+          message: "Course not found"        });
       }
 
       // Parse knowledge_base if it's a string
@@ -953,7 +975,7 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("[Chat] Error in course chat endpoint:", error);
       res.status(500).json({
-        success:false,
+        success: false,
         message: error instanceof Error ? error.message : "Internal server error"
       });
     }
@@ -996,7 +1018,7 @@ export function registerRoutes(app: Express): Server {
       // Only test Bedrock if S3 test passes and knowledge base is configured
       let bedrockTest = { success: false, message: "Bedrock test not run" };
       if (knowledgeBase?.enabled && knowledgeBase?.modelId) {
-        bedrockTest = await testBedrockModel(knowledgeBase.modelId);
+        bedrockTest = await testKnowledgeBase(knowledgeBase.modelId);
         console.log("[Chat Test] Bedrock test results:", bedrockTest);
       }
 
