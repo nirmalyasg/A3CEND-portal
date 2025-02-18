@@ -15,7 +15,7 @@ import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
-import { generateCourseResponse, createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
+import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import {BUCKET_NAME} from "./config"; // Assuming BUCKET_NAME is defined here or imported
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3"; //Import helper functions
 
@@ -942,7 +942,8 @@ export function registerRoutes(app: Express): Server {
       if (!course) {
         return res.status(404).json({
           success: false,
-          message: "Course not found"        });
+          message: "Course not found"
+        });
       }
 
       // Parse knowledge_base if it's a string
@@ -961,35 +962,15 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      const userMessage = req.body.message;
-      if (!userMessage || typeof userMessage !== 'string') {
-        return res.status(400).json({
-          success: false,
-          message: "Message is required"
-        });
-      }
-
-      console.log("[Chat] Processing request:", {
-        courseId,
-        userId: req.user.id,
-        messageLength: userMessage.length,
-        knowledgeBaseConfig: knowledgeBase
-      });
-
-      // Generate response using Bedrock
-      const assistantResponse = await generateCourseResponse(courseId, userMessage);
-
-      console.log("[Chat] Generated response:", {
-        courseId,
-        responseLength: assistantResponse.length
-      });
-
+      // For now, return a placeholder response
+      // TODO: Implement actual knowledge base querying once the knowledge base is created
       res.json({
         success: true,
         data: {
-          message: assistantResponse
+          message: "Knowledge base integration is being set up. Please try again later."
         }
       });
+
     } catch (error) {
       console.error("[Chat] Error in course chat endpoint:", error);
       res.status(500).json({

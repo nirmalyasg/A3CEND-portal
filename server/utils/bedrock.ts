@@ -2,11 +2,11 @@ import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedroc
 import { BedrockClient } from "@aws-sdk/client-bedrock";
 import { 
   BedrockAgentClient, 
-  CreateKnowledgeBaseCommand, 
-  DeleteKnowledgeBaseCommand, 
-  ListKnowledgeBasesCommand, 
+  CreateKnowledgeBaseCommand,
+  DeleteKnowledgeBaseCommand,
+  ListKnowledgeBasesCommand,
   KnowledgeBaseType,
-  KnowledgeBaseStorageType
+  StorageConfiguration
 } from "@aws-sdk/client-bedrock-agent";
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
@@ -15,7 +15,6 @@ import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS, AWS_ROLE_ARN } from "../config
 // Initialize Bedrock clients with credentials configuration
 const bedrockClient = new BedrockClient({ 
   region: AWS_REGION,
-  logger: console,
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
@@ -24,7 +23,6 @@ const bedrockClient = new BedrockClient({
 
 const agentClient = new BedrockAgentClient({
   region: AWS_REGION,
-  logger: console,
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
@@ -33,7 +31,6 @@ const agentClient = new BedrockAgentClient({
 
 const runtimeClient = new BedrockRuntimeClient({ 
   region: AWS_REGION,
-  logger: console,
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
@@ -92,19 +89,18 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         }
       },
       storageConfiguration: {
-        type: KnowledgeBaseStorageType.AMAZON_S3,
-        amazonS3StorageConfiguration: {
+        s3Configuration: {
           bucketArn: `arn:aws:s3:::${config.dataSource.config.bucketName}`,
           prefix: config.dataSource.config.prefix
         }
-      },
+      } as StorageConfiguration,
       vectorIngestionConfiguration: {
-        embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
-        maximumIngestedTokens: config.embeddingModel.maxTokens,
         chunkingConfiguration: {
           chunkSize: config.embeddingModel.chunkSize,
           overlapSize: config.embeddingModel.overlapSize
-        }
+        },
+        maximumIngestedTokens: config.embeddingModel.maxTokens,
+        embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`
       }
     };
 
@@ -133,7 +129,10 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         ],
         maxTokens: config.embeddingModel.maxTokens,
         temperature: 0.7,
-        knowledgeBaseId: response.knowledgeBase.knowledgeBaseId
+        knowledgeBaseId: response.knowledgeBase.knowledgeBaseId,
+        status: response.knowledgeBase.status,
+        createdAt: new Date(),
+        lastUpdatedAt: new Date()
       };
 
       await storage.updateCourse(courseId, {
@@ -146,7 +145,7 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         config: savedConfig
       };
 
-    } catch (err) {
+    } catch (err: any) {
       console.error("[Bedrock] Error from AWS:", err);
       throw new Error(`AWS Bedrock error: ${err.message}`);
     }
@@ -183,51 +182,6 @@ async function deleteKnowledgeBase(knowledgeBaseId: string) {
   }
 }
 
-// Generate course response using the knowledge base
-async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
-  try {
-    // Get course and validate
-    const course = await storage.getCourse(courseId);
-    if (!course) {
-      throw new Error("Course not found");
-    }
-
-    // Parse knowledge base configuration
-    const knowledgeBase = typeof course.knowledge_base === 'string' 
-      ? JSON.parse(course.knowledge_base) 
-      : course.knowledge_base;
-
-    if (!knowledgeBase?.knowledgeBaseId) {
-      throw new Error("Course knowledge base is not created");
-    }
-
-    // Query the knowledge base
-    const queryCommand = new InvokeModelCommand({
-      modelId: knowledgeBase.queryModel?.modelId || knowledgeBase.modelId,
-      body: JSON.stringify({
-        knowledgeBaseId: knowledgeBase.knowledgeBaseId,
-        query: userMessage,
-        configuration: {
-          maximumTokens: knowledgeBase.embeddingModel?.maxTokens || 1000,
-          temperature: knowledgeBase.queryModel?.temperature || 0.7,
-          instructions: knowledgeBase.queryModel?.contextInstructions || []
-        }
-      }),
-      contentType: "application/json",
-      accept: "application/json",
-    });
-
-    const response = await runtimeClient.send(queryCommand);
-    const result = JSON.parse(new TextDecoder().decode(response.body));
-
-    return result.answer || "No response generated from the model";
-
-  } catch (error) {
-    console.error("[Bedrock] Error generating response:", error);
-    throw error;
-  }
-}
-
 // Test function to verify knowledge base setup
 async function testKnowledgeBase(courseId: number): Promise<{
   success: boolean;
@@ -237,6 +191,7 @@ async function testKnowledgeBase(courseId: number): Promise<{
   try {
     // List existing knowledge bases
     const knowledgeBases = await listKnowledgeBases();
+    console.log("[Bedrock] Found knowledge bases:", JSON.stringify(knowledgeBases));
 
     const course = await storage.getCourse(courseId);
     if (!course) {
@@ -281,8 +236,9 @@ async function testKnowledgeBase(courseId: number): Promise<{
         config: {
           name: knowledgeBase.name,
           description: knowledgeBase.description,
-          embeddingModel: knowledgeBase.embeddingModel,
-          queryModel: knowledgeBase.queryModel
+          status: existingKnowledgeBase.status,
+          createdAt: existingKnowledgeBase.creationTime,
+          lastUpdatedAt: existingKnowledgeBase.lastUpdatedTime
         }
       }
     };
@@ -301,7 +257,6 @@ export {
   createKnowledgeBase,
   listKnowledgeBases,
   deleteKnowledgeBase,
-  generateCourseResponse,
   testKnowledgeBase,
-  type KnowledgeBaseConfig
+  KnowledgeBaseConfig
 };
