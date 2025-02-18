@@ -8,7 +8,7 @@ import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 
 // Initialize S3 client with debug logging
 const s3ClientConfig = {
-  region: process.env.AWS_REGION,
+  region: process.env.AWS_REGION || 'us-east-1',
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
@@ -18,14 +18,12 @@ const s3ClientConfig = {
 
 // Get clean bucket name without any paths
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
-const BUCKET_PREFIX = 'courses'; // Simplified to always use 'courses'
 
-console.log("Initializing S3 client with config:", {
+console.log("S3 Configuration:", {
   region: s3ClientConfig.region,
   hasAccessKey: !!s3ClientConfig.credentials.accessKeyId,
   hasSecretKey: !!s3ClientConfig.credentials.secretAccessKey,
-  bucketName: BUCKET_NAME,
-  bucketPrefix: BUCKET_PREFIX
+  bucketName: BUCKET_NAME
 });
 
 export const s3Client = new S3Client(s3ClientConfig);
@@ -229,7 +227,7 @@ export async function uploadFileToS3(
   }
 }
 
-// Get file content from S3
+// Get file content from S3 with enhanced logging
 export async function getFileContentFromS3(fileKey: string): Promise<string> {
   if (!BUCKET_NAME) {
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
@@ -238,10 +236,29 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
   try {
     // Clean up the file key to ensure no double slashes
     const cleanFileKey = fileKey.replace(/\/+/g, '/');
-    console.log('Getting file content from S3:', {
+    console.log('[S3] Getting file content:', {
+      bucket: BUCKET_NAME,
       originalKey: fileKey,
-      cleanFileKey
+      cleanFileKey,
+      hasCredentials: !!process.env.AWS_ACCESS_KEY_ID && !!process.env.AWS_SECRET_ACCESS_KEY
     });
+
+    // First check if file exists
+    try {
+      const headCommand = new HeadObjectCommand({
+        Bucket: BUCKET_NAME,
+        Key: cleanFileKey,
+      });
+      await s3Client.send(headCommand);
+      console.log('[S3] File exists:', cleanFileKey);
+    } catch (error) {
+      console.error('[S3] File does not exist:', {
+        bucket: BUCKET_NAME,
+        key: cleanFileKey,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+      throw new Error(`File not found in S3: ${cleanFileKey}`);
+    }
 
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
@@ -249,59 +266,52 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
     });
 
     const response = await s3Client.send(command);
-    console.log("S3 Response metadata:", {
-      ContentType: response.ContentType,
-      ContentLength: response.ContentLength,
-      LastModified: response.LastModified,
-      Key: cleanFileKey
+    console.log("[S3] GetObject response metadata:", {
+      contentType: response.ContentType,
+      contentLength: response.ContentLength,
+      lastModified: response.LastModified,
+      key: cleanFileKey
     });
 
     if (!response.Body) {
-      console.error('Empty response body from S3 for file:', cleanFileKey);
+      console.error('[S3] Empty response body:', cleanFileKey);
       throw new Error('Empty response body from S3');
     }
 
-    // Handle response body
     const stream = response.Body as Readable;
     const chunks: Buffer[] = [];
 
     return new Promise((resolve, reject) => {
       stream.on('data', (chunk) => {
-        console.log('Received chunk size:', chunk.length);
+        console.log('[S3] Received chunk size:', chunk.length);
         chunks.push(Buffer.from(chunk));
       });
 
       stream.on('error', (err) => {
-        console.error('Stream error:', err);
+        console.error('[S3] Stream error:', err);
         reject(err);
       });
 
       stream.on('end', async () => {
         try {
           const fullBuffer = Buffer.concat(chunks);
-          console.log('Total buffer size:', fullBuffer.length);
+          console.log('[S3] Total buffer size:', fullBuffer.length);
 
           if (fullBuffer.length === 0) {
             throw new Error('Received empty buffer from S3');
           }
 
           const contentType = response.ContentType?.toLowerCase() || '';
-          console.log('Processing content type:', contentType);
+          console.log('[S3] Processing content type:', contentType);
 
           // For PDFs, use pdf-parse
           if (contentType.includes('pdf')) {
-            console.log('Starting PDF processing...');
+            console.log('[S3] Starting PDF processing...');
             try {
-              const data = await pdfParse(fullBuffer, {
-                max: 0, // No page limit
-                version: 'v2.0.0'
-              });
-
-              console.log('PDF processing complete:', {
+              const data = await pdfParse(fullBuffer);
+              console.log('[S3] PDF processing complete:', {
                 pages: data.numpages,
-                textLength: data.text.length,
-                metadata: data.metadata,
-                version: data.version
+                textLength: data.text.length
               });
 
               if (!data.text || data.text.length === 0) {
@@ -310,37 +320,33 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
 
               return data.text;
             } catch (pdfError: any) {
-              console.error('PDF parsing error:', pdfError);
+              console.error('[S3] PDF parsing error:', pdfError);
               throw new Error(`Failed to parse PDF: ${pdfError.message}`);
             }
           }
 
           // For text content
           const content = fullBuffer.toString('utf-8');
-          console.log('Text content length:', content.length);
-
-          // Check if content appears to be HTML
-          if (content.trim().toLowerCase().startsWith('<!doctype') ||
-            content.trim().toLowerCase().startsWith('<html')) {
-            console.error('Received HTML content instead of expected format:', content.substring(0, 200));
-            throw new Error('Received HTML content instead of expected format');
-          }
+          console.log('[S3] Text content length:', content.length);
 
           return content;
         } catch (error) {
-          console.error('Error processing file content:', error);
+          console.error('[S3] Error processing file content:', error);
           reject(error);
         }
       });
     });
   } catch (error) {
-    console.error('Error reading file from S3:', error);
+    console.error('[S3] Error reading file:', {
+      fileKey,
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
     throw error;
   }
 }
 
 // Add test for specific bucket path
-export async function testBucketPath(path: string = BUCKET_PREFIX) {
+export async function testBucketPath(path: string = 'courses') {
   try {
     if (!BUCKET_NAME) {
       console.error('Missing S3_BUCKET_NAME configuration');
