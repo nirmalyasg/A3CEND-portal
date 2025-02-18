@@ -4,6 +4,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { storage } from "../storage";
 import { Readable } from "stream";
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 
 // Initialize S3 client with debug logging
 const s3ClientConfig = {
@@ -245,12 +246,9 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
     const response = await s3Client.send(command);
 
     if (!response.Body) {
+      console.error('Empty response body from S3 for file:', fileKey);
       throw new Error('Empty response body from S3');
     }
-
-    // Convert the readable stream to a string
-    const stream = response.Body as Readable;
-    const chunks: Buffer[] = [];
 
     console.log("S3 Response metadata:", {
       ContentType: response.ContentType,
@@ -258,37 +256,72 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
       LastModified: response.LastModified
     });
 
-    return new Promise((resolve, reject) => {
-      stream.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
-      stream.on('error', (err) => reject(err));
-      stream.on('end', async () => {
-        const fullBuffer = Buffer.concat(chunks);
-        const contentType = response.ContentType?.toLowerCase() || '';
+    // Convert the readable stream to a buffer
+    const stream = response.Body as Readable;
+    const chunks: Buffer[] = [];
 
+    return new Promise((resolve, reject) => {
+      stream.on('data', (chunk) => {
+        console.log('Received chunk size:', chunk.length);
+        chunks.push(Buffer.from(chunk));
+      });
+
+      stream.on('error', (err) => {
+        console.error('Stream error:', err);
+        reject(err);
+      });
+
+      stream.on('end', async () => {
         try {
+          const fullBuffer = Buffer.concat(chunks);
+          console.log('Total buffer size:', fullBuffer.length);
+
+          if (fullBuffer.length === 0) {
+            throw new Error('Received empty buffer from S3');
+          }
+
+          const contentType = response.ContentType?.toLowerCase() || '';
+          console.log('Processing content type:', contentType);
+
           // For PDFs, use pdf-parse
           if (contentType.includes('pdf')) {
-            console.log('Processing PDF content');
-            const pdfParse = require('pdf-parse/lib/pdf-parse.js');
-            const data = await pdfParse(fullBuffer);
-            console.log('PDF processing complete, extracted text length:', data.text.length);
-            return resolve(data.text);
+            console.log('Starting PDF processing...');
+            try {
+              const data = await pdfParse(fullBuffer, {
+                max: 0, // No page limit
+                version: 'v2.0.0'
+              });
+
+              console.log('PDF processing complete:', {
+                pages: data.numpages,
+                textLength: data.text.length,
+                metadata: data.metadata,
+                version: data.version
+              });
+
+              if (!data.text || data.text.length === 0) {
+                throw new Error('No text content extracted from PDF');
+              }
+
+              return data.text;
+            } catch (pdfError) {
+              console.error('PDF parsing error:', pdfError);
+              throw new Error(`Failed to parse PDF: ${pdfError.message}`);
+            }
           }
 
           // For text content
-          let content = fullBuffer.toString('utf-8');
+          const content = fullBuffer.toString('utf-8');
+          console.log('Text content length:', content.length);
 
           // Check if content appears to be HTML
           if (content.trim().toLowerCase().startsWith('<!doctype') ||
               content.trim().toLowerCase().startsWith('<html')) {
-            console.error('Received HTML content instead of expected format:',
-              content.substring(0, 200));
+            console.error('Received HTML content instead of expected format:', content.substring(0, 200));
             throw new Error('Received HTML content instead of expected format');
           }
 
-          // Log first 100 characters for debugging
-          console.log("Retrieved file content preview:", content.slice(0, 100));
-          resolve(content);
+          return content;
         } catch (error) {
           console.error('Error processing file content:', error);
           reject(error);

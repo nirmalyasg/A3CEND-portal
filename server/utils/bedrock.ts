@@ -48,6 +48,12 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
     }
 
     const courseContent = await storage.getCourseContent(courseId);
+    console.log("[Bedrock] Found course content:", {
+      courseId,
+      contentCount: courseContent?.length,
+      hasContent: !!courseContent?.length
+    });
+
     if (!courseContent?.length) {
       console.error("[Bedrock] No course content found:", { courseId });
       throw new Error("No course content available");
@@ -58,6 +64,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
 
     let contextText = "";
     let validContentCount = 0;
+    let contentErrors = [];
 
     for (const content of courseContent) {
       try {
@@ -70,20 +77,37 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
         const expectedPath = s3BasePath;
 
         console.log("[Bedrock] Processing content:", {
+          id: content.id,
+          title: content.title,
           fileKey,
           expectedPath,
-          startsWith: fileKey.toLowerCase().startsWith(expectedPath.toLowerCase()),
-          mimeType: content.metadata?.mimeType
+          mimeType: content.metadata?.mimeType,
+          matchesPath: fileKey.toLowerCase().startsWith(expectedPath.toLowerCase())
         });
 
         if (fileKey.toLowerCase().startsWith(expectedPath.toLowerCase())) {
-          const fileContent = await getFileContentFromS3(content.fileKey);
-          if (fileContent) {
-            contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
-            validContentCount++;
-            console.log("[Bedrock] Added content from:", content.title);
-          } else {
-            console.log("[Bedrock] No content extracted from:", content.fileKey);
+          try {
+            const fileContent = await getFileContentFromS3(content.fileKey);
+            if (fileContent && fileContent.trim()) {
+              contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
+              validContentCount++;
+              console.log("[Bedrock] Successfully added content:", {
+                title: content.title,
+                contentLength: fileContent.length
+              });
+            } else {
+              contentErrors.push({
+                title: content.title,
+                error: 'Empty content received'
+              });
+              console.log("[Bedrock] Empty content received from:", content.fileKey);
+            }
+          } catch (contentError) {
+            contentErrors.push({
+              title: content.title,
+              error: contentError instanceof Error ? contentError.message : 'Unknown error'
+            });
+            console.error("[Bedrock] Failed to process content:", content.title, contentError);
           }
         } else {
           console.log("[Bedrock] File path doesn't match expected path:", {
@@ -92,7 +116,11 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
           });
         }
       } catch (err) {
-        console.warn("[Bedrock] Error processing content:", {
+        contentErrors.push({
+          title: content.title || 'Unknown',
+          error: err instanceof Error ? err.message : 'Unknown error'
+        });
+        console.warn("[Bedrock] Error processing content item:", {
           fileKey: content.fileKey,
           error: err instanceof Error ? err.message : 'Unknown error'
         });
@@ -100,11 +128,18 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
     }
 
     if (validContentCount === 0) {
+      console.error("[Bedrock] No valid content processed:", {
+        totalContent: courseContent.length,
+        errors: contentErrors
+      });
       throw new Error("No valid course content available for context");
     }
 
-    const chatHistory = course.chatHistory?.messages || [];
-    const recentMessages = chatHistory.slice(-5);
+    console.log("[Bedrock] Content processing complete:", {
+      validContentCount,
+      totalContentLength: contextText.length,
+      errorCount: contentErrors.length
+    });
 
     const messages = [
       {
@@ -115,9 +150,7 @@ Use the following course materials to provide accurate and relevant responses:
 ${contextText}
 
 ${knowledgeBase.contextInstructions?.join('\n') || ''}
-
-Recent conversation:
-${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}`
+`
       },
       {
         role: "user",
@@ -146,11 +179,11 @@ ${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}`
     const response = await bedrockClient.send(command);
     const responseText = new TextDecoder().decode(response.body);
 
-    console.log("[Bedrock] Raw response:", responseText);
+    console.log("[Bedrock] Received response");
 
     let responseData;
     try {
-      responseData = JSON.parse(responseText);
+      responseData = JSON.stringify(responseText);
     } catch (error) {
       console.error("[Bedrock] Failed to parse response:", {
         error,
