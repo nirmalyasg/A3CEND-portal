@@ -26,29 +26,42 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
     const chatHistory = course.chatHistory?.messages || [];
     const recentMessages = chatHistory.slice(-5); // Get last 5 messages for context
 
-    // Construct the prompt
+    // Construct the prompt with additional context
     const prompt = `
-${course.knowledge_base.contextInstructions?.join('\n') || ''}
+You are a helpful course assistant with access to the course materials stored in S3 at s3://a3cend-kb/courses/course_${courseId}.
+Your role is to help students understand the course content and answer their questions based on the available materials.
 
-Course Title: ${course.title}
-Course Description: ${course.description}
+Instructions:
+${course.knowledge_base.contextInstructions?.join('\n') || 'Help students understand the course materials and answer their questions accurately.'}
+
+Course Context:
+Title: ${course.title}
+Description: ${course.description || 'No description available'}
+Format: ${course.format}
+Difficulty Level: ${course.difficulty}
 
 Recent conversation:
-${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
+${recentMessages.map(msg => `${msg.role === 'user' ? 'Student' : 'Assistant'}: ${msg.content}`).join('\n')}
 
-User: ${userMessage}
+Student: ${userMessage}
 Assistant:`;
 
-    console.log("[Bedrock] Sending prompt to model:", { modelId: course.knowledge_base.modelId });
+    console.log("[Bedrock] Sending prompt to model:", { 
+      modelId: course.knowledge_base.modelId,
+      maxTokens: course.knowledge_base.maxTokens,
+      temperature: course.knowledge_base.temperature 
+    });
 
-    // Call Bedrock
+    // Call Bedrock with improved parameters
     const command = new InvokeModelCommand({
       modelId: course.knowledge_base.modelId || "anthropic.claude-v2",
       body: JSON.stringify({
         prompt,
-        max_tokens: course.knowledge_base.maxTokens || 1000,
-        temperature: course.knowledge_base.temperature || 0.7,
-        stop_sequences: ["\n\nUser:", "\n\nHuman:"]
+        max_tokens: Math.min(4096, Math.max(1, course.knowledge_base.maxTokens || 1000)),
+        temperature: Math.min(1, Math.max(0, course.knowledge_base.temperature || 0.7)),
+        stop_sequences: ["\n\nStudent:", "\n\nHuman:", "\n\nUser:"],
+        top_p: 0.9,
+        top_k: 250
       }),
       contentType: "application/json",
       accept: "application/json",

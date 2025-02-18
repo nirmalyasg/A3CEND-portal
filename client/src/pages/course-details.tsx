@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Course, type Skill, type CourseContent } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -322,8 +322,15 @@ function CourseChat({ course }: { course: Course }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
+  const scrollToBottom = () => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [course.chatHistory?.messages]);
 
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
@@ -332,8 +339,7 @@ function CourseChat({ course }: { course: Course }) {
           message,
           modelId: course.knowledge_base?.modelId || 'anthropic.claude-v2',
           maxTokens: course.knowledge_base?.maxTokens || 1000,
-          temperature: course.knowledge_base?.temperature || 0.7,
-          s3Path: `courses/course_${course.id}`  // Add S3 path for course documents
+          temperature: course.knowledge_base?.temperature || 0.7
         }),
       });
 
@@ -348,6 +354,7 @@ function CourseChat({ course }: { course: Course }) {
       setMessage("");
       setError(null);
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
+      scrollToBottom();
     },
     onError: (error: Error) => {
       setError(error.message);
@@ -408,6 +415,7 @@ function CourseChat({ course }: { course: Course }) {
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           )}
+          <div ref={chatEndRef} />
         </ScrollArea>
         <form onSubmit={handleSendMessage} className="mt-4">
           <div className="flex gap-2">
@@ -420,6 +428,7 @@ function CourseChat({ course }: { course: Course }) {
             <Button
               type="submit"
               disabled={chatMutation.isPending || !message.trim()}
+              className="flex-shrink-0"
             >
               {chatMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
