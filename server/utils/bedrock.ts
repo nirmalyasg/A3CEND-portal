@@ -23,13 +23,12 @@ const runtimeClient = new BedrockRuntimeClient({
 
 // Type definition for knowledge base configuration
 type KnowledgeBaseConfig = {
-  enabled: boolean;
   name: string;
   description?: string;
-  modelId: string;
-  maxTokens: number;
-  temperature: number;
-  contextInstructions: string[];
+  vectorStore: {
+    type: "vector";
+    dimensions: number;
+  };
   dataSource: {
     type: "s3";
     config: {
@@ -38,14 +37,18 @@ type KnowledgeBaseConfig = {
       fileTypes: string[];
     };
   };
-  vectorConfiguration: {
-    embeddingModel: string;
-    embeddingDimensions: number;
+  embeddingModel: {
+    modelId: string;
+    maxTokens: number;
   };
-  knowledgeBaseId?: string;
+  queryModel: {
+    modelId: typeof BEDROCK_MODELS[number];
+    temperature: number;
+    contextInstructions: string[];
+  };
 };
 
-// Create or update a knowledge base for a course
+// Create a knowledge base for a course
 async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
   try {
     console.log("[Bedrock] Creating knowledge base for course:", courseId);
@@ -69,17 +72,18 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         }
       },
       vectorIngestionConfiguration: {
-        modelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.modelId}`,
-        maximumIngestedTokens: config.maxTokens
+        modelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
+        maximumIngestedTokens: config.embeddingModel.maxTokens
       },
       embeddingModelConfiguration: {
-        modelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.vectorConfiguration.embeddingModel}`
+        modelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`
       },
       type: "VECTOR",
       knowledgeBaseConfiguration: {
         type: "VECTOR",
         vectorKnowledgeBaseConfiguration: {
-          embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.vectorConfiguration.embeddingModel}`
+          embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
+          dimensions: config.vectorStore.dimensions
         }
       }
     };
@@ -90,17 +94,14 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
 
     // Store the knowledge base configuration in the course
     const savedConfig = {
-      enabled: config.enabled,
+      knowledgeBaseId: response.knowledgeBase?.knowledgeBaseId,
       name: config.name,
       description: config.description,
-      modelId: config.modelId,
-      maxTokens: config.maxTokens,
-      temperature: config.temperature,
-      contextInstructions: config.contextInstructions,
-      knowledgeBaseId: response.knowledgeBase?.knowledgeBaseId,
-      lastUpdated: new Date().toISOString(),
+      vectorStore: config.vectorStore,
       dataSource: config.dataSource,
-      vectorConfiguration: config.vectorConfiguration
+      embeddingModel: config.embeddingModel,
+      queryModel: config.queryModel,
+      lastUpdated: new Date().toISOString()
     };
 
     await storage.updateCourse(courseId, {
@@ -145,7 +146,7 @@ async function deleteKnowledgeBase(knowledgeBaseId: string) {
   }
 }
 
-// Core function to generate course response using Bedrock
+// Generate course response using the knowledge base
 async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
     // Get course and validate
@@ -159,20 +160,20 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
       ? JSON.parse(course.knowledge_base) 
       : course.knowledge_base;
 
-    if (!knowledgeBase?.enabled || !knowledgeBase.knowledgeBaseId) {
-      throw new Error("Course knowledge base is not enabled or not created");
+    if (!knowledgeBase?.knowledgeBaseId) {
+      throw new Error("Course knowledge base is not created");
     }
 
     // Query the knowledge base
     const queryCommand = new InvokeModelCommand({
-      modelId: knowledgeBase.modelId,
+      modelId: knowledgeBase.queryModel?.modelId || knowledgeBase.modelId,
       body: JSON.stringify({
         knowledgeBaseId: knowledgeBase.knowledgeBaseId,
         query: userMessage,
         configuration: {
-          maximumTokens: knowledgeBase.maxTokens || 1000,
-          temperature: knowledgeBase.temperature || 0.7,
-          instructions: knowledgeBase.contextInstructions || []
+          maximumTokens: knowledgeBase.embeddingModel?.maxTokens || 1000,
+          temperature: knowledgeBase.queryModel?.temperature || 0.7,
+          instructions: knowledgeBase.queryModel?.contextInstructions || []
         }
       }),
       contentType: "application/json",
@@ -190,7 +191,7 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
   }
 }
 
-// Test function to verify Bedrock knowledge base setup
+// Test function to verify knowledge base setup
 async function testKnowledgeBase(courseId: number): Promise<{
   success: boolean;
   message: string;
@@ -214,10 +215,10 @@ async function testKnowledgeBase(courseId: number): Promise<{
       ? JSON.parse(course.knowledge_base) 
       : course.knowledge_base;
 
-    if (!knowledgeBase?.enabled) {
+    if (!knowledgeBase?.knowledgeBaseId) {
       return {
         success: false,
-        message: "Knowledge base is not enabled for this course",
+        message: "Knowledge base is not created for this course",
         details: { courseId, knowledgeBase }
       };
     }
@@ -240,7 +241,12 @@ async function testKnowledgeBase(courseId: number): Promise<{
       message: "Successfully verified knowledge base setup",
       details: {
         knowledgeBase: existingKnowledgeBase,
-        modelId: knowledgeBase.modelId
+        config: {
+          name: knowledgeBase.name,
+          description: knowledgeBase.description,
+          embeddingModel: knowledgeBase.embeddingModel,
+          queryModel: knowledgeBase.queryModel
+        }
       }
     };
 
