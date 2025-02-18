@@ -39,6 +39,9 @@ const BEDROCK_MODELS = [
 
 const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
+// Constants for the knowledge base creation steps
+const CREATION_STEPS = ["details", "vector-store", "data-source", "embeddings", "review"] as const;
+
 // Knowledge Base Settings Schema
 const knowledgeBaseSchema = z.object({
   name: z
@@ -72,6 +75,7 @@ type KnowledgeBaseConfig = z.infer<typeof knowledgeBaseSchema>;
 const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [currentStep, setCurrentStep] = useState<typeof CREATION_STEPS[number]>("details");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
@@ -146,8 +150,26 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
     },
   });
 
+  const nextStep = () => {
+    const currentIndex = CREATION_STEPS.indexOf(currentStep);
+    if (currentIndex < CREATION_STEPS.length - 1) {
+      setCurrentStep(CREATION_STEPS[currentIndex + 1]);
+    }
+  };
+
+  const previousStep = () => {
+    const currentIndex = CREATION_STEPS.indexOf(currentStep);
+    if (currentIndex > 0) {
+      setCurrentStep(CREATION_STEPS[currentIndex - 1]);
+    }
+  };
+
   const onSubmit = async (data: KnowledgeBaseConfig) => {
-    await createMutation.mutateAsync(data);
+    if (currentStep === "review") {
+      await createMutation.mutateAsync(data);
+    } else {
+      nextStep();
+    }
   };
 
   return (
@@ -162,66 +184,168 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
             <DialogTrigger asChild>
               <Button variant="outline" size="sm">
                 <Settings className="mr-2 h-4 w-4" />
-                Configure Knowledge Base
+                Create Knowledge Base
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-4xl">
               <DialogHeader>
-                <DialogTitle>Configure AWS Bedrock Knowledge Base</DialogTitle>
+                <DialogTitle>Create AWS Bedrock Knowledge Base</DialogTitle>
                 <DialogDescription>
-                  Configure the knowledge base settings for this course. The knowledge base will be created in AWS Bedrock.
+                  Create a vector knowledge base for your course materials in AWS Bedrock
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Knowledge Base Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        <p className="text-xs text-muted-foreground">
-                          Only alphanumeric characters and hyphens are allowed. Maximum 50 characters.
-                        </p>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description (Optional)</FormLabel>
-                        <FormControl>
-                          <Textarea {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        <p className="text-xs text-muted-foreground">Maximum 200 characters.</p>
-                      </FormItem>
-                    )}
-                  />
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <div className="flex items-center space-x-4 mb-6">
+                    {CREATION_STEPS.map((step, index) => (
+                      <div
+                        key={step}
+                        className={`flex items-center ${index > 0 ? 'ml-2' : ''}`}
+                      >
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                            currentStep === step
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-muted'
+                          }`}
+                        >
+                          {index + 1}
+                        </div>
+                        <span className="ml-2 text-sm font-medium">
+                          {step.split('-').map(word =>
+                            word.charAt(0).toUpperCase() + word.slice(1)
+                          ).join(' ')}
+                        </span>
+                        {index < CREATION_STEPS.length - 1 && (
+                          <div className="w-12 h-[2px] bg-muted ml-2" />
+                        )}
+                      </div>
+                    ))}
+                  </div>
 
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-medium">Vector Store Configuration</h4>
-                    <div className="rounded-md border p-4">
+                  {/* Step 1: Knowledge Base Details */}
+                  {currentStep === "details" && (
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Knowledge Base Name</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            <p className="text-xs text-muted-foreground">
+                              Only alphanumeric characters and hyphens are allowed
+                            </p>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Description (Optional)</FormLabel>
+                            <FormControl>
+                              <Textarea {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            <p className="text-xs text-muted-foreground">Maximum 200 characters</p>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+
+                  {/* Step 2: Vector Store Configuration */}
+                  {currentStep === "vector-store" && (
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="vectorStore.dimensions"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Vector Dimensions</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+
+                  {/* Step 3: Data Source Configuration */}
+                  {currentStep === "data-source" && (
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="dataSource.config.bucketName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>S3 Bucket</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="dataSource.config.prefix"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>S3 Prefix</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+
+                  {/* Step 4: Embedding Model Configuration */}
+                  {currentStep === "embeddings" && (
+                    <div className="space-y-4">
                       <FormField
                         control={form.control}
                         name="embeddingModel.modelId"
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Embedding Model</FormLabel>
-                            <FormControl>
-                              <Input {...field} disabled />
-                            </FormControl>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="amazon.titan-embed-text-v1">
+                                  Amazon Titan Text Embeddings
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-                      <div className="grid grid-cols-2 gap-4 mt-4">
+
+                      <div className="grid grid-cols-2 gap-4">
                         <FormField
                           control={form.control}
                           name="embeddingModel.chunkSize"
@@ -239,6 +363,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                             </FormItem>
                           )}
                         />
+
                         <FormField
                           control={form.control}
                           name="embeddingModel.overlapSize"
@@ -258,50 +383,94 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                         />
                       </div>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-medium">Data Source Configuration</h4>
-                    <div className="rounded-md border p-4">
-                      <FormField
-                        control={form.control}
-                        name="dataSource.config.bucketName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>S3 Bucket</FormLabel>
-                            <FormControl>
-                              <Input {...field} disabled />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="dataSource.config.prefix"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>S3 Prefix</FormLabel>
-                            <FormControl>
-                              <Input {...field} disabled />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                  {/* Step 5: Review & Create */}
+                  {currentStep === "review" && (
+                    <div className="space-y-4">
+                      <div className="rounded-lg border p-4">
+                        <h4 className="font-medium mb-2">Knowledge Base Details</h4>
+                        <dl className="space-y-2">
+                          <div>
+                            <dt className="text-sm font-medium">Name</dt>
+                            <dd className="text-sm">{form.watch("name")}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-sm font-medium">Description</dt>
+                            <dd className="text-sm">{form.watch("description") || "No description provided"}</dd>
+                          </div>
+                        </dl>
+                      </div>
+
+                      <div className="rounded-lg border p-4">
+                        <h4 className="font-medium mb-2">Vector Store Configuration</h4>
+                        <dl className="space-y-2">
+                          <div>
+                            <dt className="text-sm font-medium">Dimensions</dt>
+                            <dd className="text-sm">{form.watch("vectorStore.dimensions")}</dd>
+                          </div>
+                        </dl>
+                      </div>
+
+                      <div className="rounded-lg border p-4">
+                        <h4 className="font-medium mb-2">Data Source</h4>
+                        <dl className="space-y-2">
+                          <div>
+                            <dt className="text-sm font-medium">Bucket</dt>
+                            <dd className="text-sm">{form.watch("dataSource.config.bucketName")}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-sm font-medium">Prefix</dt>
+                            <dd className="text-sm">{form.watch("dataSource.config.prefix")}</dd>
+                          </div>
+                        </dl>
+                      </div>
+
+                      <div className="rounded-lg border p-4">
+                        <h4 className="font-medium mb-2">Embedding Model</h4>
+                        <dl className="space-y-2">
+                          <div>
+                            <dt className="text-sm font-medium">Model</dt>
+                            <dd className="text-sm">{form.watch("embeddingModel.modelId")}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-sm font-medium">Chunk Size</dt>
+                            <dd className="text-sm">{form.watch("embeddingModel.chunkSize")}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-sm font-medium">Overlap Size</dt>
+                            <dd className="text-sm">{form.watch("embeddingModel.overlapSize")}</dd>
+                          </div>
+                        </dl>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  <Button type="submit" disabled={isCreating}>
-                    {isCreating ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Creating Knowledge Base...
-                      </>
-                    ) : (
-                      'Create Knowledge Base'
-                    )}
-                  </Button>
+                  <div className="flex justify-between pt-6">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={previousStep}
+                      disabled={currentStep === "details"}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={isCreating}
+                    >
+                      {isCreating ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Creating Knowledge Base...
+                        </>
+                      ) : currentStep === "review" ? (
+                        'Create Knowledge Base'
+                      ) : (
+                        'Next'
+                      )}
+                    </Button>
+                  </div>
                 </form>
               </Form>
             </DialogContent>
@@ -309,6 +478,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
         </div>
       </CardHeader>
       <CardContent>
+        {/* Display current knowledge base status */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -326,6 +496,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
               </div>
             )}
           </div>
+
           {course.knowledge_base?.knowledgeBaseId && (
             <>
               <div>
@@ -348,7 +519,24 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   );
 };
 
-const ContentItem = ({ content }: { content: any }) => {
+type Skill = {
+  id: number;
+  name: string;
+};
+
+type CourseContent = {
+  id: number;
+  title: string;
+  description?: string;
+  contentType: string;
+  url?: string;
+  fileKey?: string;
+  category?: string;
+  isRequired: boolean;
+};
+
+
+const ContentItem = ({ content }: { content: CourseContent }) => {
   const getIcon = () => {
     switch (content.contentType) {
       case 'video':
@@ -784,7 +972,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
   ) || [];
 
   const updateMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: any) =>{
       const formattedData = {
         title: data.title?.trim(),
         description: data.description?.trim(),
