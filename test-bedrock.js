@@ -4,8 +4,8 @@
 async function testKnowledgeBaseCreation() {
   try {
     console.log('Testing knowledge base creation...');
-    
-    const response = await fetch('/api/courses/4/knowledge-base/test', {
+
+    const response = await fetch('/api/courses/4/knowledge-base/create', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -60,7 +60,7 @@ async function testKnowledgeBaseCreation() {
 async function testChat() {
   try {
     console.log('Testing chat functionality...');
-    
+
     const response = await fetch('/api/courses/4/chat', {
       method: 'POST',
       headers: {
@@ -85,6 +85,6 @@ async function testChat() {
   }
 }
 
-// Start the test
+// Run the test
 console.log('Starting AWS Bedrock Knowledge Base Test...');
 testKnowledgeBaseCreation();
