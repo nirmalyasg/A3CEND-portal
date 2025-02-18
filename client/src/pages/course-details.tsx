@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Course, type Skill, type CourseContent } from "@shared/schema";
+import { Course, type Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -22,57 +22,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useForm } from "react-hook-form";
 import { apiRequest } from "@/lib/queryClient";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music } from "lucide-react";
+import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit } from "lucide-react";
 
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
-
-const ContentItem = ({ content }: { content: CourseContent }) => {
-  const getIcon = () => {
-    switch (content.contentType) {
-      case 'video':
-        return <Video className="h-4 w-4" />;
-      case 'document':
-        return <File className="h-4 w-4" />;
-      case 'audio':
-        return <Music className="h-4 w-4" />;
-      case 'link':
-        return <LinkIcon className="h-4 w-4" />;
-      default:
-        return <File className="h-4 w-4" />;
-    }
-  };
-
-  return (
-    <div className="flex items-start space-x-4 p-4 rounded-lg border">
-      <div className="flex-shrink-0">
-        {getIcon()}
-      </div>
-      <div className="flex-1 min-w-0">
-        <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
-        {content.description && (
-          <p className="mt-1 text-sm text-gray-500">{content.description}</p>
-        )}
-        {content.url && (
-          <a
-            href={content.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
-          >
-            Access Content
-            <LinkIcon className="ml-1 h-3 w-3" />
-          </a>
-        )}
-      </div>
-      {content.isRequired && (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
-          Required
-        </span>
-      )}
-    </div>
-  );
-};
 
 function EditCourseDialog({ course, onClose }: { course: Course; onClose: () => void }) {
   const { toast } = useToast();
@@ -326,11 +279,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
     enabled: !!course?.skillIds,
   });
 
-  const { data: courseContent, isLoading: isLoadingContent } = useQuery<CourseContent[]>({
-    queryKey: [`/api/courses/${courseId}/content`],
-    enabled: !isNaN(courseId),
-  });
-
   const courseSkills = skills?.filter(skill =>
     course?.skillIds?.includes(skill.id)
   ) || [];
@@ -485,22 +433,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                     <li key={index}>{objective}</li>
                   ))}
                 </ul>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Course Content Section */}
-          {courseContent && courseContent.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Course Content</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {courseContent.map((content) => (
-                    <ContentItem key={content.id} content={content} />
-                  ))}
-                </div>
               </CardContent>
             </Card>
           )}
