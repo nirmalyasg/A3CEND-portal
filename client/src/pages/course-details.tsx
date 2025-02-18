@@ -492,19 +492,31 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
       // Clean up and transform the data
       const { useKnowledgeBase, knowledge_base, ...rest } = data;
 
+      // Format the knowledge base settings when enabled
+      const formattedKnowledgeBase = useKnowledgeBase ? {
+        enabled: true,
+        modelId: knowledge_base.modelId || BEDROCK_MODELS[0],
+        maxTokens: Math.min(4096, Math.max(1, parseInt(knowledge_base.maxTokens?.toString() || "1000"))),
+        temperature: Math.min(1, Math.max(0, parseFloat(knowledge_base.temperature?.toString() || "0.7"))),
+        contextInstructions: Array.isArray(knowledge_base.contextInstructions)
+          ? knowledge_base.contextInstructions.filter((instruction: string) => instruction && instruction.trim() !== '')
+          : [],
+        promptTemplate: knowledge_base.promptTemplate?.trim() || ""
+      } : {
+        enabled: false,
+        modelId: BEDROCK_MODELS[0],
+        maxTokens: 1000,
+        temperature: 0.7,
+        contextInstructions: [],
+        promptTemplate: ""
+      };
+
       const formattedData = {
         ...rest,
-        knowledge_base: useKnowledgeBase ? {
-          enabled: true,
-          modelId: knowledge_base.modelId,
-          maxTokens: parseInt(knowledge_base.maxTokens),
-          temperature: parseFloat(knowledge_base.temperature),
-          contextInstructions: Array.isArray(knowledge_base.contextInstructions)
-            ? knowledge_base.contextInstructions.filter((instruction: string) => instruction.trim() !== '')
-            : [],
-          promptTemplate: knowledge_base.promptTemplate || ""
-        } : null
+        knowledge_base: formattedKnowledgeBase
       };
+
+      console.log('Submitting course update:', formattedData);
 
       const response = await apiRequest(`/api/courses/${courseId}`, {
         method: "PATCH",
@@ -523,6 +535,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
       toast({ title: "Course updated successfully" });
     },
     onError: (error: Error) => {
+      console.error('Course update error:', error);
       toast({
         title: "Failed to update course",
         description: error.message,
