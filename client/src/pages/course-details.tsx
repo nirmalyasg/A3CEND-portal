@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
 import { Course } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -141,7 +142,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
       setIsDialogOpen(false);
-      toast({ 
+      toast({
         title: "Knowledge base created successfully",
         description: `Knowledge Base ID: ${data.knowledgeBaseId}`
       });
@@ -203,21 +204,21 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                   <div className="flex items-center space-x-4 mb-6">
                     {CREATION_STEPS.map((step, index) => (
-                      <div 
+                      <div
                         key={step}
                         className={`flex items-center ${index > 0 ? 'ml-2' : ''}`}
                       >
-                        <div 
+                        <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                            currentStep === step 
-                              ? 'bg-primary text-primary-foreground' 
+                            currentStep === step
+                              ? 'bg-primary text-primary-foreground'
                               : 'bg-muted'
                           }`}
                         >
                           {index + 1}
                         </div>
                         <span className="ml-2 text-sm font-medium">
-                          {step.split('-').map(word => 
+                          {step.split('-').map(word =>
                             word.charAt(0).toUpperCase() + word.slice(1)
                           ).join(' ')}
                         </span>
@@ -252,8 +253,8 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                           <FormItem>
                             <FormLabel>Description (Optional)</FormLabel>
                             <FormControl>
-                              <Textarea 
-                                {...field} 
+                              <Textarea
+                                {...field}
                                 placeholder="Describe the purpose of this knowledge base"
                                 maxLength={200}
                               />
@@ -679,7 +680,7 @@ const CourseChat = ({ course }: { course: Course }) => {
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[400px] pr-4">
-          {course.chatHistory?.messages?.map((msg:any, index) => (
+          {course.chatHistory?.messages?.map((msg: any, index) => (
             <div
               key={index}
               className={`mb-4 ${
@@ -952,15 +953,35 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
 
 function CourseDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
-  const { user } = useAuth;
+  const { user } = useAuth();
   const { toast } = useToast();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const courseId = parseInt(params.id);
-  const queryClient = useQueryClient();
 
-  const { data: course, isLoading } = useQuery<Course>({
+  const { data: course, isLoading, error } = useQuery<Course>({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !isNaN(courseId),
+  });
+
+  const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
+  const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+
+  const form = useForm({
+    defaultValues: {
+      title: course?.title || "",
+      description: course?.description || "",
+      format: (course?.format || "self-paced") as typeof COURSE_FORMATS[number],
+      difficulty: (course?.difficulty || "beginner") as typeof DIFFICULTY_LEVELS[number],
+      estimatedDuration: course?.estimatedDuration || 60,
+      skillIds: course?.skillIds || [],
+      prerequisites: {
+        requiredSkills: course?.prerequisites?.requiredSkills || [],
+        requiredCourses: course?.prerequisites?.requiredCourses || [],
+        recommendedSkills: course?.prerequisites?.recommendedSkills || []
+      },
+      learningObjectives: course?.learningObjectives || [],
+      isPublished: course?.isPublished || false
+    }
   });
 
   const { data: skills } = useQuery<Skill[]>({
@@ -972,43 +993,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
     course?.skillIds?.includes(skill.id)
   ) || [];
 
-  const form = useForm({
-    defaultValues: {
-      title: "",
-      description: "",
-      format: "self-paced" as typeof COURSE_FORMATS[number],
-      difficulty: "beginner" as typeof DIFFICULTY_LEVELS[number],
-      estimatedDuration: 60,      skillIds: [] as number[],
-      prerequisites: {
-        requiredSkills: [] as string[],
-        requiredCourses: [] as number[],
-        recommendedSkills: [] as string[]
-      },
-      learningObjectives: [] as string[],
-      isActive: true
-    }
-  });
-
-  React.useEffect(() => {
-    if (course) {
-      form.reset({
-        title: course.title,
-        description: course.description || "",
-        format: course.format as typeof COURSE_FORMATS[number],
-        difficulty: course.difficulty as typeof DIFFICULTY_LEVELS[number],
-        estimatedDuration: course.estimatedDuration || 60,
-        skillIds: course.skillIds || [],
-        prerequisites: course.prerequisites || {
-          requiredSkills: [] as string[],
-          requiredCourses: [] as number[],
-          recommendedSkills: [] as string[]
-        },
-        learningObjectives: course.learningObjectives || [],
-        isActive: course.isActive,
-      });
-    }
-  }, [course, form]);
-
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
       const formattedData = {
@@ -1018,6 +1002,9 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         difficulty: data.difficulty,
         estimatedDuration: Math.max(1, parseInt(data.estimatedDuration?.toString() || '0')),
         isActive: data.isActive,
+        isPublished: data.isPublished,
+        skillIds: data.skillIds,
+        prerequisites: data.prerequisites
       };
 
       const response = await fetch(`/api/courses/${courseId}`, {
@@ -1066,8 +1053,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
     enabled: !isNaN(courseId),
   });
 
-  const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
-  const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
   if (isLoading) {
     return (
@@ -1075,6 +1060,22 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <div className="p-6">
+          <Button variant="ghost" onClick={() => navigate("/courses")} className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Courses
+          </Button>
+          <div className="text-center py-8">
+            <p className="text-destructive">Error loading course: {error.message}</p>
+          </div>
+        </div>
+      </DashboardLayout>
     );
   }
 
@@ -1226,6 +1227,88 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                           />
                           </FormControl>
                           <FormLabel>Is Active</FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="isPublished"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center space-x-2">
+                          <FormControl><Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                          </FormControl>
+                          <FormLabel>Is Published</FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="skillIds"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Skills</FormLabel>
+                          <FormControl>
+                            <Select
+                              multiple
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select skills" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {skills?.map((skill) => (
+                                  <SelectItem key={skill.id} value={skill.id}>
+                                    {skill.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="prerequisites"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Prerequisites</FormLabel>
+                          <div className="grid grid-cols-1 gap-4">
+                            <div>
+                              <label htmlFor="requiredSkills">Required Skills</label>
+                              <Input type="text" {...field} id="requiredSkills" name="prerequisites.requiredSkills" placeholder="Enter required skills (comma-separated)"/>
+                            </div>
+                            <div>
+                              <label htmlFor="requiredCourses">Required Courses</label>
+                              <Input type="text" {...field} id="requiredCourses" name="prerequisites.requiredCourses" placeholder="Enter required courses (comma-separated)"/>
+                            </div>
+                            <div>
+                              <label htmlFor="recommendedSkills">Recommended Skills</label>
+                              <Input type="text" {...field} id="recommendedSkills" name="prerequisites.recommendedSkills" placeholder="Enter recommended skills (comma-separated)"/>
+                            </div>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="learningObjectives"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Learning Objectives</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} placeholder="Enter learning objectives (comma-separated)"/>
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
