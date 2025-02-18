@@ -451,6 +451,9 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
+  // Add debug logging
+  console.log('Form submission data:', data);
+
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
       // Format data to match API expectations
@@ -1019,14 +1022,15 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             )}
           </div>
 
-          {/* Knowledge base settings for admin */}
+          {/* Knowledge base settings and chat interface */}
           {user?.isAdmin && (
             <KnowledgeBaseSettings course={course} />
           )}
 
-          {/* Chat interface - rendered right after knowledge base settings */}
           {course.knowledge_base?.enabled && (
-            <CourseChat key={`chat-${course.id}-${course.knowledge_base.enabled}`} course={course} />
+            <div key={`chat-interface-${course.id}`}>
+              <CourseChat course={course} />
+            </div>
           )}
 
           {/* Rest of the course content */}
