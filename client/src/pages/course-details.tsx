@@ -27,6 +27,9 @@ import React from 'react';
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb, Upload, Send, Brain, Settings } from "lucide-react";
 
+// Add this line to get the bucket name from environment variables
+const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
+
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 const BEDROCK_MODELS = [
@@ -454,7 +457,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
           contextInstructions: Array.isArray(data.contextInstructions) ?
             data.contextInstructions.filter(Boolean) : [],
           s3Config: {
-            bucketName: "your-bucket-name",
+            bucketName: BUCKET_NAME,
             coursePrefix: `courses/course_${course.id}`,
             fileTypes: [".pdf", ".txt", ".doc", ".docx"]
           }
@@ -681,7 +684,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
             <div>
               <p className="text-sm font-medium">Course Materials Location</p>
               <p className="text-sm text-muted-foreground">
-                s3://your-bucket-name/courses/course_{course.id}
+                s3://{BUCKET_NAME}/courses/course_{course.id}
               </p>
             </div>
           )}

@@ -22,6 +22,13 @@ interface KnowledgeBaseConfig {
   knowledgeBaseId?: string;
 }
 
+// Get the S3 bucket name from environment
+const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
+
+export function getCourseMaterialLocation(courseId: number): string {
+  return `s3://${BUCKET_NAME}/courses/course_${courseId}`;
+}
+
 export async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
     console.log("[Bedrock] Generating response for course:", courseId);
