@@ -27,11 +27,6 @@ import React from 'react';
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb, Upload, Send, Brain, Settings } from "lucide-react";
 
-// Add this line to get the bucket name from environment variables
-const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
-
-const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
-const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 const BEDROCK_MODELS = [
   "anthropic.claude-v2",
   "anthropic.claude-v1",
@@ -40,14 +35,16 @@ const BEDROCK_MODELS = [
   "ai21.j2-ultra-v1"
 ] as const;
 
-// Add HF_MODELS constant after BEDROCK_MODELS
-const HF_MODELS = [
-  "gpt2",
-  "facebook/opt-1.3b",
-  "EleutherAI/gpt-neo-1.3B",
-  "bigscience/bloom-560m",
-  "google/flan-t5-base"
-] as const;
+const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
+
+const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
+const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+
+type Prerequisites = {
+  requiredSkills: string[];
+  requiredCourses: number[];
+  recommendedSkills: string[];
+};
 
 const ContentItem = ({ content }: { content: CourseContent }) => {
   const getIcon = () => {
@@ -111,10 +108,6 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Get the S3 bucket name from environment variables
-  const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
-
-  // Generate the course folder name
   const getCourseFolderName = (courseId: number, title: string) => {
     const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
     return `course_${courseId}_${sanitizedTitle}`;
@@ -122,11 +115,10 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
-      // Format data to match API expectations
       const formattedData = {
         knowledge_base: {
           enabled: data.enabled,
-          modelId: data.modelId || "amazon.titan-embed-text-v1",
+          modelId: data.modelId || "anthropic.claude-v2",
           maxTokens: Math.min(4096, Math.max(1, parseInt(data.maxTokens?.toString() || "1000"))),
           temperature: Math.min(1, Math.max(0, parseFloat(data.temperature?.toString() || "0.7"))),
           contextInstructions: Array.isArray(data.contextInstructions) ?
@@ -139,22 +131,19 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
         }
       };
 
-      const response = await fetch(`/api/courses/${course.id}`, {
+      const response = await apiRequest(`/api/courses/${course.id}`, {
         method: "PATCH",
-        headers: {
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify(formattedData)
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to update knowledge base settings");
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update knowledge base settings");
       }
 
       return response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
       setIsDialogOpen(false);
       toast({ title: "Knowledge base settings updated successfully" });
@@ -171,7 +160,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const form = useForm({
     defaultValues: {
       enabled: course.knowledge_base?.enabled || false,
-      modelId: course.knowledge_base?.modelId || "amazon.titan-embed-text-v1",
+      modelId: course.knowledge_base?.modelId || "anthropic.claude-v2",
       maxTokens: course.knowledge_base?.maxTokens || 1000,
       temperature: course.knowledge_base?.temperature || 0.7,
       contextInstructions: course.knowledge_base?.contextInstructions || [
@@ -181,10 +170,6 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
       ]
     }
   });
-
-  const onSubmit = (data: any) => {
-    updateMutation.mutate(data);
-  };
 
   return (
     <Card className="mt-6">
@@ -209,7 +194,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))} className="space-y-4">
                   <FormField
                     control={form.control}
                     name="enabled"
@@ -229,6 +214,34 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
 
                   {form.watch("enabled") && (
                     <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="modelId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>AWS Bedrock Model</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select AWS Bedrock model" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {BEDROCK_MODELS.map(model => (
+                                  <SelectItem key={model} value={model}>
+                                    {model}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
                       <FormField
                         control={form.control}
                         name="maxTokens"
@@ -321,7 +334,6 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
               </div>
             )}
           </div>
-
           {course.knowledge_base?.enabled && (
             <div>
               <p className="text-sm font-medium">Course Materials Location</p>
@@ -344,8 +356,6 @@ function CourseChat({ course }: { course: Course }) {
 
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
-      console.log('Sending chat request with path:', `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`);
-
       const response = await fetch(`/api/courses/${course.id}/chat`, {
         method: 'POST',
         headers: {
@@ -353,28 +363,20 @@ function CourseChat({ course }: { course: Course }) {
         },
         body: JSON.stringify({
           message,
-          modelId: course.knowledge_base?.modelId || 'amazon.titan-embed-text-v1',
+          modelId: course.knowledge_base?.modelId || 'anthropic.claude-v2',
           maxTokens: course.knowledge_base?.maxTokens || 1000,
           temperature: course.knowledge_base?.temperature || 0.7,
-          s3Path: `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
+          s3Path: `courses/${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
         }),
         credentials: 'include'
       });
 
       if (!response.ok) {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          const error = await response.json();
-          throw new Error(error.message || "Failed to send message");
-        } else {
-          const text = await response.text();
-          console.error('Received non-JSON response:', text);
-          throw new Error("Server error occurred");
-        }
+        const error = await response.json();
+        throw new Error(error.message || "Failed to send message");
       }
 
-      const data = await response.json();
-      return data;
+      return response.json();
     },
     onSuccess: (data) => {
       setMessage("");
@@ -397,7 +399,6 @@ function CourseChat({ course }: { course: Course }) {
     chatMutation.mutate(message);
   };
 
-  // Only render if knowledge base is enabled
   if (!course.knowledge_base?.enabled) {
     return null;
   }
@@ -472,17 +473,11 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
   const [isUploading, setIsUploading] = useState(false);
 
   const allowedFileTypes = [
-    // PDF
     '.pdf',
-    // Microsoft Office
     '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx',
-    // Open Document Format
     '.odt', '.odp', '.ods',
-    // Video formats
     '.mp4', '.webm',
-    // Audio formats
     '.mp3', '.wav', '.ogg',
-    // Other document types
     '.txt', '.csv', '.json', '.xml'
   ];
 
@@ -540,7 +535,6 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
         return;
       }
 
-      // Check file extension
       const fileExtension = data.file.name.toLowerCase().split('.').pop();
       if (!allowedFileTypes.includes(`.${fileExtension}`)) {
         toast({
@@ -752,7 +746,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
-      // Format the data for API
       const formattedData = {
         title: data.title?.trim(),
         description: data.description?.trim(),
@@ -959,13 +952,12 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                     <FormField
                       control={form.control}
                       name="isActive"
-                      render={({field }) => (
+                      render={({ field }) => (
                         <FormItem className="flex flex-row items-center space-x-2">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
+                          <FormControl><Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
                           </FormControl>
                           <FormLabel>Is Active</FormLabel>
                           <FormMessage />
@@ -986,7 +978,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         </div>
 
         <div className="space-y-6">
-          {/* Course header */}
           <div>
             <h1 className="text-3xl font-bold">{course.title}</h1>
             <p className="text-muted-foreground mt-2">{course.description}</p>
@@ -994,25 +985,23 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               <div className="flex flex-wrap gap-2 mt-4">
                 {courseSkills.map((skill) => (
                   <Badge key={skill.id} variant="secondary">
-                    {skill.name}
-                  </Badge>
+                    {skill.name}                  </Badge>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Course Content Section */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Course Content</h2>
               {user?.isAdmin && (
                 <UploadContentDialog
                   courseId={courseId}
-                  onUploadSuccess={() =>
+                  onUploadSuccess={() => {
                     queryClient.invalidateQueries({
-                      queryKey: [`/api/courses/${courseId}/content`],
-                    })
-                  }
+                      queryKey: [`/api/courses/${courseId}/content`]
+                    });
+                  }}
                 />
               )}
             </div>
@@ -1034,13 +1023,10 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             )}
           </div>
 
-          {/* Knowledge Base Settings (Admin Only) */}
           {user?.isAdmin && <KnowledgeBaseSettings course={course} />}
 
-          {/* Chat Interface */}
           <CourseChat course={course} />
 
-          {/* Rest of the course content */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card>
               <CardHeader className="flex flex-row items-center space-y-0 pb-2">
