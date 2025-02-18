@@ -15,7 +15,8 @@ import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
-import { generateCourseResponse, testBedrockModel, testChatEndpoint } from "./utils/bedrock"; 
+import { generateCourseResponse, testBedrockModel, testChatEndpoint } from "./utils/bedrock";
+
 
 // Add helper function (implementation depends on your S3 setup)
 async function getFileContentFromS3(fileKey: string): Promise<string | null> {
@@ -952,7 +953,7 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("[Chat] Error in course chat endpoint:", error);
       res.status(500).json({
-        success: false,
+        success:false,
         message: error instanceof Error ? error.message : "Internal server error"
       });
     }

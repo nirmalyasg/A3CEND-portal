@@ -8,37 +8,19 @@ const bedrockClient = new BedrockRuntimeClient({
   logger: console
 });
 
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: string;
-}
-
-interface KnowledgeBaseConfig {
-  enabled: boolean;
-  modelId: string;
-  maxTokens?: number;
-  temperature?: number;
-  contextInstructions?: string[];
-  knowledgeBaseId?: string;
-}
-
 // Get the S3 bucket name from environment
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
-// Generate course response using Bedrock
+// Core function to generate course response using Bedrock
 async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
-    console.log("[Bedrock] Starting response generation for course:", {
-      courseId,
-      messageLength: userMessage.length
-    });
-
+    // Get course and validate
     const course = await storage.getCourse(courseId);
     if (!course) {
       throw new Error("Course not found");
     }
 
+    // Parse knowledge base configuration
     const knowledgeBase = typeof course.knowledge_base === 'string' 
       ? JSON.parse(course.knowledge_base) 
       : course.knowledge_base;
@@ -47,64 +29,56 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
       throw new Error("Course knowledge base is not enabled");
     }
 
-    // Use the correct model ID based on the AWS console configuration
-    const modelId = "amazon.titan-embed-text-v1"; // Text2Text Embeddings v2 model
-    console.log("[Bedrock] Using model:", modelId);
-
+    // Get course content
     const courseContent = await storage.getCourseContent(courseId);
     if (!courseContent?.length) {
       throw new Error("No course content available");
     }
 
-    let validContentCount = 0;
-
-    // First, generate embeddings for all content
-    const contentEmbeddings = await Promise.all(
+    // Process content and prepare embeddings
+    const validContent = await Promise.all(
       courseContent
         .filter(content => content.fileKey && content.isActive)
         .map(async (content) => {
           try {
-            const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
-            console.log("[Bedrock] Processing content:", {
-              title: content.title,
-              fileKey: cleanFileKey
-            });
-
+            const cleanFileKey = content.fileKey!.replace(/\/+/g, '/');
             const fileContent = await getFileContentFromS3(cleanFileKey);
-            if (fileContent && fileContent.trim()) {
-              validContentCount++;
-              return {
-                title: content.title,
-                content: fileContent.trim(),
-                fileKey: cleanFileKey
-              };
+
+            if (!fileContent?.trim()) {
+              console.warn(`Empty content for ${cleanFileKey}`);
+              return null;
             }
-          } catch (error) {
-            console.error("[Bedrock] Content processing error:", {
+
+            return {
+              id: content.id,
               title: content.title,
-              error: error instanceof Error ? error.message : "Unknown error"
-            });
+              content: fileContent.trim(),
+              fileKey: cleanFileKey
+            };
+          } catch (error) {
+            console.error(`Error processing content ${content.id}:`, error);
+            return null;
           }
-          return null;
         })
     );
 
-    const validContent = contentEmbeddings.filter(c => c !== null);
-
-    if (validContentCount === 0) {
+    // Filter out null results and validate
+    const processedContent = validContent.filter(Boolean);
+    if (!processedContent.length) {
       throw new Error("No valid course content available for context");
     }
 
-    // Create the context based on the knowledge base format
-    const prompt = {
+    // Prepare the request payload
+    const payload = {
       inputText: userMessage,
       knowledgeBase: {
-        id: knowledgeBase.knowledgeBaseId || "default",
-        documents: validContent.map(c => ({
-          id: c.fileKey,
-          content: c.content,
+        id: knowledgeBase.knowledgeBaseId || `course-${courseId}`,
+        documents: processedContent.map(doc => ({
+          id: doc.fileKey,
+          content: doc.content,
           metadata: {
-            title: c.title
+            title: doc.title,
+            courseId: courseId
           }
         }))
       },
@@ -116,44 +90,34 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
       }
     };
 
-    console.log("[Bedrock] Sending request:", {
-      modelId,
-      promptLength: JSON.stringify(prompt).length,
-      documentCount: validContent.length
-    });
-
+    // Make the API call
     const command = new InvokeModelCommand({
-      modelId,
-      body: JSON.stringify(prompt),
+      modelId: "amazon.titan-embed-text-v1", // Text2Text Embeddings v2 model
+      body: JSON.stringify(payload),
       contentType: "application/json",
       accept: "application/json",
     });
 
     const response = await bedrockClient.send(command);
     const responseBody = new TextDecoder().decode(response.body);
-    const parsedResponse = JSON.parse(responseBody);
+    const result = JSON.parse(responseBody);
 
-    console.log("[Bedrock] Response received:", {
-      responseLength: responseBody.length,
-      hasResponse: !!parsedResponse.results
-    });
-
-    return parsedResponse.results?.[0]?.text || "No response generated from the model";
+    return result.results?.[0]?.text || "No response generated from the model";
 
   } catch (error) {
-    console.error("[Bedrock] Error:", error);
+    console.error("[Bedrock] Error generating response:", error);
     throw error;
   }
 }
 
-// Test Bedrock model access
-async function testBedrockModel(modelId: string = "amazon.titan-embed-text-v1"): Promise<{
+// Test function to verify Bedrock model access
+async function testBedrockModel(): Promise<{
   success: boolean;
   message: string;
   details?: any;
 }> {
   try {
-    const testPrompt = {
+    const testPayload = {
       inputText: "Test connection",
       parameters: {
         maxTokens: 100,
@@ -162,8 +126,8 @@ async function testBedrockModel(modelId: string = "amazon.titan-embed-text-v1"):
     };
 
     const command = new InvokeModelCommand({
-      modelId,
-      body: JSON.stringify(testPrompt),
+      modelId: "amazon.titan-embed-text-v1",
+      body: JSON.stringify(testPayload),
       contentType: "application/json",
       accept: "application/json",
     });
@@ -176,11 +140,11 @@ async function testBedrockModel(modelId: string = "amazon.titan-embed-text-v1"):
       message: "Successfully tested Bedrock model",
       details: {
         response: JSON.parse(responseBody),
-        modelId
+        modelId: "amazon.titan-embed-text-v1"
       }
     };
   } catch (error) {
-    console.error("[Bedrock Test] Error:", error);
+    console.error("[Bedrock] Test error:", error);
     return {
       success: false,
       message: error instanceof Error ? error.message : "Unknown error occurred"
@@ -188,16 +152,14 @@ async function testBedrockModel(modelId: string = "amazon.titan-embed-text-v1"):
   }
 }
 
-// Test chat endpoint functionality
+// Function to test the chat endpoint functionality
 async function testChatEndpoint(courseId: number): Promise<{
   success: boolean;
   message: string;
-  details: any;
+  details?: any;
 }> {
   try {
-    const testMessage = "Can you summarize what this course is about?";
-    console.log("[Chat Test] Testing course:", courseId);
-
+    // First test the course existence
     const course = await storage.getCourse(courseId);
     if (!course) {
       return {
@@ -207,7 +169,7 @@ async function testChatEndpoint(courseId: number): Promise<{
       };
     }
 
-    // Test the model first
+    // Then test model connection
     const modelTest = await testBedrockModel();
     if (!modelTest.success) {
       return {
@@ -217,11 +179,13 @@ async function testChatEndpoint(courseId: number): Promise<{
       };
     }
 
-    // Try to generate a response
+    // Finally test the chat functionality
+    const testMessage = "Can you summarize what this course is about?";
     const response = await generateCourseResponse(courseId, testMessage);
+
     return {
       success: true,
-      message: "Successfully generated response",
+      message: "Successfully tested chat functionality",
       details: {
         modelTest,
         response,
@@ -231,6 +195,7 @@ async function testChatEndpoint(courseId: number): Promise<{
         }
       }
     };
+
   } catch (error) {
     console.error("[Chat Test] Error:", error);
     return {
