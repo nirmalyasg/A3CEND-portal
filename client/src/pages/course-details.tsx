@@ -445,6 +445,12 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
+  // Generate the course folder name
+  const getCourseFolderName = (courseId: number, title: string) => {
+    const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
+    return `course_${courseId}_${sanitizedTitle}`;
+  };
+
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
       // Format data to match API expectations
@@ -458,7 +464,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
             data.contextInstructions.filter(Boolean) : [],
           s3Config: {
             bucketName: BUCKET_NAME,
-            coursePrefix: `courses/course_${course.id}`,
+            coursePrefix: `courses/${getCourseFolderName(course.id, course.title)}`,
             fileTypes: [".pdf", ".txt", ".doc", ".docx"]
           }
         }
@@ -684,7 +690,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
             <div>
               <p className="text-sm font-medium">Course Materials Location</p>
               <p className="text-sm text-muted-foreground">
-                s3://{BUCKET_NAME}/courses/course_{course.id}/
+                s3://{BUCKET_NAME}/courses/{getCourseFolderName(course.id, course.title)}/
               </p>
             </div>
           )}

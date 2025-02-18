@@ -330,7 +330,7 @@ export async function testBucketPath(path: string = BUCKET_PREFIX) {
   }
 }
 
-// Update upload function to match simplified URL generation
+// Update upload function to use the new path format
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -343,14 +343,18 @@ export async function uploadCourseContent(
     }
 
     // Extract course ID from folder name
-    const courseId = courseFolderName.match(/course_(\d+)/)?.[1];
-    if (!courseId) {
+    const courseIdMatch = courseFolderName.match(/course_(\d+)_/);
+    if (!courseIdMatch) {
       throw new Error('Invalid course folder name format');
     }
+    const courseId = courseIdMatch[1];
+    const courseNameMatch = courseFolderName.match(/_([^/]+)$/);
+    const courseName = courseNameMatch ? courseNameMatch[1] : '';
+
 
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = `${getCleanS3Path(parseInt(courseId))}/${timestamp}-${sanitizedFileName}`;
+    const key = `${getCleanS3Path(parseInt(courseId), courseName)}/${timestamp}-${sanitizedFileName}`;
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
@@ -453,6 +457,8 @@ export async function checkUserResumeExists(username: string): Promise<boolean> 
   }
 }
 
-export function getCleanS3Path(courseId: number): string {
-  return `courses/course_${courseId}`;
+export function getCleanS3Path(courseId: number, courseName: string = ''): string {
+  // Sanitize course name for use in path
+  const sanitizedCourseName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  return `courses/course_${courseId}_${sanitizedCourseName}`;
 }
