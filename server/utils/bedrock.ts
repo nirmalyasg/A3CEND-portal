@@ -48,16 +48,25 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       throw new Error("No course content available");
     }
 
-    // Construct the course folder name for S3 path
+    // Use the exact same path format as the upload function
     const s3BasePath = `courses/course_${courseId}`;
     console.log("[Bedrock] Looking for content in S3 path:", s3BasePath);
 
-    // Construct context from course content, filtering for files in the correct S3 path
+    // Construct context from course content
     let contextText = "";
     let validContentCount = 0;
 
     for (const content of courseContent) {
-      if (content.fileKey && content.fileKey.toLowerCase().includes(s3BasePath.toLowerCase())) {
+      const fileKey = content.fileKey?.toLowerCase();
+      const expectedPath = s3BasePath.toLowerCase();
+
+      console.log("[Bedrock] Checking content path:", {
+        fileKey,
+        expectedPath,
+        matches: fileKey?.startsWith(expectedPath)
+      });
+
+      if (fileKey?.startsWith(expectedPath)) {
         try {
           console.log("[Bedrock] Processing content:", {
             title: content.title,
@@ -83,7 +92,10 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
           });
         }
       } else {
-        console.log("[Bedrock] Skipping content outside course folder:", content.fileKey);
+        console.log("[Bedrock] Skipping content outside course folder:", {
+          fileKey,
+          expectedPath
+        });
       }
     }
 

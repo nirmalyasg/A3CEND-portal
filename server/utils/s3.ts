@@ -17,9 +17,7 @@ const s3ClientConfig = {
 
 // Get clean bucket name without any paths
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
-const BUCKET_PREFIX = process.env.S3_BUCKET_NAME?.includes('/') ?
-  process.env.S3_BUCKET_NAME.split('/').slice(1).join('/') :
-  'Courses';
+const BUCKET_PREFIX = 'courses'; // Simplified to always use 'courses'
 
 console.log("Initializing S3 client with config:", {
   region: s3ClientConfig.region,
@@ -344,7 +342,7 @@ export async function uploadCourseContent(
       throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
     }
 
-    // Ensure we use lowercase 'courses' in the path
+    // Extract course ID from folder name
     const courseId = courseFolderName.match(/course_(\d+)/)?.[1];
     if (!courseId) {
       throw new Error('Invalid course folder name format');
@@ -352,7 +350,7 @@ export async function uploadCourseContent(
 
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = `courses/course_${courseId}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/');
+    const key = `courses/course_${courseId}/${timestamp}-${sanitizedFileName}`;
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
@@ -454,5 +452,3 @@ export async function checkUserResumeExists(username: string): Promise<boolean> 
     throw error;
   }
 }
-
-const COURSES_PREFIX = 'Courses';
