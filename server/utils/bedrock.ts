@@ -2,7 +2,10 @@ import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedroc
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
 
-const bedrockClient = new BedrockRuntimeClient({ region: "us-east-1" });
+// Initialize Bedrock client with region from environment variables
+const bedrockClient = new BedrockRuntimeClient({ 
+  region: process.env.AWS_REGION || "us-east-1" 
+});
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -10,7 +13,6 @@ interface ChatMessage {
   timestamp: string;
 }
 
-// Add knowledge base configuration interface
 interface KnowledgeBaseConfig {
   enabled: boolean;
   modelId: string;
@@ -26,8 +28,16 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
 
     // Get course details including knowledge base settings
     const course = await storage.getCourse(courseId);
-    if (!course || !course.knowledge_base?.enabled) {
-      console.error("[Bedrock] Course knowledge base not enabled:", { courseId, course });
+    if (!course) {
+      throw new Error("Course not found");
+    }
+
+    // Parse knowledge base if it's a string
+    const knowledgeBase = typeof course.knowledge_base === 'string' 
+      ? JSON.parse(course.knowledge_base) 
+      : course.knowledge_base;
+
+    if (!knowledgeBase?.enabled) {
       throw new Error("Course knowledge base is not enabled");
     }
 
@@ -38,11 +48,18 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       throw new Error("No course content available");
     }
 
-    // Construct context from course content
+    // Construct the course folder name for S3 path
+    const courseFolderName = `course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+    const s3BasePath = `Courses/${courseFolderName}`;
+
+    console.log("[Bedrock] Looking for content in S3 path:", s3BasePath);
+
+    // Construct context from course content, filtering for files in the correct S3 path
     let contextText = "";
     for (const content of courseContent) {
-      if (content.fileKey) {
+      if (content.fileKey && content.fileKey.startsWith(s3BasePath)) {
         try {
+          console.log("[Bedrock] Fetching content from S3:", content.fileKey);
           const fileContent = await getFileContentFromS3(content.fileKey);
           if (fileContent) {
             contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
@@ -50,10 +67,17 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
         } catch (err) {
           console.warn("[Bedrock] Error fetching content:", content.fileKey, err);
         }
+      } else {
+        console.log("[Bedrock] Skipping content outside course folder:", content.fileKey);
       }
     }
 
-    console.log("[Bedrock] Using model settings:", course.knowledge_base);
+    if (!contextText.trim()) {
+      console.error("[Bedrock] No valid content found in course folder:", s3BasePath);
+      throw new Error("No valid course content available for context");
+    }
+
+    console.log("[Bedrock] Using model settings:", knowledgeBase);
 
     // Construct the chat history
     const chatHistory = course.chatHistory?.messages || [];
@@ -66,7 +90,7 @@ Use the following course materials to provide accurate and relevant responses:
 
 ${contextText}
 
-${course.knowledge_base.contextInstructions?.join('\n') || ''}
+${knowledgeBase.contextInstructions?.join('\n') || ''}
 
 Recent conversation:
 ${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
@@ -75,19 +99,19 @@ User: ${userMessage}
 Assistant:`;
 
     console.log("[Bedrock] Sending prompt to model:", { 
-      modelId: course.knowledge_base.modelId,
-      knowledgeBaseId: course.knowledge_base.knowledgeBaseId 
+      modelId: knowledgeBase.modelId,
+      knowledgeBaseId: knowledgeBase.knowledgeBaseId,
+      promptLength: prompt.length
     });
 
     // Call Bedrock with knowledge base integration
     const command = new InvokeModelCommand({
-      modelId: course.knowledge_base.modelId || "anthropic.claude-v2",
+      modelId: knowledgeBase.modelId,
       body: JSON.stringify({
         prompt,
-        max_tokens: course.knowledge_base.maxTokens || 1000,
-        temperature: course.knowledge_base.temperature || 0.7,
+        max_tokens: knowledgeBase.maxTokens || 1000,
+        temperature: knowledgeBase.temperature || 0.7,
         stop_sequences: ["\n\nUser:", "\n\nHuman:"],
-        knowledgeBaseId: course.knowledge_base.knowledgeBaseId // Add knowledge base ID if available
       }),
       contentType: "application/json",
       accept: "application/json",
