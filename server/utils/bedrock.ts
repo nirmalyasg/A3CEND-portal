@@ -56,28 +56,53 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
 
     // Construct context from course content, filtering for files in the correct S3 path
     let contextText = "";
+    let validContentCount = 0;
+
     for (const content of courseContent) {
       if (content.fileKey && content.fileKey.startsWith(s3BasePath)) {
         try {
-          console.log("[Bedrock] Fetching content from S3:", content.fileKey);
+          console.log("[Bedrock] Processing content:", {
+            title: content.title,
+            fileKey: content.fileKey,
+            contentType: content.metadata?.mimeType
+          });
+
+          // Skip PDF files or other binary content
+          if (content.metadata?.mimeType?.toLowerCase().includes('pdf')) {
+            console.log("[Bedrock] Skipping PDF content:", content.fileKey);
+            continue;
+          }
+
           const fileContent = await getFileContentFromS3(content.fileKey);
           if (fileContent) {
             contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
+            validContentCount++;
           }
         } catch (err) {
-          console.warn("[Bedrock] Error fetching content:", content.fileKey, err);
+          console.warn("[Bedrock] Error processing content:", {
+            fileKey: content.fileKey,
+            error: err instanceof Error ? err.message : 'Unknown error'
+          });
         }
       } else {
         console.log("[Bedrock] Skipping content outside course folder:", content.fileKey);
       }
     }
 
-    if (!contextText.trim()) {
-      console.error("[Bedrock] No valid content found in course folder:", s3BasePath);
+    if (validContentCount === 0) {
+      console.error("[Bedrock] No valid content found in course folder:", {
+        s3BasePath,
+        totalContent: courseContent.length,
+        processedContent: validContentCount
+      });
       throw new Error("No valid course content available for context");
     }
 
-    console.log("[Bedrock] Using model settings:", knowledgeBase);
+    console.log("[Bedrock] Content processing summary:", {
+      totalContent: courseContent.length,
+      validContent: validContentCount,
+      contextLength: contextText.length
+    });
 
     // Construct the chat history
     const chatHistory = course.chatHistory?.messages || [];
@@ -100,8 +125,8 @@ Assistant:`;
 
     console.log("[Bedrock] Sending prompt to model:", { 
       modelId: knowledgeBase.modelId,
-      knowledgeBaseId: knowledgeBase.knowledgeBaseId,
-      promptLength: prompt.length
+      promptLength: prompt.length,
+      chatHistoryLength: recentMessages.length
     });
 
     // Call Bedrock with knowledge base integration
@@ -118,6 +143,10 @@ Assistant:`;
     });
 
     const response = await bedrockClient.send(command);
+
+    // Log the raw response for debugging
+    console.log("[Bedrock] Raw response:", new TextDecoder().decode(response.body));
+
     const responseData = JSON.parse(new TextDecoder().decode(response.body));
 
     // Extract the completion text from the response

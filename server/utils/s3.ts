@@ -237,6 +237,8 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
   }
 
   try {
+    console.log('Getting file content from S3:', fileKey);
+
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
       Key: fileKey,
@@ -263,7 +265,23 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
       stream.on('error', (err) => reject(err));
       stream.on('end', () => {
         const fullBuffer = Buffer.concat(chunks);
-        const content = fullBuffer.toString('utf-8');
+        let content = fullBuffer.toString('utf-8');
+
+        // Check if content appears to be HTML
+        if (content.trim().toLowerCase().startsWith('<!doctype') ||
+            content.trim().toLowerCase().startsWith('<html')) {
+          console.error('Received HTML content instead of expected format:',
+            content.substring(0, 200));
+          throw new Error('Received HTML content instead of expected format');
+        }
+
+        // For PDFs or other binary formats, we might want to handle differently
+        const contentType = response.ContentType?.toLowerCase() || '';
+        if (contentType.includes('pdf')) {
+          console.log('PDF content detected, special handling might be needed');
+          // For now, we'll skip PDF content
+          throw new Error('PDF content is not supported for text extraction');
+        }
 
         // Log first 100 characters for debugging
         console.log("Retrieved file content preview:", content.slice(0, 100));
