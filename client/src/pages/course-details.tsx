@@ -333,8 +333,7 @@ function CourseChat({ course }: { course: Course }) {
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
       console.log('Sending chat message:', message);
-      const response = await apiRequest(`/api/courses/${course.id}/chat`, {
-        method: "POST",
+      const response = await apiRequest("POST", `/api/courses/${course.id}/chat`, {
         body: JSON.stringify({ message }),
       });
 
@@ -367,12 +366,6 @@ function CourseChat({ course }: { course: Course }) {
     if (!message.trim()) return;
     chatMutation.mutate(message);
   };
-
-  // Simplified check for knowledge base enabled
-  if (!course.knowledge_base?.enabled) {
-    console.log('Knowledge base not enabled, skipping chat render');
-    return null;
-  }
 
   return (
     <Card className="mt-6">
@@ -1011,7 +1004,8 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center space-y-0 pb-2">
+              <CardHeader<replit_final_file>
+className="flex flex-row items-center space-y-0 pb-2">
                 <BarChart className="mr-2 h-4 w-4" />
                 <CardTitle className="text-sm font-medium">Difficulty</CardTitle>
               </CardHeader>
