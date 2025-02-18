@@ -27,8 +27,16 @@ const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
 // Update path handling function to use correct capitalization
 function getCourseMaterialLocation(courseId: number, courseName: string): string {
+  // Ensure consistent path format with capital C in Courses
   const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '_');
-  return `Courses/course_${courseId}_${sanitizedName}`; // Note the capital 'C' in Courses
+  const path = `Courses/course_${courseId}_${sanitizedName}`; // Note the capital C in Courses
+  console.log("[Path Generation] Generated course path:", {
+    courseId,
+    courseName,
+    sanitizedName,
+    generatedPath: path
+  });
+  return path;
 }
 
 // Test S3 content access
@@ -49,6 +57,12 @@ async function testS3ContentAccess(courseId: number): Promise<{
     }
 
     const courseContent = await storage.getCourseContent(courseId);
+    console.log("[Bedrock Test] Found course content:", {
+      courseId,
+      contentCount: courseContent?.length,
+      courseTitle: course.title
+    });
+
     if (!courseContent?.length) {
       return {
         success: false,
@@ -64,14 +78,23 @@ async function testS3ContentAccess(courseId: number): Promise<{
 
     const results = [];
     for (const content of courseContent) {
-      if (!content.fileKey || !content.isActive) continue;
+      if (!content.fileKey || !content.isActive) {
+        console.log("[Bedrock Test] Skipping inactive/missing content:", {
+          contentId: content.id,
+          hasFileKey: !!content.fileKey,
+          isActive: content.isActive
+        });
+        continue;
+      }
 
-      const normalizedFileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
+      // Preserve original case for S3 path comparison
+      const normalizedFileKey = content.fileKey;
       try {
         console.log("[Bedrock Test] Attempting to read:", {
           title: content.title,
           originalPath: content.fileKey,
-          normalizedPath: normalizedFileKey
+          normalizedPath: normalizedFileKey,
+          expectedPrefix: expectedPath
         });
 
         const fileContent = await getFileContentFromS3(content.fileKey);
@@ -83,6 +106,11 @@ async function testS3ContentAccess(courseId: number): Promise<{
           normalizedKey: normalizedFileKey
         });
       } catch (error) {
+        console.error("[Bedrock Test] Error reading content:", {
+          title: content.title,
+          error: error instanceof Error ? error.message : "Unknown error",
+          fileKey: content.fileKey
+        });
         results.push({
           title: content.title,
           success: false,
@@ -100,7 +128,8 @@ async function testS3ContentAccess(courseId: number): Promise<{
         "Failed to access any content",
       details: {
         results,
-        expectedPath
+        expectedPath,
+        courseTitle: course.title
       }
     };
   } catch (error) {
