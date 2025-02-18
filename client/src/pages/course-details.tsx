@@ -518,16 +518,28 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
       console.log('Submitting course update:', formattedData);
 
-      const response = await apiRequest(`/api/courses/${courseId}`, {
-        method: "PATCH",
-        body: JSON.stringify(formattedData)
-      });
+      try {
+        const response = await apiRequest(`/api/courses/${courseId}`, {
+          method: "PATCH",
+          body: JSON.stringify(formattedData)
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update course");
+        const responseData = await response.text();
+
+        if (!response.ok) {
+          throw new Error(responseData || "Failed to update course");
+        }
+
+        try {
+          return responseData ? JSON.parse(responseData) : {};
+        } catch (e) {
+          console.error('Error parsing response:', e);
+          return {};
+        }
+      } catch (error) {
+        console.error('Request error:', error);
+        throw error;
       }
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}`] });
