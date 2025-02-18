@@ -25,10 +25,10 @@ interface KnowledgeBaseConfig {
 // Get the S3 bucket name from environment
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
-// Update path handling function to ensure consistent casing
+// Update path handling function to use correct capitalization
 function getCourseMaterialLocation(courseId: number, courseName: string): string {
   const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  return `courses/course_${courseId}_${sanitizedName}`.toLowerCase();
+  return `Courses/course_${courseId}_${sanitizedName}`; // Note the capital 'C' in Courses
 }
 
 // Test S3 content access
