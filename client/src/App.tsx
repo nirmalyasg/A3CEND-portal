@@ -45,7 +45,7 @@ function Router() {
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/courses" component={CoursesPage} />
       <Route 
-        path="/courses/:id" 
+        path="/courses/:id"
         component={({ params }) => (
           <ProtectedRoute>
             <CourseDetailsPage params={params} />

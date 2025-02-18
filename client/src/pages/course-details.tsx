@@ -14,9 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, ArrowLeft, BookOpen, Clock, Brain, Settings, Send, Edit } from "lucide-react";
+import { Loader2, ArrowLeft, BookOpen, Clock, Brain, Send, Edit } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -31,11 +31,13 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  const { data: course, isLoading } = useQuery<Course>({
+  // Course query
+  const { data: course, isLoading: isCourseLoading } = useQuery<Course>({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !isNaN(courseId),
   });
 
+  // Skills query
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
     enabled: !!course?.skillIds,
@@ -45,6 +47,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     course?.skillIds?.includes(skill.id)
   ) || [];
 
+  // Chat functionality
   const scrollToBottom = () => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -61,9 +64,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          message: userMessage
-        }),
+        body: JSON.stringify({ message: userMessage }),
       });
 
       if (!response.ok) {
@@ -71,8 +72,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
         throw new Error(error.message || "Failed to send message");
       }
 
-      const data = await response.json();
-      return data;
+      return response.json();
     },
     onSuccess: () => {
       setMessage("");
@@ -95,6 +95,34 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     if (!message.trim()) return;
     chatMutation.mutate(message);
   };
+
+  // Loading state
+  if (isCourseLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex justify-center items-center min-h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  // Error state
+  if (!course) {
+    return (
+      <DashboardLayout>
+        <div className="p-6">
+          <Button variant="ghost" onClick={() => navigate("/courses")} className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Courses
+          </Button>
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">Course not found</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   // Form setup for course editing
   const form = useForm({
@@ -165,32 +193,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     updateMutation.mutate(data);
   };
 
-  if (isLoading) {
-    return (
-      <DashboardLayout>
-        <div className="flex justify-center items-center min-h-[50vh]">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  if (!course) {
-    return (
-      <DashboardLayout>
-        <div className="p-6">
-          <Button variant="ghost" onClick={() => navigate("/courses")} className="mb-4">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Courses
-          </Button>
-          <div className="text-center py-8">
-            <p className="text-muted-foreground">Course not found</p>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
+  // Main render
   return (
     <DashboardLayout>
       <div className="p-6">
@@ -358,7 +361,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
           </div>
 
           {/* Course stats */}
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2">
             <Card>
               <CardHeader className="flex flex-row items-center space-y-0 pb-2">
                 <BookOpen className="mr-2 h-4 w-4" />
