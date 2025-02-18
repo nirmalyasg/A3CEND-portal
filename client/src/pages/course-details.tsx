@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, type Skill, type CourseContent } from "@shared/schema";
+import { Course, type Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -8,36 +8,34 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, BookOpen, Clock, Brain, Settings, Send } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Edit } from "lucide-react";
+import { Loader2, ArrowLeft, BookOpen, Clock, Brain, Settings, Send, Edit } from "lucide-react";
 import { useForm } from "react-hook-form";
-
+import { queryClient } from "@/lib/queryClient";
 
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
-
 
 export default function CourseDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const courseId = parseInt(params.id);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  // Query for course details
   const { data: course, isLoading } = useQuery<Course>({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !isNaN(courseId),
   });
 
-  // Query for skills
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
     enabled: !!course?.skillIds,
@@ -46,11 +44,6 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   const courseSkills = skills?.filter(skill =>
     course?.skillIds?.includes(skill.id)
   ) || [];
-
-  // Chat state and mutation
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const chatEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -62,16 +55,14 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
 
   const chatMutation = useMutation({
     mutationFn: async (userMessage: string) => {
+      console.log("Sending chat message:", userMessage);
       const response = await fetch(`/api/courses/${courseId}/chat`, {
         method: "POST",
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          message: userMessage,
-          modelId: course?.knowledge_base?.modelId || 'anthropic.claude-v2',
-          maxTokens: course?.knowledge_base?.maxTokens || 1000,
-          temperature: course?.knowledge_base?.temperature || 0.7
+          message: userMessage
         }),
       });
 
@@ -105,7 +96,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     chatMutation.mutate(message);
   };
 
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  // Form setup for course editing
   const form = useForm({
     defaultValues: {
       title: "",
@@ -149,20 +140,12 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
         body: JSON.stringify(formattedData)
       });
 
-      const contentType = response.headers.get("content-type");
-      if (contentType && contentType.indexOf("application/json") !== -1) {
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.message || "Failed to update course");
-        }
-        return data;
-      } else {
-        const text = await response.text();
-        if (!response.ok) {
-          throw new Error(text || "Failed to update course");
-        }
-        return { success: true };
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update course");
       }
+
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}`] });
@@ -447,12 +430,10 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
                 </div>
                 <form onSubmit={handleSendMessage} className="mt-4">
                   <div className="flex gap-2">
-                    <input
-                      type="text"
+                    <Input
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Ask about the course materials..."
-                      className="flex-1 px-3 py-2 rounded-md border bg-background"
                       disabled={chatMutation.isPending}
                     />
                     <Button
