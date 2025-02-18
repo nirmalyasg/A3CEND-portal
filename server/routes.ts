@@ -213,15 +213,16 @@ export function registerRoutes(app: Express): Server {
       });
 
       // Format knowledge base data
-      const knowledge_base = req.body.knowledge_base ? {
-        enabled: Boolean(req.body.knowledge_base.enabled),
-        modelId: req.body.knowledge_base.modelId || "anthropic.claude-v2",
-        maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base.maxTokens?.toString() || "500"))),
-        temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base.temperature?.toString() || "0.7"))),
-        contextInstructions: Array.isArray(req.body.knowledge_base.contextInstructions) ? 
-          req.body.knowledge_base.contextInstructions : [],
-        promptTemplate: req.body.knowledge_base.promptTemplate || ""
-      } : existingCourse.knowledge_base;
+      const knowledge_base = {
+        enabled: Boolean(req.body.knowledge_base?.enabled),
+        modelId: req.body.knowledge_base?.modelId || "anthropic.claude-v2",
+        maxTokens: Math.min(4096, Math.max(1, parseInt(req.body.knowledge_base?.maxTokens?.toString() || "500"))),
+        temperature: Math.min(1, Math.max(0, parseFloat(req.body.knowledge_base?.temperature?.toString() || "0.7"))),
+        contextInstructions: Array.isArray(req.body.knowledge_base?.contextInstructions) ? 
+          req.body.knowledge_base.contextInstructions.filter(Boolean) : [],
+        promptTemplate: typeof req.body.knowledge_base?.promptTemplate === 'string' ? 
+          req.body.knowledge_base.promptTemplate : ""
+      };
 
       // Update course data
       const courseData = {
@@ -233,7 +234,8 @@ export function registerRoutes(app: Express): Server {
         difficulty: req.body.difficulty || existingCourse.difficulty,
         estimatedDuration: req.body.estimatedDuration ? 
           Math.max(1, parseInt(req.body.estimatedDuration.toString())) : existingCourse.estimatedDuration,
-        knowledge_base
+        knowledge_base,
+        chatHistory: existingCourse.chatHistory || { messages: [] }
       };
 
       console.log("Processed course update data:", courseData);
@@ -259,7 +261,7 @@ export function registerRoutes(app: Express): Server {
       return res.status(500).json({
         success: false,
         message: "Failed to update course",
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : "Internal server error"
       });
     }
   });
