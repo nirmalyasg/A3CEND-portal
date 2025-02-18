@@ -47,9 +47,9 @@ const knowledgeBaseSchema = z.object({
   name: z
     .string()
     .min(1, "Name is required")
-    .max(50, "Name must be 50 characters or less")
+    .max(50, "Maximum 50 characters")
     .regex(/^[a-zA-Z0-9-]+$/, "Only alphanumeric characters and hyphens are allowed"),
-  description: z.string().max(200, "Description must be 200 characters or less").optional(),
+  description: z.string().max(200, "Maximum 200 characters").optional(),
   vectorStore: z.object({
     type: z.literal("vector"),
     dimensions: z.number().default(1536),
@@ -189,41 +189,48 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
             </DialogTrigger>
             <DialogContent className="max-w-4xl">
               <DialogHeader>
-                <DialogTitle>Create AWS Bedrock Knowledge Base</DialogTitle>
+                <DialogTitle>Configure AWS Bedrock Knowledge Base</DialogTitle>
                 <DialogDescription>
-                  Create a vector knowledge base for your course materials in AWS Bedrock
+                  Configure the knowledge base settings for this course. The knowledge base will be created in AWS Bedrock.
                 </DialogDescription>
               </DialogHeader>
+
+              {/* Steps Navigation */}
+              <div className="flex items-center justify-between border-b mb-6">
+                {CREATION_STEPS.map((step, index) => (
+                  <button
+                    key={step}
+                    className={`px-4 py-2 text-sm font-medium relative ${
+                      currentStep === step
+                        ? 'text-primary border-b-2 border-primary'
+                        : 'text-muted-foreground'
+                    }`}
+                    onClick={() => setCurrentStep(step)}
+                    disabled={isCreating}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <div
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${
+                          currentStep === step
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted text-muted-foreground'
+                        }`}
+                      >
+                        {index + 1}
+                      </div>
+                      <span>
+                        {step.split('-').map(word =>
+                          word.charAt(0).toUpperCase() + word.slice(1)
+                        ).join(' ')}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  <div className="flex items-center space-x-4 mb-6">
-                    {CREATION_STEPS.map((step, index) => (
-                      <div
-                        key={step}
-                        className={`flex items-center ${index > 0 ? 'ml-2' : ''}`}
-                      >
-                        <div
-                          className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                            currentStep === step
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted'
-                          }`}
-                        >
-                          {index + 1}
-                        </div>
-                        <span className="ml-2 text-sm font-medium">
-                          {step.split('-').map(word =>
-                            word.charAt(0).toUpperCase() + word.slice(1)
-                          ).join(' ')}
-                        </span>
-                        {index < CREATION_STEPS.length - 1 && (
-                          <div className="w-12 h-[2px] bg-muted ml-2" />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Step 1: Knowledge Base Details */}
+                  {/* Step 1: Details */}
                   {currentStep === "details" && (
                     <div className="space-y-4">
                       <FormField
@@ -233,11 +240,11 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                           <FormItem>
                             <FormLabel>Knowledge Base Name</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input {...field} placeholder="Enter knowledge base name" />
                             </FormControl>
                             <FormMessage />
                             <p className="text-xs text-muted-foreground">
-                              Only alphanumeric characters and hyphens are allowed
+                              Only alphanumeric characters and hyphens are allowed. Maximum 50 characters.
                             </p>
                           </FormItem>
                         )}
@@ -250,10 +257,12 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                           <FormItem>
                             <FormLabel>Description (Optional)</FormLabel>
                             <FormControl>
-                              <Textarea {...field} />
+                              <Textarea {...field} placeholder="Enter description" />
                             </FormControl>
                             <FormMessage />
-                            <p className="text-xs text-muted-foreground">Maximum 200 characters</p>
+                            <p className="text-xs text-muted-foreground">
+                              Maximum 200 characters.
+                            </p>
                           </FormItem>
                         )}
                       />
@@ -446,6 +455,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                     </div>
                   )}
 
+                  {/* Navigation Buttons */}
                   <div className="flex justify-between pt-6">
                     <Button
                       type="button"
@@ -478,7 +488,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
         </div>
       </CardHeader>
       <CardContent>
-        {/* Display current knowledge base status */}
+        {/* Status display */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -534,7 +544,6 @@ type CourseContent = {
   category?: string;
   isRequired: boolean;
 };
-
 
 const ContentItem = ({ content }: { content: CourseContent }) => {
   const getIcon = () => {
@@ -958,8 +967,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         recommendedSkills: course?.prerequisites?.recommendedSkills || []
       },
       learningObjectives: course?.learningObjectives || [],
-      isPublished: course?.isPublished || false
-    }
+      isPublished: course?.isPublished || false    }
   });
 
   const { data: skills } = useQuery<Skill[]>({
