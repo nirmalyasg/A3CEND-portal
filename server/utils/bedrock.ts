@@ -1,6 +1,6 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import { BedrockClient } from "@aws-sdk/client-bedrock";
-import { BedrockAgentClient, CreateKnowledgeBaseCommand, DeleteKnowledgeBaseCommand, ListKnowledgeBasesCommand } from "@aws-sdk/client-bedrock-agent";
+import { BedrockAgentClient, CreateKnowledgeBaseCommand, DeleteKnowledgeBaseCommand, ListKnowledgeBasesCommand, KnowledgeBaseType } from "@aws-sdk/client-bedrock-agent";
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
 import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS } from "../config";
@@ -64,26 +64,26 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       name: config.name,
       description: config.description,
       roleArn: process.env.AWS_ROLE_ARN,
+      knowledgeBaseConfiguration: {
+        type: "VECTOR" as KnowledgeBaseType,
+        vectorKnowledgeBaseConfiguration: {
+          embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
+          dimensions: config.vectorStore.dimensions
+        }
+      },
       storageConfiguration: {
-        type: "S3",
-        s3Configuration: {
+        type: "AMAZON_S3",
+        amazonS3StorageConfiguration: {
           bucketArn: `arn:aws:s3:::${config.dataSource.config.bucketName}`,
           prefix: config.dataSource.config.prefix
         }
       },
       vectorIngestionConfiguration: {
-        modelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
-        maximumIngestedTokens: config.embeddingModel.maxTokens
-      },
-      embeddingModelConfiguration: {
-        modelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`
-      },
-      type: "VECTOR",
-      knowledgeBaseConfiguration: {
-        type: "VECTOR",
-        vectorKnowledgeBaseConfiguration: {
-          embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
-          dimensions: config.vectorStore.dimensions
+        embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.embeddingModel.modelId}`,
+        maximumIngestedTokens: config.embeddingModel.maxTokens,
+        chunkingConfiguration: {
+          chunkSize: 300,
+          overlapSize: 50
         }
       }
     };
