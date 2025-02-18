@@ -15,8 +15,7 @@ import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
-import { generateCourseResponse, testBedrockModel, testChatEndpoint } from "./utils/bedrock";
-
+import { generateCourseResponse, testHuggingFaceModel, testChatEndpoint } from "./utils/huggingface";
 
 // Add helper function (implementation depends on your S3 setup)
 async function getFileContentFromS3(fileKey: string): Promise<string | null> {
@@ -54,16 +53,16 @@ async function testS3ContentAccess(courseId: number): Promise<{ success: boolean
       }
     }
 
-    return { 
+    return {
       success: validContentCount > 0,
-      message: validContentCount > 0 ? 
-        `Successfully accessed ${validContentCount} content items` : 
+      message: validContentCount > 0 ?
+        `Successfully accessed ${validContentCount} content items` :
         "No content could be accessed"
     };
   } catch (error) {
     console.error("[S3 Test] Error:", error);
-    return { 
-      success: false, 
+    return {
+      success: false,
       message: error instanceof Error ? error.message : "Failed to test content access"
     };
   }
@@ -936,7 +935,7 @@ export function registerRoutes(app: Express): Server {
         knowledgeBaseConfig: knowledgeBase
       });
 
-      // Generate response using Bedrock
+      // Generate response using Hugging Face
       const assistantResponse = await generateCourseResponse(courseId, userMessage);
 
       console.log("[Chat] Generated response:", {
@@ -951,15 +950,15 @@ export function registerRoutes(app: Express): Server {
         }
       });
     } catch (error) {
-      console.error("[Chat] Error in course chat endpoint:", error);
+      console.error("[Chat]Error in course chat endpoint:", error);
       res.status(500).json({
-        success:false,
+        success: false,
         message: error instanceof Error ? error.message : "Internal server error"
       });
     }
   });
 
-  // Add diagnostic endpoint for Bedrock and S3
+  // Update the diagnostic endpoint
   app.get("/api/courses/:courseId/chat/test", async (req, res) => {
     try {
       const courseId = parseInt(req.params.courseId);
@@ -993,21 +992,28 @@ export function registerRoutes(app: Express): Server {
       const s3Test = await testS3ContentAccess(courseId);
       console.log("[Chat Test] S3 test results:", s3Test);
 
-      // Only test Bedrock if S3 test passes and knowledge base is configured
-      let bedrockTest = { success: false, message: "Bedrock test not run" };
-      if (knowledgeBase?.enabled && knowledgeBase?.modelId) {
-        bedrockTest = await testBedrockModel(knowledgeBase.modelId);
-        console.log("[Chat Test] Bedrock test results:", bedrockTest);
+      // Only test Hugging Face if S3 test passes and knowledge base is configured
+      let modelTest = { success: false, message: "Model test not run" };
+      if (knowledgeBase?.enabled) {
+        modelTest = await testHuggingFaceModel();
+        console.log("[Chat Test] Model test results:", modelTest);
+      }
+
+      // Run full chat test if both S3 and model tests pass
+      let chatTest = { success: false, message: "Chat test not run" };
+      if (s3Test.success && modelTest.success) {
+        chatTest = await testChatEndpoint(courseId);
+        console.log("[Chat Test] Chat test results:", chatTest);
       }
 
       res.json({
-        success: s3Test.success && bedrockTest.success,
+        success: s3Test.success && modelTest.success && chatTest.success,
         s3Test,
-        bedrockTest
+        modelTest,
+        chatTest
       });
-
     } catch (error) {
-      console.error("[Chat Test] Error running diagnostics:", error);
+      console.error("[Chat Test] Error:", error);
       res.status(500).json({
         success: false,
         message: error instanceof Error ? error.message : "Internal server error"
