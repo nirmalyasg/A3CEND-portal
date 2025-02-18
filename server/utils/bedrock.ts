@@ -1,7 +1,13 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import { storage } from "../storage";
 
-const bedrockClient = new BedrockRuntimeClient({ region: "us-east-1" });
+const bedrockClient = new BedrockRuntimeClient({ 
+  region: "us-east-1",
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
+  }
+});
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -26,7 +32,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
     const chatHistory = course.chatHistory?.messages || [];
     const recentMessages = chatHistory.slice(-5); // Get last 5 messages for context
 
-    // Construct the prompt with additional context
+    // Construct the prompt with additional context and clear instructions
     const prompt = `
 You are a helpful course assistant with access to the course materials stored in S3 at s3://a3cend-kb/courses/course_${courseId}.
 Your role is to help students understand the course content and answer their questions based on the available materials.
@@ -52,7 +58,7 @@ Assistant:`;
       temperature: course.knowledge_base.temperature 
     });
 
-    // Call Bedrock with improved parameters
+    // Call Bedrock with improved error handling
     const command = new InvokeModelCommand({
       modelId: course.knowledge_base.modelId || "anthropic.claude-v2",
       body: JSON.stringify({
@@ -61,14 +67,20 @@ Assistant:`;
         temperature: Math.min(1, Math.max(0, course.knowledge_base.temperature || 0.7)),
         stop_sequences: ["\n\nStudent:", "\n\nHuman:", "\n\nUser:"],
         top_p: 0.9,
-        top_k: 250
+        top_k: 250,
+        anthropic_version: "bedrock-2023-05-31"
       }),
       contentType: "application/json",
       accept: "application/json",
     });
 
     const response = await bedrockClient.send(command);
+    if (!response || !response.body) {
+      throw new Error("Empty response from Bedrock");
+    }
+
     const responseData = JSON.parse(new TextDecoder().decode(response.body));
+    console.log("[Bedrock] Raw response:", responseData);
 
     // Extract the completion text from the response
     const completion = responseData.completion || responseData.generated_text;
@@ -93,8 +105,8 @@ Assistant:`;
     await storage.updateCourseChatHistory(courseId, updatedHistory);
 
     return completion.trim();
-  } catch (error) {
+  } catch (error: any) {
     console.error("[Bedrock] Error generating response:", error);
-    throw error;
+    throw new Error(`Failed to generate response: ${error.message}`);
   }
 }
