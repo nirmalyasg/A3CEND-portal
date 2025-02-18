@@ -147,7 +147,23 @@ Assistant:`;
     // Log the raw response for debugging
     console.log("[Bedrock] Raw response:", new TextDecoder().decode(response.body));
 
-    const responseData = JSON.parse(new TextDecoder().decode(response.body));
+    const rawResponse = new TextDecoder().decode(response.body);
+    if (rawResponse.trim().toLowerCase().startsWith('<!doctype')) {
+      console.error("[Bedrock] Received HTML response instead of JSON:", 
+        rawResponse.substring(0, 200));
+      throw new Error("Received HTML response from Bedrock instead of JSON");
+    }
+
+    let responseData;
+    try {
+      responseData = JSON.parse(rawResponse);
+    } catch (error) {
+      console.error("[Bedrock] Failed to parse response:", {
+        error,
+        rawResponse: rawResponse.substring(0, 500)
+      });
+      throw new Error("Failed to parse Bedrock response");
+    }
 
     // Extract the completion text from the response
     const completion = responseData.completion || responseData.generated_text;
