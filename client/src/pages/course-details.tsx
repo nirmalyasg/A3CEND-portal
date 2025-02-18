@@ -330,27 +330,40 @@ function CourseChat({ course }: { course: Course }) {
 
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
-      const response = await apiRequest("POST", `/api/courses/${course.id}/chat`, {
+      const response = await fetch(`/api/courses/${course.id}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
         body: JSON.stringify({
           message,
           modelId: course.knowledge_base?.modelId || 'anthropic.claude-v2',
           maxTokens: course.knowledge_base?.maxTokens || 1000,
           temperature: course.knowledge_base?.temperature || 0.7,
-          s3Path: `courses/course_${course.id}`  // Add S3 path for course documents
+          s3Path: `courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
         }),
+        credentials: 'include'
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to send message");
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          const error = await response.json();
+          throw new Error(error.message || "Failed to send message");
+        } else {
+          const text = await response.text();
+          console.error('Received non-JSON response:', text);
+          throw new Error("Server error occurred");
+        }
       }
 
-      return response.json();
+      const data = await response.json();
+      return data;
     },
     onSuccess: (data) => {
       setMessage("");
       setError(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}/chat`] });
     },
     onError: (error: Error) => {
       setError(error.message);
