@@ -17,6 +17,8 @@ import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
 import { generateCourseResponse, createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import {BUCKET_NAME} from "./config"; // Assuming BUCKET_NAME is defined here or imported
+import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3"; //Import helper functions
+
 
 // Add helper function (implementation depends on your S3 setup)
 async function getFileContentFromS3(fileKey: string): Promise<string | null> {
@@ -68,6 +70,7 @@ async function testS3ContentAccess(courseId: number): Promise<{ success: boolean
     };
   }
 }
+
 
 
 export function registerRoutes(app: Express): Server {
@@ -1119,6 +1122,83 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         success: false,
         message: "Failed to run chat diagnostic",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Add new endpoint for S3 bucket management
+  app.get("/api/s3/buckets", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can list S3 buckets"
+        });
+      }
+
+      const bucketsResult = await listAvailableS3Buckets();
+
+      if (!bucketsResult.success) {
+        return res.status(500).json({
+          success: false,
+          message: bucketsResult.message
+        });
+      }
+
+      // Test access for each bucket
+      const bucketsWithAccess = await Promise.all(
+        bucketsResult.buckets.map(async bucket => {
+          const access = await validateBucketAccess(bucket.name);
+          return {
+            ...bucket,
+            hasAccess: access.success,
+            permissions: access.permissions || []
+          };
+        })
+      );
+
+      res.json({
+        success: true,
+        data: bucketsWithAccess
+      });
+
+    } catch (error) {
+      console.error("[S3] Error handling bucket list request:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to list S3 buckets",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Add endpoint to validate specific bucket access
+  app.post("/api/s3/buckets/validate", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can validate bucket access"
+        });
+      }
+
+      const { bucketName } = req.body;
+      if (!bucketName) {
+        return res.status(400).json({
+          success: false,
+          message: "Bucket name is required"
+        });
+      }
+
+      const access = await validateBucketAccess(bucketName);
+      res.json(access);
+
+    } catch (error) {
+      console.error("[S3] Error validating bucket access:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to validate bucket access",
         error: error instanceof Error ? error.message : "Unknown error"
       });
     }

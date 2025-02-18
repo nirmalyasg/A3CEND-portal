@@ -8,7 +8,7 @@ const s3ClientConfig = {
   logger: console
 };
 
-import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { storage } from "../storage";
@@ -553,5 +553,101 @@ export async function checkUserResumeExists(username: string): Promise<boolean> 
   } catch (error) {
     console.error('Error checking user resume:', error);
     throw error;
+  }
+}
+
+// Add new function to list available S3 buckets
+export async function listAvailableS3Buckets() {
+  try {
+    console.log("[S3] Listing available buckets");
+    const command = new ListBucketsCommand({});
+    const response = await s3Client.send(command);
+
+    if (!response.Buckets) {
+      console.log("[S3] No buckets found");
+      return {
+        success: false,
+        message: "No S3 buckets found in your account",
+        buckets: []
+      };
+    }
+
+    const buckets = response.Buckets.map(bucket => ({
+      name: bucket.Name,
+      creationDate: bucket.CreationDate
+    }));
+
+    console.log("[S3] Found buckets:", buckets);
+    return {
+      success: true,
+      message: `Found ${buckets.length} buckets`,
+      buckets
+    };
+  } catch (error) {
+    console.error("[S3] Error listing buckets:", error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to list S3 buckets",
+      buckets: []
+    };
+  }
+}
+
+// Add function to validate bucket access
+export async function validateBucketAccess(bucketName: string): Promise<{
+  success: boolean;
+  message: string;
+  permissions?: string[];
+}> {
+  try {
+    console.log("[S3] Validating access for bucket:", bucketName);
+
+    // Test list objects permission
+    const listCommand = new ListObjectsV2Command({
+      Bucket: bucketName,
+      MaxKeys: 1
+    });
+
+    await s3Client.send(listCommand);
+
+    // If we get here, we have list permission
+    const permissions = ["list"];
+
+    // Test write permission with a dummy object
+    try {
+      const testKey = `.test-permissions-${Date.now()}`;
+      const upload = new Upload({
+        client: s3Client,
+        params: {
+          Bucket: bucketName,
+          Key: testKey,
+          Body: Buffer.from("test"),
+        },
+      });
+
+      await upload.done();
+      permissions.push("write");
+
+      // Clean up test object
+      const deleteCommand = new DeleteObjectCommand({
+        Bucket: bucketName,
+        Key: testKey
+      });
+      await s3Client.send(deleteCommand);
+    } catch (writeError) {
+      console.log("[S3] Write permission test failed:", writeError);
+    }
+
+    return {
+      success: true,
+      message: `Successfully validated access to bucket ${bucketName}`,
+      permissions
+    };
+  } catch (error) {
+    console.error("[S3] Error validating bucket access:", error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to validate bucket access"
+    };
   }
 }
