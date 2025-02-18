@@ -25,7 +25,7 @@ import { useForm } from "react-hook-form";
 import { apiRequest } from "@/lib/queryClient";
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb, Upload, Send } from "lucide-react";
+import { Loader2, ArrowLeft, BookOpen, Clock, BarChart, Edit, File, LinkIcon, Video, Music, Lightbulb, Upload, Send, Brain, Settings } from "lucide-react";
 
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -409,6 +409,238 @@ function CourseChat({ course }: { course: Course }) {
   );
 }
 
+function KnowledgeBaseSettings({ course }: { course: Course }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const formattedData = {
+        knowledge_base: {
+          enabled: data.enabled,
+          modelId: data.modelId || "anthropic.claude-v2",
+          maxTokens: Math.min(4096, Math.max(1, parseInt(data.maxTokens?.toString() || "1000"))),
+          temperature: Math.min(1, Math.max(0, parseFloat(data.temperature?.toString() || "0.7"))),
+          contextInstructions: Array.isArray(data.contextInstructions) ?
+            data.contextInstructions.filter(Boolean) : []
+        }
+      };
+
+      const response = await fetch(`/api/courses/${course.id}`, {
+        method: "PATCH",
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formattedData)
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.message || "Failed to update knowledge base settings");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
+      setIsDialogOpen(false);
+      toast({ title: "Knowledge base settings updated successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update knowledge base settings",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const form = useForm({
+    defaultValues: {
+      enabled: course.knowledge_base?.enabled || false,
+      modelId: course.knowledge_base?.modelId || BEDROCK_MODELS[0],
+      maxTokens: course.knowledge_base?.maxTokens || 1000,
+      temperature: course.knowledge_base?.temperature || 0.7,
+      contextInstructions: course.knowledge_base?.contextInstructions || []
+    }
+  });
+
+  const onSubmit = (data: any) => {
+    updateMutation.mutate(data);
+  };
+
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Brain className="h-5 w-5" />
+            <CardTitle>Knowledge Base</CardTitle>
+          </div>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                <Settings className="mr-2 h-4 w-4" />
+                Configure
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Knowledge Base Settings</DialogTitle>
+                <DialogDescription>
+                  Configure the AI knowledge base for this course
+                </DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="enabled"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-2">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormLabel>Enable Knowledge Base</FormLabel>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch("enabled") && (
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="modelId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Model</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select Bedrock model" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {BEDROCK_MODELS.map(model => (
+                                  <SelectItem key={model} value={model}>
+                                    {model.split('.').map(part =>
+                                      part.charAt(0).toUpperCase() + part.slice(1)
+                                    ).join(' ')}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="maxTokens"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Max Tokens</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                max="4096"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="temperature"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Temperature</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                step="0.1"
+                                min="0"
+                                max="1"
+                                {...field}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="contextInstructions"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Context Instructions</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                {...field}
+                                placeholder="Enter instructions for the AI, one per line"
+                                onChange={(e) => field.onChange(e.target.value.split('\n'))}
+                                value={field.value?.join('\n') || ''}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+
+                  <Button type="submit" disabled={updateMutation.isPending}>
+                    {updateMutation.isPending && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    Save Settings
+                  </Button>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium">Status</p>
+            <p className="text-sm text-muted-foreground">
+              {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
+            </p>
+          </div>
+          {course.knowledge_base?.enabled && (
+            <div className="text-right">
+              <p className="text-sm font-medium">Model</p>
+              <p className="text-sm text-muted-foreground">
+                {course.knowledge_base.modelId.split('.').map(part =>
+                  part.charAt(0).toUpperCase() + part.slice(1)
+                ).join(' ')}
+              </p>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function CourseDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
@@ -445,14 +677,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         recommendedSkills: [] as string[]
       },
       learningObjectives: [] as string[],
-      isActive: true,
-      knowledgeBase: {
-        enabled: false,
-        modelId: BEDROCK_MODELS[0],
-        maxTokens: 1000,
-        temperature: 0.7,
-        contextInstructions: [] as string[]
-      }
+      isActive: true
     }
   });
 
@@ -472,13 +697,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         },
         learningObjectives: course.learningObjectives || [],
         isActive: course.isActive,
-        knowledgeBase: course.knowledge_base || {
-          enabled: false,
-          modelId: BEDROCK_MODELS[0],
-          maxTokens: 1000,
-          temperature: 0.7,
-          contextInstructions: []
-        }
       });
     }
   }, [course, form]);
@@ -493,14 +711,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         difficulty: data.difficulty,
         estimatedDuration: Math.max(1, parseInt(data.estimatedDuration?.toString() || '0')),
         isActive: data.isActive,
-        knowledge_base: {
-          enabled: data.knowledgeBase.enabled,
-          modelId: data.knowledgeBase.modelId,
-          maxTokens: Math.min(4096, Math.max(1, parseInt(data.knowledgeBase.maxTokens?.toString() || "1000"))),
-          temperature: Math.min(1, Math.max(0, parseFloat(data.knowledgeBase.temperature?.toString() || "0.7"))),
-          contextInstructions: Array.isArray(data.knowledgeBase.contextInstructions) ?
-            data.knowledgeBase.contextInstructions.filter(Boolean) : []
-        }
       };
 
       console.log('Submitting course update:', formattedData);
@@ -717,120 +927,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                         </FormItem>
                       )}
                     />
-                    <div className="space-y-4 border rounded-lg p-4 mt-4">
-                      <h3 className="font-medium">Knowledge Base Settings</h3>
-
-                      <FormField
-                        control={form.control}
-                        name="knowledgeBase.enabled"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-row items-center space-x-2">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                              />
-                            </FormControl>
-                            <FormLabel>Enable Knowledge Base</FormLabel>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      {form.watch("knowledgeBase.enabled") && (
-                        <div className="space-y-4 pl-6">
-                          <FormField
-                            control={form.control}
-                            name="knowledgeBase.modelId"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Model</FormLabel>
-                                <Select
-                                  onValueChange={field.onChange}
-                                  defaultValue={field.value}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select Bedrock model" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {BEDROCK_MODELS.map(model => (
-                                      <SelectItem key={model} value={model}>
-                                        {model.split('.').map(part =>
-                                          part.charAt(0).toUpperCase() + part.slice(1)
-                                        ).join(' ')}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="knowledgeBase.maxTokens"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Max Tokens</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    min="1"
-                                    max="4096"
-                                    {...field}
-                                    onChange={(e) => field.onChange(parseInt(e.target.value))}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="knowledgeBase.temperature"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Temperature</FormLabel>
-                                <FormControl>
-                                  <Input
-                                    type="number"
-                                    step="0.1"
-                                    min="0"
-                                    max="1"
-                                    {...field}
-                                    onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="knowledgeBase.contextInstructions"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Context Instructions</FormLabel>
-                                <FormControl>
-                                  <Textarea
-                                    {...field}
-                                    placeholder="Enter instructions for the AI, one per line"
-                                    onChange={(e) => field.onChange(e.target.value.split('\n'))}
-                                    value={field.value?.join('\n') || ''}
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                      )}
-                    </div>
                     <Button type="submit" disabled={updateMutation.isPending}>
                       {updateMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -920,6 +1016,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             </Card>
           )}
 
+
           {course.prerequisites?.requiredSkills && course.prerequisites.requiredSkills.length > 0 && (
             <Card>
               <CardHeader>
@@ -939,6 +1036,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
           )}
+
 
 
           {course.prerequisites?.recommendedSkills && course.prerequisites.recommendedSkills.length > 0 && (
@@ -1005,6 +1103,9 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                 </div>
               </CardContent>
             </Card>
+          )}
+          {user?.isAdmin && (
+            <KnowledgeBaseSettings course={course} />
           )}
           {course.knowledge_base?.enabled && (
             <CourseChat course={course} />
