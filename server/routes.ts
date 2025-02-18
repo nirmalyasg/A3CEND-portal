@@ -69,7 +69,6 @@ async function testS3ContentAccess(courseId: number): Promise<{ success: boolean
   }
 }
 
-// testChatEndpoint function removed, replaced with testKnowledgeBase in the edited code
 
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
@@ -252,6 +251,12 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      console.log("[Knowledge Base] Update request received:", {
+        courseId,
+        body: req.body,
+        user: req.user.id
+      });
+
       // Validate that course exists
       const existingCourse = await storage.getCourse(courseId);
       if (!existingCourse) {
@@ -318,10 +323,9 @@ export function registerRoutes(app: Express): Server {
         knowledge_base
       };
 
-      console.log("Processed course update data:", courseData);
+      console.log("[Knowledge Base] Updating course with data:", courseData);
 
       const updatedCourse = await storage.updateCourse(courseId, courseData);
-
       if (!updatedCourse) {
         return res.status(500).json({
           success: false,
@@ -329,7 +333,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      console.log("Course updated successfully:", updatedCourse);
+      console.log("[Knowledge Base] Course updated successfully:", updatedCourse);
 
       return res.status(200).json({
         success: true,
@@ -337,7 +341,7 @@ export function registerRoutes(app: Express): Server {
       });
 
     } catch (error) {
-      console.error("Error updating course:", error);
+      console.error("[Knowledge Base] Error updating course:", error);
       return res.status(500).json({
         success: false,
         message: "Failed to update course",
