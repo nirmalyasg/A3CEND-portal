@@ -849,8 +849,19 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      console.log("[Chat] Processing request:", {
+        courseId,
+        userId: req.user.id,
+        messageLength: userMessage.length
+      });
+
       // Generate response using Bedrock
       const assistantResponse = await generateCourseResponse(courseId, userMessage);
+
+      console.log("[Chat] Generated response:", {
+        courseId,
+        responseLength: assistantResponse.length
+      });
 
       res.json({
         success: true,
@@ -859,7 +870,7 @@ export function registerRoutes(app: Express): Server {
         }
       });
     } catch (error) {
-      console.error("Error in course chat endpoint:", error);
+      console.error("[Chat] Error in course chat endpoint:", error);
       res.status(500).json({
         success: false,
         message: error instanceof Error ? error.message : "Internal server error"
