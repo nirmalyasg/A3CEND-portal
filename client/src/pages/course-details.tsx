@@ -334,7 +334,12 @@ function CourseChat({ course }: { course: Course }) {
     mutationFn: async (message: string) => {
       console.log('Sending chat message:', message);
       const response = await apiRequest("POST", `/api/courses/${course.id}/chat`, {
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ 
+          message,
+          modelId: course.knowledge_base?.modelId || 'anthropic.claude-v2',
+          maxTokens: course.knowledge_base?.maxTokens || 1000,
+          temperature: course.knowledge_base?.temperature || 0.7
+        }),
       });
 
       if (!response.ok) {
@@ -367,11 +372,20 @@ function CourseChat({ course }: { course: Course }) {
     chatMutation.mutate(message);
   };
 
+  // Only render if knowledge base is enabled
+  if (!course.knowledge_base?.enabled) {
+    return null;
+  }
+
   return (
     <Card className="mt-6">
       <CardHeader>
         <CardTitle>Course Assistant (AWS Bedrock)</CardTitle>
-        <CardDescription>Ask questions about the course content</CardDescription>
+        <CardDescription>
+          Using {course.knowledge_base?.modelId.split('.').map(part =>
+            part.charAt(0).toUpperCase() + part.slice(1)
+          ).join(' ')} for intelligent responses
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[400px] pr-4">
@@ -402,7 +416,7 @@ function CourseChat({ course }: { course: Course }) {
             <Input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Ask a question..."
+              placeholder="Ask a question about the course content..."
               disabled={chatMutation.isPending}
             />
             <Button
