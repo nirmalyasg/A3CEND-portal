@@ -323,6 +323,13 @@ function CourseChat({ course }: { course: Course }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
 
+  // Add debug logging
+  console.log('CourseChat rendered with course:', {
+    id: course.id,
+    knowledgeBase: course.knowledge_base,
+    enabled: course.knowledge_base?.enabled
+  });
+
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
       console.log('Sending chat message:', message);
@@ -361,7 +368,9 @@ function CourseChat({ course }: { course: Course }) {
     chatMutation.mutate(message);
   };
 
+  // Simplified check for knowledge base enabled
   if (!course.knowledge_base?.enabled) {
+    console.log('Knowledge base not enabled, skipping chat render');
     return null;
   }
 
@@ -373,7 +382,7 @@ function CourseChat({ course }: { course: Course }) {
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[400px] pr-4">
-          {course.chatHistory?.messages.map((msg, index) => (
+          {course.chatHistory?.messages?.map((msg, index) => (
             <div
               key={index}
               className={`mb-4 ${
@@ -1109,27 +1118,46 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             </div>
           )}
 
-          {courseContent && courseContent.length > 0 && (
-            <Card className="mt-6">
-              <CardHeader>
-                <CardTitle>Course Content</CardTitle>
-                <CardDescription>
-                  Access your course materials below
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {courseContent.map((content) => (
-                    <ContentItem key={content.id} content={content} />
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+          {isLoadingContent ? (
+            <div className="flex justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : courseContent && courseContent.length > 0 ? (
+            <div className="space-y-4">
+              {Object.entries(
+                courseContent.reduce((acc, content) => {
+                  const category = content.category || 'Uncategorized';
+                  if (!acc[category]) {
+                    acc[category] = [];
+                  }
+                  acc[category].push(content);
+                  return acc;
+                }, {} as Record<string, CourseContent[]>)
+              ).map(([category, contents]) => (
+                <Card key={category}>
+                  <CardHeader>
+                    <CardTitle>{category}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {contents.map((content) => (
+                        <ContentItem key={content.id} content={content} />
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground">No content available for this course</p>
+            </div>
           )}
           {user?.isAdmin && (
             <KnowledgeBaseSettings course={course} />
           )}
-          {course.knowledge_base?.enabled && (
+
+          {course && course.knowledge_base?.enabled && (
             <CourseChat course={course} />
           )}
         </div>
