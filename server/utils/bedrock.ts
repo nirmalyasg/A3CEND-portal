@@ -66,7 +66,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
 
     let contextText = "";
     let validContentCount = 0;
-    let contentErrors = [];
+    let contentErrors: Array<{title: string, error: string}> = [];
 
     for (const content of courseContent) {
       try {
@@ -77,19 +77,17 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
 
         // Normalize the file path to ensure consistent casing and no double slashes
         const fileKey = content.fileKey.toLowerCase().replace(/\/+/g, '/');
-        const expectedPath = s3BasePath;
 
         console.log("[Bedrock] Processing content:", {
           id: content.id,
           title: content.title,
           fileKey,
-          expectedPath,
-          mimeType: content.metadata?.mimeType,
-          matchesPath: fileKey.includes(expectedPath)
+          expectedPath: s3BasePath,
+          mimeType: content.metadata?.mimeType
         });
 
-        // Check if the normalized file path contains the expected path
-        if (fileKey.includes(expectedPath)) {
+        // Check if the file path contains the expected path
+        if (fileKey.includes(s3BasePath)) {
           try {
             const fileContent = await getFileContentFromS3(content.fileKey);
             if (fileContent && fileContent.trim()) {
@@ -110,7 +108,7 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
         } else {
           console.log("[Bedrock] File path doesn't match expected path:", {
             fileKey,
-            expectedPath
+            expectedPath: s3BasePath
           });
         }
       } catch (err) {
@@ -151,7 +149,7 @@ ${knowledgeBase.contextInstructions?.join('\n') || ''}`
       }
     ];
 
-    console.log("[Bedrock] Sending request to Claude:", {
+    console.log("[Bedrock] Sending request to Bedrock:", {
       modelId: knowledgeBase.modelId,
       messagesCount: messages.length,
       contextLength: contextText.length

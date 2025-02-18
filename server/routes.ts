@@ -815,11 +815,11 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add course chat endpoint
+  // Add authentication check middleware
   app.post("/api/courses/:courseId/chat", async (req, res) => {
     try {
       const courseId = parseInt(req.params.courseId);
-      if (!req.user) {
+      if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
           success: false,
           message: "Authentication required"
@@ -830,7 +830,8 @@ export function registerRoutes(app: Express): Server {
       console.log("[Chat] Course data:", {
         courseId,
         foundCourse: !!course,
-        knowledgeBase: course?.knowledge_base
+        knowledgeBase: course?.knowledge_base,
+        userId: req.user.id
       });
 
       if (!course) {
