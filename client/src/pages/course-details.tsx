@@ -684,7 +684,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
             <div>
               <p className="text-sm font-medium">Course Materials Location</p>
               <p className="text-sm text-muted-foreground">
-                s3://{BUCKET_NAME}/courses/course_{course.id}
+                s3://{BUCKET_NAME}/courses/course_{course.id}/
               </p>
             </div>
           )}

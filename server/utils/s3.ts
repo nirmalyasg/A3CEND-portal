@@ -350,7 +350,7 @@ export async function uploadCourseContent(
 
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = `courses/course_${courseId}/${timestamp}-${sanitizedFileName}`;
+    const key = `${getCleanS3Path(parseInt(courseId))}/${timestamp}-${sanitizedFileName}`;
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
@@ -451,4 +451,8 @@ export async function checkUserResumeExists(username: string): Promise<boolean> 
     console.error('Error checking user resume:', error);
     throw error;
   }
+}
+
+export function getCleanS3Path(courseId: number): string {
+  return `courses/course_${courseId}`;
 }
