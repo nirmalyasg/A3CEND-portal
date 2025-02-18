@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -22,6 +22,7 @@ const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
 const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 
 export default function CourseDetailsPage({ params }: { params: { id: string } }) {
+  console.log('CourseDetailsPage rendered with params:', params);
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -32,10 +33,12 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   // Course query
-  const { data: course, isLoading: isCourseLoading } = useQuery<Course>({
+  const { data: course, isLoading: isCourseLoading } = useQuery({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !isNaN(courseId),
   });
+
+  console.log('Course data:', course);
 
   // Skills query
   const { data: skills } = useQuery<Skill[]>({
@@ -46,55 +49,6 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   const courseSkills = skills?.filter(skill =>
     course?.skillIds?.includes(skill.id)
   ) || [];
-
-  // Chat functionality
-  const scrollToBottom = () => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [course?.chatHistory?.messages]);
-
-  const chatMutation = useMutation({
-    mutationFn: async (userMessage: string) => {
-      console.log("Sending chat message:", userMessage);
-      const response = await fetch(`/api/courses/${courseId}/chat`, {
-        method: "POST",
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ message: userMessage }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to send message");
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      setMessage("");
-      setError(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}`] });
-      scrollToBottom();
-    },
-    onError: (error: Error) => {
-      setError(error.message);
-      toast({
-        title: "Failed to send message",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim()) return;
-    chatMutation.mutate(message);
-  };
 
   // Loading state
   if (isCourseLoading) {
@@ -124,76 +78,6 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     );
   }
 
-  // Form setup for course editing
-  const form = useForm({
-    defaultValues: {
-      title: "",
-      description: "",
-      format: "self-paced" as typeof COURSE_FORMATS[number],
-      difficulty: "beginner" as typeof DIFFICULTY_LEVELS[number],
-      estimatedDuration: 60,
-      isActive: true
-    }
-  });
-
-  useEffect(() => {
-    if (course) {
-      form.reset({
-        title: course.title,
-        description: course.description || "",
-        format: course.format as typeof COURSE_FORMATS[number],
-        difficulty: course.difficulty as typeof DIFFICULTY_LEVELS[number],
-        estimatedDuration: course.estimatedDuration || 60,
-        isActive: course.isActive,
-      });
-    }
-  }, [course, form]);
-
-  const updateMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const formattedData = {
-        title: data.title?.trim(),
-        description: data.description?.trim(),
-        format: data.format,
-        difficulty: data.difficulty,
-        estimatedDuration: Math.max(1, parseInt(data.estimatedDuration?.toString() || '0')),
-        isActive: data.isActive,
-      };
-
-      const response = await fetch(`/api/courses/${courseId}`, {
-        method: "PATCH",
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formattedData)
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update course");
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}`] });
-      setEditDialogOpen(false);
-      toast({ title: "Course updated successfully" });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to update course",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const onSubmit = (data: any) => {
-    updateMutation.mutate(data);
-  };
-
-  // Main render
   return (
     <DashboardLayout>
       <div className="p-6">
@@ -202,146 +86,6 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Courses
           </Button>
-          {user?.isAdmin && (
-            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit Course
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Edit Course</DialogTitle>
-                </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="title"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Title</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description</FormLabel>
-                          <FormControl>
-                            <Textarea {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="format"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Format</FormLabel>
-                            <Select
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select format" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {COURSE_FORMATS.map((format) => (
-                                  <SelectItem key={format} value={format}>
-                                    {format.charAt(0).toUpperCase() + format.slice(1)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="difficulty"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Difficulty</FormLabel>
-                            <Select
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select difficulty" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {DIFFICULTY_LEVELS.map((level) => (
-                                  <SelectItem key={level} value={level}>
-                                    {level.charAt(0).toUpperCase() + level.slice(1)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    <FormField
-                      control={form.control}
-                      name="estimatedDuration"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Duration (minutes)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="isActive"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-center space-x-2">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormLabel>Is Active</FormLabel>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button type="submit" disabled={updateMutation.isPending}>
-                      {updateMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Update Course
-                    </Button>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
-          )}
         </div>
 
         <div className="space-y-6">
@@ -386,78 +130,6 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
               </CardContent>
             </Card>
           </div>
-
-          {/* Chat section */}
-          {course.knowledge_base?.enabled && (
-            <Card className="mt-6">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Brain className="h-5 w-5" />
-                    <CardTitle>Course Assistant</CardTitle>
-                  </div>
-                </div>
-                <CardDescription>
-                  Chat with our AI assistant about this course's materials
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[400px] overflow-y-auto mb-4 space-y-4">
-                  {course.chatHistory?.messages?.map((msg, index) => (
-                    <div
-                      key={index}
-                      className={`flex ${
-                        msg.role === "user" ? "justify-end" : "justify-start"
-                      }`}
-                    >
-                      <div
-                        className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                          msg.role === "user"
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-muted"
-                        }`}
-                      >
-                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                        <span className="text-xs mt-1 opacity-70">
-                          {new Date(msg.timestamp).toLocaleTimeString()}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                  {chatMutation.isPending && (
-                    <div className="flex items-center justify-center py-4">
-                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                    </div>
-                  )}
-                  <div ref={chatEndRef} />
-                </div>
-                <form onSubmit={handleSendMessage} className="mt-4">
-                  <div className="flex gap-2">
-                    <Input
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Ask about the course materials..."
-                      disabled={chatMutation.isPending}
-                    />
-                    <Button
-                      type="submit"
-                      disabled={chatMutation.isPending || !message.trim()}
-                      className="flex-shrink-0"
-                    >
-                      {chatMutation.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Send className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                  {error && (
-                    <p className="text-sm text-destructive mt-2">{error}</p>
-                  )}
-                </form>
-              </CardContent>
-            </Card>
-          )}
         </div>
       </div>
     </DashboardLayout>
