@@ -338,8 +338,17 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
 export async function testBucketPath(path: string = BUCKET_PREFIX) {
   try {
     if (!BUCKET_NAME) {
+      console.error('Missing S3_BUCKET_NAME configuration');
       throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
     }
+
+    // Log S3 configuration details
+    console.log('Testing S3 configuration:', {
+      bucketName: BUCKET_NAME,
+      region: s3ClientConfig.region,
+      hasCredentials: !!s3ClientConfig.credentials.accessKeyId && !!s3ClientConfig.credentials.secretAccessKey,
+      testPath: path
+    });
 
     console.log(`Testing bucket path: ${BUCKET_NAME}/${path}`);
 
@@ -349,24 +358,49 @@ export async function testBucketPath(path: string = BUCKET_PREFIX) {
       MaxKeys: 1
     });
 
+    console.log('Sending ListObjectsV2Command with params:', {
+      Bucket: BUCKET_NAME,
+      Prefix: path
+    });
+
     const response = await s3Client.send(command);
+
     console.log('Bucket path test response:', {
       path,
-      exists: response.$metadata.httpStatusCode === 200,
-      items: response.Contents?.length
+      statusCode: response.$metadata.httpStatusCode,
+      exists: response.Contents && response.Contents.length > 0,
+      itemCount: response.Contents?.length || 0,
+      firstKey: response.Contents?.[0]?.Key
     });
 
     return {
       success: true,
       message: `Successfully accessed path ${path}`,
-      exists: response.Contents && response.Contents.length > 0
+      exists: response.Contents && response.Contents.length > 0,
+      details: {
+        path,
+        firstKey: response.Contents?.[0]?.Key,
+        itemCount: response.Contents?.length || 0
+      }
     };
   } catch (error) {
-    console.error('Error testing bucket path:', error);
+    console.error('Error testing bucket path:', {
+      path,
+      error: error instanceof Error ? {
+        name: error.name,
+        message: error.message,
+        stack: error.stack
+      } : error
+    });
+
     return {
       success: false,
       message: error instanceof Error ? error.message : 'Unknown error occurred',
-      error
+      error,
+      details: {
+        path,
+        bucketName: BUCKET_NAME
+      }
     };
   }
 }
