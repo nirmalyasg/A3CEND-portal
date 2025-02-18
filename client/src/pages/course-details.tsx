@@ -1004,12 +1004,10 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             </Card>
 
             <Card>
-              <CardHeader<replit_final_file>
-className="flex flex-row items-center space-y-0 pb-2">
+              <CardHeader className="flex flex-row items-center space-y-0 pb-2">
                 <BarChart className="mr-2 h-4 w-4" />
                 <CardTitle className="text-sm font-medium">Difficulty</CardTitle>
-              </CardHeader>
-              <CardContent>
+              </CardHeader>              <CardContent>
                 <div className="text-2xl font-bold">
                   {course.difficulty.charAt(0).toUpperCase() + course.difficulty.slice(1)}
                 </div>
