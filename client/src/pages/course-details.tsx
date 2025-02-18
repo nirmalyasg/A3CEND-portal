@@ -40,6 +40,15 @@ const BEDROCK_MODELS = [
   "ai21.j2-ultra-v1"
 ] as const;
 
+// Add HF_MODELS constant after BEDROCK_MODELS
+const HF_MODELS = [
+  "gpt2",
+  "facebook/opt-1.3b",
+  "EleutherAI/gpt-neo-1.3B",
+  "bigscience/bloom-560m",
+  "google/flan-t5-base"
+] as const;
+
 const ContentItem = ({ content }: { content: CourseContent }) => {
   const getIcon = () => {
     switch (content.contentType) {
@@ -339,7 +348,7 @@ function CourseChat({ course }: { course: Course }) {
         },
         body: JSON.stringify({
           message,
-          modelId: course.knowledge_base?.modelId || 'anthropic.claude-v2',
+          modelId: course.knowledge_base?.modelId || 'gpt2',
           maxTokens: course.knowledge_base?.maxTokens || 1000,
           temperature: course.knowledge_base?.temperature || 0.7,
           s3Path: `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
@@ -391,11 +400,9 @@ function CourseChat({ course }: { course: Course }) {
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle>Course Knowledge Base (AWS Bedrock)</CardTitle>
+        <CardTitle>Course Knowledge Base (Hugging Face)</CardTitle>
         <CardDescription>
-          Chat with course materials using {course.knowledge_base?.modelId.split('.').map(part =>
-            part.charAt(0).toUpperCase() + part.slice(1)
-          ).join(' ')}
+          Chat with course materials using {course.knowledge_base?.modelId.split('/').pop() || course.knowledge_base?.modelId}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -472,7 +479,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
       const formattedData = {
         knowledge_base: {
           enabled: data.enabled,
-          modelId: data.modelId || "anthropic.claude-v2",
+          modelId: data.modelId || "gpt2",
           maxTokens: Math.min(4096, Math.max(1, parseInt(data.maxTokens?.toString() || "1000"))),
           temperature: Math.min(1, Math.max(0, parseFloat(data.temperature?.toString() || "0.7"))),
           contextInstructions: Array.isArray(data.contextInstructions) ?
@@ -518,7 +525,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const form = useForm({
     defaultValues: {
       enabled: course.knowledge_base?.enabled || false,
-      modelId: course.knowledge_base?.modelId || "anthropic.claude-v2",
+      modelId: course.knowledge_base?.modelId || "gpt2",
       maxTokens: course.knowledge_base?.maxTokens || 1000,
       temperature: course.knowledge_base?.temperature || 0.7,
       contextInstructions: course.knowledge_base?.contextInstructions || [
@@ -550,9 +557,9 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>AWS Bedrock Knowledge Base Settings</DialogTitle>
+                <DialogTitle>Hugging Face Knowledge Base Settings</DialogTitle>
                 <DialogDescription>
-                  Configure the AWS Bedrock AI knowledge base for course materials
+                  Configure the Hugging Face AI knowledge base for course materials
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
@@ -581,22 +588,20 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                         name="modelId"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>AWS Bedrock Model</FormLabel>
+                            <FormLabel>Hugging Face Model</FormLabel>
                             <Select
                               onValueChange={field.onChange}
                               defaultValue={field.value}
                             >
                               <FormControl>
                                 <SelectTrigger>
-                                  <SelectValue placeholder="Select AWS Bedrock model" />
+                                  <SelectValue placeholder="Select Hugging Face model" />
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {BEDROCK_MODELS.map(model => (
+                                {HF_MODELS.map(model => (
                                   <SelectItem key={model} value={model}>
-                                    {model.split('.').map(part =>
-                                      part.charAt(0).toUpperCase() + part.slice(1)
-                                    ).join(' ')}
+                                    {model.split('/').pop() || model}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -693,9 +698,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
               <div className="text-right">
                 <p className="text-sm font-medium">Model</p>
                 <p className="text-sm text-muted-foreground">
-                  {course.knowledge_base.modelId.split('.').map(part =>
-                    part.charAt(0).toUpperCase() + part.slice(1)
-                  ).join(' ')}
+                  {course.knowledge_base.modelId.split('/').pop() || course.knowledge_base.modelId}
                 </p>
               </div>
             )}
@@ -984,7 +987,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                     <FormField
                       control={form.control}
                       name="isActive"
-                      render={({ field }) => (
+                      render={({field }) => (
                         <FormItem className="flex flex-row items-center space-x-2">
                           <FormControl>
                             <Checkbox
