@@ -143,24 +143,29 @@ Assistant:`;
     const command = new InvokeModelCommand({
       modelId: knowledgeBase.modelId,
       body: JSON.stringify({
-        prompt,
-        max_tokens: knowledgeBase.maxTokens || 1000,
+        prompt: prompt,
+        max_tokens_to_sample: knowledgeBase.maxTokens || 1000,
         temperature: knowledgeBase.temperature || 0.7,
-        stop_sequences: ["\n\nUser:", "\n\nHuman:"],
+        stop_sequences: ["\n\nHuman:", "\n\nAssistant:"],
+        anthropic_version: "bedrock-2023-05-31"
       }),
       contentType: "application/json",
       accept: "application/json",
     });
 
+    console.log("[Bedrock] Sending command:", {
+      modelId: knowledgeBase.modelId,
+      temperature: knowledgeBase.temperature || 0.7,
+      maxTokens: knowledgeBase.maxTokens || 1000
+    });
+
     const response = await bedrockClient.send(command);
-
-    // Log the raw response for debugging
-    console.log("[Bedrock] Raw response:", new TextDecoder().decode(response.body));
-
     const rawResponse = new TextDecoder().decode(response.body);
+
+    console.log("[Bedrock] Raw response:", rawResponse);
+
     if (rawResponse.trim().toLowerCase().startsWith('<!doctype')) {
-      console.error("[Bedrock] Received HTML response instead of JSON:", 
-        rawResponse.substring(0, 200));
+      console.error("[Bedrock] Received HTML response instead of JSON:", rawResponse.substring(0, 200));
       throw new Error("Received HTML response from Bedrock instead of JSON");
     }
 
@@ -175,8 +180,18 @@ Assistant:`;
       throw new Error("Failed to parse Bedrock response");
     }
 
-    // Extract the completion text from the response
-    const completion = responseData.completion || responseData.generated_text;
+    // Handle Claude v2 specific response format
+    let completion;
+    if (responseData.completion) {
+      completion = responseData.completion;
+    } else if (responseData.choices && responseData.choices[0]) {
+      completion = responseData.choices[0].text || responseData.choices[0].message;
+    } else if (responseData.content) {
+      completion = responseData.content[0].text;
+    } else {
+      console.error("[Bedrock] Unexpected response format:", responseData);
+      throw new Error("Unexpected response format from Bedrock");
+    }
 
     if (!completion) {
       console.error("[Bedrock] No response generated:", responseData);
@@ -194,7 +209,6 @@ Assistant:`;
       ]
     };
 
-    // Store updated chat history
     await storage.updateCourseChatHistory(courseId, updatedHistory);
 
     return completion.trim();
