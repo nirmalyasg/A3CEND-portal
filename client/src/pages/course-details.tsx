@@ -8,37 +8,21 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, ArrowLeft, BookOpen, Clock, Brain, Send, Edit } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-
-const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
-const DIFFICULTY_LEVELS = ["beginner", "intermediate", "advanced"] as const;
+import { Loader2, ArrowLeft, BookOpen, Clock } from "lucide-react";
 
 export default function CourseDetailsPage({ params }: { params: { id: string } }) {
-  console.log('CourseDetailsPage rendered with params:', params);
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const courseId = parseInt(params.id);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const chatEndRef = useRef<HTMLDivElement>(null);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  // Course query
-  const { data: course, isLoading: isCourseLoading } = useQuery({
+  // Course query with proper typing
+  const { data: courseResponse, isLoading: isCourseLoading } = useQuery<{ success: boolean; data: Course }>({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !isNaN(courseId),
   });
 
-  console.log('Course data:', course);
+  const course = courseResponse?.data;
 
   // Skills query
   const { data: skills } = useQuery<Skill[]>({
@@ -66,7 +50,7 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
     return (
       <DashboardLayout>
         <div className="p-6">
-          <Button variant="ghost" onClick={() => navigate("/courses")} className="mb-4">
+          <Button variant="ghost" onClick={() => navigate("/courses")}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Courses
           </Button>
@@ -81,12 +65,10 @@ export default function CourseDetailsPage({ params }: { params: { id: string } }
   return (
     <DashboardLayout>
       <div className="p-6">
-        <div className="flex justify-between items-center mb-6">
-          <Button variant="ghost" onClick={() => navigate("/courses")}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Courses
-          </Button>
-        </div>
+        <Button variant="ghost" onClick={() => navigate("/courses")} className="mb-6">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Courses
+        </Button>
 
         <div className="space-y-6">
           {/* Course header */}
