@@ -324,16 +324,9 @@ function CourseChat({ course }: { course: Course }) {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Add debug logging
-  console.log('CourseChat rendered with course:', {
-    id: course.id,
-    knowledgeBase: course.knowledge_base,
-    enabled: course.knowledge_base?.enabled
-  });
 
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
-      console.log('Sending chat message:', message);
       const response = await apiRequest("POST", `/api/courses/${course.id}/chat`, {
         body: JSON.stringify({
           message,
@@ -352,13 +345,11 @@ function CourseChat({ course }: { course: Course }) {
       return response.json();
     },
     onSuccess: (data) => {
-      console.log('Chat response:', data);
       setMessage("");
       setError(null);
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
     },
     onError: (error: Error) => {
-      console.error('Chat error:', error);
       setError(error.message);
       toast({
         title: "Failed to send message",
@@ -446,13 +437,10 @@ function CourseChat({ course }: { course: Course }) {
   );
 }
 
-function KnowledgeBaseSettings({ course }: { course: Course }) {
+const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  // Add debug logging
-  console.log('Form submission data:', data);
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -473,7 +461,6 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
         }
       };
 
-      console.log('Submitting knowledge base update:', formattedData);
 
       const response = await fetch(`/api/courses/${course.id}`, {
         method: "PATCH",
@@ -491,13 +478,11 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
       return response.json();
     },
     onSuccess: (data) => {
-      console.log('Knowledge base update successful:', data);
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
       setIsDialogOpen(false);
       toast({ title: "Knowledge base settings updated successfully" });
     },
     onError: (error: Error) => {
-      console.error('Knowledge base update error:', error);
       toast({
         title: "Failed to update knowledge base settings",
         description: error.message,
@@ -521,7 +506,6 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
   });
 
   const onSubmit = (data: any) => {
-    console.log('Form submission data:', data);
     updateMutation.mutate(data);
   };
 
@@ -705,7 +689,7 @@ function KnowledgeBaseSettings({ course }: { course: Course }) {
       </CardContent>
     </Card>
   );
-}
+};
 
 function CourseDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
@@ -779,8 +763,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         isActive: data.isActive,
       };
 
-      console.log('Submitting course update:', formattedData);
-
       const response = await fetch(`/api/courses/${courseId}`, {
         method: "PATCH",
         headers: {
@@ -810,7 +792,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
       toast({ title: "Course updated successfully" });
     },
     onError: (error: Error) => {
-      console.error('Course update error:', error);
       toast({
         title: "Failed to update course",
         description: error.message,
@@ -820,7 +801,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
   });
 
   const onSubmit = (data: any) => {
-    console.log('Form data:', data);
     updateMutation.mutate(data);
   };
 
