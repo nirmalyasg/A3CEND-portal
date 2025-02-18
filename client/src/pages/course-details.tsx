@@ -1003,7 +1003,8 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
           )}
         </div>
 
-<div className="space-y-6">
+        <div className="space-y-6">
+          {/* Course header */}
           <div>
             <h1 className="text-3xl font-bold">{course.title}</h1>
             <p className="text-muted-foreground mt-2">{course.description}</p>
@@ -1018,6 +1019,17 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             )}
           </div>
 
+          {/* Knowledge base settings for admin */}
+          {user?.isAdmin && (
+            <KnowledgeBaseSettings course={course} />
+          )}
+
+          {/* Chat interface - rendered right after knowledge base settings */}
+          {course.knowledge_base?.enabled && (
+            <CourseChat key={`chat-${course.id}-${course.knowledge_base.enabled}`} course={course} />
+          )}
+
+          {/* Rest of the course content */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card>
               <CardHeader className="flex flex-row items-center space-y-0 pb-2">
@@ -1055,12 +1067,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
           </div>
-
-          {user?.isAdmin && <KnowledgeBaseSettings course={course} />}
-
-          {course && course.knowledge_base?.enabled && (
-            <CourseChat course={course} />
-          )}
 
           {courseSkills.length > 0 && (
             <Card>
