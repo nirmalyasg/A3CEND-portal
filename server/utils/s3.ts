@@ -1,12 +1,4 @@
-import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { storage } from "../storage";
-import { Readable } from "stream";
-import { ListObjectsV2Command } from "@aws-sdk/client-s3";
-import pdfParse from 'pdf-parse/lib/pdf-parse.js';
-
-// Initialize S3 client with debug logging
+// S3 client configuration
 const s3ClientConfig = {
   region: process.env.AWS_REGION || 'us-east-1',
   credentials: {
@@ -16,14 +8,25 @@ const s3ClientConfig = {
   logger: console
 };
 
+import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { storage } from "../storage";
+import { Readable } from "stream";
+import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+
 // Get clean bucket name without any paths
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
+// Define bucket prefix for organizing content
+const BUCKET_PREFIX = process.env.S3_BUCKET_PREFIX || 'content';
 
 console.log("S3 Configuration:", {
   region: s3ClientConfig.region,
   hasAccessKey: !!s3ClientConfig.credentials.accessKeyId,
   hasSecretKey: !!s3ClientConfig.credentials.secretAccessKey,
-  bucketName: BUCKET_NAME
+  bucketName: BUCKET_NAME,
+  bucketPrefix: BUCKET_PREFIX
 });
 
 export const s3Client = new S3Client(s3ClientConfig);

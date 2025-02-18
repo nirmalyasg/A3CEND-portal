@@ -41,7 +41,8 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
         .filter(content => content.fileKey && content.isActive)
         .map(async (content) => {
           try {
-            const cleanFileKey = content.fileKey!.replace(/\/+/g, '/');
+            if (!content.fileKey) return null; // Extra safety check
+            const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
             const fileContent = await getFileContentFromS3(cleanFileKey);
 
             if (!fileContent?.trim()) {
@@ -51,7 +52,7 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
 
             return {
               id: content.id,
-              title: content.title,
+              title: content.title || 'Untitled',
               content: fileContent.trim(),
               fileKey: cleanFileKey
             };
@@ -63,7 +64,7 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
     );
 
     // Filter out null results and validate
-    const processedContent = validContent.filter(Boolean);
+    const processedContent = validContent.filter((doc): doc is NonNullable<typeof doc> => doc !== null);
     if (!processedContent.length) {
       throw new Error("No valid course content available for context");
     }
