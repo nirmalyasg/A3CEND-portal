@@ -26,13 +26,11 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
   try {
     console.log("[Bedrock] Generating response for course:", courseId);
 
-    // Get course details including knowledge base settings
     const course = await storage.getCourse(courseId);
     if (!course) {
       throw new Error("Course not found");
     }
 
-    // Parse knowledge base if it's a string
     const knowledgeBase = typeof course.knowledge_base === 'string' 
       ? JSON.parse(course.knowledge_base) 
       : course.knowledge_base;
@@ -41,18 +39,15 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       throw new Error("Course knowledge base is not enabled");
     }
 
-    // Get course content for context
     const courseContent = await storage.getCourseContent(courseId);
     if (!courseContent?.length) {
       console.error("[Bedrock] No course content found:", { courseId });
       throw new Error("No course content available");
     }
 
-    // Use the exact same path format as the upload function
     const s3BasePath = `courses/course_${courseId}`;
     console.log("[Bedrock] Looking for content in S3 path:", s3BasePath);
 
-    // Construct context from course content
     let contextText = "";
     let validContentCount = 0;
 
@@ -60,21 +55,8 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
       const fileKey = content.fileKey?.toLowerCase();
       const expectedPath = s3BasePath.toLowerCase();
 
-      console.log("[Bedrock] Checking content path:", {
-        fileKey,
-        expectedPath,
-        matches: fileKey?.startsWith(expectedPath)
-      });
-
       if (fileKey?.startsWith(expectedPath)) {
         try {
-          console.log("[Bedrock] Processing content:", {
-            title: content.title,
-            fileKey: content.fileKey,
-            contentType: content.metadata?.mimeType
-          });
-
-          // Skip PDF files or other binary content
           if (content.metadata?.mimeType?.toLowerCase().includes('pdf')) {
             console.log("[Bedrock] Skipping PDF content:", content.fileKey);
             continue;
@@ -91,36 +73,20 @@ export async function generateCourseResponse(courseId: number, userMessage: stri
             error: err instanceof Error ? err.message : 'Unknown error'
           });
         }
-      } else {
-        console.log("[Bedrock] Skipping content outside course folder:", {
-          fileKey,
-          expectedPath
-        });
       }
     }
 
     if (validContentCount === 0) {
-      console.error("[Bedrock] No valid content found in course folder:", {
-        s3BasePath,
-        totalContent: courseContent.length,
-        processedContent: validContentCount
-      });
       throw new Error("No valid course content available for context");
     }
 
-    console.log("[Bedrock] Content processing summary:", {
-      totalContent: courseContent.length,
-      validContent: validContentCount,
-      contextLength: contextText.length
-    });
-
-    // Construct the chat history
     const chatHistory = course.chatHistory?.messages || [];
-    const recentMessages = chatHistory.slice(-5); // Get last 5 messages for context
+    const recentMessages = chatHistory.slice(-5);
 
-    // Construct the prompt with knowledge base context
-    const prompt = `
-You are an AI tutor assisting with the course "${course.title}". 
+    const messages = [
+      {
+        role: "system",
+        content: `You are an AI tutor assisting with the course "${course.title}". 
 Use the following course materials to provide accurate and relevant responses:
 
 ${contextText}
@@ -128,79 +94,54 @@ ${contextText}
 ${knowledgeBase.contextInstructions?.join('\n') || ''}
 
 Recent conversation:
-${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}
+${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n')}`
+      },
+      {
+        role: "user",
+        content: userMessage
+      }
+    ];
 
-User: ${userMessage}
-Assistant:`;
-
-    console.log("[Bedrock] Sending prompt to model:", { 
+    console.log("[Bedrock] Sending request to Claude:", {
       modelId: knowledgeBase.modelId,
-      promptLength: prompt.length,
-      chatHistoryLength: recentMessages.length
+      messagesCount: messages.length,
+      contextLength: contextText.length
     });
 
-    // Call Bedrock with knowledge base integration
     const command = new InvokeModelCommand({
       modelId: knowledgeBase.modelId,
       body: JSON.stringify({
-        prompt: prompt,
-        max_tokens_to_sample: knowledgeBase.maxTokens || 1000,
+        anthropic_version: "bedrock-2023-05-31",
+        messages,
+        max_tokens: knowledgeBase.maxTokens || 1000,
         temperature: knowledgeBase.temperature || 0.7,
-        stop_sequences: ["\n\nHuman:", "\n\nAssistant:"],
-        anthropic_version: "bedrock-2023-05-31"
       }),
       contentType: "application/json",
       accept: "application/json",
     });
 
-    console.log("[Bedrock] Sending command:", {
-      modelId: knowledgeBase.modelId,
-      temperature: knowledgeBase.temperature || 0.7,
-      maxTokens: knowledgeBase.maxTokens || 1000
-    });
-
     const response = await bedrockClient.send(command);
-    const rawResponse = new TextDecoder().decode(response.body);
+    const responseText = new TextDecoder().decode(response.body);
 
-    console.log("[Bedrock] Raw response:", rawResponse);
-
-    if (rawResponse.trim().toLowerCase().startsWith('<!doctype')) {
-      console.error("[Bedrock] Received HTML response instead of JSON:", rawResponse.substring(0, 200));
-      throw new Error("Received HTML response from Bedrock instead of JSON");
-    }
+    console.log("[Bedrock] Raw response:", responseText);
 
     let responseData;
     try {
-      responseData = JSON.parse(rawResponse);
+      responseData = JSON.parse(responseText);
     } catch (error) {
       console.error("[Bedrock] Failed to parse response:", {
         error,
-        rawResponse: rawResponse.substring(0, 500)
+        responseText: responseText.substring(0, 500)
       });
       throw new Error("Failed to parse Bedrock response");
     }
 
-    // Handle Claude v2 specific response format
-    let completion;
-    if (responseData.completion) {
-      completion = responseData.completion;
-    } else if (responseData.choices && responseData.choices[0]) {
-      completion = responseData.choices[0].text || responseData.choices[0].message;
-    } else if (responseData.content) {
-      completion = responseData.content[0].text;
-    } else {
-      console.error("[Bedrock] Unexpected response format:", responseData);
-      throw new Error("Unexpected response format from Bedrock");
-    }
-
+    const completion = responseData.content?.[0]?.text;
     if (!completion) {
-      console.error("[Bedrock] No response generated:", responseData);
+      console.error("[Bedrock] No response content found:", responseData);
       throw new Error("No response generated from the model");
     }
 
-    console.log("[Bedrock] Successfully generated response");
-
-    // Update chat history
     const updatedHistory = {
       messages: [
         ...chatHistory,
