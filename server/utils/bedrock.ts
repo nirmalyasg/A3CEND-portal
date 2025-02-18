@@ -29,12 +29,13 @@ const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 function getCourseMaterialLocation(courseId: number, courseName: string): string {
   // Ensure consistent path format with capital C in Courses
   const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '_');
-  const path = `Courses/course_${courseId}_${sanitizedName}`; // Note the capital C in Courses
+  const path = `s3://${BUCKET_NAME}/Courses/course_${courseId}_${sanitizedName}`;
   console.log("[Path Generation] Generated course path:", {
     courseId,
     courseName,
     sanitizedName,
-    generatedPath: path
+    generatedPath: path,
+    bucketName: BUCKET_NAME
   });
   return path;
 }
@@ -188,6 +189,61 @@ async function testBedrockModel(modelId: string): Promise<{
     return {
       success: false,
       message: error instanceof Error ? error.message : "Unknown error occurred"
+    };
+  }
+}
+
+// Function to test S3 content access and generateCourseResponse
+async function testChatEndpoint(courseId: number): Promise<{
+  success: boolean;
+  message: string;
+  details: any;
+}> {
+  try {
+    // Test message for the course
+    const testMessage = "Can you summarize what this course is about?";
+
+    console.log("[Chat Test] Starting chat endpoint test for course:", courseId);
+
+    // First test the course content access
+    const s3Test = await testS3ContentAccess(courseId);
+    console.log("[Chat Test] S3 access test results:", s3Test);
+
+    if (!s3Test.success) {
+      return {
+        success: false,
+        message: "Failed to access course content",
+        details: s3Test
+      };
+    }
+
+    // Try to generate a response
+    try {
+      const response = await generateCourseResponse(courseId, testMessage);
+      return {
+        success: true,
+        message: "Successfully generated response",
+        details: {
+          s3Test,
+          response
+        }
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: "Failed to generate response",
+        details: {
+          s3Test,
+          error: error instanceof Error ? error.message : "Unknown error"
+        }
+      };
+    }
+  } catch (error) {
+    console.error("[Chat Test] Test failed:", error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Unknown error occurred",
+      details: { error }
     };
   }
 }
@@ -395,5 +451,6 @@ ${knowledgeBase.contextInstructions?.join('\n') || ''}`
 export {
   generateCourseResponse,
   testS3ContentAccess,
-  testBedrockModel
+  testBedrockModel,
+  testChatEndpoint
 };

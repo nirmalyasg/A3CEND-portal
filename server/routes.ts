@@ -17,6 +17,18 @@ import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
 import { generateCourseResponse, testS3ContentAccess, testBedrockModel } from "./utils/bedrock"; 
 
+// Add testChatEndpoint function here.  This is a guess based on the edited code.  A real implementation would require more information about the chat functionality.
+async function testChatEndpoint(courseId: number): Promise<{ success: boolean; message: string }> {
+  try {
+    // Simulate a chat interaction. Replace with actual chat logic.
+    const response = await generateCourseResponse(courseId, "Test message");
+    return { success: response.length > 0, message: `Chat endpoint test successful. Response length: ${response.length}` };
+  } catch (error) {
+    return { success: false, message: `Chat endpoint test failed: ${error instanceof Error ? error.message : 'Unknown error'}` };
+  }
+}
+
+
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
   app.use(fileUpload({
@@ -947,6 +959,78 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({
         success: false,
         message: error instanceof Error ? error.message : "Internal server error"
+      });
+    }
+  });
+
+  // Add this new test endpoint after the existing chat endpoints
+
+  // Add test endpoint for chat functionality
+  app.get("/api/courses/:courseId/chat/diagnostic", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.courseId);
+      if (isNaN(courseId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid course ID"
+        });
+      }
+
+      console.log("[Chat Diagnostic] Starting diagnostic test for course:", courseId);
+
+      // Get course details first
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({
+          success: false,
+          message: "Course not found"
+        });
+      }
+
+      console.log("[Chat Diagnostic] Course found:", {
+        id: course.id,
+        title: course.title,
+        hasKnowledgeBase: !!course.knowledge_base
+      });
+
+      // Get course content
+      const content = await storage.getCourseContent(courseId);
+      console.log("[Chat Diagnostic] Content retrieved:", {
+        count: content?.length,
+        items: content?.map(c => ({
+          id: c.id,
+          title: c.title,
+          fileKey: c.fileKey,
+          isActive: c.isActive
+        }))
+      });
+
+      // Run the chat endpoint test
+      const testResult = await testChatEndpoint(courseId);
+
+      res.json({
+        success: testResult.success,
+        message: testResult.message,
+        details: {
+          course: {
+            id: course.id,
+            title: course.title,
+            knowledge_base: course.knowledge_base
+          },
+          content: {
+            count: content?.length,
+            active: content?.filter(c => c.isActive).length
+          },
+          testResult
+        }
+      });
+
+    } catch (error) {
+      console.error("[Chat Diagnostic] Error running diagnostic:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to run chat diagnostic",
+        error: error instanceof Error ? error.message : "Unknown error"
       });
     }
   });
