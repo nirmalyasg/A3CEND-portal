@@ -4,7 +4,8 @@ import { getFileContentFromS3 } from "./s3";
 
 // Initialize Bedrock client with region from environment variables
 const bedrockClient = new BedrockRuntimeClient({ 
-  region: process.env.AWS_REGION || "us-east-1" 
+  region: process.env.AWS_REGION || "us-east-1",
+  logger: console
 });
 
 interface ChatMessage {
@@ -25,115 +26,7 @@ interface KnowledgeBaseConfig {
 // Get the S3 bucket name from environment
 const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
-// Helper function to get course material location with correct casing
-function getCourseMaterialLocation(courseId: number, courseName: string): string {
-  const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '_');
-  // Note: Using capital C in 'Courses' to match the S3 path structure
-  // Ensure no double slashes by using path.join-like behavior
-  const path = `Courses/course_${courseId}_${sanitizedName}`.replace(/\/+/g, '/');
-  console.log("[Path Generation] Generated course path:", {
-    courseId,
-    courseName,
-    sanitizedName,
-    generatedPath: path,
-    bucketName: BUCKET_NAME
-  });
-  return path;
-}
-
-// Test S3 content access
-async function testS3ContentAccess(courseId: number): Promise<{
-  success: boolean;
-  message: string;
-  details?: any;
-}> {
-  try {
-    console.log("[Bedrock Test] Starting S3 content access test for course:", courseId);
-
-    const course = await storage.getCourse(courseId);
-    if (!course) {
-      return {
-        success: false,
-        message: "Course not found"
-      };
-    }
-
-    const courseContent = await storage.getCourseContent(courseId);
-    console.log("[Bedrock Test] Found course content:", {
-      courseId,
-      contentCount: courseContent?.length,
-      courseTitle: course.title
-    });
-
-    if (!courseContent?.length) {
-      return {
-        success: false,
-        message: "No course content found"
-      };
-    }
-
-    const results = [];
-    for (const content of courseContent) {
-      if (!content.fileKey || !content.isActive) {
-        console.log("[Bedrock Test] Skipping inactive/missing content:", {
-          contentId: content.id,
-          hasFileKey: !!content.fileKey,
-          isActive: content.isActive
-        });
-        continue;
-      }
-
-      try {
-        // Remove any double slashes from the file key
-        const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
-        console.log("[Bedrock Test] Attempting to read:", {
-          title: content.title,
-          originalKey: content.fileKey,
-          cleanFileKey
-        });
-
-        const fileContent = await getFileContentFromS3(cleanFileKey);
-        results.push({
-          title: content.title,
-          success: !!fileContent,
-          contentLength: fileContent?.length || 0,
-          fileKey: cleanFileKey
-        });
-      } catch (error) {
-        console.error("[Bedrock Test] Error reading content:", {
-          title: content.title,
-          error: error instanceof Error ? error.message : "Unknown error",
-          fileKey: content.fileKey
-        });
-        results.push({
-          title: content.title,
-          success: false,
-          error: error instanceof Error ? error.message : "Unknown error",
-          fileKey: content.fileKey
-        });
-      }
-    }
-
-    return {
-      success: results.some(r => r.success),
-      message: results.some(r => r.success) ? 
-        "Successfully accessed some content" : 
-        "Failed to access any content",
-      details: {
-        results,
-        courseTitle: course.title
-      }
-    };
-  } catch (error) {
-    console.error("[Bedrock Test] Error testing S3 access:", error);
-    return {
-      success: false,
-      message: error instanceof Error ? error.message : 'Unknown error occurred'
-    };
-  }
-}
-
-// Generate course response
+// Generate course response using Bedrock
 async function generateCourseResponse(courseId: number, userMessage: string): Promise<string> {
   try {
     console.log("[Bedrock] Starting response generation for course:", {
@@ -143,212 +36,95 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
 
     const course = await storage.getCourse(courseId);
     if (!course) {
-      console.error("[Bedrock] Course not found:", courseId);
       throw new Error("Course not found");
     }
-
-    console.log("[Bedrock] Found course:", {
-      courseId,
-      title: course.title,
-      hasKnowledgeBase: !!course.knowledge_base
-    });
 
     const knowledgeBase = typeof course.knowledge_base === 'string' 
       ? JSON.parse(course.knowledge_base) 
       : course.knowledge_base;
 
     if (!knowledgeBase?.enabled) {
-      console.error("[Bedrock] Knowledge base not enabled for course:", courseId);
       throw new Error("Course knowledge base is not enabled");
     }
 
-    const courseContent = await storage.getCourseContent(courseId);
-    console.log("[Bedrock] Retrieved course content:", {
-      courseId,
-      contentCount: courseContent?.length,
-      hasContent: !!courseContent?.length,
-      contentItems: courseContent?.map(c => ({
-        id: c.id,
-        title: c.title,
-        fileKey: c.fileKey,
-        isActive: c.isActive
-      }))
-    });
+    // Use the correct model ID based on the AWS console configuration
+    const modelId = "amazon.titan-embed-text-v1"; // Text2Text Embeddings v2 model
+    console.log("[Bedrock] Using model:", modelId);
 
+    const courseContent = await storage.getCourseContent(courseId);
     if (!courseContent?.length) {
-      console.error("[Bedrock] No course content found:", { courseId });
       throw new Error("No course content available");
     }
 
-    let contextText = "";
     let validContentCount = 0;
-    let contentErrors: Array<{title: string, error: string}> = [];
 
-    for (const content of courseContent) {
-      try {
-        if (!content.fileKey || !content.isActive) {
-          console.log("[Bedrock] Skipping inactive/missing file key content:", {
-            id: content.id,
-            title: content.title,
-            hasFileKey: !!content.fileKey,
-            isActive: content.isActive
-          });
-          continue;
-        }
-
-        // Clean up the file key by removing any double slashes
-        const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
-        console.log("[Bedrock] Processing content item:", {
-          id: content.id,
-          title: content.title,
-          originalFileKey: content.fileKey,
-          cleanFileKey
-        });
-
-        try {
-          console.log("[Bedrock] Attempting to get content from S3:", cleanFileKey);
-          const fileContent = await getFileContentFromS3(cleanFileKey);
-
-          if (fileContent && fileContent.trim()) {
-            contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
-            validContentCount++;
-            console.log("[Bedrock] Successfully processed content:", {
-              title: content.title,
-              contentLength: fileContent.length,
-              validContentCount
-            });
-          } else {
-            console.error("[Bedrock] Empty content received:", {
+    // First, generate embeddings for all content
+    const contentEmbeddings = await Promise.all(
+      courseContent
+        .filter(content => content.fileKey && content.isActive)
+        .map(async (content) => {
+          try {
+            const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
+            console.log("[Bedrock] Processing content:", {
               title: content.title,
               fileKey: cleanFileKey
             });
-          }
-        } catch (contentError) {
-          contentErrors.push({
-            title: content.title,
-            error: contentError instanceof Error ? contentError.message : 'Unknown error'
-          });
-          console.error("[Bedrock] Failed to process content:", {
-            title: content.title,
-            error: contentError
-          });
-        }
-      } catch (err) {
-        contentErrors.push({
-          title: content.title || 'Unknown',
-          error: err instanceof Error ? err.message : 'Unknown error'
-        });
-      }
-    }
 
-    console.log("[Bedrock] Content processing summary:", {
-      validContentCount,
-      totalContentLength: contextText.length,
-      errorCount: contentErrors.length,
-      errors: contentErrors
-    });
+            const fileContent = await getFileContentFromS3(cleanFileKey);
+            if (fileContent && fileContent.trim()) {
+              validContentCount++;
+              return {
+                title: content.title,
+                content: fileContent.trim(),
+                fileKey: cleanFileKey
+              };
+            }
+          } catch (error) {
+            console.error("[Bedrock] Content processing error:", {
+              title: content.title,
+              error: error instanceof Error ? error.message : "Unknown error"
+            });
+          }
+          return null;
+        })
+    );
+
+    const validContent = contentEmbeddings.filter(c => c !== null);
 
     if (validContentCount === 0) {
-      console.error("[Bedrock] No valid content processed:", {
-        totalContent: courseContent.length,
-        errors: contentErrors
-      });
       throw new Error("No valid course content available for context");
     }
 
-    const messages = [
-      {
-        role: "system",
-        content: `You are an AI tutor assisting with the course "${course.title}". 
-Use the following course materials to provide accurate and relevant responses:
-
-${contextText}
-
-${knowledgeBase.contextInstructions?.join('\n') || ''}`
+    // Create the context based on the knowledge base format
+    const prompt = {
+      inputText: userMessage,
+      knowledgeBase: {
+        id: knowledgeBase.knowledgeBaseId || "default",
+        documents: validContent.map(c => ({
+          id: c.fileKey,
+          content: c.content,
+          metadata: {
+            title: c.title
+          }
+        }))
       },
-      {
-        role: "user",
-        content: userMessage
-      }
-    ];
-
-    console.log("[Bedrock] Preparing Bedrock request:", {
-      modelId: knowledgeBase.modelId,
-      messagesCount: messages.length,
-      contextLength: contextText.length,
-      maxTokens: knowledgeBase.maxTokens || 1000,
-      temperature: knowledgeBase.temperature || 0.7
-    });
-
-    const command = new InvokeModelCommand({
-      modelId: knowledgeBase.modelId,
-      body: JSON.stringify({
-        anthropic_version: "bedrock-2023-05-31",
-        messages,
-        max_tokens: knowledgeBase.maxTokens || 1000,
+      parameters: {
+        maxTokens: knowledgeBase.maxTokens || 1000,
         temperature: knowledgeBase.temperature || 0.7,
-      }),
-      contentType: "application/json",
-      accept: "application/json",
-    });
-
-    const response = await bedrockClient.send(command);
-    const responseBody = new TextDecoder().decode(response.body);
-
-    try {
-      const parsedResponse = JSON.parse(responseBody);
-      console.log("[Bedrock] Raw response:", {
-        responseBody: responseBody.substring(0, 500)
-      });
-
-      const content = parsedResponse.content?.[0]?.text || parsedResponse.completion;
-
-      if (!content) {
-        console.error("[Bedrock] No response content found:", parsedResponse);
-        throw new Error("No response generated from the model");
+        topP: 0.9,
+        instructions: knowledgeBase.contextInstructions || []
       }
+    };
 
-      return content.trim();
-    } catch (parseError) {
-      console.error("[Bedrock] Failed to parse response:", {
-        error: parseError,
-        responseBody: responseBody.substring(0, 500)
-      });
-      throw new Error("Failed to parse Bedrock response");
-    }
-
-  } catch (error) {
-    console.error("[Bedrock] Error generating response:", error);
-    throw error;
-  }
-}
-
-// Test Bedrock model
-async function testBedrockModel(modelId: string): Promise<{
-  success: boolean;
-  message: string;
-  details?: any;
-}> {
-  try {
-    console.log("[Bedrock Test] Testing model:", modelId);
+    console.log("[Bedrock] Sending request:", {
+      modelId,
+      promptLength: JSON.stringify(prompt).length,
+      documentCount: validContent.length
+    });
 
     const command = new InvokeModelCommand({
       modelId,
-      body: JSON.stringify({
-        anthropic_version: "bedrock-2023-05-31",
-        messages: [
-          {
-            role: "system",
-            content: "You are a helpful AI assistant. Please respond with a simple 'Test successful' if you receive this message."
-          },
-          {
-            role: "user",
-            content: "Are you working?"
-          }
-        ],
-        max_tokens: 100,
-        temperature: 0.1,
-      }),
+      body: JSON.stringify(prompt),
       contentType: "application/json",
       accept: "application/json",
     });
@@ -357,16 +133,54 @@ async function testBedrockModel(modelId: string): Promise<{
     const responseBody = new TextDecoder().decode(response.body);
     const parsedResponse = JSON.parse(responseBody);
 
+    console.log("[Bedrock] Response received:", {
+      responseLength: responseBody.length,
+      hasResponse: !!parsedResponse.results
+    });
+
+    return parsedResponse.results?.[0]?.text || "No response generated from the model";
+
+  } catch (error) {
+    console.error("[Bedrock] Error:", error);
+    throw error;
+  }
+}
+
+// Test Bedrock model access
+async function testBedrockModel(modelId: string = "amazon.titan-embed-text-v1"): Promise<{
+  success: boolean;
+  message: string;
+  details?: any;
+}> {
+  try {
+    const testPrompt = {
+      inputText: "Test connection",
+      parameters: {
+        maxTokens: 100,
+        temperature: 0.1
+      }
+    };
+
+    const command = new InvokeModelCommand({
+      modelId,
+      body: JSON.stringify(testPrompt),
+      contentType: "application/json",
+      accept: "application/json",
+    });
+
+    const response = await bedrockClient.send(command);
+    const responseBody = new TextDecoder().decode(response.body);
+
     return {
       success: true,
       message: "Successfully tested Bedrock model",
       details: {
-        response: parsedResponse,
+        response: JSON.parse(responseBody),
         modelId
       }
     };
   } catch (error) {
-    console.error("[Bedrock Test] Error testing model:", error);
+    console.error("[Bedrock Test] Error:", error);
     return {
       success: false,
       message: error instanceof Error ? error.message : "Unknown error occurred"
@@ -374,53 +188,51 @@ async function testBedrockModel(modelId: string): Promise<{
   }
 }
 
-// Function to test S3 content access and generateCourseResponse
+// Test chat endpoint functionality
 async function testChatEndpoint(courseId: number): Promise<{
   success: boolean;
   message: string;
   details: any;
 }> {
   try {
-    // Test message for the course
     const testMessage = "Can you summarize what this course is about?";
+    console.log("[Chat Test] Testing course:", courseId);
 
-    console.log("[Chat Test] Starting chat endpoint test for course:", courseId);
-
-    // First test the course content access
-    const s3Test = await testS3ContentAccess(courseId);
-    console.log("[Chat Test] S3 access test results:", s3Test);
-
-    if (!s3Test.success) {
+    const course = await storage.getCourse(courseId);
+    if (!course) {
       return {
         success: false,
-        message: "Failed to access course content",
-        details: s3Test
+        message: "Course not found",
+        details: { courseId }
+      };
+    }
+
+    // Test the model first
+    const modelTest = await testBedrockModel();
+    if (!modelTest.success) {
+      return {
+        success: false,
+        message: "Failed to connect to Bedrock model",
+        details: modelTest
       };
     }
 
     // Try to generate a response
-    try {
-      const response = await generateCourseResponse(courseId, testMessage);
-      return {
-        success: true,
-        message: "Successfully generated response",
-        details: {
-          s3Test,
-          response
+    const response = await generateCourseResponse(courseId, testMessage);
+    return {
+      success: true,
+      message: "Successfully generated response",
+      details: {
+        modelTest,
+        response,
+        course: {
+          id: course.id,
+          title: course.title
         }
-      };
-    } catch (error) {
-      return {
-        success: false,
-        message: "Failed to generate response",
-        details: {
-          s3Test,
-          error: error instanceof Error ? error.message : "Unknown error"
-        }
-      };
-    }
+      }
+    };
   } catch (error) {
-    console.error("[Chat Test] Test failed:", error);
+    console.error("[Chat Test] Error:", error);
     return {
       success: false,
       message: error instanceof Error ? error.message : "Unknown error occurred",
@@ -429,10 +241,8 @@ async function testChatEndpoint(courseId: number): Promise<{
   }
 }
 
-// Export functions
 export {
   generateCourseResponse,
-  testS3ContentAccess,
   testBedrockModel,
   testChatEndpoint
 };

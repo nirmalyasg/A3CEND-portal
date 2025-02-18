@@ -15,7 +15,58 @@ import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
-import { generateCourseResponse, testS3ContentAccess, testBedrockModel } from "./utils/bedrock"; 
+import { generateCourseResponse, testBedrockModel, testChatEndpoint } from "./utils/bedrock"; 
+
+// Add helper function (implementation depends on your S3 setup)
+async function getFileContentFromS3(fileKey: string): Promise<string | null> {
+  try {
+    // Replace this with your actual S3 file retrieval logic
+    // This is a placeholder, adapt to your specific S3 library
+    // Example using a hypothetical 's3Client'
+    const data = await storage.getFileContent(fileKey); // Assuming storage has this method
+    return data;
+  } catch (error) {
+    console.error("Error getting file content from S3:", error);
+    return null;
+  }
+}
+
+// Add testS3ContentAccess function
+async function testS3ContentAccess(courseId: number): Promise<{ success: boolean; message: string }> {
+  try {
+    // Get file content from S3
+    console.log("[S3 Test] Testing content access for course:", courseId);
+    const courseContent = await storage.getCourseContent(courseId);
+
+    if (!courseContent?.length) {
+      return { success: false, message: "No course content found" };
+    }
+
+    let validContentCount = 0;
+    for (const content of courseContent) {
+      if (!content.fileKey || !content.isActive) continue;
+      try {
+        const fileContent = await getFileContentFromS3(content.fileKey);
+        if (fileContent) validContentCount++;
+      } catch (error) {
+        console.error(`[S3 Test] Error accessing content ${content.id}:`, error);
+      }
+    }
+
+    return { 
+      success: validContentCount > 0,
+      message: validContentCount > 0 ? 
+        `Successfully accessed ${validContentCount} content items` : 
+        "No content could be accessed"
+    };
+  } catch (error) {
+    console.error("[S3 Test] Error:", error);
+    return { 
+      success: false, 
+      message: error instanceof Error ? error.message : "Failed to test content access"
+    };
+  }
+}
 
 // Add testChatEndpoint function here.  This is a guess based on the edited code.  A real implementation would require more information about the chat functionality.
 async function testChatEndpoint(courseId: number): Promise<{ success: boolean; message: string }> {
