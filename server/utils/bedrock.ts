@@ -65,7 +65,8 @@ export type KnowledgeBaseConfig = {
 // Create a knowledge base for a course
 async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
   try {
-    console.log("[Bedrock] Creating knowledge base for course:", courseId, "with config:", JSON.stringify(config, null, 2));
+    console.log("[Bedrock] Starting knowledge base creation for course:", courseId);
+    console.log("[Bedrock] Configuration:", JSON.stringify(config, null, 2));
 
     // Get course and validate
     const course = await storage.getCourse(courseId);
@@ -77,13 +78,21 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       throw new Error("AWS Role ARN is not configured");
     }
 
-    // Sanitize the knowledge base name to match AWS requirements
-    const sanitizedName = config.name.replace(/[^a-zA-Z0-9-]/g, '-').toLowerCase();
+    // Sanitize the knowledge base name and ensure it meets AWS requirements
+    const sanitizedName = `kb-course-${courseId}-${Date.now()}`
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '-')
+      .substring(0, 100); // AWS has a length limit
+
+    const sanitizedDescription = (config.description || `Knowledge base for course: ${course.title}`)
+      .substring(0, 1000); // AWS has a description length limit
+
+    console.log("[Bedrock] Sanitized name:", sanitizedName);
 
     // Create knowledge base configuration for AWS Bedrock
     const createKnowledgeBaseParams = {
       name: sanitizedName,
-      description: config.description || `Knowledge base for course: ${course.title}`,
+      description: sanitizedDescription,
       roleArn: AWS_ROLE_ARN,
       knowledgeBaseConfiguration: {
         type: KnowledgeBaseType.VECTOR,
@@ -109,7 +118,7 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       }
     };
 
-    console.log("[Bedrock] Sending create knowledge base request with params:", JSON.stringify(createKnowledgeBaseParams, null, 2));
+    console.log("[Bedrock] Creating knowledge base with params:", JSON.stringify(createKnowledgeBaseParams, null, 2));
 
     // Create the knowledge base in AWS Bedrock
     const command = new CreateKnowledgeBaseCommand(createKnowledgeBaseParams);
@@ -132,7 +141,7 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
           "Answer questions based on the course content only.",
           "Use the provided course materials to give accurate responses."
         ],
-        maxTokens: config.embeddingModel.maxTokens,
+        maxTokens: 2000,
         temperature: 0.7,
         knowledgeBaseId: response.knowledgeBase.knowledgeBaseId,
         status: response.knowledgeBase.status || KnowledgeBaseStatus.CREATING,
@@ -143,6 +152,8 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       await storage.updateCourse(courseId, {
         knowledge_base: savedConfig
       });
+
+      console.log("[Bedrock] Successfully created knowledge base:", savedConfig);
 
       return { 
         success: true, 
@@ -194,6 +205,8 @@ async function testKnowledgeBase(courseId: number): Promise<{
   details?: any;
 }> {
   try {
+    console.log("[Bedrock] Testing knowledge base for course:", courseId);
+
     // List existing knowledge bases
     const knowledgeBases = await listKnowledgeBases();
     console.log("[Bedrock] Found knowledge bases:", JSON.stringify(knowledgeBases, null, 2));
@@ -262,6 +275,5 @@ export {
   createKnowledgeBase,
   listKnowledgeBases,
   deleteKnowledgeBase,
-  testKnowledgeBase,
-  KnowledgeBaseConfig
+  testKnowledgeBase
 };

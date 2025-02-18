@@ -1235,6 +1235,76 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.post("/api/courses/:courseId/knowledge-base/create", async (req, res) => {
+    try {
+      const courseId = parseInt(req.params.courseId);
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({
+          success: false,
+          message: "Course not found"
+        });
+      }
+
+      console.log("[Knowledge Base] Create request:", {
+        courseId,
+        body: req.body,
+        user: req.user.id
+      });
+
+      // Format the knowledge base configuration
+      const knowledgeBaseConfig = {
+        name: req.body.name || `kb-course-${courseId}-${Date.now()}`,
+        description: req.body.description || `Knowledge base for course: ${course.title}`,
+        vectorStore: {
+          type: "vector",
+          dimensions: 1536 // Standard for most embedding models
+        },
+        dataSource: {
+          type: "s3",
+          config: {
+            bucketName: BUCKET_NAME,
+            prefix: `courses/course_${courseId}`,
+            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
+          }
+        },
+        embeddingModel: {
+          modelId: "amazon.titan-embed-text-v1",
+          maxTokens: 1000,
+          chunkSize: 300,
+          overlapSize: 50
+        }
+      };
+
+      console.log("[Knowledge Base] Formatted config:", JSON.stringify(knowledgeBaseConfig, null, 2));
+
+      // Create the knowledge base
+      const result = await createKnowledgeBase(courseId, knowledgeBaseConfig);
+
+      console.log("[Knowledge Base] Creation result:", JSON.stringify(result, null, 2));
+
+      res.json({
+        success: true,
+        data: result
+      });
+
+    } catch (error) {
+      console.error("[Knowledge Base] Error creating knowledge base:", error);
+      res.status(500).json({
+        success: false,
+        message: error instanceof Error ? error.message : "Failed to create knowledge base",
+        error: error instanceof Error ? error.stack : undefined
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
