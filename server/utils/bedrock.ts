@@ -29,7 +29,8 @@ const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 function getCourseMaterialLocation(courseId: number, courseName: string): string {
   const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '_');
   // Note: Using capital C in 'Courses' to match the S3 path structure
-  const path = `Courses/course_${courseId}_${sanitizedName}/`;
+  // Ensure no double slashes by using path.join-like behavior
+  const path = `Courses/course_${courseId}_${sanitizedName}`.replace(/\/+/g, '/');
   console.log("[Path Generation] Generated course path:", {
     courseId,
     courseName,
@@ -83,17 +84,20 @@ async function testS3ContentAccess(courseId: number): Promise<{
       }
 
       try {
+        // Remove any double slashes from the file key
+        const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
         console.log("[Bedrock Test] Attempting to read:", {
           title: content.title,
-          fileKey: content.fileKey
+          originalKey: content.fileKey,
+          cleanFileKey
         });
 
-        const fileContent = await getFileContentFromS3(content.fileKey);
+        const fileContent = await getFileContentFromS3(cleanFileKey);
         results.push({
           title: content.title,
           success: !!fileContent,
           contentLength: fileContent?.length || 0,
-          fileKey: content.fileKey
+          fileKey: cleanFileKey
         });
       } catch (error) {
         console.error("[Bedrock Test] Error reading content:", {
@@ -192,15 +196,18 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
           continue;
         }
 
+        // Clean up the file key by removing any double slashes
+        const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
         console.log("[Bedrock] Processing content item:", {
           id: content.id,
           title: content.title,
-          fileKey: content.fileKey
+          originalFileKey: content.fileKey,
+          cleanFileKey
         });
 
         try {
-          console.log("[Bedrock] Attempting to get content from S3:", content.fileKey);
-          const fileContent = await getFileContentFromS3(content.fileKey);
+          console.log("[Bedrock] Attempting to get content from S3:", cleanFileKey);
+          const fileContent = await getFileContentFromS3(cleanFileKey);
 
           if (fileContent && fileContent.trim()) {
             contextText += `\n\nDocument: ${content.title}\n${fileContent}`;
@@ -213,7 +220,7 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
           } else {
             console.error("[Bedrock] Empty content received:", {
               title: content.title,
-              fileKey: content.fileKey
+              fileKey: cleanFileKey
             });
           }
         } catch (contentError) {

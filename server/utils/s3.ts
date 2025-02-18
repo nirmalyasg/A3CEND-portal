@@ -236,27 +236,32 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
   }
 
   try {
-    console.log('Getting file content from S3:', fileKey);
+    // Clean up the file key to ensure no double slashes
+    const cleanFileKey = fileKey.replace(/\/+/g, '/');
+    console.log('Getting file content from S3:', {
+      originalKey: fileKey,
+      cleanFileKey
+    });
 
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
-      Key: fileKey,
+      Key: cleanFileKey,
     });
 
     const response = await s3Client.send(command);
-
-    if (!response.Body) {
-      console.error('Empty response body from S3 for file:', fileKey);
-      throw new Error('Empty response body from S3');
-    }
-
     console.log("S3 Response metadata:", {
       ContentType: response.ContentType,
       ContentLength: response.ContentLength,
-      LastModified: response.LastModified
+      LastModified: response.LastModified,
+      Key: cleanFileKey
     });
 
-    // Convert the readable stream to a buffer
+    if (!response.Body) {
+      console.error('Empty response body from S3 for file:', cleanFileKey);
+      throw new Error('Empty response body from S3');
+    }
+
+    // Handle response body
     const stream = response.Body as Readable;
     const chunks: Buffer[] = [];
 
@@ -304,7 +309,7 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
               }
 
               return data.text;
-            } catch (pdfError) {
+            } catch (pdfError: any) {
               console.error('PDF parsing error:', pdfError);
               throw new Error(`Failed to parse PDF: ${pdfError.message}`);
             }
@@ -435,13 +440,17 @@ export async function uploadCourseContent(
 
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = `${getCleanS3Path(parseInt(courseId), courseName)}/${timestamp}-${sanitizedFileName}`.toLowerCase();
+
+    // Clean up path to ensure no double slashes
+    const path = `Courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`;
+    const key = path.replace(/\/+/g, '/').toLowerCase();
 
     console.log('Starting course content upload:', {
       bucketName: BUCKET_NAME,
       key,
       contentType,
-      fileSize: fileBuffer.length
+      fileSize: fileBuffer.length,
+      originalPath: path
     });
 
     const isPdf = contentType.toLowerCase().includes('pdf');
