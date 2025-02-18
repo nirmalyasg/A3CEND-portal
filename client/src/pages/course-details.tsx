@@ -106,6 +106,367 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
   );
 };
 
+const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  // Get the S3 bucket name from environment variables
+  const BUCKET_NAME = import.meta.env.VITE_S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
+
+  // Generate the course folder name
+  const getCourseFolderName = (courseId: number, title: string) => {
+    const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
+    return `course_${courseId}_${sanitizedTitle}`;
+  };
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: any) => {
+      // Format data to match API expectations
+      const formattedData = {
+        knowledge_base: {
+          enabled: data.enabled,
+          modelId: data.modelId || "amazon.titan-embed-text-v1",
+          maxTokens: Math.min(4096, Math.max(1, parseInt(data.maxTokens?.toString() || "1000"))),
+          temperature: Math.min(1, Math.max(0, parseFloat(data.temperature?.toString() || "0.7"))),
+          contextInstructions: Array.isArray(data.contextInstructions) ?
+            data.contextInstructions.filter(Boolean) : [],
+          s3Config: {
+            bucketName: BUCKET_NAME,
+            coursePrefix: `courses/${getCourseFolderName(course.id, course.title)}`,
+            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
+          }
+        }
+      };
+
+      const response = await fetch(`/api/courses/${course.id}`, {
+        method: "PATCH",
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formattedData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to update knowledge base settings");
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
+      setIsDialogOpen(false);
+      toast({ title: "Knowledge base settings updated successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update knowledge base settings",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const form = useForm({
+    defaultValues: {
+      enabled: course.knowledge_base?.enabled || false,
+      modelId: course.knowledge_base?.modelId || "amazon.titan-embed-text-v1",
+      maxTokens: course.knowledge_base?.maxTokens || 1000,
+      temperature: course.knowledge_base?.temperature || 0.7,
+      contextInstructions: course.knowledge_base?.contextInstructions || [
+        "You are a helpful course assistant that has access to all course materials.",
+        "When answering questions, reference specific documents or sections from the course materials.",
+        "If you're not sure about something, admit it and suggest consulting the course instructor."
+      ]
+    }
+  });
+
+  const onSubmit = (data: any) => {
+    updateMutation.mutate(data);
+  };
+
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Brain className="h-5 w-5" />
+            <CardTitle>Course Knowledge Base</CardTitle>
+          </div>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                <Settings className="mr-2 h-4 w-4" />
+                Configure
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>AWS Bedrock Knowledge Base Settings</DialogTitle>
+                <DialogDescription>
+                  Configure the AWS Bedrock AI knowledge base for course materials
+                </DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="enabled"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-2">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormLabel>Enable Course Knowledge Base</FormLabel>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {form.watch("enabled") && (
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="maxTokens"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Max Tokens per Response</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                max="4096"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="temperature"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Response Temperature</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                step="0.1"
+                                min="0"
+                                max="1"
+                                {...field}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="contextInstructions"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Context Instructions</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                {...field}
+                                placeholder="Enter instructions for the AI assistant, one per line"
+                                onChange={(e) => field.onChange(e.target.value.split('\n'))}
+                                value={field.value?.join('\n') || ''}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+
+                  <Button type="submit" disabled={updateMutation.isPending}>
+                    {updateMutation.isPending && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    Save Settings
+                  </Button>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Status</p>
+              <p className="text-sm text-muted-foreground">
+                {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
+              </p>
+            </div>
+            {course.knowledge_base?.enabled && (
+              <div className="text-right">
+                <p className="text-sm font-medium">Model</p>
+                <p className="text-sm text-muted-foreground">
+                  {course.knowledge_base.modelId}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {course.knowledge_base?.enabled && (
+            <div>
+              <p className="text-sm font-medium">Course Materials Location</p>
+              <p className="text-sm text-muted-foreground">
+                s3://{BUCKET_NAME}/courses/{getCourseFolderName(course.id, course.title)}/
+              </p>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+function CourseChat({ course }: { course: Course }) {
+  const [message, setMessage] = useState("");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+
+  const chatMutation = useMutation({
+    mutationFn: async (message: string) => {
+      console.log('Sending chat request with path:', `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`);
+
+      const response = await fetch(`/api/courses/${course.id}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message,
+          modelId: course.knowledge_base?.modelId || 'amazon.titan-embed-text-v1',
+          maxTokens: course.knowledge_base?.maxTokens || 1000,
+          temperature: course.knowledge_base?.temperature || 0.7,
+          s3Path: `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
+        }),
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          const error = await response.json();
+          throw new Error(error.message || "Failed to send message");
+        } else {
+          const text = await response.text();
+          console.error('Received non-JSON response:', text);
+          throw new Error("Server error occurred");
+        }
+      }
+
+      const data = await response.json();
+      return data;
+    },
+    onSuccess: (data) => {
+      setMessage("");
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}/chat`] });
+    },
+    onError: (error: Error) => {
+      setError(error.message);
+      toast({
+        title: "Failed to send message",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!message.trim()) return;
+    chatMutation.mutate(message);
+  };
+
+  // Only render if knowledge base is enabled
+  if (!course.knowledge_base?.enabled) {
+    return null;
+  }
+
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle>Course Knowledge Base</CardTitle>
+        <CardDescription>
+          Chat with course materials using {course.knowledge_base.modelId}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ScrollArea className="h-[400px] pr-4">
+          {course.chatHistory?.messages?.map((msg, index) => (
+            <div
+              key={index}
+              className={`mb-4 ${
+                msg.role === "user" ? "text-right" : "text-left"
+              }`}
+            >
+              <div
+                className={`inline-block max-w-[80%] rounded-lg px-4 py-2 ${
+                  msg.role === "user"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted"
+                }`}
+              >
+                <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                <span className="text-xs mt-1 opacity-70">
+                  {new Date(msg.timestamp).toLocaleTimeString()}
+                </span>
+              </div>
+            </div>
+          ))}
+          {chatMutation.isPending && (
+            <div className="flex items-center justify-center py-4">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          )}
+        </ScrollArea>
+        <form onSubmit={handleSendMessage} className="mt-4">
+          <div className="flex gap-2">
+            <Input
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Ask about any content in the course materials..."
+              disabled={chatMutation.isPending}
+            />
+            <Button
+              type="submit"
+              disabled={chatMutation.isPending || !message.trim()}
+            >
+              {chatMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+          {error && (
+            <p className="text-sm text-destructive mt-2">{error}</p>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
 function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
@@ -329,395 +690,6 @@ function UploadContentDialog({ courseId, onUploadSuccess }: { courseId: number; 
   );
 }
 
-function CourseChat({ course }: { course: Course }) {
-  const [message, setMessage] = useState("");
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-
-  const chatMutation = useMutation({
-    mutationFn: async (message: string) => {
-      console.log('Sending chat request with path:', `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`);
-
-      const response = await fetch(`/api/courses/${course.id}/chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          message,
-          modelId: course.knowledge_base?.modelId || 'gpt2',
-          maxTokens: course.knowledge_base?.maxTokens || 1000,
-          temperature: course.knowledge_base?.temperature || 0.7,
-          s3Path: `Courses/course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
-        }),
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          const error = await response.json();
-          throw new Error(error.message || "Failed to send message");
-        } else {
-          const text = await response.text();
-          console.error('Received non-JSON response:', text);
-          throw new Error("Server error occurred");
-        }
-      }
-
-      const data = await response.json();
-      return data;
-    },
-    onSuccess: (data) => {
-      setMessage("");
-      setError(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}/chat`] });
-    },
-    onError: (error: Error) => {
-      setError(error.message);
-      toast({
-        title: "Failed to send message",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim()) return;
-    chatMutation.mutate(message);
-  };
-
-  // Only render if knowledge base is enabled
-  if (!course.knowledge_base?.enabled) {
-    return null;
-  }
-
-  return (
-    <Card className="mt-6">
-      <CardHeader>
-        <CardTitle>Course Knowledge Base (Hugging Face)</CardTitle>
-        <CardDescription>
-          Chat with course materials using {course.knowledge_base?.modelId.split('/').pop() || course.knowledge_base?.modelId}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ScrollArea className="h-[400px] pr-4">
-          {course.chatHistory?.messages?.map((msg, index) => (
-            <div
-              key={index}
-              className={`mb-4 ${
-                msg.role === "user" ? "text-right" : "text-left"
-              }`}
-            >
-              <div
-                className={`inline-block max-w-[80%] rounded-lg px-4 py-2 ${
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted"
-                }`}
-              >
-                <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                <span className="text-xs mt-1 opacity-70">
-                  {new Date(msg.timestamp).toLocaleTimeString()}
-                </span>
-              </div>
-            </div>
-          ))}
-          {chatMutation.isPending && (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          )}
-        </ScrollArea>
-        <form onSubmit={handleSendMessage} className="mt-4">
-          <div className="flex gap-2">
-            <Input
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Ask about any content in the course materials..."
-              disabled={chatMutation.isPending}
-            />
-            <Button
-              type="submit"
-              disabled={chatMutation.isPending || !message.trim()}
-            >
-              {chatMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
-          {error && (
-            <p className="text-sm text-destructive mt-2">{error}</p>
-          )}
-        </form>
-      </CardContent>
-    </Card>
-  );
-}
-
-const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  // Generate the course folder name
-  const getCourseFolderName = (courseId: number, title: string) => {
-    const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
-    return `course_${courseId}_${sanitizedTitle}`;
-  };
-
-  const updateMutation = useMutation({
-    mutationFn: async (data: any) => {
-      // Format data to match API expectations
-      const formattedData = {
-        knowledge_base: {
-          enabled: data.enabled,
-          modelId: data.modelId || "gpt2",
-          maxTokens: Math.min(4096, Math.max(1, parseInt(data.maxTokens?.toString() || "1000"))),
-          temperature: Math.min(1, Math.max(0, parseFloat(data.temperature?.toString() || "0.7"))),
-          contextInstructions: Array.isArray(data.contextInstructions) ?
-            data.contextInstructions.filter(Boolean) : [],
-          s3Config: {
-            bucketName: BUCKET_NAME,
-            coursePrefix: `courses/${getCourseFolderName(course.id, course.title)}`,
-            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
-          }
-        }
-      };
-
-
-      const response = await fetch(`/api/courses/${course.id}`, {
-        method: "PATCH",
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formattedData)
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to update knowledge base settings");
-      }
-
-      return response.json();
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
-      setIsDialogOpen(false);
-      toast({ title: "Knowledge base settings updated successfully" });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to update knowledge base settings",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const form = useForm({
-    defaultValues: {
-      enabled: course.knowledge_base?.enabled || false,
-      modelId: course.knowledge_base?.modelId || "gpt2",
-      maxTokens: course.knowledge_base?.maxTokens || 1000,
-      temperature: course.knowledge_base?.temperature || 0.7,
-      contextInstructions: course.knowledge_base?.contextInstructions || [
-        "You are a helpful course assistant that has access to all course materials.",
-        "When answering questions, reference specific documents or sections from the course materials.",
-        "If you're not sure about something, admit it and suggest consulting the course instructor."
-      ]
-    }
-  });
-
-  const onSubmit = (data: any) => {
-    updateMutation.mutate(data);
-  };
-
-  return (
-    <Card className="mt-6">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Brain className="h-5 w-5" />
-            <CardTitle>Course Knowledge Base</CardTitle>
-          </div>
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Settings className="mr-2 h-4 w-4" />
-                Configure
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Hugging Face Knowledge Base Settings</DialogTitle>
-                <DialogDescription>
-                  Configure the Hugging Face AI knowledge base for course materials
-                </DialogDescription>
-              </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="enabled"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center space-x-2">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormLabel>Enable Course Knowledge Base</FormLabel>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {form.watch("enabled") && (
-                    <div className="space-y-4">
-                      <FormField
-                        control={form.control}
-                        name="modelId"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Hugging Face Model</FormLabel>
-                            <Select
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select Hugging Face model" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {HF_MODELS.map(model => (
-                                  <SelectItem key={model} value={model}>
-                                    {model.split('/').pop() || model}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="maxTokens"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Max Tokens per Response</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                min="1"
-                                max="4096"
-                                {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="temperature"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Response Temperature</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                step="0.1"
-                                min="0"
-                                max="1"
-                                {...field}
-                                onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="contextInstructions"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Context Instructions</FormLabel>
-                            <FormControl>
-                              <Textarea
-                                {...field}
-                                placeholder="Enter instructions for the AI assistant, one per line"
-                                onChange={(e) => field.onChange(e.target.value.split('\n'))}
-                                value={field.value?.join('\n') || ''}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  )}
-
-                  <Button type="submit" disabled={updateMutation.isPending}>
-                    {updateMutation.isPending && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    )}
-                    Save Settings
-                  </Button>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Status</p>
-              <p className="text-sm text-muted-foreground">
-                {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
-              </p>
-            </div>
-            {course.knowledge_base?.enabled && (
-              <div className="text-right">
-                <p className="text-sm font-medium">Model</p>
-                <p className="text-sm text-muted-foreground">
-                  {course.knowledge_base.modelId.split('/').pop() || course.knowledge_base.modelId}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {course.knowledge_base?.enabled && (
-            <div>
-              <p className="text-sm font-medium">Course Materials Location</p>
-              <p className="text-sm text-muted-foreground">
-                s3://{BUCKET_NAME}/courses/{getCourseFolderName(course.id, course.title)}/
-              </p>
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
-
 function CourseDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
@@ -768,9 +740,9 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
         estimatedDuration: course.estimatedDuration || 60,
         skillIds: course.skillIds || [],
         prerequisites: course.prerequisites || {
-          requiredSkills: [],
-          requiredCourses: [],
-          recommendedSkills: []
+          requiredSkills: [] as string[],
+          requiredCourses: [] as number[],
+          recommendedSkills: [] as string[]
         },
         learningObjectives: course.learningObjectives || [],
         isActive: course.isActive,
@@ -1029,16 +1001,44 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
             )}
           </div>
 
-          {/* Knowledge base settings and chat interface */}
-          {user?.isAdmin && (
-            <KnowledgeBaseSettings course={course} />
-          )}
-
-          {course.knowledge_base?.enabled && (
-            <div key={`chat-interface-${course.id}`}>
-              <CourseChat course={course} />
+          {/* Course Content Section */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold">Course Content</h2>
+              {user?.isAdmin && (
+                <UploadContentDialog
+                  courseId={courseId}
+                  onUploadSuccess={() =>
+                    queryClient.invalidateQueries({
+                      queryKey: [`/api/courses/${courseId}/content`],
+                    })
+                  }
+                />
+              )}
             </div>
-          )}
+
+            {isLoadingContent ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : courseContent?.length === 0 ? (
+              <p className="text-center py-8 text-muted-foreground">
+                No content available
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {courseContent?.map((content) => (
+                  <ContentItem key={content.id} content={content} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Knowledge Base Settings (Admin Only) */}
+          {user?.isAdmin && <KnowledgeBaseSettings course={course} />}
+
+          {/* Chat Interface */}
+          <CourseChat course={course} />
 
           {/* Rest of the course content */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -1167,7 +1167,9 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                   <UploadContentDialog
                     courseId={courseId}
                     onUploadSuccess={() => {
-                      queryClient.invalidateQueries([`/api/courses/${courseId}/content`]);
+                      queryClient.invalidateQueries({
+                        queryKey: [`/api/courses/${courseId}/content`]
+                      });
                     }}
                   />
                 </div>
