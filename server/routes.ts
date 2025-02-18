@@ -207,17 +207,12 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      console.log("Updating course with data:", {
-        courseId,
-        body: req.body
-      });
-
       // Update course data - focusing on basic fields only
       const courseData = {
         title: req.body.title?.trim() || existingCourse.title,
         description: req.body.description?.trim() || existingCourse.description,
-        category: req.body.category?.trim() || existingCourse.category,
-        skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : existingCourse.skillIds,
+        category: existingCourse.category, // Keep existing category
+        skillIds: existingCourse.skillIds, // Keep existing skills
         format: req.body.format || existingCourse.format,
         difficulty: req.body.difficulty || existingCourse.difficulty,
         estimatedDuration: req.body.estimatedDuration ? 
@@ -238,7 +233,7 @@ export function registerRoutes(app: Express): Server {
 
       console.log("Course updated successfully:", updatedCourse);
 
-      return res.json({
+      return res.status(200).json({
         success: true,
         data: updatedCourse
       });

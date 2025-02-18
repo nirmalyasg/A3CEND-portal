@@ -483,21 +483,27 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
       console.log('Submitting course update:', formattedData);
 
-      try {
-        const response = await apiRequest(`/api/courses/${courseId}`, {
-          method: "PATCH",
-          body: JSON.stringify(formattedData)
-        });
+      const response = await fetch(`/api/courses/${courseId}`, {
+        method: "PATCH",
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formattedData)
+      });
 
+      const contentType = response.headers.get("content-type");
+      if (contentType && contentType.indexOf("application/json") !== -1) {
+        const data = await response.json();
         if (!response.ok) {
-          throw new Error("Failed to update course");
+          throw new Error(data.message || "Failed to update course");
         }
-
-        const responseData = await response.json();
-        return responseData;
-      } catch (error) {
-        console.error('Course update error:', error);
-        throw error;
+        return data;
+      } else {
+        const text = await response.text();
+        if (!response.ok) {
+          throw new Error(text || "Failed to update course");
+        }
+        return { success: true };
       }
     },
     onSuccess: () => {
