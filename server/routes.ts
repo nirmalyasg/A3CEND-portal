@@ -110,12 +110,19 @@ export function registerRoutes(app: Express): Server {
       const courseId = parseInt(req.params.id);
       const course = await storage.getCourse(courseId);
       if (!course) {
-        return res.status(404).json({ message: "Course not found" });
+        return res.status(404).json({ 
+          success: false,
+          message: "Course not found" 
+        });
       }
-      res.json(course);
+      res.json({
+        success: true,
+        data: course
+      });
     } catch (error) {
       console.error("Error fetching course:", error);
       res.status(500).json({
+        success: false,
         message: "Failed to fetch course",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
