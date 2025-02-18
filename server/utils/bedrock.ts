@@ -1,10 +1,22 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
+import { BedrockClient } from "@aws-sdk/client-bedrock";
+import { BedrockAgentClient, CreateKnowledgeBaseCommand, DeleteKnowledgeBaseCommand, ListKnowledgeBasesCommand } from "@aws-sdk/client-bedrock-agent";
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
 import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS } from "../config";
 
-// Initialize Bedrock client with region from environment variables
-const bedrockClient = new BedrockRuntimeClient({ 
+// Initialize Bedrock clients
+const bedrockClient = new BedrockClient({ 
+  region: AWS_REGION,
+  logger: console
+});
+
+const agentClient = new BedrockAgentClient({
+  region: AWS_REGION,
+  logger: console
+});
+
+const runtimeClient = new BedrockRuntimeClient({ 
   region: AWS_REGION,
   logger: console
 });
@@ -48,94 +60,37 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
       throw new Error("Course not found");
     }
 
-    // Get course content for the knowledge base
-    const courseContent = await storage.getCourseContent(courseId);
-    if (!courseContent?.length) {
-      throw new Error("No course content available");
-    }
-
-    // Process content and prepare embeddings
-    const validContent = await Promise.all(
-      courseContent
-        .filter(content => content.fileKey && content.isActive)
-        .map(async (content) => {
-          try {
-            if (!content.fileKey) return null;
-            const cleanFileKey = content.fileKey.replace(/\/+/g, '/');
-            const fileContent = await getFileContentFromS3(cleanFileKey);
-
-            if (!fileContent?.trim()) {
-              console.warn(`Empty content for ${cleanFileKey}`);
-              return null;
-            }
-
-            // Create embeddings for the content using Titan Embeddings model
-            const embeddingCommand = new InvokeModelCommand({
-              modelId: "amazon.titan-embed-text-v1",
-              body: JSON.stringify({
-                inputText: fileContent.trim(),
-              }),
-              contentType: "application/json",
-              accept: "application/json",
-            });
-
-            const embeddingResponse = await bedrockClient.send(embeddingCommand);
-            const embeddingResult = JSON.parse(new TextDecoder().decode(embeddingResponse.body));
-
-            return {
-              id: content.id,
-              title: content.title || 'Untitled',
-              content: fileContent.trim(),
-              fileKey: cleanFileKey,
-              embedding: embeddingResult.embedding,
-              metadata: {
-                courseId: courseId,
-                title: content.title,
-                category: content.category,
-                contentType: content.contentType,
-                isRequired: content.isRequired
-              }
-            };
-          } catch (error) {
-            console.error(`Error processing content ${content.id}:`, error);
-            return null;
-          }
-        })
-    );
-
-    // Filter out null results and validate
-    const processedContent = validContent.filter((doc): doc is NonNullable<typeof doc> => doc !== null);
-    if (!processedContent.length) {
-      throw new Error("No valid course content available for knowledge base");
-    }
-
-    // Create knowledge base configuration
-    const knowledgeBaseConfig = {
-      id: `course-${courseId}-kb`,
-      name: `Course ${courseId} Knowledge Base`,
+    // Create knowledge base configuration for AWS Bedrock
+    const createKnowledgeBaseParams = {
+      name: `Course ${courseId} - ${course.title}`,
       description: `Knowledge base for course: ${course.title}`,
-      dataSource: config.dataSource,
-      modelConfiguration: {
-        modelId: config.modelId,
-        parameters: {
-          maxTokens: config.maxTokens,
-          temperature: config.temperature,
-          ...config.modelConfiguration?.parameters
-        },
-        promptTemplate: config.modelConfiguration?.promptTemplate
+      roleArn: process.env.AWS_ROLE_ARN,
+      storageConfiguration: {
+        type: "S3",
+        s3Configuration: {
+          bucketArn: `arn:aws:s3:::${config.dataSource.config.bucketName}`,
+          prefix: config.dataSource.config.prefix
+        }
       },
-      vectorStorage: {
-        dimensions: 1536, // Titan model embedding dimensions
-        documents: processedContent.map(doc => ({
-          id: doc.fileKey,
-          content: doc.content,
-          embedding: doc.embedding,
-          metadata: doc.metadata
-        }))
+      vectorIngestionConfiguration: {
+        modelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/${config.modelId}`,
+        maximumIngestedTokens: config.maxTokens
+      },
+      embeddingModelConfiguration: {
+        modelArn: "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v1"
+      },
+      type: "VECTOR",
+      knowledgeBaseConfiguration: {
+        type: "VECTOR",
+        vectorKnowledgeBaseConfiguration: {
+          embeddingModelArn: "arn:aws:bedrock:us-east-1::foundation-model/amazon.titan-embed-text-v1"
+        }
       }
     };
 
-    console.log("[Bedrock] Knowledge base configuration:", knowledgeBaseConfig);
+    // Create the knowledge base in AWS Bedrock
+    const command = new CreateKnowledgeBaseCommand(createKnowledgeBaseParams);
+    const response = await agentClient.send(command);
 
     // Store the knowledge base configuration in the course
     await storage.updateCourse(courseId, {
@@ -145,7 +100,7 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
         maxTokens: config.maxTokens,
         temperature: config.temperature,
         contextInstructions: config.contextInstructions,
-        knowledgeBaseId: knowledgeBaseConfig.id,
+        knowledgeBaseId: response.knowledgeBase?.knowledgeBaseId,
         lastUpdated: new Date().toISOString(),
         dataSource: config.dataSource,
         modelConfiguration: config.modelConfiguration
@@ -154,12 +109,38 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
 
     return { 
       success: true, 
-      knowledgeBaseId: knowledgeBaseConfig.id,
-      config: knowledgeBaseConfig
+      knowledgeBaseId: response.knowledgeBase?.knowledgeBaseId,
+      config: response.knowledgeBase
     };
 
   } catch (error) {
     console.error("[Bedrock] Error creating knowledge base:", error);
+    throw error;
+  }
+}
+
+// List all knowledge bases
+async function listKnowledgeBases() {
+  try {
+    const command = new ListKnowledgeBasesCommand({});
+    const response = await agentClient.send(command);
+    return response.knowledgeBaseSummaries;
+  } catch (error) {
+    console.error("[Bedrock] Error listing knowledge bases:", error);
+    throw error;
+  }
+}
+
+// Delete a knowledge base
+async function deleteKnowledgeBase(knowledgeBaseId: string) {
+  try {
+    const command = new DeleteKnowledgeBaseCommand({
+      knowledgeBaseId
+    });
+    await agentClient.send(command);
+    return true;
+  } catch (error) {
+    console.error("[Bedrock] Error deleting knowledge base:", error);
     throw error;
   }
 }
@@ -178,18 +159,18 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
       ? JSON.parse(course.knowledge_base) 
       : course.knowledge_base;
 
-    if (!knowledgeBase?.enabled) {
-      throw new Error("Course knowledge base is not enabled");
+    if (!knowledgeBase?.enabled || !knowledgeBase.knowledgeBaseId) {
+      throw new Error("Course knowledge base is not enabled or not created");
     }
 
-    // Get relevant content from the knowledge base
-    const contentQuery = new InvokeModelCommand({
-      modelId: knowledgeBase.modelId || "anthropic.claude-v2",
+    // Query the knowledge base
+    const queryCommand = new InvokeModelCommand({
+      modelId: knowledgeBase.modelId,
       body: JSON.stringify({
         knowledgeBaseId: knowledgeBase.knowledgeBaseId,
         query: userMessage,
         configuration: {
-          maxTokens: knowledgeBase.maxTokens || 1000,
+          maximumTokens: knowledgeBase.maxTokens || 1000,
           temperature: knowledgeBase.temperature || 0.7,
           instructions: knowledgeBase.contextInstructions || []
         }
@@ -198,9 +179,8 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
       accept: "application/json",
     });
 
-    const response = await bedrockClient.send(contentQuery);
-    const responseBody = new TextDecoder().decode(response.body);
-    const result = JSON.parse(responseBody);
+    const response = await runtimeClient.send(queryCommand);
+    const result = JSON.parse(new TextDecoder().decode(response.body));
 
     return result.answer || "No response generated from the model";
 
@@ -217,6 +197,9 @@ async function testKnowledgeBase(courseId: number): Promise<{
   details?: any;
 }> {
   try {
+    // List existing knowledge bases
+    const knowledgeBases = await listKnowledgeBases();
+
     const course = await storage.getCourse(courseId);
     if (!course) {
       return {
@@ -239,34 +222,25 @@ async function testKnowledgeBase(courseId: number): Promise<{
       };
     }
 
-    // Verify data source configuration
-    if (!knowledgeBase.dataSource?.config?.bucketName) {
+    // Check if knowledge base exists in AWS Bedrock
+    const existingKnowledgeBase = knowledgeBases?.find(
+      kb => kb.knowledgeBaseId === knowledgeBase.knowledgeBaseId
+    );
+
+    if (!existingKnowledgeBase) {
       return {
         success: false,
-        message: "Invalid data source configuration",
-        details: { dataSource: knowledgeBase.dataSource }
+        message: "Knowledge base not found in AWS Bedrock",
+        details: { knowledgeBaseId: knowledgeBase.knowledgeBaseId }
       };
     }
 
-    // Test model access
-    const testEmbed = new InvokeModelCommand({
-      modelId: "amazon.titan-embed-text-v1",
-      body: JSON.stringify({
-        inputText: "Test embedding generation",
-      }),
-      contentType: "application/json",
-      accept: "application/json",
-    });
-
-    await bedrockClient.send(testEmbed);
-
     return {
       success: true,
-      message: "Successfully tested knowledge base setup",
+      message: "Successfully verified knowledge base setup",
       details: {
-        knowledgeBaseId: knowledgeBase.knowledgeBaseId,
-        modelId: knowledgeBase.modelId,
-        dataSource: knowledgeBase.dataSource
+        knowledgeBase: existingKnowledgeBase,
+        modelId: knowledgeBase.modelId
       }
     };
 
@@ -282,6 +256,8 @@ async function testKnowledgeBase(courseId: number): Promise<{
 
 export {
   createKnowledgeBase,
+  listKnowledgeBases,
+  deleteKnowledgeBase,
   generateCourseResponse,
   testKnowledgeBase,
   type KnowledgeBaseConfig

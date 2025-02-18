@@ -61,11 +61,86 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const getCourseFolderName = (courseId: number, title: string) => {
     const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
     return `course_${courseId}_${sanitizedTitle}`;
   };
+
+  const createMutation = useMutation({
+    mutationFn: async (data: KnowledgeBaseConfig) => {
+      setIsCreating(true);
+      try {
+        const response = await fetch(`/api/courses/${course.id}/knowledge-base/create`, {
+          method: "POST",
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.message || "Failed to create knowledge base");
+        }
+
+        return response.json();
+      } finally {
+        setIsCreating(false);
+      }
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
+      setIsDialogOpen(false);
+      toast({ 
+        title: "Knowledge base created successfully",
+        description: `Knowledge Base ID: ${data.knowledgeBaseId}`
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to create knowledge base",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      setIsDeleting(true);
+      try {
+        const response = await fetch(`/api/courses/${course.id}/knowledge-base`, {
+          method: "DELETE",
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.message || "Failed to delete knowledge base");
+        }
+
+        return response.json();
+      } finally {
+        setIsDeleting(false);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
+      toast({ title: "Knowledge base deleted successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to delete knowledge base",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const updateMutation = useMutation({
     mutationFn: async (data: KnowledgeBaseConfig) => {
@@ -118,6 +193,19 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
     }
   });
 
+  const handleSubmit = async (data: KnowledgeBaseConfig) => {
+    if (data.enabled && !course.knowledge_base?.knowledgeBaseId) {
+      // Create new knowledge base
+      await createMutation.mutateAsync(data);
+    } else if (!data.enabled && course.knowledge_base?.knowledgeBaseId) {
+      // Delete existing knowledge base
+      await deleteMutation.mutateAsync();
+    } else {
+      // Just update settings
+      await updateMutation.mutateAsync(data);
+    }
+  };
+
   return (
     <Card className="mt-6">
       <CardHeader>
@@ -141,7 +229,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))} className="space-y-4">
+                <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
                   <Tabs defaultValue="general" className="w-full">
                     <TabsList>
                       <TabsTrigger value="general">General</TabsTrigger>
@@ -312,12 +400,32 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                     </TabsContent>
                   </Tabs>
 
-                  <div className="flex justify-end">
-                    <Button type="submit" disabled={updateMutation.isPending}>
-                      {updateMutation.isPending ? (
+                  <div className="flex justify-end space-x-2">
+                    {course.knowledge_base?.knowledgeBaseId && (
+                      <Button 
+                        type="button" 
+                        variant="destructive"
+                        disabled={isDeleting}
+                        onClick={() => deleteMutation.mutate()}
+                      >
+                        {isDeleting ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Deleting...
+                          </>
+                        ) : (
+                          'Delete Knowledge Base'
+                        )}
+                      </Button>
+                    )}
+                    <Button 
+                      type="submit" 
+                      disabled={isCreating || isDeleting}
+                    >
+                      {isCreating ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Saving...
+                          Creating Knowledge Base...
                         </>
                       ) : (
                         'Save Settings'
@@ -349,12 +457,20 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
             )}
           </div>
           {course.knowledge_base?.enabled && (
-            <div>
-              <p className="text-sm font-medium">Course Materials Location</p>
-              <p className="text-sm text-muted-foreground">
-                s3://{BUCKET_NAME}/courses/{getCourseFolderName(course.id, course.title)}/
-              </p>
-            </div>
+            <>
+              <div>
+                <p className="text-sm font-medium">Knowledge Base ID</p>
+                <p className="text-sm text-muted-foreground">
+                  {course.knowledge_base.knowledgeBaseId || 'Not created yet'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm font-medium">Course Materials Location</p>
+                <p className="text-sm text-muted-foreground">
+                  s3://{BUCKET_NAME}/courses/{getCourseFolderName(course.id, course.title)}/
+                </p>
+              </div>
+            </>
           )}
         </div>
       </CardContent>
@@ -877,11 +993,10 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
-        <div className="flex justify-center items-center min-h-[50vh]">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      </DashboardLayout>
+      <DashboardLayout><div className="flex justify-center items-center min-h-[50vh]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    </DashboardLayout>
     );
   }
 
@@ -992,7 +1107,7 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                                 <SelectValue placeholder="Select difficulty" />
                               </SelectTrigger>
                             </FormControl>
-<SelectContent>
+                            <SelectContent>
                               {DIFFICULTY_LEVELS.map((level) => (
                                 <SelectItem key={level} value={level}>
                                   {level.charAt(0).toUpperCase() + level.slice(1)}
@@ -1002,8 +1117,8 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
                           </Select>
                           <FormMessage />
                         </FormItem>
-                      )}
-                    />
+                        )}
+                      />
                     </div>
                     <FormField
                       control={form.control}
