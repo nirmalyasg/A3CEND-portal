@@ -221,6 +221,7 @@ export interface IStorage {
   getCourseContent(courseId: number): Promise<CourseContent[]>;
   getAllCourseContent(courseId: number): Promise<CourseContent[]>;
   updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent>;
+  updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent>;
 
   // Document Management
   createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument>;
@@ -1861,9 +1862,26 @@ export class DatabaseStorage implements IStorage {
           updatedAt: new Date()
         })
         .where(eq(courses.id, courseId));
-    } catch (error) {
-      console.error("Error updating course chat history:", error);
-      throw error;
+    } catch (err) {
+      console.error('Error updating course chat history:', err);
+      throw err;
+    }
+  }
+  async updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent> {
+    try {
+      const [updated] = await db
+        .update(courseContent)
+        .set({
+          status,
+          error: error || null,
+          updatedAt: new Date()
+        })
+        .where(eq(courseContent.id, id))
+        .returning();
+      return updated;
+    } catch (err) {
+      console.error('Error updating course content status:', err);
+      throw err;
     }
   }
 }

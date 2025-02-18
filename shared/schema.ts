@@ -121,13 +121,15 @@ export const courses = pgTable("courses", {
     contextInstructions: string[];
     maxTokens: number;
     temperature: number;
+    knowledgeBaseId?: string;  // Add optional knowledgeBaseId field
   }>().default({
     enabled: false,
     modelId: "anthropic.claude-v2",
     promptTemplate: "",
     contextInstructions: [],
     maxTokens: 500,
-    temperature: 0.7
+    temperature: 0.7,
+    knowledgeBaseId: undefined
   }).notNull(),
   chatHistory: jsonb("chat_history").$type<{
     messages: Array<{
@@ -939,14 +941,16 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
     promptTemplate: z.string(),
     contextInstructions: z.array(z.string()),
     maxTokens: z.number().int().min(1).max(4096),
-    temperature: z.number().min(0).max(1)
+    temperature: z.number().min(0).max(1),
+    knowledgeBaseId: z.string().optional(),
   }).default({
     enabled: false,
     modelId: "anthropic.claude-v2",
     promptTemplate: "",
     contextInstructions: [],
     maxTokens: 500,
-    temperature: 0.7
+    temperature: 0.7,
+    knowledgeBaseId: undefined
   }),
   chatHistory: z.object({
     messages: z.array(z.object({

@@ -834,7 +834,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      if (!course.knowledgeBase?.enabled) {
+      if (!course.knowledge_base?.enabled) {
         return res.status(400).json({
           success: false,
           message: "Course knowledge base is not enabled"

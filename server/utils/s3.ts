@@ -263,12 +263,12 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
       stream.on('error', (err) => reject(err));
       stream.on('end', () => {
         const fullBuffer = Buffer.concat(chunks);
-        console.log("Retrieved file buffer:", {
-          totalLength: fullBuffer.length,
-          firstBytes: fullBuffer.slice(0, 50).toString('hex'),
-          isPDF: fullBuffer.toString().startsWith('%PDF')
-        });
-        resolve(fullBuffer.toString('binary'));
+        const content = fullBuffer.toString('utf-8');
+
+        // Log first 100 characters for debugging
+        console.log("Retrieved file content preview:", content.slice(0, 100));
+
+        resolve(content);
       });
     });
   } catch (error) {
