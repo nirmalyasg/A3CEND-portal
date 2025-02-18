@@ -27,7 +27,7 @@ const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
 
 // Update path handling function to use correct capitalization
 function getCourseMaterialLocation(courseId: number, courseName: string): string {
-  const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  const sanitizedName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '_');
   return `Courses/course_${courseId}_${sanitizedName}`; // Note the capital 'C' in Courses
 }
 
