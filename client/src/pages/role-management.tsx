@@ -80,7 +80,12 @@ export default function RoleManagementPage() {
           throw new Error(response?.error || 'Failed to analyze job description');
         }
 
-        return response;
+        //Check for valid JSON response
+        const jsonData = await response.json();
+        if(typeof jsonData !== 'object'){
+          throw new Error("Invalid JSON response from server");
+        }
+        return jsonData;
       } catch (error) {
         console.error('Error in mutation:', error);
         throw error;

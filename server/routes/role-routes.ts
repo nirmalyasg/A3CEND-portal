@@ -24,6 +24,14 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
     }
 
     const analysis = await analyzeJobDescription(jobDescription);
+    
+    //Check for valid JSON response from OpenAI API
+    if (typeof analysis !== 'object' || analysis === null) {
+        console.error('Invalid JSON response from OpenAI API');
+        return res.status(500).json({ error: 'Invalid JSON response from OpenAI API' });
+    }
+
+
     console.log('Analysis result:', JSON.stringify(analysis, null, 2));
 
     return res.json(analysis);
