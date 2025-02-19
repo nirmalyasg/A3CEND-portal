@@ -1,6 +1,6 @@
 import express from 'express';
 import { analyzeJobDescription } from '../services/openai-service';
-import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreation } from '../utils/s3';
+import { uploadFileToS3, getFileContentFromS3 } from '../utils/s3';
 import fileUpload from 'express-fileupload';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
@@ -13,16 +13,10 @@ const router = express.Router();
 router.use(fileUpload({
   createParentPath: true,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-  useTempFiles: false, // Keep files in memory
-  debug: true, // Enable debug logs
-  abortOnLimit: true
+  useTempFiles: true,
+  tempFileDir: '/tmp/',
+  debug: true
 }));
-
-// Middleware to ensure JSON responses
-router.use((req, res, next) => {
-  res.setHeader('Content-Type', 'application/json');
-  next();
-});
 
 // Upload JD document
 router.post('/upload-jd', requireAuth, requireAdmin, async (req, res) => {
@@ -43,18 +37,12 @@ router.post('/upload-jd', requireAuth, requireAdmin, async (req, res) => {
     console.log('File received:', {
       name: file.name,
       size: file.size,
-      mimetype: file.mimetype,
-      encoding: file.encoding,
-      tempFilePath: file.tempFilePath
+      mimetype: file.mimetype
     });
-
-    if (!file.data) {
-      throw new Error('File data is missing');
-    }
 
     const username = req.user?.username || 'anonymous';
 
-    // Upload to S3 with proper folder structure
+    // Upload to S3
     console.log('Attempting S3 upload...');
     const s3Response = await uploadFileToS3(
       file.data,
@@ -177,7 +165,6 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-// Update the test endpoint
 router.get('/roles/test-s3-access', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log('Testing S3 access for content folder...');
@@ -213,7 +200,6 @@ router.get('/roles/test-s3-access', requireAuth, requireAdmin, async (req, res) 
   }
 });
 
-// Error handling middleware
 router.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error('Error in role routes:', err);
   res.status(500).json({
