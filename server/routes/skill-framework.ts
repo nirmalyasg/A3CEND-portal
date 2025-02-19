@@ -147,7 +147,7 @@ router.get('/roles/:id/skill-matches', async (req, res) => {
 
     console.log('Found employees with skills:', employeesResult.rows.length);
 
-    // Import and initialize OpenAI
+    // Initialize OpenAI
     const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
     // Analyze skill matches for each employee
@@ -164,57 +164,75 @@ router.get('/roles/:id/skill-matches', async (req, res) => {
           };
         }
 
-        // Create a detailed prompt for semantic analysis
-        const prompt = `
-          You are an expert in skill analysis and career development. Compare these skill sets and provide a detailed analysis:
+        // Enhanced prompt for semantic analysis
+        const prompt = `As an expert in skill analysis and career development, perform a detailed semantic analysis of the following skill sets:
 
-          Role Required Skills:
-          ${roleSkills.map(skill => `
-            Skill: ${skill.name}
-            Definition: ${skill.definition}
-            Category: ${skill.category}
-          `).join('\n')}
+Role Required Skills:
+${roleSkills.map(skill => `- ${skill.name} (${skill.category}): ${skill.definition}`).join('\n')}
 
-          Employee's Skills:
-          ${employee.extracted_skills.map(skill => `- ${skill}`).join('\n')}
+Employee's Current Skills:
+${employee.extracted_skills.join('\n')}
 
-          Analyze the alignment between these skill sets, considering:
-          1. Direct matches
-          2. Related or transferable skills
-          3. Skill similarities and overlaps
-          4. Potential for quick skill acquisition based on existing skillset
+Analyze these skills semantically, considering:
+1. Direct matches or near-synonyms
+2. Skills that are semantically related or serve similar functions
+3. Transferable skills that could apply to the role requirements
+4. The overall skill coverage and potential
 
-          Provide a JSON response with:
-          {
-            "match_percentage": number (0-100),
-            "analysis": string (detailed analysis of matches and gaps),
-            "matching_skills": string[] (list of matched or closely related skills),
-            "skill_gaps": string[] (list of missing critical skills),
-            "development_areas": string (suggestions for skill development)
-          }
-        `;
+Provide your analysis in the following format:
+
+1. First, list all matching or closely related skills with explanations
+2. Then, identify any significant skill gaps
+3. Suggest specific development areas
+4. Finally, provide a match percentage based on semantic relevance
+
+Format your response exactly like this example:
+{
+  "matchingSkills": ["skill1 - reason", "skill2 - reason"],
+  "skillGaps": ["gap1", "gap2"],
+  "developmentAreas": "specific areas to focus on",
+  "analysis": "detailed analysis of the match",
+  "matchPercentage": 85
+}`;
 
         console.log('Analyzing skills for employee:', employee.id);
 
         const response = await openai.chat.completions.create({
           model: "gpt-4",
-          messages: [{ role: "user", content: prompt }],
-          response_format: { type: "json_object" },
+          messages: [{ 
+            role: "system", 
+            content: "You are an AI expert in skill analysis and career development. Provide detailed, practical analysis focusing on semantic matching of skills."
+          },
+          { 
+            role: "user", 
+            content: prompt 
+          }],
           temperature: 0.7,
         });
 
         console.log('OpenAI response received for employee:', employee.id);
-        const analysis = JSON.parse(response.choices[0].message.content);
+
+        // Parse the response, handling potential JSON formatting issues
+        let analysis;
+        try {
+          const content = response.choices[0].message.content;
+          const jsonStart = content.indexOf('{');
+          const jsonEnd = content.lastIndexOf('}') + 1;
+          analysis = JSON.parse(content.slice(jsonStart, jsonEnd));
+        } catch (error) {
+          console.error('Error parsing OpenAI response:', error);
+          throw new Error('Failed to parse skill analysis response');
+        }
 
         return {
           employeeId: employee.id,
           name: employee.name || 'Unknown',
           email: employee.email,
-          matchPercentage: analysis.match_percentage,
+          matchPercentage: analysis.matchPercentage,
           analysis: analysis.analysis,
-          matchingSkills: analysis.matching_skills,
-          skillGaps: analysis.skill_gaps,
-          developmentAreas: analysis.development_areas
+          matchingSkills: analysis.matchingSkills,
+          skillGaps: analysis.skillGaps,
+          developmentAreas: analysis.developmentAreas
         };
       } catch (error) {
         console.error('Error analyzing skills for employee:', employee.id, error);
