@@ -13,9 +13,30 @@ router.use((req, res, next) => {
     method: req.method,
     path: req.path,
     fullUrl: req.originalUrl,
-    body: req.body
+    body: req.body,
+    query: req.query,
+    params: req.params
   });
   next();
+});
+
+// Get all roles
+router.get('/', async (req, res) => {
+  try {
+    console.log('[Role Routes] Fetching all roles');
+    const allRoles = await db.query.roles.findMany({
+      with: {
+        department: true
+      }
+    });
+    console.log('[Role Routes] Found roles:', allRoles.length);
+    return res.json(allRoles);
+  } catch (error) {
+    console.error('[Role Routes] Error fetching roles:', error);
+    return res.status(500).json({ 
+      error: error instanceof Error ? error.message : 'Failed to fetch roles' 
+    });
+  }
 });
 
 // Test endpoint for job description analysis - support both GET and POST
@@ -116,6 +137,14 @@ router.post('/project', requireAuth, requireAdmin, async (req, res) => {
       error: error instanceof Error ? error.message : 'Failed to create project role' 
     });
   }
+});
+
+// Error handling middleware specific to role routes
+router.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('[Role Routes] Error:', err);
+  res.status(500).json({
+    error: err instanceof Error ? err.message : 'An unexpected error occurred'
+  });
 });
 
 export default router;
