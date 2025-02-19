@@ -10,15 +10,16 @@ const router = express.Router();
 // Test endpoint for job description analysis
 router.post('/analyze-job-description/test', requireAuth, requireAdmin, async (req, res) => {
   try {
+    console.log('Test endpoint hit - analyzing job description');
     const jobDescription = `The Data Scientist / Sr. Data Scientist will play a critical role in driving data-driven decision-making for our clients. This role involves leveraging advanced analytics, machine learning, and AI techniques on pharmaceutical industry datasets—such as sales, claims, and payer datasets from different sources to uncover actionable insights and support strategic business decisions.
 
 A successful candidate should have a strong background in the biopharma and/or healthcare industry, with proven experience in statistical modeling, predictive analytics, and managing complex data science projects. The candidate should be proactive, with a track record of generating impactful insights and delivering data-driven solutions to clients.
 
 The ideal candidate will be adept at building and deploying machine learning models, developing algorithms, and working with large datasets in a Data Lake environment. They should be capable of integrating, harmonizing, and transforming raw data into predictive models and analytical solutions.`;
 
-    console.log('Testing job description analysis...');
+    console.log('Calling OpenAI service...');
     const analysis = await analyzeJobDescription(jobDescription);
-    console.log('Analysis result:', analysis);
+    console.log('Analysis completed:', analysis);
 
     return res.json(analysis);
   } catch (error) {
@@ -84,4 +85,5 @@ router.post('/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+// Make sure this is the default export
 export default router;

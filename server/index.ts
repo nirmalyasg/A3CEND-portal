@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import skillAnalyticsRouter from "./routes/skill-analytics";
 import { documentsRouter } from "./routes/documents";
-import roleRouter from "./routes/role-routes";  // Add this import
+import roleRouter from "./routes/role-routes";  // Ensure we're importing the default export
 import session from "express-session";
 import { setupAuth } from "./auth";
 
@@ -50,7 +50,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Register routes after auth setup
+// Register routes after auth setup - Make sure routes are registered before the catch-all handler
 app.use('/api/skill-framework', skillFrameworkRouter);
 app.use('/api/analytics', skillAnalyticsRouter);
 app.use('/api/documents', documentsRouter);
@@ -68,7 +68,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Request logging middleware
+// Request logging middleware should come after routes
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
