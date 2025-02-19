@@ -61,7 +61,8 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       ],
       response_format: { type: "json_object" },
       temperature: 0.3,
-      max_tokens: 1500
+      max_tokens: 1500,
+      response_format: { type: "json_object" }
     });
 
     if (!response.choices[0]?.message?.content) {
