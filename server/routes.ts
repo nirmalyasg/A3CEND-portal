@@ -20,7 +20,6 @@ import {BUCKET_NAME} from "./config";
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
 import roleRouter from "./routes/role-routes";  // Fixed import path
 
-
 // Add helper function (implementation depends on your S3 setup)
 async function getFileContentFromS3(fileKey: string): Promise<string | null> {
   try {
@@ -120,12 +119,29 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication after session middleware
   setupAuth(app);
 
+  // Debug middleware to log request details before routing
+  app.use((req, res, next) => {
+    console.log("Request debug:", {
+      path: req.path,
+      method: req.method,
+      fullUrl: req.originalUrl,
+      headers: req.headers,
+      hasSession: !!req.session,
+      isAuthenticated: req.isAuthenticated?.(),
+      sessionID: req.sessionID,
+      user: req.user ? { id: req.user.id } : null
+    });
+    next();
+  });
+
+  console.log("Initializing server with routes...");
+
   // Mount routers first
   app.use("/api/documents", documentsRouter);
   app.use("/api/learning-paths", learningPathsRouter);
   app.use("/api", skillFrameworkRouter);
   app.use("/api/linkedin", linkedInRouter);
-  app.use("/api/roles", roleRouter); // Ensure role routes are mounted correctly
+  app.use("/api/roles", roleRouter); // Mount role routes
 
   // Debug logging for mounted routes
   console.log("Mounted routes:", {
@@ -913,7 +929,7 @@ export function registerRoutes(app: Express): Server {
   // Add a new test endpoint to check specific bucket paths
   app.get("/api/test-bucket-path", async (req, res) => {
     try {
-      // Test the specific path where content was uploaded
+            // Test the specific path where content was uploaded
       const specificPath = "Courses/Content 1";
       const result = await testBucketPath(specificPath);
 
