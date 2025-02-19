@@ -10,7 +10,6 @@ async function testBedrockAccess() {
   console.log("Using AWS Region:", AWS_REGION);
   console.log("Using Role ARN:", BEDROCK_AGENT_ROLE);
 
-  // Initialize the Bedrock client with credentials
   const agentClient = new BedrockAgentClient({
     region: AWS_REGION,
     credentials: {
@@ -65,6 +64,14 @@ async function testBedrockAccess() {
     };
 
     console.log("Create params:", JSON.stringify(createParams, null, 2));
+
+    // Add additional permission verification
+    console.log("\nVerifying AWS credentials and permissions...");
+    console.log("AWS Access Key ID:", process.env.AWS_ACCESS_KEY_ID ? "Present" : "Missing");
+    console.log("AWS Secret Access Key:", process.env.AWS_SECRET_ACCESS_KEY ? "Present" : "Missing");
+    console.log("AWS Role ARN:", BEDROCK_AGENT_ROLE);
+    console.log("AWS Region:", AWS_REGION);
+
     const createCommand = new CreateKnowledgeBaseCommand(createParams);
     const createResponse = await agentClient.send(createCommand);
 
@@ -83,61 +90,35 @@ async function testBedrockAccess() {
   } catch (error) {
     console.error("Failed to access Bedrock:", error);
 
-    // Print IAM setup instructions if we get a permissions error
     if (error.message && (error.message.includes('security_exception') || error.message.includes('AccessDenied'))) {
       console.log("\nRequired AWS IAM Setup:");
       console.log(`
-1. For IAM User (AWS_ACCESS_KEY_ID):
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Effect": "Allow",
-            "Action": [
-                "bedrock:CreateKnowledgeBase",
-                "bedrock:ListKnowledgeBases",
-                "bedrock:GetKnowledgeBase",
-                "bedrock-agent:CreateKnowledgeBase",
-                "bedrock-agent:ListKnowledgeBases",
-                "bedrock-agent:GetKnowledgeBase",
-                "bedrock:InvokeModel",
-                "aoss:CreateCollection",
-                "aoss:ListCollections",
-                "aoss:UpdateCollection",
-                "aoss:CreateSecurityPolicy",
-                "aoss:GetSecurityPolicy",
-                "aoss:CreateAccessPolicy",
-                "aoss:GetAccessPolicy"
-            ],
-            "Resource": "*"
-        },
-        {
-            "Effect": "Allow",
-            "Action": "iam:PassRole",
-            "Resource": "${BEDROCK_AGENT_ROLE}"
-        }
-    ]
-}
+1. Required OpenSearch Serverless Setup:
+- Collection Name: ${OPENSEARCH_COLLECTION}
+- Vector Index Name: ${VECTOR_INDEX}
+- Access Policy Name: bedrock-kb-access
 
-2. For BedrockAgentRole:
+2. OpenSearch Permissions Required:
+- aoss:CreateAccessPolicy
+- aoss:UpdateAccessPolicy
+- aoss:GetAccessPolicy
+- aoss:CreateSecurityPolicy
+- aoss:UpdateSecurityPolicy
+- aoss:GetSecurityPolicy
+
+3. Bedrock Role Permissions:
 {
     "Version": "2012-10-17",
     "Statement": [
         {
             "Effect": "Allow",
             "Action": [
-                "aoss:CreateCollection",
-                "aoss:ListCollections",
-                "aoss:UpdateCollection",
-                "aoss:CreateSecurityPolicy",
-                "aoss:GetSecurityPolicy",
                 "aoss:CreateAccessPolicy",
+                "aoss:UpdateAccessPolicy",
                 "aoss:GetAccessPolicy",
-                "aoss:DeleteCollection",
-                "aoss:ListAccessPolicies",
-                "aoss:ListSecurityPolicies",
-                "aoss:ListCollectionItems",
-                "aoss:BatchGetCollection",
+                "aoss:CreateSecurityPolicy",
+                "aoss:UpdateSecurityPolicy",
+                "aoss:GetSecurityPolicy",
                 "bedrock:InvokeModel"
             ],
             "Resource": "*"
@@ -145,7 +126,7 @@ async function testBedrockAccess() {
     ]
 }
 
-3. For BedrockAgentRole Trust Relationship:
+4. Trust Relationship for BedrockAgentRole:
 {
     "Version": "2012-10-17",
     "Statement": [
@@ -161,11 +142,7 @@ async function testBedrockAccess() {
             "Action": "sts:AssumeRole"
         }
     ]
-}
-
-4. Create OpenSearch Collection:
-aws opensearch create-collection --name ${OPENSEARCH_COLLECTION} --type "VECTORSEARCH"
-`);
+}`);
     }
 
     return {
