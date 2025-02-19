@@ -98,11 +98,18 @@ export default function RoleManagementPage() {
         body: uploadFormData,
       });
 
-      if (response.success && response.fileKey) {
-        await analyzeJobDescriptionMutation.mutateAsync(response.fileKey);
-      } else {
-        throw new Error(response.error || 'Failed to upload file');
+      console.log('Upload response:', response);
+      
+      if (!response || !response.success) {
+        throw new Error(response?.error || 'Failed to upload file');
       }
+
+      const fileKey = response.fileKey || response.data?.fileKey;
+      if (!fileKey) {
+        throw new Error('No file key received from server');
+      }
+
+      await analyzeJobDescriptionMutation.mutateAsync(fileKey);
     } catch (error) {
       console.error('Failed to upload job description:', error);
       toast({
