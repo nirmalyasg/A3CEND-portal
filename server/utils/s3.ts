@@ -350,8 +350,8 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
   }
 }
 
-// Add test for specific bucket path
-export async function testBucketPath(path: string = 'content/job-descriptions') {
+// Update the testBucketPath function to be more specific
+export async function testBucketPath(path: string = 'a3cend-kb/content') {
   try {
     if (!BUCKET_NAME) {
       console.error('Missing S3_BUCKET_NAME configuration');

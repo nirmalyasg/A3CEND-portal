@@ -177,24 +177,33 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-// Add test endpoint to verify S3 access
+// Update the test endpoint
 router.get('/roles/test-s3-access', requireAuth, requireAdmin, async (req, res) => {
   try {
-    console.log('Testing S3 access for job descriptions folder...');
+    console.log('Testing S3 access for content folder...');
 
-    // Test the specific path for job descriptions
-    const pathTest = await testBucketPath('content/job-descriptions');
-    console.log('Path test result:', pathTest);
+    // Test the specific content path
+    const pathTest = await testBucketPath('content');
+    console.log('Content path test result:', pathTest);
 
-    // Test folder creation
-    const folderTest = await testFolderCreation();
-    console.log('Folder creation test result:', folderTest);
+    // If content path exists, test folder creation
+    if (pathTest.success) {
+      const folderTest = await testFolderCreation();
+      console.log('Folder creation test result:', folderTest);
+
+      return res.json({
+        success: true,
+        pathTest,
+        folderTest
+      });
+    }
 
     return res.json({
-      success: true,
-      pathTest,
-      folderTest
+      success: false,
+      error: 'Could not access content folder',
+      pathTest
     });
+
   } catch (error) {
     console.error('Error testing S3 access:', error);
     return res.status(500).json({
