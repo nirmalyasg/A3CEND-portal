@@ -7,7 +7,7 @@ import { users, User, courses, Course, learningPaths, LearningPath, skills, Skil
   Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, 
   coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, 
   tmsProfiles, TmsProfile, employeeCohorts, EmployeeCohort, learningPathAssignments, 
-  cohortLearningPathAssignments, CohortLearningPathAssignment, LearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument, roles, Role, skillFramework, Employee } from "@shared/schema";
+  cohortLearningPathAssignments, CohortLearningPathAssignment, LearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -234,19 +234,6 @@ export interface IStorage {
 
   // Course Chat History Management
   updateCourseChatHistory(courseId: number, chatHistory: { messages: { role: 'user' | 'assistant'; content: string; timestamp: string; }[] }): Promise<void>;
-
-  roles: {
-    findById(id: number): Promise<Role | undefined>;
-  };
-
-  roleSkills: {
-    findByRoleId(roleId: number): Promise<{ name: string; definition: string }[]>;
-  };
-
-  employees: {
-    findAll(): Promise<Employee[]>;
-    findByRoleId(roleId: number): Promise<Employee[]>;
-  };
 }
 
 export class DatabaseStorage implements IStorage {
@@ -872,7 +859,7 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getCoachingTopic(id: number): Promise<CoachingTopic |undefined> {
+  async getCoachingTopic(id: number): Promise<CoachingTopic | undefined> {
     const [topic] = await db.select().from(coachingTopics).where(eq(coachingTopics.id, id));
     return topic;
   }
@@ -884,7 +871,7 @@ export class DatabaseStorage implements IStorage {
   async updateCoachingTopic(id: number, data: Partial<CoachingTopic>): Promise<CoachingTopic> {
     const [updated] = await db
       .update(coachingTopics)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...data, updatedAt: newDate() })
       .where(eq(coachingTopics.id, id))
       .returning();
     return updated;
@@ -1908,48 +1895,6 @@ export class DatabaseStorage implements IStorage {
       throw err;
     }
   }
-  roles = {
-    async findById(id: number) {
-      const [role] = await db
-        .select()
-        .from(roles)
-        .where(eq(roles.id, id));
-      return role;
-    }
-  };
-
-  roleSkills = {
-    async findByRoleId(roleId: number) {
-      const roleSkillsList = await db
-        .select({
-          name: skills.name,
-          definition: skills.definition
-        })
-        .from(skillFramework)
-        .innerJoin(skills, eq(skillFramework.skillId, skills.id))
-        .where(eq(skillFramework.roleId, roleId));
-
-      return roleSkillsList;
-    }
-  };
-
-  employees = {
-    async findAll() {
-      return db
-        .select()
-        .from(hrmsProfiles)
-        .orderBy(hrmsProfiles.firstName);
-    },
-
-    async findByRoleId(roleId: number) {
-      return db
-        .select()
-        .from(hrmsProfiles)
-        .innerJoin(skillFramework, eq(hrmsProfiles.id, skillFramework.employeeId))
-        .where(eq(skillFramework.roleId, roleId))
-        .orderBy(hrmsProfiles.firstName);
-    }
-  };
 }
 
 export const storage = new DatabaseStorage();
