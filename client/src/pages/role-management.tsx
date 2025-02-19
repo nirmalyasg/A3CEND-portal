@@ -112,8 +112,10 @@ export default function RoleManagementPage() {
 
       return response.data;
     },
-    onSuccess: (data) => {
-      setAnalyzedData(data);
+    onSuccess: (response) => {
+      const analysisData = response.data || response;
+      setAnalyzedData(analysisData);
+      console.log('Analyzed data:', analysisData);
       toast({
         title: "Job Description Analyzed",
         description: "The job description has been successfully analyzed. Review the extracted information below.",
