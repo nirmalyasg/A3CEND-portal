@@ -25,17 +25,10 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
     }
 
     console.log('Starting job description analysis...');
-    console.log('Job description length:', jobDescription.length);
-
     const analysis = await analyzeJobDescription(jobDescription);
-
-    console.log('Analysis completed successfully');
-    console.log('Analysis result:', JSON.stringify(analysis, null, 2));
-
-    return res.json({
-      success: true,
-      data: analysis
-    });
+    
+    // Return raw analysis without wrapping
+    return res.json(analysis);
   } catch (error) {
     console.error('Error analyzing job description:', error);
     return res.status(500).json({ 
