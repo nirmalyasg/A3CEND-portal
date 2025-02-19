@@ -1246,6 +1246,12 @@ export function registerRoutes(app: Express): Server {
       }
 
       const course = await storage.getCourse(courseId);
+      console.log("[Knowledge Base] Course data:", {
+        courseId,
+        foundCourse: !!course,
+        user: req.user.id
+      });
+
       if (!course) {
         return res.status(404).json({
           success: false,
@@ -1285,19 +1291,35 @@ export function registerRoutes(app: Express): Server {
 
       console.log("[Knowledge Base] Formatted config:", JSON.stringify(knowledgeBaseConfig, null, 2));
 
-      // Create the knowledge base
-      const result = await createKnowledgeBase(courseId, knowledgeBaseConfig);
+      try {
+        // Create the knowledge base
+        const result = await createKnowledgeBase(courseId, knowledgeBaseConfig);
 
-      console.log("[Knowledge Base] Creation result:", JSON.stringify(result, null, 2));
+        console.log("[Knowledge Base] Creation result:", result);
 
-      res.json({
-        success: true,
-        data: result
-      });
+        return res.json({
+          success: true,
+          data: result
+        });
+
+      } catch (error: any) {
+        console.error("[Knowledge Base] AWS Bedrock error:", error);
+
+        // Handle permission errors specifically
+        if (error.message?.includes("is not authorized")) {
+          return res.status(403).json({
+            success: false,
+            message: "AWS IAM user lacks required permissions. Please ensure the IAM user has bedrock:CreateKnowledgeBase permission.",
+            error: error.message
+          });
+        }
+
+        throw error; // Let the outer catch handle other errors
+      }
 
     } catch (error) {
       console.error("[Knowledge Base] Error creating knowledge base:", error);
-      res.status(500).json({
+      return res.status(500).json({
         success: false,
         message: error instanceof Error ? error.message : "Failed to create knowledge base",
         error: error instanceof Error ? error.stack : undefined

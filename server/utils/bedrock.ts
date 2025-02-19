@@ -62,11 +62,40 @@ export type KnowledgeBaseConfig = {
   };
 };
 
+// Verify AWS Bedrock permissions
+async function verifyBedrockPermissions(): Promise<{ 
+  hasPermission: boolean; 
+  error?: string;
+}> {
+  try {
+    // Try to list knowledge bases as a permissions test
+    await listKnowledgeBases();
+    return { hasPermission: true };
+  } catch (error: any) {
+    console.error("[Bedrock] Permission verification failed:", error);
+    const errorMessage = error.message || "Unknown error";
+    const isPermissionError = errorMessage.includes("is not authorized");
+
+    return {
+      hasPermission: false,
+      error: isPermissionError ? 
+        "AWS IAM user lacks required Bedrock permissions. Please ensure the IAM user has bedrock:CreateKnowledgeBase and related permissions." :
+        `Failed to verify Bedrock permissions: ${errorMessage}`
+    };
+  }
+}
+
 // Create a knowledge base for a course
 async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
   try {
     console.log("[Bedrock] Starting knowledge base creation for course:", courseId);
     console.log("[Bedrock] Configuration:", JSON.stringify(config, null, 2));
+
+    // Verify permissions first
+    const permissionCheck = await verifyBedrockPermissions();
+    if (!permissionCheck.hasPermission) {
+      throw new Error(permissionCheck.error);
+    }
 
     // Get course and validate
     const course = await storage.getCourse(courseId);
@@ -206,6 +235,15 @@ async function testKnowledgeBase(courseId: number): Promise<{
 }> {
   try {
     console.log("[Bedrock] Testing knowledge base for course:", courseId);
+
+    // Check permissions first
+    const permissionCheck = await verifyBedrockPermissions();
+    if (!permissionCheck.hasPermission) {
+      return {
+        success: false,
+        message: permissionCheck.error || "Failed to verify Bedrock permissions",
+      };
+    }
 
     // List existing knowledge bases
     const knowledgeBases = await listKnowledgeBases();
