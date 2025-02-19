@@ -8,12 +8,24 @@ import { documentsRouter } from "./routes/documents";
 import roleRouter from "./routes/role-routes";  // Ensure we're importing the default export
 import session from "express-session";
 import { setupAuth } from "./auth";
+import fileUpload from 'express-fileupload';
 
 const app = express();
 
-// Basic middleware
+// Add file upload middleware with proper configuration
+app.use(fileUpload({
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max file size
+  useTempFiles: true,
+  tempFileDir: '/tmp/',
+  abortOnLimit: true,
+  debug: true,
+  safeFileNames: true,
+  preserveExtension: true
+}));
+
+// Then configure other middleware
 app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+app.use(express.urlencoded({ extended: true }));
 
 // Set up session first
 const sessionSettings: session.SessionOptions = {
@@ -33,15 +45,16 @@ if (app.get("env") === "production") {
 
 app.use(session(sessionSettings));
 
-// Set up authentication after session
+// Setup authentication after session middleware
 setupAuth(app);
 
-// Debug middleware to log session and auth state
+// Debug middleware to log request details before routing
 app.use((req, res, next) => {
   console.log("Request debug:", {
     path: req.path,
     method: req.method,
     fullUrl: req.originalUrl,
+    headers: req.headers,
     hasSession: !!req.session,
     isAuthenticated: req.isAuthenticated?.(),
     sessionID: req.sessionID,
