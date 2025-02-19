@@ -20,6 +20,12 @@ router.use((req, res, next) => {
   next();
 });
 
+// Set JSON content type for all responses
+router.use((req, res, next) => {
+  res.setHeader('Content-Type', 'application/json');
+  next();
+});
+
 // Get all roles
 router.get('/', async (req, res) => {
   try {
@@ -30,10 +36,14 @@ router.get('/', async (req, res) => {
       }
     });
     console.log('[Role Routes] Found roles:', allRoles.length);
-    return res.json(allRoles);
+    return res.json({
+      success: true,
+      data: allRoles
+    });
   } catch (error) {
     console.error('[Role Routes] Error fetching roles:', error);
     return res.status(500).json({ 
+      success: false,
       error: error instanceof Error ? error.message : 'Failed to fetch roles' 
     });
   }
@@ -54,10 +64,14 @@ The ideal candidate will be adept at building and deploying machine learning mod
       const analysis = await analyzeJobDescription(jobDescription);
       console.log('[Role Routes] Analysis completed:', analysis);
 
-      return res.json(analysis);
+      return res.json({
+        success: true,
+        data: analysis
+      });
     } catch (error) {
       console.error('[Role Routes] Error in test analysis:', error);
       return res.status(500).json({ 
+        success: false,
         error: error instanceof Error ? error.message : 'Failed to analyze job description'
       });
     }
@@ -75,10 +89,14 @@ The ideal candidate will be adept at building and deploying machine learning mod
       const analysis = await analyzeJobDescription(jobDescription);
       console.log('[Role Routes] Analysis completed:', analysis);
 
-      return res.json(analysis);
+      return res.json({
+        success: true,
+        data: analysis
+      });
     } catch (error) {
       console.error('[Role Routes] Error in test analysis:', error);
       return res.status(500).json({ 
+        success: false,
         error: error instanceof Error ? error.message : 'Failed to analyze job description'
       });
     }
@@ -90,17 +108,24 @@ router.post('/analyze-job-description', requireAuth, requireAdmin, async (req, r
     const { jobDescription } = req.body;
 
     if (!jobDescription || typeof jobDescription !== 'string') {
-      return res.status(400).json({ error: 'Valid job description is required' });
+      return res.status(400).json({ 
+        success: false,
+        error: 'Valid job description is required' 
+      });
     }
 
     console.log('[Role Routes] Analyzing job description:', jobDescription);
     const analysis = await analyzeJobDescription(jobDescription);
     console.log('[Role Routes] Analysis result:', analysis);
 
-    return res.json(analysis);
+    return res.json({
+      success: true,
+      data: analysis
+    });
   } catch (error) {
     console.error('[Role Routes] Error analyzing job description:', error);
     return res.status(500).json({ 
+      success: false,
       error: error instanceof Error ? error.message : 'Failed to analyze job description'
     });
   }
@@ -111,7 +136,10 @@ router.post('/project', requireAuth, requireAdmin, async (req, res) => {
     const { name, description, departmentId } = req.body;
 
     if (!name || !description || !departmentId) {
-      return res.status(400).json({ error: 'Missing required fields' });
+      return res.status(400).json({ 
+        success: false,
+        error: 'Missing required fields' 
+      });
     }
 
     // Verify department exists
@@ -120,7 +148,10 @@ router.post('/project', requireAuth, requireAdmin, async (req, res) => {
     });
 
     if (!department) {
-      return res.status(404).json({ error: 'Department not found' });
+      return res.status(404).json({ 
+        success: false,
+        error: 'Department not found' 
+      });
     }
 
     const [newRole] = await db.insert(roles).values({
@@ -130,10 +161,14 @@ router.post('/project', requireAuth, requireAdmin, async (req, res) => {
       isProjectRole: true
     }).returning();
 
-    return res.json(newRole);
+    return res.json({
+      success: true,
+      data: newRole
+    });
   } catch (error) {
     console.error('[Role Routes] Error creating project role:', error);
     return res.status(500).json({ 
+      success: false,
       error: error instanceof Error ? error.message : 'Failed to create project role' 
     });
   }
@@ -143,6 +178,7 @@ router.post('/project', requireAuth, requireAdmin, async (req, res) => {
 router.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error('[Role Routes] Error:', err);
   res.status(500).json({
+    success: false,
     error: err instanceof Error ? err.message : 'An unexpected error occurred'
   });
 });
