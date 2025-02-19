@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft, UserCircle2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -12,6 +12,11 @@ interface Employee {
   id: number;
   name: string;
   email: string;
+  skills?: {
+    name: string;
+    level: string;
+    yearsOfExperience: number;
+  }[];
 }
 
 interface RoleDetails {
@@ -31,13 +36,27 @@ interface RoleDetails {
   employees: Employee[];
 }
 
+interface EmployeeMatch {
+  employee: Employee;
+  matchPercentage: number;
+}
+
+interface EmployeeMatches {
+  employeesInRole: Employee[];
+  potentialMatches: EmployeeMatch[];
+}
+
 export default function RoleDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
   const roleId = parseInt(params.id);
 
-  // Updated query key to match the server endpoint
-  const { data: roleDetails, isLoading, error } = useQuery<RoleDetails>({
+  const { data: roleDetails, isLoading: loadingRole } = useQuery<RoleDetails>({
     queryKey: [`/api/skill-framework/roles/${roleId}`],
+    enabled: !isNaN(roleId),
+  });
+
+  const { data: employeeMatches, isLoading: loadingMatches } = useQuery<EmployeeMatches>({
+    queryKey: [`/api/roles/${roleId}/employee-matches`],
     enabled: !isNaN(roleId),
   });
 
@@ -54,7 +73,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     );
   }
 
-  if (isLoading) {
+  if (loadingRole || loadingMatches) {
     return (
       <DashboardLayout>
         <div className="flex h-full items-center justify-center">
@@ -64,13 +83,13 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     );
   }
 
-  if (error || !roleDetails) {
+  if (!roleDetails) {
     return (
       <DashboardLayout>
         <div className="container mx-auto py-6">
           <div className="text-center text-red-500">
             <h2 className="text-2xl font-bold">Error Loading Role Details</h2>
-            <p>{error instanceof Error ? error.message : "Role not found"}</p>
+            <p>Role not found</p>
           </div>
         </div>
       </DashboardLayout>
@@ -117,11 +136,11 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
 
           <Card className="p-6">
             <h2 className="text-xl font-semibold mb-4">
-              Employees in this Role ({roleDetails.employees.length})
+              Employees in this Role ({employeeMatches?.employeesInRole.length || 0})
             </h2>
-            {roleDetails.employees.length > 0 ? (
+            {employeeMatches?.employeesInRole.length ? (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {roleDetails.employees.map((employee) => (
+                {employeeMatches.employeesInRole.map((employee) => (
                   <Card key={employee.id} className="p-4">
                     <div className="flex items-center gap-4">
                       <Avatar>
@@ -142,6 +161,54 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
             ) : (
               <p className="text-muted-foreground text-center py-4">
                 No employees currently assigned to this role
+              </p>
+            )}
+          </Card>
+
+          <Card className="p-6">
+            <h2 className="text-xl font-semibold mb-4">
+              Potential Matches
+            </h2>
+            {employeeMatches?.potentialMatches.length ? (
+              <div className="grid gap-4">
+                {employeeMatches.potentialMatches.map(({ employee, matchPercentage }) => (
+                  <Card key={employee.id} className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <Avatar>
+                          <AvatarFallback>
+                            {employee.name.split(" ").map((n) => n[0]).join("")}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <h3 className="font-semibold">{employee.name}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {employee.email}
+                          </p>
+                          {employee.skills && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {employee.skills.map((skill, idx) => (
+                                <Badge key={idx} variant="secondary">
+                                  {skill.name} ({skill.level})
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <Badge 
+                        variant={matchPercentage > 75 ? "default" : "secondary"}
+                        className="text-lg"
+                      >
+                        {matchPercentage}% Match
+                      </Badge>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-center py-4">
+                No potential matches found
               </p>
             )}
           </Card>
