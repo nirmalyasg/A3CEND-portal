@@ -7,6 +7,41 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 
 const router = express.Router();
 
+// Test endpoint for debugging OpenAI integration
+router.post('/roles/test-analysis', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { jobDescription } = req.body;
+
+    if (!jobDescription || typeof jobDescription !== 'string') {
+      return res.status(400).json({ error: 'Valid job description is required' });
+    }
+
+    // Log the input
+    console.log('\n--- Test Analysis Input ---');
+    console.log('Job Description:', jobDescription);
+
+    // Get the OpenAI response
+    const analysis = await analyzeJobDescription(jobDescription);
+
+    // Log the output
+    console.log('\n--- Test Analysis Output ---');
+    console.log('OpenAI Response:', JSON.stringify(analysis, null, 2));
+
+    return res.json({
+      success: true,
+      data: analysis
+    });
+  } catch (error) {
+    console.error('\n--- Test Analysis Error ---');
+    console.error('Error:', error);
+    return res.status(500).json({ 
+      error: error instanceof Error ? error.message : 'Failed to analyze job description',
+      details: error instanceof Error ? error.stack : undefined
+    });
+  }
+});
+
+// Existing analyze endpoint
 router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { jobDescription } = req.body;
