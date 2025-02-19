@@ -63,10 +63,28 @@ interface Department {
   description: string;
 }
 
+interface Skill {
+  id: number;
+  name: string;
+  description: string;
+  definition: string;
+  competencyArea: string;
+  assignments: Array<{
+    department: {
+      id: number;
+      name: string;
+    };
+    role: {
+      id: number;
+      name: string;
+    };
+  }>;
+}
+
 function SkillManagementPage() {
   const [isAddSkillOpen, setIsAddSkillOpen] = useState(false);
   const [isAssignRoleOpen, setIsAssignRoleOpen] = useState(false);
-  const [editingSkill, setEditingSkill] = useState<any>(null);
+  const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -84,32 +102,18 @@ function SkillManagementPage() {
     resolver: zodResolver(assignmentFormSchema),
   });
 
-  const { data: skills, isLoading: loadingSkills } = useQuery({
+  const { data: skills = [], isLoading: loadingSkills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
   });
 
-  const { data: departments } = useQuery<Department[]>({
+  const { data: departments = [] } = useQuery<Department[]>({
     queryKey: ['/api/skill-framework/departments'],
   });
 
   const selectedDepartmentId = assignmentForm.watch('departmentId');
 
-  const { data: departmentRoles, isLoading: loadingRoles } = useQuery<Role[]>({
+  const { data: departmentRoles = [], isLoading: loadingRoles } = useQuery<Role[]>({
     queryKey: ['/api/skill-framework/departments', selectedDepartmentId, 'roles'],
-    queryFn: async () => {
-      if (!selectedDepartmentId) return [];
-      try {
-        const roles = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`);
-        if (!Array.isArray(roles)) {
-          console.error('Invalid response format:', roles);
-          return [];
-        }
-        return roles;
-      } catch (error) {
-        console.error('Error fetching roles:', error);
-        return [];
-      }
-    },
     enabled: !!selectedDepartmentId,
   });
 
@@ -118,19 +122,9 @@ function SkillManagementPage() {
       if (!editingSkill) {
         throw new Error('No skill selected for assignment');
       }
-
-      const payload = {
-        ...data,
-        competencyArea: editingSkill.competencyArea || 'Technical',
-      };
-
-      console.log('Assignment payload:', payload);
       return await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
+        body: data,
       });
     },
     onSuccess: () => {
@@ -144,7 +138,6 @@ function SkillManagementPage() {
       setEditingSkill(null);
     },
     onError: (error) => {
-      console.error('Assignment error:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to add role assignment",
@@ -158,10 +151,7 @@ function SkillManagementPage() {
       if (editingSkill) {
         await apiRequest(`/api/skill-framework/skills/${editingSkill.id}`, {
           method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(data),
+          body: data,
         });
         toast({
           title: "Success",
@@ -170,10 +160,7 @@ function SkillManagementPage() {
       } else {
         await apiRequest('/api/skill-framework/skills', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(data),
+          body: data,
         });
         toast({
           title: "Success",
@@ -197,18 +184,13 @@ function SkillManagementPage() {
     addAssignmentMutation.mutate(data);
   };
 
-  const handleSkillClick = (skill: any) => {
-    console.log('Selected skill for assignment:', skill);
-    const competencyArea = skill.competencyArea || 'Technical';
-    setEditingSkill({
-      ...skill,
-      competencyArea,
-    });
+  const handleSkillClick = (skill: Skill) => {
+    setEditingSkill(skill);
     setIsAssignRoleOpen(true);
   };
 
   const filteredSkills = selectedArea && selectedArea !== 'all'
-    ? skills?.filter((skill: any) => skill.competencyArea === selectedArea)
+    ? skills.filter(skill => skill.competencyArea === selectedArea)
     : skills;
 
   if (loadingSkills) {
@@ -342,85 +324,9 @@ function SkillManagementPage() {
           </div>
         </div>
 
-        <Dialog open={isAssignRoleOpen} onOpenChange={setIsAssignRoleOpen}>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle>Assign Role to Skill</DialogTitle>
-            </DialogHeader>
-            <Form {...assignmentForm}>
-              <form onSubmit={assignmentForm.handleSubmit(onAssignmentSubmit)} className="space-y-4">
-                <FormField
-                  control={assignmentForm.control}
-                  name="departmentId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Department</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select department" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {departments?.map((dept) => (
-                            <SelectItem key={dept.id} value={dept.id.toString()}>
-                              {dept.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                {selectedDepartmentId && (
-                  <FormField
-                    control={assignmentForm.control}
-                    name="roleId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Role</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select role" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {loadingRoles ? (
-                              <SelectItem value="loading" disabled>Loading roles...</SelectItem>
-                            ) : !departmentRoles || departmentRoles.length === 0 ? (
-                              <SelectItem value="no-roles" disabled>No roles found for this department</SelectItem>
-                            ) : (
-                              departmentRoles.map((role) => (
-                                <SelectItem key={role.id} value={role.id.toString()}>
-                                  {role.name}
-                                </SelectItem>
-                              ))
-                            )}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
-                <div className="flex justify-end">
-                  <Button type="submit" disabled={addAssignmentMutation.isPending}>
-                    {addAssignmentMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    ) : null}
-                    Assign Role
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
-
         <ScrollArea className="h-[calc(100vh-14rem)]">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filteredSkills?.map((skill: any) => (
+            {filteredSkills.map((skill) => (
               <Card key={skill.id} className="p-4">
                 <div className="flex justify-between items-start">
                   <div className="space-y-2 flex-1">
@@ -447,9 +353,9 @@ function SkillManagementPage() {
                         </Button>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        {skill.assignments?.map((assignment: any) => (
+                        {skill.assignments?.map((assignment) => (
                           <Badge
-                            key={`${assignment.departmentId}-${assignment.roleId}`}
+                            key={`${assignment.department.id}-${assignment.role.id}`}
                             variant="secondary"
                           >
                             {assignment.department.name} - {assignment.role.name}
@@ -467,7 +373,7 @@ function SkillManagementPage() {
                         name: skill.name,
                         description: skill.description,
                         definition: skill.definition,
-                        competencyArea: skill.competencyArea,
+                        competencyArea: skill.competencyArea as any,
                       });
                       setIsAddSkillOpen(true);
                     }}
