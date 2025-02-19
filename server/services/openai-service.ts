@@ -2,7 +2,7 @@ import OpenAI from "openai";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-export async function analyzeJobDescription(jobDescription: string): Promise<{
+export async function analyzeJobDescription(input: string): Promise<{
   title: string;
   description: string;
   responsibilities: string[];
@@ -17,6 +17,15 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     if (!process.env.OPENAI_API_KEY) {
       console.error('OpenAI API key missing');
       throw new Error('OpenAI API key is not configured');
+    }
+
+    let jobDescription: string;
+    
+    // Check if input is a file key
+    if (input.includes('job-descriptions/')) {
+      jobDescription = await getFileContentFromS3(input);
+    } else {
+      jobDescription = input;
     }
 
     if (!jobDescription || typeof jobDescription !== 'string') {

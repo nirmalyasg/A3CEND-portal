@@ -259,28 +259,36 @@ export default function RoleManagementPage() {
               <div className="space-y-6">
                 {!analyzedData ? (
                   <form onSubmit={handleJobDescriptionSubmit} className="space-y-4">
-                    <div>
-                      <Label htmlFor="jobDescription">Job Description</Label>
-                      <Textarea
-                        id="jobDescription"
-                        name="jobDescription"
-                        placeholder="Paste the job description here..."
-                        className="h-32"
-                      />
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="jdFile">Upload Job Description</Label>
+                        <Input
+                          id="jdFile"
+                          name="jdFile"
+                          type="file"
+                          accept=".pdf,.doc,.docx,.txt"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              const formData = new FormData();
+                              formData.append('jdFile', file);
+                              
+                              apiRequest('/api/roles/upload-jd', {
+                                method: 'POST',
+                                body: formData,
+                              }).then((response) => {
+                                if (response.success) {
+                                  analyzeJobDescriptionMutation.mutate(response.fileKey);
+                                }
+                              });
+                            }
+                          }}
+                        />
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Upload a job description document. Supported formats: PDF, DOC, DOCX, TXT
+                      </p>
                     </div>
-                    <Button type="submit" disabled={analyzeJobDescriptionMutation.isPending}>
-                      {analyzeJobDescriptionMutation.isPending ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Analyzing...
-                        </>
-                      ) : (
-                        <>
-                          <Upload className="mr-2 h-4 w-4" />
-                          Analyze Description
-                        </>
-                      )}
-                    </Button>
                   </form>
                 ) : (
                   <form onSubmit={handleCreateProjectRole} className="space-y-4">

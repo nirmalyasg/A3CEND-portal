@@ -1,5 +1,7 @@
 import express from 'express';
 import { analyzeJobDescription } from '../services/openai-service';
+import { uploadFileToS3, getFileContentFromS3 } from '../utils/s3';
+import fileUpload from 'express-fileupload';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
 import { roles, departments } from '@shared/schema';
@@ -15,6 +17,43 @@ router.use((req, res, next) => {
 
 router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
   // Set timeout to 2 minutes
+
+// Upload JD document
+router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    if (!req.files || !req.files.jdFile) {
+      return res.status(400).json({
+        success: false,
+        error: 'No file uploaded'
+      });
+    }
+
+    const file = req.files.jdFile as fileUpload.UploadedFile;
+    const username = req.user?.username || 'anonymous';
+    
+    const { fileKey } = await uploadFileToS3(
+      file.data,
+      file.name,
+      file.mimetype,
+      username,
+      req.user?.id || 0,
+      file.name,
+      'job-descriptions'
+    );
+
+    return res.json({
+      success: true,
+      fileKey
+    });
+  } catch (error) {
+    console.error('Error uploading JD:', error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to upload JD'
+    });
+  }
+});
+
   req.setTimeout(120000);
   
   try {
