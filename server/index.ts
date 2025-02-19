@@ -63,6 +63,12 @@ app.use((req, res, next) => {
   next();
 });
 
+// Mount API routes
+app.use("/api/roles", roleRouter);
+app.use("/api/documents", documentsRouter);
+app.use("/api/skill-analytics", skillAnalyticsRouter);
+app.use("/api", skillFrameworkRouter);
+
 console.log("Initializing server with routes...");
 const server = registerRoutes(app);
 
