@@ -931,8 +931,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      const course = await storage.getCourse(courseId);
-      console.log("[Chat] Course data:", {
+      const course = await storage.getCourse(courseId);      console.log("[Chat] Course data:", {
         courseId,
         foundCourse: !!course,
         knowledgeBase: course?.knowledge_base,
@@ -1237,7 +1236,6 @@ export function registerRoutes(app: Express): Server {
 
   app.post("/api/courses/:courseId/knowledge-base/create", async (req, res) => {
     try {
-      const courseId = parseInt(req.params.courseId);
       if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
           success: false,
@@ -1245,11 +1243,20 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      const courseId = parseInt(req.params.courseId);
+      if (!courseId) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid course ID"
+        });
+      }
+
       const course = await storage.getCourse(courseId);
       console.log("[Knowledge Base] Course data:", {
         courseId,
         foundCourse: !!course,
-        user: req.user.id
+        knowledgeBase: course?.knowledge_base,
+        userId: req.user.id
       });
 
       if (!course) {
@@ -1259,19 +1266,13 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      console.log("[Knowledge Base] Create request:", {
-        courseId,
-        body: req.body,
-        user: req.user.id
-      });
-
       // Format the knowledge base configuration
       const knowledgeBaseConfig = {
         name: req.body.name || `kb-course-${courseId}-${Date.now()}`,
         description: req.body.description || `Knowledge base for course: ${course.title}`,
         vectorStore: {
           type: "vector",
-          dimensions: 1536 // Standard for most embedding models
+          dimensions: 1536
         },
         dataSource: {
           type: "s3",
@@ -1292,33 +1293,37 @@ export function registerRoutes(app: Express): Server {
       console.log("[Knowledge Base] Formatted config:", JSON.stringify(knowledgeBaseConfig, null, 2));
 
       try {
-        // Create the knowledge base
         const result = await createKnowledgeBase(courseId, knowledgeBaseConfig);
-
-        console.log("[Knowledge Base] Creation result:", result);
-
         return res.json({
           success: true,
           data: result
         });
-
       } catch (error: any) {
-        console.error("[Knowledge Base] AWS Bedrock error:", error);
+        console.error("[Knowledge Base] Creation error:", error);
 
-        // Handle permission errors specifically
-        if (error.message?.includes("is not authorized")) {
+        // If it's a permissions error, provide detailed guidance
+        if (error.message?.includes("required Bedrock permissions")) {
           return res.status(403).json({
             success: false,
-            message: "AWS IAM user lacks required permissions. Please ensure the IAM user has bedrock:CreateKnowledgeBase permission.",
-            error: error.message
+            message: error.message,
+            details: {
+              requiredPermissions: [
+                "bedrock:CreateKnowledgeBase",
+                "bedrock:ListKnowledgeBases",
+                "bedrock:GetKnowledgeBase",
+                "bedrock:UpdateKnowledgeBase",
+                "bedrock:DeleteKnowledgeBase",
+                `s3:GetObject for bucket: ${BUCKET_NAME}`,
+                `s3:ListBucket for bucket: ${BUCKET_NAME}`
+              ]
+            }
           });
         }
 
-        throw error; // Let the outer catch handle other errors
+        throw error;
       }
-
     } catch (error) {
-      console.error("[Knowledge Base] Error creating knowledge base:", error);
+      console.error("[Knowledge Base] Error:", error);
       return res.status(500).json({
         success: false,
         message: error instanceof Error ? error.message : "Failed to create knowledge base",
@@ -1326,6 +1331,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  // Rest of the routes remain unchanged
 
   const httpServer = createServer(app);
   return httpServer;

@@ -79,7 +79,14 @@ async function verifyBedrockPermissions(): Promise<{
     return {
       hasPermission: false,
       error: isPermissionError ? 
-        "AWS IAM user lacks required Bedrock permissions. Please ensure the IAM user has bedrock:CreateKnowledgeBase and related permissions." :
+        `AWS IAM user lacks required Bedrock permissions. Please add the following permissions to your IAM user/role:
+        - bedrock:CreateKnowledgeBase
+        - bedrock:ListKnowledgeBases
+        - bedrock:GetKnowledgeBase
+        - bedrock:UpdateKnowledgeBase
+        - bedrock:DeleteKnowledgeBase
+        - s3:GetObject for bucket: ${BUCKET_NAME}
+        - s3:ListBucket for bucket: ${BUCKET_NAME}` :
         `Failed to verify Bedrock permissions: ${errorMessage}`
     };
   }
