@@ -6,6 +6,7 @@ import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import path from 'path';
 import { createSkillHierarchy } from '../utils/skill-breakdown';
+import OpenAI from 'openai'; 
 
 const router = Router();
 
@@ -96,7 +97,7 @@ router.get('/roles/:id', async (req, res) => {
   }
 });
 
-// Update the skill matches endpoint to handle direct comparison
+// Update the skill matches endpoint to handle semantic comparison
 router.get('/roles/:id/skill-matches', async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
@@ -109,10 +110,12 @@ router.get('/roles/:id/skill-matches', async (req, res) => {
       .select({
         name: skills.name,
         definition: skills.definition,
+        category: competencyAreas.name,
       })
       .from(skillFramework)
       .where(eq(skillFramework.roleId, roleId))
-      .leftJoin(skills, eq(skillFramework.skillId, skills.id));
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
     if (!roleSkills.length) {
       return res.status(404).json({ message: 'No skills found for this role' });
@@ -144,50 +147,86 @@ router.get('/roles/:id/skill-matches', async (req, res) => {
 
     console.log('Found employees with skills:', employeesResult.rows.length);
 
-    // Calculate skill matches for each employee
-    const skillMatches = employeesResult.rows.map(employee => {
-      if (!Array.isArray(employee.extracted_skills)) {
-        console.log('Invalid extracted_skills format for employee:', employee.id);
+    // Import and initialize OpenAI
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+    // Analyze skill matches for each employee
+    const skillMatches = await Promise.all(employeesResult.rows.map(async (employee) => {
+      try {
+        if (!Array.isArray(employee.extracted_skills)) {
+          console.log('Invalid extracted_skills format for employee:', employee.id);
+          return {
+            employeeId: employee.id,
+            name: employee.name || 'Unknown',
+            email: employee.email,
+            matchPercentage: 0,
+            analysis: 'Error: Invalid skills format'
+          };
+        }
+
+        // Create a detailed prompt for semantic analysis
+        const prompt = `
+          You are an expert in skill analysis and career development. Compare these skill sets and provide a detailed analysis:
+
+          Role Required Skills:
+          ${roleSkills.map(skill => `
+            Skill: ${skill.name}
+            Definition: ${skill.definition}
+            Category: ${skill.category}
+          `).join('\n')}
+
+          Employee's Skills:
+          ${employee.extracted_skills.map(skill => `- ${skill}`).join('\n')}
+
+          Analyze the alignment between these skill sets, considering:
+          1. Direct matches
+          2. Related or transferable skills
+          3. Skill similarities and overlaps
+          4. Potential for quick skill acquisition based on existing skillset
+
+          Provide a JSON response with:
+          {
+            "match_percentage": number (0-100),
+            "analysis": string (detailed analysis of matches and gaps),
+            "matching_skills": string[] (list of matched or closely related skills),
+            "skill_gaps": string[] (list of missing critical skills),
+            "development_areas": string (suggestions for skill development)
+          }
+        `;
+
+        console.log('Analyzing skills for employee:', employee.id);
+
+        const response = await openai.chat.completions.create({
+          model: "gpt-4",
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" },
+          temperature: 0.7,
+        });
+
+        console.log('OpenAI response received for employee:', employee.id);
+        const analysis = JSON.parse(response.choices[0].message.content);
+
+        return {
+          employeeId: employee.id,
+          name: employee.name || 'Unknown',
+          email: employee.email,
+          matchPercentage: analysis.match_percentage,
+          analysis: analysis.analysis,
+          matchingSkills: analysis.matching_skills,
+          skillGaps: analysis.skill_gaps,
+          developmentAreas: analysis.development_areas
+        };
+      } catch (error) {
+        console.error('Error analyzing skills for employee:', employee.id, error);
         return {
           employeeId: employee.id,
           name: employee.name || 'Unknown',
           email: employee.email,
           matchPercentage: 0,
-          analysis: 'Error: Invalid skills format'
+          analysis: 'Error analyzing skills: ' + (error instanceof Error ? error.message : 'Unknown error')
         };
       }
-
-      // Convert arrays to sets for easier comparison
-      const roleSkillSet = new Set(roleSkills.map(skill => skill.name.toLowerCase()));
-      const employeeSkillSet = new Set(employee.extracted_skills.map(skill => skill.toLowerCase()));
-
-      // Find matching skills
-      const matchingSkills = [...employeeSkillSet].filter(skill => 
-        roleSkillSet.has(skill)
-      );
-
-      // Calculate match percentage
-      const matchPercentage = Math.round((matchingSkills.length / roleSkillSet.size) * 100);
-
-      // Generate analysis text
-      const missingSkills = [...roleSkillSet].filter(skill => 
-        !employeeSkillSet.has(skill)
-      );
-
-      const analysis = missingSkills.length > 0
-        ? `Missing skills: ${missingSkills.join(', ')}`
-        : 'Has all required skills';
-
-      return {
-        employeeId: employee.id,
-        name: employee.name || 'Unknown',
-        email: employee.email,
-        matchPercentage,
-        analysis,
-        matchingSkills,
-        missingSkills
-      };
-    });
+    }));
 
     // Sort by match percentage in descending order
     const validMatches = skillMatches.filter(match => match.matchPercentage >= 0);
