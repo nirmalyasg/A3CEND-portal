@@ -27,6 +27,8 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
   "seniority": "seniority level"
 }`;
 
+    console.log('Analyzing job description:', jobDescription);
+    
     const response = await openai.chat.completions.create({
       model: "gpt-4-1106-preview",
       messages: [
@@ -43,6 +45,8 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       temperature: 0.3,
       max_tokens: 1500
     });
+    
+    console.log('OpenAI Response:', JSON.stringify(response.choices[0]?.message?.content, null, 2));
 
     const content = response.choices[0]?.message?.content;
     if (!content) {
