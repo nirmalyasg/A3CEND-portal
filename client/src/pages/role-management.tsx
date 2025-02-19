@@ -89,13 +89,41 @@ export default function RoleManagementPage() {
       return;
     }
 
+    // Validate file size (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Error",
+        description: "File size must be less than 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = ['.pdf', '.doc', '.docx', '.txt'];
+    const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+    if (!allowedTypes.includes(fileExtension)) {
+      toast({
+        title: "Error",
+        description: "Invalid file type. Please upload a PDF, DOC, DOCX, or TXT file",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const uploadFormData = new FormData();
       uploadFormData.append('jdFile', file);
 
+      toast({
+        title: "Processing",
+        description: "Uploading and analyzing job description...",
+      });
+
       const response = await apiRequest('/api/roles/upload-jd', {
         method: 'POST',
         body: uploadFormData,
+        // Don't set Content-Type header, let the browser set it with the boundary
       });
 
       if (!response || !response.success) {

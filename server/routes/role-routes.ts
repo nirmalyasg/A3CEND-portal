@@ -9,6 +9,14 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 
 const router = express.Router();
 
+// Middleware to handle file uploads
+router.use(fileUpload({
+  createParentPath: true,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  useTempFiles: false, // Keep files in memory
+  debug: true // Enable debug logs
+}));
+
 // Middleware to ensure JSON responses
 router.use((req, res, next) => {
   res.setHeader('Content-Type', 'application/json');
@@ -18,7 +26,11 @@ router.use((req, res, next) => {
 // Upload JD document
 router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
   try {
+    console.log('Starting file upload process...');
+    console.log('Request files:', req.files);
+
     if (!req.files || !req.files.jdFile) {
+      console.error('No file uploaded');
       return res.status(400).json({
         success: false,
         error: 'No file uploaded'
@@ -26,10 +38,16 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
     }
 
     const file = req.files.jdFile as fileUpload.UploadedFile;
+    console.log('File received:', { name: file.name, size: file.size, mimetype: file.mimetype });
+
+    if (!file.data) {
+      throw new Error('File data is missing');
+    }
+
     const username = req.user?.username || 'anonymous';
 
     // Upload to S3 with proper folder structure
-    const { fileKey, fileUrl } = await uploadFileToS3(
+    const s3Response = await uploadFileToS3(
       file.data,
       file.name,
       file.mimetype,
@@ -39,16 +57,20 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
       'job-descriptions'
     );
 
+    console.log('S3 upload successful:', s3Response);
+
     // Get file content for analysis
-    const fileContent = await getFileContentFromS3(fileKey);
+    const fileContent = await getFileContentFromS3(s3Response.fileKey);
+    console.log('Retrieved file content from S3');
 
     // Analyze the content
     const analysis = await analyzeJobDescription(fileContent);
+    console.log('Job description analysis completed');
 
     return res.json({
       success: true,
-      fileKey,
-      fileUrl,
+      fileKey: s3Response.fileKey,
+      url: s3Response.url,
       analysis
     });
   } catch (error) {
