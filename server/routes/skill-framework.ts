@@ -96,7 +96,7 @@ router.get('/roles/:id', async (req, res) => {
   }
 });
 
-// Update the skill matches endpoint to handle types and errors better
+// Update the skill matches endpoint to handle direct comparison
 router.get('/roles/:id/skill-matches', async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
@@ -144,76 +144,53 @@ router.get('/roles/:id/skill-matches', async (req, res) => {
 
     console.log('Found employees with skills:', employeesResult.rows.length);
 
-    // Import and initialize OpenAI
-    const OpenAI = require('openai');
-    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
-    // Analyze skill matches for each employee
-    const skillMatches = await Promise.all(employeesResult.rows.map(async (employee) => {
-      try {
-        if (!Array.isArray(employee.extracted_skills)) {
-          console.log('Invalid extracted_skills format for employee:', employee.id);
-          return {
-            employeeId: employee.id,
-            name: employee.name,
-            email: employee.email,
-            matchPercentage: 0,
-            analysis: 'Error: Invalid skills format'
-          };
-        }
-
-        const prompt = `
-          Compare these two sets of skills and provide a match percentage:
-
-          Role Skills:
-          ${roleSkills.map(skill => `- ${skill.name}: ${skill.definition}`).join('\n')}
-
-          Employee Skills:
-          ${employee.extracted_skills.map(skill => `- ${skill}`).join('\n')}
-
-          Respond with a JSON object containing:
-          1. match_percentage: A number between 0 and 100 representing how well the employee's skills match the role skills
-          2. analysis: A brief explanation of the match
-
-          Consider:
-          - Exact matches
-          - Similar skills or synonyms
-          - Related skills that could transfer
-          - The depth and breadth of skills
-        `;
-
-        console.log('Analyzing skills for employee:', employee.id);
-
-        const response = await openai.chat.completions.create({
-          model: "gpt-4",
-          messages: [{ role: "user", content: prompt }],
-          response_format: { type: "json_object" },
-        });
-
-        console.log('OpenAI response received for employee:', employee.id);
-        const analysis = JSON.parse(response.choices[0].message.content);
-
-        return {
-          employeeId: employee.id,
-          name: employee.name || 'Unknown',
-          email: employee.email,
-          matchPercentage: analysis.match_percentage,
-          analysis: analysis.analysis,
-        };
-      } catch (error) {
-        console.error('Error analyzing skills for employee:', employee.id, error);
+    // Calculate skill matches for each employee
+    const skillMatches = employeesResult.rows.map(employee => {
+      if (!Array.isArray(employee.extracted_skills)) {
+        console.log('Invalid extracted_skills format for employee:', employee.id);
         return {
           employeeId: employee.id,
           name: employee.name || 'Unknown',
           email: employee.email,
           matchPercentage: 0,
-          analysis: 'Error analyzing skills: ' + (error instanceof Error ? error.message : 'Unknown error'),
+          analysis: 'Error: Invalid skills format'
         };
       }
-    }));
+
+      // Convert arrays to sets for easier comparison
+      const roleSkillSet = new Set(roleSkills.map(skill => skill.name.toLowerCase()));
+      const employeeSkillSet = new Set(employee.extracted_skills.map(skill => skill.toLowerCase()));
+
+      // Find matching skills
+      const matchingSkills = [...employeeSkillSet].filter(skill => 
+        roleSkillSet.has(skill)
+      );
+
+      // Calculate match percentage
+      const matchPercentage = Math.round((matchingSkills.length / roleSkillSet.size) * 100);
+
+      // Generate analysis text
+      const missingSkills = [...roleSkillSet].filter(skill => 
+        !employeeSkillSet.has(skill)
+      );
+
+      const analysis = missingSkills.length > 0
+        ? `Missing skills: ${missingSkills.join(', ')}`
+        : 'Has all required skills';
+
+      return {
+        employeeId: employee.id,
+        name: employee.name || 'Unknown',
+        email: employee.email,
+        matchPercentage,
+        analysis,
+        matchingSkills,
+        missingSkills
+      };
+    });
 
     // Sort by match percentage in descending order
-    const validMatches = skillMatches.filter(match => match.matchPercentage > 0);
+    const validMatches = skillMatches.filter(match => match.matchPercentage >= 0);
     validMatches.sort((a, b) => b.matchPercentage - a.matchPercentage);
 
     console.log('Skill matches analysis completed:', validMatches.length);
