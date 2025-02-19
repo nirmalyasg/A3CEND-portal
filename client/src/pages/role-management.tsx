@@ -59,6 +59,7 @@ export default function RoleManagementPage() {
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [isAddProjectRoleOpen, setIsAddProjectRoleOpen] = useState(false);
   const [jobDescription, setJobDescription] = useState("");
+  const [analyzedData, setAnalyzedData] = useState<any>(null);
   const { toast } = useToast();
 
   const { data: departments, isLoading: loadingDepartments, error: departmentsError } = useQuery<Department[]>({
@@ -142,8 +143,6 @@ export default function RoleManagementPage() {
       </DashboardLayout>
     );
   }
-
-  const [analyzedData, setAnalyzedData] = useState<any>(null);
 
   const handleJobDescriptionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
