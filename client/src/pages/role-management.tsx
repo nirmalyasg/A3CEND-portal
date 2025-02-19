@@ -65,14 +65,22 @@ export default function RoleManagementPage() {
     queryKey: ['/api/departments/with-roles'],
   });
 
-  // Role management mutations will be added here as needed
+  const analyzeJobDescriptionMutation = useMutation({
+    mutationFn: async (description: string) => {
+      try {
+        const response = await apiRequest('/api/roles/analyze-job-description', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ jobDescription: description }),
+        });
 
-        //Check for valid JSON response
-        const jsonData = await response.json();
-        if(typeof jsonData !== 'object'){
-          throw new Error("Invalid JSON response from server");
+        if (!response || response.error) {
+          throw new Error(response?.error || 'Failed to analyze job description');
         }
-        return jsonData;
+
+        return response;
       } catch (error) {
         console.error('Error in mutation:', error);
         throw error;
@@ -166,7 +174,6 @@ export default function RoleManagementPage() {
 
     try {
       await analyzeJobDescriptionMutation.mutateAsync(description);
-      // No need for additional toast here as it's handled in mutation's onSuccess
     } catch (error) {
       // Error is already handled by mutation's onError
       console.error('Failed to analyze job description:', error);
@@ -249,7 +256,7 @@ export default function RoleManagementPage() {
                       <Textarea
                         id="jobDescription"
                         name="jobDescription"
-                        placeholder="Paste the job description here..."
+                        placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
                         className="h-32"
                       />
                     </div>
@@ -275,7 +282,7 @@ export default function RoleManagementPage() {
                         id="name"
                         name="name"
                         placeholder="Enter role name"
-                        defaultValue={analyzedData.title}
+                        defaultValue={analyzedData?.title || ''}
                       />
                     </div>
                     <div>
@@ -284,15 +291,13 @@ export default function RoleManagementPage() {
                         id="description"
                         name="description"
                         placeholder="Enter role description"
-                        defaultValue={analyzedData.description}
+                        defaultValue={analyzedData?.description || ''}
                         className="h-24"
                       />
                     </div>
                     <div>
                       <Label htmlFor="departmentId">Department</Label>
-                      <Select name="departmentId" defaultValue={departments?.find(d => 
-                        d.name.toLowerCase() === analyzedData.department?.toLowerCase()
-                      )?.id.toString()}>
+                      <Select name="departmentId">
                         <SelectTrigger>
                           <SelectValue placeholder="Select department" />
                         </SelectTrigger>
