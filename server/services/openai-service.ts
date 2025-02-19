@@ -26,7 +26,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     - createdAt: (handled by system)
     - updatedAt: (handled by system)
 
-    Extract and structure the information as follows:
+    Extract and structure the information in this format:
     {
       "title": "The role title/name",
       "description": "A concise 2-3 sentence description",
@@ -34,7 +34,9 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       "qualifications": ["List of required qualifications"],
       "department": "Suggested department name",
       "seniority": "Job level (e.g. Junior, Mid-level, Senior)"
-    }`;
+    }
+
+    Ensure your response is a valid JSON object with these exact fields.`;
 
     console.log('Analyzing job description with OpenAI:', jobDescription);
 
@@ -50,7 +52,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
           content: jobDescription
         }
       ],
-      response_format: { type: "json_object" }
+      temperature: 0.3
     });
 
     if (!response.choices[0].message.content) {
