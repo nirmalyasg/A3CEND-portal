@@ -15,7 +15,10 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
       return res.status(400).json({ error: 'Valid job description is required' });
     }
 
+    console.log('Analyzing job description:', jobDescription);
     const analysis = await analyzeJobDescription(jobDescription);
+    console.log('Analysis result:', analysis);
+
     return res.json(analysis);
   } catch (error) {
     console.error('Error analyzing job description:', error);
