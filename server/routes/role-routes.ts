@@ -25,7 +25,7 @@ router.use((req, res, next) => {
 });
 
 // Upload JD document
-router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
+router.post('/upload-jd', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log('Starting file upload process...');
     console.log('Request files:', req.files);
