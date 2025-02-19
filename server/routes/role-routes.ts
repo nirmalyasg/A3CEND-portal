@@ -1,6 +1,6 @@
 import express from 'express';
 import { analyzeJobDescription } from '../services/openai-service';
-import { uploadFileToS3, getFileContentFromS3 } from '../utils/s3';
+import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreation } from '../utils/s3';
 import fileUpload from 'express-fileupload';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
@@ -40,37 +40,59 @@ router.post('/upload-jd', requireAuth, requireAdmin, async (req, res) => {
       mimetype: file.mimetype
     });
 
+    // Validate file size (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      return res.status(400).json({
+        success: false,
+        error: 'File size must be less than 5MB'
+      });
+    }
+
+    // Validate file type
+    const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
+    if (!allowedTypes.includes(file.mimetype)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid file type. Please upload a PDF, DOC, DOCX, or TXT file'
+      });
+    }
+
     const username = req.user?.username || 'anonymous';
 
-    // Upload to S3
-    console.log('Attempting S3 upload...');
-    const s3Response = await uploadFileToS3(
-      file.data,
-      file.name,
-      file.mimetype,
-      username,
-      req.user?.id || 0,
-      file.name,
-      'job-descriptions'
-    );
-    console.log('S3 upload successful:', s3Response);
+    try {
+      // Upload to S3
+      console.log('Attempting S3 upload...');
+      const s3Response = await uploadFileToS3(
+        file.data,
+        file.name,
+        file.mimetype,
+        username,
+        req.user?.id || 0,
+        file.name,
+        'job-descriptions'
+      );
+      console.log('S3 upload successful:', s3Response);
 
-    // Get file content for analysis
-    console.log('Retrieving file content from S3...');
-    const fileContent = await getFileContentFromS3(s3Response.fileKey);
-    console.log('File content retrieved successfully');
+      // Get file content for analysis
+      console.log('Retrieving file content from S3...');
+      const fileContent = await getFileContentFromS3(s3Response.fileKey);
+      console.log('File content retrieved successfully');
 
-    // Analyze the content
-    console.log('Starting job description analysis...');
-    const analysis = await analyzeJobDescription(fileContent);
-    console.log('Job description analysis completed');
+      // Analyze the content
+      console.log('Starting job description analysis...');
+      const analysis = await analyzeJobDescription(fileContent);
+      console.log('Job description analysis completed');
 
-    return res.json({
-      success: true,
-      fileKey: s3Response.fileKey,
-      url: s3Response.url,
-      analysis
-    });
+      return res.json({
+        success: true,
+        fileKey: s3Response.fileKey,
+        url: s3Response.url,
+        analysis
+      });
+    } catch (uploadError) {
+      console.error('Error during upload process:', uploadError);
+      throw new Error(`Upload process failed: ${uploadError instanceof Error ? uploadError.message : 'Unknown error'}`);
+    }
   } catch (error) {
     console.error('Error uploading JD:', error);
     return res.status(500).json({

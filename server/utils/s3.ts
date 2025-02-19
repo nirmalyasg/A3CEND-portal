@@ -1,6 +1,6 @@
 // S3 client configuration
 const s3ClientConfig = {
-  region: process.env.AWS_REGION || 'us-east-1',
+  region: process.env.AWS_REGION || 'ap-south-1',
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
@@ -17,9 +17,9 @@ import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 
 // Get clean bucket name without any paths
-const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
+const BUCKET_NAME = 'a3cend-kb';
 // Define bucket prefix for organizing content
-const BUCKET_PREFIX = process.env.S3_BUCKET_PREFIX || 'content';
+const BUCKET_PREFIX = 'content';
 
 console.log("S3 Configuration:", {
   region: s3ClientConfig.region,
