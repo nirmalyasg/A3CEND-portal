@@ -183,10 +183,12 @@ export async function uploadFileToS3(
   try {
     console.log('Starting S3 upload:', {
       bucketName: BUCKET_NAME,
+      fullPath: `${BUCKET_NAME}/${key}`,
       key,
       contentType,
       fileSize: fileBuffer.length,
-      userFolder
+      userFolder,
+      documentType
     });
 
     const upload = new Upload({
