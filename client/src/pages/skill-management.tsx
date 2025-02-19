@@ -63,28 +63,10 @@ interface Department {
   description: string;
 }
 
-interface Skill {
-  id: number;
-  name: string;
-  description: string;
-  definition: string;
-  competencyArea: string;
-  assignments?: Array<{
-    department: {
-      id: number;
-      name: string;
-    };
-    role: {
-      id: number;
-      name: string;
-    };
-  }>;
-}
-
 function SkillManagementPage() {
   const [isAddSkillOpen, setIsAddSkillOpen] = useState(false);
   const [isAssignRoleOpen, setIsAssignRoleOpen] = useState(false);
-  const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
+  const [editingSkill, setEditingSkill] = useState<any>(null);
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -102,12 +84,9 @@ function SkillManagementPage() {
     resolver: zodResolver(assignmentFormSchema),
   });
 
-  // Query for fetching skills from the database
-  const { data: response, isLoading: loadingSkills } = useQuery({
+  const { data: skills, isLoading: loadingSkills } = useQuery({
     queryKey: ['/api/skill-framework/skills'],
   });
-
-  const skills: Skill[] = response?.data || [];
 
   const { data: departments } = useQuery<Department[]>({
     queryKey: ['/api/skill-framework/departments'],
@@ -117,6 +96,20 @@ function SkillManagementPage() {
 
   const { data: departmentRoles, isLoading: loadingRoles } = useQuery<Role[]>({
     queryKey: ['/api/skill-framework/departments', selectedDepartmentId, 'roles'],
+    queryFn: async () => {
+      if (!selectedDepartmentId) return [];
+      try {
+        const roles = await apiRequest(`/api/skill-framework/departments/${selectedDepartmentId}/roles`);
+        if (!Array.isArray(roles)) {
+          console.error('Invalid response format:', roles);
+          return [];
+        }
+        return roles;
+      } catch (error) {
+        console.error('Error fetching roles:', error);
+        return [];
+      }
+    },
     enabled: !!selectedDepartmentId,
   });
 
@@ -125,9 +118,19 @@ function SkillManagementPage() {
       if (!editingSkill) {
         throw new Error('No skill selected for assignment');
       }
+
+      const payload = {
+        ...data,
+        competencyArea: editingSkill.competencyArea || 'Technical',
+      };
+
+      console.log('Assignment payload:', payload);
       return await apiRequest(`/api/skill-framework/skills/${editingSkill.id}/assignments`, {
         method: 'POST',
-        body: data,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
       });
     },
     onSuccess: () => {
@@ -141,6 +144,7 @@ function SkillManagementPage() {
       setEditingSkill(null);
     },
     onError: (error) => {
+      console.error('Assignment error:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to add role assignment",
@@ -154,7 +158,10 @@ function SkillManagementPage() {
       if (editingSkill) {
         await apiRequest(`/api/skill-framework/skills/${editingSkill.id}`, {
           method: 'PATCH',
-          body: data,
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(data),
         });
         toast({
           title: "Success",
@@ -163,7 +170,10 @@ function SkillManagementPage() {
       } else {
         await apiRequest('/api/skill-framework/skills', {
           method: 'POST',
-          body: data,
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(data),
         });
         toast({
           title: "Success",
@@ -187,13 +197,18 @@ function SkillManagementPage() {
     addAssignmentMutation.mutate(data);
   };
 
-  const handleSkillClick = (skill: Skill) => {
-    setEditingSkill(skill);
+  const handleSkillClick = (skill: any) => {
+    console.log('Selected skill for assignment:', skill);
+    const competencyArea = skill.competencyArea || 'Technical';
+    setEditingSkill({
+      ...skill,
+      competencyArea,
+    });
     setIsAssignRoleOpen(true);
   };
 
   const filteredSkills = selectedArea && selectedArea !== 'all'
-    ? skills.filter(skill => skill.competencyArea === selectedArea)
+    ? skills?.filter((skill: any) => skill.competencyArea === selectedArea)
     : skills;
 
   if (loadingSkills) {
@@ -219,7 +234,7 @@ function SkillManagementPage() {
           <div className="flex items-center gap-4">
             <Select
               value={selectedArea || 'all'}
-              onValueChange={(value) => setSelectedArea(value === 'all' ? null : value)}
+              onValueChange={(value) => setSelectedArea(value)}
             >
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Filter by Area" />
@@ -327,68 +342,6 @@ function SkillManagementPage() {
           </div>
         </div>
 
-        <ScrollArea className="h-[calc(100vh-14rem)]">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filteredSkills.map((skill) => (
-              <Card key={skill.id} className="p-4">
-                <div className="flex justify-between items-start">
-                  <div className="space-y-2 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold">{skill.name}</h3>
-                      <Badge variant="outline">{skill.competencyArea}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {skill.description}
-                    </p>
-                    <div className="text-sm">
-                      <p className="font-medium mb-1">Definition:</p>
-                      <p className="text-muted-foreground">{skill.definition}</p>
-                    </div>
-                    <div className="pt-2">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-sm font-medium">Assigned Roles:</p>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleSkillClick(skill)}
-                        >
-                          Add Role
-                        </Button>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {skill.assignments?.map((assignment) => (
-                          <Badge
-                            key={`${assignment.department.id}-${assignment.role.id}`}
-                            variant="secondary"
-                          >
-                            {assignment.department.name} - {assignment.role.name}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setEditingSkill(skill);
-                      form.reset({
-                        name: skill.name,
-                        description: skill.description,
-                        definition: skill.definition,
-                        competencyArea: skill.competencyArea as any,
-                      });
-                      setIsAddSkillOpen(true);
-                    }}
-                  >
-                    Edit
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </ScrollArea>
-
         <Dialog open={isAssignRoleOpen} onOpenChange={setIsAssignRoleOpen}>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
@@ -464,6 +417,68 @@ function SkillManagementPage() {
             </Form>
           </DialogContent>
         </Dialog>
+
+        <ScrollArea className="h-[calc(100vh-14rem)]">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {filteredSkills?.map((skill: any) => (
+              <Card key={skill.id} className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="space-y-2 flex-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold">{skill.name}</h3>
+                      <Badge variant="outline">{skill.competencyArea}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {skill.description}
+                    </p>
+                    <div className="text-sm">
+                      <p className="font-medium mb-1">Definition:</p>
+                      <p className="text-muted-foreground">{skill.definition}</p>
+                    </div>
+                    <div className="pt-2">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-sm font-medium">Assigned Roles:</p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleSkillClick(skill)}
+                        >
+                          Add Role
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {skill.assignments?.map((assignment: any) => (
+                          <Badge
+                            key={`${assignment.departmentId}-${assignment.roleId}`}
+                            variant="secondary"
+                          >
+                            {assignment.department.name} - {assignment.role.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setEditingSkill(skill);
+                      form.reset({
+                        name: skill.name,
+                        description: skill.description,
+                        definition: skill.definition,
+                        competencyArea: skill.competencyArea,
+                      });
+                      setIsAddSkillOpen(true);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </ScrollArea>
       </div>
     </DashboardLayout>
   );
