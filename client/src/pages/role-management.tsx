@@ -77,24 +77,19 @@ export default function RoleManagementPage() {
 
   const analyzeJobDescriptionMutation = useMutation({
     mutationFn: async (description: string) => {
-      try {
-        const response = await apiRequest('/api/roles/analyze-job-description', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ jobDescription: description }),
-        });
+      const response = await apiRequest('/api/roles/analyze-job-description', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ jobDescription: description }),
+      });
 
-        if (!response || response.error) {
-          throw new Error(response?.error || 'Failed to analyze job description');
-        }
-
-        return response;
-      } catch (error) {
-        console.error('Error in mutation:', error);
-        throw error;
+      if (!response || !response.success || response.error) {
+        throw new Error(response?.error || 'Failed to analyze job description');
       }
+
+      return response.data;
     },
     onSuccess: (data) => {
       setAnalyzedData(data);

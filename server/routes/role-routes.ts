@@ -18,9 +18,13 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
       });
     }
 
-    console.log('Analyzing job description:', jobDescription);
+    console.log('Starting job description analysis...');
+    console.log('Job description length:', jobDescription.length);
+
     const analysis = await analyzeJobDescription(jobDescription);
-    console.log('Analysis result:', analysis);
+
+    console.log('Analysis completed successfully');
+    console.log('Analysis result:', JSON.stringify(analysis, null, 2));
 
     return res.json({
       success: true,
