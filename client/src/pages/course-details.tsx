@@ -75,7 +75,6 @@ type KnowledgeBaseConfig = z.infer<typeof knowledgeBaseSchema>;
 
 const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [currentStep, setCurrentStep] = useState<typeof CREATION_STEPS[number]>("details");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -606,7 +605,6 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
 const CourseChat = ({ course }: { course: Course }) => {
   const [message, setMessage] = useState("");
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
 
   const chatMutation = useMutation({
@@ -752,24 +750,28 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       try {
         const response = await fetch(`/api/courses/${courseId}/content`, {
           method: "POST",
+          credentials: 'include', // Add credentials for authentication
           body: data,
         });
 
-        const responseData = await response.json();
-
         if (!response.ok) {
-          throw new Error(responseData.message || "Failed to upload content");
+          const errorData = await response.json();
+          throw new Error(errorData.message || "Failed to upload content");
         }
 
-        return responseData;
+        return response.json();
       } finally {
         setIsUploading(false);
       }
     },
     onSuccess: () => {
-      toast({ title: "Content uploaded successfully" });
+      toast({ 
+        title: "Content uploaded successfully",
+        variant: "default"
+      });
       form.reset();
       onUploadSuccess();
+      // Use the imported queryClient to invalidate queries
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
     },
     onError: (error: Error) => {
@@ -796,22 +798,6 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         toast({
           title: "File type not supported",
           description: `Supported file types: ${allowedFileTypes.join(', ')}`,
-          variant: "destructive"
-        });
-        return;
-      }
-
-      if (!data.title.trim()) {
-        toast({
-          title: "Please enter a title",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      if (!data.category.trim()) {
-        toast({
-          title: "Please enter a category",
           variant: "destructive"
         });
         return;
@@ -927,12 +913,17 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
           />
           <Button
             type="submit"
-            disabled={isUploading || uploadMutation.isPending}
+            disabled={isUploading}
+            className="w-full"
           >
-            {(isUploading || uploadMutation.isPending) && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            {isUploading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Uploading...
+              </>
+            ) : (
+              'Upload'
             )}
-            Upload Content
           </Button>
         </form>
       </DialogContent>
@@ -969,7 +960,8 @@ const CourseDetailsPage = ({ params }: { params: { id: string } }) => {
         recommendedSkills: course?.prerequisites?.recommendedSkills || []
       },
       learningObjectives: course?.learningObjectives || [],
-      isPublished: course?.isPublished || false    }
+      isPublished: course?.isPublished || false
+    }
   });
 
   const { data: skills } = useQuery<Skill[]>({
