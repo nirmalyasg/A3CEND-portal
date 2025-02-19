@@ -1,37 +1,20 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Loader2, Plus, Upload, Briefcase } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
 import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useState } from "react";
 
 interface Role {
   id: number;
   name: string;
   description: string;
   departmentId: number;
+  isProjectRole?: boolean;
 }
 
 interface Department {
@@ -50,85 +33,12 @@ interface RoleSkills {
   }[];
 }
 
-interface ProjectRole extends Role {
-  isProjectRole: boolean;
-}
-
 export default function RoleManagementPage() {
   const [, navigate] = useLocation();
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
-  const [isAddProjectRoleOpen, setIsAddProjectRoleOpen] = useState(false);
-  const [analyzedData, setAnalyzedData] = useState<any>(null);
-  const { toast } = useToast();
 
   const { data: departments, isLoading: loadingDepartments, error: departmentsError } = useQuery<Department[]>({
     queryKey: ['/api/departments/with-roles'],
-  });
-
-  const analyzeJobDescriptionMutation = useMutation({
-    mutationFn: async (description: string) => {
-      try {
-        const response = await apiRequest('/api/roles/analyze-job-description', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ jobDescription: description }),
-        });
-
-        if (!response || response.error) {
-          throw new Error(response?.error || 'Failed to analyze job description');
-        }
-
-        return response;
-      } catch (error) {
-        console.error('Error in mutation:', error);
-        throw error;
-      }
-    },
-    onSuccess: (data) => {
-      setAnalyzedData(data);
-      toast({
-        title: "Job Description Analyzed",
-        description: "The job description has been successfully analyzed. Review the extracted information below.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Analysis Failed",
-        description: error.message || 'An error occurred while analyzing the job description',
-        variant: "destructive",
-      });
-    },
-  });
-
-  const createProjectRoleMutation = useMutation({
-    mutationFn: async (data: {
-      name: string;
-      description: string;
-      departmentId: number;
-    }) => {
-      return await apiRequest('/api/roles/project', {
-        method: 'POST',
-        body: JSON.stringify({ ...data, isProjectRole: true }),
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/departments/with-roles'] });
-      setIsAddProjectRoleOpen(false);
-      setAnalyzedData(null);
-      toast({
-        title: "Success",
-        description: "Project role created successfully",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
   });
 
   const { data: roleSkills, isLoading: loadingSkills, error: skillsError } = useQuery<Record<number, RoleSkills>>({
@@ -157,50 +67,6 @@ export default function RoleManagementPage() {
       </DashboardLayout>
     );
   }
-
-  const handleJobDescriptionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const description = formData.get('jobDescription');
-
-    if (!description || typeof description !== 'string') {
-      toast({
-        title: "Error",
-        description: "Please provide a valid job description",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    try {
-      await analyzeJobDescriptionMutation.mutateAsync(description);
-    } catch (error) {
-      // Error is already handled by mutation's onError
-      console.error('Failed to analyze job description:', error);
-    }
-  };
-
-  const handleCreateProjectRole = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-
-    const roleData = {
-      name: formData.get('name') as string,
-      description: formData.get('description') as string,
-      departmentId: Number(formData.get('departmentId')),
-    };
-
-    if (!roleData.name || !roleData.description || !roleData.departmentId) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    await createProjectRoleMutation.mutateAsync(roleData);
-  };
 
   const filteredDepartments = selectedDepartment === "all"
     ? departments
@@ -235,118 +101,6 @@ export default function RoleManagementPage() {
               </SelectContent>
             </Select>
           </div>
-
-          <Dialog open={isAddProjectRoleOpen} onOpenChange={setIsAddProjectRoleOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Project Role
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
-              <DialogHeader>
-                <DialogTitle>Create New Project Role</DialogTitle>
-              </DialogHeader>
-
-              <div className="space-y-6">
-                {!analyzedData ? (
-                  <form onSubmit={handleJobDescriptionSubmit} className="space-y-4">
-                    <div>
-                      <Label htmlFor="jobDescription">Job Description</Label>
-                      <Textarea
-                        id="jobDescription"
-                        name="jobDescription"
-                        placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
-                        className="h-32"
-                      />
-                    </div>
-                    <Button type="submit" disabled={analyzeJobDescriptionMutation.isPending}>
-                      {analyzeJobDescriptionMutation.isPending ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Analyzing...
-                        </>
-                      ) : (
-                        <>
-                          <Upload className="mr-2 h-4 w-4" />
-                          Analyze Description
-                        </>
-                      )}
-                    </Button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleCreateProjectRole} className="space-y-4">
-                    <div>
-                      <Label htmlFor="name">Role Name</Label>
-                      <Input
-                        id="name"
-                        name="name"
-                        placeholder="Enter role name"
-                        defaultValue={analyzedData?.title || ''}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="description">Description</Label>
-                      <Textarea
-                        id="description"
-                        name="description"
-                        placeholder="Enter role description"
-                        defaultValue={analyzedData?.description || ''}
-                        className="h-24"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="departmentId">Department</Label>
-                      <Select name="departmentId">
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select department" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {departments?.map((department) => (
-                            <SelectItem key={department.id} value={department.id.toString()}>
-                              {department.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-4">
-                      <div>
-                        <Label>Key Responsibilities</Label>
-                        <ul className="list-disc pl-4 space-y-1">
-                          {analyzedData.responsibilities?.map((resp: string, idx: number) => (
-                            <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div>
-                        <Label>Required Qualifications</Label>
-                        <ul className="list-disc pl-4 space-y-1">
-                          {analyzedData.qualifications?.map((qual: string, idx: number) => (
-                            <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end">
-                      <Button type="submit" disabled={createProjectRoleMutation.isPending}>
-                        {createProjectRoleMutation.isPending ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Creating...
-                          </>
-                        ) : (
-                          'Save Role'
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            </DialogContent>
-          </Dialog>
         </div>
 
         <ScrollArea className="h-[calc(100vh-12rem)]">
@@ -356,7 +110,7 @@ export default function RoleManagementPage() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {department.roles.map((role) => {
                   const skills = roleSkills?.[role.id];
-                  const isProject = (role as ProjectRole).isProjectRole;
+                  const isProject = role.isProjectRole;
 
                   return (
                     <Card

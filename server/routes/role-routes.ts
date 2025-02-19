@@ -2,7 +2,7 @@ import express from 'express';
 import { analyzeJobDescription } from '../services/openai-service';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
-import { roles, departments } from '@shared/schema';
+import { roles, departments, skills, skillFramework } from '@shared/schema';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
 const router = express.Router();
@@ -45,6 +45,76 @@ router.get('/', async (req, res) => {
     return res.status(500).json({ 
       success: false,
       error: error instanceof Error ? error.message : 'Failed to fetch roles' 
+    });
+  }
+});
+
+// Get all roles with their departments
+router.get('/departments/with-roles', async (req, res) => {
+  try {
+    console.log('[Role Routes] Fetching departments with roles');
+    const departmentsWithRoles = await db.query.departments.findMany({
+      with: {
+        roles: true
+      }
+    });
+
+    console.log('[Role Routes] Found departments:', departmentsWithRoles.length);
+    return res.json(departmentsWithRoles);
+  } catch (error) {
+    console.error('[Role Routes] Error fetching departments with roles:', error);
+    return res.status(500).json({ 
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to fetch departments with roles' 
+    });
+  }
+});
+
+// Get role skills aggregation
+router.get('/skill-framework/role-skills', async (req, res) => {
+  try {
+    console.log('[Role Routes] Fetching role skills');
+    const roleSkills = await db
+      .select({
+        roleId: roles.id,
+        skillId: skills.id,
+        skillName: skills.name,
+        skillDefinition: skills.definition
+      })
+      .from(skillFramework)
+      .leftJoin(roles, eq(skillFramework.roleId, roles.id))
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id));
+
+    // Transform into the expected format
+    const skillsByRole = roleSkills.reduce((acc, curr) => {
+      if (!curr.roleId) return acc;
+
+      if (!acc[curr.roleId]) {
+        acc[curr.roleId] = {
+          skillCount: 0,
+          skills: []
+        };
+      }
+
+      if (curr.skillId) {
+        acc[curr.roleId].skillCount++;
+        acc[curr.roleId].skills.push({
+          id: curr.skillId,
+          name: curr.skillName,
+          definition: curr.skillDefinition
+        });
+      }
+
+      return acc;
+    }, {} as Record<number, { skillCount: number; skills: Array<{ id: number; name: string; definition: string }> }>);
+
+    console.log('[Role Routes] Processed role skills for roles:', Object.keys(skillsByRole).length);
+    return res.json(skillsByRole);
+  } catch (error) {
+    console.error('[Role Routes] Error fetching role skills:', error);
+    return res.status(500).json({ 
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to fetch role skills' 
     });
   }
 });
