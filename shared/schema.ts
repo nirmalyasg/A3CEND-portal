@@ -86,6 +86,7 @@ export const roles = pgTable("roles", {
   name: text("name").notNull(),
   departmentId: integer("department_id").notNull().references(() => departments.id),
   description: text("description"),
+  isProjectRole: boolean("is_project_role").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -902,9 +903,7 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
     minimumScore: z.number(),
     evaluationMethods: z.array(z.string()),
   }).optional().nullable(),
-});
-
-export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
+});export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1,"Description is required"),
   proficiencyLevels: z.object({
