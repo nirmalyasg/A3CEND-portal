@@ -67,16 +67,24 @@ export default function RoleManagementPage() {
 
   const analyzeJobDescriptionMutation = useMutation({
     mutationFn: async (description: string) => {
-      const response = await apiRequest('/api/roles/analyze-job-description', {
-        method: 'POST',
-        body: JSON.stringify({ jobDescription: description }),
-      });
+      try {
+        const response = await apiRequest('/api/roles/analyze-job-description', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ jobDescription: description }),
+        });
 
-      if (!response || typeof response.error === 'string') {
-        throw new Error(response?.error || 'Failed to analyze job description');
+        if (!response || response.error) {
+          throw new Error(response?.error || 'Failed to analyze job description');
+        }
+
+        return response;
+      } catch (error) {
+        console.error('Error in mutation:', error);
+        throw error;
       }
-
-      return response;
     },
     onSuccess: (data) => {
       setAnalyzedData(data);
@@ -88,7 +96,7 @@ export default function RoleManagementPage() {
     onError: (error: Error) => {
       toast({
         title: "Analysis Failed",
-        description: error.message,
+        description: error.message || 'An error occurred while analyzing the job description',
         variant: "destructive",
       });
     },

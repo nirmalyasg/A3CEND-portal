@@ -34,6 +34,8 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       "seniority": "string"
     }`;
 
+    console.log('Sending request to OpenAI with job description:', jobDescription);
+
     const response = await openai.chat.completions.create({
       model: "gpt-4",
       messages: [
