@@ -21,12 +21,12 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     Rules:
     1. Extract a concise title
     2. Create a brief 2-3 sentence description
-    3. List key responsibilities
-    4. List required qualifications
+    3. List key responsibilities (maximum 5)
+    4. List required qualifications (maximum 5)
     5. Suggest a department
     6. Determine seniority level
 
-    Return ONLY a JSON object with this exact structure:
+    Return ONLY a JSON object with this exact structure (no additional text or formatting):
     {
       "title": "string",
       "description": "string",
@@ -36,7 +36,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       "seniority": "string"
     }`;
 
-    console.log('Sending request to OpenAI with job description:', jobDescription);
+    console.log('Sending request to OpenAI with job description:', jobDescription.substring(0, 100) + '...');
 
     const response = await openai.chat.completions.create({
       model: "gpt-4",
@@ -51,7 +51,8 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
         }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.7
+      temperature: 0.7,
+      max_tokens: 1000
     });
 
     if (!response.choices[0].message.content) {
@@ -66,6 +67,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       result = JSON.parse(content);
     } catch (parseError) {
       console.error('Failed to parse OpenAI response:', parseError);
+      console.error('Raw content that failed to parse:', content);
       throw new Error('Invalid JSON response from OpenAI');
     }
 
@@ -85,6 +87,9 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     };
   } catch (error: any) {
     console.error('Error analyzing job description:', error);
+    if (error?.response?.status === 401) {
+      throw new Error('Invalid or expired OpenAI API key');
+    }
     throw new Error(error instanceof Error ? error.message : 'Failed to analyze job description');
   }
 }

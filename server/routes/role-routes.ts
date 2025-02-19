@@ -15,15 +15,23 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
       return res.status(400).json({ error: 'Valid job description is required' });
     }
 
-    console.log('Analyzing job description:', jobDescription);
+    console.log('Analyzing job description:', jobDescription.substring(0, 100) + '...');
+
+    // Ensure OPENAI_API_KEY is set
+    if (!process.env.OPENAI_API_KEY) {
+      console.error('OpenAI API key is not configured');
+      return res.status(500).json({ error: 'OpenAI API is not configured' });
+    }
+
     const analysis = await analyzeJobDescription(jobDescription);
-    console.log('Analysis result:', analysis);
+    console.log('Analysis result:', JSON.stringify(analysis, null, 2));
 
     return res.json(analysis);
   } catch (error) {
     console.error('Error analyzing job description:', error);
     return res.status(500).json({ 
-      error: error instanceof Error ? error.message : 'Failed to analyze job description'
+      error: error instanceof Error ? error.message : 'Failed to analyze job description',
+      details: process.env.NODE_ENV === 'development' ? error : undefined
     });
   }
 });
