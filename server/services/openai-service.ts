@@ -12,8 +12,16 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
   seniority?: string;
 }> {
   try {
+    console.log('Starting job description analysis...');
+    
     if (!process.env.OPENAI_API_KEY) {
+      console.error('OpenAI API key missing');
       throw new Error('OpenAI API key is not configured');
+    }
+
+    if (!jobDescription || typeof jobDescription !== 'string') {
+      console.error('Invalid job description:', jobDescription);
+      throw new Error('Invalid job description provided');
     }
 
     const systemPrompt = `Analyze the job description and extract key information in JSON format with the following structure:
@@ -73,9 +81,19 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       throw new Error('Invalid response structure from OpenAI');
     }
 
+    if (!result || typeof result !== 'object') {
+      console.error('Invalid response structure:', result);
+      throw new Error('Invalid response structure from OpenAI');
+    }
+    
     return result;
   } catch (error: any) {
     console.error('Error in job description analysis:', error);
+    console.error('Error details:', {
+      message: error.message,
+      stack: error.stack,
+      response: error.response?.data
+    });
     throw new Error(error instanceof Error ? error.message : 'Failed to analyze job description');
   }
 }
