@@ -49,7 +49,11 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       throw new Error('No content in OpenAI response');
     }
 
+    console.log('Raw OpenAI response:', content);
+    console.log('Response object:', response.choices[0]?.message);
+
     const result = JSON.parse(content.trim());
+    console.log('Parsed result:', result);
 
     // Validate response structure
     if (!result.title || !result.description || !Array.isArray(result.responsibilities) || 
