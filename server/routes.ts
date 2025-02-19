@@ -125,7 +125,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/learning-paths", learningPathsRouter);
   app.use("/api", skillFrameworkRouter);
   app.use("/api/linkedin", linkedInRouter);
-  app.use("/api/roles", roleRouter); // Ensure role routes are mounted
+  app.use("/api/roles", roleRouter); // Ensure role routes are mounted correctly
 
   // Debug logging for mounted routes
   console.log("Mounted routes:", {
