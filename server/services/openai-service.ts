@@ -16,15 +16,17 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     }
 
     const systemPrompt = `You are an expert at analyzing job descriptions and extracting structured information. 
-    Given a job description, extract and return the following information in a structured JSON format:
-    - Job title
-    - A concise description (2-3 sentences)
-    - Key responsibilities as a list
-    - Required qualifications as a list
-    - Department suggestion
-    - Seniority level
+    Parse the following job description and extract key information in a strict JSON format:
 
-    Format the response EXACTLY as follows:
+    Rules:
+    1. Extract a concise title
+    2. Create a brief 2-3 sentence description
+    3. List key responsibilities
+    4. List required qualifications
+    5. Suggest a department
+    6. Determine seniority level
+
+    Return ONLY a JSON object with this exact structure:
     {
       "title": "string",
       "description": "string",
@@ -48,7 +50,8 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
           content: jobDescription
         }
       ],
-      response_format: { type: "json_object" }
+      response_format: { type: "json_object" },
+      temperature: 0.7
     });
 
     if (!response.choices[0].message.content) {
@@ -56,7 +59,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     }
 
     const content = response.choices[0].message.content.trim();
-    console.log('OpenAI Response:', content);
+    console.log('Raw OpenAI Response:', content);
 
     let result;
     try {
