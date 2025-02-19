@@ -351,7 +351,7 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
 }
 
 // Add test for specific bucket path
-export async function testBucketPath(path: string = 'courses') {
+export async function testBucketPath(path: string = 'content/job-descriptions') {
   try {
     if (!BUCKET_NAME) {
       console.error('Missing S3_BUCKET_NAME configuration');
@@ -650,6 +650,42 @@ export async function validateBucketAccess(bucketName: string): Promise<{
     return {
       success: false,
       message: error instanceof Error ? error.message : "Failed to validate bucket access"
+    };
+  }
+}
+// Test folder creation and upload
+export async function testFolderCreation() {
+  try {
+    // Test bucket access first
+    const testResult = await testBucketPath();
+    console.log('Bucket test result:', testResult);
+
+    // Create a test file in the job-descriptions folder
+    const testContent = Buffer.from('Test file content');
+    const key = 'content/job-descriptions/test.txt';
+
+    const upload = new Upload({
+      client: s3Client,
+      params: {
+        Bucket: BUCKET_NAME,
+        Key: key,
+        Body: testContent,
+        ContentType: 'text/plain'
+      },
+    });
+
+    await upload.done();
+
+    return {
+      success: true,
+      message: `Successfully created test file at ${key}`,
+      path: key
+    };
+  } catch (error) {
+    console.error('Error in test folder creation:', error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'Unknown error occurred'
     };
   }
 }
