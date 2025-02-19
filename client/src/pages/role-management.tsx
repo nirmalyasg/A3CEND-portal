@@ -262,32 +262,38 @@ export default function RoleManagementPage() {
                     <div className="space-y-4">
                       <div>
                         <Label htmlFor="jdFile">Upload Job Description</Label>
-                        <Input
-                          id="jdFile"
-                          name="jdFile"
-                          type="file"
-                          accept=".pdf,.doc,.docx,.txt"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              const formData = new FormData();
-                              formData.append('jdFile', file);
-                              
-                              apiRequest('/api/roles/upload-jd', {
-                                method: 'POST',
-                                body: formData,
-                              }).then((response) => {
-                                if (response.success) {
-                                  analyzeJobDescriptionMutation.mutate(response.fileKey);
-                                }
-                              });
-                            }
-                          }}
-                        />
+                        <div className="flex gap-2">
+                          <Input
+                            id="jdFile"
+                            name="jdFile"
+                            type="file"
+                            accept=".pdf,.doc,.docx,.txt"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                const formData = new FormData();
+                                formData.append('jdFile', file);
+
+                                apiRequest('/api/roles/upload-jd', {
+                                  method: 'POST',
+                                  body: formData,
+                                }).then((response) => {
+                                  if (response.success) {
+                                    analyzeJobDescriptionMutation.mutate(response.fileKey);
+                                  }
+                                });
+                              }
+                            }}
+                          />
+                          <Button type="submit">
+                            <Upload className="h-4 w-4 mr-2" />
+                            Upload
+                          </Button>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-2">
+                          Upload a job description document. Supported formats: PDF, DOC, DOCX, TXT
+                        </p>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        Upload a job description document. Supported formats: PDF, DOC, DOCX, TXT
-                      </p>
                     </div>
                   </form>
                 ) : (
