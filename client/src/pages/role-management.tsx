@@ -58,7 +58,6 @@ export default function RoleManagementPage() {
   const [, navigate] = useLocation();
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [isAddProjectRoleOpen, setIsAddProjectRoleOpen] = useState(false);
-  const [jobDescription, setJobDescription] = useState("");
   const [analyzedData, setAnalyzedData] = useState<any>(null);
   const { toast } = useToast();
 
@@ -67,10 +66,10 @@ export default function RoleManagementPage() {
   });
 
   const analyzeJobDescriptionMutation = useMutation({
-    mutationFn: async (jobDescription: string) => {
+    mutationFn: async (description: string) => {
       return await apiRequest('/api/roles/analyze-job-description', {
         method: 'POST',
-        body: JSON.stringify({ jobDescription }),
+        body: JSON.stringify({ jobDescription: description }),
       });
     },
     onSuccess: (data) => {
@@ -103,6 +102,7 @@ export default function RoleManagementPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/departments/with-roles'] });
       setIsAddProjectRoleOpen(false);
+      setAnalyzedData(null);
       toast({
         title: "Success",
         description: "Project role created successfully",
@@ -171,6 +171,15 @@ export default function RoleManagementPage() {
       departmentId: Number(formData.get('departmentId')),
     };
 
+    if (!roleData.name || !roleData.description || !roleData.departmentId) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
     await createProjectRoleMutation.mutateAsync(roleData);
   };
 
@@ -227,7 +236,7 @@ export default function RoleManagementPage() {
                     <Textarea
                       id="jobDescription"
                       name="jobDescription"
-                      placeholder="Paste the job description here..."
+                      placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
                       className="h-32"
                     />
                   </div>
@@ -252,6 +261,7 @@ export default function RoleManagementPage() {
                     <Input
                       id="name"
                       name="name"
+                      placeholder="Enter role name"
                       defaultValue={analyzedData?.title || ''}
                     />
                   </div>
@@ -260,7 +270,9 @@ export default function RoleManagementPage() {
                     <Textarea
                       id="description"
                       name="description"
+                      placeholder="Enter role description"
                       defaultValue={analyzedData?.description || ''}
+                      className="h-24"
                     />
                   </div>
                   <div>
