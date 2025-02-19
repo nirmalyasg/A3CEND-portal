@@ -7,6 +7,12 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 
 const router = express.Router();
 
+// Middleware to ensure JSON responses
+router.use((req, res, next) => {
+  res.setHeader('Content-Type', 'application/json');
+  next();
+});
+
 router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { jobDescription } = req.body;
@@ -86,6 +92,16 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
       error: error instanceof Error ? error.message : 'Failed to create project role' 
     });
   }
+});
+
+// Error handling middleware
+router.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('Error in role routes:', err);
+  res.status(500).json({
+    success: false,
+    error: 'Internal server error',
+    details: err instanceof Error ? err.message : 'Unknown error'
+  });
 });
 
 export default router;
