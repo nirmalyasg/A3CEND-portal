@@ -656,13 +656,17 @@ export async function validateBucketAccess(bucketName: string): Promise<{
 // Test folder creation and upload
 export async function testFolderCreation() {
   try {
-    // Test bucket access first
-    const testResult = await testBucketPath();
-    console.log('Bucket test result:', testResult);
+    console.log('Testing folder creation in S3...');
+    
+    // Test content folder access
+    const testResult = await testBucketPath('content');
+    console.log('Content folder test result:', testResult);
 
-    // Create a test file in the job-descriptions folder
-    const testContent = Buffer.from('Test file content');
-    const key = 'content/job-descriptions/test.txt';
+    // Create a test file directly in the content folder
+    const testContent = Buffer.from('Test content folder access');
+    const key = 'content/test-access.txt';
+
+    console.log('Attempting to upload test file to:', key);
 
     const upload = new Upload({
       client: s3Client,
@@ -670,11 +674,13 @@ export async function testFolderCreation() {
         Bucket: BUCKET_NAME,
         Key: key,
         Body: testContent,
-        ContentType: 'text/plain'
+        ContentType: 'text/plain',
+        ACL: 'private'
       },
     });
 
     await upload.done();
+    console.log('Test file uploaded successfully');
 
     return {
       success: true,
