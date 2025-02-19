@@ -63,8 +63,34 @@ app.use((req, res, next) => {
   next();
 });
 
-// Mount API routes
-app.use("/api/roles", roleRouter);
+// Mount API routes before any other routes
+console.log("Mounting API routes...");
+
+// Add response debugging middleware
+app.use((req, res, next) => {
+  const originalJson = res.json;
+  res.json = function(body) {
+    console.log('Response body:', body);
+    return originalJson.call(this, body);
+  };
+  next();
+});
+
+// Mount routers with proper error handling
+app.use("/api/roles", (req, res, next) => {
+  console.log("Role router hit:", req.path);
+  roleRouter(req, res, (err) => {
+    if (err) {
+      console.error("Role router error:", err);
+      return res.status(500).json({
+        success: false,
+        error: err instanceof Error ? err.message : 'Unexpected error in role router'
+      });
+    }
+    next();
+  });
+});
+
 app.use("/api/documents", documentsRouter);
 app.use("/api/skill-analytics", skillAnalyticsRouter);
 app.use("/api", skillFrameworkRouter);
@@ -77,7 +103,7 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   console.error("Error in request:", err);
   const status = err.status || err.statusCode || 500;
   const message = err.message || "Internal Server Error";
-  res.status(status).json({ message });
+  res.status(status).json({ success: false, message });
 });
 
 // Ensure routes are mounted before static file handling

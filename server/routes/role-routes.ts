@@ -102,7 +102,8 @@ The ideal candidate will be adept at building and deploying machine learning mod
     }
   });
 
-// Original endpoints
+
+// Original endpoints with improved error handling
 router.post('/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { jobDescription } = req.body;
@@ -126,7 +127,8 @@ router.post('/analyze-job-description', requireAuth, requireAdmin, async (req, r
     console.error('[Role Routes] Error analyzing job description:', error);
     return res.status(500).json({ 
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to analyze job description'
+      error: 'Internal server error',
+      details: error instanceof Error ? error.message : 'Failed to analyze job description'
     });
   }
 });
@@ -169,17 +171,19 @@ router.post('/project', requireAuth, requireAdmin, async (req, res) => {
     console.error('[Role Routes] Error creating project role:', error);
     return res.status(500).json({ 
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to create project role' 
+      error: 'Internal server error',
+      details: error instanceof Error ? error.message : 'Failed to create project role' 
     });
   }
 });
 
-// Error handling middleware specific to role routes
+// Improved error handling middleware specific to role routes
 router.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error('[Role Routes] Error:', err);
   res.status(500).json({
     success: false,
-    error: err instanceof Error ? err.message : 'An unexpected error occurred'
+    error: 'Internal server error',
+    details: err instanceof Error ? err.message : 'An unexpected error occurred'
   });
 });
 
