@@ -40,6 +40,7 @@ setupAuth(app);
 app.use((req, res, next) => {
   console.log("Request debug:", {
     path: req.path,
+    method: req.method,
     hasSession: !!req.session,
     isAuthenticated: req.isAuthenticated?.(),
     sessionID: req.sessionID,
@@ -52,7 +53,7 @@ app.use((req, res, next) => {
 app.use('/api/skill-framework', skillFrameworkRouter);
 app.use('/api/analytics', skillAnalyticsRouter);
 app.use('/api/documents', documentsRouter);
-app.use('/api', roleRouter);  // Add this line to mount role routes
+app.use('/api/roles', roleRouter);  // Change to mount at /api/roles instead of just /api
 
 // Request logging middleware
 app.use((req, res, next) => {
