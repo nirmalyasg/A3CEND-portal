@@ -12,13 +12,13 @@ export async function apiRequest(
   options: {
     method?: string;
     headers?: Record<string, string>;
-    body?: string;
+    body?: string | FormData;
   } = {}
 ): Promise<any> {
   const res = await fetch(url, {
     method: options.method || 'GET',
     headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {})
     },
     body: options.body,
@@ -26,7 +26,11 @@ export async function apiRequest(
   });
 
   await throwIfResNotOk(res);
-  return res.json();
+  try {
+    return await res.json();
+  } catch (e) {
+    return await res.text();
+  }
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
