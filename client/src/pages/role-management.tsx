@@ -253,7 +253,7 @@ export default function RoleManagementPage() {
                 Add Project Role
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="sm:max-w-[800px]">
               <DialogHeader>
                 <DialogTitle>Create New Project Role</DialogTitle>
               </DialogHeader>
@@ -266,8 +266,8 @@ export default function RoleManagementPage() {
                       <Textarea
                         id="jobDescription"
                         name="jobDescription"
-                        placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
-                        className="h-32"
+                        placeholder="Paste the job description here..."
+                        className="h-48"
                       />
                     </div>
                     <Button type="submit" disabled={analyzeJobDescriptionMutation.isPending}>
@@ -285,62 +285,88 @@ export default function RoleManagementPage() {
                     </Button>
                   </form>
                 ) : (
-                  <form onSubmit={handleCreateProjectRole} className="space-y-4">
-                    <div>
-                      <Label htmlFor="name">Role Name</Label>
-                      <Input
-                        id="name"
-                        name="name"
-                        placeholder="Enter role name"
-                        defaultValue={analyzedData?.title || ''}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="description">Description</Label>
-                      <Textarea
-                        id="description"
-                        name="description"
-                        placeholder="Enter role description"
-                        defaultValue={analyzedData?.description || ''}
-                        className="h-24"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="departmentId">Department</Label>
-                      <Select name="departmentId">
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select department" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {departments?.map((department) => (
-                            <SelectItem key={department.id} value={department.id.toString()}>
-                              {department.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-4">
+                  <form onSubmit={handleCreateProjectRole} className="space-y-6">
+                    <div className="grid gap-4">
                       <div>
-                        <Label>Key Responsibilities</Label>
-                        <ul className="list-disc pl-4 space-y-1">
-                          {analyzedData.responsibilities?.map((resp: string, idx: number) => (
-                            <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
-                          ))}
-                        </ul>
+                        <Label htmlFor="name">Role Name</Label>
+                        <Input
+                          id="name"
+                          name="name"
+                          placeholder="Enter role name"
+                          defaultValue={analyzedData.title}
+                        />
                       </div>
                       <div>
-                        <Label>Required Qualifications</Label>
-                        <ul className="list-disc pl-4 space-y-1">
-                          {analyzedData.qualifications?.map((qual: string, idx: number) => (
-                            <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
-                          ))}
-                        </ul>
+                        <Label htmlFor="description">Description</Label>
+                        <Textarea
+                          id="description"
+                          name="description"
+                          placeholder="Enter role description"
+                          defaultValue={analyzedData.description}
+                          className="h-24"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="departmentId">Department</Label>
+                        <Select name="departmentId" defaultValue={
+                          departments?.find(d => d.name === analyzedData.department)?.id.toString()
+                        }>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select department" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {departments?.map((department) => (
+                              <SelectItem key={department.id} value={department.id.toString()}>
+                                {department.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
 
-                    <div className="flex justify-end">
+                    <div className="grid gap-6">
+                      <div>
+                        <div className="flex items-center gap-2 mb-2">
+                          <Label>Role Details</Label>
+                          <Badge variant="secondary">{analyzedData.seniority}</Badge>
+                          {analyzedData.department && (
+                            <Badge variant="secondary">{analyzedData.department}</Badge>
+                          )}
+                        </div>
+                        <div className="grid md:grid-cols-2 gap-4">
+                          <Card className="p-4">
+                            <h4 className="font-semibold mb-2">Key Responsibilities</h4>
+                            <ScrollArea className="h-[300px]">
+                              <ul className="list-disc pl-4 space-y-2">
+                                {analyzedData.responsibilities.map((resp, idx) => (
+                                  <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
+                                ))}
+                              </ul>
+                            </ScrollArea>
+                          </Card>
+                          <Card className="p-4">
+                            <h4 className="font-semibold mb-2">Required Qualifications</h4>
+                            <ScrollArea className="h-[300px]">
+                              <ul className="list-disc pl-4 space-y-2">
+                                {analyzedData.qualifications.map((qual, idx) => (
+                                  <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
+                                ))}
+                              </ul>
+                            </ScrollArea>
+                          </Card>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setAnalyzedData(null)}
+                      >
+                        Start Over
+                      </Button>
                       <Button type="submit" disabled={createProjectRoleMutation.isPending}>
                         {createProjectRoleMutation.isPending ? (
                           <>
@@ -365,7 +391,7 @@ export default function RoleManagementPage() {
               <h2 className="text-2xl font-semibold mb-4">{department.name}</h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {department.roles.map((role) => {
-                  const skills = roleSkills?.[role.id];
+                  const roleSkillCount = roleSkills?.[role.id]?.skills?.length || 0;
                   const isProject = (role as ProjectRole).isProjectRole;
 
                   return (
@@ -385,23 +411,23 @@ export default function RoleManagementPage() {
                               </Badge>
                             )}
                             <Badge variant="secondary">
-                              {skills?.skillCount || 0} Skills
+                              {roleSkillCount} Skills
                             </Badge>
                           </div>
                         </div>
                         <p className="text-sm text-muted-foreground">
                           {role.description}
                         </p>
-                        {skills && skills.skills.length > 0 && (
+                        {roleSkills?.[role.id]?.skills?.length > 0 && (
                           <div className="flex flex-wrap gap-2">
-                            {skills.skills.slice(0, 3).map((skill) => (
+                            {roleSkills[role.id].skills.slice(0, 3).map((skill) => (
                               <Badge key={skill.id} variant="outline">
                                 {skill.name}
                               </Badge>
                             ))}
-                            {skills.skills.length > 3 && (
+                            {roleSkills[role.id].skills.length > 3 && (
                               <Badge variant="outline">
-                                +{skills.skills.length - 3} more
+                                +{roleSkills[role.id].skills.length - 3} more
                               </Badge>
                             )}
                           </div>

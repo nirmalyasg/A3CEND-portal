@@ -18,7 +18,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     console.log('Starting job description analysis...', jobDescription.substring(0, 100) + '...');
 
     const systemPrompt = `You are an expert at analyzing job descriptions and extracting structured information. 
-    Given a job description, extract and return the following information in a structured format:
+    Given a job description, extract and return the following information:
     - Job title (the exact title from the description)
     - A concise description (2-3 sentences summarizing the role)
     - Key responsibilities (list of specific duties from the description)
@@ -26,7 +26,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     - Department suggestion (based on the role and responsibilities)
     - Seniority level (e.g., Entry, Mid, Senior, Lead based on requirements)
 
-    Format your response as a valid JSON object with the following structure:
+    Return ONLY a JSON object in this exact format, with no additional text or explanation:
     {
       "title": "string",
       "description": "string",
@@ -37,7 +37,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     }`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4", // Using GPT-4 for better analysis
+      model: "gpt-4",
       messages: [
         {
           role: "system",
@@ -47,22 +47,24 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
           role: "user",
           content: jobDescription
         }
-      ]
+      ],
+      temperature: 0.7,
+      max_tokens: 2000
     });
 
-    console.log('OpenAI Response received:', response.choices[0].message.content);
+    const content = response.choices[0].message.content?.trim();
+    console.log('OpenAI Response received:', content);
 
-    if (!response.choices[0].message.content) {
+    if (!content) {
       throw new Error('No content in OpenAI response');
     }
-
-    const content = response.choices[0].message.content.trim();
 
     let result;
     try {
       result = JSON.parse(content);
     } catch (parseError) {
       console.error('Failed to parse OpenAI response:', parseError);
+      console.error('Raw response:', content);
       throw new Error('Invalid JSON response from OpenAI');
     }
 
