@@ -1,7 +1,9 @@
 import { BedrockAgentClient, ListKnowledgeBasesCommand, CreateKnowledgeBaseCommand, KnowledgeBaseType, StorageConfiguration } from "@aws-sdk/client-bedrock-agent";
-import { AWS_REGION, BUCKET_NAME } from "../config";
+import { AWS_REGION } from "../config";
 
 const BEDROCK_AGENT_ROLE = "arn:aws:iam::127214174035:role/BedrockAgentRole";
+const OPENSEARCH_COLLECTION = "a3cend-kb";
+const VECTOR_INDEX = "a3cend_vector_index";
 
 async function testBedrockAccess() {
   console.log("Testing Bedrock Knowledge Base Access...");
@@ -11,7 +13,8 @@ async function testBedrockAccess() {
     credentials: {
       accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
       secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!
-    }
+    },
+    endpoint: `https://bedrock-agent.${AWS_REGION}.amazonaws.com`
   });
 
   try {
@@ -28,7 +31,7 @@ async function testBedrockAccess() {
     console.log("\n2. Testing knowledge base creation...");
     const createParams = {
       name: `test-kb-${Date.now()}`,
-      roleArn: BEDROCK_AGENT_ROLE, // Using the BedrockAgentRole ARN
+      roleArn: BEDROCK_AGENT_ROLE,
       description: "Test knowledge base for permissions verification",
       knowledgeBaseConfiguration: {
         type: KnowledgeBaseType.VECTOR,
@@ -38,10 +41,15 @@ async function testBedrockAccess() {
         }
       },
       storageConfiguration: {
-        type: KnowledgeBaseType.S3,
-        s3Configuration: {
-          bucketArn: `arn:aws:s3:::${BUCKET_NAME}`,
-          prefix: "test-kb"
+        type: "OPENSEARCH_SERVERLESS",
+        opensearchServerlessConfiguration: {
+          collectionArn: `arn:aws:aoss:${AWS_REGION}:127214174035:collection/${OPENSEARCH_COLLECTION}`,
+          vectorIndexName: VECTOR_INDEX,
+          fieldMapping: {
+            textField: "text",
+            vectorField: "vector_embedding",
+            metadataField: "metadata"
+          }
         }
       } as StorageConfiguration,
       vectorIngestionConfiguration: {
@@ -73,19 +81,107 @@ async function testBedrockAccess() {
   } catch (error: any) {
     console.error("Failed to access Bedrock:", error);
 
-    // Provide more detailed error analysis
+    // More detailed error analysis
     let errorDetails = '';
-    if (error.message.includes('not authorized to perform: bedrock:CreateKnowledgeBase')) {
-      errorDetails = `
-Required IAM permissions for the user:
-1. bedrock:CreateKnowledgeBase
-2. bedrock-agent:CreateKnowledgeBase
-3. iam:PassRole (for the BedrockAgentRole)
 
-Required permissions for BedrockAgentRole:
-1. s3:GetObject for bucket: ${BUCKET_NAME}
-2. s3:ListBucket for bucket: ${BUCKET_NAME}
-      `;
+    if (error.message.includes('security_exception')) {
+      errorDetails = `
+OpenSearch Serverless Setup Required:
+
+1. Create OpenSearch Collection:
+   aws opensearch create-collection --name ${OPENSEARCH_COLLECTION} --type "VECTORSEARCH"
+
+2. Create Vector Index:
+   PUT /${VECTOR_INDEX}
+   {
+     "mappings": {
+       "properties": {
+         "text": { "type": "text" },
+         "vector_embedding": { 
+           "type": "knn_vector",
+           "dimension": 1536,
+           "method": {
+             "name": "hnsw",
+             "space_type": "cosine",
+             "engine": "nmslib"
+           }
+         },
+         "metadata": { "type": "object" }
+       }
+     }
+   }
+
+3. Required IAM Permissions:
+
+For IAM User:
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "bedrock:CreateKnowledgeBase",
+                "bedrock:ListKnowledgeBases",
+                "bedrock:GetKnowledgeBase",
+                "bedrock-agent:CreateKnowledgeBase",
+                "bedrock-agent:ListKnowledgeBases",
+                "bedrock-agent:GetKnowledgeBase",
+                "bedrock:InvokeModel",
+                "aoss:CreateCollection",
+                "aoss:ListCollections",
+                "aoss:UpdateCollection",
+                "aoss:CreateSecurityPolicy",
+                "aoss:GetSecurityPolicy"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Effect": "Allow",
+            "Action": "iam:PassRole",
+            "Resource": "${BEDROCK_AGENT_ROLE}"
+        }
+    ]
+}
+
+For BedrockAgentRole:
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "aoss:CreateCollection",
+                "aoss:ListCollections",
+                "aoss:UpdateCollection",
+                "aoss:CreateSecurityPolicy",
+                "aoss:GetSecurityPolicy",
+                "aoss:CreateAccessPolicy",
+                "aoss:GetAccessPolicy",
+                "bedrock:InvokeModel"
+            ],
+            "Resource": "*"
+        }
+    ]
+}
+
+Trust Relationship for BedrockAgentRole:
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Service": [
+                    "bedrock.amazonaws.com",
+                    "bedrock-agent.amazonaws.com",
+                    "aoss.amazonaws.com"
+                ]
+            },
+            "Action": "sts:AssumeRole"
+        }
+    ]
+}
+`;
     }
 
     return {
