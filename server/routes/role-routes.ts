@@ -11,15 +11,17 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
   try {
     const { jobDescription } = req.body;
 
-    if (!jobDescription) {
-      return res.status(400).json({ error: 'Job description is required' });
+    if (!jobDescription || typeof jobDescription !== 'string') {
+      return res.status(400).json({ error: 'Valid job description is required' });
     }
 
     const analysis = await analyzeJobDescription(jobDescription);
     return res.json(analysis);
   } catch (error) {
     console.error('Error analyzing job description:', error);
-    return res.status(500).json({ error: 'Failed to analyze job description' });
+    return res.status(500).json({ 
+      error: error instanceof Error ? error.message : 'Failed to analyze job description'
+    });
   }
 });
 
@@ -29,6 +31,15 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
 
     if (!name || !description || !departmentId) {
       return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    // Verify department exists
+    const department = await db.query.departments.findFirst({
+      where: eq(departments.id, departmentId)
+    });
+
+    if (!department) {
+      return res.status(404).json({ error: 'Department not found' });
     }
 
     const [newRole] = await db.insert(roles).values({
@@ -41,7 +52,9 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
     return res.json(newRole);
   } catch (error) {
     console.error('Error creating project role:', error);
-    return res.status(500).json({ error: 'Failed to create project role' });
+    return res.status(500).json({ 
+      error: error instanceof Error ? error.message : 'Failed to create project role' 
+    });
   }
 });
 

@@ -67,16 +67,22 @@ export default function RoleManagementPage() {
 
   const analyzeJobDescriptionMutation = useMutation({
     mutationFn: async (description: string) => {
-      return await apiRequest('/api/roles/analyze-job-description', {
+      const response = await apiRequest('/api/roles/analyze-job-description', {
         method: 'POST',
         body: JSON.stringify({ jobDescription: description }),
       });
+
+      if (!response || typeof response.error === 'string') {
+        throw new Error(response?.error || 'Failed to analyze job description');
+      }
+
+      return response;
     },
     onSuccess: (data) => {
       setAnalyzedData(data);
       toast({
         title: "Job Description Analyzed",
-        description: "The job description has been successfully analyzed.",
+        description: "The job description has been successfully analyzed. Review the extracted information below.",
       });
     },
     onError: (error: Error) => {
@@ -147,18 +153,23 @@ export default function RoleManagementPage() {
   const handleJobDescriptionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const description = formData.get('jobDescription') as string;
+    const description = formData.get('jobDescription');
 
-    if (!description) {
+    if (!description || typeof description !== 'string') {
       toast({
         title: "Error",
-        description: "Please provide a job description",
+        description: "Please provide a valid job description",
         variant: "destructive",
       });
       return;
     }
 
-    await analyzeJobDescriptionMutation.mutateAsync(description);
+    try {
+      await analyzeJobDescriptionMutation.mutateAsync(description);
+    } catch (error) {
+      // Error is already handled by mutation's onError
+      console.error('Failed to analyze job description:', error);
+    }
   };
 
   const handleCreateProjectRole = async (e: React.FormEvent<HTMLFormElement>) => {
