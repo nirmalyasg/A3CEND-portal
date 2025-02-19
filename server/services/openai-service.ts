@@ -24,17 +24,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     - Key responsibilities (list of specific duties from the description)
     - Required qualifications (list of requirements from the description)
     - Department suggestion (based on the role and responsibilities)
-    - Seniority level (e.g., Entry, Mid, Senior, Lead based on requirements)
-
-    Return ONLY a JSON object in this exact format, with no additional text or explanation:
-    {
-      "title": "string",
-      "description": "string",
-      "responsibilities": ["string"],
-      "qualifications": ["string"],
-      "department": "string",
-      "seniority": "string"
-    }`;
+    - Seniority level (e.g., Entry, Mid, Senior, Lead based on requirements)`;
 
     const response = await openai.chat.completions.create({
       model: "gpt-4",
@@ -48,6 +38,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
           content: jobDescription
         }
       ],
+      response_format: { type: "json_object" },
       temperature: 0.7,
       max_tokens: 2000
     });
