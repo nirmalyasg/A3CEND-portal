@@ -8,7 +8,7 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 const router = express.Router();
 
 // Test endpoint for job description analysis
-router.post('/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
+router.post('/roles/analyze-job-description/test', requireAuth, requireAdmin, async (req, res) => {
   try {
     const jobDescription = `The Data Scientist / Sr. Data Scientist will play a critical role in driving data-driven decision-making for our clients. This role involves leveraging advanced analytics, machine learning, and AI techniques on pharmaceutical industry datasets—such as sales, claims, and payer datasets from different sources to uncover actionable insights and support strategic business decisions.
 
