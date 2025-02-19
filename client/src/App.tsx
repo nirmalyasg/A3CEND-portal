@@ -28,7 +28,6 @@ import EmployeeCohorts from "@/pages/employee-cohorts";
 import EmployeeCohortDetails from "@/pages/employee-cohort-details";
 import EmployeeDetail from "@/pages/employee-detail";
 import RoleManagementPage from "@/pages/role-management";
-import TestRoleAnalysisPage from "@/pages/test-role-analysis"; // Added import
 import CoachingAdmin from "@/pages/coaching-admin";
 import CoachCohortsPage from "@/pages/coaching/cohorts";
 import CoachCohortDetailsPage from "@/pages/coach-cohort-details";
@@ -46,21 +45,13 @@ function Router() {
       <Route path="/auth" component={AuthPage} />
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/courses" component={CoursesPage} />
-      <ProtectedRoute path="/courses/:id">
-        {params => <CourseDetailsPage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/courses/:id" component={CourseDetailsPage} />
       <ProtectedRoute path="/webinars" component={WebinarsPage} />
-      <ProtectedRoute path="/webinars/:id">
-        {params => <WebinarDetailsPage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/webinars/:id" component={WebinarDetailsPage} />
       <ProtectedRoute path="/assessments" component={AssessmentsPage} />
-      <ProtectedRoute path="/assessments/:id">
-        {params => <AssessmentDetailsPage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/assessments/:id" component={AssessmentDetailsPage} />
       <ProtectedRoute path="/coaching" component={CoachingPage} />
-      <ProtectedRoute path="/coaching/profile/:id">
-        {params => <CoachingProfilePage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/coaching/profile/:id" component={CoachingProfilePage} />
       <ProtectedRoute path="/learning-paths" component={LearningPathsPage} />
       <ProtectedRoute path="/learning-paths/create" component={CreateLearningPath} />
       <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
@@ -72,32 +63,19 @@ function Router() {
 
       {/* Admin Routes */}
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
-      <ProtectedRoute path="/admin/employees/:id">
-        {params => <EmployeeDetail params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/admin/employees/:id" component={EmployeeDetail} />
       <ProtectedRoute path="/admin/roles" component={RoleManagementPage} />
-      <ProtectedRoute path="/admin/roles/:id">
-        {params => <RoleDetailsPage params={params} />}
-      </ProtectedRoute>
-      <ProtectedRoute path="/admin/test-role-analysis" component={TestRoleAnalysisPage} />
+      <ProtectedRoute path="/admin/roles/:id" component={RoleDetailsPage} />
       <ProtectedRoute path="/employee-cohorts/create" component={EmployeeCohorts} />
-      <ProtectedRoute path="/employee-cohorts/:id">
-        {params => <EmployeeCohortDetails params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetails} />
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />
 
       {/* Coaching Admin Routes */}
       <ProtectedRoute path="/coaching-admin" component={CoachingAdmin} />
       <ProtectedRoute path="/coaching/cohorts" component={CoachCohortsPage} />
-      <ProtectedRoute path="/coaching/cohorts/:id">
-        {params => <CoachCohortDetailsPage params={params} />}
-      </ProtectedRoute>
-      <ProtectedRoute path="/coaching/cohorts/edit/:id">
-        {params => <EditCoachCohortPage params={params} />}
-      </ProtectedRoute>
-      <ProtectedRoute path="/coaching/cohorts/assign/:id">
-        {params => <AssignCoachesPage params={params} />}
-      </ProtectedRoute>
+      <ProtectedRoute path="/coaching/cohorts/:id" component={CoachCohortDetailsPage} />
+      <ProtectedRoute path="/coaching/cohorts/edit/:id" component={EditCoachCohortPage} />
+      <ProtectedRoute path="/coaching/cohorts/assign/:id" component={AssignCoachesPage} />
 
       <Route component={NotFound} />
     </Switch>

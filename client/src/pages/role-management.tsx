@@ -54,41 +54,37 @@ interface ProjectRole extends Role {
   isProjectRole: boolean;
 }
 
-interface AnalyzedJobData {
-  title: string;
-  description: string;
-  responsibilities: string[];
-  qualifications: string[];
-  department?: string;
-  seniority?: string;
-}
-
 export default function RoleManagementPage() {
   const [, navigate] = useLocation();
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [isAddProjectRoleOpen, setIsAddProjectRoleOpen] = useState(false);
-  const [analyzedData, setAnalyzedData] = useState<AnalyzedJobData | null>(null);
+  const [analyzedData, setAnalyzedData] = useState<any>(null);
   const { toast } = useToast();
 
-  const { data: departments = [], isLoading: loadingDepartments, error: departmentsError } = useQuery<Department[]>({
+  const { data: departments, isLoading: loadingDepartments, error: departmentsError } = useQuery<Department[]>({
     queryKey: ['/api/departments/with-roles'],
   });
 
   const analyzeJobDescriptionMutation = useMutation({
     mutationFn: async (description: string) => {
-      const response = await apiRequest<AnalyzedJobData>('/api/roles/analyze-job-description', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ jobDescription: description }),
-      });
+      try {
+        const response = await apiRequest('/api/roles/analyze-job-description', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ jobDescription: description }),
+        });
 
-      if (!response || 'error' in response) {
-        throw new Error(response?.error || 'Failed to analyze job description');
+        if (!response || response.error) {
+          throw new Error(response?.error || 'Failed to analyze job description');
+        }
+
+        return response;
+      } catch (error) {
+        console.error('Error in mutation:', error);
+        throw error;
       }
-
-      return response;
     },
     onSuccess: (data) => {
       setAnalyzedData(data);
@@ -98,7 +94,6 @@ export default function RoleManagementPage() {
       });
     },
     onError: (error: Error) => {
-      console.error('Error in mutation:', error);
       toast({
         title: "Analysis Failed",
         description: error.message || 'An error occurred while analyzing the job description',
@@ -113,19 +108,10 @@ export default function RoleManagementPage() {
       description: string;
       departmentId: number;
     }) => {
-      const response = await apiRequest('/api/roles/project', {
+      return await apiRequest('/api/roles/project', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, isProjectRole: true }),
       });
-
-      if (!response || 'error' in response) {
-        throw new Error(response?.error || 'Failed to create project role');
-      }
-
-      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/departments/with-roles'] });
@@ -139,13 +125,13 @@ export default function RoleManagementPage() {
     onError: (error: Error) => {
       toast({
         title: "Error",
-        description: error.message || 'Failed to create project role',
+        description: error.message,
         variant: "destructive",
       });
     },
   });
 
-  const { data: roleSkills = {}, isLoading: loadingSkills, error: skillsError } = useQuery<Record<number, RoleSkills>>({
+  const { data: roleSkills, isLoading: loadingSkills, error: skillsError } = useQuery<Record<number, RoleSkills>>({
     queryKey: ['/api/skill-framework/role-skills'],
   });
 
@@ -165,7 +151,7 @@ export default function RoleManagementPage() {
         <div className="container mx-auto py-6">
           <div className="text-center text-red-500">
             <h2 className="text-2xl font-bold">Error Loading Data</h2>
-            <p>{(departmentsError as Error)?.message || (skillsError as Error)?.message}</p>
+            <p>{departmentsError?.message || skillsError?.message}</p>
           </div>
         </div>
       </DashboardLayout>
@@ -189,6 +175,7 @@ export default function RoleManagementPage() {
     try {
       await analyzeJobDescriptionMutation.mutateAsync(description);
     } catch (error) {
+      // Error is already handled by mutation's onError
       console.error('Failed to analyze job description:', error);
     }
   };
@@ -217,7 +204,7 @@ export default function RoleManagementPage() {
 
   const filteredDepartments = selectedDepartment === "all"
     ? departments
-    : departments.filter(dept => dept.id === parseInt(selectedDepartment));
+    : departments?.filter(dept => dept.id === parseInt(selectedDepartment));
 
   return (
     <DashboardLayout>
@@ -240,7 +227,7 @@ export default function RoleManagementPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Departments</SelectItem>
-                {departments.map((department) => (
+                {departments?.map((department) => (
                   <SelectItem key={department.id} value={department.id.toString()}>
                     {department.name}
                   </SelectItem>
@@ -256,7 +243,7 @@ export default function RoleManagementPage() {
                 Add Project Role
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[800px]">
+            <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
                 <DialogTitle>Create New Project Role</DialogTitle>
               </DialogHeader>
@@ -269,8 +256,8 @@ export default function RoleManagementPage() {
                       <Textarea
                         id="jobDescription"
                         name="jobDescription"
-                        placeholder="Paste the job description here..."
-                        className="h-48"
+                        placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
+                        className="h-32"
                       />
                     </div>
                     <Button type="submit" disabled={analyzeJobDescriptionMutation.isPending}>
@@ -288,92 +275,62 @@ export default function RoleManagementPage() {
                     </Button>
                   </form>
                 ) : (
-                  <form onSubmit={handleCreateProjectRole} className="space-y-6">
-                    <div className="grid gap-4">
+                  <form onSubmit={handleCreateProjectRole} className="space-y-4">
+                    <div>
+                      <Label htmlFor="name">Role Name</Label>
+                      <Input
+                        id="name"
+                        name="name"
+                        placeholder="Enter role name"
+                        defaultValue={analyzedData?.title || ''}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        name="description"
+                        placeholder="Enter role description"
+                        defaultValue={analyzedData?.description || ''}
+                        className="h-24"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="departmentId">Department</Label>
+                      <Select name="departmentId">
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select department" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {departments?.map((department) => (
+                            <SelectItem key={department.id} value={department.id.toString()}>
+                              {department.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-4">
                       <div>
-                        <Label htmlFor="name">Role Name</Label>
-                        <Input
-                          id="name"
-                          name="name"
-                          placeholder="Enter role name"
-                          defaultValue={analyzedData?.title}
-                        />
+                        <Label>Key Responsibilities</Label>
+                        <ul className="list-disc pl-4 space-y-1">
+                          {analyzedData.responsibilities?.map((resp: string, idx: number) => (
+                            <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
+                          ))}
+                        </ul>
                       </div>
                       <div>
-                        <Label htmlFor="description">Description</Label>
-                        <Textarea
-                          id="description"
-                          name="description"
-                          placeholder="Enter role description"
-                          defaultValue={analyzedData?.description}
-                          className="h-24"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="departmentId">Department</Label>
-                        <Select name="departmentId" defaultValue={
-                          departments.find(d => d.name === analyzedData?.department)?.id?.toString()
-                        }>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select department" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {departments.map((department) => (
-                              <SelectItem key={department.id} value={department.id.toString()}>
-                                {department.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Label>Required Qualifications</Label>
+                        <ul className="list-disc pl-4 space-y-1">
+                          {analyzedData.qualifications?.map((qual: string, idx: number) => (
+                            <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
+                          ))}
+                        </ul>
                       </div>
                     </div>
 
-                    {analyzedData && (
-                      <div className="grid gap-6">
-                        <div>
-                          <div className="flex items-center gap-2 mb-2">
-                            <Label>Role Details</Label>
-                            {analyzedData.seniority && (
-                              <Badge variant="secondary">{analyzedData.seniority}</Badge>
-                            )}
-                            {analyzedData.department && (
-                              <Badge variant="secondary">{analyzedData.department}</Badge>
-                            )}
-                          </div>
-                          <div className="grid md:grid-cols-2 gap-4">
-                            <Card className="p-4">
-                              <h4 className="font-semibold mb-2">Key Responsibilities</h4>
-                              <ScrollArea className="h-[300px]">
-                                <ul className="list-disc pl-4 space-y-2">
-                                  {analyzedData.responsibilities?.map((resp, idx) => (
-                                    <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
-                                  ))}
-                                </ul>
-                              </ScrollArea>
-                            </Card>
-                            <Card className="p-4">
-                              <h4 className="font-semibold mb-2">Required Qualifications</h4>
-                              <ScrollArea className="h-[300px]">
-                                <ul className="list-disc pl-4 space-y-2">
-                                  {analyzedData.qualifications?.map((qual, idx) => (
-                                    <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
-                                  ))}
-                                </ul>
-                              </ScrollArea>
-                            </Card>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex justify-end gap-2">
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        onClick={() => setAnalyzedData(null)}
-                      >
-                        Start Over
-                      </Button>
+                    <div className="flex justify-end">
                       <Button type="submit" disabled={createProjectRoleMutation.isPending}>
                         {createProjectRoleMutation.isPending ? (
                           <>
@@ -393,12 +350,12 @@ export default function RoleManagementPage() {
         </div>
 
         <ScrollArea className="h-[calc(100vh-12rem)]">
-          {filteredDepartments.map((department) => (
+          {filteredDepartments?.map((department) => (
             <div key={department.id} className="mb-8">
               <h2 className="text-2xl font-semibold mb-4">{department.name}</h2>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {department.roles.map((role) => {
-                  const roleSkillCount = roleSkills[role.id]?.skills?.length || 0;
+                  const skills = roleSkills?.[role.id];
                   const isProject = (role as ProjectRole).isProjectRole;
 
                   return (
@@ -418,23 +375,23 @@ export default function RoleManagementPage() {
                               </Badge>
                             )}
                             <Badge variant="secondary">
-                              {roleSkillCount} Skills
+                              {skills?.skillCount || 0} Skills
                             </Badge>
                           </div>
                         </div>
                         <p className="text-sm text-muted-foreground">
                           {role.description}
                         </p>
-                        {roleSkills[role.id]?.skills?.length > 0 && (
+                        {skills && skills.skills.length > 0 && (
                           <div className="flex flex-wrap gap-2">
-                            {roleSkills[role.id].skills.slice(0, 3).map((skill) => (
+                            {skills.skills.slice(0, 3).map((skill) => (
                               <Badge key={skill.id} variant="outline">
                                 {skill.name}
                               </Badge>
                             ))}
-                            {roleSkills[role.id].skills.length > 3 && (
+                            {skills.skills.length > 3 && (
                               <Badge variant="outline">
-                                +{roleSkills[role.id].skills.length - 3} more
+                                +{skills.skills.length - 3} more
                               </Badge>
                             )}
                           </div>

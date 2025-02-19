@@ -2,37 +2,76 @@ import OpenAI from "openai";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-export async function analyzeJobDescription(jobDescription: string) {
+export async function analyzeJobDescription(jobDescription: string): Promise<{
+  title: string;
+  description: string;
+  responsibilities: string[];
+  qualifications: string[];
+  department?: string;
+  seniority?: string;
+}> {
   try {
     if (!process.env.OPENAI_API_KEY) {
       throw new Error('OpenAI API key is not configured');
     }
 
-    // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+    const systemPrompt = `You are an expert at analyzing job descriptions and extracting structured information. 
+    Given a job description, extract and return the following information in a structured JSON format:
+    - Job title
+    - A concise description (2-3 sentences)
+    - Key responsibilities as a list
+    - Required qualifications as a list
+    - Department suggestion
+    - Seniority level
+
+    Format the response EXACTLY as follows:
+    {
+      "title": "string",
+      "description": "string",
+      "responsibilities": ["string"],
+      "qualifications": ["string"],
+      "department": "string",
+      "seniority": "string"
+    }`;
+
+    console.log('Sending request to OpenAI with job description:', jobDescription);
+
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-4",
       messages: [
         {
           role: "system",
-          content: "Extract job details in JSON format with these fields: title, description, responsibilities (array), qualifications (array), department, seniority"
+          content: systemPrompt
         },
         {
           role: "user",
           content: jobDescription
         }
       ],
-      response_format: { type: "json_object" },
-      temperature: 0.7
+      response_format: { type: "json_object" }
     });
 
-    const content = response.choices[0].message.content;
-    console.log('Raw OpenAI Response:', content);
-
-    if (!content) {
-      throw new Error('Empty response from OpenAI');
+    if (!response.choices[0].message.content) {
+      throw new Error('No content in OpenAI response');
     }
 
-    const result = JSON.parse(content);
+    const content = response.choices[0].message.content.trim();
+    console.log('OpenAI Response:', content);
+
+    let result;
+    try {
+      result = JSON.parse(content);
+    } catch (parseError) {
+      console.error('Failed to parse OpenAI response:', parseError);
+      throw new Error('Invalid JSON response from OpenAI');
+    }
+
+    // Validate required fields
+    if (!result.title || !result.description || !Array.isArray(result.responsibilities) || !Array.isArray(result.qualifications)) {
+      console.error('Invalid response structure:', result);
+      throw new Error('Invalid response structure from OpenAI');
+    }
+
     return {
       title: result.title,
       description: result.description,
@@ -41,8 +80,8 @@ export async function analyzeJobDescription(jobDescription: string) {
       department: result.department,
       seniority: result.seniority
     };
-  } catch (error) {
-    console.error('OpenAI Analysis Error:', error);
+  } catch (error: any) {
+    console.error('Error analyzing job description:', error);
     throw new Error(error instanceof Error ? error.message : 'Failed to analyze job description');
   }
 }
