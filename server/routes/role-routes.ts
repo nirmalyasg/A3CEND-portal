@@ -11,18 +11,25 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
   try {
     const { jobDescription } = req.body;
 
-    if (!jobDescription || typeof jobDescription !== 'string') {
-      return res.status(400).json({ error: 'Valid job description is required' });
+    if (!jobDescription || typeof jobDescription !== 'string' || jobDescription.trim().length === 0) {
+      return res.status(400).json({ 
+        success: false,
+        error: 'Valid job description is required' 
+      });
     }
 
     console.log('Analyzing job description:', jobDescription);
     const analysis = await analyzeJobDescription(jobDescription);
     console.log('Analysis result:', analysis);
 
-    return res.json(analysis);
+    return res.json({
+      success: true,
+      data: analysis
+    });
   } catch (error) {
     console.error('Error analyzing job description:', error);
     return res.status(500).json({ 
+      success: false,
       error: error instanceof Error ? error.message : 'Failed to analyze job description'
     });
   }
@@ -30,10 +37,13 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
 
 router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const { name, description, departmentId } = req.body;
+    const { name, description, departmentId, skills } = req.body;
 
     if (!name || !description || !departmentId) {
-      return res.status(400).json({ error: 'Missing required fields' });
+      return res.status(400).json({ 
+        success: false,
+        error: 'Missing required fields' 
+      });
     }
 
     // Verify department exists
@@ -42,7 +52,10 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
     });
 
     if (!department) {
-      return res.status(404).json({ error: 'Department not found' });
+      return res.status(404).json({ 
+        success: false,
+        error: 'Department not found' 
+      });
     }
 
     const [newRole] = await db.insert(roles).values({
@@ -52,10 +65,20 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
       isProjectRole: true
     }).returning();
 
-    return res.json(newRole);
+    // TODO: Add skills to skill framework in a separate transaction
+    if (skills && Array.isArray(skills)) {
+      console.log('Skills to be added:', skills);
+      // Skills will be handled by skill framework endpoint
+    }
+
+    return res.json({
+      success: true,
+      data: newRole
+    });
   } catch (error) {
     console.error('Error creating project role:', error);
     return res.status(500).json({ 
+      success: false,
       error: error instanceof Error ? error.message : 'Failed to create project role' 
     });
   }
