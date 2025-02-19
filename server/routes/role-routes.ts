@@ -15,9 +15,6 @@ router.use((req, res, next) => {
   next();
 });
 
-router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
-  // Set timeout to 2 minutes
-
 // Upload JD document
 router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
   try {
@@ -30,8 +27,9 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
 
     const file = req.files.jdFile as fileUpload.UploadedFile;
     const username = req.user?.username || 'anonymous';
-    
-    const { fileKey } = await uploadFileToS3(
+
+    // Upload to S3 with proper folder structure
+    const { fileKey, fileUrl } = await uploadFileToS3(
       file.data,
       file.name,
       file.mimetype,
@@ -41,9 +39,17 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
       'job-descriptions'
     );
 
+    // Get file content for analysis
+    const fileContent = await getFileContentFromS3(fileKey);
+
+    // Analyze the content
+    const analysis = await analyzeJobDescription(fileContent);
+
     return res.json({
       success: true,
-      fileKey
+      fileKey,
+      fileUrl,
+      analysis
     });
   } catch (error) {
     console.error('Error uploading JD:', error);
@@ -54,8 +60,10 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
+  // Set timeout to 2 minutes
   req.setTimeout(120000);
-  
+
   try {
     const { jobDescription } = req.body;
 
@@ -73,7 +81,7 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
 
     console.log('Starting job description analysis...');
     const analysis = await analyzeJobDescription(jobDescription);
-    
+
     console.log('Analysis result:', analysis);
     return res.json({
       success: true,

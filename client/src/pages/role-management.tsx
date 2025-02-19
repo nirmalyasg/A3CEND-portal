@@ -92,29 +92,30 @@ export default function RoleManagementPage() {
     try {
       const uploadFormData = new FormData();
       uploadFormData.append('jdFile', file);
-      
+
       const response = await apiRequest('/api/roles/upload-jd', {
         method: 'POST',
         body: uploadFormData,
       });
 
-      console.log('Upload response:', response);
-      
       if (!response || !response.success) {
         throw new Error(response?.error || 'Failed to upload file');
       }
 
-      const fileKey = response.fileKey || response.data?.fileKey;
-      if (!fileKey) {
-        throw new Error('No file key received from server');
+      if (response.analysis) {
+        setAnalyzedData(response.analysis);
+        toast({
+          title: "Success",
+          description: "Job description uploaded and analyzed successfully",
+        });
+      } else {
+        throw new Error('No analysis data received from server');
       }
-
-      await analyzeJobDescriptionMutation.mutateAsync(fileKey);
     } catch (error) {
-      console.error('Failed to upload job description:', error);
+      console.error('Failed to process job description:', error);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to upload file",
+        description: error instanceof Error ? error.message : "Failed to process job description",
         variant: "destructive",
       });
     }
@@ -292,26 +293,10 @@ export default function RoleManagementPage() {
                             name="jdFile"
                             type="file"
                             accept=".pdf,.doc,.docx,.txt"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                const formData = new FormData();
-                                formData.append('jdFile', file);
-
-                                apiRequest('/api/roles/upload-jd', {
-                                  method: 'POST',
-                                  body: formData,
-                                }).then((response) => {
-                                  if (response.success) {
-                                    analyzeJobDescriptionMutation.mutate(response.fileKey);
-                                  }
-                                });
-                              }
-                            }}
                           />
                           <Button type="submit">
                             <Upload className="h-4 w-4 mr-2" />
-                            Upload
+                            Upload & Analyze
                           </Button>
                         </div>
                         <p className="text-sm text-muted-foreground mt-2">
