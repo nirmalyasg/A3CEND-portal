@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import skillAnalyticsRouter from "./routes/skill-analytics";
 import { documentsRouter } from "./routes/documents";
-import roleRouter from "./routes/role-routes";  // Ensure we're importing the default export
+import roleRouter from "./routes/role-routes";  // Import router
 import session from "express-session";
 import { setupAuth } from "./auth";
 import fileUpload from 'express-fileupload';
@@ -23,7 +23,7 @@ app.use(fileUpload({
   preserveExtension: true
 }));
 
-// Then configure other middleware
+// Configure middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -63,111 +63,22 @@ app.use((req, res, next) => {
   next();
 });
 
-// Register routes after auth setup - Make sure routes are registered before the catch-all handler
-app.use('/api/skill-framework', skillFrameworkRouter);
-app.use('/api/analytics', skillAnalyticsRouter);
-app.use('/api/documents', documentsRouter);
-app.use('/api/roles', roleRouter);  // Mount role routes at /api/roles
+console.log("Initializing server with routes...");
+const server = registerRoutes(app);
 
-// Debug middleware to log all incoming requests
-app.use((req, res, next) => {
-  console.log("Debug - Incoming request:", {
-    method: req.method,
-    path: req.path,
-    fullUrl: req.originalUrl,
-    authenticated: req.isAuthenticated?.(),
-    user: req.user ? { id: req.user.id, isAdmin: req.user.isAdmin } : null
-  });
-  next();
+// Error handling middleware
+app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  console.error("Error in request:", err);
+  const status = err.status || err.statusCode || 500;
+  const message = err.message || "Internal Server Error";
+  res.status(status).json({ message });
 });
 
-// Request logging middleware should come after routes
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
+// Ensure routes are mounted before static file handling
+if (app.get("env") === "development") {
+  setupVite(app, server);
+} else {
+  serveStatic(app);
+}
 
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
-    }
-  });
-
-  next();
-});
-
-(async () => {
-  try {
-    // Recreate all user accounts with correct format
-    log("Starting to recreate user accounts...");
-    await storage.recreateAllUserAccounts();
-    log("Successfully recreated user accounts");
-  } catch (error) {
-    log("Error recreating user accounts:", String(error));
-  }
-
-  const server = registerRoutes(app);
-
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    console.error("Error:", err);
-    res.status(status).json({ message });
-  });
-
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
-  }
-
-  const tryPort = async (port: number): Promise<boolean> => {
-    return new Promise((resolve) => {
-      server.once('error', (err: any) => {
-        if (err.code === 'EADDRINUSE') {
-          resolve(false);
-        }
-      });
-
-      server.once('listening', () => {
-        resolve(true);
-      });
-
-      server.listen(port, "0.0.0.0", () => {
-        console.log(`Server listening on 0.0.0.0:${port}`);
-      });
-    });
-  };
-
-  // Try ports 5000, 3000, and 8080 in sequence
-  const ports = [5000, 3000, 8080];
-
-  for (const port of ports) {
-    log(`Attempting to start server on port ${port}...`);
-    const success = await tryPort(port);
-    if (success) {
-      log(`Server is running on port ${port}`);
-      break;
-    } else {
-      log(`Port ${port} is in use, trying next port...`);
-      server.removeAllListeners();
-    }
-  }
-})();
+export { app, server };
