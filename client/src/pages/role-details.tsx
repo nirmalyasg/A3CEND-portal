@@ -7,11 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import { Progress } from "@/components/ui/progress";
 
 interface Employee {
   id: number;
   name: string;
   email: string;
+}
+
+interface SkillMatch {
+  employeeId: number;
+  name: string;
+  email: string;
+  matchPercentage: number;
+  analysis: string;
 }
 
 interface RoleDetails {
@@ -35,9 +44,13 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
   const [, navigate] = useLocation();
   const roleId = parseInt(params.id);
 
-  // Updated query key to match the server endpoint
-  const { data: roleDetails, isLoading, error } = useQuery<RoleDetails>({
+  const { data: roleDetails, isLoading: loadingRole, error: roleError } = useQuery<RoleDetails>({
     queryKey: [`/api/skill-framework/roles/${roleId}`],
+    enabled: !isNaN(roleId),
+  });
+
+  const { data: skillMatches, isLoading: loadingMatches } = useQuery<SkillMatch[]>({
+    queryKey: [`/api/skill-framework/roles/${roleId}/skill-matches`],
     enabled: !isNaN(roleId),
   });
 
@@ -54,7 +67,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     );
   }
 
-  if (isLoading) {
+  if (loadingRole || loadingMatches) {
     return (
       <DashboardLayout>
         <div className="flex h-full items-center justify-center">
@@ -64,13 +77,13 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     );
   }
 
-  if (error || !roleDetails) {
+  if (roleError || !roleDetails) {
     return (
       <DashboardLayout>
         <div className="container mx-auto py-6">
           <div className="text-center text-red-500">
             <h2 className="text-2xl font-bold">Error Loading Role Details</h2>
-            <p>{error instanceof Error ? error.message : "Role not found"}</p>
+            <p>{roleError instanceof Error ? roleError.message : "Role not found"}</p>
           </div>
         </div>
       </DashboardLayout>
@@ -117,7 +130,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
 
           <Card className="p-6">
             <h2 className="text-xl font-semibold mb-4">
-              Employees in this Role ({roleDetails.employees.length})
+              Current Employees in Role ({roleDetails.employees.length})
             </h2>
             {roleDetails.employees.length > 0 ? (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -144,6 +157,34 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
                 No employees currently assigned to this role
               </p>
             )}
+          </Card>
+
+          <Card className="p-6">
+            <h2 className="text-xl font-semibold mb-4">
+              Skill Match Analysis
+            </h2>
+            <div className="space-y-6">
+              {skillMatches?.map((match) => (
+                <div key={match.employeeId} className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-medium">{match.name}</h3>
+                      <p className="text-sm text-muted-foreground">{match.email}</p>
+                    </div>
+                    <Badge variant={match.matchPercentage > 70 ? "default" : "secondary"}>
+                      {match.matchPercentage}% Match
+                    </Badge>
+                  </div>
+                  <Progress value={match.matchPercentage} className="h-2" />
+                  <p className="text-sm text-muted-foreground">{match.analysis}</p>
+                </div>
+              ))}
+              {!skillMatches?.length && (
+                <p className="text-muted-foreground text-center py-4">
+                  No skill match analysis available
+                </p>
+              )}
+            </div>
           </Card>
         </div>
       </div>
