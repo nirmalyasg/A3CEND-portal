@@ -16,11 +16,15 @@ export async function calculateSkillMatch(
           role: "system",
           content: `You are a skill matching expert. Analyze the skills required for a role and compare them with an employee's skills.
           Consider factors like:
-          - Direct skill name matches
-          - Semantic similarity between skills
+          - Direct skill name matches and their proficiency levels
+          - Semantic similarity between skills (e.g. "JavaScript" is related to "TypeScript")
           - Experience level and years of experience
           - Related or transferable skills
-          
+          - Weight recent experience more heavily
+
+          The role skills include their definitions to help with semantic matching.
+          Employee skills include level (beginner/intermediate/expert) and years of experience.
+
           Provide a percentage match score between 0 and 100.
           Respond with a JSON object containing only the match percentage.`,
         },

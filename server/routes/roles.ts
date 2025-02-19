@@ -4,13 +4,11 @@ import { storage } from "../storage";
 
 const router = Router();
 
-// Existing routes remain unchanged
-
-// New endpoint to get employees in role and skill matches
+// Get employees in role and skill matches
 router.get("/:id/employee-matches", async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
-    
+
     // Get role details with skills
     const role = await storage.roles.findById(roleId);
     if (!role) {
@@ -19,27 +17,35 @@ router.get("/:id/employee-matches", async (req, res) => {
 
     // Get role skills
     const roleSkills = await storage.roleSkills.findByRoleId(roleId);
-    
+
     // Get all employees
     const employees = await storage.employees.findAll();
-    
+
     // Get employees currently in this role
-    const employeesInRole = employees.filter(emp => emp.roleId === roleId);
-    
-    // Calculate skill matches for all other employees
-    const otherEmployees = employees.filter(emp => emp.roleId !== roleId);
+    const employeesInRole = await storage.employees.findByRoleId(roleId);
+
+    // Calculate skill matches for all other employees not in this role
+    const otherEmployees = employees.filter(emp => 
+      !employeesInRole.some(empInRole => empInRole.id === emp.id)
+    );
     const skillMatches = await getEmployeeSkillMatches(
       roleId,
       roleSkills,
       otherEmployees
     );
 
-    // Combine employee data with match percentages
-    const matchesWithDetails = await Promise.all(
+    // Format potential matches with employee details and match percentages
+    const potentialMatches = await Promise.all(
       skillMatches.map(async (match) => {
         const employee = employees.find(emp => emp.id === match.employeeId);
+        if (!employee) return null;
         return {
-          employee,
+          employee: {
+            id: employee.id,
+            name: `${employee.firstName} ${employee.lastName}`,
+            email: employee.email,
+            skills: employee.skills || [],
+          },
           matchPercentage: match.matchPercentage,
         };
       })
@@ -47,7 +53,7 @@ router.get("/:id/employee-matches", async (req, res) => {
 
     res.json({
       employeesInRole,
-      potentialMatches: matchesWithDetails,
+      potentialMatches: potentialMatches.filter(Boolean).sort((a, b) => b.matchPercentage - a.matchPercentage),
     });
   } catch (error) {
     console.error("Error getting employee matches:", error);
