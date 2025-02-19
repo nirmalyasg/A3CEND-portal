@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { getFileContentFromS3 } from "../utils/s3";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
@@ -13,14 +14,14 @@ export async function analyzeJobDescription(input: string): Promise<{
 }> {
   try {
     console.log('Starting job description analysis...');
-    
+
     if (!process.env.OPENAI_API_KEY) {
       console.error('OpenAI API key missing');
       throw new Error('OpenAI API key is not configured');
     }
 
     let jobDescription: string;
-    
+
     // Check if input is a file key
     if (input.includes('job-descriptions/')) {
       jobDescription = await getFileContentFromS3(input);
@@ -45,9 +46,9 @@ export async function analyzeJobDescription(input: string): Promise<{
 }`;
 
     console.log('Analyzing job description:', jobDescription);
-    
+
     console.log('Sending request to OpenAI with job description:', jobDescription);
-    
+
     const response = await openai.chat.completions.create({
       model: "gpt-4-1106-preview",
       messages: [
@@ -64,7 +65,7 @@ export async function analyzeJobDescription(input: string): Promise<{
       temperature: 0.3,
       max_tokens: 1500
     });
-    
+
     console.log('\n========== FULL OPENAI RESPONSE ==========');
     console.log(JSON.stringify(response, null, 2));
     console.log('\n========== CONTENT ONLY ==========');
@@ -79,7 +80,7 @@ export async function analyzeJobDescription(input: string): Promise<{
     console.log('==================== OpenAI Response ====================');
     console.log('RAW CONTENT:', content);
     console.log('FULL MESSAGE:', JSON.stringify(response.choices[0]?.message, null, 2));
-    
+
     const result = JSON.parse(content.trim());
     console.log('PARSED JSON:', JSON.stringify(result, null, 2));
     console.log('======================================================');
@@ -94,7 +95,7 @@ export async function analyzeJobDescription(input: string): Promise<{
       console.error('Invalid response structure:', result);
       throw new Error('Invalid response structure from OpenAI');
     }
-    
+
     return result;
   } catch (error: any) {
     console.error('Error in job description analysis:', error);
