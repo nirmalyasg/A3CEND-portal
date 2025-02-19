@@ -15,14 +15,16 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       throw new Error('OpenAI API key is not configured');
     }
 
+    console.log('Starting job description analysis...', jobDescription.substring(0, 100) + '...');
+
     const systemPrompt = `You are an expert at analyzing job descriptions and extracting structured information. 
     Given a job description, extract and return the following information in a structured JSON format:
-    - Job title
-    - A concise description (2-3 sentences)
-    - Key responsibilities as a list
-    - Required qualifications as a list
-    - Department suggestion
-    - Seniority level
+    - Job title (the exact title from the description)
+    - A concise description (2-3 sentences summarizing the role)
+    - Key responsibilities (list of specific duties from the description)
+    - Required qualifications (list of requirements from the description)
+    - Department suggestion (based on the role and responsibilities)
+    - Seniority level (e.g., Entry, Mid, Senior, Lead based on requirements)
 
     Format the response EXACTLY as follows:
     {
@@ -34,10 +36,8 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       "seniority": "string"
     }`;
 
-    console.log('Sending request to OpenAI with job description:', jobDescription);
-
     const response = await openai.chat.completions.create({
-      model: "gpt-4",
+      model: "gpt-4", // Using GPT-4 for better analysis
       messages: [
         {
           role: "system",
@@ -51,12 +51,13 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       response_format: { type: "json_object" }
     });
 
+    console.log('OpenAI Response received:', response.choices[0].message.content);
+
     if (!response.choices[0].message.content) {
       throw new Error('No content in OpenAI response');
     }
 
     const content = response.choices[0].message.content.trim();
-    console.log('OpenAI Response:', content);
 
     let result;
     try {
