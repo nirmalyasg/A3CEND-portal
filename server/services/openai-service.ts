@@ -45,7 +45,8 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       "seniority": "string"
     }`;
 
-    console.log('Sending request to OpenAI with job description:', jobDescription);
+    console.log('Starting OpenAI analysis with job description length:', jobDescription.length);
+    console.log('System prompt length:', systemPrompt.length);
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -61,18 +62,21 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       ],
       response_format: { type: "json_object" },
       temperature: 0.3,
-      max_tokens: 1000
+      max_tokens: 1500
     });
+
+    console.log('OpenAI API call completed');
 
     if (!response.choices[0].message.content) {
       throw new Error('No content in OpenAI response');
     }
 
     const content = response.choices[0].message.content.trim();
-    console.log('OpenAI raw response:', content);
+    console.log('Raw OpenAI response:', content);
 
     try {
       const result = JSON.parse(content);
+      console.log('Successfully parsed JSON response:', JSON.stringify(result, null, 2));
 
       // Validate response structure
       if (!result.title || !result.description || !Array.isArray(result.responsibilities) || 
@@ -91,11 +95,12 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
         seniority: result.seniority
       };
     } catch (parseError) {
-      console.error("Failed to parse OpenAI response:", content);
-      throw new Error("Failed to parse skill analysis response");
+      console.error("Failed to parse OpenAI response. Content:", content);
+      console.error("Parse error:", parseError);
+      throw new Error("Failed to parse OpenAI response as JSON");
     }
   } catch (error: any) {
-    console.error('Error analyzing job description:', error);
+    console.error('Error in job description analysis:', error);
     throw new Error(error instanceof Error ? error.message : 'Failed to analyze job description');
   }
 }
