@@ -7,6 +7,7 @@ import skillAnalyticsRouter from "./routes/skill-analytics";
 import { documentsRouter } from "./routes/documents";
 import session from "express-session";
 import { setupAuth } from "./auth";
+import roleRoutes from './routes/role-routes'; // Added import for role routes
 
 const app = express();
 
@@ -51,6 +52,7 @@ app.use((req, res, next) => {
 app.use('/api/skill-framework', skillFrameworkRouter);
 app.use('/api/analytics', skillAnalyticsRouter);
 app.use('/api/documents', documentsRouter);
+app.use('/api/roles', roleRoutes); // Added route for role management
 
 // Request logging middleware
 app.use((req, res, next) => {
