@@ -54,11 +54,21 @@ interface ProjectRole extends Role {
   isProjectRole: boolean;
 }
 
+interface AnalyzedJobData {
+  title: string;
+  description: string;
+  responsibilities: string[];
+  qualifications: string[];
+  skills: string[];
+  department?: string;
+  seniority?: string;
+}
+
 export default function RoleManagementPage() {
   const [, navigate] = useLocation();
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [isAddProjectRoleOpen, setIsAddProjectRoleOpen] = useState(false);
-  const [analyzedData, setAnalyzedData] = useState<any>(null);
+  const [analyzedData, setAnalyzedData] = useState<AnalyzedJobData | null>(null);
   const { toast } = useToast();
 
   const { data: departments, isLoading: loadingDepartments, error: departmentsError } = useQuery<Department[]>({
@@ -107,6 +117,7 @@ export default function RoleManagementPage() {
       name: string;
       description: string;
       departmentId: number;
+      skills?: string[];
     }) => {
       return await apiRequest('/api/roles/project', {
         method: 'POST',
@@ -188,6 +199,7 @@ export default function RoleManagementPage() {
       name: formData.get('name') as string,
       description: formData.get('description') as string,
       departmentId: Number(formData.get('departmentId')),
+      skills: analyzedData?.skills,
     };
 
     if (!roleData.name || !roleData.description || !roleData.departmentId) {
@@ -256,7 +268,7 @@ export default function RoleManagementPage() {
                       <Textarea
                         id="jobDescription"
                         name="jobDescription"
-                        placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
+                        placeholder="Paste the job description here..."
                         className="h-32"
                       />
                     </div>
@@ -297,7 +309,7 @@ export default function RoleManagementPage() {
                     </div>
                     <div>
                       <Label htmlFor="departmentId">Department</Label>
-                      <Select name="departmentId">
+                      <Select name="departmentId" defaultValue={departments?.find(d => d.name === analyzedData?.department)?.id.toString()}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select department" />
                         </SelectTrigger>
@@ -315,7 +327,7 @@ export default function RoleManagementPage() {
                       <div>
                         <Label>Key Responsibilities</Label>
                         <ul className="list-disc pl-4 space-y-1">
-                          {analyzedData.responsibilities?.map((resp: string, idx: number) => (
+                          {analyzedData.responsibilities?.map((resp, idx) => (
                             <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
                           ))}
                         </ul>
@@ -323,10 +335,20 @@ export default function RoleManagementPage() {
                       <div>
                         <Label>Required Qualifications</Label>
                         <ul className="list-disc pl-4 space-y-1">
-                          {analyzedData.qualifications?.map((qual: string, idx: number) => (
+                          {analyzedData.qualifications?.map((qual, idx) => (
                             <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
                           ))}
                         </ul>
+                      </div>
+                      <div>
+                        <Label>Required Skills</Label>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {analyzedData.skills?.map((skill, idx) => (
+                            <Badge key={idx} variant="secondary">
+                              {skill}
+                            </Badge>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
