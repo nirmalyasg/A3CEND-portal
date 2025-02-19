@@ -69,12 +69,18 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
 
     let result;
     try {
-      // Ensure we're working with a clean JSON string
-      const cleanContent = content.trim().replace(/^```json\n?|\n?```$/g, '');
+      // Clean and validate the response before parsing
+      const cleanContent = content.trim()
+        .replace(/^```json\n?|\n?```$/g, '') // Remove JSON code blocks
+        .replace(/[\u0000-\u0019]+/g, '') // Remove control characters
+        .replace(/\n/g, ' ') // Replace newlines with spaces
+        .replace(/\s+/g, ' '); // Normalize whitespace
+        
       result = JSON.parse(cleanContent);
     } catch (parseError) {
       console.error('Failed to parse OpenAI response:', parseError);
       console.error('Raw content that failed to parse:', content);
+      console.error('Cleaned content that failed to parse:', cleanContent);
       throw new Error(`Invalid JSON response from OpenAI: ${parseError.message}`);
     }
 
