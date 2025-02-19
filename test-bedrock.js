@@ -1,82 +1,183 @@
-// Test script for AWS Bedrock knowledge base creation and testing
-async function testKnowledgeBaseCreation() {
-  try {
-    console.log('Testing knowledge base creation...');
+import { BedrockAgentClient, ListKnowledgeBasesCommand, CreateKnowledgeBaseCommand } from "@aws-sdk/client-bedrock-agent";
 
-    const response = await fetch('/api/courses/4/knowledge-base/create', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      credentials: 'include',
-      body: JSON.stringify({
-        name: "knowledge-base-course-4",
-        description: "Knowledge base for course materials",
-        vectorStore: {
-          type: "vector",
+const AWS_REGION = process.env.AWS_REGION || 'us-east-1';
+const BEDROCK_AGENT_ROLE = process.env.AWS_ROLE_ARN;
+const OPENSEARCH_COLLECTION = "a3cend-kb";
+const VECTOR_INDEX = "a3cend_vector_index";
+
+async function testBedrockAccess() {
+  console.log("Testing Bedrock Knowledge Base Access...");
+  console.log("Using AWS Region:", AWS_REGION);
+  console.log("Using Role ARN:", BEDROCK_AGENT_ROLE);
+
+  // Initialize the Bedrock client with credentials
+  const agentClient = new BedrockAgentClient({
+    region: AWS_REGION,
+    credentials: {
+      accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
+    }
+  });
+
+  try {
+    // Test 1: List Knowledge Bases
+    console.log("\n1. Testing ability to list knowledge bases...");
+    const listCommand = new ListKnowledgeBasesCommand({});
+    const listResponse = await agentClient.send(listCommand);
+
+    console.log("Successfully listed knowledge bases!");
+    console.log("Number of knowledge bases:", listResponse.knowledgeBaseSummaries?.length || 0);
+    console.log("List Response:", JSON.stringify(listResponse, null, 2));
+
+    // Test 2: Create Knowledge Base
+    console.log("\n2. Testing knowledge base creation...");
+    const createParams = {
+      name: `test-kb-${Date.now()}`,
+      roleArn: BEDROCK_AGENT_ROLE,
+      description: "Test knowledge base for permissions verification",
+      knowledgeBaseConfiguration: {
+        type: "VECTOR",
+        vectorKnowledgeBaseConfiguration: {
+          embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/amazon.titan-embed-text-v1`,
           dimensions: 1536
-        },
-        dataSource: {
-          type: "s3",
-          config: {
-            bucketName: "a3cend-kb",
-            prefix: "courses/course_4",
-            fileTypes: [".pdf", ".txt", ".doc", ".docx"]
+        }
+      },
+      storageConfiguration: {
+        type: "OPENSEARCH_SERVERLESS",
+        opensearchServerlessConfiguration: {
+          collectionArn: `arn:aws:aoss:${AWS_REGION}:127214174035:collection/${OPENSEARCH_COLLECTION}`,
+          vectorIndexName: VECTOR_INDEX,
+          fieldMapping: {
+            textField: "text",
+            vectorField: "vector_embedding",
+            metadataField: "metadata"
           }
-        },
-        embeddingModel: {
-          modelId: "amazon.titan-embed-text-v1",
-          maxTokens: 1000,
+        }
+      },
+      vectorIngestionConfiguration: {
+        chunkingConfiguration: {
           chunkSize: 300,
           overlapSize: 50
-        }
-      })
-    });
+        },
+        maximumIngestedTokens: 1000,
+        embeddingModelArn: `arn:aws:bedrock:${AWS_REGION}::foundation-model/amazon.titan-embed-text-v1`
+      }
+    };
 
-    const result = await response.json();
-    console.log('Knowledge Base Creation Result:', result);
+    console.log("Create params:", JSON.stringify(createParams, null, 2));
+    const createCommand = new CreateKnowledgeBaseCommand(createParams);
+    const createResponse = await agentClient.send(createCommand);
 
-    if (result.success) {
-      console.log('Successfully created knowledge base');
-      // Test the chat functionality
-      return testChat();
-    } else {
-      console.error('Failed to create knowledge base:', result.message);
-    }
+    console.log("Successfully created knowledge base!");
+    console.log("Create Response:", JSON.stringify(createResponse, null, 2));
+
+    return {
+      success: true,
+      message: "Successfully accessed and created Bedrock Knowledge Base",
+      details: {
+        list: listResponse,
+        create: createResponse
+      }
+    };
+
   } catch (error) {
-    console.error('Error during knowledge base creation:', error);
-  }
+    console.error("Failed to access Bedrock:", error);
+
+    // Print IAM setup instructions if we get a permissions error
+    if (error.message && (error.message.includes('security_exception') || error.message.includes('AccessDenied'))) {
+      console.log("\nRequired AWS IAM Setup:");
+      console.log(`
+1. For IAM User (AWS_ACCESS_KEY_ID):
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "bedrock:CreateKnowledgeBase",
+                "bedrock:ListKnowledgeBases",
+                "bedrock:GetKnowledgeBase",
+                "bedrock-agent:CreateKnowledgeBase",
+                "bedrock-agent:ListKnowledgeBases",
+                "bedrock-agent:GetKnowledgeBase",
+                "bedrock:InvokeModel",
+                "aoss:CreateCollection",
+                "aoss:ListCollections",
+                "aoss:UpdateCollection",
+                "aoss:CreateSecurityPolicy",
+                "aoss:GetSecurityPolicy",
+                "aoss:CreateAccessPolicy",
+                "aoss:GetAccessPolicy"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Effect": "Allow",
+            "Action": "iam:PassRole",
+            "Resource": "${BEDROCK_AGENT_ROLE}"
+        }
+    ]
 }
 
-// Test the chat functionality
-async function testChat() {
-  try {
-    console.log('Testing chat functionality...');
+2. For BedrockAgentRole:
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "aoss:CreateCollection",
+                "aoss:ListCollections",
+                "aoss:UpdateCollection",
+                "aoss:CreateSecurityPolicy",
+                "aoss:GetSecurityPolicy",
+                "aoss:CreateAccessPolicy",
+                "aoss:GetAccessPolicy",
+                "aoss:DeleteCollection",
+                "aoss:ListAccessPolicies",
+                "aoss:ListSecurityPolicies",
+                "aoss:ListCollectionItems",
+                "aoss:BatchGetCollection",
+                "bedrock:InvokeModel"
+            ],
+            "Resource": "*"
+        }
+    ]
+}
 
-    const response = await fetch('/api/courses/4/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      credentials: 'include',
-      body: JSON.stringify({
-        message: "What is this course about?"
-      })
-    });
+3. For BedrockAgentRole Trust Relationship:
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Service": [
+                    "bedrock.amazonaws.com",
+                    "bedrock-agent.amazonaws.com",
+                    "aoss.amazonaws.com"
+                ]
+            },
+            "Action": "sts:AssumeRole"
+        }
+    ]
+}
 
-    const result = await response.json();
-    console.log('Chat Test Result:', result);
-
-    if (result.success) {
-      console.log('Chat response:', result.data.message);
-    } else {
-      console.error('Chat test failed:', result.message);
+4. Create OpenSearch Collection:
+aws opensearch create-collection --name ${OPENSEARCH_COLLECTION} --type "VECTORSEARCH"
+`);
     }
-  } catch (error) {
-    console.error('Error during chat test:', error);
+
+    return {
+      success: false,
+      message: error.message,
+      error: error
+    };
   }
 }
 
 // Run the test
-console.log('Starting AWS Bedrock Knowledge Base Test...');
-testKnowledgeBaseCreation();
+console.log("Starting Bedrock access test...");
+testBedrockAccess()
+  .then(result => console.log("\nTest result:", result))
+  .catch(error => console.error("\nTest execution failed:", error));

@@ -86,34 +86,9 @@ async function testBedrockAccess() {
 
     if (error.message.includes('security_exception')) {
       errorDetails = `
-OpenSearch Serverless Setup Required:
+Required IAM Setup:
 
-1. Create OpenSearch Collection:
-   aws opensearch create-collection --name ${OPENSEARCH_COLLECTION} --type "VECTORSEARCH"
-
-2. Create Vector Index:
-   PUT /${VECTOR_INDEX}
-   {
-     "mappings": {
-       "properties": {
-         "text": { "type": "text" },
-         "vector_embedding": { 
-           "type": "knn_vector",
-           "dimension": 1536,
-           "method": {
-             "name": "hnsw",
-             "space_type": "cosine",
-             "engine": "nmslib"
-           }
-         },
-         "metadata": { "type": "object" }
-       }
-     }
-   }
-
-3. Required IAM Permissions:
-
-For IAM User:
+1. For IAM User:
 {
     "Version": "2012-10-17",
     "Statement": [
@@ -131,7 +106,9 @@ For IAM User:
                 "aoss:ListCollections",
                 "aoss:UpdateCollection",
                 "aoss:CreateSecurityPolicy",
-                "aoss:GetSecurityPolicy"
+                "aoss:GetSecurityPolicy",
+                "aoss:CreateAccessPolicy",
+                "aoss:GetAccessPolicy"
             ],
             "Resource": "*"
         },
@@ -143,7 +120,7 @@ For IAM User:
     ]
 }
 
-For BedrockAgentRole:
+2. For BedrockAgentRole:
 {
     "Version": "2012-10-17",
     "Statement": [
@@ -157,6 +134,11 @@ For BedrockAgentRole:
                 "aoss:GetSecurityPolicy",
                 "aoss:CreateAccessPolicy",
                 "aoss:GetAccessPolicy",
+                "aoss:DeleteCollection",
+                "aoss:ListAccessPolicies",
+                "aoss:ListSecurityPolicies",
+                "aoss:ListCollectionItems",
+                "aoss:BatchGetCollection",
                 "bedrock:InvokeModel"
             ],
             "Resource": "*"
@@ -164,7 +146,7 @@ For BedrockAgentRole:
     ]
 }
 
-Trust Relationship for BedrockAgentRole:
+3. Trust Relationship for BedrockAgentRole:
 {
     "Version": "2012-10-17",
     "Statement": [
@@ -180,6 +162,29 @@ Trust Relationship for BedrockAgentRole:
             "Action": "sts:AssumeRole"
         }
     ]
+}
+
+4. OpenSearch Collection Setup:
+aws opensearch create-collection --name ${OPENSEARCH_COLLECTION} --type "VECTORSEARCH"
+
+5. Vector Index Creation:
+PUT /${VECTOR_INDEX}
+{
+  "mappings": {
+    "properties": {
+      "text": { "type": "text" },
+      "vector_embedding": { 
+        "type": "knn_vector",
+        "dimension": 1536,
+        "method": {
+          "name": "hnsw",
+          "space_type": "cosine",
+          "engine": "nmslib"
+        }
+      },
+      "metadata": { "type": "object" }
+    }
+  }
 }
 `;
     }
