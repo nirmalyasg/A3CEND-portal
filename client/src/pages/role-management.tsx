@@ -120,11 +120,14 @@ export default function RoleManagementPage() {
         description: "Uploading and analyzing job description...",
       });
 
+      console.log('Attempting to upload file:', file.name);
       const response = await apiRequest('/api/roles/upload-jd', {
         method: 'POST',
         body: uploadFormData,
         // Don't set Content-Type header, let the browser set it with the boundary
       });
+
+      console.log('Upload response:', response);
 
       if (!response || !response.success) {
         throw new Error(response?.error || 'Failed to upload file');

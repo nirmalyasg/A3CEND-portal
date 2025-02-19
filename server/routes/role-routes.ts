@@ -14,7 +14,8 @@ router.use(fileUpload({
   createParentPath: true,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   useTempFiles: false, // Keep files in memory
-  debug: true // Enable debug logs
+  debug: true, // Enable debug logs
+  abortOnLimit: true
 }));
 
 // Middleware to ensure JSON responses
@@ -28,6 +29,7 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log('Starting file upload process...');
     console.log('Request files:', req.files);
+    console.log('Request body:', req.body);
 
     if (!req.files || !req.files.jdFile) {
       console.error('No file uploaded');
@@ -38,7 +40,13 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
     }
 
     const file = req.files.jdFile as fileUpload.UploadedFile;
-    console.log('File received:', { name: file.name, size: file.size, mimetype: file.mimetype });
+    console.log('File received:', {
+      name: file.name,
+      size: file.size,
+      mimetype: file.mimetype,
+      encoding: file.encoding,
+      tempFilePath: file.tempFilePath
+    });
 
     if (!file.data) {
       throw new Error('File data is missing');
@@ -47,6 +55,7 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
     const username = req.user?.username || 'anonymous';
 
     // Upload to S3 with proper folder structure
+    console.log('Attempting S3 upload...');
     const s3Response = await uploadFileToS3(
       file.data,
       file.name,
@@ -56,14 +65,15 @@ router.post('/roles/upload-jd', requireAuth, requireAdmin, async (req, res) => {
       file.name,
       'job-descriptions'
     );
-
     console.log('S3 upload successful:', s3Response);
 
     // Get file content for analysis
+    console.log('Retrieving file content from S3...');
     const fileContent = await getFileContentFromS3(s3Response.fileKey);
-    console.log('Retrieved file content from S3');
+    console.log('File content retrieved successfully');
 
     // Analyze the content
+    console.log('Starting job description analysis...');
     const analysis = await analyzeJobDescription(fileContent);
     console.log('Job description analysis completed');
 
