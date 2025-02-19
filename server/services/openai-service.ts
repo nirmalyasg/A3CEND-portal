@@ -15,28 +15,26 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       throw new Error('OpenAI API key is not configured');
     }
 
-    const systemPrompt = `You are an expert at analyzing job descriptions and extracting structured information.
-    Given a job description, extract and return information that matches our role table fields and requirements:
+    const systemPrompt = `You are an expert at analyzing job descriptions and extracting structured information. 
+    Given a job description, extract and return the following information in a structured JSON format:
+    - Job title
+    - A concise description (2-3 sentences)
+    - Key responsibilities as a list
+    - Required qualifications as a list
+    - Department suggestion
+    - Seniority level
 
-    Role Table Fields:
-    - name (string): The title/name of the role
-    - description (string): A clear, concise description
-    - departmentId (number): We'll map this later from department name
-    - isProjectRole (boolean): Set to true for project-based roles
-    - createdAt: (handled by system)
-    - updatedAt: (handled by system)
-
-    Extract and structure the information as follows:
+    Format the response EXACTLY as follows:
     {
-      "title": "The role title/name",
-      "description": "A concise 2-3 sentence description",
-      "responsibilities": ["List of key responsibilities"],
-      "qualifications": ["List of required qualifications"],
-      "department": "Suggested department name",
-      "seniority": "Job level (e.g. Junior, Mid-level, Senior)"
+      "title": "string",
+      "description": "string",
+      "responsibilities": ["string"],
+      "qualifications": ["string"],
+      "department": "string",
+      "seniority": "string"
     }`;
 
-    console.log('Analyzing job description with OpenAI:', jobDescription);
+    console.log('Sending request to OpenAI with job description:', jobDescription);
 
     const response = await openai.chat.completions.create({
       model: "gpt-4",
@@ -58,7 +56,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     }
 
     const content = response.choices[0].message.content.trim();
-    console.log('Raw OpenAI Response:', content);
+    console.log('OpenAI Response:', content);
 
     let result;
     try {

@@ -16,9 +16,8 @@ import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/o
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
-import {BUCKET_NAME} from "./config";
-import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
-import roleRouter from "./routes/role-routes";  // Fixed import path
+import {BUCKET_NAME} from "./config"; // Assuming BUCKET_NAME is defined here or imported
+import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3"; //Import helper functions
 
 
 // Add helper function (implementation depends on your S3 setup)
@@ -72,6 +71,7 @@ async function testS3ContentAccess(courseId: number): Promise<{ success: boolean
   }
 }
 
+
 //Helper function to check all required permissions
 async function checkAllRequiredPermissions() {
     const s3Result = await testS3Connection();
@@ -82,6 +82,7 @@ async function checkAllRequiredPermissions() {
         bedrock: bedrockResult
     };
 }
+
 
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
@@ -120,21 +121,11 @@ export function registerRoutes(app: Express): Server {
   // Setup authentication after session middleware
   setupAuth(app);
 
-  // Mount routers first
+  // Mount routers
   app.use("/api/documents", documentsRouter);
   app.use("/api/learning-paths", learningPathsRouter);
   app.use("/api", skillFrameworkRouter);
-  app.use("/api/linkedin", linkedInRouter);
-  app.use("/api/roles", roleRouter); // Ensure role routes are mounted
-
-  // Debug logging for mounted routes
-  console.log("Mounted routes:", {
-    documents: "/api/documents",
-    learningPaths: "/api/learning-paths",
-    skillFramework: "/api",
-    linkedin: "/api/linkedin",
-    roles: "/api/roles"
-  });
+  app.use("/api/linkedin", linkedInRouter); // Added route registration
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
@@ -932,7 +923,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
     } catch (error) {
-            console.error("Error testing bucket path:", error);
+      console.error("Error testing bucket path:", error);
       res.status(500).json({
         status: 'error',
         message: error instanceof Error ? error.message : 'Failed to test bucket path'
@@ -940,9 +931,10 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  //// Add authentication check middleware
+  // Add authentication check middleware
   app.post("/api/courses/:courseId/chat", async (req, res) => {
-    try {      const courseId =parseInt(req.params.courseId);
+    try {
+      const courseId =parseInt(req.params.courseId);
       if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
           success: false,
@@ -1350,7 +1342,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-
   // Add a new endpoint to check permissions
   app.get("/api/knowledge-base/check-permissions", async (req, res) => {
     try {
@@ -1388,17 +1379,6 @@ export function registerRoutes(app: Express): Server {
 
   // Rest of the routes remain unchanged
 
-  const server = createServer(app);
-  const port = process.env.PORT || 5000; // Default to port 5000
-
-  console.log("Starting server initialization...");
-  server.listen(port, "0.0.0.0", () => {
-    console.log(`Server successfully started and listening on port ${port}`);
-    console.log("Available routes:", app._router.stack
-      .filter((r: any) => r.route || r.name === 'router')
-      .map((r: any) => r.route ? r.route.path : r.regexp)
-    );
-  });
-
-  return server;
+  const httpServer = createServer(app);
+  return httpServer;
 }

@@ -7,64 +7,7 @@ import { requireAuth, requireAdmin } from '../middleware/auth';
 
 const router = express.Router();
 
-// Debug middleware for role routes
-router.use((req, res, next) => {
-  console.log('[Role Routes] Incoming request:', {
-    method: req.method,
-    path: req.path,
-    fullUrl: req.originalUrl,
-    body: req.body
-  });
-  next();
-});
-
-// Test endpoint for job description analysis - support both GET and POST
-router.route('/analyze-job-description/test')
-  .get(async (req, res) => {
-    try {
-      console.log('[Role Routes] Test endpoint hit (GET) - analyzing job description');
-      const jobDescription = `The Data Scientist / Sr. Data Scientist will play a critical role in driving data-driven decision-making for our clients. This role involves leveraging advanced analytics, machine learning, and AI techniques on pharmaceutical industry datasets—such as sales, claims, and payer datasets from different sources to uncover actionable insights and support strategic business decisions.
-
-A successful candidate should have a strong background in the biopharma and/or healthcare industry, with proven experience in statistical modeling, predictive analytics, and managing complex data science projects. The candidate should be proactive, with a track record of generating impactful insights and delivering data-driven solutions to clients.
-
-The ideal candidate will be adept at building and deploying machine learning models, developing algorithms, and working with large datasets in a Data Lake environment. They should be capable of integrating, harmonizing, and transforming raw data into predictive models and analytical solutions.`;
-
-      console.log('[Role Routes] Calling OpenAI service...');
-      const analysis = await analyzeJobDescription(jobDescription);
-      console.log('[Role Routes] Analysis completed:', analysis);
-
-      return res.json(analysis);
-    } catch (error) {
-      console.error('[Role Routes] Error in test analysis:', error);
-      return res.status(500).json({ 
-        error: error instanceof Error ? error.message : 'Failed to analyze job description'
-      });
-    }
-  })
-  .post(async (req, res) => {
-    try {
-      console.log('[Role Routes] Test endpoint hit (POST) - analyzing job description');
-      const jobDescription = req.body.jobDescription || `The Data Scientist / Sr. Data Scientist will play a critical role in driving data-driven decision-making for our clients. This role involves leveraging advanced analytics, machine learning, and AI techniques on pharmaceutical industry datasets—such as sales, claims, and payer datasets from different sources to uncover actionable insights and support strategic business decisions.
-
-A successful candidate should have a strong background in the biopharma and/or healthcare industry, with proven experience in statistical modeling, predictive analytics, and managing complex data science projects. The candidate should be proactive, with a track record of generating impactful insights and delivering data-driven solutions to clients.
-
-The ideal candidate will be adept at building and deploying machine learning models, developing algorithms, and working with large datasets in a Data Lake environment. They should be capable of integrating, harmonizing, and transforming raw data into predictive models and analytical solutions.`;
-
-      console.log('[Role Routes] Calling OpenAI service...');
-      const analysis = await analyzeJobDescription(jobDescription);
-      console.log('[Role Routes] Analysis completed:', analysis);
-
-      return res.json(analysis);
-    } catch (error) {
-      console.error('[Role Routes] Error in test analysis:', error);
-      return res.status(500).json({ 
-        error: error instanceof Error ? error.message : 'Failed to analyze job description'
-      });
-    }
-  });
-
-// Original endpoints
-router.post('/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
+router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { jobDescription } = req.body;
 
@@ -72,20 +15,20 @@ router.post('/analyze-job-description', requireAuth, requireAdmin, async (req, r
       return res.status(400).json({ error: 'Valid job description is required' });
     }
 
-    console.log('[Role Routes] Analyzing job description:', jobDescription);
+    console.log('Analyzing job description:', jobDescription);
     const analysis = await analyzeJobDescription(jobDescription);
-    console.log('[Role Routes] Analysis result:', analysis);
+    console.log('Analysis result:', analysis);
 
     return res.json(analysis);
   } catch (error) {
-    console.error('[Role Routes] Error analyzing job description:', error);
+    console.error('Error analyzing job description:', error);
     return res.status(500).json({ 
       error: error instanceof Error ? error.message : 'Failed to analyze job description'
     });
   }
 });
 
-router.post('/project', requireAuth, requireAdmin, async (req, res) => {
+router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { name, description, departmentId } = req.body;
 
@@ -111,7 +54,7 @@ router.post('/project', requireAuth, requireAdmin, async (req, res) => {
 
     return res.json(newRole);
   } catch (error) {
-    console.error('[Role Routes] Error creating project role:', error);
+    console.error('Error creating project role:', error);
     return res.status(500).json({ 
       error: error instanceof Error ? error.message : 'Failed to create project role' 
     });
