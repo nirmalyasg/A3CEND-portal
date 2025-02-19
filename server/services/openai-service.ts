@@ -48,9 +48,11 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       max_tokens: 1500
     });
     
-    console.log('OpenAI API Response:', JSON.stringify(response, null, 2));
-    
-    console.log('OpenAI Response:', JSON.stringify(response.choices[0]?.message?.content, null, 2));
+    console.log('\n========== FULL OPENAI RESPONSE ==========');
+    console.log(JSON.stringify(response, null, 2));
+    console.log('\n========== CONTENT ONLY ==========');
+    console.log(response.choices[0]?.message?.content);
+    console.log('\n=======================================');
 
     const content = response.choices[0]?.message?.content;
     if (!content) {
