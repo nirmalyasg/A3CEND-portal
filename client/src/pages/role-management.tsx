@@ -174,6 +174,7 @@ export default function RoleManagementPage() {
 
     try {
       await analyzeJobDescriptionMutation.mutateAsync(description);
+      // No need for additional toast here as it's handled in mutation's onSuccess
     } catch (error) {
       // Error is already handled by mutation's onError
       console.error('Failed to analyze job description:', error);
@@ -256,7 +257,7 @@ export default function RoleManagementPage() {
                       <Textarea
                         id="jobDescription"
                         name="jobDescription"
-                        placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
+                        placeholder="Paste the job description here..."
                         className="h-32"
                       />
                     </div>
@@ -282,7 +283,7 @@ export default function RoleManagementPage() {
                         id="name"
                         name="name"
                         placeholder="Enter role name"
-                        defaultValue={analyzedData?.title || ''}
+                        defaultValue={analyzedData.title}
                       />
                     </div>
                     <div>
@@ -291,13 +292,15 @@ export default function RoleManagementPage() {
                         id="description"
                         name="description"
                         placeholder="Enter role description"
-                        defaultValue={analyzedData?.description || ''}
+                        defaultValue={analyzedData.description}
                         className="h-24"
                       />
                     </div>
                     <div>
                       <Label htmlFor="departmentId">Department</Label>
-                      <Select name="departmentId">
+                      <Select name="departmentId" defaultValue={departments?.find(d => 
+                        d.name.toLowerCase() === analyzedData.department?.toLowerCase()
+                      )?.id.toString()}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select department" />
                         </SelectTrigger>
