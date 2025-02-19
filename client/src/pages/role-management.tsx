@@ -78,21 +78,38 @@ export default function RoleManagementPage() {
   const handleJobDescriptionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const description = formData.get('jobDescription');
+    const file = formData.get('jdFile') as File;
 
-    if (!description || typeof description !== 'string') {
+    if (!file) {
       toast({
         title: "Error",
-        description: "Please provide a valid job description",
+        description: "Please select a file to upload",
         variant: "destructive",
       });
       return;
     }
 
     try {
-      await analyzeJobDescriptionMutation.mutateAsync(description);
+      const uploadFormData = new FormData();
+      uploadFormData.append('jdFile', file);
+      
+      const response = await apiRequest('/api/roles/upload-jd', {
+        method: 'POST',
+        body: uploadFormData,
+      });
+
+      if (response.success && response.fileKey) {
+        await analyzeJobDescriptionMutation.mutateAsync(response.fileKey);
+      } else {
+        throw new Error(response.error || 'Failed to upload file');
+      }
     } catch (error) {
-      console.error('Failed to analyze job description:', error);
+      console.error('Failed to upload job description:', error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to upload file",
+        variant: "destructive",
+      });
     }
   };
 
