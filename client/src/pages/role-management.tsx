@@ -255,76 +255,78 @@ export default function RoleManagementPage() {
                   </Button>
                 </form>
 
-                <form onSubmit={handleCreateProjectRole} className="space-y-4">
-                  <div>
-                    <Label htmlFor="name">Role Name</Label>
-                    <Input
-                      id="name"
-                      name="name"
-                      placeholder="Enter role name"
-                      defaultValue={analyzedData?.title || ''}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      name="description"
-                      placeholder="Enter role description"
-                      defaultValue={analyzedData?.description || ''}
-                      className="h-24"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="departmentId">Department</Label>
-                    <Select name="departmentId">
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select department" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {departments?.map((department) => (
-                          <SelectItem key={department.id} value={department.id.toString()}>
-                            {department.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {analyzedData && (
-                    <div className="space-y-4">
-                      <div>
-                        <Label>Key Responsibilities</Label>
-                        <ul className="list-disc pl-4 space-y-1">
-                          {analyzedData.responsibilities?.map((resp: string, idx: number) => (
-                            <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div>
-                        <Label>Required Qualifications</Label>
-                        <ul className="list-disc pl-4 space-y-1">
-                          {analyzedData.qualifications?.map((qual: string, idx: number) => (
-                            <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
-                          ))}
-                        </ul>
-                      </div>
+                {analyzedData && (
+                  <form onSubmit={handleCreateProjectRole} className="space-y-4">
+                    <div>
+                      <Label htmlFor="name">Role Name</Label>
+                      <Input
+                        id="name"
+                        name="name"
+                        placeholder="Enter role name"
+                        defaultValue={analyzedData?.title || ''}
+                      />
                     </div>
-                  )}
+                    <div>
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        name="description"
+                        placeholder="Enter role description"
+                        defaultValue={analyzedData?.description || ''}
+                        className="h-24"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="departmentId">Department</Label>
+                      <Select name="departmentId">
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select department" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {departments?.map((department) => (
+                            <SelectItem key={department.id} value={department.id.toString()}>
+                              {department.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                  <div className="flex justify-end">
-                    <Button type="submit" disabled={createProjectRoleMutation.isPending}>
-                      {createProjectRoleMutation.isPending ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Creating...
-                        </>
-                      ) : (
-                        'Create Project Role'
-                      )}
-                    </Button>
-                  </div>
-                </form>
+                    {analyzedData && (
+                      <div className="space-y-4">
+                        <div>
+                          <Label>Key Responsibilities</Label>
+                          <ul className="list-disc pl-4 space-y-1">
+                            {analyzedData.responsibilities?.map((resp: string, idx: number) => (
+                              <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <Label>Required Qualifications</Label>
+                          <ul className="list-disc pl-4 space-y-1">
+                            {analyzedData.qualifications?.map((qual: string, idx: number) => (
+                              <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex justify-end">
+                      <Button type="submit" disabled={createProjectRoleMutation.isPending}>
+                        {createProjectRoleMutation.isPending ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Creating...
+                          </>
+                        ) : (
+                          'Create Project Role'
+                        )}
+                      </Button>
+                    </div>
+                  </form>
+                )}
               </div>
             </DialogContent>
           </Dialog>

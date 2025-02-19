@@ -21,18 +21,26 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
         },
         {
           role: "user",
-          content: `Please analyze this job description and extract key information. Format the response as JSON with the following structure: {
+          content: `Please analyze this job description and extract key information. Return a JSON object with the following structure:
+          {
             "title": "job title",
             "description": "brief role description",
             "responsibilities": ["list", "of", "key", "responsibilities"],
             "qualifications": ["list", "of", "required", "qualifications"],
             "department": "suggested department",
             "seniority": "job level (e.g. Junior, Mid-level, Senior)"
-          }\n\nJob Description:\n${jobDescription}`
+          }
+
+          Job Description:
+          ${jobDescription}`
         }
       ],
       response_format: { type: "json_object" }
     });
+
+    if (!response.choices[0].message.content) {
+      throw new Error('No content in OpenAI response');
+    }
 
     const result = JSON.parse(response.choices[0].message.content);
     return result;
