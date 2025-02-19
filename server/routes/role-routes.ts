@@ -1,6 +1,6 @@
 import express from 'express';
 import { analyzeJobDescription } from '../services/openai-service';
-import { uploadFileToS3, getFileContentFromS3 } from '../utils/s3';
+import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreation } from '../utils/s3';
 import fileUpload from 'express-fileupload';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
@@ -100,9 +100,9 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
     const { jobDescription } = req.body;
 
     if (!jobDescription || typeof jobDescription !== 'string' || jobDescription.trim().length === 0) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: 'Valid job description is required' 
+        error: 'Valid job description is required'
       });
     }
 
@@ -121,7 +121,7 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
     });
   } catch (error) {
     console.error('Error analyzing job description:', error);
-    return res.status(500).json({ 
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to analyze job description'
     });
@@ -133,9 +133,9 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
     const { name, description, departmentId, skills } = req.body;
 
     if (!name || !description || !departmentId) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        error: 'Missing required fields' 
+        error: 'Missing required fields'
       });
     }
 
@@ -145,9 +145,9 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
     });
 
     if (!department) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        error: 'Department not found' 
+        error: 'Department not found'
       });
     }
 
@@ -170,9 +170,36 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating project role:', error);
-    return res.status(500).json({ 
+    return res.status(500).json({
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to create project role' 
+      error: error instanceof Error ? error.message : 'Failed to create project role'
+    });
+  }
+});
+
+// Add test endpoint to verify S3 access
+router.get('/roles/test-s3-access', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    console.log('Testing S3 access for job descriptions folder...');
+
+    // Test the specific path for job descriptions
+    const pathTest = await testBucketPath('content/job-descriptions');
+    console.log('Path test result:', pathTest);
+
+    // Test folder creation
+    const folderTest = await testFolderCreation();
+    console.log('Folder creation test result:', folderTest);
+
+    return res.json({
+      success: true,
+      pathTest,
+      folderTest
+    });
+  } catch (error) {
+    console.error('Error testing S3 access:', error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to test S3 access'
     });
   }
 });
