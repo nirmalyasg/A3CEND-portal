@@ -65,20 +65,7 @@ export default function RoleManagementPage() {
     queryKey: ['/api/departments/with-roles'],
   });
 
-  const analyzeJobDescriptionMutation = useMutation({
-    mutationFn: async (description: string) => {
-      try {
-        const response = await apiRequest('/api/roles/analyze-job-description', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ jobDescription: description }),
-        });
-
-        if (!response || response.error) {
-          throw new Error(response?.error || 'Failed to analyze job description');
-        }
+  // Role management mutations will be added here as needed
 
         //Check for valid JSON response
         const jsonData = await response.json();
