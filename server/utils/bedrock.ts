@@ -1,14 +1,13 @@
 import { BedrockRuntimeClient } from "@aws-sdk/client-bedrock-runtime";
 import { BedrockClient } from "@aws-sdk/client-bedrock";
-import {
-  BedrockAgentClient,
+import { 
+  BedrockAgentClient, 
   CreateKnowledgeBaseCommand,
   DeleteKnowledgeBaseCommand,
   ListKnowledgeBasesCommand,
   KnowledgeBaseType,
   StorageConfiguration,
-  KnowledgeBaseStatus,
-  UpdateKnowledgeBaseCommand
+  KnowledgeBaseStatus
 } from "@aws-sdk/client-bedrock-agent";
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
@@ -17,7 +16,7 @@ import { testS3Connection } from "./s3"; // Import the S3 test function
 
 
 // Initialize Bedrock clients with credentials configuration
-const bedrockClient = new BedrockClient({
+const bedrockClient = new BedrockClient({ 
   region: AWS_REGION,
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
@@ -33,7 +32,7 @@ const agentClient = new BedrockAgentClient({
   }
 });
 
-const runtimeClient = new BedrockRuntimeClient({
+const runtimeClient = new BedrockRuntimeClient({ 
   region: AWS_REGION,
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
@@ -66,8 +65,8 @@ export type KnowledgeBaseConfig = {
 };
 
 // Verify AWS Bedrock permissions
-async function verifyBedrockPermissions(): Promise<{
-  hasPermission: boolean;
+async function verifyBedrockPermissions(): Promise<{ 
+  hasPermission: boolean; 
   error?: string;
 }> {
   try {
@@ -81,7 +80,7 @@ async function verifyBedrockPermissions(): Promise<{
 
     return {
       hasPermission: false,
-      error: isPermissionError ?
+      error: isPermissionError ? 
         `AWS IAM user lacks required Bedrock permissions. Please add the following permissions to your IAM user/role:
         - bedrock:CreateKnowledgeBase
         - bedrock:ListKnowledgeBases
@@ -194,8 +193,8 @@ async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig
 
       console.log("[Bedrock] Successfully created knowledge base:", savedConfig);
 
-      return {
-        success: true,
+      return { 
+        success: true, 
         knowledgeBaseId: response.knowledgeBase.knowledgeBaseId,
         config: savedConfig
       };
@@ -269,8 +268,8 @@ async function testKnowledgeBase(courseId: number): Promise<{
     }
 
     // Parse knowledge base if it's a string
-    const knowledgeBase = typeof course.knowledge_base === 'string'
-      ? JSON.parse(course.knowledge_base)
+    const knowledgeBase = typeof course.knowledge_base === 'string' 
+      ? JSON.parse(course.knowledge_base) 
       : course.knowledge_base;
 
     if (!knowledgeBase?.knowledgeBaseId) {
@@ -332,9 +331,9 @@ async function checkAllRequiredPermissions(): Promise<{
   try {
     // Test Bedrock permissions
     await listKnowledgeBases();
-    results.bedrock = {
+    results.bedrock = { 
       success: true,
-      details: "Successfully verified Bedrock permissions"
+      details: "Successfully verified Bedrock permissions" 
     };
   } catch (error: any) {
     results.bedrock = {
@@ -360,67 +359,10 @@ async function checkAllRequiredPermissions(): Promise<{
   return results;
 }
 
-async function updateKnowledgeBaseDataSource(courseId: number, knowledgeBaseId: string) {
-  try {
-    console.log("[Bedrock] Updating knowledge base data source for course:", courseId);
-
-    // Get course and validate
-    const course = await storage.getCourse(courseId);
-    if (!course) {
-      throw new Error("Course not found");
-    }
-
-    // The course content folder path in S3
-    const courseContentPath = `Courses/course_${courseId}`;
-
-    const updateParams = {
-      knowledgeBaseId: knowledgeBaseId,
-      storageConfiguration: {
-        type: "S3",
-        s3Configuration: {
-          bucketArn: `arn:aws:s3:::${BUCKET_NAME}`,
-          prefix: courseContentPath
-        }
-      } as StorageConfiguration
-    };
-
-    console.log("[Bedrock] Updating knowledge base with params:", JSON.stringify(updateParams, null, 2));
-
-    const command = new UpdateKnowledgeBaseCommand(updateParams);
-    const response = await agentClient.send(command);
-
-    console.log("[Bedrock] Successfully updated knowledge base data source:", response);
-
-    // Update the course's knowledge base config with latest status
-    if (course.knowledge_base) {
-      const updatedConfig = {
-        ...course.knowledge_base,
-        status: response.knowledgeBase?.status || KnowledgeBaseStatus.UPDATING,
-        lastUpdatedAt: new Date()
-      };
-
-      await storage.updateCourse(courseId, {
-        knowledge_base: updatedConfig
-      });
-    }
-
-    return {
-      success: true,
-      message: "Successfully updated knowledge base data source",
-      details: response.knowledgeBase
-    };
-
-  } catch (error) {
-    console.error("[Bedrock] Error updating knowledge base data source:", error);
-    throw error;
-  }
-}
-
 export {
   createKnowledgeBase,
   listKnowledgeBases,
   deleteKnowledgeBase,
   testKnowledgeBase,
-  checkAllRequiredPermissions,
-  updateKnowledgeBaseDataSource
+  checkAllRequiredPermissions
 };

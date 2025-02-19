@@ -401,24 +401,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateCourse(id: number, data: Partial<Course>): Promise<Course> {
-    try {
-      // If knowledge base exists and content is being updated, update the data source
-      const existingCourse = await this.getCourse(id);
-      if (existingCourse?.knowledge_base?.knowledgeBaseId && 
-          (data.content || data.files || data.resources)) {
-        await updateKnowledgeBaseDataSource(id, existingCourse.knowledge_base.knowledgeBaseId);
-      }
-
-      const [updated] = await db
-        .update(courses)
-        .set({ ...data, updatedAt: new Date() })
-        .where(eq(courses.id, id))
-        .returning();
-      return updated;
-    } catch (error) {
-      console.error("[Storage] Error updating course:", error);
-      throw error;
-    }
+    const [updated] = await db
+      .update(courses)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(courses.id, id))
+      .returning();
+    return updated;
   }
 
   async createCourseModule(module: Omit<CourseModule, "id">): Promise<CourseModule> {
@@ -883,7 +871,7 @@ export class DatabaseStorage implements IStorage {
   async updateCoachingTopic(id: number, data: Partial<CoachingTopic>): Promise<CoachingTopic> {
     const [updated] = await db
       .update(coachingTopics)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...data, updatedAt: newDate() })
       .where(eq(coachingTopics.id, id))
       .returning();
     return updated;
@@ -1876,7 +1864,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
   // Implement the chat history update method
-  async updateCourseChatHistory(courseId: number, chatHistory: { messages: { role: 'user'| 'assistant'; content: string; timestamp: string; }[] }): Promise<void> {
+  async updateCourseChatHistory(courseId: number, chatHistory: { messages: { role: 'user' | 'assistant'; content: string; timestamp: string; }[] }): Promise<void> {
     try {
       await db
         .update(courses)
@@ -1910,25 +1898,3 @@ export class DatabaseStorage implements IStorage {
 }
 
 export const storage = new DatabaseStorage();
-
-// Add the updateKnowledgeBaseDataSource function.  The implementation details
-// will depend on your specific knowledge base system.  This is a placeholder.
-async function updateKnowledgeBaseDataSource(courseId: number, knowledgeBaseId: number): Promise<void> {
-  try {
-    console.log(`Updating knowledge base data source for course ${courseId} (knowledgeBaseId: ${knowledgeBaseId})`);
-    // Implement your knowledge base update logic here.  This might involve
-    // making an API call to your knowledge base, updating a database, etc.
-    // For example:
-    // const response = await fetch(`/knowledge-bases/${knowledgeBaseId}/update`, {
-    //   method: 'POST',
-    //   body: JSON.stringify({ courseId, /* other data */ }),
-    // });
-    // if (!response.ok) {
-    //   throw new Error(`Failed to update knowledge base: ${response.statusText}`);
-    // }
-    console.log(`Knowledge base data source updated successfully for course ${courseId}`);
-  } catch (error) {
-    console.error(`Error updating knowledge base data source for course ${courseId}:`, error);
-    throw error;
-  }
-}
