@@ -1,6 +1,6 @@
 import express from 'express';
 import { analyzeJobDescription } from '../services/openai-service';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireAdmin } from '../middleware/auth';
 
 const router = express.Router();
 
