@@ -59,16 +59,28 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       throw new Error('No content in OpenAI response');
     }
 
-    const content = response.choices[0].message.content.trim();
+    const content = response.choices[0].message.content;
+    if (!content) {
+      console.error('Empty response from OpenAI');
+      throw new Error('Empty response from OpenAI');
+    }
+
     console.log('Raw OpenAI Response:', content);
 
     let result;
     try {
-      result = JSON.parse(content);
+      // Ensure we're working with a clean JSON string
+      const cleanContent = content.trim().replace(/^```json\n?|\n?```$/g, '');
+      result = JSON.parse(cleanContent);
     } catch (parseError) {
       console.error('Failed to parse OpenAI response:', parseError);
       console.error('Raw content that failed to parse:', content);
-      throw new Error('Invalid JSON response from OpenAI');
+      throw new Error(`Invalid JSON response from OpenAI: ${parseError.message}`);
+    }
+
+    if (!result || typeof result !== 'object') {
+      console.error('Invalid response structure:', result);
+      throw new Error('Invalid response structure from OpenAI');
     }
 
     // Validate required fields

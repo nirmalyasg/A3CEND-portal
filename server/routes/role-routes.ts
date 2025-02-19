@@ -37,8 +37,13 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
     return res.json(analysis);
   } catch (error) {
     console.error('Error analyzing job description:', error);
-    return res.status(500).json({ 
-      error: error instanceof Error ? error.message : 'Failed to analyze job description',
+    console.error('Error details:', JSON.stringify(error, null, 2));
+    
+    const errorMessage = error instanceof Error ? error.message : 'Failed to analyze job description';
+    const statusCode = errorMessage.includes('OpenAI API') ? 503 : 500;
+    
+    return res.status(statusCode).json({ 
+      error: errorMessage,
       details: process.env.NODE_ENV === 'development' ? error : undefined
     });
   }
