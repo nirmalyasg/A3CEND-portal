@@ -252,70 +252,47 @@ router.get('/initialize-detailed-skills', async (req, res) => {
   }
 });
 
-// Update the skills endpoint to include framework details
+// Update the skills endpoint to fetch directly from database
 router.get('/skills', async (req, res) => {
   try {
-    const allSkills = await db.select().from(skills);
+    console.log('[Skill Framework] Fetching all skills');
 
-    const skillsWithAssignments = await Promise.all(
-      allSkills.map(async (skill) => {
-        // Get framework entries for this skill
-        const frameworkEntries = await db
-          .select({
-            departmentId: departments.id,
-            departmentName: departments.name,
-            roleId: roles.id,
-            roleName: roles.name,
-            competencyAreaId: competencyAreas.id,
-            competencyName: competencyAreas.name,
-            proficiencyLevel: skillFramework.proficiencyLevel,
-            assessmentCriteria: skillFramework.assessmentCriteria,
-          })
-          .from(skillFramework)
-          .where(eq(skillFramework.skillId, skill.id))
-          .leftJoin(departments, eq(skillFramework.departmentId, departments.id))
-          .leftJoin(roles, eq(skillFramework.roleId, roles.id))
-          .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
-
-        // Get detailed skills
-        const detailedSkillsList = await db
-          .select()
-          .from(detailedSkills)
-          .where(eq(detailedSkills.skillId, skill.id));
-
-        // Map framework entries to assignments
-        const assignments = frameworkEntries.map(entry => ({
-          department: {
-            id: entry.departmentId,
-            name: entry.departmentName
-          },
-          role: {
-            id: entry.roleId,
-            name: entry.roleName
-          },
-          competencyArea: entry.competencyName,
-          proficiencyLevel: entry.proficiencyLevel,
-          assessmentCriteria: entry.assessmentCriteria
-        }));
-
-        // Get the primary competency area from framework entries
-        const primaryCompetency = frameworkEntries[0]?.competencyName || 'Technical';
-
-        return {
-          ...skill,
-          competencyArea: primaryCompetency,
-          assignments: assignments,
-          detailedSkills: detailedSkillsList,
-          proficiencyLevels: detailedSkillsList.map(ds => ds.proficiencyLevels).flat(),
-          assessmentCriteria: detailedSkillsList.map(ds => ds.assessmentCriteria).flat()
-        };
+    // Direct query from skills table
+    const allSkills = await db
+      .select({
+        id: skills.id,
+        name: skills.name,
+        description: skills.description,
+        definition: skills.definition,
+        competencyArea: competencyAreas.name,
       })
-    );
+      .from(skills)
+      .leftJoin(skillFramework, eq(skills.id, skillFramework.skillId))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
-    res.json(skillsWithAssignments);
+    console.log('[Skill Framework] Found skills:', allSkills.length);
+
+    // Transform data for frontend
+    const transformedSkills = allSkills.map(skill => ({
+      id: skill.id,
+      name: skill.name,
+      description: skill.description || '',
+      definition: skill.definition || '',
+      competencyArea: skill.competencyArea || 'Technical',
+      assignments: [] // We'll fetch assignments separately if needed
+    }));
+
+    return res.json({
+      success: true,
+      data: transformedSkills
+    });
   } catch (error) {
-    console.error('Error fetching skills:', error);
-    res.status(500).json({ message: 'Failed to fetch skills' });
+    console.error('[Skill Framework] Error fetching skills:', error);
+    return res.status(500).json({ 
+      success: false,
+      error: 'Failed to fetch skills',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    });
   }
 });
 
@@ -941,8 +918,7 @@ router.get('/departments/with-roles', async (req, res) => {
             'id', ${roles.id},
             'name', ${roles.name},
             'description', ${roles.description},
-            'departmentId', ${roles.departmentId}
-          )
+            'departmentId', ${roles.departmentId}          )
         )`
       })
       .from(departments)
