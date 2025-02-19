@@ -230,32 +230,32 @@ export default function RoleManagementPage() {
               </DialogHeader>
 
               <div className="space-y-6">
-                <form onSubmit={handleJobDescriptionSubmit} className="space-y-4">
-                  <div>
-                    <Label htmlFor="jobDescription">Job Description</Label>
-                    <Textarea
-                      id="jobDescription"
-                      name="jobDescription"
-                      placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
-                      className="h-32"
-                    />
-                  </div>
-                  <Button type="submit" disabled={analyzeJobDescriptionMutation.isPending}>
-                    {analyzeJobDescriptionMutation.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Analyzing...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="mr-2 h-4 w-4" />
-                        Analyze Description
-                      </>
-                    )}
-                  </Button>
-                </form>
-
-                {analyzedData && (
+                {!analyzedData ? (
+                  <form onSubmit={handleJobDescriptionSubmit} className="space-y-4">
+                    <div>
+                      <Label htmlFor="jobDescription">Job Description</Label>
+                      <Textarea
+                        id="jobDescription"
+                        name="jobDescription"
+                        placeholder="Equal Employment Opportunity: Chryselys is proud to be an Equal Employment Opportunity Employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."
+                        className="h-32"
+                      />
+                    </div>
+                    <Button type="submit" disabled={analyzeJobDescriptionMutation.isPending}>
+                      {analyzeJobDescriptionMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Analyzing...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="mr-2 h-4 w-4" />
+                          Analyze Description
+                        </>
+                      )}
+                    </Button>
+                  </form>
+                ) : (
                   <form onSubmit={handleCreateProjectRole} className="space-y-4">
                     <div>
                       <Label htmlFor="name">Role Name</Label>
@@ -292,26 +292,24 @@ export default function RoleManagementPage() {
                       </Select>
                     </div>
 
-                    {analyzedData && (
-                      <div className="space-y-4">
-                        <div>
-                          <Label>Key Responsibilities</Label>
-                          <ul className="list-disc pl-4 space-y-1">
-                            {analyzedData.responsibilities?.map((resp: string, idx: number) => (
-                              <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div>
-                          <Label>Required Qualifications</Label>
-                          <ul className="list-disc pl-4 space-y-1">
-                            {analyzedData.qualifications?.map((qual: string, idx: number) => (
-                              <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
-                            ))}
-                          </ul>
-                        </div>
+                    <div className="space-y-4">
+                      <div>
+                        <Label>Key Responsibilities</Label>
+                        <ul className="list-disc pl-4 space-y-1">
+                          {analyzedData.responsibilities?.map((resp: string, idx: number) => (
+                            <li key={idx} className="text-sm text-muted-foreground">{resp}</li>
+                          ))}
+                        </ul>
                       </div>
-                    )}
+                      <div>
+                        <Label>Required Qualifications</Label>
+                        <ul className="list-disc pl-4 space-y-1">
+                          {analyzedData.qualifications?.map((qual: string, idx: number) => (
+                            <li key={idx} className="text-sm text-muted-foreground">{qual}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
 
                     <div className="flex justify-end">
                       <Button type="submit" disabled={createProjectRoleMutation.isPending}>
@@ -321,7 +319,7 @@ export default function RoleManagementPage() {
                             Creating...
                           </>
                         ) : (
-                          'Create Project Role'
+                          'Save Role'
                         )}
                       </Button>
                     </div>

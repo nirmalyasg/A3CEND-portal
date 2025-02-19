@@ -10,7 +10,7 @@ const router = express.Router();
 router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { jobDescription } = req.body;
-    
+
     if (!jobDescription) {
       return res.status(400).json({ error: 'Job description is required' });
     }
@@ -25,7 +25,7 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
 
 router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const { name, description, departmentId, isProjectRole } = req.body;
+    const { name, description, departmentId } = req.body;
 
     if (!name || !description || !departmentId) {
       return res.status(400).json({ error: 'Missing required fields' });

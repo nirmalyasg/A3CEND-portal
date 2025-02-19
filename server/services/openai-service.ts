@@ -24,7 +24,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
           content: `Please analyze this job description and extract key information. Return a JSON object with the following structure:
           {
             "title": "job title",
-            "description": "brief role description",
+            "description": "brief role description (2-3 sentences max)",
             "responsibilities": ["list", "of", "key", "responsibilities"],
             "qualifications": ["list", "of", "required", "qualifications"],
             "department": "suggested department",
