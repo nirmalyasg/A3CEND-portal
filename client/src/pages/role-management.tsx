@@ -54,14 +54,24 @@ interface ProjectRole extends Role {
   isProjectRole: boolean;
 }
 
+// State type for analyzed data
+interface AnalyzedJobData {
+  title: string;
+  description: string;
+  responsibilities: string[];
+  qualifications: string[];
+  department?: string;
+  seniority?: string;
+}
+
 export default function RoleManagementPage() {
   const [, navigate] = useLocation();
   const [selectedDepartment, setSelectedDepartment] = useState<string>("all");
   const [isAddProjectRoleOpen, setIsAddProjectRoleOpen] = useState(false);
-  const [analyzedData, setAnalyzedData] = useState<any>(null);
+  const [analyzedData, setAnalyzedData] = useState<AnalyzedJobData | null>(null);
   const { toast } = useToast();
 
-  const { data: departments, isLoading: loadingDepartments, error: departmentsError } = useQuery<Department[]>({
+  const { data: departments, isLoading: loadingDepartments, error: departmentsError } = useQuery({
     queryKey: ['/api/departments/with-roles'],
   });
 
@@ -131,7 +141,7 @@ export default function RoleManagementPage() {
     },
   });
 
-  const { data: roleSkills, isLoading: loadingSkills, error: skillsError } = useQuery<Record<number, RoleSkills>>({
+  const { data: roleSkills, isLoading: loadingSkills, error: skillsError } = useQuery({
     queryKey: ['/api/skill-framework/role-skills'],
   });
 
