@@ -16,27 +16,15 @@ router.post('/roles/test-analysis', requireAuth, requireAdmin, async (req, res) 
       return res.status(400).json({ error: 'Valid job description is required' });
     }
 
-    // Log the input
-    console.log('\n--- Test Analysis Input ---');
-    console.log('Job Description:', jobDescription);
-
-    // Get the OpenAI response
+    console.log('Sending to OpenAI:', jobDescription);
     const analysis = await analyzeJobDescription(jobDescription);
+    console.log('Analysis Result:', analysis);
 
-    // Log the output
-    console.log('\n--- Test Analysis Output ---');
-    console.log('OpenAI Response:', JSON.stringify(analysis, null, 2));
-
-    return res.json({
-      success: true,
-      data: analysis
-    });
+    return res.json(analysis);
   } catch (error) {
-    console.error('\n--- Test Analysis Error ---');
-    console.error('Error:', error);
+    console.error('Test Analysis Error:', error);
     return res.status(500).json({ 
-      error: error instanceof Error ? error.message : 'Failed to analyze job description',
-      details: error instanceof Error ? error.stack : undefined
+      error: error instanceof Error ? error.message : 'Failed to analyze job description'
     });
   }
 });
