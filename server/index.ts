@@ -41,6 +41,7 @@ app.use((req, res, next) => {
   console.log("Request debug:", {
     path: req.path,
     method: req.method,
+    fullUrl: req.originalUrl,
     hasSession: !!req.session,
     isAuthenticated: req.isAuthenticated?.(),
     sessionID: req.sessionID,
@@ -53,7 +54,19 @@ app.use((req, res, next) => {
 app.use('/api/skill-framework', skillFrameworkRouter);
 app.use('/api/analytics', skillAnalyticsRouter);
 app.use('/api/documents', documentsRouter);
-app.use('/api/roles', roleRouter);  // Change to mount at /api/roles instead of just /api
+app.use('/api/roles', roleRouter);  // Mount role routes at /api/roles
+
+// Debug middleware to log all incoming requests
+app.use((req, res, next) => {
+  console.log("Debug - Incoming request:", {
+    method: req.method,
+    path: req.path,
+    fullUrl: req.originalUrl,
+    authenticated: req.isAuthenticated?.(),
+    user: req.user ? { id: req.user.id, isAdmin: req.user.isAdmin } : null
+  });
+  next();
+});
 
 // Request logging middleware
 app.use((req, res, next) => {

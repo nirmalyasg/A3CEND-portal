@@ -29,8 +29,8 @@ The ideal candidate will be adept at building and deploying machine learning mod
   }
 });
 
-// Original endpoints remain unchanged below
-router.post('/api/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
+// Original endpoints
+router.post('/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { jobDescription } = req.body;
 
@@ -51,7 +51,7 @@ router.post('/api/roles/analyze-job-description', requireAuth, requireAdmin, asy
   }
 });
 
-router.post('/api/roles/project', requireAuth, requireAdmin, async (req, res) => {
+router.post('/project', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { name, description, departmentId } = req.body;
 
