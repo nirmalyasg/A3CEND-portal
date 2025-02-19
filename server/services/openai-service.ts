@@ -48,7 +48,7 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
     console.log('System prompt length:', systemPrompt.length);
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4",
+      model: "gpt-4-1106-preview",
       messages: [
         {
           role: "system",
@@ -63,6 +63,19 @@ export async function analyzeJobDescription(jobDescription: string): Promise<{
       temperature: 0.3,
       max_tokens: 1500
     });
+
+    if (!response.choices[0]?.message?.content) {
+      throw new Error('No content in OpenAI response');
+    }
+
+    const content = response.choices[0].message.content.trim();
+    
+    try {
+      return JSON.parse(content);
+    } catch (parseError) {
+      console.error('Failed to parse OpenAI response:', content);
+      throw new Error('Failed to parse OpenAI response as JSON');
+    }
 
     console.log('OpenAI API call completed');
 
