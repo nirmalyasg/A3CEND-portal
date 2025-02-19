@@ -72,6 +72,17 @@ async function testS3ContentAccess(courseId: number): Promise<{ success: boolean
 }
 
 
+//Helper function to check all required permissions
+async function checkAllRequiredPermissions() {
+    const s3Result = await testS3Connection();
+    const bedrockResult = await testKnowledgeBase("anthropic.claude-v2"); //Using a default model ID.  This could be improved.
+
+    return {
+        s3: s3Result,
+        bedrock: bedrockResult
+    };
+}
+
 
 export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
@@ -923,7 +934,7 @@ export function registerRoutes(app: Express): Server {
   // Add authentication check middleware
   app.post("/api/courses/:courseId/chat", async (req, res) => {
     try {
-      const courseId = parseInt(req.params.courseId);
+      const courseId =parseInt(req.params.courseId);
       if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
           success: false,
@@ -1331,6 +1342,41 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  // Add a new endpoint to check permissions
+  app.get("/api/knowledge-base/check-permissions", async (req, res) => {
+    try {
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const results = await checkAllRequiredPermissions();
+
+      const allPermissionsGranted = results.bedrock.success && results.s3.success;
+
+      return res.json({
+        success: allPermissionsGranted,
+        details: {
+          bedrock: results.bedrock,
+          s3: results.s3
+        },
+        message: allPermissionsGranted
+          ? "All required permissions are correctly configured"
+          : "Some permissions are missing or incorrectly configured"
+      });
+
+    } catch (error) {
+      console.error("[Permission Check] Error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to check permissions",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   // Rest of the routes remain unchanged
 
   const httpServer = createServer(app);

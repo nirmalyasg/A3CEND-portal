@@ -12,6 +12,8 @@ import {
 import { storage } from "../storage";
 import { getFileContentFromS3 } from "./s3";
 import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS, AWS_ROLE_ARN } from "../config";
+import { testS3Connection } from "./s3"; // Import the S3 test function
+
 
 // Initialize Bedrock clients with credentials configuration
 const bedrockClient = new BedrockClient({ 
@@ -316,9 +318,51 @@ async function testKnowledgeBase(courseId: number): Promise<{
   }
 }
 
+// Add a comprehensive permission check function
+async function checkAllRequiredPermissions(): Promise<{
+  bedrock: { success: boolean; details?: string };
+  s3: { success: boolean; details?: string };
+}> {
+  const results = {
+    bedrock: { success: false },
+    s3: { success: false }
+  };
+
+  try {
+    // Test Bedrock permissions
+    await listKnowledgeBases();
+    results.bedrock = { 
+      success: true,
+      details: "Successfully verified Bedrock permissions" 
+    };
+  } catch (error: any) {
+    results.bedrock = {
+      success: false,
+      details: `Bedrock permission check failed: ${error.message}`
+    };
+  }
+
+  try {
+    // Test S3 permissions
+    const testResponse = await testS3Connection();
+    results.s3 = {
+      success: testResponse.success,
+      details: testResponse.message
+    };
+  } catch (error: any) {
+    results.s3 = {
+      success: false,
+      details: `S3 permission check failed: ${error.message}`
+    };
+  }
+
+  return results;
+}
+
 export {
   createKnowledgeBase,
   listKnowledgeBases,
   deleteKnowledgeBase,
-  testKnowledgeBase
+  testKnowledgeBase,
+  checkAllRequiredPermissions
 };
