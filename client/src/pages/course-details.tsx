@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Course } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
   Dialog,
@@ -769,6 +770,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       toast({ title: "Content uploaded successfully" });
       form.reset();
       onUploadSuccess();
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
     },
     onError: (error: Error) => {
       toast({
@@ -938,7 +940,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
   );
 };
 
-function CourseDetailsPage({ params }: { params: { id: string } }) {
+const CourseDetailsPage = ({ params }: { params: { id: string } }) => {
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -1537,6 +1539,6 @@ function CourseDetailsPage({ params }: { params: { id: string } }) {
       </div>
     </DashboardLayout>
   );
-}
+};
 
 export default CourseDetailsPage;
