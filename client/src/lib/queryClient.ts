@@ -26,11 +26,11 @@ export async function apiRequest(
   });
 
   await throwIfResNotOk(res);
-  try {
+  const contentType = res.headers.get('content-type');
+  if (contentType && contentType.includes('application/json')) {
     return await res.json();
-  } catch (e) {
-    return await res.text();
   }
+  return await res.text();
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
