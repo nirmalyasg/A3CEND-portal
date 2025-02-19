@@ -14,6 +14,9 @@ router.use((req, res, next) => {
 });
 
 router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (req, res) => {
+  // Set timeout to 2 minutes
+  req.setTimeout(120000);
+  
   try {
     const { jobDescription } = req.body;
 
@@ -23,6 +26,11 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
         error: 'Valid job description is required' 
       });
     }
+
+    // Handle request aborted
+    req.on('close', () => {
+      console.log('Request closed by client');
+    });
 
     console.log('Starting job description analysis...');
     const analysis = await analyzeJobDescription(jobDescription);
