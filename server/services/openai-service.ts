@@ -11,6 +11,8 @@ export async function analyzeJobDescription(input: string): Promise<{
   skills: string[];
   department?: string;
   seniority?: string;
+  skillLevels?: { [key: string]: string };
+  competencyAreas?: { [key: string]: string[] };
 }> {
   try {
     console.log('Starting job description analysis...');
@@ -42,15 +44,28 @@ export async function analyzeJobDescription(input: string): Promise<{
   "qualifications": ["list", "of", "qualifications"],
   "skills": ["list", "of", "skills"],
   "department": "department name",
-  "seniority": "seniority level"
-}`;
+  "seniority": "seniority level",
+  "skillLevels": {
+    "skillName": "proficiency level (Beginner/Intermediate/Advanced/Expert)"
+  },
+  "competencyAreas": {
+    "Technical": ["related technical skills"],
+    "Professional": ["related soft skills"],
+    "Domain": ["industry specific skills"]
+  }
+}
+
+Guidelines:
+1. Extract specific, concrete skills and competencies
+2. Map skills to appropriate competency areas
+3. Determine skill levels based on requirements
+4. Identify department and seniority from context
+5. Format skills as proper nouns (e.g., "Project Management" not "project management")`;
 
     console.log('Analyzing job description:', jobDescription);
 
-    console.log('Sending request to OpenAI with job description:', jobDescription);
-
     const response = await openai.chat.completions.create({
-      model: "gpt-4-1106-preview",
+      model: "gpt-4",
       messages: [
         {
           role: "system",
@@ -66,33 +81,16 @@ export async function analyzeJobDescription(input: string): Promise<{
       max_tokens: 1500
     });
 
-    console.log('\n========== FULL OPENAI RESPONSE ==========');
-    console.log(JSON.stringify(response, null, 2));
-    console.log('\n========== CONTENT ONLY ==========');
-    console.log(response.choices[0]?.message?.content);
-    console.log('\n=======================================');
-
     const content = response.choices[0]?.message?.content;
     if (!content) {
       throw new Error('No content in OpenAI response');
     }
 
-    console.log('==================== OpenAI Response ====================');
-    console.log('RAW CONTENT:', content);
-    console.log('FULL MESSAGE:', JSON.stringify(response.choices[0]?.message, null, 2));
-
     const result = JSON.parse(content.trim());
-    console.log('PARSED JSON:', JSON.stringify(result, null, 2));
-    console.log('======================================================');
 
     // Validate response structure
     if (!result.title || !result.description || !Array.isArray(result.responsibilities) || 
         !Array.isArray(result.qualifications) || !Array.isArray(result.skills)) {
-      throw new Error('Invalid response structure from OpenAI');
-    }
-
-    if (!result || typeof result !== 'object') {
-      console.error('Invalid response structure:', result);
       throw new Error('Invalid response structure from OpenAI');
     }
 

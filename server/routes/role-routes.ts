@@ -4,7 +4,7 @@ import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreatio
 import fileUpload from 'express-fileupload';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
-import { roles, departments } from '@shared/schema';
+import { roles, departments, skillFramework, competencyAreas, skills, detailedSkills } from '@shared/schema';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
 const router = express.Router();
@@ -160,9 +160,10 @@ router.post('/roles/analyze-job-description', requireAuth, requireAdmin, async (
   }
 });
 
+// Update the project role creation endpoint to handle analyzed job description data
 router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const { name, description, departmentId, skills } = req.body;
+    const { name, description, departmentId, analyzedData } = req.body;
 
     if (!name || !description || !departmentId) {
       return res.status(400).json({
@@ -183,28 +184,153 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
       });
     }
 
-    const [newRole] = await db.insert(roles).values({
-      name,
-      description,
-      departmentId,
-      isProjectRole: true
-    }).returning();
+    // Start a transaction to ensure data consistency
+    return await db.transaction(async (tx) => {
+      // 1. Create the role
+      const [newRole] = await tx.insert(roles).values({
+        name,
+        description,
+        departmentId,
+        isProjectRole: true
+      }).returning();
 
-    // TODO: Add skills to skill framework in a separate transaction
-    if (skills && Array.isArray(skills)) {
-      console.log('Skills to be added:', skills);
-      // Skills will be handled by skill framework endpoint
-    }
+      if (analyzedData) {
+        // 2. Process skills and competency areas
+        for (const [areaName, areaSkills] of Object.entries(analyzedData.competencyAreas || {})) {
+          // Create or find competency area
+          const [competencyArea] = await tx.insert(competencyAreas)
+            .values({
+              name: areaName,
+              description: `${areaName} competency area for ${name}`
+            })
+            .onConflictDoUpdate({
+              target: competencyAreas.name,
+              set: { updatedAt: new Date() }
+            })
+            .returning();
 
-    return res.json({
-      success: true,
-      data: newRole
+          // Process each skill in the competency area
+          for (const skillName of areaSkills) {
+            // Create or find skill
+            const [skill] = await tx.insert(skills)
+              .values({
+                name: skillName,
+                description: `${skillName} required for ${name}`,
+                definition: `${skillName} skill definition`,
+                level: 1, // Default level
+                category: areaName
+              })
+              .onConflictDoUpdate({
+                target: skills.name,
+                set: { updatedAt: new Date() }
+              })
+              .returning();
+
+            // Create skill framework entry
+            await tx.insert(skillFramework)
+              .values({
+                departmentId,
+                roleId: newRole.id,
+                competencyAreaId: competencyArea.id,
+                skillId: skill.id,
+                proficiencyLevel: analyzedData.skillLevels?.[skillName] || 'Intermediate',
+                assessmentCriteria: 'Standard assessment criteria'
+              })
+              .onConflictDoNothing();
+
+            // Create detailed skill entry if we have proficiency levels
+            if (analyzedData.skillLevels?.[skillName]) {
+              await tx.insert(detailedSkills)
+                .values({
+                  skillId: skill.id,
+                  name: skillName,
+                  description: `Detailed description for ${skillName}`,
+                  proficiencyLevels: {
+                    foundational: "Basic understanding and application",
+                    intermediate: "Practical application and problem-solving",
+                    advanced: "Deep expertise and leadership",
+                    transformative: "Industry-leading expertise"
+                  },
+                  assessmentCriteria: {
+                    foundational: ["Basic concepts understanding"],
+                    intermediate: ["Practical application"],
+                    advanced: ["Expert implementation"],
+                    transformative: ["Innovation and leadership"]
+                  }
+                })
+                .onConflictDoNothing();
+            }
+          }
+        }
+      }
+
+      return res.json({
+        success: true,
+        data: newRole
+      });
     });
   } catch (error) {
     console.error('Error creating project role:', error);
     return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to create project role'
+    });
+  }
+});
+
+// Add endpoint to get role details
+router.get('/roles/:id', requireAuth, async (req, res) => {
+  try {
+    const roleId = parseInt(req.params.id);
+
+    const role = await db.query.roles.findFirst({
+      where: eq(roles.id, roleId),
+      with: {
+        department: true
+      }
+    });
+
+    if (!role) {
+      return res.status(404).json({
+        success: false,
+        error: 'Role not found'
+      });
+    }
+
+    // Get all skill framework entries for this role
+    const skillFrameworkEntries = await db.query.skillFramework.findMany({
+      where: eq(skillFramework.roleId, roleId),
+      with: {
+        skill: true,
+        competencyArea: true
+      }
+    });
+
+    // Organize skills by competency area
+    const skillsByCompetencyArea = skillFrameworkEntries.reduce((acc, entry) => {
+      const areaName = entry.competencyArea.name;
+      if (!acc[areaName]) {
+        acc[areaName] = [];
+      }
+      acc[areaName].push({
+        skill: entry.skill,
+        proficiencyLevel: entry.proficiencyLevel
+      });
+      return acc;
+    }, {} as Record<string, Array<{ skill: any, proficiencyLevel: string }>>);
+
+    return res.json({
+      success: true,
+      data: {
+        ...role,
+        skillsByCompetencyArea
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching role details:', error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to fetch role details'
     });
   }
 });
