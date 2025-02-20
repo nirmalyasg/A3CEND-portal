@@ -89,7 +89,7 @@ router.get('/roles/:id', async (req, res) => {
     res.json(roleDetails);
   } catch (error) {
     console.error('Error fetching role details:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       message: 'Failed to fetch role details',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
@@ -125,7 +125,7 @@ router.get('/roles/:id/skill-matches', async (req, res) => {
     // Get all employees with their extracted skills
     const employeesResult = await db
       .execute(sql`
-        SELECT 
+        SELECT
           u.id,
           NULLIF(TRIM(CONCAT(
             COALESCE(hp.first_name, ''),
@@ -200,21 +200,34 @@ Return a JSON object in this exact format:
             }
           ],
           temperature: 0.7,
-          response_format: { type: "json_object" }
         });
 
         // Parse the response
-        const analysis = JSON.parse(response.choices[0].message.content);
+        let analysis;
+        try {
+          // Remove any non-JSON content from the response
+          const jsonStr = response.choices[0].message.content.trim();
+          analysis = JSON.parse(jsonStr);
+        } catch (error) {
+          console.error('Error parsing OpenAI response:', error);
+          analysis = {
+            matchingSkills: [],
+            skillGaps: [],
+            developmentAreas: "Error analyzing skills",
+            analysis: "Failed to analyze skills due to parsing error",
+            matchPercentage: 0
+          };
+        }
 
         return {
           employeeId: employee.id,
           name: employee.name || 'Unknown',
           email: employee.email,
-          matchPercentage: analysis.matchPercentage,
-          analysis: analysis.analysis,
-          matchingSkills: analysis.matchingSkills,
-          skillGaps: analysis.skillGaps,
-          developmentAreas: analysis.developmentAreas
+          matchPercentage: analysis.matchPercentage || 0,
+          analysis: analysis.analysis || "Error analyzing skills",
+          matchingSkills: analysis.matchingSkills || [],
+          skillGaps: analysis.skillGaps || [],
+          developmentAreas: analysis.developmentAreas || "No development areas identified"
         };
       } catch (error) {
         console.error('Error analyzing skills for employee:', employee.id, error);
@@ -235,7 +248,7 @@ Return a JSON object in this exact format:
     res.json(skillMatches);
   } catch (error) {
     console.error('Error analyzing skill matches:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       message: 'Failed to analyze skill matches',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
@@ -871,7 +884,7 @@ router.get('/skill-framework/export', async (req, res) => {
     console.log('Starting CSV export...');
 
     const result = await db.execute(sql`
-      SELECT 
+      SELECT
         d.name as department,
         r.name as role,
         ca.name as competency_area,
@@ -904,7 +917,7 @@ router.get('/skill-framework/export', async (req, res) => {
     const rows = result.rows;
     console.log('Sample row:', JSON.stringify(rows[0], null, 2));
 
-    // Prepare CSV content
+        // Prepare CSV content
     const headers = [
       'Department',
       'Role',
@@ -968,7 +981,7 @@ router.get('/export-combined', async (req, res) => {
 
     const result = await db.execute(sql`
       WITH enriched_data AS (
-        SELECT 
+        SELECT
           ca.name as competency_area,
           ca.description as competency_description,
           s.name as skill_name,
@@ -988,7 +1001,7 @@ router.get('/export-combined', async (req, res) => {
         LEFT JOIN skill_framework sf ON ca.id = sf.competency_area_id
         LEFT JOIN skills s ON sf.skill_id = s.id
         LEFT JOIN detailed_skills ds ON s.id = ds.skill_id
-        ORDER BY 
+        ORDER BY
           ca.name,
           s.name,
           ds.name
