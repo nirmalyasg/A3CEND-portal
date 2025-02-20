@@ -58,11 +58,12 @@ router.post('/upload-jd', requireAuth, requireAdmin, async (req, res) => {
     }
 
     const username = req.user?.username || 'anonymous';
+    let s3Response;
 
     try {
       // Upload to S3
       console.log('Attempting S3 upload...');
-      const s3Response = await uploadFileToS3(
+      s3Response = await uploadFileToS3(
         file.data,
         file.name,
         file.mimetype,
@@ -72,7 +73,22 @@ router.post('/upload-jd', requireAuth, requireAdmin, async (req, res) => {
         'job-descriptions'
       );
       console.log('S3 upload successful:', s3Response);
+    } catch (uploadError) {
+      console.error('S3 upload error:', uploadError);
+      return res.status(500).json({
+        success: false,
+        error: uploadError instanceof Error ? uploadError.message : 'Failed to upload file to S3'
+      });
+    }
 
+    if (!s3Response?.fileKey) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to get file key from S3'
+      });
+    }
+
+    try {
       // Get file content for analysis
       console.log('Retrieving file content from S3...');
       const fileContent = await getFileContentFromS3(s3Response.fileKey);
@@ -89,9 +105,15 @@ router.post('/upload-jd', requireAuth, requireAdmin, async (req, res) => {
         url: s3Response.url,
         analysis
       });
-    } catch (uploadError) {
-      console.error('Error during upload process:', uploadError);
-      throw new Error(`Upload process failed: ${uploadError instanceof Error ? uploadError.message : 'Unknown error'}`);
+    } catch (analysisError) {
+      // Even if analysis fails, we've successfully uploaded the file
+      console.error('Error during content analysis:', analysisError);
+      return res.json({
+        success: true,
+        fileKey: s3Response.fileKey,
+        url: s3Response.url,
+        error: 'File uploaded successfully, but analysis failed'
+      });
     }
   } catch (error) {
     console.error('Error uploading JD:', error);

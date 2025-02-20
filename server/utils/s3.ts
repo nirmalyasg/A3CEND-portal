@@ -110,48 +110,43 @@ async function checkDocumentExists(userId: number, title: string, documentType: 
   }
 }
 
-// Update generateSignedUrl function
+// Update generateSignedUrl function with better error handling
 export async function generateSignedUrl(key: string, contentType?: string): Promise<string> {
   try {
+    if (!BUCKET_NAME) {
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+    }
+
     console.log('Generating signed URL for:', {
       bucket: BUCKET_NAME,
       key,
       contentType
     });
 
-    const isPdf = contentType?.toLowerCase().includes('pdf');
-    const commandParams: any = {
+    const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
       Key: key,
-    };
+      ResponseContentType: contentType,
+      ResponseContentDisposition: contentType?.toLowerCase().includes('pdf')
+        ? `inline; filename="${key.split('/').pop()}"`
+        : `attachment; filename="${key.split('/').pop()}"`
+    });
 
-    // For PDFs, we want them to display inline in the browser
-    if (isPdf) {
-      commandParams.ResponseContentType = 'application/pdf';
-      commandParams.ResponseContentDisposition = `inline; filename="${key.split('/').pop()}"`;
+    try {
+      const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+      console.log('Successfully generated signed URL');
+      return url;
+    } catch (signError) {
+      console.error('Error generating signed URL:', signError);
+      throw new Error(`Failed to generate signed URL: ${signError instanceof Error ? signError.message : 'Unknown error'}`);
     }
-
-    const command = new GetObjectCommand(commandParams);
-
-    const url = await getSignedUrl(s3Client, command, {
-      expiresIn: 3600 // URL expires in 1 hour
-    });
-
-    console.log('Generated signed URL:', {
-      key,
-      isPdf,
-      contentType,
-      urlLength: url.length
-    });
-
-    return url;
   } catch (error) {
-    console.error('Error generating signed URL:', error);
-    throw new Error(`Failed to generate signed URL: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error('Error in generateSignedUrl:', error);
+    throw error;
   }
 }
 
-// Upload file to S3
+// Update uploadFileToS3 function with better error handling
 export async function uploadFileToS3(
   fileBuffer: Buffer,
   fileName: string,
@@ -162,14 +157,7 @@ export async function uploadFileToS3(
   documentType: string
 ): Promise<{ fileKey: string; url: string }> {
   if (!BUCKET_NAME) {
-    console.error('Missing S3_BUCKET_NAME configuration');
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
-  }
-
-  // Check for duplicate document
-  const exists = await checkDocumentExists(userId, title, documentType);
-  if (exists) {
-    throw new Error('A document with this title and type already exists');
   }
 
   // Create unique folder structure: uploads/username/documentType/timestamp-filename
@@ -181,12 +169,9 @@ export async function uploadFileToS3(
   try {
     console.log('Starting S3 upload:', {
       bucketName: BUCKET_NAME,
-      fullPath: `${BUCKET_NAME}/${key}`,
       key,
       contentType,
-      fileSize: fileBuffer.length,
-      userFolder,
-      documentType
+      fileSize: fileBuffer.length
     });
 
     const upload = new Upload({
@@ -200,32 +185,22 @@ export async function uploadFileToS3(
       },
     });
 
-    upload.on('httpUploadProgress', (progress) => {
-      console.log('Upload progress:', {
-        loaded: progress.loaded,
-        total: progress.total,
-        key
-      });
-    });
-
     await upload.done();
+    console.log('File uploaded successfully to S3:', key);
 
-    // Generate signed URL
-    const url = await generateSignedUrl(key, contentType);
-
-    console.log('Successfully uploaded file to S3:', {
-      bucket: BUCKET_NAME,
-      key,
-      url
-    });
+    // Generate signed URL with error handling
+    let url;
+    try {
+      url = await generateSignedUrl(key, contentType);
+      console.log('Generated signed URL successfully');
+    } catch (urlError) {
+      console.error('Error generating signed URL:', urlError);
+      throw new Error(`Failed to generate signed URL: ${urlError instanceof Error ? urlError.message : 'Unknown error'}`);
+    }
 
     return { fileKey: key, url };
   } catch (error) {
-    console.error('Error uploading file to S3:', {
-      error,
-      bucket: BUCKET_NAME,
-      key
-    });
+    console.error('Error uploading file to S3:', error);
     throw error;
   }
 }
