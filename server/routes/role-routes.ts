@@ -278,12 +278,15 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-// Update the role details endpoint
+// Get role details
 router.get('/roles/:id', async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
 
+    console.log('Fetching role details for ID:', roleId);
+
     if (isNaN(roleId)) {
+      console.error('Invalid role ID:', req.params.id);
       return res.status(400).json({
         success: false,
         error: 'Invalid role ID'
@@ -318,11 +321,10 @@ router.get('/roles/:id', async (req, res) => {
     // Get all skills and their proficiency levels for this role
     const roleSkills = await db
       .select({
-        skillId: skills.id,
-        skillName: skills.name,
-        skillDefinition: skills.definition,
-        competencyAreaId: competencyAreas.id,
-        competencyAreaName: competencyAreas.name,
+        id: skills.id,
+        name: skills.name,
+        definition: skills.definition,
+        competencyArea: competencyAreas.name,
         proficiencyLevel: skillFramework.proficiencyLevel,
         assessmentCriteria: skillFramework.assessmentCriteria
       })
@@ -330,6 +332,12 @@ router.get('/roles/:id', async (req, res) => {
       .where(eq(skillFramework.roleId, roleId))
       .leftJoin(skills, eq(skillFramework.skillId, skills.id))
       .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
+
+    console.log('Found skills for role:', {
+      roleId,
+      skillsCount: roleSkills.length,
+      skills: roleSkills
+    });
 
     // Get employees with this role from hrms_profiles
     const employeesResult = await db
@@ -348,20 +356,14 @@ router.get('/roles/:id', async (req, res) => {
         AND LOWER(hp.department) = LOWER(${roleData.department?.name || ''})
       `);
 
-    console.log('Role details found:', {
-      roleData,
-      skillsCount: roleSkills.length,
-      employeesCount: employeesResult.rows?.length
-    });
-
     // Combine all data
     const roleDetails = {
       ...roleData,
       skills: roleSkills.map(skill => ({
-        id: skill.skillId,
-        name: skill.skillName,
-        definition: skill.skillDefinition,
-        competencyArea: skill.competencyAreaName,
+        id: skill.id,
+        name: skill.name,
+        definition: skill.definition,
+        competencyArea: skill.competencyArea,
         proficiencyLevel: skill.proficiencyLevel,
         assessmentCriteria: skill.assessmentCriteria
       })),
@@ -369,13 +371,20 @@ router.get('/roles/:id', async (req, res) => {
         id: emp.id,
         name: emp.name || 'Unknown',
         email: emp.email
-      })),
+      }))
     };
+
+    console.log('Sending role details response:', {
+      roleId,
+      skillsCount: roleSkills.length,
+      employeesCount: employeesResult.rows?.length
+    });
 
     res.json(roleDetails);
   } catch (error) {
     console.error('Error fetching role details:', error);
     res.status(500).json({ 
+      success: false,
       message: 'Failed to fetch role details',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
