@@ -187,7 +187,7 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/test-s3-access', requireAuth, requireAdmin, async (req, res) => {
+router.get('/api/roles/test-s3-access', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log('Testing S3 access...');
 
