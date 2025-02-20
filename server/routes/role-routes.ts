@@ -293,7 +293,7 @@ router.get('/roles/:id', async (req, res) => {
       });
     }
 
-    // Get role with department info
+    // First get role with department info
     const [roleData] = await db
       .select({
         id: roles.id,
@@ -318,19 +318,19 @@ router.get('/roles/:id', async (req, res) => {
 
     console.log('Found role:', roleData);
 
-    // Get all skills and their proficiency levels for this role
+    // Get skills from skill_framework for this role
     const roleSkills = await db
       .select({
         id: skills.id,
         name: skills.name,
         definition: skills.definition,
-        competencyArea: competencyAreas.name,
         proficiencyLevel: skillFramework.proficiencyLevel,
-        assessmentCriteria: skillFramework.assessmentCriteria
+        assessmentCriteria: skillFramework.assessmentCriteria,
+        competencyArea: competencyAreas.name,
       })
       .from(skillFramework)
       .where(eq(skillFramework.roleId, roleId))
-      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+      .innerJoin(skills, eq(skillFramework.skillId, skills.id))
       .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
     console.log('Found skills for role:', {
@@ -363,9 +363,9 @@ router.get('/roles/:id', async (req, res) => {
         id: skill.id,
         name: skill.name,
         definition: skill.definition,
-        competencyArea: skill.competencyArea,
         proficiencyLevel: skill.proficiencyLevel,
-        assessmentCriteria: skill.assessmentCriteria
+        assessmentCriteria: skill.assessmentCriteria,
+        competencyArea: skill.competencyArea
       })),
       employees: employeesResult.rows.map(emp => ({
         id: emp.id,
