@@ -315,8 +315,8 @@ router.get('/roles/:id', async (req, res) => {
 
     console.log('Found role:', roleData);
 
-    // Get skills with competency areas and proficiency levels
-    const skillEntries = await db
+    // Get all skills and their proficiency levels for this role
+    const roleSkills = await db
       .select({
         skillId: skills.id,
         skillName: skills.name,
@@ -324,40 +324,12 @@ router.get('/roles/:id', async (req, res) => {
         competencyAreaId: competencyAreas.id,
         competencyAreaName: competencyAreas.name,
         proficiencyLevel: skillFramework.proficiencyLevel,
+        assessmentCriteria: skillFramework.assessmentCriteria
       })
       .from(skillFramework)
       .where(eq(skillFramework.roleId, roleId))
       .leftJoin(skills, eq(skillFramework.skillId, skills.id))
       .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
-
-    // Organize skills by competency area
-    const skillsByCompetencyArea = skillEntries.reduce((acc, entry) => {
-      if (!entry.competencyAreaName) return acc;
-
-      if (!acc[entry.competencyAreaName]) {
-        acc[entry.competencyAreaName] = [];
-      }
-
-      acc[entry.competencyAreaName].push({
-        skill: {
-          id: entry.skillId,
-          name: entry.skillName,
-          definition: entry.skillDefinition || '',
-          category: entry.competencyAreaName,
-        },
-        proficiencyLevel: entry.proficiencyLevel || 'Intermediate'
-      });
-
-      return acc;
-    }, {} as Record<string, Array<{
-      skill: {
-        id: number;
-        name: string;
-        definition: string;
-        category: string;
-      };
-      proficiencyLevel: string;
-    }>>);
 
     // Get employees with this role from hrms_profiles
     const employeesResult = await db
@@ -378,14 +350,21 @@ router.get('/roles/:id', async (req, res) => {
 
     console.log('Role details found:', {
       roleData,
-      skillsCount: Object.values(skillsByCompetencyArea).flat().length,
+      skillsCount: roleSkills.length,
       employeesCount: employeesResult.rows?.length
     });
 
     // Combine all data
     const roleDetails = {
       ...roleData,
-      skillsByCompetencyArea,
+      skills: roleSkills.map(skill => ({
+        id: skill.skillId,
+        name: skill.skillName,
+        definition: skill.skillDefinition,
+        competencyArea: skill.competencyAreaName,
+        proficiencyLevel: skill.proficiencyLevel,
+        assessmentCriteria: skill.assessmentCriteria
+      })),
       employees: employeesResult.rows.map(emp => ({
         id: emp.id,
         name: emp.name || 'Unknown',
