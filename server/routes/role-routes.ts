@@ -1,6 +1,6 @@
 import express from 'express';
 import { analyzeJobDescription } from '../services/openai-service';
-import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreation } from '../utils/s3';
+import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreation, testS3Connection, testUpload } from '../utils/s3';
 import fileUpload from 'express-fileupload';
 import { db } from '../db';
 import { eq } from 'drizzle-orm';
@@ -187,30 +187,35 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/roles/test-s3-access', requireAuth, requireAdmin, async (req, res) => {
+router.get('/test-s3-access', requireAuth, requireAdmin, async (req, res) => {
   try {
-    console.log('Testing S3 access for content folder...');
+    console.log('Testing S3 access...');
 
-    // Test the specific content path
-    const pathTest = await testBucketPath('content');
-    console.log('Content path test result:', pathTest);
+    // Test basic connection first
+    const connectionTest = await testS3Connection();
+    console.log('Connection test result:', connectionTest);
 
-    // If content path exists, test folder creation
-    if (pathTest.success) {
-      const folderTest = await testFolderCreation();
-      console.log('Folder creation test result:', folderTest);
-
-      return res.json({
-        success: true,
-        pathTest,
-        folderTest
+    if (!connectionTest.success) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to connect to S3',
+        details: connectionTest
       });
     }
 
+    // Test content folder access
+    const pathTest = await testBucketPath('content');
+    console.log('Content path test result:', pathTest);
+
+    // Test upload capability
+    const uploadTest = await testUpload();
+    console.log('Upload test result:', uploadTest);
+
     return res.json({
-      success: false,
-      error: 'Could not access content folder',
-      pathTest
+      success: true,
+      connection: connectionTest,
+      pathTest,
+      uploadTest
     });
 
   } catch (error) {
@@ -221,6 +226,7 @@ router.get('/roles/test-s3-access', requireAuth, requireAdmin, async (req, res) 
     });
   }
 });
+
 
 router.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error('Error in role routes:', err);

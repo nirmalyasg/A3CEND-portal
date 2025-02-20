@@ -8,13 +8,12 @@ const s3ClientConfig = {
   logger: console
 };
 
-import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { storage } from "../storage";
-import { Readable } from "stream";
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { Readable } from "stream";
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+
 
 // Get clean bucket name without any paths
 const BUCKET_NAME = 'a3cend-kb';
@@ -351,7 +350,7 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
 }
 
 // Update the testBucketPath function to be more specific
-export async function testBucketPath(path: string = 'a3cend-kb/content') {
+export async function testBucketPath(path: string = 'content') {
   try {
     if (!BUCKET_NAME) {
       console.error('Missing S3_BUCKET_NAME configuration');
@@ -417,6 +416,48 @@ export async function testBucketPath(path: string = 'a3cend-kb/content') {
         path,
         bucketName: BUCKET_NAME
       }
+    };
+  }
+}
+
+// Simple test upload
+export async function testUpload() {
+  try {
+    console.log('Testing simple upload to S3...');
+
+    const testContent = Buffer.from('Test content upload');
+    const key = `${BUCKET_PREFIX}/test-upload-${Date.now()}.txt`;
+
+    console.log('Attempting to upload test file:', {
+      bucket: BUCKET_NAME,
+      key,
+      contentLength: testContent.length
+    });
+
+    const upload = new Upload({
+      client: s3Client,
+      params: {
+        Bucket: BUCKET_NAME,
+        Key: key,
+        Body: testContent,
+        ContentType: 'text/plain',
+        ACL: 'private'
+      },
+    });
+
+    await upload.done();
+    console.log('Test upload successful:', key);
+
+    return {
+      success: true,
+      message: `Successfully uploaded test file to ${key}`,
+      key
+    };
+  } catch (error) {
+    console.error('Error in test upload:', error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'Unknown error occurred'
     };
   }
 }
