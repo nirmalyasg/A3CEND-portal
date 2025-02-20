@@ -3,7 +3,7 @@ import { analyzeJobDescription } from '../services/openai-service';
 import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreation, testS3Connection, testUpload } from '../utils/s3';
 import fileUpload from 'express-fileupload';
 import { db } from '../db';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { roles, departments, skillFramework, competencyAreas, skills, detailedSkills } from '@shared/schema';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
@@ -309,27 +309,40 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
     const skillEntries = await db.query.skillFramework.findMany({
       where: eq(skillFramework.roleId, roleId),
       with: {
-        skill: true,
-        competencyArea: true
+        skill: {
+          columns: {
+            id: true,
+            name: true,
+            definition: true,
+            category: true
+          }
+        },
+        competencyArea: {
+          columns: {
+            id: true,
+            name: true
+          }
+        }
       }
     });
 
-    console.log('Found role:', {
-      id: roleId,
-      name: role.name,
-      description: role.description,
-      department: role.department
+    // Get detailed skills for additional proficiency information
+    const detailedSkillsData = await db.query.detailedSkills.findMany({
+      where: and(eq(detailedSkills.skillId, skillFramework.skillId), eq(skillFramework.roleId, roleId)),
+      columns: {
+        skillId: true,
+        proficiencyLevels: true
+      }
     });
 
-    console.log('Found role skills:', skillEntries.map(entry => ({
-      name: entry.skill?.name,
-      definition: entry.skill?.definition,
-      category: entry.skill?.category
-    })));
+    // Create a map of detailed skills for quick lookup
+    const detailedSkillsMap = new Map(
+      detailedSkillsData.map(ds => [ds.skillId, ds.proficiencyLevels])
+    );
 
     // Organize skills by competency area
     const skillsByCompetencyArea = skillEntries.reduce((acc, entry) => {
-      if (!entry.competencyArea || !entry.skill) return acc;
+      if (!entry.competencyArea?.name || !entry.skill) return acc;
 
       const areaName = entry.competencyArea.name;
       if (!acc[areaName]) {
@@ -340,10 +353,11 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
         skill: {
           id: entry.skill.id,
           name: entry.skill.name,
-          definition: entry.skill.definition || '',
+          definition: entry.skill.definition || `Skill definition for ${entry.skill.name}`,
           category: entry.skill.category || areaName
         },
-        proficiencyLevel: entry.proficiencyLevel || 'Intermediate'
+        proficiencyLevel: entry.proficiencyLevel || 'Intermediate',
+        proficiencyLevels: detailedSkillsMap.get(entry.skill.id)
       });
 
       return acc;
@@ -355,17 +369,13 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
         category: string;
       };
       proficiencyLevel: string;
+      proficiencyLevels: any;
     }>>);
 
-    console.log('Role details found:', {
-      roleData: {
-        id: role.id,
-        name: role.name,
-        description: role.description,
-        department: role.department
-      },
-      skillsCount: Object.values(skillsByCompetencyArea).flat().length,
-      employeesCount: 0 // TODO: Implement when employee assignments are added
+    console.log('Role details response:', {
+      id: role.id,
+      name: role.name,
+      skillCount: Object.values(skillsByCompetencyArea).flat().length
     });
 
     return res.json({
@@ -373,7 +383,7 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
       data: {
         ...role,
         skillsByCompetencyArea,
-        employees: [] // TODO: Implement when employee assignments are added
+        employees: [] // Will be implemented when employee assignments are added
       }
     });
   } catch (error) {
