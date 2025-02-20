@@ -395,6 +395,125 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
   }
 });
 
+// Add new endpoint to get all available skills organized by competency area
+router.get('/roles/available-skills', requireAuth, async (req, res) => {
+  try {
+    // Get all competency areas with their associated skills
+    const skillsByArea = await db.query.competencyAreas.findMany({
+      with: {
+        skillFramework: {
+          with: {
+            skill: true
+          }
+        }
+      }
+    });
+
+    // Organize the data
+    const organizedSkills = skillsByArea.reduce((acc, area) => {
+      const uniqueSkills = Array.from(
+        new Set(
+          area.skillFramework
+            .map(sf => sf.skill)
+            .filter(Boolean)
+            .map(skill => ({
+              id: skill.id,
+              name: skill.name,
+              definition: skill.definition,
+              category: skill.category
+            }))
+        )
+      );
+
+      if (uniqueSkills.length > 0) {
+        acc[area.name] = uniqueSkills;
+      }
+
+      return acc;
+    }, {} as Record<string, Array<{
+      id: number;
+      name: string;
+      definition: string;
+      category: string;
+    }>>);
+
+    return res.json({
+      success: true,
+      data: organizedSkills
+    });
+  } catch (error) {
+    console.error('Error fetching available skills:', error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to fetch available skills'
+    });
+  }
+});
+
+// Add endpoint to assign skills to a role
+router.post('/roles/:id/skills', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const roleId = parseInt(req.params.id);
+    const { skills } = req.body as {
+      skills: Array<{
+        skillId: number;
+        competencyAreaId: number;
+        proficiencyLevel: string;
+      }>;
+    };
+
+    if (isNaN(roleId)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid role ID'
+      });
+    }
+
+    // Verify role exists
+    const role = await db.query.roles.findFirst({
+      where: eq(roles.id, roleId)
+    });
+
+    if (!role) {
+      return res.status(404).json({
+        success: false,
+        error: 'Role not found'
+      });
+    }
+
+    // Start a transaction to ensure data consistency
+    return await db.transaction(async (tx) => {
+      // Remove existing skill assignments for this role
+      await tx.delete(skillFramework)
+        .where(eq(skillFramework.roleId, roleId));
+
+      // Add new skill assignments
+      if (skills && skills.length > 0) {
+        await tx.insert(skillFramework)
+          .values(skills.map(skill => ({
+            roleId,
+            skillId: skill.skillId,
+            competencyAreaId: skill.competencyAreaId,
+            proficiencyLevel: skill.proficiencyLevel,
+            departmentId: role.departmentId,
+            assessmentCriteria: 'Standard assessment criteria'
+          })));
+      }
+
+      return res.json({
+        success: true,
+        message: 'Skills assigned successfully'
+      });
+    });
+  } catch (error) {
+    console.error('Error assigning skills to role:', error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to assign skills'
+    });
+  }
+});
+
 router.get('/test-s3-access', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log('Testing S3 access...');

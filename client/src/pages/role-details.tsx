@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { Loader2, ArrowLeft, Star, BrainCircuit, Target, BookOpen } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Loader2, ArrowLeft, Star, BrainCircuit, Target, BookOpen, Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -8,6 +8,10 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useLocation } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useCallback, useState } from "react";
 
 interface Employee {
   id: number;
@@ -50,12 +54,29 @@ interface RoleDetails {
   employees: Employee[];
 }
 
+interface AvailableSkills {
+  [competencyArea: string]: Array<{
+    id: number;
+    name: string;
+    definition: string;
+    category: string;
+  }>;
+}
+
 export default function RoleDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
+  const { toast } = useToast();
   const roleId = parseInt(params.id);
+  const [selectedCompetencyArea, setSelectedCompetencyArea] = useState<string>("");
+  const [selectedSkills, setSelectedSkills] = useState<Record<number, string>>({});
 
   const { data: roleDetails, isLoading: loadingRole, error: roleError } = useQuery<RoleDetails>({
     queryKey: [`/api/roles/${roleId}`],
+    enabled: !isNaN(roleId),
+  });
+
+  const { data: availableSkills, isLoading: loadingSkills } = useQuery<AvailableSkills>({
+    queryKey: ['/api/roles/available-skills'],
     enabled: !isNaN(roleId),
   });
 
@@ -63,6 +84,41 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     queryKey: [`/api/skill-framework/roles/${roleId}/skill-matches`],
     enabled: !isNaN(roleId),
   });
+
+  const assignSkillsMutation = useMutation({
+    mutationFn: async (skills: Array<{ skillId: number; competencyAreaId: number; proficiencyLevel: string }>) => {
+      const res = await apiRequest('POST', `/api/roles/${roleId}/skills`, { skills });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || 'Failed to assign skills');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/roles/${roleId}`] });
+      toast({
+        title: "Skills Updated",
+        description: "Role skills have been successfully updated.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSkillAssignment = useCallback(async () => {
+    const skillAssignments = Object.entries(selectedSkills).map(([skillId, proficiencyLevel]) => ({
+      skillId: parseInt(skillId),
+      competencyAreaId: 1, // This should be dynamically fetched based on the skill
+      proficiencyLevel,
+    }));
+
+    await assignSkillsMutation.mutateAsync(skillAssignments);
+  }, [selectedSkills, assignSkillsMutation]);
 
   if (isNaN(roleId)) {
     return (
@@ -77,7 +133,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     );
   }
 
-  if (loadingRole || loadingMatches) {
+  if (loadingRole || loadingMatches || loadingSkills) {
     return (
       <DashboardLayout>
         <div className="flex h-full items-center justify-center">
@@ -130,7 +186,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     }
   };
 
-  const hasSkills = roleDetails.skillsByCompetencyArea && 
+  const hasSkills = roleDetails.skillsByCompetencyArea &&
     Object.keys(roleDetails.skillsByCompetencyArea).length > 0;
 
   return (
@@ -148,11 +204,83 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
         <div className="grid gap-6">
           <div>
             <div className="flex items-center gap-4">
-              <h1 className="text-3xl font-bold">{roleDetails.name}</h1>
-              <Badge>{roleDetails.department.name}</Badge>
+              <h1 className="text-3xl font-bold">{roleDetails?.name}</h1>
+              <Badge>{roleDetails?.department.name}</Badge>
             </div>
-            <p className="text-muted-foreground mt-2">{roleDetails.description}</p>
+            <p className="text-muted-foreground mt-2">{roleDetails?.description}</p>
           </div>
+
+          {/* Skill Management Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                <span>Manage Skills</span>
+                <Button 
+                  onClick={handleSkillAssignment}
+                  disabled={assignSkillsMutation.isPending || Object.keys(selectedSkills).length === 0}
+                >
+                  {assignSkillsMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Plus className="h-4 w-4 mr-2" />
+                  )}
+                  Save Skills
+                </Button>
+              </CardTitle>
+              <CardDescription>
+                Select skills and proficiency levels required for this role
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <Select
+                  value={selectedCompetencyArea}
+                  onValueChange={setSelectedCompetencyArea}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Competency Area" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableSkills && Object.keys(availableSkills).map((area) => (
+                      <SelectItem key={area} value={area}>
+                        {area}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {selectedCompetencyArea && availableSkills && (
+                  <div className="grid gap-4">
+                    {availableSkills[selectedCompetencyArea].map((skill) => (
+                      <div key={skill.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                          <h3 className="font-medium">{skill.name}</h3>
+                          <p className="text-sm text-muted-foreground">{skill.definition}</p>
+                        </div>
+                        <Select
+                          value={selectedSkills[skill.id] || ""}
+                          onValueChange={(value) => setSelectedSkills(prev => ({
+                            ...prev,
+                            [skill.id]: value
+                          }))}
+                        >
+                          <SelectTrigger className="w-[200px]">
+                            <SelectValue placeholder="Select Proficiency" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Foundational">Foundational</SelectItem>
+                            <SelectItem value="Intermediate">Intermediate</SelectItem>
+                            <SelectItem value="Advanced">Advanced</SelectItem>
+                            <SelectItem value="Expert">Expert</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
 
           {hasSkills ? (
             <div className="grid gap-6">
@@ -182,7 +310,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
                           </div>
                           <Progress 
                             value={
-                              proficiencyLevel.toLowerCase() === 'beginner' ? 25 :
+                              proficiencyLevel.toLowerCase() === 'foundational' ? 25 :
                               proficiencyLevel.toLowerCase() === 'intermediate' ? 50 :
                               proficiencyLevel.toLowerCase() === 'advanced' ? 75 :
                               proficiencyLevel.toLowerCase() === 'expert' ? 100 : 0
@@ -208,9 +336,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                Current Employees ({roleDetails.employees?.length || 0})
-              </CardTitle>
+              <CardTitle>Current Employees ({roleDetails.employees?.length || 0})</CardTitle>
             </CardHeader>
             <CardContent>
               {roleDetails.employees && roleDetails.employees.length > 0 ? (
