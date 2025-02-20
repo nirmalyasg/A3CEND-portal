@@ -5,8 +5,7 @@ import { departments, roles, competencyAreas, skillFramework, skills, detailedSk
 import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import path from 'path';
-import { createSkillHierarchy } from '../utils/skill-breakdown';
-import OpenAI from 'openai'; 
+import OpenAI from 'openai';
 
 const router = Router();
 
@@ -165,46 +164,44 @@ router.get('/roles/:id/skill-matches', async (req, res) => {
         }
 
         // Enhanced prompt for semantic analysis
-        const prompt = `As an expert in skill analysis and career development, perform a detailed semantic analysis of the following skill sets:
+        const prompt = `Perform a semantic analysis of these skill sets for a role match:
 
 Role Required Skills:
-${roleSkills.map(skill => `- ${skill.name} (${skill.category}): ${skill.definition}`).join('\n')}
+${roleSkills.map(skill => `- ${skill.name}: ${skill.definition || 'No definition provided'}`).join('\n')}
 
 Employee's Current Skills:
 ${employee.extracted_skills.join('\n')}
 
-Analyze these skills semantically, considering:
-1. Direct matches or near-synonyms
-2. Skills that are semantically related or serve similar functions
-3. Transferable skills that could apply to the role requirements
-4. The overall skill coverage and potential
+Analyze the match considering:
+1. Direct matches and near-synonyms
+2. Skills that serve similar functions
+3. Transferable skills that apply to requirements
+4. Overall skill coverage and potential
 
-Provide your analysis in the following format:
+Return a JSON object in this exact format:
 {
-  "matchingSkills": ["skill1 - reason", "skill2 - reason"],
-  "skillGaps": ["gap1", "gap2"],
-  "developmentAreas": "specific areas to focus on",
-  "analysis": "detailed analysis of the match",
-  "matchPercentage": 85
+  "matchingSkills": ["skill - reason"],
+  "skillGaps": ["missing skill"],
+  "developmentAreas": "areas to focus on",
+  "analysis": "detailed analysis",
+  "matchPercentage": 70
 }`;
-
-        console.log('Analyzing skills for employee:', employee.id);
 
         const response = await openai.chat.completions.create({
           model: "gpt-4",
-          messages: [{ 
-            role: "system", 
-            content: "You are an AI expert in skill analysis and career development. Provide detailed, practical analysis focusing on semantic matching of skills."
-          },
-          { 
-            role: "user", 
-            content: prompt 
-          }],
+          messages: [
+            {
+              role: "system",
+              content: "You are an expert in skill analysis and career development. Provide detailed, practical analysis focusing on semantic matching of skills."
+            },
+            {
+              role: "user",
+              content: prompt
+            }
+          ],
           temperature: 0.7,
           response_format: { type: "json_object" }
         });
-
-        console.log('OpenAI response received for employee:', employee.id);
 
         // Parse the response
         const analysis = JSON.parse(response.choices[0].message.content);
@@ -232,11 +229,10 @@ Provide your analysis in the following format:
     }));
 
     // Sort by match percentage in descending order
-    const validMatches = skillMatches.filter(match => match.matchPercentage >= 0);
-    validMatches.sort((a, b) => b.matchPercentage - a.matchPercentage);
+    skillMatches.sort((a, b) => b.matchPercentage - a.matchPercentage);
 
-    console.log('Skill matches analysis completed:', validMatches.length);
-    res.json(validMatches);
+    console.log('Skill matches analysis completed for employees:', skillMatches.length);
+    res.json(skillMatches);
   } catch (error) {
     console.error('Error analyzing skill matches:', error);
     res.status(500).json({ 
@@ -1201,7 +1197,6 @@ router.get('/roles/:id', async (req, res) => {
         WHERE LOWER(hp.job_title) = LOWER(${roleData.name})
         AND LOWER(hp.department) = LOWER(${roleData.department.name})
       `);
-
 
     // Combine all data
     const roleDetails = {
