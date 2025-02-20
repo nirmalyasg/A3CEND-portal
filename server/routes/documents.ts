@@ -12,6 +12,9 @@ import { extractSkillsFromResume } from "../utils/openai";
 import { eq } from 'drizzle-orm';
 import { db } from "../db"; 
 import { hrmsProfiles } from '@shared/schema'; 
+import { DocumentProcessor } from '../services/document-processor'; 
+
+const documentProcessor = new DocumentProcessor();
 
 const router = Router();
 
@@ -39,8 +42,7 @@ router.post("/upload", async (req, res) => {
   console.log("Upload request received:", {
     user: req.user,
     files: req.files,
-    body: req.body,
-    headers: req.headers
+    body: req.body
   });
 
   try {
@@ -62,8 +64,8 @@ router.post("/upload", async (req, res) => {
       tempFilePath: file.tempFilePath
     });
 
-    const { title, documentType, description } = req.body;
-    console.log("Document metadata:", { title, documentType, description });
+    const { title, documentType, description, courseId } = req.body;
+    console.log("Document metadata:", { title, documentType, description, courseId });
 
     // Validate input
     const validatedData = insertUserDocumentSchema.parse({
@@ -101,7 +103,7 @@ router.post("/upload", async (req, res) => {
         console.warn("Failed to clean up temp file:", err)
       );
 
-      // Save document record with URL
+      // Save document record
       const document = await storage.createUserDocument({
         ...validatedData,
         fileKey,
@@ -111,13 +113,46 @@ router.post("/upload", async (req, res) => {
         updatedAt: new Date()
       });
 
-      console.log("Document record created:", document);
-      // Send a properly formatted success response
+      // Process document if it's part of a course
+      if (courseId) {
+        const processingResult = await documentProcessor.processDocument({
+          courseId: parseInt(courseId),
+          contentId: document.id,
+          fileKey,
+          title,
+          metadata: {
+            mimeType: file.mimetype,
+            fileSize: file.size,
+            uploadDate: new Date().toISOString(),
+            description,
+            documentType
+          }
+        });
+
+        if (!processingResult.success) {
+          console.warn("Document processing warning:", processingResult.error);
+        }
+
+        // Return success with processing status
+        return res.status(200).json({
+          success: true,
+          data: {
+            document,
+            processing: processingResult
+          },
+          message: processingResult.success 
+            ? "Document uploaded and processed successfully"
+            : "Document uploaded but processing encountered issues"
+        });
+      }
+
+      // If not a course document, just return success
       res.status(200).json({
         success: true,
         data: document,
         message: "Document uploaded successfully"
       });
+
     } catch (s3Error) {
       console.error("S3 upload error:", s3Error);
       res.status(500).json({
