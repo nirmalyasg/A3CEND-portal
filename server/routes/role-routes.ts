@@ -314,6 +314,19 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
       }
     });
 
+    console.log('Found role:', {
+      id: roleId,
+      name: role.name,
+      description: role.description,
+      department: role.department
+    });
+
+    console.log('Found role skills:', skillEntries.map(entry => ({
+      name: entry.skill?.name,
+      definition: entry.skill?.definition,
+      category: entry.skill?.category
+    })));
+
     // Organize skills by competency area
     const skillsByCompetencyArea = skillEntries.reduce((acc, entry) => {
       if (!entry.competencyArea || !entry.skill) return acc;
@@ -330,7 +343,7 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
           definition: entry.skill.definition || '',
           category: entry.skill.category || areaName
         },
-        proficiencyLevel: entry.proficiencyLevel
+        proficiencyLevel: entry.proficiencyLevel || 'Intermediate'
       });
 
       return acc;
@@ -344,15 +357,23 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
       proficiencyLevel: string;
     }>>);
 
-    // Get employees assigned to this role (if any)
-    const employees = []; // TODO: Implement employee assignments when needed
+    console.log('Role details found:', {
+      roleData: {
+        id: role.id,
+        name: role.name,
+        description: role.description,
+        department: role.department
+      },
+      skillsCount: Object.values(skillsByCompetencyArea).flat().length,
+      employeesCount: 0 // TODO: Implement when employee assignments are added
+    });
 
     return res.json({
       success: true,
       data: {
         ...role,
         skillsByCompetencyArea,
-        employees
+        employees: [] // TODO: Implement when employee assignments are added
       }
     });
   } catch (error) {
