@@ -23,7 +23,12 @@ interface Skill {
 }
 
 interface SkillWithProficiency {
-  skill: Skill;
+  skill: {
+    id: number;
+    name: string;
+    definition: string;
+    category: string;
+  };
   proficiencyLevel: string;
 }
 
