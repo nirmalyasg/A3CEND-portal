@@ -47,7 +47,7 @@ const anthropic = new Anthropic({
 });
 
 // Generate embeddings using Claude
-export async function generateEmbeddings(text: string): Promise<number[]> {
+async function generateEmbeddings(text: string): Promise<number[]> {
   try {
     // First try with Bedrock
     const command = new InvokeModelCommand({
@@ -91,73 +91,8 @@ export async function generateEmbeddings(text: string): Promise<number[]> {
   }
 }
 
-// Enhanced chat with course content function
-export async function chatWithCourse(
-  courseId: number,
-  question: string,
-  chatHistory: { role: 'user' | 'assistant'; content: string }[] = []
-) {
-  try {
-    // Get course details
-    const course = await storage.getCourse(courseId);
-    if (!course) {
-      throw new Error('Course not found');
-    }
-
-    // Format chat history
-    const formattedHistory = chatHistory.map(msg => ({
-      role: msg.role,
-      content: msg.content
-    }));
-
-    // Prepare system message
-    const systemMessage = `You are a helpful course assistant for "${course.title}". 
-Use the course materials to provide accurate and relevant answers.
-If you don't have enough information in the course materials, acknowledge that and suggest where the user might find more information.`;
-
-    try {
-      // Try with Bedrock first
-      const command = new InvokeModelCommand({
-        modelId: 'anthropic.claude-3-5-sonnet-20241022',
-        contentType: 'application/json',
-        accept: 'application/json',
-        body: JSON.stringify({
-          prompt: `\n\nHuman: ${systemMessage}\n\nQuestion: ${question}\n\nAssistant:`,
-          max_tokens_to_sample: 2000,
-          temperature: 0.7,
-          top_p: 0.9,
-        })
-      });
-
-      const response = await runtimeClient.send(command);
-      return new TextDecoder().decode(response.body);
-    } catch (error) {
-      console.error('Error with Bedrock chat:', error);
-
-      // Fallback to Anthropic direct API
-      const response = await anthropic.messages.create({
-        model: "claude-3-5-sonnet-20241022",
-        max_tokens: 2000,
-        temperature: 0.7,
-        messages: [
-          { role: 'user', content: `${systemMessage}\n\nQuestion: ${question}` }
-        ]
-      });
-
-      const content = response.content[0];
-      if (content.type === 'text') {
-        return content.text;
-      }
-      throw new Error('Unexpected response format from Anthropic');
-    }
-  } catch (error) {
-    console.error('Error in course chat:', error);
-    throw error;
-  }
-}
-
 // Type definition for knowledge base configuration
-export type KnowledgeBaseConfig = {
+type KnowledgeBaseConfig = {
   name: string;
   description?: string;
   vectorStore: {
@@ -181,7 +116,7 @@ export type KnowledgeBaseConfig = {
 };
 
 // Create a knowledge base for a course
-export async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
+async function createKnowledgeBase(courseId: number, config: KnowledgeBaseConfig) {
   try {
     console.log("[Bedrock] Starting knowledge base creation for course:", courseId);
     console.log("[Bedrock] Configuration:", JSON.stringify(config, null, 2));
@@ -222,7 +157,7 @@ export async function createKnowledgeBase(courseId: number, config: KnowledgeBas
         }
       },
       storageConfiguration: {
-        type: "S3" as const,
+        type: KnowledgeBaseType.VECTOR,
         s3Configuration: {
           bucketArn: `arn:aws:s3:::${config.dataSource.config.bucketName}`,
           prefix: config.dataSource.config.prefix
@@ -281,7 +216,7 @@ export async function createKnowledgeBase(courseId: number, config: KnowledgeBas
 }
 
 // Verify AWS Bedrock permissions
-export async function verifyBedrockPermissions(): Promise<{ 
+async function verifyBedrockPermissions(): Promise<{ 
   hasPermission: boolean; 
   error?: string;
 }> {
@@ -311,7 +246,7 @@ export async function verifyBedrockPermissions(): Promise<{
 }
 
 // List all knowledge bases
-export async function listKnowledgeBases() {
+async function listKnowledgeBases() {
   try {
     const command = new ListKnowledgeBasesCommand({});
     const response = await agentClient.send(command);
@@ -323,7 +258,7 @@ export async function listKnowledgeBases() {
 }
 
 // Delete a knowledge base
-export async function deleteKnowledgeBase(knowledgeBaseId: string) {
+async function deleteKnowledgeBase(knowledgeBaseId: string) {
   try {
     const command = new DeleteKnowledgeBaseCommand({
       knowledgeBaseId
@@ -337,7 +272,7 @@ export async function deleteKnowledgeBase(knowledgeBaseId: string) {
 }
 
 // Test function to verify knowledge base setup
-export async function testKnowledgeBase(courseId: number): Promise<{
+async function testKnowledgeBase(courseId: number): Promise<{
   success: boolean;
   message: string;
   details?: any;
@@ -412,12 +347,78 @@ export async function testKnowledgeBase(courseId: number): Promise<{
   }
 }
 
+// Enhanced chat with course content function
+async function chatWithCourse(
+  courseId: number,
+  question: string,
+  chatHistory: { role: 'user' | 'assistant'; content: string }[] = []
+) {
+  try {
+    // Get course details
+    const course = await storage.getCourse(courseId);
+    if (!course) {
+      throw new Error('Course not found');
+    }
+
+    // Format chat history
+    const formattedHistory = chatHistory.map(msg => ({
+      role: msg.role,
+      content: msg.content
+    }));
+
+    // Prepare system message
+    const systemMessage = `You are a helpful course assistant for "${course.title}". 
+Use the course materials to provide accurate and relevant answers.
+If you don't have enough information in the course materials, acknowledge that and suggest where the user might find more information.`;
+
+    try {
+      // Try with Bedrock first
+      const command = new InvokeModelCommand({
+        modelId: 'anthropic.claude-3-5-sonnet-20241022',
+        contentType: 'application/json',
+        accept: 'application/json',
+        body: JSON.stringify({
+          prompt: `\n\nHuman: ${systemMessage}\n\nQuestion: ${question}\n\nAssistant:`,
+          max_tokens_to_sample: 2000,
+          temperature: 0.7,
+          top_p: 0.9,
+        })
+      });
+
+      const response = await runtimeClient.send(command);
+      return new TextDecoder().decode(response.body);
+    } catch (error) {
+      console.error('Error with Bedrock chat:', error);
+
+      // Fallback to Anthropic direct API
+      const response = await anthropic.messages.create({
+        model: "claude-3-5-sonnet-20241022",
+        max_tokens: 2000,
+        temperature: 0.7,
+        messages: [
+          { role: 'user', content: `${systemMessage}\n\nQuestion: ${question}` }
+        ]
+      });
+
+      const content = response.content[0];
+      if (content.type === 'text') {
+        return content.text;
+      }
+      throw new Error('Unexpected response format from Anthropic');
+    }
+  } catch (error) {
+    console.error('Error in course chat:', error);
+    throw error;
+  }
+}
+
 export {
   generateEmbeddings,
-  verifyBedrockPermissions,
+  chatWithCourse,
   createKnowledgeBase,
+  verifyBedrockPermissions,
   listKnowledgeBases,
   deleteKnowledgeBase,
   testKnowledgeBase,
-  chatWithCourse
+  KnowledgeBaseConfig
 };

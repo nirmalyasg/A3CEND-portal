@@ -5,7 +5,8 @@ import { storage } from "./storage";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import skillAnalyticsRouter from "./routes/skill-analytics";
 import { documentsRouter } from "./routes/documents";
-import roleRouter from "./routes/role-routes";  // Changed to default import
+import roleRouter from "./routes/role-routes";
+import sessionRouter from "./routes/session";  // Add this import
 import session from "express-session";
 import { setupAuth } from "./auth";
 
@@ -36,6 +37,13 @@ app.use(session(sessionSettings));
 // Set up authentication after session
 setupAuth(app);
 
+// Register routes after auth setup
+app.use('/api/skill-framework', skillFrameworkRouter);
+app.use('/api/analytics', skillAnalyticsRouter);
+app.use('/api/documents', documentsRouter);
+app.use('/api/roles', roleRouter);
+app.use('/api/session', sessionRouter);  // Add this line
+
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {
   console.log("Request debug:", {
@@ -47,12 +55,6 @@ app.use((req, res, next) => {
   });
   next();
 });
-
-// Register routes after auth setup
-app.use('/api/skill-framework', skillFrameworkRouter);
-app.use('/api/analytics', skillAnalyticsRouter);
-app.use('/api/documents', documentsRouter);
-app.use('/api/roles', roleRouter);  // Add this line to register role routes
 
 // Request logging middleware
 app.use((req, res, next) => {
