@@ -421,14 +421,55 @@ export async function testBucketPath(path: string = 'a3cend-kb/content') {
   }
 }
 
-// Update the getCleanS3Path function
+// Test folder creation and upload
+export async function testFolderCreation() {
+  try {
+    console.log('Testing folder creation in S3...');
+
+    // Test content folder access
+    const testResult = await testBucketPath('content');
+    console.log('Content folder test result:', testResult);
+
+    // Create a test file directly in the content folder
+    const testContent = Buffer.from('Test content folder access');
+    const key = 'content/test-access.txt';
+
+    console.log('Attempting to upload test file to:', key);
+
+    const upload = new Upload({
+      client: s3Client,
+      params: {
+        Bucket: BUCKET_NAME,
+        Key: key,
+        Body: testContent,
+        ContentType: 'text/plain',
+        ACL: 'private'
+      },
+    });
+
+    await upload.done();
+    console.log('Test file uploaded successfully');
+
+    return {
+      success: true,
+      message: `Successfully created test file at ${key}`,
+      path: key
+    };
+  } catch (error) {
+    console.error('Error in test folder creation:', error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'Unknown error occurred'
+    };
+  }
+}
+
 export function getCleanS3Path(courseId: number, courseName: string = ''): string {
   // Sanitize course name for use in path and ensure consistent casing
   const sanitizedCourseName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
   return `courses/course_${courseId}_${sanitizedCourseName}`.toLowerCase();
 }
 
-// Update the uploadCourseContent function to use consistent path handling
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -650,48 +691,6 @@ export async function validateBucketAccess(bucketName: string): Promise<{
     return {
       success: false,
       message: error instanceof Error ? error.message : "Failed to validate bucket access"
-    };
-  }
-}
-// Test folder creation and upload
-export async function testFolderCreation() {
-  try {
-    console.log('Testing folder creation in S3...');
-    
-    // Test content folder access
-    const testResult = await testBucketPath('content');
-    console.log('Content folder test result:', testResult);
-
-    // Create a test file directly in the content folder
-    const testContent = Buffer.from('Test content folder access');
-    const key = 'content/test-access.txt';
-
-    console.log('Attempting to upload test file to:', key);
-
-    const upload = new Upload({
-      client: s3Client,
-      params: {
-        Bucket: BUCKET_NAME,
-        Key: key,
-        Body: testContent,
-        ContentType: 'text/plain',
-        ACL: 'private'
-      },
-    });
-
-    await upload.done();
-    console.log('Test file uploaded successfully');
-
-    return {
-      success: true,
-      message: `Successfully created test file at ${key}`,
-      path: key
-    };
-  } catch (error) {
-    console.error('Error in test folder creation:', error);
-    return {
-      success: false,
-      message: error instanceof Error ? error.message : 'Unknown error occurred'
     };
   }
 }
