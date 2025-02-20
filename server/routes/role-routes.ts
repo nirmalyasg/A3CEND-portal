@@ -283,6 +283,14 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
 
+    if (isNaN(roleId)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid role ID'
+      });
+    }
+
+    // Get role with department
     const role = await db.query.roles.findFirst({
       where: eq(roles.id, roleId),
       with: {
@@ -297,8 +305,8 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
       });
     }
 
-    // Get all skill framework entries for this role
-    const skillFrameworkEntries = await db.query.skillFramework.findMany({
+    // Get skill framework entries with related skills and competency areas
+    const skillEntries = await db.query.skillFramework.findMany({
       where: eq(skillFramework.roleId, roleId),
       with: {
         skill: true,
@@ -307,23 +315,44 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
     });
 
     // Organize skills by competency area
-    const skillsByCompetencyArea = skillFrameworkEntries.reduce((acc, entry) => {
+    const skillsByCompetencyArea = skillEntries.reduce((acc, entry) => {
+      if (!entry.competencyArea || !entry.skill) return acc;
+
       const areaName = entry.competencyArea.name;
       if (!acc[areaName]) {
         acc[areaName] = [];
       }
+
       acc[areaName].push({
-        skill: entry.skill,
+        skill: {
+          id: entry.skill.id,
+          name: entry.skill.name,
+          definition: entry.skill.definition || '',
+          category: entry.skill.category || areaName
+        },
         proficiencyLevel: entry.proficiencyLevel
       });
+
       return acc;
-    }, {} as Record<string, Array<{ skill: any, proficiencyLevel: string }>>);
+    }, {} as Record<string, Array<{
+      skill: {
+        id: number;
+        name: string;
+        definition: string;
+        category: string;
+      };
+      proficiencyLevel: string;
+    }>>);
+
+    // Get employees assigned to this role (if any)
+    const employees = []; // TODO: Implement employee assignments when needed
 
     return res.json({
       success: true,
       data: {
         ...role,
-        skillsByCompetencyArea
+        skillsByCompetencyArea,
+        employees
       }
     });
   } catch (error) {
