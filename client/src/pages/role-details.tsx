@@ -27,6 +27,17 @@ interface SkillWithProficiency {
   proficiencyLevel: string;
 }
 
+interface SkillMatch {
+  employeeId: number;
+  name: string;
+  email: string;
+  matchPercentage: number;
+  analysis: string;
+  matchingSkills?: string[];
+  skillGaps?: string[];
+  developmentAreas?: string;
+}
+
 interface RoleDetails {
   id: number;
   name: string;
@@ -48,6 +59,11 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     enabled: !isNaN(roleId),
   });
 
+  const { data: skillMatches, isLoading: loadingMatches } = useQuery<SkillMatch[]>({
+    queryKey: [`/api/skill-framework/roles/${roleId}/skill-matches`],
+    enabled: !isNaN(roleId),
+  });
+
   if (isNaN(roleId)) {
     return (
       <DashboardLayout>
@@ -61,7 +77,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     );
   }
 
-  if (loadingRole) {
+  if (loadingRole || loadingMatches) {
     return (
       <DashboardLayout>
         <div className="flex h-full items-center justify-center">
@@ -222,6 +238,73 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
                   No employees currently assigned to this role
                 </p>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Skill Match Analysis</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                {skillMatches?.map((match) => (
+                  <div key={match.employeeId} className="space-y-4 p-4 border rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-medium">{match.name}</h3>
+                        <p className="text-sm text-muted-foreground">{match.email}</p>
+                      </div>
+                      <Badge variant={match.matchPercentage > 70 ? "default" : "secondary"}>
+                        {match.matchPercentage}% Match
+                      </Badge>
+                    </div>
+
+                    <Progress value={match.matchPercentage} className="h-2" />
+
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground">{match.analysis}</p>
+
+                      {match.matchingSkills && match.matchingSkills.length > 0 && (
+                        <div>
+                          <h4 className="text-sm font-medium mb-2">Matching Skills:</h4>
+                          <div className="flex flex-wrap gap-2">
+                            {match.matchingSkills.map((skill, idx) => (
+                              <Badge key={idx} variant="outline" className="bg-green-50">
+                                {skill}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {match.skillGaps && match.skillGaps.length > 0 && (
+                        <div>
+                          <h4 className="text-sm font-medium mb-2">Skill Gaps:</h4>
+                          <div className="flex flex-wrap gap-2">
+                            {match.skillGaps.map((skill, idx) => (
+                              <Badge key={idx} variant="outline" className="bg-red-50">
+                                {skill}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {match.developmentAreas && (
+                        <div>
+                          <h4 className="text-sm font-medium mb-2">Development Areas:</h4>
+                          <p className="text-sm text-muted-foreground">{match.developmentAreas}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {!skillMatches?.length && (
+                  <p className="text-muted-foreground text-center py-4">
+                    No skill match analysis available
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
