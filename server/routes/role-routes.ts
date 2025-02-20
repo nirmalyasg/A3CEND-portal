@@ -278,7 +278,7 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-// Add endpoint to get role details
+// Update the role details endpoint
 router.get('/roles/:id', requireAuth, async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
