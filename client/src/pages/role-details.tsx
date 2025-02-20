@@ -114,6 +114,9 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     }
   };
 
+  const hasSkills = roleDetails.skillsByCompetencyArea && 
+    Object.keys(roleDetails.skillsByCompetencyArea).length > 0;
+
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6 space-y-8">
@@ -135,56 +138,66 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
             <p className="text-muted-foreground mt-2">{roleDetails.description}</p>
           </div>
 
-          <div className="grid gap-6">
-            {Object.entries(roleDetails.skillsByCompetencyArea).map(([area, skills]) => (
-              <Card key={area}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    {getCompetencyIcon(area)}
-                    {area}
-                  </CardTitle>
-                  <CardDescription>
-                    Required skills and proficiency levels for {area.toLowerCase()} competencies
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {skills.map(({ skill, proficiencyLevel }) => (
-                      <div key={skill.id} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h3 className="font-medium">{skill.name}</h3>
-                            <p className="text-sm text-muted-foreground">{skill.definition}</p>
+          {hasSkills ? (
+            <div className="grid gap-6">
+              {Object.entries(roleDetails.skillsByCompetencyArea).map(([area, skills]) => (
+                <Card key={area}>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      {getCompetencyIcon(area)}
+                      {area}
+                    </CardTitle>
+                    <CardDescription>
+                      Required skills and proficiency levels for {area.toLowerCase()} competencies
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {skills.map(({ skill, proficiencyLevel }) => (
+                        <div key={skill.id} className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="font-medium">{skill.name}</h3>
+                              <p className="text-sm text-muted-foreground">{skill.definition}</p>
+                            </div>
+                            <Badge className={getProficiencyColor(proficiencyLevel)}>
+                              {proficiencyLevel}
+                            </Badge>
                           </div>
-                          <Badge className={getProficiencyColor(proficiencyLevel)}>
-                            {proficiencyLevel}
-                          </Badge>
+                          <Progress 
+                            value={
+                              proficiencyLevel.toLowerCase() === 'beginner' ? 25 :
+                              proficiencyLevel.toLowerCase() === 'intermediate' ? 50 :
+                              proficiencyLevel.toLowerCase() === 'advanced' ? 75 :
+                              proficiencyLevel.toLowerCase() === 'expert' ? 100 : 0
+                            } 
+                            className="h-2" 
+                          />
                         </div>
-                        <Progress 
-                          value={
-                            proficiencyLevel.toLowerCase() === 'beginner' ? 25 :
-                            proficiencyLevel.toLowerCase() === 'intermediate' ? 50 :
-                            proficiencyLevel.toLowerCase() === 'advanced' ? 75 :
-                            proficiencyLevel.toLowerCase() === 'expert' ? 100 : 0
-                          } 
-                          className="h-2" 
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="py-6">
+                <p className="text-center text-muted-foreground">
+                  No skills defined for this role yet
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                Current Employees ({roleDetails.employees.length})
+                Current Employees ({roleDetails.employees?.length || 0})
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {roleDetails.employees.length > 0 ? (
+              {roleDetails.employees && roleDetails.employees.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {roleDetails.employees.map((employee) => (
                     <Card key={employee.id} className="p-4">
