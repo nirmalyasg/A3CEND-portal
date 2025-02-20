@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import skillAnalyticsRouter from "./routes/skill-analytics";
 import { documentsRouter } from "./routes/documents";
+import roleRouter from "./routes/role-routes";  // Changed to default import
 import session from "express-session";
 import { setupAuth } from "./auth";
 
@@ -51,6 +52,7 @@ app.use((req, res, next) => {
 app.use('/api/skill-framework', skillFrameworkRouter);
 app.use('/api/analytics', skillAnalyticsRouter);
 app.use('/api/documents', documentsRouter);
+app.use('/api/roles', roleRouter);  // Add this line to register role routes
 
 // Request logging middleware
 app.use((req, res, next) => {
