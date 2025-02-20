@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, ArrowLeft, Star, BrainCircuit, Target, BookOpen } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useLocation } from "wouter";
@@ -26,17 +27,6 @@ interface SkillWithProficiency {
   proficiencyLevel: string;
 }
 
-interface SkillMatch {
-  employeeId: number;
-  name: string;
-  email: string;
-  matchPercentage: number;
-  analysis: string;
-  matchingSkills?: string[];
-  skillGaps?: string[];
-  developmentAreas?: string;
-}
-
 interface RoleDetails {
   id: number;
   name: string;
@@ -58,11 +48,6 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     enabled: !isNaN(roleId),
   });
 
-  const { data: skillMatches, isLoading: loadingMatches } = useQuery<SkillMatch[]>({
-    queryKey: [`/api/skill-framework/roles/${roleId}/skill-matches`],
-    enabled: !isNaN(roleId),
-  });
-
   if (isNaN(roleId)) {
     return (
       <DashboardLayout>
@@ -76,7 +61,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
     );
   }
 
-  if (loadingRole || loadingMatches) {
+  if (loadingRole) {
     return (
       <DashboardLayout>
         <div className="flex h-full items-center justify-center">
@@ -181,7 +166,7 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
                           </div>
                           <Progress 
                             value={
-                              proficiencyLevel.toLowerCase() === 'foundational' ? 25 :
+                              proficiencyLevel.toLowerCase() === 'beginner' ? 25 :
                               proficiencyLevel.toLowerCase() === 'intermediate' ? 50 :
                               proficiencyLevel.toLowerCase() === 'advanced' ? 75 :
                               proficiencyLevel.toLowerCase() === 'expert' ? 100 : 0
@@ -207,7 +192,9 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
 
           <Card>
             <CardHeader>
-              <CardTitle>Current Employees ({roleDetails.employees?.length || 0})</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                Current Employees ({roleDetails.employees?.length || 0})
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {roleDetails.employees && roleDetails.employees.length > 0 ? (
@@ -235,73 +222,6 @@ export default function RoleDetailsPage({ params }: { params: { id: string } }) 
                   No employees currently assigned to this role
                 </p>
               )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Skill Match Analysis</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                {skillMatches?.map((match) => (
-                  <div key={match.employeeId} className="space-y-4 p-4 border rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-medium">{match.name}</h3>
-                        <p className="text-sm text-muted-foreground">{match.email}</p>
-                      </div>
-                      <Badge variant={match.matchPercentage > 70 ? "default" : "secondary"}>
-                        {match.matchPercentage}% Match
-                      </Badge>
-                    </div>
-
-                    <Progress value={match.matchPercentage} className="h-2" />
-
-                    <div className="space-y-2">
-                      <p className="text-sm text-muted-foreground">{match.analysis}</p>
-
-                      {match.matchingSkills && match.matchingSkills.length > 0 && (
-                        <div>
-                          <h4 className="text-sm font-medium mb-2">Matching Skills:</h4>
-                          <div className="flex flex-wrap gap-2">
-                            {match.matchingSkills.map((skill, idx) => (
-                              <Badge key={idx} variant="outline" className="bg-green-50">
-                                {skill}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {match.skillGaps && match.skillGaps.length > 0 && (
-                        <div>
-                          <h4 className="text-sm font-medium mb-2">Skill Gaps:</h4>
-                          <div className="flex flex-wrap gap-2">
-                            {match.skillGaps.map((skill, idx) => (
-                              <Badge key={idx} variant="outline" className="bg-red-50">
-                                {skill}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {match.developmentAreas && (
-                        <div>
-                          <h4 className="text-sm font-medium mb-2">Development Areas:</h4>
-                          <p className="text-sm text-muted-foreground">{match.developmentAreas}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {!skillMatches?.length && (
-                  <p className="text-muted-foreground text-center py-4">
-                    No skill match analysis available
-                  </p>
-                )}
-              </div>
             </CardContent>
           </Card>
         </div>

@@ -38,19 +38,20 @@ import SkillManagementPage from "@/pages/skill-management";
 import SkillAnalyticsPage from "@/pages/skill-analytics";
 import RoleDetailsPage from "@/pages/role-details";
 
+
 function Router() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/courses" component={CoursesPage} />
-      <ProtectedRoute path="/courses/:id" component={({ params }) => <CourseDetailsPage params={params} />} />
+      <ProtectedRoute path="/courses/:id" component={CourseDetailsPage} />
       <ProtectedRoute path="/webinars" component={WebinarsPage} />
-      <ProtectedRoute path="/webinars/:id" component={({ params }) => <WebinarDetailsPage params={params} />} />
+      <ProtectedRoute path="/webinars/:id" component={WebinarDetailsPage} />
       <ProtectedRoute path="/assessments" component={AssessmentsPage} />
-      <ProtectedRoute path="/assessments/:id" component={({ params }) => <AssessmentDetailsPage params={params} />} />
+      <ProtectedRoute path="/assessments/:id" component={AssessmentDetailsPage} />
       <ProtectedRoute path="/coaching" component={CoachingPage} />
-      <ProtectedRoute path="/coaching/profile/:id" component={({ params }) => <CoachingProfilePage params={params} />} />
+      <ProtectedRoute path="/coaching/profile/:id" component={CoachingProfilePage} />
       <ProtectedRoute path="/learning-paths" component={LearningPathsPage} />
       <ProtectedRoute path="/learning-paths/create" component={CreateLearningPath} />
       <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
@@ -62,19 +63,19 @@ function Router() {
 
       {/* Admin Routes */}
       <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
-      <ProtectedRoute path="/admin/employees/:id" component={({ params }) => <EmployeeDetail params={params} />} />
+      <ProtectedRoute path="/admin/employees/:id" component={EmployeeDetail} />
       <ProtectedRoute path="/admin/roles" component={RoleManagementPage} />
-      <ProtectedRoute path="/admin/roles/:id" component={({ params }) => <RoleDetailsPage params={params} />} />
+      <ProtectedRoute path="/admin/roles/:id" component={RoleDetailsPage} />
       <ProtectedRoute path="/employee-cohorts/create" component={EmployeeCohorts} />
-      <ProtectedRoute path="/employee-cohorts/:id" component={({ params }) => <EmployeeCohortDetails params={params} />} />
+      <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetails} />
       <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />
 
       {/* Coaching Admin Routes */}
       <ProtectedRoute path="/coaching-admin" component={CoachingAdmin} />
       <ProtectedRoute path="/coaching/cohorts" component={CoachCohortsPage} />
-      <ProtectedRoute path="/coaching/cohorts/:id" component={({ params }) => <CoachCohortDetailsPage params={params} />} />
-      <ProtectedRoute path="/coaching/cohorts/edit/:id" component={({ params }) => <EditCoachCohortPage params={params} />} />
-      <ProtectedRoute path="/coaching/cohorts/assign/:id" component={({ params }) => <AssignCoachesPage params={params} />} />
+      <ProtectedRoute path="/coaching/cohorts/:id" component={CoachCohortDetailsPage} />
+      <ProtectedRoute path="/coaching/cohorts/edit/:id" component={EditCoachCohortPage} />
+      <ProtectedRoute path="/coaching/cohorts/assign/:id" component={AssignCoachesPage} />
 
       <Route component={NotFound} />
     </Switch>

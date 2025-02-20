@@ -3,7 +3,7 @@ import { analyzeJobDescription } from '../services/openai-service';
 import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreation, testS3Connection, testUpload } from '../utils/s3';
 import fileUpload from 'express-fileupload';
 import { db } from '../db';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { roles, departments, skillFramework, competencyAreas, skills, detailedSkills } from '@shared/schema';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
@@ -278,7 +278,7 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-// Update the role details endpoint
+// Add endpoint to get role details
 router.get('/roles/:id', requireAuth, async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
@@ -309,40 +309,14 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
     const skillEntries = await db.query.skillFramework.findMany({
       where: eq(skillFramework.roleId, roleId),
       with: {
-        skill: {
-          columns: {
-            id: true,
-            name: true,
-            definition: true,
-            category: true
-          }
-        },
-        competencyArea: {
-          columns: {
-            id: true,
-            name: true
-          }
-        }
+        skill: true,
+        competencyArea: true
       }
     });
-
-    // Get detailed skills for additional proficiency information
-    const detailedSkillsData = await db.query.detailedSkills.findMany({
-      where: and(eq(detailedSkills.skillId, skillFramework.skillId), eq(skillFramework.roleId, roleId)),
-      columns: {
-        skillId: true,
-        proficiencyLevels: true
-      }
-    });
-
-    // Create a map of detailed skills for quick lookup
-    const detailedSkillsMap = new Map(
-      detailedSkillsData.map(ds => [ds.skillId, ds.proficiencyLevels])
-    );
 
     // Organize skills by competency area
     const skillsByCompetencyArea = skillEntries.reduce((acc, entry) => {
-      if (!entry.competencyArea?.name || !entry.skill) return acc;
+      if (!entry.competencyArea || !entry.skill) return acc;
 
       const areaName = entry.competencyArea.name;
       if (!acc[areaName]) {
@@ -353,11 +327,10 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
         skill: {
           id: entry.skill.id,
           name: entry.skill.name,
-          definition: entry.skill.definition || `Skill definition for ${entry.skill.name}`,
+          definition: entry.skill.definition || '',
           category: entry.skill.category || areaName
         },
-        proficiencyLevel: entry.proficiencyLevel || 'Intermediate',
-        proficiencyLevels: detailedSkillsMap.get(entry.skill.id)
+        proficiencyLevel: entry.proficiencyLevel
       });
 
       return acc;
@@ -369,21 +342,17 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
         category: string;
       };
       proficiencyLevel: string;
-      proficiencyLevels: any;
     }>>);
 
-    console.log('Role details response:', {
-      id: role.id,
-      name: role.name,
-      skillCount: Object.values(skillsByCompetencyArea).flat().length
-    });
+    // Get employees assigned to this role (if any)
+    const employees = []; // TODO: Implement employee assignments when needed
 
     return res.json({
       success: true,
       data: {
         ...role,
         skillsByCompetencyArea,
-        employees: [] // Will be implemented when employee assignments are added
+        employees
       }
     });
   } catch (error) {
@@ -391,125 +360,6 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
     return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to fetch role details'
-    });
-  }
-});
-
-// Add new endpoint to get all available skills organized by competency area
-router.get('/roles/available-skills', requireAuth, async (req, res) => {
-  try {
-    // Get all competency areas with their associated skills
-    const skillsByArea = await db.query.competencyAreas.findMany({
-      with: {
-        skillFramework: {
-          with: {
-            skill: true
-          }
-        }
-      }
-    });
-
-    // Organize the data
-    const organizedSkills = skillsByArea.reduce((acc, area) => {
-      const uniqueSkills = Array.from(
-        new Set(
-          area.skillFramework
-            .map(sf => sf.skill)
-            .filter(Boolean)
-            .map(skill => ({
-              id: skill.id,
-              name: skill.name,
-              definition: skill.definition,
-              category: skill.category
-            }))
-        )
-      );
-
-      if (uniqueSkills.length > 0) {
-        acc[area.name] = uniqueSkills;
-      }
-
-      return acc;
-    }, {} as Record<string, Array<{
-      id: number;
-      name: string;
-      definition: string;
-      category: string;
-    }>>);
-
-    return res.json({
-      success: true,
-      data: organizedSkills
-    });
-  } catch (error) {
-    console.error('Error fetching available skills:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch available skills'
-    });
-  }
-});
-
-// Add endpoint to assign skills to a role
-router.post('/roles/:id/skills', requireAuth, requireAdmin, async (req, res) => {
-  try {
-    const roleId = parseInt(req.params.id);
-    const { skills } = req.body as {
-      skills: Array<{
-        skillId: number;
-        competencyAreaId: number;
-        proficiencyLevel: string;
-      }>;
-    };
-
-    if (isNaN(roleId)) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid role ID'
-      });
-    }
-
-    // Verify role exists
-    const role = await db.query.roles.findFirst({
-      where: eq(roles.id, roleId)
-    });
-
-    if (!role) {
-      return res.status(404).json({
-        success: false,
-        error: 'Role not found'
-      });
-    }
-
-    // Start a transaction to ensure data consistency
-    return await db.transaction(async (tx) => {
-      // Remove existing skill assignments for this role
-      await tx.delete(skillFramework)
-        .where(eq(skillFramework.roleId, roleId));
-
-      // Add new skill assignments
-      if (skills && skills.length > 0) {
-        await tx.insert(skillFramework)
-          .values(skills.map(skill => ({
-            roleId,
-            skillId: skill.skillId,
-            competencyAreaId: skill.competencyAreaId,
-            proficiencyLevel: skill.proficiencyLevel,
-            departmentId: role.departmentId,
-            assessmentCriteria: 'Standard assessment criteria'
-          })));
-      }
-
-      return res.json({
-        success: true,
-        message: 'Skills assigned successfully'
-      });
-    });
-  } catch (error) {
-    console.error('Error assigning skills to role:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to assign skills'
     });
   }
 });
