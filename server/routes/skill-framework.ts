@@ -180,13 +180,6 @@ Analyze these skills semantically, considering:
 4. The overall skill coverage and potential
 
 Provide your analysis in the following format:
-
-1. First, list all matching or closely related skills with explanations
-2. Then, identify any significant skill gaps
-3. Suggest specific development areas
-4. Finally, provide a match percentage based on semantic relevance
-
-Format your response exactly like this example:
 {
   "matchingSkills": ["skill1 - reason", "skill2 - reason"],
   "skillGaps": ["gap1", "gap2"],
@@ -208,21 +201,13 @@ Format your response exactly like this example:
             content: prompt 
           }],
           temperature: 0.7,
+          response_format: { type: "json_object" }
         });
 
         console.log('OpenAI response received for employee:', employee.id);
 
-        // Parse the response, handling potential JSON formatting issues
-        let analysis;
-        try {
-          const content = response.choices[0].message.content;
-          const jsonStart = content.indexOf('{');
-          const jsonEnd = content.lastIndexOf('}') + 1;
-          analysis = JSON.parse(content.slice(jsonStart, jsonEnd));
-        } catch (error) {
-          console.error('Error parsing OpenAI response:', error);
-          throw new Error('Failed to parse skill analysis response');
-        }
+        // Parse the response
+        const analysis = JSON.parse(response.choices[0].message.content);
 
         return {
           employeeId: employee.id,
@@ -928,7 +913,7 @@ router.get('/skill-framework/export', async (req, res) => {
       'Department',
       'Role',
       'Competency Area',
-      'Skill Name',
+      'SkillName',
       'Skill Description',
       'Skill Definition',
       'Skill Level',
@@ -943,7 +928,7 @@ router.get('/skill-framework/export', async (req, res) => {
     let csvContent = headers.join(',') + '\n';
 
     for (const row of rows) {
-      const rowValues = [
+      const values = [
         row.department,
         row.role,
         row.competency_area,
@@ -957,9 +942,9 @@ router.get('/skill-framework/export', async (req, res) => {
         (row.detailed_skill_description || '').replace(/[\n\r,\"]/g, ' '),
         row.proficiency_levels || '',
         row.detailed_assessment_criteria || ''
-      ].map(value => `"${String(value || '').replace(/"/g, '""')}"`);
+      ];
 
-      csvContent += rowValues.join(',') + '\n';
+      csvContent += values.map(value => `"${(value || '').toString().replace(/"/g, '""')}"`).join(',') + '\n';
     }
 
     // Set response headers

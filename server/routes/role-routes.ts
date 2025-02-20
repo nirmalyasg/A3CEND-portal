@@ -3,7 +3,7 @@ import { analyzeJobDescription } from '../services/openai-service';
 import { uploadFileToS3, getFileContentFromS3, testBucketPath, testFolderCreation, testS3Connection, testUpload } from '../utils/s3';
 import fileUpload from 'express-fileupload';
 import { db } from '../db';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { roles, departments, skillFramework, competencyAreas, skills, detailedSkills } from '@shared/schema';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
@@ -278,8 +278,8 @@ router.post('/roles/project', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-// Add endpoint to get role details
-router.get('/roles/:id', requireAuth, async (req, res) => {
+// Update the role details endpoint
+router.get('/roles/:id', async (req, res) => {
   try {
     const roleId = parseInt(req.params.id);
 
@@ -290,47 +290,62 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
       });
     }
 
-    // Get role with department
-    const role = await db.query.roles.findFirst({
-      where: eq(roles.id, roleId),
-      with: {
-        department: true
-      }
-    });
+    // Get role with department info
+    const [roleData] = await db
+      .select({
+        id: roles.id,
+        name: roles.name,
+        description: roles.description,
+        department: {
+          id: departments.id,
+          name: departments.name,
+        },
+      })
+      .from(roles)
+      .leftJoin(departments, eq(roles.departmentId, departments.id))
+      .where(eq(roles.id, roleId));
 
-    if (!role) {
+    if (!roleData) {
+      console.log('Role not found:', roleId);
       return res.status(404).json({
         success: false,
         error: 'Role not found'
       });
     }
 
-    // Get skill framework entries with related skills and competency areas
-    const skillEntries = await db.query.skillFramework.findMany({
-      where: eq(skillFramework.roleId, roleId),
-      with: {
-        skill: true,
-        competencyArea: true
-      }
-    });
+    console.log('Found role:', roleData);
+
+    // Get skills with competency areas and proficiency levels
+    const skillEntries = await db
+      .select({
+        skillId: skills.id,
+        skillName: skills.name,
+        skillDefinition: skills.definition,
+        competencyAreaId: competencyAreas.id,
+        competencyAreaName: competencyAreas.name,
+        proficiencyLevel: skillFramework.proficiencyLevel,
+      })
+      .from(skillFramework)
+      .where(eq(skillFramework.roleId, roleId))
+      .leftJoin(skills, eq(skillFramework.skillId, skills.id))
+      .leftJoin(competencyAreas, eq(skillFramework.competencyAreaId, competencyAreas.id));
 
     // Organize skills by competency area
     const skillsByCompetencyArea = skillEntries.reduce((acc, entry) => {
-      if (!entry.competencyArea || !entry.skill) return acc;
+      if (!entry.competencyAreaName) return acc;
 
-      const areaName = entry.competencyArea.name;
-      if (!acc[areaName]) {
-        acc[areaName] = [];
+      if (!acc[entry.competencyAreaName]) {
+        acc[entry.competencyAreaName] = [];
       }
 
-      acc[areaName].push({
+      acc[entry.competencyAreaName].push({
         skill: {
-          id: entry.skill.id,
-          name: entry.skill.name,
-          definition: entry.skill.definition || '',
-          category: entry.skill.category || areaName
+          id: entry.skillId,
+          name: entry.skillName,
+          definition: entry.skillDefinition || '',
+          category: entry.competencyAreaName,
         },
-        proficiencyLevel: entry.proficiencyLevel
+        proficiencyLevel: entry.proficiencyLevel || 'Intermediate'
       });
 
       return acc;
@@ -344,22 +359,46 @@ router.get('/roles/:id', requireAuth, async (req, res) => {
       proficiencyLevel: string;
     }>>);
 
-    // Get employees assigned to this role (if any)
-    const employees = []; // TODO: Implement employee assignments when needed
+    // Get employees with this role from hrms_profiles
+    const employeesResult = await db
+      .execute(sql`
+        SELECT DISTINCT
+          u.id,
+          NULLIF(TRIM(CONCAT(
+            COALESCE(hp.first_name, ''),
+            CASE WHEN hp.first_name IS NOT NULL AND hp.last_name IS NOT NULL THEN ' ' ELSE '' END,
+            COALESCE(hp.last_name, '')
+          )), '') as name,
+          u.email
+        FROM users u
+        INNER JOIN hrms_profiles hp ON hp.user_id = u.id
+        WHERE LOWER(hp.job_title) = LOWER(${roleData.name})
+        AND LOWER(hp.department) = LOWER(${roleData.department?.name || ''})
+      `);
 
-    return res.json({
-      success: true,
-      data: {
-        ...role,
-        skillsByCompetencyArea,
-        employees
-      }
+    console.log('Role details found:', {
+      roleData,
+      skillsCount: Object.values(skillsByCompetencyArea).flat().length,
+      employeesCount: employeesResult.rows?.length
     });
+
+    // Combine all data
+    const roleDetails = {
+      ...roleData,
+      skillsByCompetencyArea,
+      employees: employeesResult.rows.map(emp => ({
+        id: emp.id,
+        name: emp.name || 'Unknown',
+        email: emp.email
+      })),
+    };
+
+    res.json(roleDetails);
   } catch (error) {
     console.error('Error fetching role details:', error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch role details'
+    res.status(500).json({ 
+      message: 'Failed to fetch role details',
+      error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
