@@ -1,3 +1,10 @@
+import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
+import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { Readable } from "stream";
+import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+
 // S3 client configuration
 const s3ClientConfig = {
   region: process.env.AWS_REGION || 'ap-south-1',
@@ -7,13 +14,6 @@ const s3ClientConfig = {
   },
   logger: console
 };
-
-import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
-import { ListObjectsV2Command } from "@aws-sdk/client-s3";
-import { Readable } from "stream";
-import pdfParse from 'pdf-parse/lib/pdf-parse.js';
-
 
 // Get clean bucket name without any paths
 const BUCKET_NAME = 'a3cend-kb';
@@ -110,7 +110,7 @@ async function checkDocumentExists(userId: number, title: string, documentType: 
   }
 }
 
-// Add new function to generate signed URLs with proper content handling
+// Update generateSignedUrl function
 export async function generateSignedUrl(key: string, contentType?: string): Promise<string> {
   try {
     console.log('Generating signed URL for:', {
@@ -128,7 +128,6 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
     // For PDFs, we want them to display inline in the browser
     if (isPdf) {
       commandParams.ResponseContentType = 'application/pdf';
-      // Setting this to inline tells browsers to display the PDF in the browser
       commandParams.ResponseContentDisposition = `inline; filename="${key.split('/').pop()}"`;
     }
 
