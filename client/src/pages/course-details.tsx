@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -750,7 +751,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       try {
         const response = await fetch(`/api/courses/${courseId}/content`, {
           method: "POST",
-          credentials: 'include', // Add credentials for authentication
+          credentials: 'include', 
           body: data,
         });
 
@@ -771,7 +772,6 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       });
       form.reset();
       onUploadSuccess();
-      // Use the imported queryClient to invalidate queries
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
     },
     onError: (error: Error) => {
@@ -810,7 +810,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       });
 
       const formData = new FormData();
-      formData.append("document", data.file); // Changed from "file" to "document"
+      formData.append("document", data.file);
       formData.append("title", data.title.trim());
       formData.append("description", data.description?.trim() || "");
       formData.append("category", data.category.trim());
@@ -892,6 +892,11 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
                       const file = e.target.files?.[0];
                       if (file) {
                         onChange(file);
+                        console.log("File selected:", {
+                          name: file.name,
+                          size: file.size,
+                          type: file.type
+                        });
                       }
                     }}
                     {...field}
@@ -918,20 +923,25 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
               </FormItem>
             )}
           />
-          <Button
-            type="submit"
-            disabled={isUploading}
-            className="w-full"
-          >
-            {isUploading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Uploading...
-              </>
-            ) : (
-              'Upload'
-            )}
-          </Button>
+          <DialogFooter>
+            <Button
+              type="submit"
+              disabled={isUploading}
+              className="w-full"
+            >
+              {isUploading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <Upload className="mr-2 h-4 w-4" />
+                  Upload Content
+                </>
+              )}
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
