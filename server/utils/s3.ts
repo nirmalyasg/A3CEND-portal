@@ -496,6 +496,23 @@ export async function uploadCourseContent(
       throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
     }
 
+    // Validate input buffer
+    if (!Buffer.isBuffer(fileBuffer)) {
+      throw new Error('Invalid file buffer provided');
+    }
+
+    if (fileBuffer.length === 0) {
+      throw new Error('Empty file buffer provided');
+    }
+
+    console.log('Starting course content upload:', {
+      fileName,
+      contentType,
+      courseFolderName,
+      bufferSize: fileBuffer.length,
+      bufferPreview: fileBuffer.slice(0, 50).toString('hex')
+    });
+
     // Extract course ID from folder name
     const courseIdMatch = courseFolderName.match(/course_(\d+)_/);
     if (!courseIdMatch) {
@@ -512,14 +529,6 @@ export async function uploadCourseContent(
     const path = `Courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`;
     const key = path.replace(/\/+/g, '/').toLowerCase();
 
-    console.log('Starting course content upload:', {
-      bucketName: BUCKET_NAME,
-      key,
-      contentType,
-      fileSize: fileBuffer.length,
-      originalPath: path
-    });
-
     const isPdf = contentType.toLowerCase().includes('pdf');
     const uploadParams = {
       Bucket: BUCKET_NAME,
@@ -530,9 +539,18 @@ export async function uploadCourseContent(
       Metadata: {
         originalFileName: fileName,
         uploadTimestamp: timestamp.toString(),
-        mimeType: contentType
+        mimeType: contentType,
+        fileSize: fileBuffer.length.toString()
       }
     };
+
+    console.log('Uploading to S3 with params:', {
+      bucket: BUCKET_NAME,
+      key,
+      contentType,
+      fileSize: fileBuffer.length,
+      metadata: uploadParams.Metadata
+    });
 
     const upload = new Upload({
       client: s3Client,
@@ -540,7 +558,11 @@ export async function uploadCourseContent(
     });
 
     await upload.done();
-    console.log('File uploaded successfully to S3:', key);
+    console.log('File uploaded successfully to S3:', {
+      key,
+      size: fileBuffer.length,
+      contentType
+    });
 
     // Generate signed URL
     const url = await generateSignedUrl(key, contentType);
@@ -550,7 +572,9 @@ export async function uploadCourseContent(
   } catch (error) {
     console.error('Error uploading course content to S3:', {
       error,
-      bucket: BUCKET_NAME
+      fileName,
+      courseFolderName,
+      bufferSize: fileBuffer?.length
     });
     throw error;
   }

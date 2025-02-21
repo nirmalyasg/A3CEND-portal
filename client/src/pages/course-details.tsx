@@ -803,12 +803,19 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         return;
       }
 
+      console.log("Uploading file:", {
+        name: data.file.name,
+        size: data.file.size,
+        type: data.file.type
+      });
+
       const formData = new FormData();
-      formData.append("file", data.file);
+      formData.append("document", data.file); // Changed from "file" to "document"
       formData.append("title", data.title.trim());
       formData.append("description", data.description?.trim() || "");
       formData.append("category", data.category.trim());
       formData.append("isRequired", String(data.isRequired));
+      formData.append("courseId", courseId.toString());
 
       await uploadMutation.mutateAsync(formData);
     } catch (error) {

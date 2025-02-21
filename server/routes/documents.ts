@@ -85,12 +85,11 @@ router.post("/upload", async (req, res) => {
     try {
       // Read file from temp location and verify content
       const fileBuffer = await fs.readFile(file.tempFilePath);
+      console.log("File buffer size:", fileBuffer.length);
 
       if (fileBuffer.length === 0) {
         throw new Error('File content is empty');
       }
-
-      console.log("File buffer size:", fileBuffer.length);
 
       // Upload to S3 with user-specific folder structure
       console.log("Attempting S3 upload");
@@ -122,6 +121,12 @@ router.post("/upload", async (req, res) => {
 
       // Process document if it's part of a course
       if (courseId) {
+        console.log("Processing course document:", {
+          courseId,
+          documentId: document.id,
+          fileKey
+        });
+
         const processingResult = await documentProcessor.processDocument({
           courseId: parseInt(courseId),
           contentId: document.id,
