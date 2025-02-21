@@ -23,6 +23,7 @@ router.use(fileUpload({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size
   useTempFiles: true,
   tempFileDir: '/tmp/',
+  debug: true // Enable debug logging
 }));
 
 // Middleware to check authentication
@@ -82,13 +83,19 @@ router.post("/upload", async (req, res) => {
     });
 
     try {
-      // Read file from temp location
-      const fileData = await fs.readFile(file.tempFilePath);
+      // Read file from temp location and verify content
+      const fileBuffer = await fs.readFile(file.tempFilePath);
+
+      if (fileBuffer.length === 0) {
+        throw new Error('File content is empty');
+      }
+
+      console.log("File buffer size:", fileBuffer.length);
 
       // Upload to S3 with user-specific folder structure
       console.log("Attempting S3 upload");
       const { fileKey, url } = await uploadFileToS3(
-        fileData,
+        fileBuffer,
         file.name,
         file.mimetype,
         req.user.username,
@@ -96,7 +103,7 @@ router.post("/upload", async (req, res) => {
         title,
         documentType
       );
-      console.log("File uploaded to S3:", fileKey);
+      console.log("File uploaded to S3:", { fileKey, size: fileBuffer.length });
 
       // Clean up temp file
       await fs.unlink(file.tempFilePath).catch(err =>
@@ -486,6 +493,82 @@ router.get("/:id/test-pdf-content", async (req, res) => {
     res.status(500).json({
       success: false,
       message: error instanceof Error ? error.message : "Failed to test PDF extraction",
+      error: error instanceof Error ? {
+        name: error.name,
+        message: error.message,
+        stack: error.stack
+      } : error
+    });
+  }
+});
+
+// Add test endpoint for file upload
+router.post("/test-upload", async (req, res) => {
+  try {
+    console.log("Test upload request received:", {
+      files: req.files,
+      body: req.body
+    });
+
+    if (!req.files || !req.files.document) {
+      return res.status(400).json({
+        success: false,
+        message: "No file uploaded"
+      });
+    }
+
+    const file = req.files.document as fileUpload.UploadedFile;
+    console.log("File details:", {
+      name: file.name,
+      size: file.size,
+      mimetype: file.mimetype,
+      tempFilePath: file.tempFilePath,
+      md5: file.md5
+    });
+
+    // Read and verify file content
+    const fileBuffer = await fs.readFile(file.tempFilePath);
+    console.log("File buffer details:", {
+      length: fileBuffer.length,
+      isBuffer: Buffer.isBuffer(fileBuffer),
+      firstBytes: fileBuffer.slice(0, 50).toString('hex')
+    });
+
+    if (fileBuffer.length === 0) {
+      throw new Error('File content is empty');
+    }
+
+    // Test upload to S3
+    const { fileKey, url } = await uploadFileToS3(
+      fileBuffer,
+      file.name,
+      file.mimetype,
+      'test-user',
+      0,
+      'test-document',
+      'test'
+    );
+
+    // Clean up temp file
+    await fs.unlink(file.tempFilePath).catch(err =>
+      console.warn("Failed to clean up temp file:", err)
+    );
+
+    res.json({
+      success: true,
+      data: {
+        fileKey,
+        url,
+        originalSize: file.size,
+        uploadedSize: fileBuffer.length
+      }
+    });
+
+  } catch (error) {
+    console.error("Test upload error:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : 'Failed to test upload',
       error: error instanceof Error ? {
         name: error.name,
         message: error.message,
