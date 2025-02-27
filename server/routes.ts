@@ -933,7 +933,7 @@ export function registerRoutes(app: Express): Server {
 
   // Add authentication check middleware
   app.post("/api/courses/:courseId/chat", async (req, res) => {
-    try{
+    try {
       const courseId =parseInt(req.params.courseId);
       if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({
@@ -1373,58 +1373,6 @@ export function registerRoutes(app: Express): Server {
         success: false,
         message: "Failed to check permissions",
         error: error instanceof Error ? error.message : "Unknown error"
-      });
-    }
-  });
-
-  // Add toggle chat endpoint
-  app.post("/api/courses/:courseId/toggle-chat", async (req, res) => {
-    try {
-      const courseId = parseInt(req.params.courseId);
-      if (!req.isAuthenticated() || !req.user) {
-        return res.status(401).json({
-          success: false,
-          message: "Authentication required"
-        });
-      }
-
-      const course = await storage.getCourse(courseId);
-      console.log("[Chat Toggle] Course data:", {
-        courseId,
-        foundCourse: !!course,
-        userId: req.user.id
-      });
-
-      if (!course) {
-        return res.status(404).json({
-          success: false,
-          message: "Course not found"
-        });
-      }
-
-      // Toggle chat enabled status
-      const chatEnabled = req.body.enabled;
-      const updatedCourse = await storage.updateCourse(courseId, {
-        chat_enabled: chatEnabled,
-        updatedAt: new Date()
-      });
-
-      console.log("[Chat Toggle] Updated course:", {
-        courseId,
-        chatEnabled,
-        success: !!updatedCourse
-      });
-
-      return res.json({
-        success: true,
-        data: updatedCourse
-      });
-
-    } catch (error) {
-      console.error("[Chat Toggle] Error:", error);
-      res.status(500).json({
-        success: false,
-        message: error instanceof Error ? error.message : "Internal server error"
       });
     }
   });
