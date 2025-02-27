@@ -15,7 +15,7 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -605,7 +605,6 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
 
 const CourseChat = ({ course }: { course: Course }) => {
   const [message, setMessage] = useState("");
-  const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatHistory, setChatHistory] = useState<Array<{
     role: 'user' | 'assistant';
     content: string;
@@ -701,118 +700,86 @@ const CourseChat = ({ course }: { course: Course }) => {
     return null;
   }
 
-  const toggleChat = () => {
-    setIsChatOpen(!isChatOpen);
-    if (!isChatOpen && chatContainerRef.current) {
-      setTimeout(() => {
-        chatContainerRef.current?.scrollTo(0, chatContainerRef.current.scrollHeight);
-      }, 100);
-    }
-  };
-
   return (
-    <div className="fixed bottom-4 right-4 z-50">
-      {!isChatOpen && (
-        <Button
-          onClick={toggleChat}
-          className="rounded-full p-4 h-14 w-14 shadow-lg"
-        >
-          <Brain className="h-6 w-6" />
-        </Button>
-      )}
+    <div className="fixed bottom-4 right-4 z-50 bg-background border rounded-lg shadow-lg w-[400px] flex flex-col">
+      <div className="p-4 border-b flex items-center bg-primary text-primary-foreground rounded-t-lg">
+        <Brain className="h-5 w-5 mr-2" />
+        <h3 className="font-semibold">Course Assistant</h3>
+      </div>
 
-      {isChatOpen && (
-        <div className="bg-background border rounded-lg shadow-lg w-[400px] flex flex-col">
-          <div className="p-4 border-b flex justify-between items-center bg-primary text-primary-foreground rounded-t-lg">
-            <div className="flex items-center space-x-2">
-              <Brain className="h-5 w-5" />
-              <h3 className="font-semibold">Course Assistant</h3>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-primary-foreground hover:text-primary-foreground/80"
-              onClick={toggleChat}
+      <div
+        ref={chatContainerRef}
+        className="flex-1 h-[400px] overflow-y-auto p-4 space-y-4"
+      >
+        {chatHistory.map((msg, index) => (
+          <div
+            key={index}
+            className={`flex ${
+              msg.role === "user" ? "justify-end" : "justify-start"
+            }`}
+          >
+            <div
+              className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                msg.role === "user"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted"
+              }`}
             >
-              <ArrowLeft className="h-4 w-4" />
+              <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+              <div className="mt-2 text-xs opacity-70">
+                <time dateTime={msg.timestamp}>
+                  {new Date(msg.timestamp).toLocaleTimeString()}
+                </time>
+              </div>
+              {'sources' in msg && msg.sources && msg.sources.length > 0 && (
+                <div className="mt-2 text-xs border-t pt-2">
+                  <p className="font-medium">Sources:</p>
+                  <ul className="list-disc list-inside">
+                    {msg.sources.map((source: any, idx: number) => (
+                      <li key={idx} className="opacity-70">
+                        {source.file} ({Math.round(source.score * 100)}% match)
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+        {chatMutation.isPending && (
+          <div className="flex justify-center py-4">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        )}
+      </div>
+
+      <div className="p-4 border-t">
+        <form onSubmit={handleSendMessage}>
+          <div className="flex gap-2">
+            <Input
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Ask about the course materials..."
+              disabled={chatMutation.isPending}
+              className="flex-1"
+            />
+            <Button
+              type="submit"
+              disabled={chatMutation.isPending || !message.trim()}
+              size="icon"
+            >
+              {chatMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
             </Button>
           </div>
-
-          <div
-            ref={chatContainerRef}
-            className="flex-1 h-[400px] overflow-y-auto p-4 space-y-4"
-          >
-            {chatHistory.map((msg, index) => (
-              <div
-                key={index}
-                className={`flex ${
-                  msg.role === "user" ? "justify-end" : "justify-start"
-                }`}
-              >
-                <div
-                  className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                    msg.role === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted"
-                  }`}
-                >
-                  <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                  <div className="mt-2 text-xs opacity-70">
-                    <time dateTime={msg.timestamp}>
-                      {new Date(msg.timestamp).toLocaleTimeString()}
-                    </time>
-                  </div>
-                  {'sources' in msg && msg.sources && msg.sources.length > 0 && (
-                    <div className="mt-2 text-xs border-t pt-2">
-                      <p className="font-medium">Sources:</p>
-                      <ul className="list-disc list-inside">
-                        {msg.sources.map((source: any, idx: number) => (
-                          <li key={idx} className="opacity-70">
-                            {source.file} ({Math.round(source.score * 100)}% match)
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-            {chatMutation.isPending && (
-              <div className="flex justify-center py-4">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            )}
-          </div>
-
-          <div className="p-4 border-t">
-            <form onSubmit={handleSendMessage}>
-              <div className="flex gap-2">
-                <Input
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Ask about the course materials..."
-                  disabled={chatMutation.isPending}
-                  className="flex-1"
-                />
-                <Button
-                  type="submit"
-                  disabled={chatMutation.isPending || !message.trim()}
-                  size="icon"
-                >
-                  {chatMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-              {error && (
-                <p className="text-sm text-destructive mt-2">{error}</p>
-              )}
-            </form>
-          </div>
-        </div>
-      )}
+          {error && (
+            <p className="text-sm text-destructive mt-2">{error}</p>
+          )}
+        </form>
+      </div>
     </div>
   );
 };
@@ -1006,15 +973,21 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
             control={form.control}
             name="isRequired"
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center space-x-2">
+              <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                 <FormControl>
                   <Checkbox
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
                 </FormControl>
-                <FormLabel>Required Content</FormLabel>
-                <FormMessage />
+                <div className="space-y-1 leading-none">
+                  <FormLabel>
+                    Required Content
+                  </FormLabel>
+                  <FormDescription>
+                    Mark this content as required for course completion
+                  </FormDescription>
+                </div>
               </FormItem>
             )}
           />
