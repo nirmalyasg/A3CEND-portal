@@ -103,20 +103,20 @@ export default function CoursesPage() {
         isActive: true
       };
 
-      const response = await apiRequest(`/api/courses`, {
-        method: "POST",
+      // Update to properly handle the response using apiRequest
+      const result = await apiRequest('/api/courses', {
+        method: 'POST',
         body: JSON.stringify(courseData),
         headers: {
           'Content-Type': 'application/json'
         }
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create course");
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to create course');
       }
 
-      return response.json();
+      return result.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
