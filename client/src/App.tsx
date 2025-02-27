@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
-import { Switch, Route } from "wouter";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/use-auth";
 import { StrictMode } from "react";
 import { ProtectedRoute } from "@/lib/protected-route";
@@ -38,47 +38,46 @@ import SkillManagementPage from "@/pages/skill-management";
 import SkillAnalyticsPage from "@/pages/skill-analytics";
 import RoleDetailsPage from "@/pages/role-details";
 
-
-function Router() {
+function AppRoutes() {
   return (
-    <Switch>
-      <Route path="/auth" component={AuthPage} />
-      <ProtectedRoute path="/" component={HomePage} />
-      <ProtectedRoute path="/courses" component={CoursesPage} />
-      <ProtectedRoute path="/courses/:id" component={CourseDetailsPage} />
-      <ProtectedRoute path="/webinars" component={WebinarsPage} />
-      <ProtectedRoute path="/webinars/:id" component={WebinarDetailsPage} />
-      <ProtectedRoute path="/assessments" component={AssessmentsPage} />
-      <ProtectedRoute path="/assessments/:id" component={AssessmentDetailsPage} />
-      <ProtectedRoute path="/coaching" component={CoachingPage} />
-      <ProtectedRoute path="/coaching/profile/:id" component={CoachingProfilePage} />
-      <ProtectedRoute path="/learning-paths" component={LearningPathsPage} />
-      <ProtectedRoute path="/learning-paths/create" component={CreateLearningPath} />
-      <ProtectedRoute path="/learning-paths/:id" component={LearningPathDetails} />
-      <ProtectedRoute path="/skills" component={SkillsPage} />
-      <ProtectedRoute path="/skill-framework" component={SkillFrameworkPage} />
-      <ProtectedRoute path="/skill-management" component={SkillManagementPage} />
-      <ProtectedRoute path="/skill-analytics" component={SkillAnalyticsPage} />
-      <ProtectedRoute path="/user-profile" component={UserProfile} />
+    <Routes>
+      <Route path="/auth" element={<AuthPage />} />
+      <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+      <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
+      <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
+      <Route path="/webinars" element={<ProtectedRoute><WebinarsPage /></ProtectedRoute>} />
+      <Route path="/webinars/:id" element={<ProtectedRoute><WebinarDetailsPage /></ProtectedRoute>} />
+      <Route path="/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
+      <Route path="/assessments/:id" element={<ProtectedRoute><AssessmentDetailsPage /></ProtectedRoute>} />
+      <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
+      <Route path="/coaching/profile/:id" element={<ProtectedRoute><CoachingProfilePage /></ProtectedRoute>} />
+      <Route path="/learning-paths" element={<ProtectedRoute><LearningPathsPage /></ProtectedRoute>} />
+      <Route path="/learning-paths/create" element={<ProtectedRoute><CreateLearningPath /></ProtectedRoute>} />
+      <Route path="/learning-paths/:id" element={<ProtectedRoute><LearningPathDetails /></ProtectedRoute>} />
+      <Route path="/skills" element={<ProtectedRoute><SkillsPage /></ProtectedRoute>} />
+      <Route path="/skill-framework" element={<ProtectedRoute><SkillFrameworkPage /></ProtectedRoute>} />
+      <Route path="/skill-management" element={<ProtectedRoute><SkillManagementPage /></ProtectedRoute>} />
+      <Route path="/skill-analytics" element={<ProtectedRoute><SkillAnalyticsPage /></ProtectedRoute>} />
+      <Route path="/user-profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
 
       {/* Admin Routes */}
-      <ProtectedRoute path="/admin/employees" component={EmployeeManagementPage} />
-      <ProtectedRoute path="/admin/employees/:id" component={EmployeeDetail} />
-      <ProtectedRoute path="/admin/roles" component={RoleManagementPage} />
-      <ProtectedRoute path="/admin/roles/:id" component={RoleDetailsPage} />
-      <ProtectedRoute path="/employee-cohorts/create" component={EmployeeCohorts} />
-      <ProtectedRoute path="/employee-cohorts/:id" component={EmployeeCohortDetails} />
-      <ProtectedRoute path="/employee-cohorts" component={EmployeeCohorts} />
+      <Route path="/admin/employees" element={<ProtectedRoute><EmployeeManagementPage /></ProtectedRoute>} />
+      <Route path="/admin/employees/:id" element={<ProtectedRoute><EmployeeDetail /></ProtectedRoute>} />
+      <Route path="/admin/roles" element={<ProtectedRoute><RoleManagementPage /></ProtectedRoute>} />
+      <Route path="/admin/roles/:id" element={<ProtectedRoute><RoleDetailsPage /></ProtectedRoute>} />
+      <Route path="/employee-cohorts/create" element={<ProtectedRoute><EmployeeCohorts /></ProtectedRoute>} />
+      <Route path="/employee-cohorts/:id" element={<ProtectedRoute><EmployeeCohortDetails /></ProtectedRoute>} />
+      <Route path="/employee-cohorts" element={<ProtectedRoute><EmployeeCohorts /></ProtectedRoute>} />
 
       {/* Coaching Admin Routes */}
-      <ProtectedRoute path="/coaching-admin" component={CoachingAdmin} />
-      <ProtectedRoute path="/coaching/cohorts" component={CoachCohortsPage} />
-      <ProtectedRoute path="/coaching/cohorts/:id" component={CoachCohortDetailsPage} />
-      <ProtectedRoute path="/coaching/cohorts/edit/:id" component={EditCoachCohortPage} />
-      <ProtectedRoute path="/coaching/cohorts/assign/:id" component={AssignCoachesPage} />
+      <Route path="/coaching-admin" element={<ProtectedRoute><CoachingAdmin /></ProtectedRoute>} />
+      <Route path="/coaching/cohorts" element={<ProtectedRoute><CoachCohortsPage /></ProtectedRoute>} />
+      <Route path="/coaching/cohorts/:id" element={<ProtectedRoute><CoachCohortDetailsPage /></ProtectedRoute>} />
+      <Route path="/coaching/cohorts/edit/:id" element={<ProtectedRoute><EditCoachCohortPage /></ProtectedRoute>} />
+      <Route path="/coaching/cohorts/assign/:id" element={<ProtectedRoute><AssignCoachesPage /></ProtectedRoute>} />
 
-      <Route component={NotFound} />
-    </Switch>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   );
 }
 
@@ -87,8 +86,10 @@ function App() {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <Router />
-          <Toaster />
+          <Router>
+            <AppRoutes />
+            <Toaster />
+          </Router>
         </AuthProvider>
       </QueryClientProvider>
     </StrictMode>
