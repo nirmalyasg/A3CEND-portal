@@ -20,7 +20,7 @@ import { z } from "zod";
 
 const COURSE_FORMATS = ["scorm", "html5"] as const;
 
-export default function ElearningPage() {
+const ElearningPage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -184,9 +184,16 @@ export default function ElearningPage() {
                         <FormItem>
                           <FormLabel>Package URL</FormLabel>
                           <FormControl>
-                            <Input {...field} type="url" placeholder="URL to the course package" />
+                            <Input
+                              {...field}
+                              type="url"
+                              placeholder="e.g., https://your-bucket.s3.region.amazonaws.com/courses/course-name.zip"
+                            />
                           </FormControl>
                           <FormMessage />
+                          <p className="text-xs text-muted-foreground">
+                            Full URL to your SCORM/HTML5 package .zip file in S3
+                          </p>
                         </FormItem>
                       )}
                     />
@@ -197,9 +204,16 @@ export default function ElearningPage() {
                         <FormItem>
                           <FormLabel>Launch URL</FormLabel>
                           <FormControl>
-                            <Input {...field} type="url" placeholder="Entry point URL for the course" />
+                            <Input
+                              {...field}
+                              type="url"
+                              placeholder="e.g., https://your-bucket.s3.region.amazonaws.com/courses/course-name/index.html"
+                            />
                           </FormControl>
                           <FormMessage />
+                          <p className="text-xs text-muted-foreground">
+                            URL to the index.html or main entry point of your course after extraction
+                          </p>
                         </FormItem>
                       )}
                     />
@@ -256,4 +270,6 @@ export default function ElearningPage() {
       </div>
     </DashboardLayout>
   );
-}
+};
+
+export default ElearningPage;
