@@ -17,11 +17,25 @@ import {
   Users2,
   Headphones,
   RouteIcon,
-  Briefcase
+  Briefcase,
+  Brain
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+export default function DashboardLayout({ 
+  children,
+  courseId,
+  aiEnabled,
+  onToggleAI,
+  isToggling
+}: { 
+  children: ReactNode;
+  courseId?: string;
+  aiEnabled?: boolean;
+  onToggleAI?: (enabled: boolean) => void;
+  isToggling?: boolean;
+}) {
   const { user, logoutMutation } = useAuth();
   const navigate = useNavigate();
 
@@ -201,6 +215,29 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                     <Users className="h-4 w-4" />
                     Coach Cohorts
                   </Link>
+                </div>
+              )}
+
+              {/* Course AI Assistant Toggle - Only show in course detail pages for admins */}
+              {user?.isAdmin && courseId && onToggleAI && (
+                <div className="space-y-2 border-t border-primary-foreground/20 pt-4">
+                  <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Course Settings</h2>
+                  <div className="p-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Brain className="h-4 w-4" />
+                        <span className="text-sm">AI Assistant</span>
+                      </div>
+                      <Switch
+                        checked={aiEnabled}
+                        onCheckedChange={onToggleAI}
+                        disabled={isToggling}
+                      />
+                    </div>
+                    <p className="text-xs text-primary-foreground/60 mt-1">
+                      {aiEnabled ? 'Assistant is active' : 'Assistant is disabled'}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>

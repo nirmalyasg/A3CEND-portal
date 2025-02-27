@@ -197,7 +197,12 @@ const CourseDetailsPage = () => {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      courseId={courseId}
+      aiEnabled={course?.knowledge_base?.enabled}
+      onToggleAI={(enabled) => toggleChatMutation.mutate(enabled)}
+      isToggling={toggleChatMutation.isPending}
+    >
       <div className="p-6 space-y-6">
         {/* Header Section */}
         <div className="flex justify-between items-center">
@@ -313,46 +318,6 @@ const CourseDetailsPage = () => {
             )}
           </CardContent>
         </Card>
-
-        {/* Knowledge Base Section with Chat Toggle */}
-        {user?.isAdmin && (
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Brain className="h-5 w-5" />
-                  <CardTitle>Course AI Assistant</CardTitle>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    checked={course?.knowledge_base?.enabled || false}
-                    onCheckedChange={(checked) => toggleChatMutation.mutate(checked)}
-                    disabled={toggleChatMutation.isPending}
-                  />
-                  <span className="text-sm">
-                    {course?.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
-                  </span>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                Enable or disable the AI chat assistant for this course. When enabled, all users will see the chat widget on this page.
-              </p>
-              {course?.knowledge_base?.enabled && (
-                <div className="mt-4 space-y-2">
-                  <p className="text-sm font-medium">Current Settings</p>
-                  <div className="text-sm text-muted-foreground">
-                    <p>Model: {course.knowledge_base.modelId}</p>
-                    {course.knowledge_base.knowledgeBaseId && (
-                      <p>Knowledge Base ID: {course.knowledge_base.knowledgeBaseId}</p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
 
         {/* Chat Widget - Only show if enabled */}
         {course?.knowledge_base?.enabled && <CourseChat course={course} />}
