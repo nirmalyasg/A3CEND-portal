@@ -121,7 +121,7 @@ const CourseDetailsPage = () => {
   const { toast } = useToast();
 
   // Queries
-  const { data: course, isLoading: isLoadingCourse } = useQuery<ExtendedCourse>({
+  const { data: course, isLoading: isLoadingCourse } = useQuery<Course>({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !!courseId
   });
@@ -136,38 +136,6 @@ const CourseDetailsPage = () => {
     enabled: !!courseId
   });
 
-  // AI Chat toggle mutation
-  const toggleChatMutation = useMutation({
-    mutationFn: async (enabled: boolean) => {
-      const response = await fetch(`/api/courses/${courseId}/toggle-chat`, {
-        method: "POST",
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ enabled })
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to toggle chat");
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}`] });
-      toast({
-        title: "Chat settings updated",
-        description: "Changes will be visible to all users"
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to update chat settings",
-        description: error.message,
-        variant: "destructive"
-      });
-    }
-  });
 
   // Loading states
   if (isLoadingCourse) {
@@ -197,12 +165,7 @@ const CourseDetailsPage = () => {
   }
 
   return (
-    <DashboardLayout
-      courseId={courseId}
-      aiEnabled={course?.knowledge_base?.enabled}
-      onToggleAI={(enabled) => toggleChatMutation.mutate(enabled)}
-      isToggling={toggleChatMutation.isPending}
-    >
+    <DashboardLayout courseId={courseId}>
       <div className="p-6 space-y-6">
         {/* Header Section */}
         <div className="flex justify-between items-center">
@@ -319,8 +282,8 @@ const CourseDetailsPage = () => {
           </CardContent>
         </Card>
 
-        {/* Chat Widget - Only show if enabled */}
-        {course?.knowledge_base?.enabled && <CourseChat course={course} />}
+        {/* Chat Widget - Always show */}
+        <CourseChat course={course} />
       </div>
     </DashboardLayout>
   );
@@ -402,7 +365,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
   );
 };
 
-const CourseChat = ({ course }: { course: ExtendedCourse }) => {
+const CourseChat = ({ course }: { course: Course }) => {
   const [message, setMessage] = useState("");
   const [chatHistory, setChatHistory] = useState<Array<{
     role: 'user' | 'assistant';
@@ -495,9 +458,6 @@ const CourseChat = ({ course }: { course: ExtendedCourse }) => {
     }
   }, [chatHistory]);
 
-  if (!course.knowledge_base?.enabled) {
-    return null;
-  }
 
   return (
     <div className="fixed bottom-4 right-4 z-50 bg-background border rounded-lg shadow-lg w-[400px] flex flex-col">
