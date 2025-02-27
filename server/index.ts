@@ -45,11 +45,9 @@ app.use('/api/documents', documentsRouter);
 app.use('/api/roles', roleRouter);
 app.use('/api/session', sessionRouter);
 
-// Add elearning routes
+// Add elearning routes for Phase 1 (file upload and extraction)
 app.get('/api/elearning/upload-url', elearningRoutes.getUploadUrl);
-app.get('/api/elearning/download-url', elearningRoutes.getDownloadUrl);
 app.get('/api/elearning/extract', elearningRoutes.extractPackage);
-app.post('/api/elearning-courses', elearningRoutes.createElearningCourse);
 
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {

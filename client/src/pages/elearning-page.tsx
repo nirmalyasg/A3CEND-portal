@@ -24,7 +24,8 @@ const ElearningPage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [uploadingFile, setUploadingFile] = useState(false);
+  const [title, setTitle] = useState(""); // Added state for title
+  const [uploading, setUploading] = useState(false); // Added state for uploading
 
   // Query for e-learning courses
   const { data: courses, isLoading } = useQuery<ElearningCourse[]>({
@@ -65,10 +66,9 @@ const ElearningPage = () => {
 
   const uploadFile = async (file: File) => {
     try {
-      setUploadingFile(true);
-      const title = form.getValues("title");
+      setUploading(true);
 
-      if (!title) {
+      if (!title.trim()) {
         toast({
           title: "Title required",
           description: "Please enter a course title before uploading",
@@ -77,7 +77,7 @@ const ElearningPage = () => {
         return;
       }
 
-      // Get signed URL for upload
+      // Step 1: Get signed URL for upload
       const queryParams = new URLSearchParams({
         filename: file.name,
         courseTitle: title
@@ -90,7 +90,7 @@ const ElearningPage = () => {
 
       const { uploadUrl, key, packageUrl, launchUrl } = await urlResponse.json();
 
-      // Upload file directly to S3
+      // Step 2: Upload file to S3
       const uploadResponse = await fetch(uploadUrl, {
         method: "PUT",
         body: file,
@@ -103,7 +103,7 @@ const ElearningPage = () => {
         throw new Error("Failed to upload file to S3");
       }
 
-      // Extract the package
+      // Step 3: Extract the package
       const extractResponse = await fetch(`/api/elearning/extract?key=${encodeURIComponent(key)}`);
       if (!extractResponse.ok) {
         throw new Error("Failed to extract package");
@@ -118,19 +118,25 @@ const ElearningPage = () => {
       form.setValue("packageUrl", packageUrl);
       form.setValue("launchUrl", launchUrl);
 
+
       toast({
-        title: "File uploaded successfully",
-        description: "The course package has been uploaded and extracted",
+        title: "Upload successful",
+        description: "File uploaded and extracted successfully. Package URL: " + packageUrl + "\nLaunch URL: " + launchUrl,
       });
+
+      // For debugging
+      console.log("Package URL:", packageUrl);
+      console.log("Launch URL:", launchUrl);
+
     } catch (error) {
       console.error("Upload error:", error);
       toast({
         title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload or extract course package",
+        description: error instanceof Error ? error.message : "Failed to upload or extract package",
         variant: "destructive",
       });
     } finally {
-      setUploadingFile(false);
+      setUploading(false);
     }
   };
 
@@ -193,7 +199,7 @@ const ElearningPage = () => {
                         <FormItem>
                           <FormLabel>Title</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input {...field} onChange={(e) => setTitle(e.target.value)}/> {/* Added onChange */}
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -250,29 +256,34 @@ const ElearningPage = () => {
                       )}
                     />
 
-                    {/* File Upload Section */}
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Upload Course Package</label>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="file"
-                          accept=".zip"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              uploadFile(file);
-                            }
-                          }}
-                          disabled={uploadingFile || !form.getValues("title")}
-                        />
-                        {uploadingFile && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {/* Replaced with new upload component */}
+                    <Card className="p-6">
+                      <div className="space-y-4">
+                        <div>
+                          <label className="text-sm font-medium">Upload Course Package</label>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Input
+                              type="file"
+                              accept=".zip"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  uploadFile(file);
+                                }
+                              }}
+                              disabled={uploading || !title.trim()}
+                            />
+                            {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {!title.trim()
+                              ? "Please enter a course title before uploading"
+                              : "Upload your SCORM or HTML5 package (.zip file)"}
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {!form.getValues("title")
-                          ? "Please fill in the course title before uploading"
-                          : "Upload your SCORM or HTML5 package (.zip file)"}
-                      </p>
-                    </div>
+                    </Card>
+
 
                     <FormField
                       control={form.control}
@@ -302,8 +313,8 @@ const ElearningPage = () => {
                       )}
                     />
 
-                    <Button type="submit" disabled={createMutation.isPending || uploadingFile}>
-                      {(createMutation.isPending || uploadingFile) && (
+                    <Button type="submit" disabled={createMutation.isPending || uploading}>
+                      {(createMutation.isPending || uploading) && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
                       Create Course

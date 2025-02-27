@@ -1,10 +1,6 @@
 import { Request, Response } from "express";
-import { S3Client, PutObjectCommand, GetObjectCommand, PutObjectCommandInput } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { insertElearningCourseSchema } from "@shared/schema";
-import { db } from "../db";
-import { elearningCourses } from "@shared/schema";
-import { Upload } from "@aws-sdk/lib-storage";
 import * as unzipper from "unzipper";
 import { Readable } from "stream";
 
@@ -19,17 +15,7 @@ const s3Client = new S3Client({
 const BUCKET_NAME = "a3cend-kb";
 const COURSE_PREFIX = "elearning";
 
-export async function createElearningCourse(req: Request, res: Response) {
-  try {
-    const courseData = insertElearningCourseSchema.parse(req.body);
-    const [course] = await db.insert(elearningCourses).values(courseData).returning();
-    return res.json(course);
-  } catch (error) {
-    console.error("Error creating e-learning course:", error);
-    return res.status(500).json({ error: "Failed to create e-learning course" });
-  }
-}
-
+// Get a signed URL for uploading to S3
 export async function getUploadUrl(req: Request, res: Response) {
   try {
     const { filename, courseTitle } = req.query;
@@ -64,6 +50,7 @@ export async function getUploadUrl(req: Request, res: Response) {
   }
 }
 
+// Extract uploaded package from S3
 export async function extractPackage(req: Request, res: Response) {
   try {
     const { key } = req.query;
@@ -139,24 +126,4 @@ function getContentType(filename: string): string {
     'svg': 'image/svg+xml',
   };
   return contentTypes[ext || ''] || 'application/octet-stream';
-}
-
-export async function getDownloadUrl(req: Request, res: Response) {
-  try {
-    const { key } = req.query;
-    if (!key || typeof key !== 'string') {
-      return res.status(400).json({ error: "Key is required" });
-    }
-
-    const command = new GetObjectCommand({
-      Bucket: BUCKET_NAME,
-      Key: key,
-    });
-
-    const downloadUrl = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
-    return res.json({ downloadUrl });
-  } catch (error) {
-    console.error("Error generating download URL:", error);
-    return res.status(500).json({ error: "Failed to generate download URL" });
-  }
 }
