@@ -342,6 +342,7 @@ export class DatabaseStorage implements IStorage {
         },
         learningObjectives: course.learningObjectives || [],
         isActive: course.isActive,
+        chatHistory: course.chatHistory || { messages: [] },
         createdAt: new Date(),
         updatedAt: new Date()
       }).returning();
@@ -886,7 +887,7 @@ export class DatabaseStorage implements IStorage {
   async updateCoachingTopic(id: number, data: Partial<CoachingTopic>): Promise<CoachingTopic> {
     const [updated] = await db
       .update(coachingTopics)
-      .set({ ...data, updatedAt: newDate() })
+      .set({ ...data, updatedAt: new Date() })
       .where(eq(coachingTopics.id, id))
       .returning();
     return updated;
