@@ -32,12 +32,15 @@ export async function createElearningCourse(req: Request, res: Response) {
 
 export async function getUploadUrl(req: Request, res: Response) {
   try {
-    const { filename } = req.query;
-    if (!filename || typeof filename !== 'string') {
-      return res.status(400).json({ error: "Filename is required" });
+    const { filename, courseTitle } = req.query;
+    if (!filename || typeof filename !== 'string' || !courseTitle || typeof courseTitle !== 'string') {
+      return res.status(400).json({ error: "Filename and course title are required" });
     }
 
-    const key = `${COURSE_PREFIX}/${filename}`;
+    // Create a sanitized course folder name from the title
+    const courseFolderName = courseTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const key = `${COURSE_PREFIX}/${courseFolderName}/${filename}`;
+
     const command = new PutObjectCommand({
       Bucket: BUCKET_NAME,
       Key: key,
@@ -46,10 +49,8 @@ export async function getUploadUrl(req: Request, res: Response) {
 
     const uploadUrl = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
 
-    // Extract course name from filename (remove .zip extension)
-    const courseName = filename.replace(/\.zip$/, '');
-    const launchUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${COURSE_PREFIX}/${courseName}/index.html`;
     const packageUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+    const launchUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${COURSE_PREFIX}/${courseFolderName}/index.html`;
 
     return res.json({ 
       uploadUrl, 
@@ -103,14 +104,9 @@ export async function extractPackage(req: Request, res: Response) {
       }
     }
 
-    // Generate launch URL
-    const launchUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key.replace('.zip', '')}/index.html`;
-    const packageUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
-
     return res.json({
       success: true,
-      launchUrl,
-      packageUrl
+      message: "Package extracted successfully"
     });
   } catch (error) {
     console.error("Error extracting package:", error);

@@ -66,8 +66,10 @@ const ElearningPage = () => {
   const uploadFile = async (file: File) => {
     try {
       setUploadingFile(true);
+      const title = form.getValues("title");
+
       // Get signed URL for upload
-      const urlResponse = await apiRequest("GET", `/api/elearning/upload-url?filename=${encodeURIComponent(file.name)}`);
+      const urlResponse = await apiRequest("GET", `/api/elearning/upload-url?filename=${encodeURIComponent(file.name)}&courseTitle=${encodeURIComponent(title)}`);
       const { uploadUrl, key, packageUrl, launchUrl } = await urlResponse.json();
 
       // Upload file directly to S3
@@ -235,12 +237,14 @@ const ElearningPage = () => {
                               uploadFile(file);
                             }
                           }}
-                          disabled={uploadingFile}
+                          disabled={uploadingFile || !form.getValues("title")}
                         />
                         {uploadingFile && <Loader2 className="h-4 w-4 animate-spin" />}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Upload your SCORM or HTML5 package (.zip file)
+                        {!form.getValues("title") 
+                          ? "Please fill in the course title before uploading"
+                          : "Upload your SCORM or HTML5 package (.zip file)"}
                       </p>
                     </div>
 
@@ -254,9 +258,6 @@ const ElearningPage = () => {
                             <Input {...field} readOnly />
                           </FormControl>
                           <FormMessage />
-                          <p className="text-xs text-muted-foreground">
-                            URL to the uploaded course package
-                          </p>
                         </FormItem>
                       )}
                     />
@@ -271,9 +272,6 @@ const ElearningPage = () => {
                             <Input {...field} readOnly />
                           </FormControl>
                           <FormMessage />
-                          <p className="text-xs text-muted-foreground">
-                            Entry point URL for the course
-                          </p>
                         </FormItem>
                       )}
                     />
