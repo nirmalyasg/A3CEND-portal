@@ -4,10 +4,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { Course, Skill } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { queryClient } from "@/lib/queryClient";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import {
-  Dialog,
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -23,7 +22,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Brain, Settings, Upload, Loader2, Send, ArrowLeft, BookOpen,
   Clock, BarChart, Edit, File, LinkIcon, Video, Music,
-  Lightbulb, CalendarCheck, Users, BookMarked
+  Lightbulb, CalendarCheck, Users, BookMarked, 
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -109,6 +108,7 @@ const CourseDetailsPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const queryClient = useQueryClient();
 
   // Queries
   const { data: course, isLoading: isLoadingCourse } = useQuery({
@@ -124,6 +124,39 @@ const CourseDetailsPage = () => {
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
     enabled: !!courseId
+  });
+
+  // AI Chat toggle mutation
+  const toggleChatMutation = useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const response = await fetch(`/api/courses/${courseId}/toggle-chat`, {
+        method: "POST",
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ enabled })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to toggle chat");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}`] });
+      toast({
+        title: "Chat settings updated",
+        description: "Changes will be visible to all users"
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update chat settings",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   });
 
   // Loading states
@@ -195,6 +228,27 @@ const CourseDetailsPage = () => {
           />
         </div>
 
+        {/* Skills Section - Moved above content */}
+        {skills?.length > 0 && (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center">
+                <Lightbulb className="mr-2 h-5 w-5" />
+                <CardTitle>Required Skills</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {skills.map(skill => (
+                  <Badge key={skill.id} variant="secondary">
+                    {skill.name}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Course Content Section */}
         <Card>
           <CardHeader>
@@ -250,29 +304,43 @@ const CourseDetailsPage = () => {
           </CardContent>
         </Card>
 
-        {/* Skills Section */}
-        {skills?.length > 0 && (
+        {/* Knowledge Base Section with Chat Toggle */}
+        {user?.isAdmin && (
           <Card>
             <CardHeader>
-              <div className="flex items-center">
-                <Lightbulb className="mr-2 h-5 w-5" />
-                <CardTitle>Required Skills</CardTitle>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Brain className="h-5 w-5" />
+                  <CardTitle>Course AI Assistant</CardTitle>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={course.knowledge_base?.enabled || false}
+                    onCheckedChange={(checked) => toggleChatMutation.mutate(checked)}
+                    disabled={toggleChatMutation.isPending}
+                  />
+                  <span className="text-sm">
+                    {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
+                  </span>
+                </div>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="flex flex-wrap gap-2">
-                {skills.map(skill => (
-                  <Badge key={skill.id} variant="secondary">
-                    {skill.name}
-                  </Badge>
-                ))}
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Enable or disable the AI chat assistant for this course. When enabled, all users will see the chat widget on this page.
+              </p>
+              {course.knowledge_base?.enabled && (
+                <div className="mt-4 space-y-2">
+                  <p className="text-sm font-medium">Current Settings</p>
+                  <div className="text-sm text-muted-foreground">
+                    <p>Model: {course.knowledge_base.modelId}</p>
+                    <p>Knowledge Base ID: {course.knowledge_base.knowledgeBaseId}</p>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
-
-        {/* Knowledge Base Section */}
-        {user?.isAdmin && <KnowledgeBaseSettings course={course} />}
 
         {/* Chat Widget */}
         {course.knowledge_base?.enabled && <CourseChat course={course} />}
@@ -885,8 +953,8 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                   <button
                     key={step}
                     className={`px-4 py-2 text-sm font-medium relative ${
-                      currentStep === step
-                        ? 'text-primary border-b-2 border-primary'
+                      currentStep=== step
+                        ? 'textprimary border-b-2 border-primary'
                         : 'text-muted-foreground'
                     }`}
                     onClick={() => setCurrentStep(step)}
