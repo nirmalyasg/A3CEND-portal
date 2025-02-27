@@ -22,7 +22,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Brain, Settings, Upload, Loader2, Send, ArrowLeft, BookOpen,
   Clock, BarChart, Edit, File, LinkIcon, Video, Music,
-  Lightbulb, CalendarCheck, Users, BookMarked, 
+  Lightbulb, CalendarCheck, Users, BookMarked,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -102,6 +102,15 @@ const updateCourseSchema = z.object({
   learningObjectives: z.array(z.string()).optional()
 });
 
+// Update Course type to include knowledge_base
+interface ExtendedCourse extends Course {
+  knowledge_base?: {
+    enabled: boolean;
+    modelId: string;
+    knowledgeBaseId?: string;
+  };
+}
+
 // Component Implementation
 const CourseDetailsPage = () => {
   const { id: courseId } = useParams();
@@ -109,9 +118,10 @@ const CourseDetailsPage = () => {
   const { user } = useAuth();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Queries
-  const { data: course, isLoading: isLoadingCourse } = useQuery({
+  const { data: course, isLoading: isLoadingCourse } = useQuery<ExtendedCourse>({
     queryKey: [`/api/courses/${courseId}`],
     enabled: !!courseId
   });
@@ -315,12 +325,12 @@ const CourseDetailsPage = () => {
                 </div>
                 <div className="flex items-center space-x-2">
                   <Switch
-                    checked={course.knowledge_base?.enabled || false}
+                    checked={course?.knowledge_base?.enabled || false}
                     onCheckedChange={(checked) => toggleChatMutation.mutate(checked)}
                     disabled={toggleChatMutation.isPending}
                   />
                   <span className="text-sm">
-                    {course.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
+                    {course?.knowledge_base?.enabled ? 'Enabled' : 'Disabled'}
                   </span>
                 </div>
               </div>
@@ -329,12 +339,14 @@ const CourseDetailsPage = () => {
               <p className="text-sm text-muted-foreground">
                 Enable or disable the AI chat assistant for this course. When enabled, all users will see the chat widget on this page.
               </p>
-              {course.knowledge_base?.enabled && (
+              {course?.knowledge_base?.enabled && (
                 <div className="mt-4 space-y-2">
                   <p className="text-sm font-medium">Current Settings</p>
                   <div className="text-sm text-muted-foreground">
                     <p>Model: {course.knowledge_base.modelId}</p>
-                    <p>Knowledge Base ID: {course.knowledge_base.knowledgeBaseId}</p>
+                    {course.knowledge_base.knowledgeBaseId && (
+                      <p>Knowledge Base ID: {course.knowledge_base.knowledgeBaseId}</p>
+                    )}
                   </div>
                 </div>
               )}
@@ -342,8 +354,8 @@ const CourseDetailsPage = () => {
           </Card>
         )}
 
-        {/* Chat Widget */}
-        {course.knowledge_base?.enabled && <CourseChat course={course} />}
+        {/* Chat Widget - Only show if enabled */}
+        {course?.knowledge_base?.enabled && <CourseChat course={course} />}
       </div>
     </DashboardLayout>
   );
@@ -425,7 +437,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
   );
 };
 
-const CourseChat = ({ course }: { course: Course }) => {
+const CourseChat = ({ course }: { course: ExtendedCourse }) => {
   const [message, setMessage] = useState("");
   const [chatHistory, setChatHistory] = useState<Array<{
     role: 'user' | 'assistant';
@@ -825,11 +837,12 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
   );
 };
 
-const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
+const KnowledgeBaseSettings = ({ course }: { course: ExtendedCourse }) => {
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState<typeof CREATION_STEPS[number]>("details");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const queryClient = useQueryClient();
 
   const getCourseFolderName = (courseId: number, title: string) => {
     const sanitizedTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '-');
@@ -1281,7 +1294,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   );
 };
 
-const CourseEditDialog = ({ course }: { course: Course }) => {
+const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
