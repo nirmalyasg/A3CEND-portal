@@ -78,7 +78,12 @@ const ElearningPage = () => {
       }
 
       // Get signed URL for upload
-      const urlResponse = await apiRequest("GET", `/api/elearning/upload-url?filename=${encodeURIComponent(file.name)}&courseTitle=${encodeURIComponent(title)}`);
+      const queryParams = new URLSearchParams({
+        filename: file.name,
+        courseTitle: title
+      }).toString();
+
+      const urlResponse = await fetch(`/api/elearning/upload-url?${queryParams}`);
       if (!urlResponse.ok) {
         throw new Error("Failed to get upload URL");
       }
@@ -99,7 +104,7 @@ const ElearningPage = () => {
       }
 
       // Extract the package
-      const extractResponse = await apiRequest("GET", `/api/elearning/extract?key=${encodeURIComponent(key)}`);
+      const extractResponse = await fetch(`/api/elearning/extract?key=${encodeURIComponent(key)}`);
       if (!extractResponse.ok) {
         throw new Error("Failed to extract package");
       }
