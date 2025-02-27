@@ -100,10 +100,10 @@ export default function CoursesPage() {
         estimatedDuration: Math.max(1, parseInt(data.estimatedDuration?.toString() || '0')),
         learningObjectives: Array.isArray(data.learningObjectives) ?
           data.learningObjectives.map(obj => sanitizeString(obj)).filter(Boolean) : [],
+        chat_enabled: false,
         isActive: true
       };
 
-      // Update to properly handle the response using apiRequest
       const result = await apiRequest('/api/courses', {
         method: 'POST',
         body: JSON.stringify(courseData),
@@ -127,6 +127,35 @@ export default function CoursesPage() {
     onError: (error: Error) => {
       toast({
         title: "Failed to create course",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleChatMutation = useMutation({
+    mutationFn: async ({ courseId, enabled }: { courseId: number; enabled: boolean }) => {
+      const result = await apiRequest(`/api/courses/${courseId}/toggle-chat`, {
+        method: 'POST',
+        body: JSON.stringify({ enabled }),
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to toggle chat');
+      }
+
+      return result.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      toast({ title: "Chat settings updated successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update chat settings",
         description: error.message,
         variant: "destructive",
       });
@@ -373,6 +402,9 @@ export default function CoursesPage() {
                           </div>
                         </div>
                       )}
+                      <Button onClick={() => toggleChatMutation.mutate({courseId: course.id, enabled: !course.chat_enabled})}>
+                        {course.chat_enabled ? 'Disable Chat' : 'Enable Chat'}
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>

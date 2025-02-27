@@ -115,23 +115,6 @@ export const courses = pgTable("courses", {
   }>().default({ requiredSkills: [], requiredCourses: [], recommendedSkills: [] }),
   learningObjectives: text("learning_objectives").array(),
   estimatedDuration: integer("estimated_duration"),
-  knowledge_base: jsonb("knowledge_base").$type<{
-    enabled: boolean;
-    modelId: string;
-    promptTemplate: string;
-    contextInstructions: string[];
-    maxTokens: number;
-    temperature: number;
-    knowledgeBaseId?: string;  // Add optional knowledgeBaseId field
-  }>().default({
-    enabled: false,
-    modelId: "anthropic.claude-v2",
-    promptTemplate: "",
-    contextInstructions: [],
-    maxTokens: 500,
-    temperature: 0.7,
-    knowledgeBaseId: undefined
-  }).notNull(),
   chatHistory: jsonb("chat_history").$type<{
     messages: Array<{
       role: 'user' | 'assistant';
@@ -139,6 +122,7 @@ export const courses = pgTable("courses", {
       timestamp: string;
     }>;
   }>().default({ messages: [] }).notNull(),
+  chat_enabled: boolean("chat_enabled").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -903,7 +887,8 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
     minimumScore: z.number(),
     evaluationMethods: z.array(z.string()),
   }).optional().nullable(),
-});export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
+});
+export const insertDetailedSkillSchema = createInsertSchema(detailedSkills).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1,"Description is required"),
   proficiencyLevels: z.object({
@@ -911,8 +896,7 @@ export const insertSkillSchema = createInsertSchema(skills).extend({
     intermediate: z.string(),
     advanced: z.string(),    transformative: z.string(),
   }),
-  assessmentCriteria: z.object({
-    foundational: z.array(z.string()),
+  assessmentCriteria: z.object({    foundational: z.array(z.string()),
     intermediate: z.array(z.string()),
     advanced: z.array(z.string()),
     transformative: z.array(z.string()),
@@ -934,30 +918,7 @@ export const insertCourseSchema = createInsertSchema(courses).extend({
   }).default({ requiredSkills: [], requiredCourses: [], recommendedSkills: [] }),
   learningObjectives: z.array(z.string()).optional(),
   estimatedDuration: z.number().min(1, "Duration must be greater than 0"),
-  knowledge_base: z.object({
-    enabled: z.boolean(),
-    modelId: z.string(),
-    promptTemplate: z.string(),
-    contextInstructions: z.array(z.string()),
-    maxTokens: z.number().int().min(1).max(4096),
-    temperature: z.number().min(0).max(1),
-    knowledgeBaseId: z.string().optional(),
-  }).default({
-    enabled: false,
-    modelId: "anthropic.claude-v2",
-    promptTemplate: "",
-    contextInstructions: [],
-    maxTokens: 500,
-    temperature: 0.7,
-    knowledgeBaseId: undefined
-  }),
-  chatHistory: z.object({
-    messages: z.array(z.object({
-      role: z.enum(['user', 'assistant']),
-      content: z.string(),
-      timestamp: z.string()
-    }))
-  }).default({ messages: [] })
+  chat_enabled: z.boolean().default(false),
 });
 export const insertCourseModuleSchema = createInsertSchema(courseModules).extend({
   title: z.string().min(1, "Title is required"),
