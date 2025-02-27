@@ -6,9 +6,10 @@ import { skillFrameworkRouter } from "./routes/skill-framework";
 import skillAnalyticsRouter from "./routes/skill-analytics";
 import { documentsRouter } from "./routes/documents";
 import roleRouter from "./routes/role-routes";
-import sessionRouter from "./routes/session";  // Add this import
+import sessionRouter from "./routes/session";
 import session from "express-session";
 import { setupAuth } from "./auth";
+import * as elearningRoutes from "./routes/elearning";
 
 const app = express();
 
@@ -42,7 +43,12 @@ app.use('/api/skill-framework', skillFrameworkRouter);
 app.use('/api/analytics', skillAnalyticsRouter);
 app.use('/api/documents', documentsRouter);
 app.use('/api/roles', roleRouter);
-app.use('/api/session', sessionRouter);  // Add this line
+app.use('/api/session', sessionRouter);
+
+// Add elearning routes
+app.get('/api/elearning/upload-url', elearningRoutes.getUploadUrl);
+app.get('/api/elearning/download-url', elearningRoutes.getDownloadUrl);
+app.post('/api/elearning-courses', elearningRoutes.createElearningCourse);
 
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {

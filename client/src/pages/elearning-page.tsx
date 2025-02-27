@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, BookOpen, FileQuestion } from "lucide-react";
+import { Loader2, Plus, BookOpen, FileQuestion, Upload } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
 
@@ -24,6 +24,7 @@ const ElearningPage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
 
   // Query for e-learning courses
   const { data: courses, isLoading } = useQuery<ElearningCourse[]>({
@@ -61,6 +62,45 @@ const ElearningPage = () => {
       isActive: true,
     },
   });
+
+  const uploadFile = async (file: File) => {
+    try {
+      setUploadingFile(true);
+      // Get signed URL for upload
+      const urlResponse = await apiRequest("GET", `/api/elearning/upload-url?filename=${encodeURIComponent(file.name)}`);
+      const { uploadUrl, key } = await urlResponse.json();
+
+      // Upload file directly to S3
+      await fetch(uploadUrl, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": "application/zip",
+        },
+      });
+
+      // Generate launch URL path
+      const launchUrl = `https://a3cend-kb.s3.ap-south-1.amazonaws.com/${key.replace('.zip', '')}/index.html`;
+      const packageUrl = `https://a3cend-kb.s3.ap-south-1.amazonaws.com/${key}`;
+
+      form.setValue("packageUrl", packageUrl);
+      form.setValue("launchUrl", launchUrl);
+
+      toast({
+        title: "File uploaded successfully",
+        description: "The course package has been uploaded to S3",
+      });
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload course package",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingFile(false);
+    }
+  };
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof insertElearningCourseSchema>) => {
@@ -177,6 +217,29 @@ const ElearningPage = () => {
                         </FormItem>
                       )}
                     />
+
+                    {/* File Upload Section */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Upload Course Package</label>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="file"
+                          accept=".zip"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              uploadFile(file);
+                            }
+                          }}
+                          disabled={uploadingFile}
+                        />
+                        {uploadingFile && <Loader2 className="h-4 w-4 animate-spin" />}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Upload your SCORM or HTML5 package (.zip file)
+                      </p>
+                    </div>
+
                     <FormField
                       control={form.control}
                       name="packageUrl"
@@ -184,19 +247,16 @@ const ElearningPage = () => {
                         <FormItem>
                           <FormLabel>Package URL</FormLabel>
                           <FormControl>
-                            <Input
-                              {...field}
-                              type="url"
-                              placeholder="e.g., https://your-bucket.s3.region.amazonaws.com/courses/course-name.zip"
-                            />
+                            <Input {...field} readOnly />
                           </FormControl>
                           <FormMessage />
                           <p className="text-xs text-muted-foreground">
-                            Full URL to your SCORM/HTML5 package .zip file in S3
+                            URL to the uploaded course package
                           </p>
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="launchUrl"
@@ -204,21 +264,18 @@ const ElearningPage = () => {
                         <FormItem>
                           <FormLabel>Launch URL</FormLabel>
                           <FormControl>
-                            <Input
-                              {...field}
-                              type="url"
-                              placeholder="e.g., https://your-bucket.s3.region.amazonaws.com/courses/course-name/index.html"
-                            />
+                            <Input {...field} readOnly />
                           </FormControl>
                           <FormMessage />
                           <p className="text-xs text-muted-foreground">
-                            URL to the index.html or main entry point of your course after extraction
+                            Entry point URL for the course
                           </p>
                         </FormItem>
                       )}
                     />
-                    <Button type="submit" disabled={createMutation.isPending}>
-                      {createMutation.isPending && (
+
+                    <Button type="submit" disabled={createMutation.isPending || uploadingFile}>
+                      {(createMutation.isPending || uploadingFile) && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
                       Create Course
