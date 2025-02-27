@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Course } from "@shared/schema";
@@ -605,24 +605,28 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
 
 const CourseChat = ({ course }: { course: Course }) => {
   const [message, setMessage] = useState("");
+  const [chatHistory, setChatHistory] = useState<Array<{
+    role: 'user' | 'assistant';
+    content: string;
+    timestamp: string;
+    sources?: Array<{ file: string; score: number }>;
+  }>>([]);
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
 
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
-      const response = await fetch(`/api/courses/${course.id}/chat`, {
+      const response = await fetch('https://hljr7m0bq6.execute-api.ap-south-1.amazonaws.com/dev/query', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          message,
-          modelId: course.knowledge_base?.modelId || 'anthropic.claude-v2',
-          maxTokens: course.knowledge_base?.maxTokens || 1000,
-          temperature: course.knowledge_base?.temperature || 0.7,
-          s3Path: `courses/${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}`
-        }),
-        credentials: 'include'
+          query: message,
+          courseId: course.id,
+          courseName: course.title
+        })
       });
 
       if (!response.ok) {
@@ -630,12 +634,25 @@ const CourseChat = ({ course }: { course: Course }) => {
         throw new Error(error.message || "Failed to send message");
       }
 
-      return response.json();
+      const data = await response.json();
+      return data;
     },
     onSuccess: (data) => {
+      const newMessage = {
+        role: 'assistant' as const,
+        content: data.answer,
+        timestamp: new Date().toISOString(),
+        sources: data.sources
+      };
+
+      setChatHistory(prev => [...prev, newMessage]);
       setMessage("");
       setError(null);
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}/chat`] });
+
+      // Scroll to bottom after new message
+      if (chatContainerRef.current) {
+        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      }
     },
     onError: (error: Error) => {
       setError(error.message);
@@ -650,8 +667,25 @@ const CourseChat = ({ course }: { course: Course }) => {
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim()) return;
+
+    // Add user message to chat
+    const userMessage = {
+      role: 'user' as const,
+      content: message,
+      timestamp: new Date().toISOString()
+    };
+    setChatHistory(prev => [...prev, userMessage]);
+
+    // Send to API
     chatMutation.mutate(message);
   };
+
+  useEffect(() => {
+    // Scroll to bottom on mount and when chat history changes
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+  }, [chatHistory]);
 
   if (!course.knowledge_base?.enabled) {
     return null;
@@ -660,51 +694,73 @@ const CourseChat = ({ course }: { course: Course }) => {
   return (
     <Card className="mt-6">
       <CardHeader>
-        <CardTitle>Course Knowledge Base</CardTitle>
+        <div className="flex items-center space-x-2">
+          <Brain className="h-5 w-5" />
+          <CardTitle>Course Assistant</CardTitle>
+        </div>
         <CardDescription>
-          Chat with course materials using {course.knowledge_base.modelId}
+          Ask questions about the course materials
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px] pr-4">
-          {course.chatHistory?.messages?.map((msg: any, index) => (
+        <div
+          ref={chatContainerRef}
+          className="h-[400px] overflow-y-auto mb-4 space-y-4 pr-4"
+        >
+          {chatHistory.map((msg, index) => (
             <div
               key={index}
-              className={`mb-4 ${
-                msg.role === "user" ? "text-right" : "text-left"
+              className={`flex ${
+                msg.role === "user" ? "justify-end" : "justify-start"
               }`}
             >
               <div
-                className={`inline-block max-w-[80%] rounded-lg px-4 py-2 ${
+                className={`max-w-[80%] rounded-lg px-4 py-2 ${
                   msg.role === "user"
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted"
                 }`}
               >
                 <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                <span className="text-xs mt-1 opacity-70">
-                  {new Date(msg.timestamp).toLocaleTimeString()}
-                </span>
+                <div className="mt-2 text-xs opacity-70">
+                  <time dateTime={msg.timestamp}>
+                    {new Date(msg.timestamp).toLocaleTimeString()}
+                  </time>
+                </div>
+                {'sources' in msg && msg.sources && (
+                  <div className="mt-2 text-xs border-t pt-2">
+                    <p className="font-medium">Sources:</p>
+                    <ul className="list-disc list-inside">
+                      {msg.sources.map((source: any, idx: number) => (
+                        <li key={idx} className="opacity-70">
+                          {source.file} ({Math.round(source.score * 100)}% match)
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
           ))}
           {chatMutation.isPending && (
-            <div className="flex items-center justify-center py-4">
+            <div className="flex justify-center py-4">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           )}
-        </ScrollArea>
-        <form onSubmit={handleSendMessage} className="mt-4">
+        </div>
+        <form onSubmit={handleSendMessage} className="relative">
           <div className="flex gap-2">
             <Input
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Ask about any content in the course materials..."
+              placeholder="Ask about the course materials..."
               disabled={chatMutation.isPending}
+              className="pr-10"
             />
             <Button
               type="submit"
               disabled={chatMutation.isPending || !message.trim()}
+              size="icon"
             >
               {chatMutation.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -751,7 +807,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       try {
         const response = await fetch(`/api/courses/${courseId}/content`, {
           method: "POST",
-          credentials: 'include', 
+          credentials: 'include',
           body: data,
         });
 
@@ -766,7 +822,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       }
     },
     onSuccess: () => {
-      toast({ 
+      toast({
         title: "Content uploaded successfully",
         variant: "default"
       });
@@ -926,8 +982,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
           <DialogFooter>
             <Button
               type="submit"
-              disabled={isUploading}
-              className="w-full"
+              disabled={isUploading}              className="w-full"
             >
               {isUploading ? (
                 <>
