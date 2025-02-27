@@ -485,6 +485,40 @@ export function getCleanS3Path(courseId: number, courseName: string = ''): strin
   return `courses/course_${courseId}_${sanitizedCourseName}`.toLowerCase();
 }
 
+export async function createCourseFolderInS3(courseId: number, courseName: string): Promise<boolean> {
+  try {
+    if (!BUCKET_NAME) {
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+    }
+
+    const folderPath = getCleanS3Path(courseId, courseName);
+    console.log('[S3] Creating course folder:', {
+      bucket: BUCKET_NAME,
+      folderPath,
+      courseId,
+      courseName
+    });
+
+    // Create an empty object to represent the folder
+    const upload = new Upload({
+      client: s3Client,
+      params: {
+        Bucket: BUCKET_NAME,
+        Key: `${folderPath}/.folder`,
+        Body: Buffer.from(''),
+        ContentType: 'application/x-directory'
+      },
+    });
+
+    await upload.done();
+    console.log('[S3] Successfully created course folder:', folderPath);
+    return true;
+  } catch (error) {
+    console.error('[S3] Error creating course folder:', error);
+    return false;
+  }
+}
+
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,

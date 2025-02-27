@@ -322,6 +322,11 @@ export class DatabaseStorage implements IStorage {
   // Courses and Modules
   async createCourse(course: Omit<Course, "id">): Promise<Course> {
     try {
+      console.log("Creating new course:", {
+        title: course.title,
+        category: course.category
+      });
+
       const [created] = await db.insert(courses).values({
         title: course.title,
         description: course.description,
@@ -340,6 +345,16 @@ export class DatabaseStorage implements IStorage {
         createdAt: new Date(),
         updatedAt: new Date()
       }).returning();
+
+      // Create S3 folder for the course
+      const { createCourseFolderInS3 } = await import('./utils/s3');
+      await createCourseFolderInS3(created.id, created.title);
+
+      console.log("Course created successfully:", {
+        id: created.id,
+        title: created.title,
+        category: created.category
+      });
 
       return created;
     } catch (error) {
