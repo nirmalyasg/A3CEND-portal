@@ -39,11 +39,27 @@ import SkillAnalyticsPage from "@/pages/skill-analytics";
 import RoleDetailsPage from "@/pages/role-details";
 
 function AppRoutes() {
+  console.log("AppRoutes rendering"); // Debug log
+
   return (
     <Routes>
       <Route path="/auth" element={<AuthPage />} />
-      <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
-      <Route path="/courses" element={<ProtectedRoute><CoursesPage /></ProtectedRoute>} />
+      <Route 
+        path="/" 
+        element={
+          <ProtectedRoute>
+            <HomePage />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/courses" 
+        element={
+          <ProtectedRoute>
+            <CoursesPage />
+          </ProtectedRoute>
+        } 
+      />
       <Route path="/courses/:id" element={<ProtectedRoute><CourseDetailsPage /></ProtectedRoute>} />
       <Route path="/webinars" element={<ProtectedRoute><WebinarsPage /></ProtectedRoute>} />
       <Route path="/webinars/:id" element={<ProtectedRoute><WebinarDetailsPage /></ProtectedRoute>} />
@@ -82,6 +98,8 @@ function AppRoutes() {
 }
 
 function App() {
+  console.log("App component rendering"); // Debug log
+
   return (
     <StrictMode>
       <QueryClientProvider client={queryClient}>

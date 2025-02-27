@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -36,6 +36,12 @@ const createCourseSchema = z.object({
 type CourseFormData = z.infer<typeof createCourseSchema>;
 
 export default function CoursesPage() {
+  console.log("CoursesPage component mounting"); // Debug log
+
+  useEffect(() => {
+    console.log("CoursesPage mounted"); // Debug log for component lifecycle
+  }, []);
+
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -52,6 +58,8 @@ export default function CoursesPage() {
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
   });
+
+  console.log("Courses data:", coursesData); // Debug log for data fetching
 
   const courses = coursesData?.data || [];
   const skillOptions = skills?.map(skill => ({
