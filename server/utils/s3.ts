@@ -1,137 +1,98 @@
-import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, ListBucketsCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { Readable } from "stream";
+import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 
-const BUCKET_NAME = 'a3cend-kb';
-const BASE_FOLDER = 'courses';
-
-// S3 client configuration with short timeout
+// S3 client configuration
 const s3ClientConfig = {
   region: process.env.AWS_REGION || 'ap-south-1',
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   },
-  requestHandler: {
-    timeout: 5000 // 5 second timeout
-  }
+  logger: console
 };
 
-// Create S3 client without any immediate verification
+// Get clean bucket name without any paths
+const BUCKET_NAME = 'a3cend-kb';
+// Define bucket prefix for organizing content
+const BUCKET_PREFIX = 'content';
+
+console.log("S3 Configuration:", {
+  region: s3ClientConfig.region,
+  hasAccessKey: !!s3ClientConfig.credentials.accessKeyId,
+  hasSecretKey: !!s3ClientConfig.credentials.secretAccessKey,
+  bucketName: BUCKET_NAME,
+  bucketPrefix: BUCKET_PREFIX
+});
+
 export const s3Client = new S3Client(s3ClientConfig);
 
-// Helper to measure operation time
-async function timeOperation<T>(name: string, operation: () => Promise<T>): Promise<T> {
-  const startTime = Date.now();
+// Test S3 connection
+export async function testS3Connection() {
   try {
-    const result = await operation();
-    const duration = Date.now() - startTime;
-    console.log(`[S3] Operation '${name}' completed in ${duration}ms`);
-    return result;
+    if (!BUCKET_NAME) {
+      console.error('Missing or invalid S3_BUCKET_NAME environment variable');
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+    }
+
+    if (!s3ClientConfig.credentials.accessKeyId || !s3ClientConfig.credentials.secretAccessKey) {
+      console.error('Missing AWS credentials');
+      throw new Error('AWS credentials are not properly configured');
+    }
+
+    console.log("Testing S3 connection...");
+    console.log("Creating ListBucketsCommand...");
+    const command = new ListBucketsCommand({});
+
+    console.log("Sending command to S3...");
+    const response = await s3Client.send(command);
+    console.log("Received response:", response);
+
+    const bucketExists = response.Buckets?.some(bucket => bucket.Name === BUCKET_NAME);
+    console.log(`Checking if bucket ${BUCKET_NAME} exists:`, bucketExists);
+
+    if (!bucketExists) {
+      return {
+        success: false,
+        message: `Bucket ${BUCKET_NAME} not found in your account. Available buckets: ${response.Buckets?.map(b => b.Name).join(', ')}`
+      };
+    }
+
+    return {
+      success: true,
+      message: 'Successfully connected to S3 bucket',
+      buckets: response.Buckets?.map(b => b.Name)
+    };
   } catch (error) {
-    const duration = Date.now() - startTime;
-    console.error(`[S3] Operation '${name}' failed after ${duration}ms:`, error);
-    throw error;
+    console.error('S3 connection test failed:', error);
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : 'Unknown error occurred',
+      error: error
+    };
   }
 }
 
-// Upload file to S3
-export async function uploadCourseContent(
-  fileBuffer: Buffer,
-  fileName: string,
-  contentType: string,
-  courseFolderName: string
-): Promise<{ fileKey: string; url: string }> {
-  return timeOperation('uploadCourseContent', async () => {
-    // Quick validation of AWS config
-    if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
-      throw new Error('AWS credentials are not configured');
-    }
-
-    // Input validation
-    if (!fileBuffer || !Buffer.isBuffer(fileBuffer)) {
-      throw new Error('Invalid file buffer provided');
-    }
-    if (fileBuffer.length === 0) {
-      throw new Error('Empty file buffer provided');
-    }
-    if (!fileName || !contentType) {
-      throw new Error('Missing file information');
-    }
-
-    console.log('[S3] Starting file upload:', {
-      fileName,
-      contentType,
-      size: fileBuffer.length,
-      courseFolderName
-    });
-
-    // Create file path
-    const timestamp = Date.now();
-    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-    const key = `${BASE_FOLDER}/${courseFolderName}/${timestamp}-${sanitizedFileName}`.toLowerCase();
-
-    try {
-      // Upload file
-      const upload = new Upload({
-        client: s3Client,
-        params: {
-          Bucket: BUCKET_NAME,
-          Key: key,
-          Body: fileBuffer,
-          ContentType: contentType,
-          ContentDisposition: `attachment; filename="${sanitizedFileName}"`,
-          Metadata: {
-            originalName: fileName,
-            uploadTime: new Date().toISOString()
-          }
-        }
-      });
-
-      await upload.done();
-      console.log('[S3] File uploaded successfully:', key);
-
-      // Generate URL
-      const url = await generateSignedUrl(key);
-      return { fileKey: key, url };
-
-    } catch (error) {
-      console.error('[S3] Upload failed:', {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        key,
-        fileName
-      });
-      throw new Error(`Failed to upload file: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  });
-}
-
-// Generate signed URL
-export async function generateSignedUrl(key: string): Promise<string> {
-  return timeOperation('generateSignedUrl', async () => {
-    const command = new GetObjectCommand({
-      Bucket: BUCKET_NAME,
-      Key: key
-    });
-    return getSignedUrl(s3Client, command, { expiresIn: 3600 });
-  });
-}
-
-// Check if file exists
+// Add new function to check if file exists in S3
 export async function checkFileExistsInS3(fileKey: string): Promise<boolean> {
-  return timeOperation('checkFileExists', async () => {
-    try {
-      const command = new HeadObjectCommand({
-        Bucket: BUCKET_NAME,
-        Key: fileKey,
-      });
-      await s3Client.send(command);
-      return true;
-    } catch (error) {
-      return false;
-    }
-  });
+  try {
+    console.log('Checking if file exists in S3:', fileKey);
+
+    const command = new HeadObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: fileKey,
+    });
+
+    await s3Client.send(command);
+    console.log('File exists in S3:', fileKey);
+    return true;
+  } catch (error) {
+    console.log('File does not exist in S3:', fileKey);
+    return false;
+  }
 }
 
 // Check if document already exists
@@ -524,12 +485,100 @@ export function getCleanS3Path(courseId: number, courseName: string = ''): strin
   return `courses/course_${courseId}_${sanitizedCourseName}`.toLowerCase();
 }
 
-//Necessary import for pdf parsing (assuming pdf-parse library is used)
-import { pdfParse } from 'pdf-parse';
-import { Readable } from 'stream';
+export async function uploadCourseContent(
+  fileBuffer: Buffer,
+  fileName: string,
+  contentType: string,
+  courseFolderName: string
+): Promise<{ fileKey: string; url: string }> {
+  try {
+    if (!BUCKET_NAME) {
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+    }
 
-const BUCKET_PREFIX = 'uploads'; // Added BUCKET_PREFIX constant.  Assume this is used elsewhere in the original file.  If not, remove this line.
+    // Validate input buffer
+    if (!Buffer.isBuffer(fileBuffer)) {
+      throw new Error('Invalid file buffer provided');
+    }
 
+    if (fileBuffer.length === 0) {
+      throw new Error('Empty file buffer provided');
+    }
+
+    console.log('Starting course content upload:', {
+      fileName,
+      contentType,
+      courseFolderName,
+      bufferSize: fileBuffer.length,
+      bufferPreview: fileBuffer.slice(0, 50).toString('hex')
+    });
+
+    // Extract course ID from folder name
+    const courseIdMatch = courseFolderName.match(/course_(\d+)_/);
+    if (!courseIdMatch) {
+      throw new Error('Invalid course folder name format');
+    }
+    const courseId = courseIdMatch[1];
+    const courseNameMatch = courseFolderName.match(/_([^/]+)$/);
+    const courseName = courseNameMatch ? courseNameMatch[1] : '';
+
+    const timestamp = Date.now();
+    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
+
+    // Clean up path to ensure no double slashes
+    const path = `Courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`;
+    const key = path.replace(/\/+/g, '/').toLowerCase();
+
+    const isPdf = contentType.toLowerCase().includes('pdf');
+    const uploadParams = {
+      Bucket: BUCKET_NAME,
+      Key: key,
+      Body: fileBuffer,
+      ContentType: contentType,
+      ContentDisposition: isPdf ? `inline; filename="${sanitizedFileName}"` : `attachment; filename="${sanitizedFileName}"`,
+      Metadata: {
+        originalFileName: fileName,
+        uploadTimestamp: timestamp.toString(),
+        mimeType: contentType,
+        fileSize: fileBuffer.length.toString()
+      }
+    };
+
+    console.log('Uploading to S3 with params:', {
+      bucket: BUCKET_NAME,
+      key,
+      contentType,
+      fileSize: fileBuffer.length,
+      metadata: uploadParams.Metadata
+    });
+
+    const upload = new Upload({
+      client: s3Client,
+      params: uploadParams
+    });
+
+    await upload.done();
+    console.log('File uploaded successfully to S3:', {
+      key,
+      size: fileBuffer.length,
+      contentType
+    });
+
+    // Generate signed URL
+    const url = await generateSignedUrl(key, contentType);
+    console.log('Generated signed URL for uploaded file');
+    return { fileKey: key, url };
+
+  } catch (error) {
+    console.error('Error uploading course content to S3:', {
+      error,
+      fileName,
+      courseFolderName,
+      bufferSize: fileBuffer?.length
+    });
+    throw error;
+  }
+}
 
 // Add function to list course content
 export async function listCourseContent(courseId: number, category: string): Promise<string[]> {
@@ -627,66 +676,60 @@ export async function listAvailableS3Buckets() {
 }
 
 // Add function to validate bucket access
-export async function testS3Connection() {
+export async function validateBucketAccess(bucketName: string): Promise<{
+  success: boolean;
+  message: string;
+  permissions?: string[];
+}> {
   try {
-    if (!BUCKET_NAME) {
-      console.error('Missing or invalid S3_BUCKET_NAME environment variable');
-      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
-    }
+    console.log("[S3] Validating access for bucket:", bucketName);
 
-    if (!s3ClientConfig.credentials.accessKeyId || !s3ClientConfig.credentials.secretAccessKey) {
-      console.error('Missing AWS credentials');
-      throw new Error('AWS credentials are not properly configured');
-    }
+    // Test list objects permission
+    const listCommand = new ListObjectsV2Command({
+      Bucket: bucketName,
+      MaxKeys: 1
+    });
 
-    console.log("Testing S3 connection...");
-    console.log("Creating ListBucketsCommand...");
-    const command = new ListBucketsCommand({});
+    await s3Client.send(listCommand);
 
-    console.log("Sending command to S3...");
-    const response = await s3Client.send(command);
-    console.log("Received response:", response);
+    // If we get here, we have list permission
+    const permissions = ["list"];
 
-    const bucketExists = response.Buckets?.some(bucket => bucket.Name === BUCKET_NAME);
-    console.log(`Checking if bucket ${BUCKET_NAME} exists:`, bucketExists);
+    // Test write permission with a dummy object
+    try {
+      const testKey = `.test-permissions-${Date.now()}`;
+      const upload = new Upload({
+        client: s3Client,
+        params: {
+          Bucket: bucketName,
+          Key: testKey,
+          Body: Buffer.from("test"),
+        },
+      });
 
-    if (!bucketExists) {
-      return {
-        success: false,
-        message: `Bucket ${BUCKET_NAME} not found in your account. Available buckets: ${response.Buckets?.map(b => b.Name).join(', ')}`
-      };
+      await upload.done();
+      permissions.push("write");
+
+      // Clean up test object
+      const deleteCommand = new DeleteObjectCommand({
+        Bucket: bucketName,
+        Key: testKey
+      });
+      await s3Client.send(deleteCommand);
+    } catch (writeError) {
+      console.log("[S3] Write permission test failed:", writeError);
     }
 
     return {
       success: true,
-      message: 'Successfully connected to S3 bucket',
-      buckets: response.Buckets?.map(b => b.Name)
+      message: `Successfully validated access to bucket ${bucketName}`,
+      permissions
     };
   } catch (error) {
-    console.error('S3 connection test failed:', error);
+    console.error("[S3] Error validating bucket access:", error);
     return {
       success: false,
-      message: error instanceof Error ? error.message : 'Unknown error occurred',
-      error: error
+      message: error instanceof Error ? error.message : "Failed to validate bucket access"
     };
-  }
-}
-
-// Add new function to check if file exists in S3
-export async function checkFileExistsInS3(fileKey: string): Promise<boolean> {
-  try {
-    console.log('Checking if file exists in S3:', fileKey);
-
-    const command = new HeadObjectCommand({
-      Bucket: BUCKET_NAME,
-      Key: fileKey,
-    });
-
-    await s3Client.send(command);
-    console.log('File exists in S3:', fileKey);
-    return true;
-  } catch (error) {
-    console.log('File does not exist in S3:', fileKey);
-    return false;
   }
 }
