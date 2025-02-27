@@ -258,7 +258,7 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
                           <FormItem>
                             <FormLabel>Description (Optional)</FormLabel>
                             <FormControl>
-                              <Textarea {...field} placeholder="Enter description" />
+                              <Input {...field} placeholder="Enter description" />
                             </FormControl>
                             <FormMessage />
                             <p className="text-xs text-muted-foreground">
@@ -640,34 +640,28 @@ const CourseChat = ({ course }: { course: Course }) => {
         console.log('Parsed outer data:', outerData);
         setDebug(prev => prev + `Parsed outer data:\n${JSON.stringify(outerData, null, 2)}\n\n`);
 
-        // Check for error in outer response
-        if (outerData.error) {
-          throw new Error(outerData.error);
+        // Get the middle level
+        const middleData = outerData.body;
+        console.log('Response body:', middleData);
+        setDebug(prev => prev + `Response body:\n${JSON.stringify(middleData, null, 2)}\n\n`);
+
+        // Parse the inner body which is a string
+        const innerData = typeof middleData.body === 'string' 
+          ? JSON.parse(middleData.body)
+          : middleData.body;
+        console.log('Inner data:', innerData);
+        setDebug(prev => prev + `Inner data:\n${JSON.stringify(innerData, null, 2)}\n\n`);
+
+        if (!innerData.answer) {
+          throw new Error('No answer found in the response');
         }
 
-        // Get the body
-        const body = outerData.body;
-        console.log('Response body:', body);
-        setDebug(prev => prev + `Response body:\n${JSON.stringify(body, null, 2)}\n\n`);
+        return {
+          answer: innerData.answer,
+          sources: innerData.sources || []
+        };
 
-        // Parse the inner body if it's a string
-        const innerData = typeof body === 'string' ? JSON.parse(body) : body;
-        console.log('Parsed inner data:', innerData);
-        setDebug(prev => prev + `Parsed inner data:\n${JSON.stringify(innerData, null, 2)}\n\n`);
-
-        // Check for error in inner response
-        if (innerData.error) {
-          throw new Error(innerData.error);
-        }
-
-        // Extract answer and sources
-        const answer = innerData.answer || "No answer found";
-        const sources = innerData.sources || [];
-        console.log('Extracted data:', { answer, sources });
-        setDebug(prev => prev + `Final extracted data:\n${JSON.stringify({ answer, sources }, null, 2)}`);
-
-        return { answer, sources };
-      } catch (error) {
+      } catch (error: any) {
         console.error('Error parsing response:', error);
         setDebug(prev => prev + `\nError occurred: ${error.message}`);
         throw new Error(`Failed to parse chat response: ${error.message}`);
@@ -962,7 +956,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
               <FormItem>
                 <FormLabel>Description</FormLabel>
                 <FormControl>
-                  <Textarea {...field} />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -1029,7 +1023,8 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
           <DialogFooter>
             <Button
               type="submit"
-              disabled={isUploading}              className="w-full"
+              disabled={isUploading}
+              className="w-full"
             >
               {isUploading ? (
                 <>
@@ -1237,7 +1232,7 @@ const CourseDetailsPage = ({ params }: { params: { id: string } }) => {
                         <FormItem>
                           <FormLabel>Description</FormLabel>
                           <FormControl>
-                            <Textarea {...field} />
+                            <Input {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
