@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Course } from "@shared/schema";
+import { Course, Skill } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { queryClient } from "@/lib/queryClient";
@@ -31,6 +31,7 @@ import { z } from "zod";
 import { useNavigate, useParams } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 
 // Constants for the knowledge base creation steps
 const CREATION_STEPS = ["details", "vector-store", "data-source", "embeddings", "review"] as const;
@@ -1212,72 +1213,72 @@ const KnowledgeBaseSettings = ({ course }: { course: Course }) => {
   );
 };
 
-const CourseEditDialog = ({course}: {course: Course}) => {
-  const { id: courseId } = useParams();
+const CourseEditDialog = ({ course }: { course: Course }) => {
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const { toast } = useToast();
-  const { user } = useAuth();
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  // Fetch skills for the form
+  const { data: skills } = useQuery<Skill[]>({
+    queryKey: ['/api/skill-framework/skills']
+  });
+
   const form = useForm({
     resolver: zodResolver(updateCourseSchema),
     defaultValues: {
-      title: course?.title || "",
-      description: course?.description || "",
-      format: (course?.format || "self-paced") as typeof COURSE_FORMATS[number],
-      difficulty: (course?.difficulty || "beginner") as typeof DIFFICULTY_LEVELS[number],
-      estimatedDuration: course?.estimatedDuration || 60,
-      isActive: course?.isActive || false,
-      isPublished: course?.isPublished || false,
-      skillIds: course?.skillIds || [],
+      title: course.title || "",
+      description: course.description || "",
+      format: (course.format || "self-paced") as typeof COURSE_FORMATS[number],
+      difficulty: (course.difficulty || "beginner") as typeof DIFFICULTY_LEVELS[number],
+      estimatedDuration: course.estimatedDuration || 60,
+      isActive: course.isActive || false,
+      isPublished: course.isPublished || false,
+      skillIds: course.skillIds || [],
       prerequisites: {
-        requiredSkills: course?.prerequisites?.requiredSkills || [],
-        requiredCourses: course?.prerequisites?.requiredCourses || [],
-        recommendedSkills: course?.prerequisites?.recommendedSkills || []
+        requiredSkills: course.prerequisites?.requiredSkills || [],
+        requiredCourses: course.prerequisites?.requiredCourses || [],
+        recommendedSkills: course.prerequisites?.recommendedSkills || []
       },
-      learningObjectives: course?.learningObjectives || []
+      learningObjectives: course.learningObjectives || []
     }
-  });
-
-  const { data: skills, isLoading: isLoadingSkills } = useQuery<Skill[]>({
-    queryKey: ['/api/skill-framework/skills'],
-    enabled: !!courseId
   });
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await fetch(`/api/courses/${courseId}`, {
+      const response = await fetch(`/api/courses/${course.id}`, {
         method: "PATCH",
         headers: {
           'Content-Type': 'application/json'
         },
+        credentials: 'include',
         body: JSON.stringify(data)
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to update course");
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update course");
       }
 
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${course.id}`] });
       setEditDialogOpen(false);
       toast({ title: "Course updated successfully" });
+      form.reset();
     },
     onError: (error: Error) => {
       toast({
         title: "Failed to update course",
         description: error.message,
-        variant: "destructive",
+        variant: "destructive"
       });
-    },
+    }
   });
 
   const onSubmit = (data: any) => {
     updateMutation.mutate(data);
   };
-
-  if (isLoadingSkills) return <div>Loading...</div>;
 
   return (
     <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
@@ -1306,6 +1307,7 @@ const CourseEditDialog = ({course}: {course: Course}) => {
                 </FormItem>
               )}
             />
+
             <FormField
               control={form.control}
               name="description"
@@ -1313,12 +1315,13 @@ const CourseEditDialog = ({course}: {course: Course}) => {
                 <FormItem>
                   <FormLabel>Description</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Textarea {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -1347,11 +1350,13 @@ const CourseEditDialog = ({course}: {course: Course}) => {
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
                 name="difficulty"
                 render={({ field }) => (
-                  <FormItem><FormLabel>Difficulty</FormLabel>
+                  <FormItem>
+                    <FormLabel>Difficulty</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
@@ -1374,12 +1379,60 @@ const CourseEditDialog = ({course}: {course: Course}) => {
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="skillIds"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Skills</FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                    value={undefined}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select skills" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {skills?.map((skill) => (
+                        <SelectItem key={skill.id} value={skill.id.toString()}>
+                          {skill.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {field.value.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {field.value.map((skillId) => {
+                        const skill = skills?.find((s) => s.id === skillId);
+                        return skill ? (
+                          <Badge
+                            key={skillId}
+                            variant="secondary"
+                            className="cursor-pointer"
+                            onClick={() => {
+                              field.onChange(field.value.filter((id) => id !== skillId));
+                            }}
+                          >
+                            {skill.name} ×
+                          </Badge>
+                        ) : null;
+                      })}
+                    </div>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <FormField
               control={form.control}
               name="estimatedDuration"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Duration (minutes)</FormLabel>
+                  <FormLabel>Estimated Duration (minutes)</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
@@ -1391,89 +1444,26 @@ const CourseEditDialog = ({course}: {course: Course}) => {
                 </FormItem>
               )}
             />
+
             <FormField
               control={form.control}
-              name="isActive"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-2">
-                  <FormControl><Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                  </FormControl>
-                  <FormLabel>Is Active</FormLabel>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="isPublished"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center space-x-2">
-                  <FormControl><Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                  </FormControl>
-                  <FormLabel>Is Published</FormLabel>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="skillIds"
-              render={({ field }) => (
-                <FormItem><FormLabel>Skills</FormLabel>
-                  <FormControl>
-                    <Select
-                      multiple
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select skills" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {skills?.map((skill) => (
-                          <SelectItem key={skill.id} value={skill.id}>
-                            {skill.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="prerequisites"
+              name="prerequisites.requiredSkills"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Prerequisites</FormLabel>
-                  <div className="grid grid-cols-1 gap-4">
-                    <div>
-                      <label htmlFor="requiredSkills">Required Skills</label>
-                      <Input type="text" {...field} id="requiredSkills" name="prerequisites.requiredSkills" placeholder="Enter required skills (comma-separated)"/>
-                    </div>
-                    <div>
-                      <label htmlFor="requiredCourses">Required Courses</label>
-                      <Input type="text" {...field} id="requiredCourses" name="prerequisites.requiredCourses" placeholder="Enter required courses (comma-separated)"/>
-                    </div>
-                    <div>
-                      <label htmlFor="recommendedSkills">Recommended Skills</label>
-                      <Input type="text" {...field} id="recommendedSkills" name="prerequisites.recommendedSkills" placeholder="Enter recommended skills (comma-separated)"/>
-                    </div>
-                  </div>
+                  <FormLabel>Required Skills</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      {...field}
+                      value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                      onChange={(e) => field.onChange(e.target.value.split('\n').filter(Boolean))}
+                      placeholder="Enter required skills (one per line)"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
             <FormField
               control={form.control}
               name="learningObjectives"
@@ -1481,18 +1471,64 @@ const CourseEditDialog = ({course}: {course: Course}) => {
                 <FormItem>
                   <FormLabel>Learning Objectives</FormLabel>
                   <FormControl>
-                    <Textarea {...field} placeholder="Enterlearning objectives (comma-separated)"/>
+                    <Textarea 
+                      {...field}
+                      value={Array.isArray(field.value) ? field.value.join('\n') : ''}
+                      onChange={(e) => field.onChange(e.target.value.split('\n').filter(Boolean))}
+                      placeholder="Enter learning objectives (one per line)"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={updateMutation.isPending}>
-              {updateMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              Update Course
-            </Button>
+
+            <div className="flex items-center space-x-4">
+              <FormField
+                control={form.control}
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center space-x-2">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormLabel className="!mt-0">Active</FormLabel>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="isPublished"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center space-x-2">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormLabel className="!mt-0">Published</FormLabel>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button type="submit" disabled={updateMutation.isPending}>
+                {updateMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  'Update Course'
+                )}
+              </Button>
+            </DialogFooter>
           </form>
         </Form>
       </DialogContent>
@@ -1500,6 +1536,7 @@ const CourseEditDialog = ({course}: {course: Course}) => {
   );
 };
 
+export default CourseDetailsPage;
 const BEDROCK_MODELS = [
   "anthropic.claude-v2",
   "anthropic.claude-v1",
@@ -1511,6 +1548,3 @@ const BUCKET_NAME = "a3cend-kb";
 
 type CourseFormat = "self-paced" | "instructor-led" | "hybrid";
 type DifficultyLevel = "beginner" | "intermediate" | "advanced";
-
-
-export default CourseDetailsPage;
