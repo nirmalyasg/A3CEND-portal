@@ -605,6 +605,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
 
 const CourseChat = ({ course }: { course: Course }) => {
   const [message, setMessage] = useState("");
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatHistory, setChatHistory] = useState<Array<{
     role: 'user' | 'assistant';
     content: string;
@@ -613,7 +614,6 @@ const CourseChat = ({ course }: { course: Course }) => {
   }>>([]);
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
-  const [debug, setDebug] = useState<string>("");
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
   const chatMutation = useMutation({
@@ -631,26 +631,13 @@ const CourseChat = ({ course }: { course: Course }) => {
       });
 
       const responseText = await response.text();
-      console.log('Raw response:', responseText);
-      setDebug(`Raw Response:\n${responseText}\n\n`);
 
       try {
-        // Parse the outer response
         const outerData = JSON.parse(responseText);
-        console.log('Parsed outer data:', outerData);
-        setDebug(prev => prev + `Parsed outer data:\n${JSON.stringify(outerData, null, 2)}\n\n`);
-
-        // Get the middle level
         const middleData = outerData.body;
-        console.log('Response body:', middleData);
-        setDebug(prev => prev + `Response body:\n${JSON.stringify(middleData, null, 2)}\n\n`);
-
-        // Parse the inner body which is a string
-        const innerData = typeof middleData.body === 'string' 
+        const innerData = typeof middleData.body === 'string'
           ? JSON.parse(middleData.body)
           : middleData.body;
-        console.log('Inner data:', innerData);
-        setDebug(prev => prev + `Inner data:\n${JSON.stringify(innerData, null, 2)}\n\n`);
 
         if (!innerData.answer) {
           throw new Error('No answer found in the response');
@@ -662,8 +649,6 @@ const CourseChat = ({ course }: { course: Course }) => {
         };
 
       } catch (error: any) {
-        console.error('Error parsing response:', error);
-        setDebug(prev => prev + `\nError occurred: ${error.message}`);
         throw new Error(`Failed to parse chat response: ${error.message}`);
       }
     },
@@ -679,7 +664,6 @@ const CourseChat = ({ course }: { course: Course }) => {
       setMessage("");
       setError(null);
 
-      // Scroll to bottom after new message
       if (chatContainerRef.current) {
         chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
       }
@@ -698,23 +682,16 @@ const CourseChat = ({ course }: { course: Course }) => {
     e.preventDefault();
     if (!message.trim()) return;
 
-    // Add user message to chat
     const userMessage = {
       role: 'user' as const,
       content: message,
       timestamp: new Date().toISOString()
     };
     setChatHistory(prev => [...prev, userMessage]);
-
-    // Clear debug before new request
-    setDebug("");
-
-    // Send to API
     chatMutation.mutate(message);
   };
 
   useEffect(() => {
-    // Scroll to bottom on mount and when chat history changes
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
@@ -724,98 +701,119 @@ const CourseChat = ({ course }: { course: Course }) => {
     return null;
   }
 
+  const toggleChat = () => {
+    setIsChatOpen(!isChatOpen);
+    if (!isChatOpen && chatContainerRef.current) {
+      setTimeout(() => {
+        chatContainerRef.current?.scrollTo(0, chatContainerRef.current.scrollHeight);
+      }, 100);
+    }
+  };
+
   return (
-    <Card className="mt-6">
-      <CardHeader>
-        <div className="flex items-center space-x-2">
-          <Brain className="h-5 w-5" />
-          <CardTitle>Course Assistant</CardTitle>
-        </div>
-        <CardDescription>
-          Ask questions about the course materials
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div
-          ref={chatContainerRef}
-          className="h-[400px] overflow-y-auto mb-4 space-y-4 pr-4"
+    <div className="fixed bottom-4 right-4 z-50">
+      {!isChatOpen && (
+        <Button
+          onClick={toggleChat}
+          className="rounded-full p-4 h-14 w-14 shadow-lg"
         >
-          {chatHistory.map((msg, index) => (
-            <div
-              key={index}
-              className={`flex ${
-                msg.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
-              <div
-                className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted"
-                }`}
-              >
-                <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                <div className="mt-2 text-xs opacity-70">
-                  <time dateTime={msg.timestamp}>
-                    {new Date(msg.timestamp).toLocaleTimeString()}
-                  </time>
-                </div>
-                {'sources' in msg && msg.sources && msg.sources.length > 0 && (
-                  <div className="mt-2 text-xs border-t pt-2">
-                    <p className="font-medium">Sources:</p>
-                    <ul className="list-disc list-inside">
-                      {msg.sources.map((source: any, idx: number) => (
-                        <li key={idx} className="opacity-70">
-                          {source.file} ({Math.round(source.score * 100)}% match)
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+          <Brain className="h-6 w-6" />
+        </Button>
+      )}
+
+      {isChatOpen && (
+        <div className="bg-background border rounded-lg shadow-lg w-[400px] flex flex-col">
+          <div className="p-4 border-b flex justify-between items-center bg-primary text-primary-foreground rounded-t-lg">
+            <div className="flex items-center space-x-2">
+              <Brain className="h-5 w-5" />
+              <h3 className="font-semibold">Course Assistant</h3>
             </div>
-          ))}
-          {chatMutation.isPending && (
-            <div className="flex justify-center py-4">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          )}
-        </div>
-        <form onSubmit={handleSendMessage} className="relative">
-          <div className="flex gap-2">
-            <Input
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Ask about the course materials..."
-              disabled={chatMutation.isPending}
-              className="pr-10"
-            />
             <Button
-              type="submit"
-              disabled={chatMutation.isPending || !message.trim()}
+              variant="ghost"
               size="icon"
+              className="text-primary-foreground hover:text-primary-foreground/80"
+              onClick={toggleChat}
             >
-              {chatMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
+              <ArrowLeft className="h-4 w-4" />
             </Button>
           </div>
-          {error && (
-            <p className="text-sm text-destructive mt-2">{error}</p>
-          )}
-        </form>
-        {debug && (
-          <div className="mt-4 p-4 bg-muted rounded-lg">
-            <p className="font-medium mb-2">Debug Information:</p>
-            <pre className="text-xs whitespace-pre-wrap overflow-x-auto">
-              {debug}
-            </pre>
+
+          <div
+            ref={chatContainerRef}
+            className="flex-1 h-[400px] overflow-y-auto p-4 space-y-4"
+          >
+            {chatHistory.map((msg, index) => (
+              <div
+                key={index}
+                className={`flex ${
+                  msg.role === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                <div
+                  className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                    msg.role === "user"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted"
+                  }`}
+                >
+                  <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                  <div className="mt-2 text-xs opacity-70">
+                    <time dateTime={msg.timestamp}>
+                      {new Date(msg.timestamp).toLocaleTimeString()}
+                    </time>
+                  </div>
+                  {'sources' in msg && msg.sources && msg.sources.length > 0 && (
+                    <div className="mt-2 text-xs border-t pt-2">
+                      <p className="font-medium">Sources:</p>
+                      <ul className="list-disc list-inside">
+                        {msg.sources.map((source: any, idx: number) => (
+                          <li key={idx} className="opacity-70">
+                            {source.file} ({Math.round(source.score * 100)}% match)
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {chatMutation.isPending && (
+              <div className="flex justify-center py-4">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            )}
           </div>
-        )}
-      </CardContent>
-    </Card>
+
+          <div className="p-4 border-t">
+            <form onSubmit={handleSendMessage}>
+              <div className="flex gap-2">
+                <Input
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Ask about the course materials..."
+                  disabled={chatMutation.isPending}
+                  className="flex-1"
+                />
+                <Button
+                  type="submit"
+                  disabled={chatMutation.isPending || !message.trim()}
+                  size="icon"
+                >
+                  {chatMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              {error && (
+                <p className="text-sm text-destructive mt-2">{error}</p>
+              )}
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
 
