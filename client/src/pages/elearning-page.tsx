@@ -1,0 +1,259 @@
+import { useState } from "react";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { ElearningCourse, insertElearningCourseSchema } from "@shared/schema";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, Plus, BookOpen, FileQuestion } from "lucide-react";
+import { format } from "date-fns";
+import { z } from "zod";
+
+const COURSE_FORMATS = ["scorm", "html5"] as const;
+
+export default function ElearningPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+
+  // Query for e-learning courses
+  const { data: courses, isLoading } = useQuery<ElearningCourse[]>({
+    queryKey: ["/api/elearning-courses"],
+    enabled: !!user,
+  });
+
+  const form = useForm({
+    resolver: zodResolver(insertElearningCourseSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      format: "scorm",
+      version: "",
+      packageUrl: "",
+      launchUrl: "",
+      skillIds: [],
+      metadata: {
+        duration: 0,
+        objectives: [],
+        prerequisites: [],
+        technicalRequirements: [],
+        author: "",
+        organization: "",
+        publishedDate: new Date().toISOString(),
+      },
+      tracking: {
+        completion: {
+          type: "percentage",
+          requiredScore: 80,
+        },
+        allowSkip: false,
+        bookmarking: true,
+      },
+      isActive: true,
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof insertElearningCourseSchema>) => {
+      const response = await apiRequest("POST", "/api/elearning-courses", data);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create course");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/elearning-courses"] });
+      setOpen(false);
+      form.reset();
+      toast({ title: "E-learning course created successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to create course",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof insertElearningCourseSchema>) => {
+    createMutation.mutate(data);
+  };
+
+  return (
+    <DashboardLayout>
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-2xl font-bold">E-Learning Courses</h1>
+            <p className="text-muted-foreground">
+              Manage SCORM and HTML5 e-learning content
+            </p>
+          </div>
+          {user?.isAdmin && (
+            <Dialog open={open} onOpenChange={setOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create Course
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Create New E-Learning Course</DialogTitle>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Title</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="format"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Format</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select format" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {COURSE_FORMATS.map((format) => (
+                                <SelectItem key={format} value={format}>
+                                  {format.toUpperCase()}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="version"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Version</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="e.g., SCORM 1.2 or HTML5 Package v1.0" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="packageUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Package URL</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="url" placeholder="URL to the course package" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="launchUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Launch URL</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="url" placeholder="Entry point URL for the course" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" disabled={createMutation.isPending}>
+                      {createMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Create Course
+                    </Button>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : !courses || courses.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">No e-learning courses available</p>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {courses.map((course) => (
+              <Card key={course.id} className="flex flex-col">
+                <CardHeader>
+                  <CardTitle>{course.title}</CardTitle>
+                  <CardDescription>{course.description}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-sm">
+                      <BookOpen className="h-4 w-4" />
+                      Format: {course.format.toUpperCase()}
+                    </div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <FileQuestion className="h-4 w-4" />
+                      Version: {course.version}
+                    </div>
+                    {course.metadata?.duration && (
+                      <div className="text-sm">
+                        Duration: {course.metadata.duration} minutes
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </DashboardLayout>
+  );
+}

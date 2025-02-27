@@ -37,6 +37,7 @@ import SkillFrameworkPage from "@/pages/skill-framework-page";
 import SkillManagementPage from "@/pages/skill-management";
 import SkillAnalyticsPage from "@/pages/skill-analytics";
 import RoleDetailsPage from "@/pages/role-details";
+import ElearningPage from "@/pages/elearning-page";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -75,6 +76,7 @@ function AppRoutes() {
       <Route path="/skill-management" element={<ProtectedRoute><SkillManagementPage /></ProtectedRoute>} />
       <Route path="/skill-analytics" element={<ProtectedRoute><SkillAnalyticsPage /></ProtectedRoute>} />
       <Route path="/user-profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
+      <Route path="/elearning" element={<ProtectedRoute><ElearningPage /></ProtectedRoute>} />
 
       {/* Admin Routes */}
       <Route path="/admin/employees" element={<ProtectedRoute><EmployeeManagementPage /></ProtectedRoute>} />
