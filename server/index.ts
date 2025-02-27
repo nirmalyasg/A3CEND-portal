@@ -45,10 +45,8 @@ app.use('/api/documents', documentsRouter);
 app.use('/api/roles', roleRouter);
 app.use('/api/session', sessionRouter);
 
-// Add elearning routes for Phase 1 (file upload and extraction)
+// Add elearning routes - Phase 1: Only file upload
 app.get('/api/elearning/upload-url', elearningRoutes.getUploadUrl);
-
-// For now, we've removed the extract endpoint until basic upload works
 
 
 // Debug middleware to log session and auth state

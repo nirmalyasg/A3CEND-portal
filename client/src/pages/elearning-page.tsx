@@ -48,8 +48,6 @@ const ElearningPage = () => {
         return;
       }
 
-      console.log("Starting upload process for file:", selectedFile.name);
-
       // Step 1: Get signed URL for upload
       const queryParams = new URLSearchParams({
         filename: selectedFile.name,
@@ -84,7 +82,7 @@ const ElearningPage = () => {
 
       toast({
         title: "Upload successful",
-        description: "File uploaded successfully. Package URL: " + packageUrl,
+        description: "File uploaded successfully",
       });
 
       // Update form with URLs
@@ -218,7 +216,7 @@ const ElearningPage = () => {
                           disabled={!selectedFile || uploading || !form.getValues("title")}
                         >
                           {uploading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Upload
+                          Upload to S3
                         </Button>
                         {selectedFile && (
                           <p className="text-sm text-muted-foreground">
