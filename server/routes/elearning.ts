@@ -33,7 +33,15 @@ export async function getUploadUrl(req: Request, res: Response) {
       ContentType: "application/zip",
     });
 
-    const uploadUrl = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+    const uploadUrl = await getSignedUrl(s3Client, command, { 
+      expiresIn: 3600,
+      // Add additional headers for CORS
+      signableHeaders: new Set([
+        'content-type',
+        'content-length',
+        'host',
+      ])
+    });
 
     const packageUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
     const launchUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${COURSE_PREFIX}/${courseFolderName}/index.html`;

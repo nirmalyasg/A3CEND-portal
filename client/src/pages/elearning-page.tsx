@@ -3,7 +3,6 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { ElearningCourse, insertElearningCourseSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -25,11 +24,6 @@ const ElearningPage = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
 
-  const { data: courses, isLoading } = useQuery<ElearningCourse[]>({
-    queryKey: ["/api/elearning-courses"],
-    enabled: !!user,
-  });
-
   const form = useForm({
     resolver: zodResolver(insertElearningCourseSchema),
     defaultValues: {
@@ -39,25 +33,6 @@ const ElearningPage = () => {
       version: "",
       packageUrl: "",
       launchUrl: "",
-      skillIds: [],
-      metadata: {
-        duration: 0,
-        objectives: [],
-        prerequisites: [],
-        technicalRequirements: [],
-        author: "",
-        organization: "",
-        publishedDate: new Date().toISOString(),
-      },
-      tracking: {
-        completion: {
-          type: "percentage",
-          requiredScore: 80,
-        },
-        allowSkip: false,
-        bookmarking: true,
-      },
-      isActive: true,
     },
   });
 
@@ -85,7 +60,8 @@ const ElearningPage = () => {
 
       const urlResponse = await fetch(`/api/elearning/upload-url?${queryParams}`);
       if (!urlResponse.ok) {
-        throw new Error("Failed to get upload URL");
+        const errorData = await urlResponse.json();
+        throw new Error(`Failed to get upload URL: ${errorData.message || urlResponse.statusText}`);
       }
 
       const { uploadUrl, key, packageUrl, launchUrl } = await urlResponse.json();
@@ -96,6 +72,7 @@ const ElearningPage = () => {
         body: selectedFile,
         headers: {
           "Content-Type": "application/zip",
+          "Content-Length": selectedFile.size.toString(),
         },
       });
 
@@ -106,7 +83,8 @@ const ElearningPage = () => {
       // Step 3: Extract the package
       const extractResponse = await fetch(`/api/elearning/extract?key=${encodeURIComponent(key)}`);
       if (!extractResponse.ok) {
-        throw new Error("Failed to extract package");
+        const errorData = await extractResponse.json();
+        throw new Error(`Failed to extract package: ${errorData.message || extractResponse.statusText}`);
       }
 
       const { success, error } = await extractResponse.json();
@@ -136,34 +114,6 @@ const ElearningPage = () => {
     }
   };
 
-  const createMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof insertElearningCourseSchema>) => {
-      const response = await apiRequest("POST", "/api/elearning-courses", data);
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create course");
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/elearning-courses"] });
-      setOpen(false);
-      form.reset();
-      toast({ title: "E-learning course created successfully" });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to create course",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const onSubmit = (data: z.infer<typeof insertElearningCourseSchema>) => {
-    createMutation.mutate(data);
-  };
-
   return (
     <DashboardLayout>
       <div className="p-6">
@@ -187,7 +137,7 @@ const ElearningPage = () => {
                   <DialogTitle>Create New E-Learning Course</DialogTitle>
                 </DialogHeader>
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <form className="space-y-4">
                     <FormField
                       control={form.control}
                       name="title"
@@ -324,11 +274,8 @@ const ElearningPage = () => {
                       )}
                     />
 
-                    <Button type="submit" disabled={createMutation.isPending}>
-                      {createMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Create Course
+                    <Button type="button" onClick={() => setOpen(false)}>
+                      Done
                     </Button>
                   </form>
                 </Form>
@@ -336,39 +283,6 @@ const ElearningPage = () => {
             </Dialog>
           )}
         </div>
-
-        {isLoading ? (
-          <div className="flex justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        ) : !courses || courses.length === 0 ? (
-          <div className="text-center py-8">
-            <p className="text-muted-foreground">No e-learning courses available</p>
-          </div>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {courses.map((course) => (
-              <Card key={course.id}>
-                <CardHeader>
-                  <CardTitle>{course.title}</CardTitle>
-                  <CardDescription>{course.description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-sm">
-                      <BookOpen className="h-4 w-4" />
-                      Format: {course.format.toUpperCase()}
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <FileQuestion className="h-4 w-4" />
-                      Version: {course.version}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
       </div>
     </DashboardLayout>
   );
