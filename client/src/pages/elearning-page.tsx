@@ -68,7 +68,7 @@ const ElearningPage = () => {
       setUploadingFile(true);
       // Get signed URL for upload
       const urlResponse = await apiRequest("GET", `/api/elearning/upload-url?filename=${encodeURIComponent(file.name)}`);
-      const { uploadUrl, key } = await urlResponse.json();
+      const { uploadUrl, key, packageUrl, launchUrl } = await urlResponse.json();
 
       // Upload file directly to S3
       await fetch(uploadUrl, {
@@ -79,22 +79,26 @@ const ElearningPage = () => {
         },
       });
 
-      // Generate launch URL path
-      const launchUrl = `https://a3cend-kb.s3.ap-south-1.amazonaws.com/${key.replace('.zip', '')}/index.html`;
-      const packageUrl = `https://a3cend-kb.s3.ap-south-1.amazonaws.com/${key}`;
+      // Extract the package
+      const extractResponse = await apiRequest("GET", `/api/elearning/extract?key=${encodeURIComponent(key)}`);
+      const { success, error } = await extractResponse.json();
+
+      if (!success) {
+        throw new Error(error || "Failed to extract package");
+      }
 
       form.setValue("packageUrl", packageUrl);
       form.setValue("launchUrl", launchUrl);
 
       toast({
         title: "File uploaded successfully",
-        description: "The course package has been uploaded to S3",
+        description: "The course package has been uploaded and extracted",
       });
     } catch (error) {
       console.error("Upload error:", error);
       toast({
         title: "Upload failed",
-        description: "Failed to upload course package",
+        description: "Failed to upload or extract course package",
         variant: "destructive",
       });
     } finally {

@@ -48,6 +48,7 @@ app.use('/api/session', sessionRouter);
 // Add elearning routes
 app.get('/api/elearning/upload-url', elearningRoutes.getUploadUrl);
 app.get('/api/elearning/download-url', elearningRoutes.getDownloadUrl);
+app.get('/api/elearning/extract', elearningRoutes.extractPackage);
 app.post('/api/elearning-courses', elearningRoutes.createElearningCourse);
 
 // Debug middleware to log session and auth state
