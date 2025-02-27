@@ -24,10 +24,9 @@ const ElearningPage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState(""); // Added state for title
-  const [uploading, setUploading] = useState(false); // Added state for uploading
+  const [title, setTitle] = useState(""); 
+  const [uploading, setUploading] = useState(false); 
 
-  // Query for e-learning courses
   const { data: courses, isLoading } = useQuery<ElearningCourse[]>({
     queryKey: ["/api/elearning-courses"],
     enabled: !!user,
@@ -77,7 +76,6 @@ const ElearningPage = () => {
         return;
       }
 
-      // Step 1: Get signed URL for upload
       const queryParams = new URLSearchParams({
         filename: file.name,
         courseTitle: title
@@ -90,7 +88,6 @@ const ElearningPage = () => {
 
       const { uploadUrl, key, packageUrl, launchUrl } = await urlResponse.json();
 
-      // Step 2: Upload file to S3
       const uploadResponse = await fetch(uploadUrl, {
         method: "PUT",
         body: file,
@@ -103,7 +100,6 @@ const ElearningPage = () => {
         throw new Error("Failed to upload file to S3");
       }
 
-      // Step 3: Extract the package
       const extractResponse = await fetch(`/api/elearning/extract?key=${encodeURIComponent(key)}`);
       if (!extractResponse.ok) {
         throw new Error("Failed to extract package");
@@ -114,19 +110,13 @@ const ElearningPage = () => {
         throw new Error(error || "Failed to extract package");
       }
 
-      // Update form with URLs
       form.setValue("packageUrl", packageUrl);
       form.setValue("launchUrl", launchUrl);
 
-
       toast({
         title: "Upload successful",
-        description: "File uploaded and extracted successfully. Package URL: " + packageUrl + "\nLaunch URL: " + launchUrl,
+        description: "File uploaded and extracted successfully",
       });
-
-      // For debugging
-      console.log("Package URL:", packageUrl);
-      console.log("Launch URL:", launchUrl);
 
     } catch (error) {
       console.error("Upload error:", error);
@@ -186,7 +176,7 @@ const ElearningPage = () => {
                   Create Course
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Create New E-Learning Course</DialogTitle>
                 </DialogHeader>
@@ -199,12 +189,19 @@ const ElearningPage = () => {
                         <FormItem>
                           <FormLabel>Title</FormLabel>
                           <FormControl>
-                            <Input {...field} onChange={(e) => setTitle(e.target.value)}/> {/* Added onChange */}
+                            <Input 
+                              {...field} 
+                              onChange={(e) => {
+                                field.onChange(e);
+                                setTitle(e.target.value);
+                              }}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="description"
@@ -218,6 +215,7 @@ const ElearningPage = () => {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="format"
@@ -242,6 +240,7 @@ const ElearningPage = () => {
                         </FormItem>
                       )}
                     />
+
                     <FormField
                       control={form.control}
                       name="version"
@@ -256,34 +255,32 @@ const ElearningPage = () => {
                       )}
                     />
 
-                    {/* Replaced with new upload component */}
-                    <Card className="p-6">
-                      <div className="space-y-4">
-                        <div>
-                          <label className="text-sm font-medium">Upload Course Package</label>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Input
-                              type="file"
-                              accept=".zip"
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                  uploadFile(file);
-                                }
-                              }}
-                              disabled={uploading || !title.trim()}
-                            />
-                            {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {!title.trim()
-                              ? "Please enter a course title before uploading"
-                              : "Upload your SCORM or HTML5 package (.zip file)"}
-                          </p>
+                    {/* File Upload Field */}
+                    <FormItem>
+                      <FormLabel>Upload Course Package</FormLabel>
+                      <FormControl>
+                        <div className="flex gap-2 items-center">
+                          <Input
+                            type="file"
+                            accept=".zip"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                uploadFile(file);
+                              }
+                            }}
+                            disabled={uploading || !title.trim()}
+                          />
+                          {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
                         </div>
-                      </div>
-                    </Card>
-
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {!title.trim()
+                            ? "Please enter a course title before uploading"
+                            : "Upload your SCORM or HTML5 package (.zip file)"}
+                        </p>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
 
                     <FormField
                       control={form.control}
@@ -337,12 +334,12 @@ const ElearningPage = () => {
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => (
-              <Card key={course.id} className="flex flex-col">
+              <Card key={course.id}>
                 <CardHeader>
                   <CardTitle>{course.title}</CardTitle>
                   <CardDescription>{course.description}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex-1">
+                <CardContent>
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 text-sm">
                       <BookOpen className="h-4 w-4" />
@@ -352,11 +349,6 @@ const ElearningPage = () => {
                       <FileQuestion className="h-4 w-4" />
                       Version: {course.version}
                     </div>
-                    {course.metadata?.duration && (
-                      <div className="text-sm">
-                        Duration: {course.metadata.duration} minutes
-                      </div>
-                    )}
                   </div>
                 </CardContent>
               </Card>
