@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { useQuery } from "@tanstack/react-query";
 import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort, Assessment, Webinar, CoachingTopic } from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
-import { Link, useLocation } from "wouter";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { BookOpen, GraduationCap, Award, Users, Briefcase, BookMarked, Library, Video, FileCheck, Timer } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -25,7 +25,7 @@ const LoadingSkeleton = () => (
 
 export default function HomePage() {
   const { user } = useAuth();
-  const [location, setLocation] = useLocation();
+  // const [location, setLocation] = useLocation(); // Removed as useLocation is no longer needed
 
   // Regular user queries
   const { data: enrollments, isLoading: loadingEnrollments } = useQuery<Enrollment[]>({
@@ -76,7 +76,7 @@ export default function HomePage() {
 
           {/* Stats Overview */}
           <div className="grid gap-4 md:grid-cols-4">
-            <Link href="/admin/employees">
+            <Link to="/admin/employees">
               <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
@@ -90,7 +90,7 @@ export default function HomePage() {
                 </CardContent>
               </Card>
             </Link>
-            <Link href="/employee-cohorts">
+            <Link to="/employee-cohorts">
               <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Active Cohorts</CardTitle>
@@ -106,7 +106,7 @@ export default function HomePage() {
                 </CardContent>
               </Card>
             </Link>
-            <Link href="/learning-paths">
+            <Link to="/learning-paths">
               <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Learning Paths</CardTitle>
@@ -120,7 +120,7 @@ export default function HomePage() {
                 </CardContent>
               </Card>
             </Link>
-            <Link href="/courses">
+            <Link to="/courses">
               <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Available Courses</CardTitle>
@@ -147,13 +147,13 @@ export default function HomePage() {
               <CardContent>
                 <div className="grid gap-4 md:grid-cols-2">
                   <Button asChild variant="outline" className="h-24 hover:shadow-md transition-all duration-200">
-                    <Link href="/admin/employees" className="flex flex-col items-center justify-center space-y-2">
+                    <Link to="/admin/employees" className="flex flex-col items-center justify-center space-y-2">
                       <Users className="h-6 w-6" />
                       <span>Employee Directory</span>
                     </Link>
                   </Button>
                   <Button asChild variant="outline" className="h-24 hover:shadow-md transition-all duration-200">
-                    <Link href="/employee-cohorts" className="flex flex-col items-center justify-center space-y-2">
+                    <Link to="/employee-cohorts" className="flex flex-col items-center justify-center space-y-2">
                       <Briefcase className="h-6 w-6" />
                       <span>Employee Cohorts</span>
                     </Link>
@@ -171,13 +171,13 @@ export default function HomePage() {
               <CardContent>
                 <div className="grid gap-4 md:grid-cols-2">
                   <Button asChild variant="outline" className="h-24 hover:shadow-md transition-all duration-200">
-                    <Link href="/courses" className="flex flex-col items-center justify-center space-y-2">
+                    <Link to="/courses" className="flex flex-col items-center justify-center space-y-2">
                       <BookOpen className="h-6 w-6" />
                       <span>Manage Courses</span>
                     </Link>
                   </Button>
                   <Button asChild variant="outline" className="h-24 hover:shadow-md transition-all duration-200">
-                    <Link href="/learning-paths" className="flex flex-col items-center justify-center space-y-2">
+                    <Link to="/learning-paths" className="flex flex-col items-center justify-center space-y-2">
                       <BookMarked className="h-6 w-6" />
                       <span>Learning Paths</span>
                     </Link>
@@ -261,25 +261,25 @@ export default function HomePage() {
         {/* Quick Actions */}
         <div className="grid gap-4 md:grid-cols-4">
           <Button asChild variant="outline" className="h-20 hover:shadow-md transition-all duration-200">
-            <Link href="/courses" className="flex items-center justify-center space-x-2">
+            <Link to="/courses" className="flex items-center justify-center space-x-2">
               <BookOpen className="h-5 w-5" />
               <span>Browse Courses</span>
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-20 hover:shadow-md transition-all duration-200">
-            <Link href="/skills" className="flex items-center justify-center space-x-2">
+            <Link to="/skills" className="flex items-center justify-center space-x-2">
               <Award className="h-5 w-5" />
               <span>View Skills</span>
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-20 hover:shadow-md transition-all duration-200">
-            <Link href="/learning-paths" className="flex items-center justify-center space-x-2">
+            <Link to="/learning-paths" className="flex items-center justify-center space-x-2">
               <GraduationCap className="h-5 w-5" />
               <span>Learning Paths</span>
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-20 hover:shadow-md transition-all duration-200">
-            <Link href="/user-profile" className="flex items-center justify-center space-x-2">
+            <Link to="/user-profile" className="flex items-center justify-center space-x-2">
               <Users className="h-5 w-5" />
               <span>My Profile</span>
             </Link>
@@ -303,7 +303,7 @@ export default function HomePage() {
                   userComponents.courses.map((course) => (
                     <div key={course.id} className="space-y-1.5">
                       <div className="flex justify-between text-sm">
-                        <Link href={`/courses/${course.id}`}>
+                        <Link to={`/courses/${course.id}`}>
                           <span className="hover:text-primary transition-colors font-medium">{course.title}</span>
                         </Link>
                         <span className="text-muted-foreground">
@@ -323,7 +323,7 @@ export default function HomePage() {
             </CardContent>
             <CardFooter>
               <Button asChild variant="outline" className="w-full hover:shadow-sm transition-all duration-200">
-                <Link href="/courses">View All Courses</Link>
+                <Link to="/courses">View All Courses</Link>
               </Button>
             </CardFooter>
           </Card>
@@ -344,7 +344,7 @@ export default function HomePage() {
                           <p className="font-medium">{assessment.title}</p>
                           <p className="text-sm text-muted-foreground">{assessment.description}</p>
                         </div>
-                        <Link href={`/assessments/${assessment.id}`}>
+                        <Link to={`/assessments/${assessment.id}`}>
                           <Button variant="outline" size="sm">Start</Button>
                         </Link>
                       </div>
@@ -364,7 +364,7 @@ export default function HomePage() {
                             {new Date(webinar.scheduledAt).toLocaleDateString()}
                           </p>
                         </div>
-                        <Link href={`/webinars/${webinar.id}`}>
+                        <Link to={`/webinars/${webinar.id}`}>
                           <Button variant="outline" size="sm">Join</Button>
                         </Link>
                       </div>
@@ -392,7 +392,7 @@ export default function HomePage() {
                         <h4 className="font-medium">{topic.name}</h4>
                         <p className="text-sm text-muted-foreground">{topic.description}</p>
                       </div>
-                      <Link href={`/coaching/${topic.id}`}>
+                      <Link to={`/coaching/${topic.id}`}>
                         <Button variant="outline" size="sm">Schedule</Button>
                       </Link>
                     </div>
@@ -404,7 +404,7 @@ export default function HomePage() {
             </CardContent>
             <CardFooter>
               <Button asChild variant="outline" className="w-full hover:shadow-sm transition-all duration-200">
-                <Link href="/coaching">View All Coaching Options</Link>
+                <Link to="/coaching">View All Coaching Options</Link>
               </Button>
             </CardFooter>
           </Card>

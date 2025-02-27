@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Course, Skill } from "@shared/schema";
@@ -36,7 +36,7 @@ const createCourseSchema = z.object({
 type CourseFormData = z.infer<typeof createCourseSchema>;
 
 export default function CoursesPage() {
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
