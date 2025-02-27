@@ -1,0 +1,57 @@
+Debug Information:
+
+Raw Response:
+{
+  "statusCode": 200,
+  "headers": {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "OPTIONS, POST, GET",
+    "Access-Control-Allow-Headers": "Content-Type"
+  },
+  "body": {"statusCode":200,"headers":{"Content-Type":"application/json","Access-Control-Allow-Origin":"*"},"body":"{\"query\": \"What is the main topic\", \"answer\": \"The main topic is leadership skills and competencies, including self-awareness, communication, collaboration, relationship-building, goal-setting, decision-making, and leading teams effectively.\", \"sources\": [{\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.745749891}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.738479555}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.735859752}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.730469048}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.728612304}]}"}
+}
+
+
+Parsed outer data:
+{
+  "statusCode": 200,
+  "headers": {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "OPTIONS, POST, GET",
+    "Access-Control-Allow-Headers": "Content-Type"
+  },
+  "body": {
+    "statusCode": 200,
+    "headers": {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*"
+    },
+    "body": "{\"query\": \"What is the main topic\", \"answer\": \"The main topic is leadership skills and competencies, including self-awareness, communication, collaboration, relationship-building, goal-setting, decision-making, and leading teams effectively.\", \"sources\": [{\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.745749891}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.738479555}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.735859752}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.730469048}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.728612304}]}"
+  }
+}
+
+Response body:
+{
+  "statusCode": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*"
+  },
+  "body": "{\"query\": \"What is the main topic\", \"answer\": \"The main topic is leadership skills and competencies, including self-awareness, communication, collaboration, relationship-building, goal-setting, decision-making, and leading teams effectively.\", \"sources\": [{\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.745749891}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.738479555}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.735859752}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.730469048}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.728612304}]}"
+}
+
+Parsed inner data:
+{
+  "statusCode": 200,
+  "headers": {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*"
+  },
+  "body": "{\"query\": \"What is the main topic\", \"answer\": \"The main topic is leadership skills and competencies, including self-awareness, communication, collaboration, relationship-building, goal-setting, decision-making, and leading teams effectively.\", \"sources\": [{\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.745749891}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.738479555}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.735859752}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.730469048}, {\"course\": \"course_3_3_xxxx\", \"file\": \"Shikha_Agarwal_Final_360_Feedback_Report.pdf\", \"score\": 0.728612304}]}"
+}
+
+Final extracted data:
+{
+  "answer": "No answer found",
+  "sources": []
+}
