@@ -47,7 +47,9 @@ app.use('/api/session', sessionRouter);
 
 // Add elearning routes for Phase 1 (file upload and extraction)
 app.get('/api/elearning/upload-url', elearningRoutes.getUploadUrl);
-app.get('/api/elearning/extract', elearningRoutes.extractPackage);
+
+// For now, we've removed the extract endpoint until basic upload works
+
 
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {

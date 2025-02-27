@@ -1,15 +1,16 @@
 import { Request, Response } from "express";
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import * as unzipper from "unzipper";
-import { Readable } from "stream";
 
+// Initialize S3 client with explicit configuration
 const s3Client = new S3Client({
-  region: process.env.AWS_REGION,
+  region: process.env.AWS_REGION || 'ap-south-1',
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   },
+  endpoint: `https://s3.${process.env.AWS_REGION || 'ap-south-1'}.amazonaws.com`,
+  forcePathStyle: true
 });
 
 const BUCKET_NAME = "a3cend-kb";
@@ -18,6 +19,8 @@ const COURSE_PREFIX = "elearning";
 // Get a signed URL for uploading to S3
 export async function getUploadUrl(req: Request, res: Response) {
   try {
+    console.log("Getting upload URL with params:", req.query);
+
     const { filename, courseTitle } = req.query;
     if (!filename || typeof filename !== 'string' || !courseTitle || typeof courseTitle !== 'string') {
       return res.status(400).json({ error: "Filename and course title are required" });
@@ -27,24 +30,31 @@ export async function getUploadUrl(req: Request, res: Response) {
     const courseFolderName = courseTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const key = `${COURSE_PREFIX}/${courseFolderName}/${filename}`;
 
+    console.log("Generated S3 key:", key);
+
+    // Create PutObject command
     const command = new PutObjectCommand({
       Bucket: BUCKET_NAME,
       Key: key,
       ContentType: "application/zip",
     });
 
+    // Generate presigned URL with specific headers
     const uploadUrl = await getSignedUrl(s3Client, command, { 
       expiresIn: 3600,
-      // Add additional headers for CORS
       signableHeaders: new Set([
         'content-type',
         'content-length',
-        'host',
+        'host'
       ])
     });
 
-    const packageUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
-    const launchUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${COURSE_PREFIX}/${courseFolderName}/index.html`;
+    console.log("Generated signed URL:", uploadUrl);
+
+    // Generate final URLs
+    const s3Domain = `s3.${process.env.AWS_REGION}.amazonaws.com`;
+    const packageUrl = `https://${BUCKET_NAME}.${s3Domain}/${key}`;
+    const launchUrl = `https://${BUCKET_NAME}.${s3Domain}/${COURSE_PREFIX}/${courseFolderName}/index.html`;
 
     return res.json({ 
       uploadUrl, 
@@ -56,82 +66,4 @@ export async function getUploadUrl(req: Request, res: Response) {
     console.error("Error generating upload URL:", error);
     return res.status(500).json({ error: "Failed to generate upload URL" });
   }
-}
-
-// Extract uploaded package from S3
-export async function extractPackage(req: Request, res: Response) {
-  try {
-    const { key } = req.query;
-    if (!key || typeof key !== 'string') {
-      return res.status(400).json({ error: "Package key is required" });
-    }
-
-    // Download the zip file from S3
-    const getCommand = new GetObjectCommand({
-      Bucket: BUCKET_NAME,
-      Key: key,
-    });
-
-    const zipFile = await s3Client.send(getCommand);
-    if (!zipFile.Body) {
-      throw new Error("Could not read zip file");
-    }
-
-    // Create readable stream from zip file
-    const zipStream = zipFile.Body as Readable;
-    const directory = await unzipper.Open.buffer(await streamToBuffer(zipStream));
-
-    // Extract files and upload them to S3
-    for (const entry of directory.files) {
-      if (entry.type === 'File') {
-        const content = await entry.buffer();
-        const extractKey = `${key.replace('.zip', '')}/${entry.path}`;
-
-        // Determine content type
-        const contentType = getContentType(entry.path);
-
-        await s3Client.send(new PutObjectCommand({
-          Bucket: BUCKET_NAME,
-          Key: extractKey,
-          Body: content,
-          ContentType: contentType,
-        }));
-      }
-    }
-
-    return res.json({
-      success: true,
-      message: "Package extracted successfully"
-    });
-  } catch (error) {
-    console.error("Error extracting package:", error);
-    return res.status(500).json({ error: "Failed to extract package" });
-  }
-}
-
-// Helper function to convert stream to buffer
-async function streamToBuffer(stream: Readable): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  return new Promise((resolve, reject) => {
-    stream.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
-    stream.on('error', (err) => reject(err));
-    stream.on('end', () => resolve(Buffer.concat(chunks)));
-  });
-}
-
-// Helper function to determine content type
-function getContentType(filename: string): string {
-  const ext = filename.split('.').pop()?.toLowerCase();
-  const contentTypes: { [key: string]: string } = {
-    'html': 'text/html',
-    'css': 'text/css',
-    'js': 'application/javascript',
-    'json': 'application/json',
-    'png': 'image/png',
-    'jpg': 'image/jpeg',
-    'jpeg': 'image/jpeg',
-    'gif': 'image/gif',
-    'svg': 'image/svg+xml',
-  };
-  return contentTypes[ext || ''] || 'application/octet-stream';
 }
