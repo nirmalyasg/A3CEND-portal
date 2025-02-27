@@ -52,13 +52,11 @@ export async function getUploadUrl(req: Request, res: Response) {
     // Generate URLs for response
     const s3Domain = `s3.${process.env.AWS_REGION || 'ap-south-1'}.amazonaws.com`;
     const packageUrl = `https://${BUCKET_NAME}.${s3Domain}/${key}`;
-    const launchUrl = `https://${BUCKET_NAME}.${s3Domain}/${COURSE_PREFIX}/${courseFolderName}/index.html`;
 
     return res.json({ 
-      uploadUrl, 
+      uploadUrl,
       key,
       packageUrl,
-      launchUrl
     });
   } catch (error) {
     console.error("Error generating upload URL:", error);

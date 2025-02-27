@@ -62,7 +62,7 @@ const ElearningPage = () => {
         throw new Error(`Failed to get upload URL: ${errorData.message || urlResponse.statusText}`);
       }
 
-      const { uploadUrl, packageUrl, launchUrl } = await urlResponse.json();
+      const { uploadUrl, packageUrl } = await urlResponse.json();
       console.log("Received upload URL:", uploadUrl);
 
       // Step 2: Upload file to S3
@@ -80,14 +80,15 @@ const ElearningPage = () => {
         throw new Error(`Failed to upload file to S3: ${uploadResponse.statusText}`);
       }
 
+      console.log("Upload completed successfully");
+
+      // Update form with URL
+      form.setValue("packageUrl", packageUrl);
+
       toast({
         title: "Upload successful",
-        description: "File uploaded successfully",
+        description: "File uploaded successfully to S3",
       });
-
-      // Update form with URLs
-      form.setValue("packageUrl", packageUrl);
-      form.setValue("launchUrl", launchUrl);
 
       setSelectedFile(null);
     } catch (error) {
@@ -247,19 +248,6 @@ const ElearningPage = () => {
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="launchUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Launch URL</FormLabel>
-                        <FormControl>
-                          <Input {...field} readOnly />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
 
                   <Button type="button" onClick={() => setOpen(false)}>
                     Done
