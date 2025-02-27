@@ -767,3 +767,121 @@ export async function validateBucketAccess(bucketName: string): Promise<{
     };
   }
 }
+
+// Add new function for uploading e-learning course packages
+export async function uploadElearningPackage(
+  fileBuffer: Buffer,
+  fileName: string,
+  contentType: string,
+  courseType: 'scorm' | 'html5',
+  courseId: number
+): Promise<{ packageUrl: string; launchUrl: string }> {
+  try {
+    if (!BUCKET_NAME) {
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+    }
+
+    // Create a structured path for e-learning content
+    const timestamp = Date.now();
+    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
+    const key = `${BUCKET_PREFIX}/elearning/${courseType}/${courseId}/${timestamp}-${sanitizedFileName}`;
+
+    console.log('Starting e-learning package upload:', {
+      bucketName: BUCKET_NAME,
+      key,
+      contentType,
+      courseType,
+      fileSize: fileBuffer.length
+    });
+
+    const upload = new Upload({
+      client: s3Client,
+      params: {
+        Bucket: BUCKET_NAME,
+        Key: key,
+        Body: fileBuffer,
+        ContentType: contentType,
+        ACL: 'private',
+        Metadata: {
+          courseType,
+          courseId: courseId.toString(),
+          uploadTimestamp: timestamp.toString()
+        }
+      },
+    });
+
+    await upload.done();
+    console.log('E-learning package uploaded successfully:', key);
+
+    // For SCORM packages, we assume index.html is the launch point
+    // For HTML5, we use the root directory
+    const launchUrl = `${key}${courseType === 'scorm' ? '/index.html' : ''}`;
+
+    // Generate signed URLs
+    const packageUrl = await generateSignedUrl(key, contentType);
+    const launchUrlSigned = await generateSignedUrl(launchUrl, 'text/html');
+
+    return {
+      packageUrl,
+      launchUrl: launchUrlSigned
+    };
+  } catch (error) {
+    console.error('Error uploading e-learning package:', error);
+    throw error;
+  }
+}
+
+// Add function to validate e-learning package structure
+export async function validateElearningPackage(
+  fileBuffer: Buffer,
+  courseType: 'scorm' | 'html5'
+): Promise<boolean> {
+  try {
+    // Basic validation - check if it's a zip file
+    const isZip = fileBuffer.slice(0, 4).toString('hex') === '504b0304';
+    if (!isZip) {
+      throw new Error('Invalid package format. Must be a ZIP file.');
+    }
+
+    // TODO: Add more specific validation for SCORM packages
+    // This would involve unzipping and checking for manifest files
+    // For now, we just verify it's a zip file
+
+    return true;
+  } catch (error) {
+    console.error('Error validating e-learning package:', error);
+    throw error;
+  }
+}
+
+// Add function to get course content URL
+export async function getElearningCourseUrl(courseId: number, isLaunchUrl: boolean = false): Promise<string> {
+  try {
+    if (!BUCKET_NAME) {
+      throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
+    }
+
+    const prefix = `${BUCKET_PREFIX}/elearning`;
+    const command = new ListObjectsV2Command({
+      Bucket: BUCKET_NAME,
+      Prefix: `${prefix}/${courseId}/`,
+      MaxKeys: 1
+    });
+
+    const response = await s3Client.send(command);
+    if (!response.Contents || response.Contents.length === 0) {
+      throw new Error(`No content found for course ${courseId}`);
+    }
+
+    const key = response.Contents[0].Key!;
+    const url = await generateSignedUrl(
+      isLaunchUrl ? `${key}/index.html` : key,
+      isLaunchUrl ? 'text/html' : 'application/zip'
+    );
+
+    return url;
+  } catch (error) {
+    console.error('Error getting e-learning course URL:', error);
+    throw error;
+  }
+}

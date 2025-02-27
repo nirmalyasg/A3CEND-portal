@@ -144,6 +144,39 @@ export const courses = pgTable("courses", {
   updatedAt: timestamp("updated_at"),
 });
 
+export const elearningCourses = pgTable("elearning_courses", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  skillIds: integer("skill_ids").array().notNull().default([]),
+  format: text("format").notNull(), // 'scorm' or 'html5'
+  version: text("version"), // SCORM version or HTML5 package version
+  packageUrl: text("package_url").notNull(),
+  launchUrl: text("launch_url").notNull(), // Entry point for the package
+  metadata: jsonb("metadata").$type<{
+    duration: number;
+    objectives: string[];
+    prerequisites: string[];
+    technicalRequirements: string[];
+    author: string;
+    organization: string;
+    publishedDate: string;
+    thumbnailUrl?: string;
+  }>(),
+  tracking: jsonb("tracking").$type<{
+    completion: {
+      type: 'percentage' | 'steps' | 'assessment';
+      requiredScore?: number;
+      requiredTime?: number;
+    };
+    allowSkip: boolean;
+    bookmarking: boolean;
+  }>().notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 export const courseModules = pgTable("course_modules", {
   id: serial("id").primaryKey(),
   courseId: integer("course_id").notNull().references(() => courses.id),
@@ -676,6 +709,10 @@ export const coursesRelations = relations(courses, ({ many }) => ({
   enrollments: many(enrollments),
 }));
 
+export const elearningCoursesRelations = relations(elearningCourses, ({ many }) => ({
+  enrollments: many(enrollments),
+}));
+
 export const courseModulesRelations = relations(courseModules, ({ one, many }) => ({
   course: one(courses, {
     fields: [courseModules.courseId],
@@ -702,6 +739,17 @@ export const usersRelations = relations(users, ({ many, one }) => ({
     references: [hrmsProfiles.userId],
   }),
   documents: many(userDocuments),
+}));
+
+export const enrollmentsRelations = relations(enrollments, ({ one }) => ({
+  course: one(courses, {
+    fields: [enrollments.courseId],
+    references: [courses.id],
+  }),
+  elearningCourse: one(elearningCourses, {
+    fields: [enrollments.courseId],
+    references: [elearningCourses.id],
+  }),
 }));
 
 export const learningPathsRelations = relations(learningPaths, ({ many }) => ({
@@ -881,6 +929,7 @@ export type TmsProfile = typeof tmsProfiles.$inferSelect;
 export type LearningPathAssignment = typeof learningPathAssignments.$inferSelect;
 export type CohortLearningPathAssignment = typeof cohortLearningPathAssignments.$inferSelect;
 export type UserDocument = typeof userDocuments.$inferSelect;
+export type ElearningCourse = typeof elearningCourses.$inferSelect;
 
 // =====================
 // Insert Schemas
@@ -1131,4 +1180,32 @@ export const insertCohortLearningPathAssignmentSchema = createInsertSchema(cohor
   learningPathId: z.number(),
   cohortId: z.number(),
   dueDate: z.coerce.date().optional(),
+});
+
+export const insertElearningCourseSchema = createInsertSchema(elearningCourses).extend({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  format: z.enum(["scorm", "html5"]),
+  version: z.string().min(1, "Version is required"),
+  packageUrl: z.string().url("Must be a valid URL"),
+  launchUrl: z.string().min(1, "Launch URL is required"),
+  metadata: z.object({
+    duration: z.number(),
+    objectives: z.array(z.string()),
+    prerequisites: z.array(z.string()),
+    technicalRequirements: z.array(z.string()),
+    author: z.string(),
+    organization: z.string(),
+    publishedDate: z.string(),
+    thumbnailUrl: z.string().optional(),
+  }),
+  tracking: z.object({
+    completion: z.object({
+      type: z.enum(["percentage", "steps", "assessment"]),
+      requiredScore: z.number().optional(),
+      requiredTime: z.number().optional(),
+    }),
+    allowSkip: z.boolean(),
+    bookmarking: z.boolean(),
+  }),
 });
