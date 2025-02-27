@@ -496,12 +496,14 @@ export async function uploadCourseContent(
       throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
     }
 
-    // Validate input buffer
+    // Enhanced input validation
     if (!Buffer.isBuffer(fileBuffer)) {
+      console.error('Invalid file buffer type:', typeof fileBuffer);
       throw new Error('Invalid file buffer provided');
     }
 
     if (fileBuffer.length === 0) {
+      console.error('Empty file buffer received');
       throw new Error('Empty file buffer provided');
     }
 
@@ -510,47 +512,46 @@ export async function uploadCourseContent(
       contentType,
       courseFolderName,
       bufferSize: fileBuffer.length,
-      bufferPreview: fileBuffer.slice(0, 50).toString('hex')
+      bufferValidation: {
+        isBuffer: Buffer.isBuffer(fileBuffer),
+        length: fileBuffer.length,
+        preview: fileBuffer.slice(0, 50).toString('hex')
+      }
     });
 
-    // Extract course ID from folder name
-    const courseIdMatch = courseFolderName.match(/course_(\d+)_/);
-    if (!courseIdMatch) {
+    // Validate and sanitize course folder name
+    if (!courseFolderName.match(/^course_\d+_/)) {
       throw new Error('Invalid course folder name format');
     }
-    const courseId = courseIdMatch[1];
-    const courseNameMatch = courseFolderName.match(/_([^/]+)$/);
-    const courseName = courseNameMatch ? courseNameMatch[1] : '';
 
+    // Clean up file name and create path
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
 
-    // Clean up path to ensure no double slashes
-    const path = `Courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`;
-    const key = path.replace(/\/+/g, '/').toLowerCase();
-
-    const isPdf = contentType.toLowerCase().includes('pdf');
-    const uploadParams = {
-      Bucket: BUCKET_NAME,
-      Key: key,
-      Body: fileBuffer,
-      ContentType: contentType,
-      ContentDisposition: isPdf ? `inline; filename="${sanitizedFileName}"` : `attachment; filename="${sanitizedFileName}"`,
-      Metadata: {
-        originalFileName: fileName,
-        uploadTimestamp: timestamp.toString(),
-        mimeType: contentType,
-        fileSize: fileBuffer.length.toString()
-      }
-    };
+    // Ensure proper path construction with no double slashes
+    const key = `courses/${courseFolderName}/${timestamp}-${sanitizedFileName}`.toLowerCase().replace(/\/+/g, '/');
 
     console.log('Uploading to S3 with params:', {
       bucket: BUCKET_NAME,
       key,
       contentType,
-      fileSize: fileBuffer.length,
-      metadata: uploadParams.Metadata
+      fileSize: fileBuffer.length
     });
+
+    const uploadParams = {
+      Bucket: BUCKET_NAME,
+      Key: key,
+      Body: fileBuffer,
+      ContentType: contentType,
+      ContentDisposition: contentType.toLowerCase().includes('pdf')
+        ? `inline; filename="${sanitizedFileName}"`
+        : `attachment; filename="${sanitizedFileName}"`,
+      Metadata: {
+        originalFileName: fileName,
+        uploadTimestamp: timestamp.toString(),
+        fileSize: fileBuffer.length.toString()
+      }
+    };
 
     const upload = new Upload({
       client: s3Client,
@@ -558,20 +559,21 @@ export async function uploadCourseContent(
     });
 
     await upload.done();
-    console.log('File uploaded successfully to S3:', {
+    console.log('File uploaded successfully:', {
       key,
       size: fileBuffer.length,
       contentType
     });
 
-    // Generate signed URL
+    // Generate signed URL for the uploaded file
     const url = await generateSignedUrl(key, contentType);
     console.log('Generated signed URL for uploaded file');
+
     return { fileKey: key, url };
 
   } catch (error) {
-    console.error('Error uploading course content to S3:', {
-      error,
+    console.error('Error uploading course content:', {
+      error: error instanceof Error ? error.message : 'Unknown error',
       fileName,
       courseFolderName,
       bufferSize: fileBuffer?.length
