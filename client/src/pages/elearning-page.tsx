@@ -259,26 +259,26 @@ const ElearningPage = () => {
                     <FormItem>
                       <FormLabel>Upload Course Package</FormLabel>
                       <FormControl>
-                        <div className="flex gap-2 items-center">
-                          <Input
-                            type="file"
-                            accept=".zip"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                uploadFile(file);
-                              }
-                            }}
-                            disabled={uploading || !title.trim()}
-                          />
-                          {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <Input
+                          type="file"
+                          accept=".zip"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              uploadFile(file);
+                            }
+                          }}
+                          disabled={uploading || !title.trim()}
+                        />
+                      </FormControl>
+                      <div className="flex items-center gap-2 mt-1">
+                        {uploading && <Loader2 className="h-4 w-4 animate-spin" />}
+                        <p className="text-xs text-muted-foreground">
                           {!title.trim()
                             ? "Please enter a course title before uploading"
                             : "Upload your SCORM or HTML5 package (.zip file)"}
                         </p>
-                      </FormControl>
+                      </div>
                       <FormMessage />
                     </FormItem>
 
