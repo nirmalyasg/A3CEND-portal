@@ -485,6 +485,7 @@ export function getCleanS3Path(courseId: number, courseName: string = ''): strin
   return `courses/course_${courseId}_${sanitizedCourseName}`.toLowerCase();
 }
 
+// Update the uploadCourseContent function with enhanced debugging
 export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
@@ -493,50 +494,57 @@ export async function uploadCourseContent(
 ): Promise<{ fileKey: string; url: string }> {
   try {
     if (!BUCKET_NAME) {
+      console.error('[S3] Missing bucket name configuration');
       throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
     }
 
-    // Enhanced input validation
+    // Enhanced buffer validation
+    console.log('[S3] Validating file buffer:', {
+      isBuffer: Buffer.isBuffer(fileBuffer),
+      length: fileBuffer?.length,
+      type: typeof fileBuffer,
+      fileName,
+      contentType
+    });
+
     if (!Buffer.isBuffer(fileBuffer)) {
-      console.error('Invalid file buffer type:', typeof fileBuffer);
+      console.error('[S3] Invalid buffer type:', typeof fileBuffer);
       throw new Error('Invalid file buffer provided');
     }
 
-    if (fileBuffer.length === 0) {
-      console.error('Empty file buffer received');
+    if (!fileBuffer.length) {
+      console.error('[S3] Empty buffer received');
       throw new Error('Empty file buffer provided');
     }
 
-    console.log('Starting course content upload:', {
-      fileName,
-      contentType,
-      courseFolderName,
-      bufferSize: fileBuffer.length,
-      bufferValidation: {
-        isBuffer: Buffer.isBuffer(fileBuffer),
-        length: fileBuffer.length,
-        preview: fileBuffer.slice(0, 50).toString('hex')
-      }
-    });
-
-    // Validate and sanitize course folder name
+    // Validate course folder name
     if (!courseFolderName.match(/^course_\d+_/)) {
+      console.error('[S3] Invalid course folder name format:', courseFolderName);
       throw new Error('Invalid course folder name format');
     }
 
     // Clean up file name and create path
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-
-    // Ensure proper path construction with no double slashes
     const key = `courses/${courseFolderName}/${timestamp}-${sanitizedFileName}`.toLowerCase().replace(/\/+/g, '/');
 
-    console.log('Uploading to S3 with params:', {
+    console.log('[S3] Preparing upload:', {
       bucket: BUCKET_NAME,
       key,
       contentType,
-      fileSize: fileBuffer.length
+      fileSize: fileBuffer.length,
+      bufferPreview: fileBuffer.slice(0, 50).toString('hex')
     });
+
+    // Verify folder exists or can be created
+    try {
+      console.log('[S3] Verifying folder access:', `courses/${courseFolderName}/`);
+      const testResult = await testBucketPath(`courses/${courseFolderName}/`);
+      console.log('[S3] Folder access test result:', testResult);
+    } catch (folderError) {
+      console.warn('[S3] Folder access test warning:', folderError);
+      // Continue anyway as folders are virtual in S3
+    }
 
     const uploadParams = {
       Bucket: BUCKET_NAME,
@@ -553,27 +561,36 @@ export async function uploadCourseContent(
       }
     };
 
+    console.log('[S3] Starting upload with params:', {
+      ...uploadParams,
+      Body: `<${fileBuffer.length} bytes>` // Don't log the actual buffer
+    });
+
     const upload = new Upload({
       client: s3Client,
       params: uploadParams
     });
 
     await upload.done();
-    console.log('File uploaded successfully:', {
+    console.log('[S3] Upload completed successfully:', {
       key,
       size: fileBuffer.length,
       contentType
     });
 
-    // Generate signed URL for the uploaded file
+    // Generate signed URL
+    console.log('[S3] Generating signed URL for:', key);
     const url = await generateSignedUrl(key, contentType);
-    console.log('Generated signed URL for uploaded file');
+    console.log('[S3] Generated signed URL successfully');
 
     return { fileKey: key, url };
 
   } catch (error) {
-    console.error('Error uploading course content:', {
-      error: error instanceof Error ? error.message : 'Unknown error',
+    console.error('[S3] Error uploading course content:', {
+      error: error instanceof Error ? {
+        message: error.message,
+        stack: error.stack
+      } : error,
       fileName,
       courseFolderName,
       bufferSize: fileBuffer?.length
@@ -684,7 +701,7 @@ export async function validateBucketAccess(bucketName: string): Promise<{
   permissions?: string[];
 }> {
   try {
-    console.log("[S3] Validating access for bucket:", bucketName);
+    console.log('[S3] Validating access for bucket:', bucketName);
 
     // Test list objects permission
     const listCommand = new ListObjectsV2Command({
@@ -693,9 +710,10 @@ export async function validateBucketAccess(bucketName: string): Promise<{
     });
 
     await s3Client.send(listCommand);
+    console.log('[S3] List objects permission verified');
 
     // If we get here, we have list permission
-    const permissions = ["list"];
+    const permissions = ['list'];
 
     // Test write permission with a dummy object
     try {
@@ -705,12 +723,13 @@ export async function validateBucketAccess(bucketName: string): Promise<{
         params: {
           Bucket: bucketName,
           Key: testKey,
-          Body: Buffer.from("test"),
+          Body: Buffer.from('test'),
         },
       });
 
       await upload.done();
-      permissions.push("write");
+      permissions.push('write');
+      console.log('[S3] Write permission verified');
 
       // Clean up test object
       const deleteCommand = new DeleteObjectCommand({
@@ -719,7 +738,7 @@ export async function validateBucketAccess(bucketName: string): Promise<{
       });
       await s3Client.send(deleteCommand);
     } catch (writeError) {
-      console.log("[S3] Write permission test failed:", writeError);
+      console.error('[S3] Write permission test failed:', writeError);
     }
 
     return {
@@ -728,10 +747,10 @@ export async function validateBucketAccess(bucketName: string): Promise<{
       permissions
     };
   } catch (error) {
-    console.error("[S3] Error validating bucket access:", error);
+    console.error('[S3] Error validating bucket access:', error);
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to validate bucket access"
+      message: error instanceof Error ? error.message : 'Failed to validate bucket access'
     };
   }
 }
