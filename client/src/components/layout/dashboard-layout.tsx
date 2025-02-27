@@ -18,18 +18,19 @@ import {
   Headphones,
   RouteIcon,
   Briefcase,
-  Brain
+  Brain,
+  FileUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 
-export default function DashboardLayout({ 
+export default function DashboardLayout({
   children,
   courseId,
   aiEnabled,
   onToggleAI,
   isToggling
-}: { 
+}: {
   children: ReactNode;
   courseId?: string;
   aiEnabled?: boolean;
@@ -94,7 +95,7 @@ export default function DashboardLayout({
               {/* Main Navigation */}
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Dashboard</h2>
-                <Link 
+                <Link
                   to="/"
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                 >
@@ -106,35 +107,42 @@ export default function DashboardLayout({
               {/* Learning Section */}
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Learning</h2>
-                <Link 
+                <Link
                   to="/learning-paths"
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                 >
                   <RouteIcon className="h-4 w-4" />
                   Learning Paths
                 </Link>
-                <Link 
+                <Link
                   to="/courses"
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                 >
                   <BookOpen className="h-4 w-4" />
                   Courses
                 </Link>
-                <Link 
+                <Link
+                  to="/elearning"
+                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
+                >
+                  <FileUp className="h-4 w-4" />
+                  E-Learning Courses
+                </Link>
+                <Link
                   to="/assessments"
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                 >
                   <GraduationCap className="h-4 w-4" />
                   Assessments
                 </Link>
-                <Link 
+                <Link
                   to="/webinars"
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                 >
                   <Video className="h-4 w-4" />
                   Webinars
                 </Link>
-                <Link 
+                <Link
                   to="/coaching"
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                 >
@@ -146,7 +154,7 @@ export default function DashboardLayout({
               {/* Skills Section */}
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Skills</h2>
-                <Link 
+                <Link
                   to="/skills"
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                 >
@@ -159,56 +167,56 @@ export default function DashboardLayout({
               {user?.isAdmin && (
                 <div className="space-y-2">
                   <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
-                  <Link 
+                  <Link
                     to="/admin/employees"
                     className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                   >
                     <Users2 className="h-4 w-4" />
                     Manage Employees
                   </Link>
-                  <Link 
+                  <Link
                     to="/admin/roles"
                     className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                   >
                     <Briefcase className="h-4 w-4" />
                     Role Management
                   </Link>
-                  <Link 
+                  <Link
                     to="/employee-cohorts"
                     className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                   >
                     <Users className="h-4 w-4" />
                     Employee Cohorts
                   </Link>
-                  <Link 
+                  <Link
                     to="/skill-framework"
                     className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                   >
                     <Network className="h-4 w-4" />
                     Skill Framework
                   </Link>
-                  <Link 
+                  <Link
                     to="/skill-management"
                     className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                   >
                     <Settings className="h-4 w-4" />
                     Skill Management
                   </Link>
-                  <Link 
+                  <Link
                     to="/skill-analytics"
                     className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                   >
                     <BarChart2 className="h-4 w-4" />
                     Skill Analytics
                   </Link>
-                  <Link 
+                  <Link
                     to="/coaching-admin"
                     className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                   >
                     <Headphones className="h-4 w-4" />
                     Coach Administration
                   </Link>
-                  <Link 
+                  <Link
                     to="/coaching/cohorts"
                     className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
                   >
