@@ -613,6 +613,7 @@ const CourseChat = ({ course }: { course: Course }) => {
   }>>([]);
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
+  const [debug, setDebug] = useState<string>("");
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
   const chatMutation = useMutation({
@@ -631,33 +632,45 @@ const CourseChat = ({ course }: { course: Course }) => {
 
       const responseText = await response.text();
       console.log('Raw response:', responseText);
+      setDebug(`Raw Response:\n${responseText}\n\n`);
 
       try {
-        // Parse the response text to JSON
+        // Parse the outer response
         const outerData = JSON.parse(responseText);
+        console.log('Parsed outer data:', outerData);
+        setDebug(prev => prev + `Parsed outer data:\n${JSON.stringify(outerData, null, 2)}\n\n`);
 
         // Check for error in outer response
         if (outerData.error) {
           throw new Error(outerData.error);
         }
 
+        // Get the body
+        const body = outerData.body;
+        console.log('Response body:', body);
+        setDebug(prev => prev + `Response body:\n${JSON.stringify(body, null, 2)}\n\n`);
+
         // Parse the inner body if it's a string
-        const innerData = typeof outerData.body === 'string' 
-          ? JSON.parse(outerData.body) 
-          : outerData.body;
+        const innerData = typeof body === 'string' ? JSON.parse(body) : body;
+        console.log('Parsed inner data:', innerData);
+        setDebug(prev => prev + `Parsed inner data:\n${JSON.stringify(innerData, null, 2)}\n\n`);
 
         // Check for error in inner response
         if (innerData.error) {
           throw new Error(innerData.error);
         }
 
-        return {
-          answer: innerData.answer || "No answer found",
-          sources: innerData.sources || []
-        };
+        // Extract answer and sources
+        const answer = innerData.answer || "No answer found";
+        const sources = innerData.sources || [];
+        console.log('Extracted data:', { answer, sources });
+        setDebug(prev => prev + `Final extracted data:\n${JSON.stringify({ answer, sources }, null, 2)}`);
+
+        return { answer, sources };
       } catch (error) {
         console.error('Error parsing response:', error);
-        throw new Error('Failed to parse chat response');
+        setDebug(prev => prev + `\nError occurred: ${error.message}`);
+        throw new Error(`Failed to parse chat response: ${error.message}`);
       }
     },
     onSuccess: (data) => {
@@ -698,6 +711,9 @@ const CourseChat = ({ course }: { course: Course }) => {
       timestamp: new Date().toISOString()
     };
     setChatHistory(prev => [...prev, userMessage]);
+
+    // Clear debug before new request
+    setDebug("");
 
     // Send to API
     chatMutation.mutate(message);
@@ -750,7 +766,7 @@ const CourseChat = ({ course }: { course: Course }) => {
                     {new Date(msg.timestamp).toLocaleTimeString()}
                   </time>
                 </div>
-                {'sources' in msg && msg.sources && (
+                {'sources' in msg && msg.sources && msg.sources.length > 0 && (
                   <div className="mt-2 text-xs border-t pt-2">
                     <p className="font-medium">Sources:</p>
                     <ul className="list-disc list-inside">
@@ -796,6 +812,14 @@ const CourseChat = ({ course }: { course: Course }) => {
             <p className="text-sm text-destructive mt-2">{error}</p>
           )}
         </form>
+        {debug && (
+          <div className="mt-4 p-4 bg-muted rounded-lg">
+            <p className="font-medium mb-2">Debug Information:</p>
+            <pre className="text-xs whitespace-pre-wrap overflow-x-auto">
+              {debug}
+            </pre>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -925,7 +949,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
               <FormItem>
                 <FormLabel>Title</FormLabel>
                 <FormControl>
-                  <Input {...field} required />
+                  <Input{...field} required />
                 </FormControl>
                 <FormMessage />
               </FormItem>
