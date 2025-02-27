@@ -629,13 +629,36 @@ const CourseChat = ({ course }: { course: Course }) => {
         })
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to send message");
-      }
+      const responseText = await response.text();
+      console.log('Raw response:', responseText);
 
-      const data = await response.json();
-      return data;
+      try {
+        // Parse the response text to JSON
+        const outerData = JSON.parse(responseText);
+
+        // Check for error in outer response
+        if (outerData.error) {
+          throw new Error(outerData.error);
+        }
+
+        // Parse the inner body if it's a string
+        const innerData = typeof outerData.body === 'string' 
+          ? JSON.parse(outerData.body) 
+          : outerData.body;
+
+        // Check for error in inner response
+        if (innerData.error) {
+          throw new Error(innerData.error);
+        }
+
+        return {
+          answer: innerData.answer || "No answer found",
+          sources: innerData.sources || []
+        };
+      } catch (error) {
+        console.error('Error parsing response:', error);
+        throw new Error('Failed to parse chat response');
+      }
     },
     onSuccess: (data) => {
       const newMessage = {
