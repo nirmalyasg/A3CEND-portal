@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -32,6 +31,39 @@ import { z } from "zod";
 import { useNavigate, useParams } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
+
+// Constants for the knowledge base creation steps
+const CREATION_STEPS = ["details", "vector-store", "data-source", "embeddings", "review"] as const;
+
+// Knowledge Base Settings Schema
+const knowledgeBaseSchema = z.object({
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(50, "Maximum 50 characters")
+    .regex(/^[a-zA-Z0-9-]+$/, "Only alphanumeric characters and hyphens are allowed"),
+  description: z.string().max(200, "Maximum 200 characters").optional(),
+  vectorStore: z.object({
+    type: z.literal("vector"),
+    dimensions: z.number().default(1536),
+  }),
+  dataSource: z.object({
+    type: z.literal("s3"),
+    config: z.object({
+      bucketName: z.string(),
+      prefix: z.string(),
+      fileTypes: z.array(z.string())
+    })
+  }),
+  embeddingModel: z.object({
+    modelId: z.string().default("amazon.titan-embed-text-v1"),
+    maxTokens: z.number().min(1).max(4096),
+    chunkSize: z.number().min(1).max(1000),
+    overlapSize: z.number().min(0).max(100)
+  })
+});
+
+type KnowledgeBaseConfig = z.infer<typeof knowledgeBaseSchema>;
 
 // Types and Constants
 type Skill = {
