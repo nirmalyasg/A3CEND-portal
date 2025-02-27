@@ -68,12 +68,25 @@ const ElearningPage = () => {
       setUploadingFile(true);
       const title = form.getValues("title");
 
+      if (!title) {
+        toast({
+          title: "Title required",
+          description: "Please enter a course title before uploading",
+          variant: "destructive",
+        });
+        return;
+      }
+
       // Get signed URL for upload
       const urlResponse = await apiRequest("GET", `/api/elearning/upload-url?filename=${encodeURIComponent(file.name)}&courseTitle=${encodeURIComponent(title)}`);
+      if (!urlResponse.ok) {
+        throw new Error("Failed to get upload URL");
+      }
+
       const { uploadUrl, key, packageUrl, launchUrl } = await urlResponse.json();
 
       // Upload file directly to S3
-      await fetch(uploadUrl, {
+      const uploadResponse = await fetch(uploadUrl, {
         method: "PUT",
         body: file,
         headers: {
@@ -81,14 +94,22 @@ const ElearningPage = () => {
         },
       });
 
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload file to S3");
+      }
+
       // Extract the package
       const extractResponse = await apiRequest("GET", `/api/elearning/extract?key=${encodeURIComponent(key)}`);
-      const { success, error } = await extractResponse.json();
+      if (!extractResponse.ok) {
+        throw new Error("Failed to extract package");
+      }
 
+      const { success, error } = await extractResponse.json();
       if (!success) {
         throw new Error(error || "Failed to extract package");
       }
 
+      // Update form with URLs
       form.setValue("packageUrl", packageUrl);
       form.setValue("launchUrl", launchUrl);
 
@@ -100,7 +121,7 @@ const ElearningPage = () => {
       console.error("Upload error:", error);
       toast({
         title: "Upload failed",
-        description: "Failed to upload or extract course package",
+        description: error instanceof Error ? error.message : "Failed to upload or extract course package",
         variant: "destructive",
       });
     } finally {
@@ -242,7 +263,7 @@ const ElearningPage = () => {
                         {uploadingFile && <Loader2 className="h-4 w-4 animate-spin" />}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {!form.getValues("title") 
+                        {!form.getValues("title")
                           ? "Please fill in the course title before uploading"
                           : "Upload your SCORM or HTML5 package (.zip file)"}
                       </p>
