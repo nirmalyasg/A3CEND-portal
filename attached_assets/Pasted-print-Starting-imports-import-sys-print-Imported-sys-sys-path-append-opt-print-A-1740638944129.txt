@@ -1,0 +1,125 @@
+print("Starting imports...")
+
+import sys
+print("Imported sys")
+sys.path.append('/opt')
+print("Added /opt to path")
+
+import json
+print("Imported json")
+import boto3
+print("Imported boto3")
+import time
+print("Imported time")
+import os
+print("Imported os")
+from typing import Dict, List, Any
+print("Imported typing")
+import io
+print("Imported io")
+import urllib.parse
+
+print("About to import PyPDF2")
+from PyPDF2 import PdfReader
+print("Imported PyPDF2")
+
+print("About to import OpenAI")
+from openai import OpenAI
+print("Imported OpenAI")
+
+# AWS Clients
+s3_client = boto3.client("s3")
+dynamodb = boto3.resource("dynamodb")
+
+# Constants
+TABLE_NAME = "BedrockKnowledgeBase"
+S3_BUCKET = "a3cend-kb"
+S3_PREFIX = "courses/"
+PINECONE_API_KEY = "pcsk_6wgxmo_CWKN2ryZTa6b9c5Rrb8s3xeNrAFBBmF7rJhTb3fNHvn3HSaL2EDuLBu24tKq7Df"
+PINECONE_HOST = "https://a3cendlms-o49ipjq.svc.aped-4627-b74a.pinecone.io"
+PINECONE_INDEX_NAME = "a3cendlms"
+OPENAI_API_KEY = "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"
+
+# Initialize OpenAI client
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+# Function to list objects in S3 for debugging
+def list_s3_objects(bucket_name, prefix):
+    """List objects in an S3 bucket path for debugging."""
+    try:
+        response = s3_client.list_objects_v2(Bucket=bucket_name, Prefix=prefix)
+        if 'Contents' in response:
+            print(f"✅ Found {len(response['Contents'])} files in '{prefix}':")
+            for obj in response['Contents']:
+                print(f" - {obj['Key']}")
+        else:
+            print(f"❌ No files found in '{prefix}'")
+    except Exception as e:
+        print(f"❌ Error listing S3 objects: {str(e)}")
+
+# Function to extract text from a PDF
+def extract_text_from_pdf(s3_bucket: str, s3_key: str) -> str:
+    """Extract text from PDF using PyPDF2."""
+    try:
+        decoded_key = urllib.parse.unquote_plus(s3_key)  # Fix encoding issue
+        print(f"✅ Decoded S3 Key: {decoded_key}")
+        
+        response = s3_client.get_object(Bucket=s3_bucket, Key=decoded_key)
+        pdf_file = io.BytesIO(response['Body'].read())
+        
+        text = ""
+        reader = PdfReader(pdf_file)
+        for page in reader.pages:
+            page_text = page.extract_text()
+            if page_text:
+                text += page_text + "\n"
+        
+        return text.strip()
+    except Exception as e:
+        print(f"❌ Error extracting text from PDF: {str(e)}")
+        raise
+
+# Updated Lambda Handler
+def lambda_handler(event: Dict[str, Any], context: Any) -> Dict[str, str]:
+    print("Received event:", json.dumps(event, indent=2))
+
+    for record in event.get("Records", []):
+        try:
+            bucket_name = record["s3"]["bucket"]["name"]
+            object_key = record["s3"]["object"]["key"]
+            print(f"Processing: Bucket: {bucket_name}, Key: {object_key}")
+            
+            if not object_key.startswith(S3_PREFIX):
+                print(f"Skipping file {object_key}, not in '{S3_PREFIX}'")
+                continue
+            
+            path_parts = object_key.split('/')
+            if len(path_parts) < 3:
+                print(f"Invalid path structure: {object_key}")
+                continue
+            
+            course_name = path_parts[1]
+            print(f"Processing course: {course_name}")
+            
+            # List files in the directory for debugging
+            list_s3_objects(S3_BUCKET, f"courses/{course_name}/")
+
+            # Extract text from PDF
+            text = extract_text_from_pdf(bucket_name, object_key)
+            if not text:
+                print("No text extracted from document.")
+                continue
+
+            print(f"Successfully extracted text from PDF: {len(text)} characters")
+        
+        except Exception as e:
+            print(f"Error processing record: {str(e)}")
+            return {
+                "status": "error",
+                "message": str(e)
+            }
+
+    return {
+        "status": "success",
+        "message": "Successfully processed all records"
+    }
