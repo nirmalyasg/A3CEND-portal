@@ -117,8 +117,6 @@ export default function DashboardLayout({
     }
   };
 
-  const currentSection = navSections.find(section => section.id === activeSection);
-
   const NavLink = ({ to, icon: Icon, label }: NavItem) => {
     const isActive = window.location.pathname.startsWith(to);
     return (
@@ -127,7 +125,7 @@ export default function DashboardLayout({
         className={cn(
           "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
           isActive
-            ? "bg-primary text-primary-foreground shadow-sm"
+            ? "bg-primary/10 text-primary font-medium"
             : "hover:bg-primary/5 text-muted-foreground hover:text-foreground"
         )}
       >
@@ -139,9 +137,9 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 shadow-sm">
-        <div className="flex items-center justify-between px-4 h-full max-w-[1400px] mx-auto">
-          <div className="flex items-center gap-8">
+      <header className="h-16 border-b bg-white sticky top-0 z-50">
+        <div className="flex items-center h-full max-w-[1400px] mx-auto px-4">
+          <div className="flex items-center gap-8 flex-1">
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
                 <Button variant="ghost" size="icon" className="hover:bg-primary/5">
@@ -154,7 +152,7 @@ export default function DashboardLayout({
                     <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
                       {!logoError ? (
                         <img
-                          src="Logo horizontal.png"
+                          src="/attached_assets/Logo horizontal.png"
                           alt="A3CEND Learning"
                           className="h-8 w-auto"
                           style={{ objectFit: 'contain', maxHeight: '32px' }}
@@ -190,7 +188,7 @@ export default function DashboardLayout({
             <Link to="/" className="flex items-center gap-2">
               {!logoError ? (
                 <img
-                  src="Logo horizontal.png"
+                  src="/attached_assets/Logo horizontal.png"
                   alt="A3CEND Learning"
                   className="h-8 w-auto"
                   style={{ objectFit: 'contain', maxHeight: '32px' }}
@@ -204,14 +202,14 @@ export default function DashboardLayout({
               )}
             </Link>
 
-            <nav className="hidden md:flex items-center gap-2">
+            <nav className="hidden md:flex items-center gap-1">
               {navSections.map(section => (
                 <Button
                   key={section.id}
                   variant={activeSection === section.id ? "default" : "ghost"}
                   className={cn(
-                    "flex items-center gap-2 px-4 py-2 transition-all duration-200",
-                    activeSection === section.id
+                    "flex items-center gap-2 px-6 py-2 rounded-full transition-all duration-200",
+                    activeSection === section.id 
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "hover:bg-primary/5"
                   )}
@@ -225,7 +223,7 @@ export default function DashboardLayout({
           </div>
 
           {user && (
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-6 ml-auto">
               <div className="hidden md:flex items-center gap-4">
                 <Avatar className="h-9 w-9 ring-2 ring-primary/10">
                   <AvatarImage src={user.profileImage || undefined} />
