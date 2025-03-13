@@ -1,9 +1,8 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
-  User,
   BookOpen,
   GraduationCap,
   Award,
@@ -20,15 +19,68 @@ import {
   Briefcase,
   Brain,
   FileUp,
-  Menu
+  ChevronDown
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+interface NavSection {
+  id: string;
+  label: string;
+  icon: any;
+  items: {
+    to: string;
+    label: string;
+    icon: any;
+  }[];
+}
+
+const navSections: NavSection[] = [
+  {
+    id: "learning",
+    label: "Learning",
+    icon: BookOpen,
+    items: [
+      { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
+      { to: "/courses", label: "Courses", icon: BookOpen },
+      { to: "/elearning", label: "E-Learning", icon: FileUp },
+      { to: "/assessments", label: "Assessments", icon: GraduationCap },
+      { to: "/webinars", label: "Webinars", icon: Video },
+      { to: "/coaching", label: "Coaching", icon: Headphones },
+    ]
+  },
+  {
+    id: "skills",
+    label: "Skills",
+    icon: Award,
+    items: [
+      { to: "/skills", label: "My Skills", icon: Award },
+      { to: "/skill-framework", label: "Skill Framework", icon: Network },
+      { to: "/skill-management", label: "Skill Management", icon: Settings },
+      { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
+    ]
+  },
+  {
+    id: "admin",
+    label: "Administration",
+    icon: Settings,
+    items: [
+      { to: "/admin/employees", label: "Manage Employees", icon: Users2 },
+      { to: "/admin/roles", label: "Role Management", icon: Briefcase },
+      { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users },
+      { to: "/coaching-admin", label: "Coach Administration", icon: Headphones },
+      { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
+    ]
+  }
+];
 
 export default function DashboardLayout({
   children,
@@ -46,7 +98,7 @@ export default function DashboardLayout({
   const { user, logoutMutation } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("learning");
 
   const handleLogout = async () => {
     try {
@@ -57,105 +109,17 @@ export default function DashboardLayout({
     }
   };
 
-  const NavLink = ({ to, icon: Icon, children }: { to: string; icon: any; children: ReactNode }) => {
-    const isActive = location.pathname === to;
-    return (
-      <Link
-        to={to}
-        className={cn(
-          "flex items-center gap-2 p-2 rounded-lg transition-colors cursor-pointer",
-          isActive
-            ? "bg-primary-foreground/15 text-primary-foreground"
-            : "hover:bg-primary-foreground/10 text-primary-foreground/80"
-        )}
-      >
-        <Icon className="h-4 w-4" />
-        <span>{children}</span>
-      </Link>
-    );
-  };
-
-  const NavSection = ({ title, children }: { title: string; children: ReactNode }) => (
-    <div className="space-y-2">
-      <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">{title}</h2>
-      {children}
-    </div>
-  );
-
-  const Navigation = () => (
-    <nav className="p-4 space-y-6">
-      <NavSection title="Dashboard">
-        <NavLink to="/" icon={Home}>Home</NavLink>
-      </NavSection>
-
-      <NavSection title="Learning">
-        <NavLink to="/learning-paths" icon={RouteIcon}>Learning Paths</NavLink>
-        <NavLink to="/courses" icon={BookOpen}>Courses</NavLink>
-        <NavLink to="/elearning" icon={FileUp}>E-Learning Courses</NavLink>
-        <NavLink to="/assessments" icon={GraduationCap}>Assessments</NavLink>
-        <NavLink to="/webinars" icon={Video}>Webinars</NavLink>
-        <NavLink to="/coaching" icon={Headphones}>Coaching</NavLink>
-      </NavSection>
-
-      <NavSection title="Skills">
-        <NavLink to="/skills" icon={Award}>My Skills</NavLink>
-      </NavSection>
-
-      {user?.isAdmin && (
-        <NavSection title="Administration">
-          <NavLink to="/admin/employees" icon={Users2}>Manage Employees</NavLink>
-          <NavLink to="/admin/roles" icon={Briefcase}>Role Management</NavLink>
-          <NavLink to="/employee-cohorts" icon={Users}>Employee Cohorts</NavLink>
-          <NavLink to="/skill-framework" icon={Network}>Skill Framework</NavLink>
-          <NavLink to="/skill-management" icon={Settings}>Skill Management</NavLink>
-          <NavLink to="/skill-analytics" icon={BarChart2}>Skill Analytics</NavLink>
-          <NavLink to="/coaching-admin" icon={Headphones}>Coach Administration</NavLink>
-          <NavLink to="/coaching/cohorts" icon={Users}>Coach Cohorts</NavLink>
-        </NavSection>
-      )}
-
-      {user?.isAdmin && courseId && onToggleAI && (
-        <div className="border-t border-primary-foreground/20 pt-4">
-          <NavSection title="Course Settings">
-            <div className="p-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Brain className="h-4 w-4" />
-                  <span className="text-sm">AI Assistant</span>
-                </div>
-                <Switch
-                  checked={aiEnabled}
-                  onCheckedChange={onToggleAI}
-                  disabled={isToggling}
-                />
-              </div>
-              <p className="text-xs text-primary-foreground/60 mt-1">
-                {aiEnabled ? 'Assistant is active' : 'Assistant is disabled'}
-              </p>
-            </div>
-          </NavSection>
-        </div>
-      )}
-    </nav>
-  );
+  const currentSection = navSections.find(section => 
+    section.items.some(item => location.pathname.startsWith(item.to))
+  )?.id || "learning";
 
   return (
     <div className="min-h-screen bg-background">
       {/* Top Navigation Bar */}
       <header className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
         <div className="flex items-center justify-between px-4 h-full max-w-[1400px] mx-auto">
-          {/* Logo and Mobile Menu */}
-          <div className="flex items-center gap-2">
-            <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
-              <SheetTrigger asChild className="lg:hidden">
-                <Button variant="ghost" size="icon">
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[300px] bg-primary text-primary-foreground p-0">
-                <Navigation />
-              </SheetContent>
-            </Sheet>
+          {/* Logo and Main Navigation */}
+          <div className="flex items-center gap-8">
             <Link to="/" className="cursor-pointer">
               <img
                 src="/logo-horizontal.png"
@@ -164,6 +128,40 @@ export default function DashboardLayout({
                 style={{ objectFit: 'contain', maxHeight: '32px' }}
               />
             </Link>
+
+            <nav className="hidden md:flex items-center gap-6">
+              {navSections.map(section => (
+                <DropdownMenu key={section.id}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className={cn(
+                        "flex items-center gap-2",
+                        currentSection === section.id && "bg-accent"
+                      )}
+                      onClick={() => setActiveSection(section.id)}
+                    >
+                      <section.icon className="h-4 w-4" />
+                      {section.label}
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-56">
+                    {section.items.map(item => (
+                      <DropdownMenuItem key={item.to} asChild>
+                        <Link
+                          to={item.to}
+                          className="flex items-center gap-2 w-full"
+                        >
+                          <item.icon className="h-4 w-4" />
+                          {item.label}
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ))}
+            </nav>
           </div>
 
           {/* User Info and Actions */}
@@ -171,7 +169,7 @@ export default function DashboardLayout({
             <div className="flex items-center gap-4">
               <div className="hidden md:flex items-center gap-3">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={user.avatarUrl} />
+                  <AvatarImage src={user.profileImage || undefined} />
                   <AvatarFallback>{user.displayName?.[0] || user.username[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
@@ -203,18 +201,11 @@ export default function DashboardLayout({
         </div>
       </header>
 
-      <div className="flex h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
-        {/* Left Sidebar - Hidden on mobile */}
-        <div className="hidden lg:block w-64 bg-primary text-primary-foreground">
-          <Navigation />
-        </div>
-
-        {/* Main Content */}
-        <div className="flex-1 overflow-y-auto bg-background">
-          <main className="min-h-full">
-            {children}
-          </main>
-        </div>
+      {/* Main Content */}
+      <div className="max-w-[1400px] mx-auto">
+        <main className="min-h-[calc(100vh-4rem)] p-6">
+          {children}
+        </main>
       </div>
     </div>
   );
