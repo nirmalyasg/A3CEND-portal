@@ -37,7 +37,7 @@ const LoadingSkeleton = () => (
   </div>
 );
 
-const StatsCard = ({ title, value, description, icon: Icon }: { 
+const StatsCard = ({ title, value, description, icon: Icon }: {
   title: string;
   value: string | number;
   description?: string;
@@ -98,7 +98,7 @@ export default function HomePage() {
     enabled: user?.isAdmin,
   });
 
-  const isLoading = loadingEnrollments || loadingComponents || loadingEmployees || 
+  const isLoading = loadingEnrollments || loadingComponents || loadingEmployees ||
                     loadingCohorts || loadingCourses || loadingPaths;
 
   if (isLoading) {
@@ -165,7 +165,7 @@ export default function HomePage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <UsersIcon className="h-5 w-5" />
+                  <Users className="h-5 w-5" />
                   Employee Management
                 </CardTitle>
                 <CardDescription>Quick access to employee administration</CardDescription>
