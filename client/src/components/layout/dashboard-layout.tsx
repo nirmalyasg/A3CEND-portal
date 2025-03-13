@@ -149,9 +149,11 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <Link href="/" onClick={() => setIsMobileNavOpen(false)}>
-                      <Logo />
-                    </Link>
+                    <div onClick={() => setIsMobileNavOpen(false)}>
+                      <Link href="/">
+                        <a><Logo /></a>
+                      </Link>
+                    </div>
                   </div>
                   <div className="space-y-6">
                     {navSections.map((section) => (
@@ -163,17 +165,15 @@ export default function DashboardLayout({
                         <div className="space-y-1">
                           {section.items.map((item) => (
                             <Link key={item.href} href={item.href}>
-                              <Button
-                                variant="ghost"
-                                className={cn(
-                                  "w-full justify-start gap-3",
-                                  window.location.pathname.startsWith(item.href) && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-                                )}
-                                onClick={() => setIsMobileNavOpen(false)}
-                              >
+                              <a className={cn(
+                                "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
+                                window.location.pathname.startsWith(item.href)
+                                  ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+                                  : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
+                              )} onClick={() => setIsMobileNavOpen(false)}>
                                 <item.icon className="h-4 w-4" />
                                 <span>{item.label}</span>
-                              </Button>
+                              </a>
                             </Link>
                           ))}
                         </div>
@@ -185,7 +185,7 @@ export default function DashboardLayout({
             </Sheet>
 
             <Link href="/">
-              <Logo />
+              <a><Logo /></a>
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
@@ -256,16 +256,15 @@ export default function DashboardLayout({
               </div>
               {currentSection.items.map((item) => (
                 <Link key={item.href} href={item.href}>
-                  <Button
-                    variant="ghost"
-                    className={cn(
-                      "w-full justify-start gap-3",
-                      window.location.pathname.startsWith(item.href) && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-                    )}
-                  >
+                  <a className={cn(
+                    "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
+                    window.location.pathname.startsWith(item.href)
+                      ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+                      : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
+                  )}>
                     <item.icon className="h-4 w-4" />
                     <span>{item.label}</span>
-                  </Button>
+                  </a>
                 </Link>
               ))}
             </div>
