@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Webinar, insertWebinarSchema, type Skill } from "@shared/schema";
@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
+const MEETING_TYPES = ["teams", "zoom", "other"] as const;
 
 interface LearningPathComponents {
   courses: any[];
@@ -36,11 +37,25 @@ interface FilterState {
   skillId?: number;
 }
 
+interface EmployeeOption {
+  value: string;
+  label: string;
+}
+
+interface CohortOption {
+  value: string;
+  label: string;
+}
+
 const createWebinarSchema = insertWebinarSchema.extend({
   format: z.enum(WEBINAR_FORMATS),
+  meetingType: z.enum(MEETING_TYPES).default("teams"),
   scheduledAt: z.string()
     .min(1, "Scheduled date and time is required")
-    .transform((val) => new Date(val))
+    .transform((val) => new Date(val)),
+  attendeeIds: z.array(z.string()).optional(),
+  cohortIds: z.array(z.string()).optional(),
+  sendCalendarInvites: z.boolean().default(true)
 });
 
 export default function WebinarsPage() {
@@ -66,6 +81,36 @@ export default function WebinarsPage() {
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
   });
+  
+  // Query for employees
+  const { data: employees } = useQuery<any[]>({
+    queryKey: ['/api/employees'],
+    enabled: user?.isAdmin,
+  });
+  
+  // Query for cohorts
+  const { data: cohorts } = useQuery<any[]>({
+    queryKey: ['/api/coach-cohorts'],
+    enabled: user?.isAdmin,
+  });
+  
+  // Format employees for multi-select
+  const employeeOptions: EmployeeOption[] = useMemo(() => {
+    if (!employees) return [];
+    return employees.map(employee => ({
+      value: employee.id.toString(),
+      label: `${employee.firstName} ${employee.lastName} (${employee.jobTitle})`
+    }));
+  }, [employees]);
+  
+  // Format cohorts for multi-select
+  const cohortOptions: CohortOption[] = useMemo(() => {
+    if (!cohorts) return [];
+    return cohorts.map(cohort => ({
+      value: cohort.id.toString(),
+      label: cohort.name
+    }));
+  }, [cohorts]);
 
   // Get unique categories and competency areas from skills
   const categories = Array.from(new Set(skills?.map(skill => skill.category) || []));

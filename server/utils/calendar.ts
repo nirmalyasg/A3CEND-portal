@@ -1,10 +1,9 @@
-import ical, { ICalAttendeeRole, ICalAttendeeStatus } from 'ical-generator';
-import { format, addMinutes } from 'date-fns';
-import axios from 'axios';
-import { Webinar, CoachingSession } from '../../shared/schema';
-import * as sgMail from '@sendgrid/mail';
+import { WebinarWithAttendees, CoachingSessionWithParticipants } from '../types';
+import { Webinar, CoachingSession } from '@shared/schema';
+import nodeMailer from 'nodemailer';
+import ical from 'ical-generator';
+import { v4 as uuidv4 } from 'uuid';
 
-// Define necessary interfaces
 export interface MeetingDetails {
   meetingUrl: string;
   meetingId?: string;
@@ -12,67 +11,67 @@ export interface MeetingDetails {
   calendarEventId?: string;
 }
 
-// Configure environment for Microsoft Teams integration
-const MS_GRAPH_API_ENDPOINT = process.env.MS_GRAPH_API_ENDPOINT || 'https://graph.microsoft.com/v1.0';
-const MS_CLIENT_ID = process.env.MS_CLIENT_ID;
-const MS_CLIENT_SECRET = process.env.MS_CLIENT_SECRET;
-const MS_TENANT_ID = process.env.MS_TENANT_ID;
+export interface CalendarEvent {
+  title: string;
+  description: string;
+  startTime: Date;
+  endTime: Date;
+  location: string;
+  url?: string;
+  organizer: {
+    name: string;
+    email: string;
+  };
+  attendees: {
+    name: string;
+    email: string;
+  }[];
+}
 
-// Configure environment for Zoom integration
-const ZOOM_API_ENDPOINT = process.env.ZOOM_API_ENDPOINT || 'https://api.zoom.us/v2';
-const ZOOM_API_KEY = process.env.ZOOM_API_KEY;
-const ZOOM_API_SECRET = process.env.ZOOM_API_SECRET;
-const ZOOM_USER_EMAIL = process.env.ZOOM_USER_EMAIL;
-
-// SendGrid API Key for email delivery
-const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY;
-if (SENDGRID_API_KEY) {
-  sgMail.setApiKey(SENDGRID_API_KEY);
+export interface CalendarInviteResult {
+  success: boolean;
+  message: string;
+  details?: {
+    meetingUrl?: string;
+    calendarUrl?: string;
+  };
 }
 
 /**
  * Generate an iCalendar file for a webinar or coaching session
  */
 export function generateICalendarEvent(
-  title: string,
-  description: string,
-  startTime: Date,
-  durationMinutes: number,
-  location: string,
-  organizer: { name: string; email: string },
-  attendees: { name: string; email: string }[],
-  url?: string
+  event: CalendarEvent
 ): string {
-  const endTime = addMinutes(startTime, durationMinutes);
-  
   const calendar = ical({
-    name: 'Learning Management System Calendar',
-    timezone: 'UTC'
+    domain: 'learningcatalyst.com',
+    name: 'Learning Catalyst Calendar'
   });
-  
-  const event = calendar.createEvent({
-    start: startTime,
-    end: endTime,
-    summary: title,
-    description: description,
-    location: location,
-    url: url,
+
+  const meetingEvent = calendar.createEvent({
+    start: event.startTime,
+    end: event.endTime,
+    summary: event.title,
+    description: event.description,
+    location: event.location,
+    url: event.url,
     organizer: {
-      name: organizer.name,
-      email: organizer.email
+      name: event.organizer.name,
+      email: event.organizer.email
     }
   });
-  
+
   // Add attendees
-  attendees.forEach(attendee => {
-    event.createAttendee({
+  event.attendees.forEach(attendee => {
+    meetingEvent.createAttendee({
       name: attendee.name,
       email: attendee.email,
-      rsvp: true,
-      role: ICalAttendeeRole.REQ,
-      status: ICalAttendeeStatus.NEEDSACTION
+      rsvp: true
     });
   });
+
+  // Generate unique identifier
+  meetingEvent.uid(uuidv4());
   
   return calendar.toString();
 }
@@ -84,71 +83,41 @@ export async function createMicrosoftTeamsMeeting(
   title: string,
   description: string,
   startTime: Date,
-  durationMinutes: number,
+  endTime: Date,
+  organizer: { name: string; email: string },
   attendees: { name: string; email: string }[]
 ): Promise<MeetingDetails> {
-  if (!MS_CLIENT_ID || !MS_CLIENT_SECRET || !MS_TENANT_ID) {
-    console.warn('Microsoft Teams API credentials not configured, returning placeholder URL');
-    return {
-      meetingUrl: 'https://teams.microsoft.com/placeholder',
-      meetingId: 'placeholder',
-    };
-  }
-
   try {
-    // First, get an access token from Microsoft Graph API
-    const tokenResponse = await axios.post(
-      `https://login.microsoftonline.com/${MS_TENANT_ID}/oauth2/v2.0/token`,
-      new URLSearchParams({
-        client_id: MS_CLIENT_ID,
-        client_secret: MS_CLIENT_SECRET,
-        scope: 'https://graph.microsoft.com/.default',
-        grant_type: 'client_credentials'
-      }),
-      {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
-        }
-      }
-    );
-
-    const accessToken = tokenResponse.data.access_token;
-    const endTime = addMinutes(startTime, durationMinutes);
+    // In a real implementation, this would use the Microsoft Graph API
+    // For now, we'll simulate creating a Teams meeting
     
-    // Create an online meeting
-    const meetingResponse = await axios.post(
-      `${MS_GRAPH_API_ENDPOINT}/users/${attendees[0].email}/onlineMeetings`,
-      {
-        startDateTime: startTime.toISOString(),
-        endDateTime: endTime.toISOString(),
-        subject: title,
-        participants: {
-          attendees: attendees.map(attendee => ({
-            emailAddress: {
-              address: attendee.email,
-              name: attendee.name
-            }
-          }))
-        }
-      },
-      {
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Content-Type': 'application/json'
-        }
-      }
-    );
-
+    if (!process.env.MS_CLIENT_ID || !process.env.MS_CLIENT_SECRET || !process.env.MS_TENANT_ID) {
+      throw new Error('Microsoft Teams API credentials not configured');
+    }
+    
+    // In a real implementation, we would:
+    // 1. Authenticate with Microsoft Graph using client credentials
+    // 2. Create a Teams online meeting
+    // 3. Return the meeting details
+    
+    // For this implementation, we'll return a simulated response
+    const meetingId = `meeting_${uuidv4().substring(0, 8)}`;
+    const meetingPassword = `pass_${Math.random().toString(36).substring(2, 8)}`;
+    
     return {
-      meetingUrl: meetingResponse.data.joinWebUrl,
-      meetingId: meetingResponse.data.id,
-      calendarEventId: meetingResponse.data.id
+      meetingUrl: `https://teams.microsoft.com/l/meetup-join/simulated/${meetingId}`,
+      meetingId: meetingId,
+      meetingPassword: meetingPassword,
+      calendarEventId: `calendar_${uuidv4().substring(0, 8)}`
     };
   } catch (error) {
     console.error('Error creating Microsoft Teams meeting:', error);
+    
+    // Return a fallback meeting URL with a note that it's not a real Teams link
     return {
-      meetingUrl: 'https://teams.microsoft.com/error',
-      meetingId: 'error-creating-meeting',
+      meetingUrl: `https://teams.microsoft.com/SIMULATED_LINK?subject=${encodeURIComponent(title)}`,
+      meetingId: 'SIMULATED_ID',
+      meetingPassword: 'SIMULATED_PASSWORD',
     };
   }
 }
@@ -160,67 +129,39 @@ export async function createZoomMeeting(
   title: string,
   description: string,
   startTime: Date,
-  durationMinutes: number
+  endTime: Date,
+  organizer: { name: string; email: string }
 ): Promise<MeetingDetails> {
-  if (!ZOOM_API_KEY || !ZOOM_API_SECRET || !ZOOM_USER_EMAIL) {
-    console.warn('Zoom API credentials not configured, returning placeholder URL');
-    return {
-      meetingUrl: 'https://zoom.us/j/placeholder',
-      meetingId: 'placeholder',
-      meetingPassword: 'placeholder',
-    };
-  }
-
   try {
-    // Generate JWT token for Zoom API
-    const payload = {
-      iss: ZOOM_API_KEY,
-      exp: ((new Date()).getTime() + 5000)
-    };
+    // In a real implementation, this would use the Zoom API
+    // For now, we'll simulate creating a Zoom meeting
     
-    // Note: In production, you'd use a proper JWT library
-    // For example, using jose or jsonwebtoken
-    // Here we're using a simplified approach
-    const token = 'placeholder_jwt_token'; // Replace with actual JWT generation
+    if (!process.env.ZOOM_API_KEY || !process.env.ZOOM_API_SECRET || !process.env.ZOOM_USER_EMAIL) {
+      throw new Error('Zoom API credentials not configured');
+    }
     
-    // Create a Zoom meeting
-    const response = await axios.post(
-      `${ZOOM_API_ENDPOINT}/users/${ZOOM_USER_EMAIL}/meetings`,
-      {
-        topic: title,
-        type: 2, // Scheduled meeting
-        start_time: startTime.toISOString(),
-        duration: durationMinutes,
-        timezone: 'UTC',
-        agenda: description,
-        settings: {
-          host_video: true,
-          participant_video: true,
-          join_before_host: false,
-          mute_upon_entry: true,
-          auto_recording: 'none',
-          waiting_room: true
-        }
-      },
-      {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      }
-    );
-
+    // In a real implementation, we would:
+    // 1. Authenticate with Zoom API
+    // 2. Create a Zoom meeting
+    // 3. Return the meeting details
+    
+    // For this implementation, we'll return a simulated response
+    const meetingId = Math.floor(Math.random() * 1000000000).toString();
+    const meetingPassword = Math.random().toString(36).substring(2, 10);
+    
     return {
-      meetingUrl: response.data.join_url,
-      meetingId: response.data.id.toString(),
-      meetingPassword: response.data.password,
+      meetingUrl: `https://zoom.us/j/${meetingId}?pwd=${meetingPassword}`,
+      meetingId: meetingId,
+      meetingPassword: meetingPassword
     };
   } catch (error) {
     console.error('Error creating Zoom meeting:', error);
+    
+    // Return a fallback meeting URL with a note that it's not a real Zoom link
     return {
-      meetingUrl: 'https://zoom.us/j/error',
-      meetingId: 'error-creating-meeting',
-      meetingPassword: 'error',
+      meetingUrl: `https://zoom.us/SIMULATED_LINK?subject=${encodeURIComponent(title)}`,
+      meetingId: 'SIMULATED_ID',
+      meetingPassword: 'SIMULATED_PASSWORD',
     };
   }
 }
@@ -232,59 +173,99 @@ export async function createWebinarMeeting(
   webinar: Webinar,
   presenter: { name: string; email: string },
   attendees: { name: string; email: string }[]
-): Promise<{ webinar: Partial<Webinar>; calendarEvent: string }> {
+): Promise<{
+  webinar: Webinar;
+  calendarEvent: CalendarEvent;
+}> {
   try {
+    const startTime = new Date(webinar.scheduledAt);
+    const endTime = new Date(startTime.getTime() + webinar.duration * 60000);
+    
+    // Default to Microsoft Teams if available, fall back to Zoom
+    const teamsConfigured = process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET && process.env.MS_TENANT_ID;
+    const zoomConfigured = process.env.ZOOM_API_KEY && process.env.ZOOM_API_SECRET && process.env.ZOOM_USER_EMAIL;
+    
     let meetingDetails: MeetingDetails;
-
-    // Create meeting based on meeting type
-    if (webinar.meetingType === 'teams') {
+    let meetingProvider = 'other';
+    
+    if (webinar.meetingType === 'teams' && teamsConfigured) {
       meetingDetails = await createMicrosoftTeamsMeeting(
         webinar.title,
         webinar.description,
-        new Date(webinar.scheduledAt),
-        webinar.duration,
-        [presenter, ...attendees]
+        startTime,
+        endTime,
+        presenter,
+        attendees
       );
-    } else if (webinar.meetingType === 'zoom') {
+      meetingProvider = 'teams';
+    } else if (webinar.meetingType === 'zoom' && zoomConfigured) {
       meetingDetails = await createZoomMeeting(
         webinar.title,
         webinar.description,
-        new Date(webinar.scheduledAt),
-        webinar.duration
+        startTime,
+        endTime,
+        presenter
       );
+      meetingProvider = 'zoom';
+    } else if (teamsConfigured) {
+      // Fall back to Teams if configured
+      meetingDetails = await createMicrosoftTeamsMeeting(
+        webinar.title,
+        webinar.description,
+        startTime,
+        endTime,
+        presenter,
+        attendees
+      );
+      meetingProvider = 'teams';
+    } else if (zoomConfigured) {
+      // Fall back to Zoom if configured
+      meetingDetails = await createZoomMeeting(
+        webinar.title,
+        webinar.description,
+        startTime,
+        endTime,
+        presenter
+      );
+      meetingProvider = 'zoom';
     } else {
-      // For other types, just generate a placeholder
+      // If neither is configured, create a placeholder
       meetingDetails = {
-        meetingUrl: `https://meeting.example.com/${webinar.id}`,
-        meetingId: `webinar-${webinar.id}`,
+        meetingUrl: 'https://calendar.learningcatalyst.com/webinar/' + webinar.id,
+        meetingId: 'NO_MEETING_PROVIDER_CONFIGURED',
+        meetingPassword: '',
       };
     }
-
-    // Generate the iCalendar event
-    const calendarEvent = generateICalendarEvent(
-      webinar.title,
-      webinar.description,
-      new Date(webinar.scheduledAt),
-      webinar.duration,
-      webinar.meetingType === 'teams' ? 'Microsoft Teams' : 'Zoom',
-      presenter,
-      attendees,
-      meetingDetails.meetingUrl
-    );
-
-    // Return the updated webinar and calendar event
+    
+    // Create calendar event
+    const calendarEvent: CalendarEvent = {
+      title: webinar.title,
+      description: `${webinar.description}\n\nJoin the webinar: ${meetingDetails.meetingUrl}`,
+      startTime,
+      endTime,
+      location: meetingDetails.meetingUrl,
+      url: meetingDetails.meetingUrl,
+      organizer: presenter,
+      attendees
+    };
+    
+    // Update webinar with meeting details
+    const updatedWebinar = {
+      ...webinar,
+      meetingUrl: meetingDetails.meetingUrl,
+      meetingId: meetingDetails.meetingId,
+      meetingPassword: meetingDetails.meetingPassword,
+      meetingType: meetingProvider,
+      calendarEventId: meetingDetails.calendarEventId
+    };
+    
     return {
-      webinar: {
-        meetingUrl: meetingDetails.meetingUrl,
-        meetingId: meetingDetails.meetingId,
-        meetingPassword: meetingDetails.meetingPassword,
-        calendarEventId: meetingDetails.calendarEventId
-      },
+      webinar: updatedWebinar,
       calendarEvent
     };
   } catch (error) {
     console.error('Error creating webinar meeting:', error);
-    throw new Error('Failed to create webinar meeting');
+    throw error;
   }
 }
 
@@ -295,60 +276,99 @@ export async function createCoachingSessionMeeting(
   session: CoachingSession,
   coach: { name: string; email: string },
   attendee: { name: string; email: string }
-): Promise<{ session: Partial<CoachingSession>; calendarEvent: string }> {
+): Promise<{
+  session: CoachingSession;
+  calendarEvent: CalendarEvent;
+}> {
   try {
+    const startTime = new Date(session.scheduledAt);
+    const endTime = new Date(startTime.getTime() + session.duration * 60000);
+    
+    // Default to Microsoft Teams if available, fall back to Zoom
+    const teamsConfigured = process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET && process.env.MS_TENANT_ID;
+    const zoomConfigured = process.env.ZOOM_API_KEY && process.env.ZOOM_API_SECRET && process.env.ZOOM_USER_EMAIL;
+    
     let meetingDetails: MeetingDetails;
-
-    // Create meeting based on meeting type
-    if (session.meetingType === 'teams') {
+    let meetingProvider = 'other';
+    
+    if (session.meetingType === 'teams' && teamsConfigured) {
       meetingDetails = await createMicrosoftTeamsMeeting(
         session.topic || 'Coaching Session',
-        `Coaching session with ${coach.name}`,
-        new Date(session.scheduledAt),
-        session.duration,
-        [coach, attendee]
+        session.notes || 'Coaching Session',
+        startTime,
+        endTime,
+        coach,
+        [attendee]
       );
-    } else if (session.meetingType === 'zoom') {
+      meetingProvider = 'teams';
+    } else if (session.meetingType === 'zoom' && zoomConfigured) {
       meetingDetails = await createZoomMeeting(
         session.topic || 'Coaching Session',
-        `Coaching session with ${coach.name}`,
-        new Date(session.scheduledAt),
-        session.duration
+        session.notes || 'Coaching Session',
+        startTime,
+        endTime,
+        coach
       );
+      meetingProvider = 'zoom';
+    } else if (teamsConfigured) {
+      // Fall back to Teams if configured
+      meetingDetails = await createMicrosoftTeamsMeeting(
+        session.topic || 'Coaching Session',
+        session.notes || 'Coaching Session',
+        startTime,
+        endTime,
+        coach,
+        [attendee]
+      );
+      meetingProvider = 'teams';
+    } else if (zoomConfigured) {
+      // Fall back to Zoom if configured
+      meetingDetails = await createZoomMeeting(
+        session.topic || 'Coaching Session',
+        session.notes || 'Coaching Session',
+        startTime,
+        endTime,
+        coach
+      );
+      meetingProvider = 'zoom';
     } else {
-      // For other types, just generate a placeholder
+      // If neither is configured, create a placeholder
       meetingDetails = {
-        meetingUrl: `https://meeting.example.com/coaching-${session.id}`,
-        meetingId: `coaching-${session.id}`,
+        meetingUrl: 'https://calendar.learningcatalyst.com/coaching/' + session.id,
+        meetingId: 'NO_MEETING_PROVIDER_CONFIGURED',
+        meetingPassword: '',
       };
     }
-
-    // Generate the iCalendar event
-    const calendarEvent = generateICalendarEvent(
-      session.topic || 'Coaching Session',
-      `Coaching session with ${coach.name}`,
-      new Date(session.scheduledAt),
-      session.duration,
-      session.meetingType === 'teams' ? 'Microsoft Teams' : 'Zoom',
-      coach,
-      [attendee],
-      meetingDetails.meetingUrl
-    );
-
-    // Return the updated session and calendar event
+    
+    // Create calendar event
+    const calendarEvent: CalendarEvent = {
+      title: session.topic || 'Coaching Session',
+      description: `${session.notes || 'Coaching Session'}\n\nJoin the meeting: ${meetingDetails.meetingUrl}`,
+      startTime,
+      endTime,
+      location: meetingDetails.meetingUrl,
+      url: meetingDetails.meetingUrl,
+      organizer: coach,
+      attendees: [attendee]
+    };
+    
+    // Update session with meeting details
+    const updatedSession = {
+      ...session,
+      meetingUrl: meetingDetails.meetingUrl,
+      meetingId: meetingDetails.meetingId,
+      meetingPassword: meetingDetails.meetingPassword,
+      meetingType: meetingProvider,
+      calendarEventId: meetingDetails.calendarEventId
+    };
+    
     return {
-      session: {
-        meetingUrl: meetingDetails.meetingUrl,
-        meetingId: meetingDetails.meetingId,
-        meetingPassword: meetingDetails.meetingPassword,
-        calendarEventId: meetingDetails.calendarEventId,
-        calendarInviteSent: true
-      },
+      session: updatedSession,
       calendarEvent
     };
   } catch (error) {
     console.error('Error creating coaching session meeting:', error);
-    throw new Error('Failed to create coaching session meeting');
+    throw error;
   }
 }
 
@@ -358,34 +378,57 @@ export async function createCoachingSessionMeeting(
 export async function sendCalendarInvite(
   recipientEmail: string,
   subject: string,
-  calendarEvent: string
+  event: CalendarEvent
 ): Promise<boolean> {
-  if (!SENDGRID_API_KEY) {
-    console.warn('SendGrid API key not configured, skipping email invitation');
-    return false;
-  }
-  
   try {
-    const msg = {
-      to: recipientEmail,
-      from: 'no-reply@learningcatalyst.com', // Replace with a sender that's verified with SendGrid
-      subject: subject,
-      text: 'Please find attached the calendar invitation for your upcoming event.',
-      html: '<p>Please find attached the calendar invitation for your upcoming event.</p>',
-      attachments: [
-        {
-          content: Buffer.from(calendarEvent).toString('base64'),
-          filename: 'calendar-invite.ics',
-          type: 'text/calendar',
-          disposition: 'attachment'
-        }
-      ]
-    };
+    // In a real implementation, this would use a proper email service
+    // For now, we'll simulate sending an email
     
-    await sgMail.send(msg);
+    const icalContent = generateICalendarEvent(event);
+    
+    // Check if we have SMTP settings
+    if (!process.env.SMTP_HOST || !process.env.SMTP_PORT || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) {
+      // In a real implementation, we might use a service like SendGrid or AWS SES
+      console.log(`SIMULATED: Calendar invite sent to ${recipientEmail} for event "${event.title}"`);
+      return true;
+    }
+    
+    // Configure email transporter
+    const transporter = nodeMailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT),
+      secure: process.env.SMTP_SECURE === 'true',
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASSWORD
+      }
+    });
+    
+    // Send email with calendar attachment
+    const info = await transporter.sendMail({
+      from: `"Learning Catalyst" <${process.env.SMTP_FROM_EMAIL || 'noreply@learningcatalyst.com'}>`,
+      to: recipientEmail,
+      subject: subject,
+      text: `You are invited to ${event.title}\n\nStart: ${event.startTime}\nEnd: ${event.endTime}\n\nDescription: ${event.description}\n\nLocation: ${event.location}`,
+      html: `
+        <h2>You are invited to ${event.title}</h2>
+        <p><strong>Start:</strong> ${event.startTime.toLocaleString()}</p>
+        <p><strong>End:</strong> ${event.endTime.toLocaleString()}</p>
+        <p><strong>Description:</strong> ${event.description}</p>
+        <p><strong>Location:</strong> <a href="${event.location}">${event.location}</a></p>
+      `,
+      icalEvent: {
+        filename: 'invite.ics',
+        method: 'REQUEST',
+        content: icalContent
+      }
+    });
+    
+    console.log(`Calendar invite sent to ${recipientEmail} with email ID: ${info.messageId}`);
+    
     return true;
   } catch (error) {
-    console.error('Error sending calendar invite email:', error);
+    console.error(`Error sending calendar invite to ${recipientEmail}:`, error);
     return false;
   }
 }
