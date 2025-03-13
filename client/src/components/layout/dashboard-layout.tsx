@@ -119,8 +119,8 @@ const Logo = () => {
 };
 
 const NavLink = ({ href, icon: Icon, label }: NavItem) => {
-  const [location] = useLocation();
-  const isActive = location === href;
+  const [location, setLocation] = useLocation();
+  const isActive = location.startsWith(href);
 
   return (
     <Button
@@ -129,7 +129,10 @@ const NavLink = ({ href, icon: Icon, label }: NavItem) => {
         "w-full justify-start gap-3",
         isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
       )}
-      onClick={() => window.location.href = href}
+      onClick={(e) => {
+        e.preventDefault();
+        setLocation(href);
+      }}
     >
       <Icon className="h-4 w-4" />
       <span>{label}</span>
@@ -147,7 +150,7 @@ export default function DashboardLayout({
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [, navigate] = useLocation();
+  const [, setLocation] = useLocation();
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -162,7 +165,7 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
-      navigate('/auth');
+      setLocation('/auth');
     } catch (error) {
       console.error('Logout failed:', error);
     }
@@ -185,7 +188,7 @@ export default function DashboardLayout({
                 <div className="py-4">
                   <div className="px-4 mb-6">
                     <div className="cursor-pointer" onClick={() => {
-                      window.location.href = '/';
+                      setLocation('/');
                       setIsMobileNavOpen(false);
                     }}>
                       <Logo />
@@ -210,7 +213,7 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            <div className="cursor-pointer" onClick={() => window.location.href = '/'}>
+            <div className="cursor-pointer" onClick={() => setLocation('/')}>
               <Logo />
             </div>
 
