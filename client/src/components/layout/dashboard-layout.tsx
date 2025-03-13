@@ -8,7 +8,6 @@ import {
   Award,
   Video,
   Users,
-  LogOut,
   Settings,
   Network,
   Loader2,
@@ -19,20 +18,14 @@ import {
   Briefcase,
   Brain,
   FileUp,
-  ChevronDown
+  LogOut,
+  Menu
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 interface NavItem {
   to: string;
@@ -103,11 +96,10 @@ export default function DashboardLayout({
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
-  const [currentPath, setCurrentPath] = useState("/");
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   useEffect(() => {
     const path = window.location.pathname;
-    setCurrentPath(path);
     const section = navSections.find(section =>
       section.items.some(item => path.startsWith(item.to))
     );
@@ -125,13 +117,66 @@ export default function DashboardLayout({
     }
   };
 
+  const currentSection = navSections.find(section => section.id === activeSection);
+
+  const NavLink = ({ to, icon: Icon, label }: NavItem) => {
+    const isActive = window.location.pathname.startsWith(to);
+    return (
+      <Link
+        to={to}
+        className={cn(
+          "flex items-center gap-2 px-4 py-2 rounded-lg transition-colors",
+          isActive
+            ? "bg-primary text-primary-foreground"
+            : "hover:bg-primary/10"
+        )}
+      >
+        <Icon className="h-4 w-4" />
+        <span>{label}</span>
+      </Link>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Top Navigation Bar */}
       <header className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
         <div className="flex items-center justify-between px-4 h-full max-w-[1400px] mx-auto">
-          {/* Logo and Main Navigation */}
-          <div className="flex items-center gap-8">
+          {/* Logo and Mobile Menu */}
+          <div className="flex items-center gap-6">
+            <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
+              <SheetTrigger asChild className="lg:hidden">
+                <Button variant="ghost" size="icon">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[300px] p-0">
+                <div className="py-4">
+                  <div className="px-4 mb-4">
+                    <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
+                      <img
+                        src="/logo-horizontal.png"
+                        alt="ASCEND Learning"
+                        className="h-8 w-auto"
+                        style={{ objectFit: 'contain', maxHeight: '32px' }}
+                      />
+                    </Link>
+                  </div>
+                  <div className="space-y-4">
+                    {navSections.map((section) => (
+                      <div key={section.id} className="px-4 space-y-2">
+                        <h3 className="text-sm font-medium text-muted-foreground">{section.label}</h3>
+                        <div className="space-y-1">
+                          {section.items.map((item) => (
+                            <NavLink key={item.to} {...item} />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
             <Link to="/" className="cursor-pointer">
               <img
                 src="/logo-horizontal.png"
@@ -141,46 +186,20 @@ export default function DashboardLayout({
               />
             </Link>
 
-            <NavigationMenu>
-              <NavigationMenuList>
-                {navSections.map(section => (
-                  <NavigationMenuItem key={section.id}>
-                    <NavigationMenuTrigger
-                      className={cn(
-                        "flex items-center gap-2",
-                        activeSection === section.id && "bg-accent"
-                      )}
-                      onClick={() => setActiveSection(section.id)}
-                    >
-                      <section.icon className="h-4 w-4" />
-                      {section.label}
-                    </NavigationMenuTrigger>
-                    <NavigationMenuContent>
-                      <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
-                        {section.items.map((item) => (
-                          <li key={item.to}>
-                            <NavigationMenuLink asChild>
-                              <Link
-                                to={item.to}
-                                className={cn(
-                                  "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
-                                  currentPath.startsWith(item.to) && "bg-accent"
-                                )}
-                              >
-                                <div className="flex items-center gap-2">
-                                  <item.icon className="h-4 w-4" />
-                                  <span className="text-sm font-medium leading-none">{item.label}</span>
-                                </div>
-                              </Link>
-                            </NavigationMenuLink>
-                          </li>
-                        ))}
-                      </ul>
-                    </NavigationMenuContent>
-                  </NavigationMenuItem>
-                ))}
-              </NavigationMenuList>
-            </NavigationMenu>
+            {/* Main Navigation */}
+            <nav className="hidden md:flex items-center gap-6">
+              {navSections.map(section => (
+                <Button
+                  key={section.id}
+                  variant={activeSection === section.id ? "default" : "ghost"}
+                  className="flex items-center gap-2"
+                  onClick={() => setActiveSection(section.id)}
+                >
+                  <section.icon className="h-4 w-4" />
+                  {section.label}
+                </Button>
+              ))}
+            </nav>
           </div>
 
           {/* User Info and Actions */}
@@ -220,9 +239,20 @@ export default function DashboardLayout({
         </div>
       </header>
 
-      {/* Main Content */}
-      <div className="max-w-[1400px] mx-auto">
-        <main className="min-h-[calc(100vh-4rem)] p-6">
+      <div className="flex min-h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
+        {/* Sidebar - Hidden on mobile */}
+        <aside className="hidden lg:block w-64 border-r pt-6">
+          {currentSection && (
+            <div className="px-4 space-y-1">
+              {currentSection.items.map((item) => (
+                <NavLink key={item.to} {...item} />
+              ))}
+            </div>
+          )}
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 p-6">
           {children}
         </main>
       </div>
