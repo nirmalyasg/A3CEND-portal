@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation } from "wouter"; // Switch to wouter
+import { Link, useLocation } from "wouter";
 import {
   Home,
   BookOpen,
@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 interface NavItem {
-  to: string;
+  href: string;
   label: string;
   icon: any;
 }
@@ -46,11 +46,11 @@ const navSections: NavSection[] = [
     label: "Learning",
     icon: BookOpen,
     items: [
-      { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
-      { to: "/courses", label: "Courses", icon: BookOpen },
-      { to: "/assessments", label: "Assessments", icon: GraduationCap },
-      { to: "/webinars", label: "Webinars", icon: Video },
-      { to: "/coaching", label: "Coaching", icon: Headphones },
+      { href: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
+      { href: "/courses", label: "Courses", icon: BookOpen },
+      { href: "/assessments", label: "Assessments", icon: GraduationCap },
+      { href: "/webinars", label: "Webinars", icon: Video },
+      { href: "/coaching", label: "Coaching", icon: Headphones },
     ]
   },
   {
@@ -58,10 +58,10 @@ const navSections: NavSection[] = [
     label: "Skills",
     icon: Award,
     items: [
-      { to: "/skills", label: "My Skills", icon: Award },
-      { to: "/skill-framework", label: "Skill Framework", icon: Network },
-      { to: "/skill-management", label: "Skill Management", icon: Settings },
-      { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
+      { href: "/skills", label: "My Skills", icon: Award },
+      { href: "/skill-framework", label: "Skill Framework", icon: Network },
+      { href: "/skill-management", label: "Skill Management", icon: Settings },
+      { href: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
     ]
   },
   {
@@ -69,22 +69,14 @@ const navSections: NavSection[] = [
     label: "Administration",
     icon: Settings,
     items: [
-      { to: "/admin/employees", label: "Manage Employees", icon: Users2 },
-      { to: "/admin/roles", label: "Role Management", icon: Briefcase },
-      { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users },
-      { to: "/coaching-admin", label: "Coach Administration", icon: Headphones },
-      { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
+      { href: "/admin/employees", label: "Manage Employees", icon: Users2 },
+      { href: "/admin/roles", label: "Role Management", icon: Briefcase },
+      { href: "/employee-cohorts", label: "Employee Cohorts", icon: Users },
+      { href: "/coaching-admin", label: "Coach Administration", icon: Headphones },
+      { href: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
     ]
   }
 ];
-
-interface DashboardLayoutProps {
-  children: ReactNode;
-  courseId?: string;
-  aiEnabled?: boolean;
-  onToggleAI?: (enabled: boolean) => void;
-  isToggling?: boolean;
-}
 
 // Logo component defined outside the main component to prevent re-renders
 const Logo = () => {
@@ -126,6 +118,25 @@ const Logo = () => {
   );
 };
 
+const NavLink = ({ href, icon: Icon, label }: NavItem) => {
+  const [location] = useLocation();
+  const isActive = location.startsWith(href);
+
+  return (
+    <Link href={href}>
+      <a className={cn(
+        "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
+        isActive
+          ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+          : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
+      )}>
+        <Icon className="h-4 w-4" />
+        <span>{label}</span>
+      </a>
+    </Link>
+  );
+};
+
 export default function DashboardLayout({
   children,
   courseId,
@@ -141,7 +152,7 @@ export default function DashboardLayout({
   useEffect(() => {
     const path = window.location.pathname;
     const section = navSections.find(section =>
-      section.items.some(item => path.startsWith(item.to))
+      section.items.some(item => path.startsWith(item.href))
     );
     if (section) {
       setActiveSection(section.id);
@@ -159,24 +170,6 @@ export default function DashboardLayout({
 
   const currentSection = navSections.find(section => section.id === activeSection);
 
-  const NavLink = ({ to, icon: Icon, label }: NavItem) => {
-    const isActive = window.location.pathname.startsWith(to);
-    return (
-      <Link
-        href={to}
-        className={cn(
-          "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
-          isActive
-            ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-            : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
-        )}
-      >
-        <Icon className="h-4 w-4" />
-        <span className="font-medium">{label}</span>
-      </Link>
-    );
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
       <header className="h-16 border-b sticky top-0 z-50 bg-white shadow-sm">
@@ -191,8 +184,10 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <Link href="/" onClick={() => setIsMobileNavOpen(false)}>
-                      <Logo />
+                    <Link href="/">
+                      <a onClick={() => setIsMobileNavOpen(false)}>
+                        <Logo />
+                      </a>
                     </Link>
                   </div>
                   <div className="space-y-6">
@@ -204,7 +199,7 @@ export default function DashboardLayout({
                         </h3>
                         <div className="space-y-1">
                           {section.items.map((item) => (
-                            <NavLink key={item.to} {...item} />
+                            <NavLink key={item.href} {...item} />
                           ))}
                         </div>
                       </div>
@@ -215,7 +210,7 @@ export default function DashboardLayout({
             </Sheet>
 
             <Link href="/">
-              <Logo />
+              <a><Logo /></a>
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
@@ -285,7 +280,7 @@ export default function DashboardLayout({
                 <h2 className="font-semibold text-lg">{currentSection.label}</h2>
               </div>
               {currentSection.items.map((item) => (
-                <NavLink key={item.to} {...item} />
+                <NavLink key={item.href} {...item} />
               ))}
             </div>
           )}
@@ -297,4 +292,12 @@ export default function DashboardLayout({
       </div>
     </div>
   );
+}
+
+interface DashboardLayoutProps {
+  children: ReactNode;
+  courseId?: string;
+  aiEnabled?: boolean;
+  onToggleAI?: (enabled: boolean) => void;
+  isToggling?: boolean;
 }
