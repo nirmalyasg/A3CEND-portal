@@ -108,7 +108,7 @@ export default function WebinarDetailsPage() {
       description: "",
       format: "live" as typeof WEBINAR_FORMATS[number],
       duration: 60,
-      scheduledAt: "",
+      scheduledAt: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
       maxParticipants: 100,
       skillIds: [],
       prerequisites: {
@@ -153,7 +153,7 @@ export default function WebinarDetailsPage() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: WebinarUpdateInput) => {
-      const response = await apiRequest("PATCH", `/api/webinars/${webinarId}`, data);
+      const response = await apiRequest("PATCH", `/api/webinars/${webinarId}`, { data });
       if (!response.ok) {
         throw new Error("Failed to update webinar");
       }
