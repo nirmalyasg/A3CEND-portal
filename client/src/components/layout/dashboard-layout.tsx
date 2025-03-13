@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation } from "wouter"; // Switch to wouter
+import { Link } from "react-router-dom";
 import {
   Home,
   BookOpen,
@@ -87,44 +87,26 @@ interface DashboardLayoutProps {
 }
 
 // Logo component defined outside the main component to prevent re-renders
-const Logo = () => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [hasError, setHasError] = useState(false);
-
-  useEffect(() => {
-    const img = new Image();
-    img.src = "/attached_assets/Logo horizontal.png";
-    img.onload = () => setIsLoaded(true);
-    img.onerror = () => setHasError(true);
-  }, []);
-
-  if (hasError) {
-    return (
-      <div className="flex items-center gap-2 text-[#1CC6CE]">
-        <ImageOff className="h-5 w-5" />
-        <span className="font-semibold">A3CEND Learning</span>
-      </div>
-    );
-  }
-
+const Logo = ({ onError }: { onError: () => void }) => {
   return (
-    <div className={cn(
-      "relative h-8 w-32 transition-opacity duration-200 ease-in-out",
-      !isLoaded && "opacity-0"
-    )}>
+    <div className="transition-opacity duration-200 ease-in-out">
       <img
-        src="/attached_assets/Logo horizontal.png"
+        src="/Logo horizontal.png"
         alt="A3CEND Learning"
-        className="h-8 w-auto object-contain absolute inset-0"
+        className="h-8 w-auto"
+        style={{ objectFit: 'contain', maxHeight: '32px' }}
+        onError={onError}
       />
-      {!isLoaded && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Loader2 className="h-5 w-5 animate-spin text-[#1CC6CE]" />
-        </div>
-      )}
     </div>
   );
 };
+
+const LogoFallback = () => (
+  <div className="flex items-center gap-2 text-[#1CC6CE] transition-opacity duration-200 ease-in-out">
+    <ImageOff className="h-5 w-5" />
+    <span className="font-semibold">A3CEND Learning</span>
+  </div>
+);
 
 export default function DashboardLayout({
   children,
@@ -135,8 +117,8 @@ export default function DashboardLayout({
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
+  const [logoError, setLogoError] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [, navigate] = useLocation();
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -151,7 +133,7 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
-      navigate('/auth');
+      window.location.href = '/auth';
     } catch (error) {
       console.error('Logout failed:', error);
     }
@@ -163,7 +145,7 @@ export default function DashboardLayout({
     const isActive = window.location.pathname.startsWith(to);
     return (
       <Link
-        href={to}
+        to={to}
         className={cn(
           "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
           isActive
@@ -191,8 +173,8 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <Link href="/" onClick={() => setIsMobileNavOpen(false)}>
-                      <Logo />
+                    <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
+                      {!logoError ? <Logo onError={() => setLogoError(true)} /> : <LogoFallback />}
                     </Link>
                   </div>
                   <div className="space-y-6">
@@ -214,8 +196,8 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            <Link href="/">
-              <Logo />
+            <Link to="/" className="flex items-center gap-2">
+              {!logoError ? <Logo onError={() => setLogoError(true)} /> : <LogoFallback />}
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
