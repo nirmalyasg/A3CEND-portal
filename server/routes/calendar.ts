@@ -1,154 +1,206 @@
 import { Router, Request, Response } from "express";
 import { requireAuth } from "../middleware/auth";
+import { db } from "../db";
+import { eq } from "drizzle-orm";
+import { webinars, coachingSessions } from "@shared/schema";
 import { createTeamsMeeting, checkTeamsConfig } from "../utils/teams";
-import { DatabaseStorage } from "../storage";
+import { generateICalendarEvent, sendCalendarInvite } from "../utils/calendar";
+import type { CalendarEvent } from "../utils/calendar";
+import type { Webinar, CoachingSession } from "@shared/schema";
 
 export const calendarRouter = Router();
-const storage = new DatabaseStorage();
 
+// Middleware to check if calendar credentials are configured
 function checkCalendarCredentials(req: Request, res: Response, next: Function) {
-  // Verify Teams credentials are present
-  if (!process.env.MICROSOFT_CLIENT_ID || !process.env.MICROSOFT_CLIENT_SECRET || !process.env.MICROSOFT_TENANT_ID) {
+  if (!process.env.MICROSOFT_CLIENT_ID || 
+      !process.env.MICROSOFT_CLIENT_SECRET || 
+      !process.env.MICROSOFT_TENANT_ID) {
     return res.status(400).json({
       success: false,
-      error: "Microsoft Teams credentials are not configured"
+      error: "Calendar integration is not configured"
     });
   }
   next();
 }
 
-// Create Teams meeting for a webinar
+// Send calendar invite for a webinar
 calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCredentials, async (req: Request, res: Response) => {
   try {
     const webinarId = parseInt(req.params.id);
-    const webinar = await storage.getWebinar(webinarId);
-    
+    const webinar = await db.query.webinars.findFirst({
+      where: (webinars, { eq }) => eq(webinars.id, webinarId)
+    });
+
     if (!webinar) {
       return res.status(404).json({ success: false, error: "Webinar not found" });
     }
 
-    // Get attendee information
-    const attendees: { email: string }[] = [];
-    
-    // Add individual attendees
-    if (webinar.attendeeIds?.length) {
-      const employees = await storage.getAllEmployees();
-      const selectedEmployees = employees.filter(emp => 
-        webinar.attendeeIds?.includes(emp.id.toString())
-      );
-      attendees.push(...selectedEmployees.map(emp => ({ email: emp.email })));
-    }
+    const attendees = await Promise.all([
+      // Get individual attendees
+      ...(webinar.attendeeIds || []).map(async (id) => {
+        const user = await db.query.users.findFirst({
+          where: (users, { eq }) => eq(users.id, id)
+        });
+        return { email: user?.email };
+      }),
+      // Get cohort attendees
+      ...(webinar.cohortIds || []).map(async (cohortId) => {
+        const employeeCohort = await db.query.employeeCohorts.findFirst({
+          where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
+          with: {
+            employees: true
+          }
+        });
+        return employeeCohort?.employees.map(emp => ({ email: emp.email })) || [];
+      })
+    ]);
 
-    // Add cohort members
-    if (webinar.cohortIds?.length) {
-      for (const cohortId of webinar.cohortIds) {
-        const cohort = await storage.getEmployeeCohort(parseInt(cohortId));
-        if (cohort?.employees) {
-          attendees.push(...cohort.employees.map(emp => ({ email: emp.email })));
-        }
-      }
-    }
+    // Flatten the attendees array and filter out any null/undefined emails
+    const validAttendees = attendees
+      .flat()
+      .filter((attendee): attendee is { email: string } => 
+        Boolean(attendee?.email));
 
     // Create Teams meeting
-    const endTime = new Date(webinar.scheduledAt);
-    endTime.setMinutes(endTime.getMinutes() + webinar.duration);
-
     const meeting = await createTeamsMeeting(
       webinar.title,
-      webinar.scheduledAt,
-      endTime,
-      attendees
+      webinar.description,
+      new Date(webinar.scheduledAt),
+      new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
+      validAttendees
     );
 
+    // Create calendar event
+    const calendarEvent: CalendarEvent = {
+      title: webinar.title,
+      description: webinar.description,
+      startTime: new Date(webinar.scheduledAt),
+      endTime: new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
+      location: meeting.meetingJoinUrl,
+      url: meeting.meetingJoinUrl,
+      organizer: {
+        name: "Learning Management System",
+        email: process.env.MICROSOFT_CLIENT_ID!
+      },
+      attendees: validAttendees.map(a => ({ 
+        name: a.email.split('@')[0],
+        email: a.email 
+      }))
+    };
+
     // Update webinar with meeting details
-    await storage.updateWebinar(webinarId, {
+    await db.update(webinars).set({
       meetingUrl: meeting.meetingJoinUrl,
       meetingId: meeting.meetingId,
-      meetingType: "teams",
-      calendarEventId: meeting.meetingId
-    });
+      calendarEventId: meeting.conferenceId
+    }).where(eq(webinars.id, webinarId));
 
-    res.json({
+    // Send calendar invites
+    const result = await sendCalendarInvite(calendarEvent);
+
+    return res.json({
       success: true,
-      data: {
-        meetingUrl: meeting.meetingJoinUrl,
-        meetingId: meeting.meetingId
-      }
+      meeting,
+      calendarInvite: result
     });
   } catch (error) {
-    console.error("Error creating Teams meeting:", error);
-    res.status(500).json({
+    console.error("Error creating calendar invite:", error);
+    return res.status(500).json({
       success: false,
-      error: "Failed to create Teams meeting"
+      error: "Failed to create calendar invite"
     });
   }
 });
 
-// Create Teams meeting for a coaching session
+// Send calendar invite for a coaching session
 calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkCalendarCredentials, async (req: Request, res: Response) => {
   try {
     const sessionId = parseInt(req.params.id);
-    const session = await storage.getCoachingSession(sessionId);
-    
+    const session = await db.query.coachingSessions.findFirst({
+      where: (sessions, { eq }) => eq(sessions.id, sessionId),
+      with: {
+        coach: true,
+        user: true
+      }
+    });
+
     if (!session) {
       return res.status(404).json({ success: false, error: "Coaching session not found" });
     }
 
-    // Get coach and participant information
-    const coach = await storage.getCoach(session.coachId);
-    const participant = await storage.getUser(session.userId);
-    
-    if (!coach || !participant) {
-      return res.status(404).json({ success: false, error: "Coach or participant not found" });
+    const coach = await db.query.users.findFirst({
+      where: (users, { eq }) => eq(users.id, session.coach.userId)
+    });
+
+    if (!coach?.email) {
+      return res.status(400).json({ success: false, error: "Coach email not found" });
     }
 
     const attendees = [
       { email: coach.email },
-      { email: participant.email }
-    ];
+      { email: session.user.email }
+    ].filter((a): a is { email: string } => Boolean(a.email));
 
     // Create Teams meeting
-    const endTime = new Date(session.scheduledAt);
-    endTime.setMinutes(endTime.getMinutes() + session.duration);
-
     const meeting = await createTeamsMeeting(
-      `Coaching Session: ${coach.name} with ${participant.displayName}`,
-      session.scheduledAt,
-      endTime,
+      `Coaching Session: ${session.topic || 'General Coaching'}`,
+      session.notes || '',
+      new Date(session.scheduledAt),
+      new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
       attendees
     );
 
-    // Update session with meeting details
-    await storage.updateCoachingSession(sessionId, {
+    // Create calendar event
+    const calendarEvent: CalendarEvent = {
+      title: `Coaching Session: ${session.topic || 'General Coaching'}`,
+      description: session.notes || '',
+      startTime: new Date(session.scheduledAt),
+      endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+      location: meeting.meetingJoinUrl,
+      url: meeting.meetingJoinUrl,
+      organizer: {
+        name: coach.displayName || coach.email.split('@')[0],
+        email: coach.email
+      },
+      attendees: attendees.map(a => ({
+        name: a.email.split('@')[0],
+        email: a.email
+      }))
+    };
+
+    // Update coaching session with meeting details
+    await db.update(coachingSessions).set({
       meetingUrl: meeting.meetingJoinUrl,
       meetingId: meeting.meetingId,
-      meetingType: "teams",
-      calendarEventId: meeting.meetingId
-    });
+      calendarEventId: meeting.conferenceId,
+      calendarInviteSent: true
+    }).where(eq(coachingSessions.id, sessionId));
 
-    res.json({
+    // Send calendar invites
+    const result = await sendCalendarInvite(calendarEvent);
+
+    return res.json({
       success: true,
-      data: {
-        meetingUrl: meeting.meetingJoinUrl,
-        meetingId: meeting.meetingId
-      }
+      meeting,
+      calendarInvite: result
     });
   } catch (error) {
-    console.error("Error creating Teams meeting:", error);
-    res.status(500).json({
+    console.error("Error creating calendar invite:", error);
+    return res.status(500).json({
       success: false,
-      error: "Failed to create Teams meeting"
+      error: "Failed to create calendar invite"
     });
   }
 });
 
-// Check Teams configuration
+// Check Microsoft Teams configuration
 calendarRouter.get('/check-microsoft-teams-config', requireAuth, async (req: Request, res: Response) => {
   try {
     const result = await checkTeamsConfig();
-    res.json(result);
+    return res.json(result);
   } catch (error) {
-    res.status(500).json({
+    console.error("Error checking Teams config:", error);
+    return res.status(500).json({
       success: false,
       error: "Failed to check Teams configuration"
     });
