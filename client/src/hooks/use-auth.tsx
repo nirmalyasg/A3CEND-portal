@@ -5,7 +5,7 @@ import {
   UseMutationResult,
 } from "@tanstack/react-query";
 import { insertUserSchema, User as SelectUser, InsertUser } from "@shared/schema";
-import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
+import { getQueryFn, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 type AuthContextType = {
@@ -35,20 +35,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
-      const response = await apiRequest("POST", "/api/login", {
-        body: JSON.stringify(credentials),
-      });
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify(credentials),
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Login failed");
+        if (!response.ok) {
+          throw new Error("Invalid username or password");
+        }
+
+        const data = await response.json();
+        return data;
+      } catch (error) {
+        throw new Error("Login failed. Please try again.");
       }
-
-      return response.json();
     },
     onSuccess: (loggedInUser: SelectUser) => {
       queryClient.setQueryData(["/api/user"], loggedInUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      window.location.href = '/';
     },
     onError: (error: Error) => {
       toast({
@@ -61,20 +71,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerMutation = useMutation({
     mutationFn: async (credentials: InsertUser) => {
-      const response = await apiRequest("POST", "/api/register", {
-        body: JSON.stringify(credentials),
-      });
+      try {
+        const response = await fetch('/api/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify(credentials),
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Registration failed");
+        if (!response.ok) {
+          throw new Error("Registration failed. Please try a different username.");
+        }
+
+        const data = await response.json();
+        return data;
+      } catch (error) {
+        throw new Error("Registration failed. Please try again.");
       }
-
-      return response.json();
     },
     onSuccess: (registeredUser: SelectUser) => {
       queryClient.setQueryData(["/api/user"], registeredUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      window.location.href = '/';
     },
     onError: (error: Error) => {
       toast({
