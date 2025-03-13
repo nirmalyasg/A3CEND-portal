@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import {
   Home, BookOpen, GraduationCap, Award, Video, Users, Settings,
   Network, Loader2, BarChart2, Users2, Headphones, RouteIcon,
@@ -149,12 +149,9 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <div className="cursor-pointer" onClick={() => {
-                      setLocation('/');
-                      setIsMobileNavOpen(false);
-                    }}>
+                    <Link href="/" onClick={() => setIsMobileNavOpen(false)}>
                       <Logo />
-                    </div>
+                    </Link>
                   </div>
                   <div className="space-y-6">
                     {navSections.map((section) => (
@@ -165,21 +162,19 @@ export default function DashboardLayout({
                         </h3>
                         <div className="space-y-1">
                           {section.items.map((item) => (
-                            <Button
-                              key={item.href}
-                              variant="ghost"
-                              className={cn(
-                                "w-full justify-start gap-3",
-                                window.location.pathname.startsWith(item.href) && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-                              )}
-                              onClick={() => {
-                                setLocation(item.href);
-                                setIsMobileNavOpen(false);
-                              }}
-                            >
-                              <item.icon className="h-4 w-4" />
-                              <span>{item.label}</span>
-                            </Button>
+                            <Link key={item.href} href={item.href}>
+                              <Button
+                                variant="ghost"
+                                className={cn(
+                                  "w-full justify-start gap-3",
+                                  window.location.pathname.startsWith(item.href) && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+                                )}
+                                onClick={() => setIsMobileNavOpen(false)}
+                              >
+                                <item.icon className="h-4 w-4" />
+                                <span>{item.label}</span>
+                              </Button>
+                            </Link>
                           ))}
                         </div>
                       </div>
@@ -189,9 +184,9 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            <div className="cursor-pointer" onClick={() => setLocation('/')}>
+            <Link href="/">
               <Logo />
-            </div>
+            </Link>
 
             <nav className="hidden md:flex items-center gap-1">
               {navSections.map(section => (
@@ -260,18 +255,18 @@ export default function DashboardLayout({
                 <h2 className="font-semibold text-lg">{currentSection.label}</h2>
               </div>
               {currentSection.items.map((item) => (
-                <Button
-                  key={item.href}
-                  variant="ghost"
-                  className={cn(
-                    "w-full justify-start gap-3",
-                    window.location.pathname.startsWith(item.href) && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-                  )}
-                  onClick={() => setLocation(item.href)}
-                >
-                  <item.icon className="h-4 w-4" />
-                  <span>{item.label}</span>
-                </Button>
+                <Link key={item.href} href={item.href}>
+                  <Button
+                    variant="ghost"
+                    className={cn(
+                      "w-full justify-start gap-3",
+                      window.location.pathname.startsWith(item.href) && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+                    )}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </Button>
+                </Link>
               ))}
             </div>
           )}
