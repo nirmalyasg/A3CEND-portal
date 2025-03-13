@@ -123,18 +123,17 @@ const NavLink = ({ href, icon: Icon, label }: NavItem) => {
   const isActive = location === href;
 
   return (
-    <Link href={href}>
-      <Button
-        variant="ghost"
-        className={cn(
-          "w-full justify-start gap-3",
-          isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-        )}
-      >
-        <Icon className="h-4 w-4" />
-        <span>{label}</span>
-      </Button>
-    </Link>
+    <Button
+      variant="ghost"
+      className={cn(
+        "w-full justify-start gap-3",
+        isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+      )}
+      onClick={() => window.location.href = href}
+    >
+      <Icon className="h-4 w-4" />
+      <span>{label}</span>
+    </Button>
   );
 };
 
@@ -185,9 +184,12 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <Link href="/">
+                    <div className="cursor-pointer" onClick={() => {
+                      window.location.href = '/';
+                      setIsMobileNavOpen(false);
+                    }}>
                       <Logo />
-                    </Link>
+                    </div>
                   </div>
                   <div className="space-y-6">
                     {navSections.map((section) => (
@@ -208,9 +210,9 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            <Link href="/">
+            <div className="cursor-pointer" onClick={() => window.location.href = '/'}>
               <Logo />
-            </Link>
+            </div>
 
             <nav className="hidden md:flex items-center gap-1">
               {navSections.map(section => (
