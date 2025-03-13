@@ -135,28 +135,6 @@ export default function DashboardLayout({
 
   const currentSection = navSections.find(section => section.id === activeSection);
 
-  const NavLink = ({ href, icon: Icon, label }: NavItem) => {
-    const [location] = useLocation();
-    const isActive = location.startsWith(href);
-
-    return (
-      <Button
-        variant="ghost"
-        className={cn(
-          "w-full justify-start gap-3",
-          isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-        )}
-        onClick={() => {
-          setLocation(href);
-          setIsMobileNavOpen(false);
-        }}
-      >
-        <Icon className="h-4 w-4" />
-        <span>{label}</span>
-      </Button>
-    );
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
       <header className="h-16 border-b sticky top-0 z-50 bg-white shadow-sm">
@@ -187,7 +165,21 @@ export default function DashboardLayout({
                         </h3>
                         <div className="space-y-1">
                           {section.items.map((item) => (
-                            <NavLink key={item.href} {...item} />
+                            <Button
+                              key={item.href}
+                              variant="ghost"
+                              className={cn(
+                                "w-full justify-start gap-3",
+                                window.location.pathname.startsWith(item.href) && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+                              )}
+                              onClick={() => {
+                                setLocation(item.href);
+                                setIsMobileNavOpen(false);
+                              }}
+                            >
+                              <item.icon className="h-4 w-4" />
+                              <span>{item.label}</span>
+                            </Button>
                           ))}
                         </div>
                       </div>
@@ -268,7 +260,18 @@ export default function DashboardLayout({
                 <h2 className="font-semibold text-lg">{currentSection.label}</h2>
               </div>
               {currentSection.items.map((item) => (
-                <NavLink key={item.href} {...item} />
+                <Button
+                  key={item.href}
+                  variant="ghost"
+                  className={cn(
+                    "w-full justify-start gap-3",
+                    window.location.pathname.startsWith(item.href) && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+                  )}
+                  onClick={() => setLocation(item.href)}
+                >
+                  <item.icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                </Button>
               ))}
             </div>
           )}
