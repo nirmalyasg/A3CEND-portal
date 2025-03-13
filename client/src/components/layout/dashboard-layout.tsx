@@ -1,25 +1,10 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import {
-  Home,
-  BookOpen,
-  GraduationCap,
-  Award,
-  Video,
-  Users,
-  Settings,
-  Network,
-  Loader2,
-  BarChart2,
-  Users2,
-  Headphones,
-  RouteIcon,
-  Briefcase,
-  Brain,
-  LogOut,
-  Menu,
-  ImageOff
+  Home, BookOpen, GraduationCap, Award, Video, Users, Settings,
+  Network, Loader2, BarChart2, Users2, Headphones, RouteIcon,
+  Briefcase, Brain, LogOut, Menu, ImageOff
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -78,7 +63,6 @@ const navSections: NavSection[] = [
   }
 ];
 
-// Logo component defined outside the main component to prevent re-renders
 const Logo = () => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -120,7 +104,12 @@ const Logo = () => {
 
 const NavLink = ({ href, icon: Icon, label }: NavItem) => {
   const [location, setLocation] = useLocation();
-  const isActive = location.startsWith(href);
+  const isActive = location === href;
+
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setLocation(href);
+  };
 
   return (
     <Button
@@ -129,10 +118,7 @@ const NavLink = ({ href, icon: Icon, label }: NavItem) => {
         "w-full justify-start gap-3",
         isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
       )}
-      onClick={(e) => {
-        e.preventDefault();
-        setLocation(href);
-      }}
+      onClick={handleClick}
     >
       <Icon className="h-4 w-4" />
       <span>{label}</span>
@@ -173,6 +159,11 @@ export default function DashboardLayout({
 
   const currentSection = navSections.find(section => section.id === activeSection);
 
+  const handleNavigation = (href: string) => {
+    setLocation(href);
+    setIsMobileNavOpen(false);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
       <header className="h-16 border-b sticky top-0 z-50 bg-white shadow-sm">
@@ -187,10 +178,7 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <div className="cursor-pointer" onClick={() => {
-                      setLocation('/');
-                      setIsMobileNavOpen(false);
-                    }}>
+                    <div className="cursor-pointer" onClick={() => handleNavigation('/')}>
                       <Logo />
                     </div>
                   </div>
@@ -213,7 +201,7 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            <div className="cursor-pointer" onClick={() => setLocation('/')}>
+            <div className="cursor-pointer" onClick={() => handleNavigation('/')}>
               <Logo />
             </div>
 
