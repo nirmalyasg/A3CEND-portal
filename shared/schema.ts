@@ -291,12 +291,12 @@ export const webinars = pgTable("webinars", {
   registrationDeadline: timestamp("registration_deadline"),
   format: text("format").$type<"hybrid" | "live" | "recorded">().notNull(),
   meetingType: text("meeting_type").$type<"teams" | "zoom" | "other">().default('teams'), 
-  meetingUrl: text("meeting_url"), // URL for joining the meeting/webinar
-  meetingId: text("meeting_id"), // Meeting ID if applicable
-  meetingPassword: text("meeting_password"), // Meeting password if applicable
-  calendarEventId: text("calendar_event_id"), // ID from the calendar service if needed
-  attendeeIds: text("attendee_ids").array().default([]), // Individual attendee IDs
-  cohortIds: text("cohort_ids").array().default([]), // Cohort IDs for group attendance
+  meetingUrl: text("meeting_url").default(''), // URL for joining the meeting/webinar
+  meetingId: text("meeting_id").default(''), // Meeting ID if applicable
+  meetingPassword: text("meeting_password").default(''), // Meeting password if applicable
+  calendarEventId: text("calendar_event_id").default(''), // ID from the calendar service if needed
+  attendees: integer("attendee_ids").array().default([]), // Individual attendee user IDs
+  cohorts: integer("cohort_ids").array().default([]), // Cohort IDs for group attendance
   prerequisites: jsonb("prerequisites").$type<{
     requiredSkills: number[];
     recommendedSkills: number[];
@@ -594,10 +594,10 @@ export const coachingSessions = pgTable("coaching_sessions", {
   notes: text("notes"),
   topic: text("topic"),
   meetingType: text("meeting_type").$type<"teams" | "zoom" | "other">().default('teams'),
-  meetingUrl: text("meeting_url").default(null), // URL for joining the meeting
-  meetingId: text("meeting_id").default(null), // Meeting ID if applicable
-  meetingPassword: text("meeting_password").default(null), // Meeting password if applicable
-  calendarEventId: text("calendar_event_id").default(null), // ID from the calendar service if needed
+  meetingUrl: text("meeting_url").default(''), // URL for joining the meeting
+  meetingId: text("meeting_id").default(''), // Meeting ID if applicable
+  meetingPassword: text("meeting_password").default(''), // Meeting password if applicable
+  calendarEventId: text("calendar_event_id").default(''), // ID from the calendar service if needed
   calendarInviteSent: boolean("calendar_invite_sent").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });

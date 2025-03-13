@@ -1,25 +1,85 @@
-import React, { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { Webinar, type Skill } from "@shared/schema";
-import { useAuth } from "@/hooks/use-auth";
-import { useToast } from "@/hooks/use-toast";
-import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { DashboardLayout } from "../components/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, ArrowLeft, Video, Calendar, Users, Clock, Edit, Lightbulb } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
-import { format } from "date-fns";
-import { useForm } from "react-hook-form";
+import { useToast } from "../hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest } from "../lib/queryClient";
+import { Skill, Webinar, insertWebinarSchema } from "@shared/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import {
+  ArrowLeft,
+  Calendar,
+  Clock,
+  Edit,
+  Lightbulb,
+  Loader2,
+  Video,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useLocation, useParams } from "wouter";
+const useNavigate = () => {
+  const [, setLocation] = useLocation();
+  return (to: string) => setLocation(to);
+};
+import { z } from "zod";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
+
+const webinarUpdateSchema = insertWebinarSchema.extend({
+  prerequisites: z.object({
+    requiredSkills: z.array(z.number()),
+    recommendedSkills: z.array(z.number()),
+    requiredLevel: z.number(),
+  }).optional(),
+  materials: z.array(z.object({
+    name: z.string(),
+    type: z.string(),
+    url: z.string()
+  })).optional(),
+  meetingType: z.enum(["teams", "zoom", "other"]).optional(),
+  meetingUrl: z.string().nullable().optional(),
+  meetingId: z.string().nullable().optional(),
+  meetingPassword: z.string().nullable().optional(),
+  calendarEventId: z.string().nullable().optional(),
+  attendeeIds: z.array(z.string()).optional(),
+  cohortIds: z.array(z.string()).optional(),
+});
+
+type WebinarUpdateInput = z.infer<typeof webinarUpdateSchema>;
 
 export default function WebinarDetailsPage() {
   const navigate = useNavigate();
@@ -28,6 +88,7 @@ export default function WebinarDetailsPage() {
   const { toast } = useToast();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const webinarId = params.id ? parseInt(params.id) : 0;
+  const queryClient = useQueryClient();
 
   const { data: webinar, isLoading: webinarLoading } = useQuery<Webinar>({
     queryKey: [`/api/webinars/${webinarId}`],
@@ -40,28 +101,31 @@ export default function WebinarDetailsPage() {
 
   const webinarSkills = skills?.filter(skill => webinar?.skillIds?.includes(skill.id)) || [];
 
-  const form = useForm({
+  const form = useForm<WebinarUpdateInput>({
+    resolver: zodResolver(webinarUpdateSchema),
     defaultValues: {
       title: "",
       description: "",
       format: "live" as typeof WEBINAR_FORMATS[number],
       duration: 60,
-      scheduledAt: new Date().toISOString().slice(0, 16),
+      scheduledAt: "",
       maxParticipants: 100,
-      skillIds: [] as number[],
+      skillIds: [],
       prerequisites: {
         requiredLevel: 1,
         requiredSkills: [],
         recommendedSkills: []
       },
-      materials: []
+      materials: [],
+      attendees: [],
+      cohorts: []
     },
   });
 
   useEffect(() => {
     if (webinar) {
       // Convert null values to undefined and handle prerequisites
-      const formValues = {
+      const formValues: WebinarUpdateInput = {
         title: webinar.title,
         description: webinar.description || "",
         format: webinar.format,
@@ -69,13 +133,7 @@ export default function WebinarDetailsPage() {
         scheduledAt: new Date(webinar.scheduledAt).toISOString().slice(0, 16),
         maxParticipants: webinar.maxParticipants || undefined,
         skillIds: webinar.skillIds || [],
-        // Handle prerequisites carefully
-        prerequisites: webinar.prerequisites ? {
-          requiredLevel: webinar.prerequisites.requiredLevel,
-          requiredSkills: webinar.prerequisites.requiredSkills || [],
-          recommendedSkills: webinar.prerequisites.recommendedSkills || []
-        } : undefined,
-        // Handle optional fields
+        prerequisites: webinar.prerequisites || undefined,
         materials: webinar.materials || [],
         registrationDeadline: webinar.registrationDeadline 
           ? new Date(webinar.registrationDeadline).toISOString().slice(0, 16) 
@@ -85,13 +143,16 @@ export default function WebinarDetailsPage() {
         meetingId: webinar.meetingId || undefined,
         meetingPassword: webinar.meetingPassword || undefined,
         calendarEventId: webinar.calendarEventId || undefined,
+        presenterId: webinar.presenterId,
+        attendees: webinar.attendees || [],
+        cohorts: webinar.cohorts || []
       };
       form.reset(formValues);
     }
   }, [webinar, form]);
 
   const updateMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: WebinarUpdateInput) => {
       const response = await apiRequest("PATCH", `/api/webinars/${webinarId}`, data);
       if (!response.ok) {
         throw new Error("Failed to update webinar");
@@ -112,7 +173,7 @@ export default function WebinarDetailsPage() {
     },
   });
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: WebinarUpdateInput) => {
     updateMutation.mutate(data);
   };
 
@@ -217,73 +278,107 @@ export default function WebinarDetailsPage() {
                   <DialogHeader>
                     <DialogTitle>Edit Webinar</DialogTitle>
                   </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="title"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Title</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description</FormLabel>
-                          <FormControl>
-                            <Textarea {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="format"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Format</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select format" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {WEBINAR_FORMATS.map((format) => (
-                                <SelectItem key={format} value={format}>
-                                  {format.charAt(0).toUpperCase() + format.slice(1)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="grid grid-cols-2 gap-4">
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                       <FormField
                         control={form.control}
-                        name="duration"
+                        name="title"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Duration (minutes)</FormLabel>
+                            <FormLabel>Title</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Description</FormLabel>
+                            <FormControl>
+                              <Textarea {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="format"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Format</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select format" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {WEBINAR_FORMATS.map((format) => (
+                                  <SelectItem key={format} value={format}>
+                                    {format.charAt(0).toUpperCase() + format.slice(1)}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="duration"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Duration (minutes)</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="maxParticipants"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Max Participants</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="scheduledAt"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Scheduled Date and Time</FormLabel>
                             <FormControl>
                               <Input
-                                type="number"
+                                type="datetime-local"
                                 {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
                               />
                             </FormControl>
                             <FormMessage />
@@ -292,90 +387,56 @@ export default function WebinarDetailsPage() {
                       />
                       <FormField
                         control={form.control}
-                        name="maxParticipants"
+                        name="skillIds"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Max Participants</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
-                              />
-                            </FormControl>
+                            <FormLabel>Skills</FormLabel>
+                            <Select
+                              onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
+                              value={undefined}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select skills" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {skills?.map((skill) => (
+                                  <SelectItem key={skill.id} value={skill.id.toString()}>
+                                    {skill.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {field.value.map((skillId) => {
+                                const skill = skills?.find((s) => s.id === skillId);
+                                return skill ? (
+                                  <Badge
+                                    key={skill.id}
+                                    variant="secondary"
+                                    className="cursor-pointer"
+                                    onClick={() => field.onChange(field.value.filter((id) => id !== skillId))}
+                                  >
+                                    {skill.name} ×
+                                  </Badge>
+                                ) : null;
+                              })}
+                            </div>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-                    </div>
-                    <FormField
-                      control={form.control}
-                      name="scheduledAt"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Scheduled Date and Time</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="datetime-local"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="skillIds"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Skills</FormLabel>
-                          <Select
-                            onValueChange={(value) => field.onChange([...field.value, parseInt(value)])}
-                            value={undefined}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select skills" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {skills?.map((skill) => (
-                                <SelectItem key={skill.id} value={skill.id.toString()}>
-                                  {skill.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <div className="flex flex-wrap gap-2 mt-2">
-                            {field.value.map((skillId) => {
-                              const skill = skills?.find((s) => s.id === skillId);
-                              return skill ? (
-                                <Badge
-                                  key={skill.id}
-                                  variant="secondary"
-                                  className="cursor-pointer"
-                                  onClick={() => field.onChange(field.value.filter((id) => id !== skillId))}
-                                >
-                                  {skill.name} ×
-                                </Badge>
-                              ) : null;
-                            })}
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button type="submit" disabled={updateMutation.isPending}>
-                      {updateMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Update Webinar
-                    </Button>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
+                      <Button type="submit" disabled={updateMutation.isPending}>
+                        {updateMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Update Webinar
+                      </Button>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
             </div>
           )}
         </div>
