@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link } from "react-router-dom";
+import { Link } from "react-router-dom"; // Corrected import
 import {
   Home,
   BookOpen,
@@ -87,26 +87,44 @@ interface DashboardLayoutProps {
 }
 
 // Logo component defined outside the main component to prevent re-renders
-const Logo = ({ onError }: { onError: () => void }) => {
+const Logo = () => {
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = "/attached_assets/Logo horizontal.png";
+    img.onload = () => setIsLoaded(true);
+    img.onerror = () => setHasError(true);
+  }, []);
+
+  if (hasError) {
+    return (
+      <div className="flex items-center gap-2 text-[#1CC6CE]">
+        <ImageOff className="h-5 w-5" />
+        <span className="font-semibold">A3CEND Learning</span>
+      </div>
+    );
+  }
+
   return (
-    <div className="transition-opacity duration-200 ease-in-out">
+    <div className={cn(
+      "relative h-8 w-32 transition-opacity duration-200 ease-in-out",
+      !isLoaded && "opacity-0"
+    )}>
       <img
-        src="/Logo horizontal.png"
+        src="/attached_assets/Logo horizontal.png"
         alt="A3CEND Learning"
-        className="h-8 w-auto"
-        style={{ objectFit: 'contain', maxHeight: '32px' }}
-        onError={onError}
+        className="h-8 w-auto object-contain absolute inset-0"
       />
+      {!isLoaded && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Loader2 className="h-5 w-5 animate-spin text-[#1CC6CE]" />
+        </div>
+      )}
     </div>
   );
 };
-
-const LogoFallback = () => (
-  <div className="flex items-center gap-2 text-[#1CC6CE] transition-opacity duration-200 ease-in-out">
-    <ImageOff className="h-5 w-5" />
-    <span className="font-semibold">A3CEND Learning</span>
-  </div>
-);
 
 export default function DashboardLayout({
   children,
@@ -117,7 +135,6 @@ export default function DashboardLayout({
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
-  const [logoError, setLogoError] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -174,7 +191,7 @@ export default function DashboardLayout({
                 <div className="py-4">
                   <div className="px-4 mb-6">
                     <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
-                      {!logoError ? <Logo onError={() => setLogoError(true)} /> : <LogoFallback />}
+                      <Logo />
                     </Link>
                   </div>
                   <div className="space-y-6">
@@ -197,7 +214,7 @@ export default function DashboardLayout({
             </Sheet>
 
             <Link to="/" className="flex items-center gap-2">
-              {!logoError ? <Logo onError={() => setLogoError(true)} /> : <LogoFallback />}
+              <Logo />
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
