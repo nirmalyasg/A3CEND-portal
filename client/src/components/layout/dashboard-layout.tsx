@@ -135,6 +135,9 @@ export default function DashboardLayout({
     );
   };
 
+  // Get current section based on active section
+  const currentSection = navSections.find(section => section.id === activeSection);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="h-16 border-b bg-white sticky top-0 z-50">
