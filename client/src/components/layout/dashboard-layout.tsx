@@ -96,6 +96,7 @@ export default function DashboardLayout({
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
   const [logoError, setLogoError] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -202,7 +203,7 @@ export default function DashboardLayout({
                   variant={activeSection === section.id ? "default" : "ghost"}
                   className={cn(
                     "flex items-center gap-2 px-6 py-2 rounded-full transition-all duration-200",
-                    activeSection === section.id 
+                    activeSection === section.id
                       ? "bg-[#1CC6CE] text-white shadow-sm hover:bg-[#1CC6CE]/90"
                       : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-[#1CC6CE]"
                   )}
