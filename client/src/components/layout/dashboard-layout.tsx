@@ -1,6 +1,6 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Home,
   BookOpen,
@@ -26,21 +26,25 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "@/components/ui/navigation-menu";
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: any;
+}
 
 interface NavSection {
   id: string;
   label: string;
   icon: any;
-  items: {
-    to: string;
-    label: string;
-    icon: any;
-  }[];
+  items: NavItem[];
 }
 
 const navSections: NavSection[] = [
@@ -82,36 +86,44 @@ const navSections: NavSection[] = [
   }
 ];
 
+interface DashboardLayoutProps {
+  children: ReactNode;
+  courseId?: string;
+  aiEnabled?: boolean;
+  onToggleAI?: (enabled: boolean) => void;
+  isToggling?: boolean;
+}
+
 export default function DashboardLayout({
   children,
   courseId,
   aiEnabled,
   onToggleAI,
   isToggling
-}: {
-  children: ReactNode;
-  courseId?: string;
-  aiEnabled?: boolean;
-  onToggleAI?: (enabled: boolean) => void;
-  isToggling?: boolean;
-}) {
+}: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState("learning");
+  const [currentPath, setCurrentPath] = useState("/");
+
+  useEffect(() => {
+    const path = window.location.pathname;
+    setCurrentPath(path);
+    const section = navSections.find(section =>
+      section.items.some(item => path.startsWith(item.to))
+    );
+    if (section) {
+      setActiveSection(section.id);
+    }
+  }, []);
 
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
-      navigate('/auth');
+      window.location.href = '/auth';
     } catch (error) {
       console.error('Logout failed:', error);
     }
   };
-
-  const currentSection = navSections.find(section => 
-    section.items.some(item => location.pathname.startsWith(item.to))
-  )?.id || "learning";
 
   return (
     <div className="min-h-screen bg-background">
@@ -129,39 +141,46 @@ export default function DashboardLayout({
               />
             </Link>
 
-            <nav className="hidden md:flex items-center gap-6">
-              {navSections.map(section => (
-                <DropdownMenu key={section.id}>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
+            <NavigationMenu>
+              <NavigationMenuList>
+                {navSections.map(section => (
+                  <NavigationMenuItem key={section.id}>
+                    <NavigationMenuTrigger
                       className={cn(
                         "flex items-center gap-2",
-                        currentSection === section.id && "bg-accent"
+                        activeSection === section.id && "bg-accent"
                       )}
                       onClick={() => setActiveSection(section.id)}
                     >
                       <section.icon className="h-4 w-4" />
                       {section.label}
-                      <ChevronDown className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-56">
-                    {section.items.map(item => (
-                      <DropdownMenuItem key={item.to} asChild>
-                        <Link
-                          to={item.to}
-                          className="flex items-center gap-2 w-full"
-                        >
-                          <item.icon className="h-4 w-4" />
-                          {item.label}
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ))}
-            </nav>
+                    </NavigationMenuTrigger>
+                    <NavigationMenuContent>
+                      <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
+                        {section.items.map((item) => (
+                          <li key={item.to}>
+                            <NavigationMenuLink asChild>
+                              <Link
+                                to={item.to}
+                                className={cn(
+                                  "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+                                  currentPath.startsWith(item.to) && "bg-accent"
+                                )}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <item.icon className="h-4 w-4" />
+                                  <span className="text-sm font-medium leading-none">{item.label}</span>
+                                </div>
+                              </Link>
+                            </NavigationMenuLink>
+                          </li>
+                        ))}
+                      </ul>
+                    </NavigationMenuContent>
+                  </NavigationMenuItem>
+                ))}
+              </NavigationMenuList>
+            </NavigationMenu>
           </div>
 
           {/* User Info and Actions */}
