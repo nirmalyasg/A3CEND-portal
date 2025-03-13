@@ -102,30 +102,6 @@ const Logo = () => {
   );
 };
 
-const NavLink = ({ href, icon: Icon, label }: NavItem) => {
-  const [location, setLocation] = useLocation();
-  const isActive = location === href;
-
-  const handleClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setLocation(href);
-  };
-
-  return (
-    <Button
-      variant="ghost"
-      className={cn(
-        "w-full justify-start gap-3",
-        isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-      )}
-      onClick={handleClick}
-    >
-      <Icon className="h-4 w-4" />
-      <span>{label}</span>
-    </Button>
-  );
-};
-
 export default function DashboardLayout({
   children,
   courseId,
@@ -159,9 +135,26 @@ export default function DashboardLayout({
 
   const currentSection = navSections.find(section => section.id === activeSection);
 
-  const handleNavigation = (href: string) => {
-    setLocation(href);
-    setIsMobileNavOpen(false);
+  const NavLink = ({ href, icon: Icon, label }: NavItem) => {
+    const [location] = useLocation();
+    const isActive = location.startsWith(href);
+
+    return (
+      <Button
+        variant="ghost"
+        className={cn(
+          "w-full justify-start gap-3",
+          isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+        )}
+        onClick={() => {
+          setLocation(href);
+          setIsMobileNavOpen(false);
+        }}
+      >
+        <Icon className="h-4 w-4" />
+        <span>{label}</span>
+      </Button>
+    );
   };
 
   return (
@@ -178,7 +171,10 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <div className="cursor-pointer" onClick={() => handleNavigation('/')}>
+                    <div className="cursor-pointer" onClick={() => {
+                      setLocation('/');
+                      setIsMobileNavOpen(false);
+                    }}>
                       <Logo />
                     </div>
                   </div>
@@ -201,7 +197,7 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            <div className="cursor-pointer" onClick={() => handleNavigation('/')}>
+            <div className="cursor-pointer" onClick={() => setLocation('/')}>
               <Logo />
             </div>
 
