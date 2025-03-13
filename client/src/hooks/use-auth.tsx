@@ -91,14 +91,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/logout");
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Logout failed");
+        // Only try to parse JSON if the content-type is application/json
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const error = await response.json();
+          throw new Error(error.message || "Logout failed");
+        } else {
+          throw new Error("Logout failed");
+        }
       }
+      // Don't try to parse response as JSON, just return
+      return;
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/user"], null);
       // Clear all queries from the cache after logout
       queryClient.clear();
+      // Redirect to login page after successful logout
+      window.location.href = '/auth';
     },
     onError: (error: Error) => {
       toast({
