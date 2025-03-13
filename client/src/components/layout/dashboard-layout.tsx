@@ -117,7 +117,6 @@ export default function DashboardLayout({
     }
   };
 
-  // Get current section based on active section
   const currentSection = navSections.find(section => section.id === activeSection);
 
   const NavLink = ({ to, icon: Icon, label }: NavItem) => {
@@ -156,9 +155,9 @@ export default function DashboardLayout({
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="h-16 border-b sticky top-0 z-50 bg-gradient-to-r from-white via-[#1CC6CE]/5 to-white">
-        <div className="flex items-center h-full max-w-[1400px] mx-auto px-4">
+    <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
+      <header className="h-16 border-b sticky top-0 z-50 bg-white shadow-sm">
+        <div className="flex items-center h-full max-w-[1400px] mx-auto px-6">
           <div className="flex items-center gap-8 flex-1">
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
@@ -204,7 +203,7 @@ export default function DashboardLayout({
                   className={cn(
                     "flex items-center gap-2 px-6 py-2 rounded-full transition-all duration-200",
                     activeSection === section.id
-                      ? "bg-[#1CC6CE] text-white shadow-sm hover:bg-[#1CC6CE]/90"
+                      ? "bg-gradient-to-r from-[#1CC6CE] to-[#18B2B9] text-white shadow-md hover:shadow-lg hover:opacity-90"
                       : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-[#1CC6CE]"
                   )}
                   onClick={() => setActiveSection(section.id)}
@@ -219,9 +218,11 @@ export default function DashboardLayout({
           {user && (
             <div className="flex items-center gap-6 ml-auto">
               <div className="hidden md:flex items-center gap-4">
-                <Avatar className="h-9 w-9 ring-2 ring-[#1CC6CE]/10">
+                <Avatar className="h-9 w-9 ring-2 ring-[#1CC6CE]/10 transition-shadow hover:ring-[#1CC6CE]/20">
                   <AvatarImage src={user.profileImage || undefined} />
-                  <AvatarFallback className="bg-[#1CC6CE]/5">{user.displayName?.[0] || user.username[0]}</AvatarFallback>
+                  <AvatarFallback className="bg-gradient-to-br from-[#1CC6CE]/10 to-[#1CC6CE]/5">
+                    {user.displayName?.[0] || user.username[0]}
+                  </AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold leading-none">
@@ -237,7 +238,7 @@ export default function DashboardLayout({
                 onClick={handleLogout}
                 variant="ghost"
                 size="sm"
-                className="text-[#FF8BA8] hover:text-[#FF8BA8]/80 hover:bg-[#FF8BA8]/10"
+                className="text-[#FF8BA8] hover:text-[#FF8BA8]/80 hover:bg-[#FF8BA8]/10 transition-colors"
                 disabled={logoutMutation.isPending}
               >
                 {logoutMutation.isPending ? (
