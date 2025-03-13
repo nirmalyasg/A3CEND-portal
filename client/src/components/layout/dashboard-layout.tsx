@@ -125,14 +125,14 @@ export default function DashboardLayout({
       <Link
         to={to}
         className={cn(
-          "flex items-center gap-2 px-4 py-2 rounded-lg transition-colors",
+          "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
           isActive
-            ? "bg-primary text-primary-foreground"
-            : "hover:bg-primary/10"
+            ? "bg-primary text-primary-foreground shadow-sm"
+            : "hover:bg-primary/5 text-muted-foreground hover:text-foreground"
         )}
       >
         <Icon className="h-4 w-4" />
-        <span>{label}</span>
+        <span className="font-medium">{label}</span>
       </Link>
     );
   };
@@ -140,19 +140,19 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-background">
       {/* Top Navigation Bar */}
-      <header className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+      <header className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 shadow-sm">
         <div className="flex items-center justify-between px-4 h-full max-w-[1400px] mx-auto">
           {/* Logo and Mobile Menu */}
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-8">
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" className="hover:bg-primary/5">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
-                  <div className="px-4 mb-4">
+                  <div className="px-4 mb-6">
                     <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
                       <img
                         src="/logo-horizontal.png"
@@ -162,10 +162,13 @@ export default function DashboardLayout({
                       />
                     </Link>
                   </div>
-                  <div className="space-y-4">
+                  <div className="space-y-6">
                     {navSections.map((section) => (
                       <div key={section.id} className="px-4 space-y-2">
-                        <h3 className="text-sm font-medium text-muted-foreground">{section.label}</h3>
+                        <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
+                          <section.icon className="h-4 w-4" />
+                          {section.label}
+                        </h3>
                         <div className="space-y-1">
                           {section.items.map((item) => (
                             <NavLink key={item.to} {...item} />
@@ -187,16 +190,21 @@ export default function DashboardLayout({
             </Link>
 
             {/* Main Navigation */}
-            <nav className="hidden md:flex items-center gap-6">
+            <nav className="hidden md:flex items-center gap-2">
               {navSections.map(section => (
                 <Button
                   key={section.id}
                   variant={activeSection === section.id ? "default" : "ghost"}
-                  className="flex items-center gap-2"
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 transition-all duration-200",
+                    activeSection === section.id 
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "hover:bg-primary/5"
+                  )}
                   onClick={() => setActiveSection(section.id)}
                 >
                   <section.icon className="h-4 w-4" />
-                  {section.label}
+                  <span className="font-medium">{section.label}</span>
                 </Button>
               ))}
             </nav>
@@ -204,17 +212,17 @@ export default function DashboardLayout({
 
           {/* User Info and Actions */}
           {user && (
-            <div className="flex items-center gap-4">
-              <div className="hidden md:flex items-center gap-3">
-                <Avatar className="h-8 w-8">
+            <div className="flex items-center gap-6">
+              <div className="hidden md:flex items-center gap-4">
+                <Avatar className="h-9 w-9 ring-2 ring-primary/10">
                   <AvatarImage src={user.profileImage || undefined} />
-                  <AvatarFallback>{user.displayName?.[0] || user.username[0]}</AvatarFallback>
+                  <AvatarFallback className="bg-primary/5">{user.displayName?.[0] || user.username[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium leading-none">
+                  <span className="text-sm font-semibold leading-none">
                     {user.displayName || user.username}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground mt-1">
                     {user.isAdmin ? 'Administrator' : 'Learner'}
                   </span>
                 </div>
@@ -241,9 +249,13 @@ export default function DashboardLayout({
 
       <div className="flex min-h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
         {/* Sidebar - Hidden on mobile */}
-        <aside className="hidden lg:block w-64 border-r pt-6">
+        <aside className="hidden lg:block w-64 border-r pt-8">
           {currentSection && (
-            <div className="px-4 space-y-1">
+            <div className="px-4 space-y-1.5">
+              <div className="flex items-center gap-2 px-4 mb-4">
+                <currentSection.icon className="h-5 w-5 text-primary" />
+                <h2 className="font-semibold text-lg">{currentSection.label}</h2>
+              </div>
               {currentSection.items.map((item) => (
                 <NavLink key={item.to} {...item} />
               ))}
@@ -252,7 +264,7 @@ export default function DashboardLayout({
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 p-6">
+        <main className="flex-1 p-8 bg-background/50">
           {children}
         </main>
       </div>
