@@ -15,6 +15,7 @@ import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
+import { calendarRouter } from "./routes/calendar";
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import {BUCKET_NAME} from "./config"; // Assuming BUCKET_NAME is defined here or imported
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3"; //Import helper functions
@@ -126,6 +127,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/learning-paths", learningPathsRouter);
   app.use("/api", skillFrameworkRouter);
   app.use("/api/linkedin", linkedInRouter); // Added route registration
+  app.use("/api/calendar", calendarRouter); // Calendar integration routes
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
