@@ -138,6 +138,23 @@ export default function DashboardLayout({
   // Get current section based on active section
   const currentSection = navSections.find(section => section.id === activeSection);
 
+  const Logo = () => (
+    !logoError ? (
+      <img
+        src="/Logo horizontal.png"
+        alt="A3CEND Learning"
+        className="h-8 w-auto"
+        style={{ objectFit: 'contain', maxHeight: '32px' }}
+        onError={() => setLogoError(true)}
+      />
+    ) : (
+      <div className="flex items-center gap-2 text-primary">
+        <ImageOff className="h-5 w-5" />
+        <span className="font-semibold">A3CEND Learning</span>
+      </div>
+    )
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <header className="h-16 border-b bg-white sticky top-0 z-50">
@@ -153,20 +170,7 @@ export default function DashboardLayout({
                 <div className="py-4">
                   <div className="px-4 mb-6">
                     <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
-                      {!logoError ? (
-                        <img
-                          src="/attached_assets/Logo horizontal.png"
-                          alt="A3CEND Learning"
-                          className="h-8 w-auto"
-                          style={{ objectFit: 'contain', maxHeight: '32px' }}
-                          onError={() => setLogoError(true)}
-                        />
-                      ) : (
-                        <div className="flex items-center gap-2 text-primary">
-                          <ImageOff className="h-5 w-5" />
-                          <span className="font-semibold">A3CEND Learning</span>
-                        </div>
-                      )}
+                      <Logo />
                     </Link>
                   </div>
                   <div className="space-y-6">
@@ -189,20 +193,7 @@ export default function DashboardLayout({
             </Sheet>
 
             <Link to="/" className="flex items-center gap-2">
-              {!logoError ? (
-                <img
-                  src="/attached_assets/Logo horizontal.png"
-                  alt="A3CEND Learning"
-                  className="h-8 w-auto"
-                  style={{ objectFit: 'contain', maxHeight: '32px' }}
-                  onError={() => setLogoError(true)}
-                />
-              ) : (
-                <div className="flex items-center gap-2 text-primary">
-                  <ImageOff className="h-5 w-5" />
-                  <span className="font-semibold">A3CEND Learning</span>
-                </div>
-              )}
+              <Logo />
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
@@ -262,6 +253,7 @@ export default function DashboardLayout({
       </header>
 
       <div className="flex min-h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
+        {/* Sidebar - Hidden on mobile */}
         <aside className="hidden lg:block w-64 border-r pt-8">
           {currentSection && (
             <div className="px-4 space-y-1.5">
