@@ -290,6 +290,11 @@ export const webinars = pgTable("webinars", {
   maxParticipants: integer("max_participants"),
   registrationDeadline: timestamp("registration_deadline"),
   format: text("format").notNull(),
+  meetingType: text("meeting_type").default('teams'), // 'teams', 'zoom', 'other'
+  meetingUrl: text("meeting_url"), // URL for joining the meeting/webinar
+  meetingId: text("meeting_id"), // Meeting ID if applicable
+  meetingPassword: text("meeting_password"), // Meeting password if applicable
+  calendarEventId: text("calendar_event_id"), // ID from the calendar service if needed
   prerequisites: jsonb("prerequisites").$type<{
     requiredSkills: number[];
     recommendedSkills: number[];
@@ -585,6 +590,13 @@ export const coachingSessions = pgTable("coaching_sessions", {
   duration: integer("duration").notNull(),
   status: text("status").notNull(),
   notes: text("notes"),
+  topic: text("topic"),
+  meetingType: text("meeting_type").default('teams'), // 'teams', 'zoom', 'other'
+  meetingUrl: text("meeting_url"), // URL for joining the meeting
+  meetingId: text("meeting_id"), // Meeting ID if applicable
+  meetingPassword: text("meeting_password"), // Meeting password if applicable
+  calendarEventId: text("calendar_event_id"), // ID from the calendar service if needed
+  calendarInviteSent: boolean("calendar_invite_sent").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -913,7 +925,7 @@ export type Webinar = typeof webinars.$inferSelect;
 export type CoachingTopic = typeof coachingTopics.$inferSelect;
 export type CoachTopic = typeof coachTopics.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
-export type UserAchievement = typeof userAchievements$inferSelect;
+export type UserAchievement = typeof userAchievements.$inferSelect;
 export type Analytics = typeof analytics.$inferSelect;
 export type Event = typeof events.$inferSelect;
 export type Coach = typeof coaches.$inferSelect;
@@ -1079,6 +1091,13 @@ export const insertWebinarSchema = createInsertSchema(webinars).extend({
   description: z.string().min(1, "Description is required"),
   format: z.enum(["live", "recorded", "hybrid"]),
   maxParticipants: z.number().optional(),
+  scheduledAt: z.coerce.date(),
+  duration: z.number().min(15, "Duration must be at least 15 minutes"),
+  meetingType: z.enum(['teams', 'zoom', 'other']).default('teams'),
+  meetingUrl: z.string().url("Must be a valid URL").optional(),
+  meetingId: z.string().optional(),
+  meetingPassword: z.string().optional(),
+  calendarEventId: z.string().optional(),
 });
 
 export const insertCoachingTopicSchema = createInsertSchema(coachingTopics).extend({
@@ -1118,7 +1137,21 @@ export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
 export const insertStudyTopicSchema = createInsertSchema(studyTopics);
 export const insertEnrollmentSchema = createInsertSchema(enrollments);
 export const insertEventRegistrationSchema = createInsertSchema(eventRegistrations);
-export const insertCoachingSessionSchema = createInsertSchema(coachingSessions);
+export const insertCoachingSessionSchema = createInsertSchema(coachingSessions).extend({
+  coachId: z.number(),
+  userId: z.number(),
+  scheduledAt: z.coerce.date(),
+  duration: z.number().min(15, "Duration must be at least 15 minutes"),
+  status: z.enum(['scheduled', 'completed', 'cancelled', 'rescheduled']),
+  notes: z.string().optional(),
+  topic: z.string().optional(),
+  meetingType: z.enum(['teams', 'zoom', 'other']).default('teams'),
+  meetingUrl: z.string().url("Must be a valid URL").optional(),
+  meetingId: z.string().optional(),
+  meetingPassword: z.string().optional(),
+  calendarEventId: z.string().optional(),
+  calendarInviteSent: z.boolean().default(false),
+});
 export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
