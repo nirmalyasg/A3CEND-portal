@@ -1,10 +1,25 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation } from "wouter"; // Switch to wouter
 import {
-  Home, BookOpen, GraduationCap, Award, Video, Users, Settings,
-  Network, Loader2, BarChart2, Users2, Headphones, RouteIcon,
-  Briefcase, Brain, LogOut, Menu, ImageOff
+  Home,
+  BookOpen,
+  GraduationCap,
+  Award,
+  Video,
+  Users,
+  Settings,
+  Network,
+  Loader2,
+  BarChart2,
+  Users2,
+  Headphones,
+  RouteIcon,
+  Briefcase,
+  Brain,
+  LogOut,
+  Menu,
+  ImageOff
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 interface NavItem {
-  href: string;
+  to: string;
   label: string;
   icon: any;
 }
@@ -31,11 +46,11 @@ const navSections: NavSection[] = [
     label: "Learning",
     icon: BookOpen,
     items: [
-      { href: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
-      { href: "/courses", label: "Courses", icon: BookOpen },
-      { href: "/assessments", label: "Assessments", icon: GraduationCap },
-      { href: "/webinars", label: "Webinars", icon: Video },
-      { href: "/coaching", label: "Coaching", icon: Headphones },
+      { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
+      { to: "/courses", label: "Courses", icon: BookOpen },
+      { to: "/assessments", label: "Assessments", icon: GraduationCap },
+      { to: "/webinars", label: "Webinars", icon: Video },
+      { to: "/coaching", label: "Coaching", icon: Headphones },
     ]
   },
   {
@@ -43,10 +58,10 @@ const navSections: NavSection[] = [
     label: "Skills",
     icon: Award,
     items: [
-      { href: "/skills", label: "My Skills", icon: Award },
-      { href: "/skill-framework", label: "Skill Framework", icon: Network },
-      { href: "/skill-management", label: "Skill Management", icon: Settings },
-      { href: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
+      { to: "/skills", label: "My Skills", icon: Award },
+      { to: "/skill-framework", label: "Skill Framework", icon: Network },
+      { to: "/skill-management", label: "Skill Management", icon: Settings },
+      { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
     ]
   },
   {
@@ -54,15 +69,24 @@ const navSections: NavSection[] = [
     label: "Administration",
     icon: Settings,
     items: [
-      { href: "/admin/employees", label: "Manage Employees", icon: Users2 },
-      { href: "/admin/roles", label: "Role Management", icon: Briefcase },
-      { href: "/employee-cohorts", label: "Employee Cohorts", icon: Users },
-      { href: "/coaching-admin", label: "Coach Administration", icon: Headphones },
-      { href: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
+      { to: "/admin/employees", label: "Manage Employees", icon: Users2 },
+      { to: "/admin/roles", label: "Role Management", icon: Briefcase },
+      { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users },
+      { to: "/coaching-admin", label: "Coach Administration", icon: Headphones },
+      { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
     ]
   }
 ];
 
+interface DashboardLayoutProps {
+  children: ReactNode;
+  courseId?: string;
+  aiEnabled?: boolean;
+  onToggleAI?: (enabled: boolean) => void;
+  isToggling?: boolean;
+}
+
+// Logo component defined outside the main component to prevent re-renders
 const Logo = () => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -112,12 +136,12 @@ export default function DashboardLayout({
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [, setLocation] = useLocation();
+  const [, navigate] = useLocation();
 
   useEffect(() => {
     const path = window.location.pathname;
     const section = navSections.find(section =>
-      section.items.some(item => path.startsWith(item.href))
+      section.items.some(item => path.startsWith(item.to))
     );
     if (section) {
       setActiveSection(section.id);
@@ -127,13 +151,31 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
-      setLocation('/auth');
+      navigate('/auth');
     } catch (error) {
       console.error('Logout failed:', error);
     }
   };
 
   const currentSection = navSections.find(section => section.id === activeSection);
+
+  const NavLink = ({ to, icon: Icon, label }: NavItem) => {
+    const isActive = window.location.pathname.startsWith(to);
+    return (
+      <Link
+        href={to}
+        className={cn(
+          "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
+          isActive
+            ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+            : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
+        )}
+      >
+        <Icon className="h-4 w-4" />
+        <span className="font-medium">{label}</span>
+      </Link>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
@@ -149,11 +191,9 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <div onClick={() => setIsMobileNavOpen(false)}>
-                      <Link href="/">
-                        <a><Logo /></a>
-                      </Link>
-                    </div>
+                    <Link href="/" onClick={() => setIsMobileNavOpen(false)}>
+                      <Logo />
+                    </Link>
                   </div>
                   <div className="space-y-6">
                     {navSections.map((section) => (
@@ -164,17 +204,7 @@ export default function DashboardLayout({
                         </h3>
                         <div className="space-y-1">
                           {section.items.map((item) => (
-                            <Link key={item.href} href={item.href}>
-                              <a className={cn(
-                                "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
-                                window.location.pathname.startsWith(item.href)
-                                  ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-                                  : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
-                              )} onClick={() => setIsMobileNavOpen(false)}>
-                                <item.icon className="h-4 w-4" />
-                                <span>{item.label}</span>
-                              </a>
-                            </Link>
+                            <NavLink key={item.to} {...item} />
                           ))}
                         </div>
                       </div>
@@ -185,7 +215,7 @@ export default function DashboardLayout({
             </Sheet>
 
             <Link href="/">
-              <a><Logo /></a>
+              <Logo />
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
@@ -255,17 +285,7 @@ export default function DashboardLayout({
                 <h2 className="font-semibold text-lg">{currentSection.label}</h2>
               </div>
               {currentSection.items.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  <a className={cn(
-                    "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
-                    window.location.pathname.startsWith(item.href)
-                      ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-                      : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
-                  )}>
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.label}</span>
-                  </a>
-                </Link>
+                <NavLink key={item.to} {...item} />
               ))}
             </div>
           )}
@@ -277,12 +297,4 @@ export default function DashboardLayout({
       </div>
     </div>
   );
-}
-
-interface DashboardLayoutProps {
-  children: ReactNode;
-  courseId?: string;
-  aiEnabled?: boolean;
-  onToggleAI?: (enabled: boolean) => void;
-  isToggling?: boolean;
 }
