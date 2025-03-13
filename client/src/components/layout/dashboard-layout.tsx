@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link } from "react-router-dom"; // Corrected import
+import { Link } from "react-router-dom";
 import {
   Home,
   BookOpen,
@@ -27,44 +27,27 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
-interface NavItem {
-  to: string;
-  label: string;
-  icon: any;
-}
+const getUserNavSections = (isAdmin: boolean) => {
+  const baseLearningItems = [
+    { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
+    { to: "/courses", label: "Courses", icon: BookOpen },
+    { to: "/assessments", label: "Assessments", icon: GraduationCap },
+    { to: "/webinars", label: "Webinars", icon: Video },
+    { to: "/coaching", label: "Coaching", icon: Headphones },
+  ];
 
-interface NavSection {
-  id: string;
-  label: string;
-  icon: any;
-  items: NavItem[];
-}
+  const baseSkillsItems = [
+    { to: "/skills", label: "My Skills", icon: Award },
+  ];
 
-const navSections: NavSection[] = [
-  {
-    id: "learning",
-    label: "Learning",
-    icon: BookOpen,
-    items: [
-      { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
-      { to: "/courses", label: "Courses", icon: BookOpen },
-      { to: "/assessments", label: "Assessments", icon: GraduationCap },
-      { to: "/webinars", label: "Webinars", icon: Video },
-      { to: "/coaching", label: "Coaching", icon: Headphones },
-    ]
-  },
-  {
-    id: "skills",
-    label: "Skills",
-    icon: Award,
-    items: [
-      { to: "/skills", label: "My Skills", icon: Award },
-      { to: "/skill-framework", label: "Skill Framework", icon: Network },
-      { to: "/skill-management", label: "Skill Management", icon: Settings },
-      { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
-    ]
-  },
-  {
+  const adminSkillsItems = [
+    ...baseSkillsItems,
+    { to: "/skill-framework", label: "Skill Framework", icon: Network },
+    { to: "/skill-management", label: "Skill Management", icon: Settings },
+    { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
+  ];
+
+  const adminSection = {
     id: "admin",
     label: "Administration",
     icon: Settings,
@@ -75,8 +58,25 @@ const navSections: NavSection[] = [
       { to: "/coaching-admin", label: "Coach Administration", icon: Headphones },
       { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
     ]
-  }
-];
+  };
+
+  const sections = [
+    {
+      id: "learning",
+      label: "Learning",
+      icon: BookOpen,
+      items: baseLearningItems
+    },
+    {
+      id: "skills",
+      label: "Skills",
+      icon: Award,
+      items: isAdmin ? adminSkillsItems : baseSkillsItems
+    }
+  ];
+
+  return isAdmin ? [...sections, adminSection] : sections;
+};
 
 // Logo component defined outside the main component to prevent re-renders
 const Logo = () => {
@@ -113,6 +113,8 @@ export default function DashboardLayout({
   const [activeSection, setActiveSection] = useState("learning");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
+  const navSections = getUserNavSections(user?.isAdmin || false);
+
   useEffect(() => {
     const path = window.location.pathname;
     const section = navSections.find(section =>
@@ -121,7 +123,7 @@ export default function DashboardLayout({
     if (section) {
       setActiveSection(section.id);
     }
-  }, []);
+  }, [navSections]);
 
   const handleLogout = async () => {
     try {
@@ -134,7 +136,7 @@ export default function DashboardLayout({
 
   const currentSection = navSections.find(section => section.id === activeSection);
 
-  const NavLink = ({ to, icon: Icon, label }: NavItem) => {
+  const NavLink = ({ to, icon: Icon, label }: { to: string; icon: any; label: string }) => {
     const isActive = window.location.pathname.startsWith(to);
     return (
       <Link
