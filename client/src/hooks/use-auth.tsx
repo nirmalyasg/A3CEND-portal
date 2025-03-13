@@ -48,7 +48,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: (loggedInUser: SelectUser) => {
       queryClient.setQueryData(["/api/user"], loggedInUser);
-      // Force a refetch of user data after login
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     },
     onError: (error: Error) => {
@@ -75,7 +74,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     onSuccess: (registeredUser: SelectUser) => {
       queryClient.setQueryData(["/api/user"], registeredUser);
-      // Force a refetch of user data after registration
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     },
     onError: (error: Error) => {
@@ -89,25 +87,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/logout");
-      if (!response.ok) {
-        // Only try to parse JSON if the content-type is application/json
-        const contentType = response.headers.get("content-type");
-        if (contentType && contentType.includes("application/json")) {
-          const error = await response.json();
-          throw new Error(error.message || "Logout failed");
-        } else {
+      try {
+        const response = await fetch('/api/logout', {
+          method: 'POST',
+          credentials: 'include'
+        });
+
+        if (!response.ok) {
           throw new Error("Logout failed");
         }
+      } catch (error) {
+        throw new Error("Logout failed");
       }
-      // Don't try to parse response as JSON, just return
-      return;
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/user"], null);
-      // Clear all queries from the cache after logout
       queryClient.clear();
-      // Redirect to login page after successful logout
       window.location.href = '/auth';
     },
     onError: (error: Error) => {
