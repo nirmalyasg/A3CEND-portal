@@ -18,7 +18,8 @@ import {
   Briefcase,
   Brain,
   LogOut,
-  Menu
+  Menu,
+  ImageOff
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -95,6 +96,7 @@ export default function DashboardLayout({
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -137,10 +139,8 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Top Navigation Bar */}
       <header className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 shadow-sm">
         <div className="flex items-center justify-between px-4 h-full max-w-[1400px] mx-auto">
-          {/* Logo and Mobile Menu */}
           <div className="flex items-center gap-8">
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
@@ -152,12 +152,20 @@ export default function DashboardLayout({
                 <div className="py-4">
                   <div className="px-4 mb-6">
                     <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
-                      <img
-                        src="/attached_assets/Logo horizontal.png"
-                        alt="A3CEND Learning"
-                        className="h-8 w-auto"
-                        style={{ objectFit: 'contain', maxHeight: '32px' }}
-                      />
+                      {!logoError ? (
+                        <img
+                          src="Logo horizontal.png"
+                          alt="A3CEND Learning"
+                          className="h-8 w-auto"
+                          style={{ objectFit: 'contain', maxHeight: '32px' }}
+                          onError={() => setLogoError(true)}
+                        />
+                      ) : (
+                        <div className="flex items-center gap-2 text-primary">
+                          <ImageOff className="h-5 w-5" />
+                          <span className="font-semibold">A3CEND Learning</span>
+                        </div>
+                      )}
                     </Link>
                   </div>
                   <div className="space-y-6">
@@ -179,17 +187,23 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            {/* A3CEND Logo */}
             <Link to="/" className="flex items-center gap-2">
-              <img
-                src="/attached_assets/Logo horizontal.png"
-                alt="A3CEND Learning"
-                className="h-8 w-auto"
-                style={{ objectFit: 'contain', maxHeight: '32px' }}
-              />
+              {!logoError ? (
+                <img
+                  src="Logo horizontal.png"
+                  alt="A3CEND Learning"
+                  className="h-8 w-auto"
+                  style={{ objectFit: 'contain', maxHeight: '32px' }}
+                  onError={() => setLogoError(true)}
+                />
+              ) : (
+                <div className="flex items-center gap-2 text-primary">
+                  <ImageOff className="h-5 w-5" />
+                  <span className="font-semibold">A3CEND Learning</span>
+                </div>
+              )}
             </Link>
 
-            {/* Main Navigation */}
             <nav className="hidden md:flex items-center gap-2">
               {navSections.map(section => (
                 <Button
@@ -210,7 +224,6 @@ export default function DashboardLayout({
             </nav>
           </div>
 
-          {/* User Info and Actions */}
           {user && (
             <div className="flex items-center gap-6">
               <div className="hidden md:flex items-center gap-4">
@@ -248,7 +261,6 @@ export default function DashboardLayout({
       </header>
 
       <div className="flex min-h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
-        {/* Sidebar - Hidden on mobile */}
         <aside className="hidden lg:block w-64 border-r pt-8">
           {currentSection && (
             <div className="px-4 space-y-1.5">
@@ -263,7 +275,6 @@ export default function DashboardLayout({
           )}
         </aside>
 
-        {/* Main Content */}
         <main className="flex-1 p-8 bg-background/50">
           {children}
         </main>
