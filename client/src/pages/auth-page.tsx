@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 
 export default function AuthPage() {
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const { user, loginMutation, registerMutation } = useAuth();
 
   const loginForm = useForm({
@@ -26,7 +26,7 @@ export default function AuthPage() {
   });
 
   useEffect(() => {
-    // If user is logged in, redirect to home page
+    // If user is already logged in, redirect to home page
     if (user) {
       navigate("/");
     }
@@ -35,9 +35,8 @@ export default function AuthPage() {
   const handleLogin = async (data: { username: string; password: string }) => {
     try {
       await loginMutation.mutateAsync(data);
-      // After successful login, navigation will happen automatically due to useEffect
+      // The useEffect above will handle navigation once the user state is updated
     } catch (error) {
-      // Error handling is already done in the mutation
       console.error('Login failed:', error);
     }
   };
@@ -45,11 +44,20 @@ export default function AuthPage() {
   const handleRegister = async (data: { username: string; password: string; displayName: string }) => {
     try {
       await registerMutation.mutateAsync(data);
-      // After successful registration, navigation will happen automatically due to useEffect
+      // The useEffect above will handle navigation once the user state is updated
     } catch (error) {
       console.error('Registration failed:', error);
     }
   };
+
+  // If we're already logged in and waiting for navigation, show loading state
+  if (user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen grid md:grid-cols-2">
@@ -76,7 +84,7 @@ export default function AuthPage() {
                         <FormItem>
                           <FormLabel>Username</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input {...field} autoComplete="username" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -89,7 +97,7 @@ export default function AuthPage() {
                         <FormItem>
                           <FormLabel>Password</FormLabel>
                           <FormControl>
-                            <Input type="password" {...field} />
+                            <Input type="password" {...field} autoComplete="current-password" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -115,7 +123,7 @@ export default function AuthPage() {
                         <FormItem>
                           <FormLabel>Username</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input {...field} autoComplete="username" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -128,7 +136,7 @@ export default function AuthPage() {
                         <FormItem>
                           <FormLabel>Password</FormLabel>
                           <FormControl>
-                            <Input type="password" {...field} />
+                            <Input type="password" {...field} autoComplete="new-password" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -160,6 +168,7 @@ export default function AuthPage() {
           </CardContent>
         </Card>
       </div>
+
       <div
         className="hidden md:flex items-center justify-center p-8 bg-cover bg-center"
         style={{

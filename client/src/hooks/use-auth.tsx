@@ -21,33 +21,35 @@ type AuthContextType = {
 type LoginData = Pick<InsertUser, "username" | "password">;
 
 export const AuthContext = createContext<AuthContextType | null>(null);
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const {
     data: user,
     error,
     isLoading,
-  } = useQuery<SelectUser | undefined, Error>({
+  } = useQuery<SelectUser | null, Error>({
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
-      const response = await fetch("/api/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+      const response = await apiRequest("POST", "/api/login", {
         body: JSON.stringify(credentials),
       });
+
       if (!response.ok) {
-        throw new Error("Login failed");
+        const error = await response.json();
+        throw new Error(error.message || "Login failed");
       }
-      return await response.json();
+
+      return response.json();
     },
-    onSuccess: (user: SelectUser) => {
-      queryClient.setQueryData(["/api/user"], user);
+    onSuccess: (loggedInUser: SelectUser) => {
+      queryClient.setQueryData(["/api/user"], loggedInUser);
+      // Force a refetch of user data after login
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     },
     onError: (error: Error) => {
       toast({
@@ -60,20 +62,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerMutation = useMutation({
     mutationFn: async (credentials: InsertUser) => {
-      const response = await fetch("/api/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+      const response = await apiRequest("POST", "/api/register", {
         body: JSON.stringify(credentials),
       });
+
       if (!response.ok) {
-        throw new Error("Registration failed");
+        const error = await response.json();
+        throw new Error(error.message || "Registration failed");
       }
-      return await response.json();
+
+      return response.json();
     },
-    onSuccess: (user: SelectUser) => {
-      queryClient.setQueryData(["/api/user"], user);
+    onSuccess: (registeredUser: SelectUser) => {
+      queryClient.setQueryData(["/api/user"], registeredUser);
+      // Force a refetch of user data after registration
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     },
     onError: (error: Error) => {
       toast({
@@ -86,18 +89,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch("/api/logout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await apiRequest("POST", "/api/logout");
       if (!response.ok) {
-        throw new Error("Logout failed");
+        const error = await response.json();
+        throw new Error(error.message || "Logout failed");
       }
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/user"], null);
+      // Clear all queries from the cache after logout
+      queryClient.clear();
     },
     onError: (error: Error) => {
       toast({
