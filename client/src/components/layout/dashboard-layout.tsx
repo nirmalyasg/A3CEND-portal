@@ -120,19 +120,20 @@ const Logo = () => {
 
 const NavLink = ({ href, icon: Icon, label }: NavItem) => {
   const [location] = useLocation();
-  const isActive = location.startsWith(href);
+  const isActive = location === href;
 
   return (
     <Link href={href}>
-      <a className={cn(
-        "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
-        isActive
-          ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-          : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
-      )}>
+      <Button
+        variant="ghost"
+        className={cn(
+          "w-full justify-start gap-3",
+          isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+        )}
+      >
         <Icon className="h-4 w-4" />
         <span>{label}</span>
-      </a>
+      </Button>
     </Link>
   );
 };
@@ -185,9 +186,7 @@ export default function DashboardLayout({
                 <div className="py-4">
                   <div className="px-4 mb-6">
                     <Link href="/">
-                      <a onClick={() => setIsMobileNavOpen(false)}>
-                        <Logo />
-                      </a>
+                      <Logo />
                     </Link>
                   </div>
                   <div className="space-y-6">
@@ -210,7 +209,7 @@ export default function DashboardLayout({
             </Sheet>
 
             <Link href="/">
-              <a><Logo /></a>
+              <Logo />
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
