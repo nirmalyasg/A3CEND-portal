@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, ArrowLeft, Video, Calendar, Users, Clock, Edit, Lightbulb } from "lucide-react";
-import { useLocation } from "wouter";
+import { useNavigate, useParams } from "react-router-dom";
 import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,12 +21,13 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 
-export default function WebinarDetailsPage({ params }: { params: { id: string } }) {
-  const [, navigate] = useLocation();
+export default function WebinarDetailsPage() {
+  const navigate = useNavigate();
+  const params = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const webinarId = parseInt(params.id);
+  const webinarId = params.id ? parseInt(params.id) : 0;
 
   const { data: webinar, isLoading: webinarLoading } = useQuery<Webinar>({
     queryKey: [`/api/webinars/${webinarId}`],
@@ -59,10 +60,33 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
 
   useEffect(() => {
     if (webinar) {
-      form.reset({
-        ...webinar,
+      // Convert null values to undefined and handle prerequisites
+      const formValues = {
+        title: webinar.title,
+        description: webinar.description || "",
+        format: webinar.format,
+        duration: webinar.duration,
         scheduledAt: new Date(webinar.scheduledAt).toISOString().slice(0, 16),
-      });
+        maxParticipants: webinar.maxParticipants || undefined,
+        skillIds: webinar.skillIds || [],
+        // Handle prerequisites carefully
+        prerequisites: webinar.prerequisites ? {
+          requiredLevel: webinar.prerequisites.requiredLevel,
+          requiredSkills: webinar.prerequisites.requiredSkills || [],
+          recommendedSkills: webinar.prerequisites.recommendedSkills || []
+        } : undefined,
+        // Handle optional fields
+        materials: webinar.materials || [],
+        registrationDeadline: webinar.registrationDeadline 
+          ? new Date(webinar.registrationDeadline).toISOString().slice(0, 16) 
+          : undefined,
+        meetingType: webinar.meetingType || undefined,
+        meetingUrl: webinar.meetingUrl || undefined,
+        meetingId: webinar.meetingId || undefined,
+        meetingPassword: webinar.meetingPassword || undefined,
+        calendarEventId: webinar.calendarEventId || undefined,
+      };
+      form.reset(formValues);
     }
   }, [webinar, form]);
 
@@ -136,17 +160,63 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
           </Button>
 
           {user?.isAdmin && (
-            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit Webinar
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Edit Webinar</DialogTitle>
-                </DialogHeader>
+            <div className="flex space-x-2">
+              <Button 
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    // First check if we already have a meeting
+                    if (webinar.meetingUrl) {
+                      toast({
+                        title: "Meeting already exists",
+                        description: "This webinar already has a Teams meeting associated with it.",
+                      });
+                      return;
+                    }
+
+                    const response = await fetch(`/api/calendar/webinar/${webinarId}/calendar-invite`, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json"
+                      }
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                      toast({
+                        title: "Meeting created successfully",
+                        description: "Teams meeting has been created and calendar invites have been sent to all participants",
+                      });
+                      queryClient.invalidateQueries({ queryKey: [`/api/webinars/${webinarId}`] });
+                    } else {
+                      throw new Error(result.error || "Failed to create meeting");
+                    }
+                  } catch (error) {
+                    toast({
+                      title: "Failed to create meeting",
+                      description: error instanceof Error ? error.message : "Unknown error",
+                      variant: "destructive",
+                    });
+                  }
+                }}
+                disabled={!!webinar.meetingUrl}
+              >
+                <Calendar className="mr-2 h-4 w-4" />
+                {webinar.meetingUrl ? "Meeting Created" : "Generate Teams Meeting"}
+              </Button>
+              
+              <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Edit className="mr-2 h-4 w-4" />
+                    Edit Webinar
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Edit Webinar</DialogTitle>
+                  </DialogHeader>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
@@ -306,6 +376,7 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
                 </Form>
               </DialogContent>
             </Dialog>
+            </div>
           )}
         </div>
 
@@ -327,6 +398,44 @@ export default function WebinarDetailsPage({ params }: { params: { id: string } 
                 </div>
               </CardContent>
             </Card>
+
+            {webinar.meetingUrl && (
+              <Card className="col-span-3 mt-4">
+                <CardHeader>
+                  <div className="flex items-center">
+                    <Video className="mr-2 h-5 w-5" />
+                    <CardTitle>Teams Meeting Details</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <div className="font-medium mb-2">Meeting Link</div>
+                      <a 
+                        href={webinar.meetingUrl} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline break-all"
+                      >
+                        {webinar.meetingUrl}
+                      </a>
+                    </div>
+                    {webinar.meetingId && (
+                      <div>
+                        <div className="font-medium mb-2">Meeting ID</div>
+                        <p className="font-mono">{webinar.meetingId}</p>
+                      </div>
+                    )}
+                    {webinar.meetingPassword && (
+                      <div>
+                        <div className="font-medium mb-2">Password</div>
+                        <p className="font-mono">{webinar.meetingPassword}</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader className="flex flex-row items-center space-y-0 pb-2">
