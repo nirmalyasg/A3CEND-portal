@@ -95,7 +95,6 @@ export default function DashboardLayout({
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
   useEffect(() => {
@@ -117,6 +116,9 @@ export default function DashboardLayout({
     }
   };
 
+  // Get current section based on active section
+  const currentSection = navSections.find(section => section.id === activeSection);
+
   const NavLink = ({ to, icon: Icon, label }: NavItem) => {
     const isActive = window.location.pathname.startsWith(to);
     return (
@@ -125,8 +127,8 @@ export default function DashboardLayout({
         className={cn(
           "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
           isActive
-            ? "bg-primary/10 text-primary font-medium"
-            : "hover:bg-primary/5 text-muted-foreground hover:text-foreground"
+            ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+            : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
         )}
       >
         <Icon className="h-4 w-4" />
@@ -134,9 +136,6 @@ export default function DashboardLayout({
       </Link>
     );
   };
-
-  // Get current section based on active section
-  const currentSection = navSections.find(section => section.id === activeSection);
 
   const Logo = () => (
     !logoError ? (
@@ -148,7 +147,7 @@ export default function DashboardLayout({
         onError={() => setLogoError(true)}
       />
     ) : (
-      <div className="flex items-center gap-2 text-primary">
+      <div className="flex items-center gap-2 text-[#1CC6CE]">
         <ImageOff className="h-5 w-5" />
         <span className="font-semibold">A3CEND Learning</span>
       </div>
@@ -157,12 +156,12 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="h-16 border-b bg-white sticky top-0 z-50">
+      <header className="h-16 border-b sticky top-0 z-50 bg-gradient-to-r from-white via-[#1CC6CE]/5 to-white">
         <div className="flex items-center h-full max-w-[1400px] mx-auto px-4">
           <div className="flex items-center gap-8 flex-1">
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
-                <Button variant="ghost" size="icon" className="hover:bg-primary/5">
+                <Button variant="ghost" size="icon" className="hover:bg-[#1CC6CE]/5">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
@@ -204,8 +203,8 @@ export default function DashboardLayout({
                   className={cn(
                     "flex items-center gap-2 px-6 py-2 rounded-full transition-all duration-200",
                     activeSection === section.id 
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "hover:bg-primary/5"
+                      ? "bg-[#1CC6CE] text-white shadow-sm hover:bg-[#1CC6CE]/90"
+                      : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-[#1CC6CE]"
                   )}
                   onClick={() => setActiveSection(section.id)}
                 >
@@ -219,9 +218,9 @@ export default function DashboardLayout({
           {user && (
             <div className="flex items-center gap-6 ml-auto">
               <div className="hidden md:flex items-center gap-4">
-                <Avatar className="h-9 w-9 ring-2 ring-primary/10">
+                <Avatar className="h-9 w-9 ring-2 ring-[#1CC6CE]/10">
                   <AvatarImage src={user.profileImage || undefined} />
-                  <AvatarFallback className="bg-primary/5">{user.displayName?.[0] || user.username[0]}</AvatarFallback>
+                  <AvatarFallback className="bg-[#1CC6CE]/5">{user.displayName?.[0] || user.username[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold leading-none">
@@ -237,7 +236,7 @@ export default function DashboardLayout({
                 onClick={handleLogout}
                 variant="ghost"
                 size="sm"
-                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                className="text-[#FF8BA8] hover:text-[#FF8BA8]/80 hover:bg-[#FF8BA8]/10"
                 disabled={logoutMutation.isPending}
               >
                 {logoutMutation.isPending ? (
@@ -253,12 +252,11 @@ export default function DashboardLayout({
       </header>
 
       <div className="flex min-h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
-        {/* Sidebar - Hidden on mobile */}
-        <aside className="hidden lg:block w-64 border-r pt-8">
+        <aside className="hidden lg:block w-64 border-r pt-8 bg-gradient-to-b from-white to-[#1CC6CE]/5">
           {currentSection && (
             <div className="px-4 space-y-1.5">
               <div className="flex items-center gap-2 px-4 mb-4">
-                <currentSection.icon className="h-5 w-5 text-primary" />
+                <currentSection.icon className="h-5 w-5 text-[#1CC6CE]" />
                 <h2 className="font-semibold text-lg">{currentSection.label}</h2>
               </div>
               {currentSection.items.map((item) => (
@@ -268,7 +266,7 @@ export default function DashboardLayout({
           )}
         </aside>
 
-        <main className="flex-1 p-8 bg-background/50">
+        <main className="flex-1 p-8 bg-gradient-to-br from-white to-[#1CC6CE]/5">
           {children}
         </main>
       </div>
