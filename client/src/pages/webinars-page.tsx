@@ -9,17 +9,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
 import { useLocation } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MultiSelect, type Option } from "@/components/ui/multi-select";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 const MEETING_TYPES = ["teams", "zoom", "other"] as const;
@@ -142,11 +144,15 @@ export default function WebinarsPage() {
       title: "",
       description: "",
       format: "live",
+      meetingType: "teams",
       presenterId: user?.id || 0,
       skillIds: [],
       duration: 60,
       maxParticipants: 100,
       scheduledAt: new Date().toISOString().slice(0, 16),
+      attendeeIds: [],
+      cohortIds: [],
+      sendCalendarInvites: true,
       prerequisites: {
         requiredSkills: [],
         recommendedSkills: [],
@@ -159,10 +165,15 @@ export default function WebinarsPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof createWebinarSchema>) => {
-      const response = await apiRequest("POST", "/api/webinars", {
-        ...data,
-        scheduledAt: new Date(data.scheduledAt).toISOString(),
+      const response = await apiRequest({
+        method: "POST",
+        url: "/api/webinars",
+        data: {
+          ...data,
+          scheduledAt: new Date(data.scheduledAt).toISOString(),
+        }
       });
+      
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to create webinar");
@@ -397,6 +408,114 @@ export default function WebinarsPage() {
                           </FormItem>
                         )}
                       />
+                      
+                      <FormField
+                        control={form.control}
+                        name="meetingType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Meeting Platform</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select meeting platform" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {MEETING_TYPES.map((type) => (
+                                  <SelectItem key={type} value={type}>
+                                    {type === "teams" ? "Microsoft Teams" : type === "zoom" ? "Zoom" : "Other"}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <div className="space-y-2">
+                        <FormLabel>Participants</FormLabel>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <FormField
+                            control={form.control}
+                            name="attendeeIds"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Individual Employees</FormLabel>
+                                <FormControl>
+                                  <MultiSelect
+                                    options={employeeOptions}
+                                    selected={employeeOptions.filter(option => 
+                                      field.value?.includes(option.value)
+                                    )}
+                                    onChange={(selected) => {
+                                      field.onChange(selected.map(option => option.value));
+                                    }}
+                                    placeholder="Select employees..."
+                                    className="min-h-10"
+                                  />
+                                </FormControl>
+                                <FormDescription>
+                                  Select specific employees to attend
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={form.control}
+                            name="cohortIds"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Cohorts</FormLabel>
+                                <FormControl>
+                                  <MultiSelect
+                                    options={cohortOptions}
+                                    selected={cohortOptions.filter(option => 
+                                      field.value?.includes(option.value)
+                                    )}
+                                    onChange={(selected) => {
+                                      field.onChange(selected.map(option => option.value));
+                                    }}
+                                    placeholder="Select cohorts..."
+                                    className="min-h-10"
+                                  />
+                                </FormControl>
+                                <FormDescription>
+                                  Select cohorts to include all members
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+                      
+                      <FormField
+                        control={form.control}
+                        name="sendCalendarInvites"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                              <FormLabel>
+                                Send calendar invitations
+                              </FormLabel>
+                              <FormDescription>
+                                Automatically send calendar invites with meeting link to all participants
+                              </FormDescription>
+                            </div>
+                          </FormItem>
+                        )}
+                      />
+                      
                       <Button type="submit" disabled={createMutation.isPending}>
                         {createMutation.isPending && (
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
