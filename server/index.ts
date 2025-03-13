@@ -10,6 +10,7 @@ import sessionRouter from "./routes/session";
 import session from "express-session";
 import { setupAuth } from "./auth";
 import * as elearningRoutes from "./routes/elearning";
+import { calendarRouter } from "./routes/calendar";
 
 const app = express();
 
@@ -47,6 +48,9 @@ app.use('/api/session', sessionRouter);
 
 // Add elearning routes - Phase 1: Only file upload
 app.get('/api/elearning/upload-url', elearningRoutes.getUploadUrl);
+
+// Add calendar routes
+app.use('/api/calendar', calendarRouter);
 
 
 // Debug middleware to log session and auth state
