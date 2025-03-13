@@ -17,7 +17,6 @@ import {
   RouteIcon,
   Briefcase,
   Brain,
-  FileUp,
   LogOut,
   Menu
 } from "lucide-react";
@@ -48,7 +47,6 @@ const navSections: NavSection[] = [
     items: [
       { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
       { to: "/courses", label: "Courses", icon: BookOpen },
-      { to: "/elearning", label: "E-Learning", icon: FileUp },
       { to: "/assessments", label: "Assessments", icon: GraduationCap },
       { to: "/webinars", label: "Webinars", icon: Video },
       { to: "/coaching", label: "Coaching", icon: Headphones },
@@ -155,8 +153,8 @@ export default function DashboardLayout({
                   <div className="px-4 mb-6">
                     <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
                       <img
-                        src="/logo-horizontal.png"
-                        alt="ASCEND Learning"
+                        src="/attached_assets/Logo horizontal.png"
+                        alt="A3CEND Learning"
                         className="h-8 w-auto"
                         style={{ objectFit: 'contain', maxHeight: '32px' }}
                       />
@@ -180,10 +178,12 @@ export default function DashboardLayout({
                 </div>
               </SheetContent>
             </Sheet>
-            <Link to="/" className="cursor-pointer">
+
+            {/* A3CEND Logo */}
+            <Link to="/" className="flex items-center gap-2">
               <img
-                src="/logo-horizontal.png"
-                alt="ASCEND Learning"
+                src="/attached_assets/Logo horizontal.png"
+                alt="A3CEND Learning"
                 className="h-8 w-auto"
                 style={{ objectFit: 'contain', maxHeight: '32px' }}
               />
@@ -197,7 +197,7 @@ export default function DashboardLayout({
                   variant={activeSection === section.id ? "default" : "ghost"}
                   className={cn(
                     "flex items-center gap-2 px-4 py-2 transition-all duration-200",
-                    activeSection === section.id 
+                    activeSection === section.id
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "hover:bg-primary/5"
                   )}
