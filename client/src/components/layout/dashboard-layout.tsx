@@ -86,6 +86,28 @@ interface DashboardLayoutProps {
   isToggling?: boolean;
 }
 
+// Logo component defined outside the main component to prevent re-renders
+const Logo = ({ onError }: { onError: () => void }) => {
+  return (
+    <div className="transition-opacity duration-200 ease-in-out">
+      <img
+        src="/Logo horizontal.png"
+        alt="A3CEND Learning"
+        className="h-8 w-auto"
+        style={{ objectFit: 'contain', maxHeight: '32px' }}
+        onError={onError}
+      />
+    </div>
+  );
+};
+
+const LogoFallback = () => (
+  <div className="flex items-center gap-2 text-[#1CC6CE] transition-opacity duration-200 ease-in-out">
+    <ImageOff className="h-5 w-5" />
+    <span className="font-semibold">A3CEND Learning</span>
+  </div>
+);
+
 export default function DashboardLayout({
   children,
   courseId,
@@ -137,23 +159,6 @@ export default function DashboardLayout({
     );
   };
 
-  const Logo = () => (
-    !logoError ? (
-      <img
-        src="/Logo horizontal.png"
-        alt="A3CEND Learning"
-        className="h-8 w-auto"
-        style={{ objectFit: 'contain', maxHeight: '32px' }}
-        onError={() => setLogoError(true)}
-      />
-    ) : (
-      <div className="flex items-center gap-2 text-[#1CC6CE]">
-        <ImageOff className="h-5 w-5" />
-        <span className="font-semibold">A3CEND Learning</span>
-      </div>
-    )
-  );
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
       <header className="h-16 border-b sticky top-0 z-50 bg-white shadow-sm">
@@ -169,7 +174,7 @@ export default function DashboardLayout({
                 <div className="py-4">
                   <div className="px-4 mb-6">
                     <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
-                      <Logo />
+                      {!logoError ? <Logo onError={() => setLogoError(true)} /> : <LogoFallback />}
                     </Link>
                   </div>
                   <div className="space-y-6">
@@ -192,7 +197,7 @@ export default function DashboardLayout({
             </Sheet>
 
             <Link to="/" className="flex items-center gap-2">
-              <Logo />
+              {!logoError ? <Logo onError={() => setLogoError(true)} /> : <LogoFallback />}
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
