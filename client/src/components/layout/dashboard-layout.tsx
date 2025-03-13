@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
   User,
@@ -19,10 +19,16 @@ import {
   RouteIcon,
   Briefcase,
   Brain,
-  FileUp
+  FileUp,
+  Menu
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 export default function DashboardLayout({
   children,
@@ -38,7 +44,9 @@ export default function DashboardLayout({
   isToggling?: boolean;
 }) {
   const { user, logoutMutation } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -49,30 +57,138 @@ export default function DashboardLayout({
     }
   };
 
+  const NavLink = ({ to, icon: Icon, children }: { to: string; icon: any; children: ReactNode }) => {
+    const isActive = location.pathname === to;
+    return (
+      <Link
+        to={to}
+        className={cn(
+          "flex items-center gap-2 p-2 rounded-lg transition-colors cursor-pointer",
+          isActive
+            ? "bg-primary-foreground/15 text-primary-foreground"
+            : "hover:bg-primary-foreground/10 text-primary-foreground/80"
+        )}
+      >
+        <Icon className="h-4 w-4" />
+        <span>{children}</span>
+      </Link>
+    );
+  };
+
+  const NavSection = ({ title, children }: { title: string; children: ReactNode }) => (
+    <div className="space-y-2">
+      <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">{title}</h2>
+      {children}
+    </div>
+  );
+
+  const Navigation = () => (
+    <nav className="p-4 space-y-6">
+      <NavSection title="Dashboard">
+        <NavLink to="/" icon={Home}>Home</NavLink>
+      </NavSection>
+
+      <NavSection title="Learning">
+        <NavLink to="/learning-paths" icon={RouteIcon}>Learning Paths</NavLink>
+        <NavLink to="/courses" icon={BookOpen}>Courses</NavLink>
+        <NavLink to="/elearning" icon={FileUp}>E-Learning Courses</NavLink>
+        <NavLink to="/assessments" icon={GraduationCap}>Assessments</NavLink>
+        <NavLink to="/webinars" icon={Video}>Webinars</NavLink>
+        <NavLink to="/coaching" icon={Headphones}>Coaching</NavLink>
+      </NavSection>
+
+      <NavSection title="Skills">
+        <NavLink to="/skills" icon={Award}>My Skills</NavLink>
+      </NavSection>
+
+      {user?.isAdmin && (
+        <NavSection title="Administration">
+          <NavLink to="/admin/employees" icon={Users2}>Manage Employees</NavLink>
+          <NavLink to="/admin/roles" icon={Briefcase}>Role Management</NavLink>
+          <NavLink to="/employee-cohorts" icon={Users}>Employee Cohorts</NavLink>
+          <NavLink to="/skill-framework" icon={Network}>Skill Framework</NavLink>
+          <NavLink to="/skill-management" icon={Settings}>Skill Management</NavLink>
+          <NavLink to="/skill-analytics" icon={BarChart2}>Skill Analytics</NavLink>
+          <NavLink to="/coaching-admin" icon={Headphones}>Coach Administration</NavLink>
+          <NavLink to="/coaching/cohorts" icon={Users}>Coach Cohorts</NavLink>
+        </NavSection>
+      )}
+
+      {user?.isAdmin && courseId && onToggleAI && (
+        <div className="border-t border-primary-foreground/20 pt-4">
+          <NavSection title="Course Settings">
+            <div className="p-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Brain className="h-4 w-4" />
+                  <span className="text-sm">AI Assistant</span>
+                </div>
+                <Switch
+                  checked={aiEnabled}
+                  onCheckedChange={onToggleAI}
+                  disabled={isToggling}
+                />
+              </div>
+              <p className="text-xs text-primary-foreground/60 mt-1">
+                {aiEnabled ? 'Assistant is active' : 'Assistant is disabled'}
+              </p>
+            </div>
+          </NavSection>
+        </div>
+      )}
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-background">
       {/* Top Navigation Bar */}
       <header className="h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-        <div className="flex items-center justify-between px-6 h-full">
-          {/* Logo */}
-          <Link to="/" className="cursor-pointer">
-            <img
-              src="/logo-horizontal.png"
-              alt="ASCEND Learning"
-              className="h-8 w-auto"
-              style={{ objectFit: 'contain', maxHeight: '32px' }}
-            />
-          </Link>
+        <div className="flex items-center justify-between px-4 h-full max-w-[1400px] mx-auto">
+          {/* Logo and Mobile Menu */}
+          <div className="flex items-center gap-2">
+            <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
+              <SheetTrigger asChild className="lg:hidden">
+                <Button variant="ghost" size="icon">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[300px] bg-primary text-primary-foreground p-0">
+                <Navigation />
+              </SheetContent>
+            </Sheet>
+            <Link to="/" className="cursor-pointer">
+              <img
+                src="/logo-horizontal.png"
+                alt="ASCEND Learning"
+                className="h-8 w-auto"
+                style={{ objectFit: 'contain', maxHeight: '32px' }}
+              />
+            </Link>
+          </div>
 
-          {/* User Info and Logout Button */}
+          {/* User Info and Actions */}
           {user && (
             <div className="flex items-center gap-4">
-              <span className="text-sm font-medium">
-                Welcome, {user.displayName || user.username}
-              </span>
-              <button
+              <div className="hidden md:flex items-center gap-3">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={user.avatarUrl} />
+                  <AvatarFallback>{user.displayName?.[0] || user.username[0]}</AvatarFallback>
+                </Avatar>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium leading-none">
+                    {user.displayName || user.username}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {user.isAdmin ? 'Administrator' : 'Learner'}
+                  </span>
+                </div>
+              </div>
+              <Separator orientation="vertical" className="h-8 hidden md:block" />
+              <Button
                 onClick={handleLogout}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                variant="ghost"
+                size="sm"
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
                 disabled={logoutMutation.isPending}
               >
                 {logoutMutation.isPending ? (
@@ -80,181 +196,24 @@ export default function DashboardLayout({
                 ) : (
                   <LogOut className="h-4 w-4" />
                 )}
-                Logout
-              </button>
+                <span className="hidden md:block ml-2">Logout</span>
+              </Button>
             </div>
           )}
         </div>
       </header>
 
-      <div className="flex h-[calc(100vh-4rem)]">
-        {/* Left Sidebar */}
-        <div className="w-64 bg-primary text-primary-foreground">
-          <nav className="p-4">
-            <div className="space-y-6">
-              {/* Main Navigation */}
-              <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Dashboard</h2>
-                <Link
-                  to="/"
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                >
-                  <Home className="h-4 w-4" />
-                  Home
-                </Link>
-              </div>
-
-              {/* Learning Section */}
-              <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Learning</h2>
-                <Link
-                  to="/learning-paths"
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                >
-                  <RouteIcon className="h-4 w-4" />
-                  Learning Paths
-                </Link>
-                <Link
-                  to="/courses"
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                >
-                  <BookOpen className="h-4 w-4" />
-                  Courses
-                </Link>
-                <Link
-                  to="/elearning"
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                >
-                  <FileUp className="h-4 w-4" />
-                  E-Learning Courses
-                </Link>
-                <Link
-                  to="/assessments"
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                >
-                  <GraduationCap className="h-4 w-4" />
-                  Assessments
-                </Link>
-                <Link
-                  to="/webinars"
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                >
-                  <Video className="h-4 w-4" />
-                  Webinars
-                </Link>
-                <Link
-                  to="/coaching"
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                >
-                  <Headphones className="h-4 w-4" />
-                  Coaching
-                </Link>
-              </div>
-
-              {/* Skills Section */}
-              <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Skills</h2>
-                <Link
-                  to="/skills"
-                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                >
-                  <Award className="h-4 w-4" />
-                  My Skills
-                </Link>
-              </div>
-
-              {/* Admin Section */}
-              {user?.isAdmin && (
-                <div className="space-y-2">
-                  <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Administration</h2>
-                  <Link
-                    to="/admin/employees"
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                  >
-                    <Users2 className="h-4 w-4" />
-                    Manage Employees
-                  </Link>
-                  <Link
-                    to="/admin/roles"
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                  >
-                    <Briefcase className="h-4 w-4" />
-                    Role Management
-                  </Link>
-                  <Link
-                    to="/employee-cohorts"
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                  >
-                    <Users className="h-4 w-4" />
-                    Employee Cohorts
-                  </Link>
-                  <Link
-                    to="/skill-framework"
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                  >
-                    <Network className="h-4 w-4" />
-                    Skill Framework
-                  </Link>
-                  <Link
-                    to="/skill-management"
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                  >
-                    <Settings className="h-4 w-4" />
-                    Skill Management
-                  </Link>
-                  <Link
-                    to="/skill-analytics"
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                  >
-                    <BarChart2 className="h-4 w-4" />
-                    Skill Analytics
-                  </Link>
-                  <Link
-                    to="/coaching-admin"
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                  >
-                    <Headphones className="h-4 w-4" />
-                    Coach Administration
-                  </Link>
-                  <Link
-                    to="/coaching/cohorts"
-                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer"
-                  >
-                    <Users className="h-4 w-4" />
-                    Coach Cohorts
-                  </Link>
-                </div>
-              )}
-
-              {/* Course AI Assistant Toggle - Only show in course detail pages for admins */}
-              {user?.isAdmin && courseId && onToggleAI && (
-                <div className="space-y-2 border-t border-primary-foreground/20 pt-4">
-                  <h2 className="text-sm font-semibold text-primary-foreground/60 px-2">Course Settings</h2>
-                  <div className="p-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Brain className="h-4 w-4" />
-                        <span className="text-sm">AI Assistant</span>
-                      </div>
-                      <Switch
-                        checked={aiEnabled}
-                        onCheckedChange={onToggleAI}
-                        disabled={isToggling}
-                      />
-                    </div>
-                    <p className="text-xs text-primary-foreground/60 mt-1">
-                      {aiEnabled ? 'Assistant is active' : 'Assistant is disabled'}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </nav>
+      <div className="flex h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
+        {/* Left Sidebar - Hidden on mobile */}
+        <div className="hidden lg:block w-64 bg-primary text-primary-foreground">
+          <Navigation />
         </div>
 
         {/* Main Content */}
         <div className="flex-1 overflow-y-auto bg-background">
-          <main className="min-h-full">{children}</main>
+          <main className="min-h-full">
+            {children}
+          </main>
         </div>
       </div>
     </div>
