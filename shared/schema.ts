@@ -289,22 +289,24 @@ export const webinars = pgTable("webinars", {
   duration: integer("duration").notNull(),
   maxParticipants: integer("max_participants"),
   registrationDeadline: timestamp("registration_deadline"),
-  format: text("format").notNull(),
-  meetingType: text("meeting_type").default('teams'), // 'teams', 'zoom', 'other'
+  format: text("format").$type<"hybrid" | "live" | "recorded">().notNull(),
+  meetingType: text("meeting_type").$type<"teams" | "zoom" | "other">().default('teams'), 
   meetingUrl: text("meeting_url"), // URL for joining the meeting/webinar
   meetingId: text("meeting_id"), // Meeting ID if applicable
   meetingPassword: text("meeting_password"), // Meeting password if applicable
   calendarEventId: text("calendar_event_id"), // ID from the calendar service if needed
+  attendeeIds: text("attendee_ids").array().default([]), // Individual attendee IDs
+  cohortIds: text("cohort_ids").array().default([]), // Cohort IDs for group attendance
   prerequisites: jsonb("prerequisites").$type<{
     requiredSkills: number[];
     recommendedSkills: number[];
     requiredLevel: number;
-  }>(),
+  }>().default({ requiredSkills: [], recommendedSkills: [], requiredLevel: 0 }),
   materials: jsonb("materials").$type<{
     type: string;
     url: string;
     name: string;
-  }[]>(),
+  }[]>().default([]),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -591,11 +593,11 @@ export const coachingSessions = pgTable("coaching_sessions", {
   status: text("status").notNull(),
   notes: text("notes"),
   topic: text("topic"),
-  meetingType: text("meeting_type").default('teams'), // 'teams', 'zoom', 'other'
-  meetingUrl: text("meeting_url"), // URL for joining the meeting
-  meetingId: text("meeting_id"), // Meeting ID if applicable
-  meetingPassword: text("meeting_password"), // Meeting password if applicable
-  calendarEventId: text("calendar_event_id"), // ID from the calendar service if needed
+  meetingType: text("meeting_type").$type<"teams" | "zoom" | "other">().default('teams'),
+  meetingUrl: text("meeting_url").default(null), // URL for joining the meeting
+  meetingId: text("meeting_id").default(null), // Meeting ID if applicable
+  meetingPassword: text("meeting_password").default(null), // Meeting password if applicable
+  calendarEventId: text("calendar_event_id").default(null), // ID from the calendar service if needed
   calendarInviteSent: boolean("calendar_invite_sent").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -1094,10 +1096,22 @@ export const insertWebinarSchema = createInsertSchema(webinars).extend({
   scheduledAt: z.coerce.date(),
   duration: z.number().min(15, "Duration must be at least 15 minutes"),
   meetingType: z.enum(['teams', 'zoom', 'other']).default('teams'),
-  meetingUrl: z.string().url("Must be a valid URL").optional(),
-  meetingId: z.string().optional(),
-  meetingPassword: z.string().optional(),
-  calendarEventId: z.string().optional(),
+  meetingUrl: z.string().url("Must be a valid URL").nullable(),
+  meetingId: z.string().nullable(),
+  meetingPassword: z.string().nullable(),
+  calendarEventId: z.string().nullable(),
+  attendeeIds: z.array(z.string()).default([]),
+  cohortIds: z.array(z.string()).default([]),
+  prerequisites: z.object({
+    requiredSkills: z.array(z.number()),
+    recommendedSkills: z.array(z.number()),
+    requiredLevel: z.number(),
+  }).default({ requiredSkills: [], recommendedSkills: [], requiredLevel: 0 }),
+  materials: z.array(z.object({
+    type: z.string(),
+    url: z.string(),
+    name: z.string(),
+  })).default([]),
 });
 
 export const insertCoachingTopicSchema = createInsertSchema(coachingTopics).extend({
@@ -1143,13 +1157,13 @@ export const insertCoachingSessionSchema = createInsertSchema(coachingSessions).
   scheduledAt: z.coerce.date(),
   duration: z.number().min(15, "Duration must be at least 15 minutes"),
   status: z.enum(['scheduled', 'completed', 'cancelled', 'rescheduled']),
-  notes: z.string().optional(),
-  topic: z.string().optional(),
+  notes: z.string().nullable(),
+  topic: z.string().nullable(),
   meetingType: z.enum(['teams', 'zoom', 'other']).default('teams'),
-  meetingUrl: z.string().url("Must be a valid URL").optional(),
-  meetingId: z.string().optional(),
-  meetingPassword: z.string().optional(),
-  calendarEventId: z.string().optional(),
+  meetingUrl: z.string().url("Must be a valid URL").nullable(),
+  meetingId: z.string().nullable(),
+  meetingPassword: z.string().nullable(),
+  calendarEventId: z.string().nullable(),
   calendarInviteSent: z.boolean().default(false),
 });
 export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
