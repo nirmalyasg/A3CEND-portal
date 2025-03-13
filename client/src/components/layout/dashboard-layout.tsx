@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link } from "react-router-dom"; // Corrected import
+import { Link, useLocation } from "wouter"; // Switch to wouter
 import {
   Home,
   BookOpen,
@@ -136,6 +136,7 @@ export default function DashboardLayout({
   const { user, logoutMutation } = useAuth();
   const [activeSection, setActiveSection] = useState("learning");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [, navigate] = useLocation();
 
   useEffect(() => {
     const path = window.location.pathname;
@@ -150,7 +151,7 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
-      window.location.href = '/auth';
+      navigate('/auth');
     } catch (error) {
       console.error('Logout failed:', error);
     }
@@ -162,7 +163,7 @@ export default function DashboardLayout({
     const isActive = window.location.pathname.startsWith(to);
     return (
       <Link
-        to={to}
+        href={to}
         className={cn(
           "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
           isActive
@@ -190,7 +191,7 @@ export default function DashboardLayout({
               <SheetContent side="left" className="w-[300px] p-0">
                 <div className="py-4">
                   <div className="px-4 mb-6">
-                    <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
+                    <Link href="/" onClick={() => setIsMobileNavOpen(false)}>
                       <Logo />
                     </Link>
                   </div>
@@ -213,7 +214,7 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            <Link to="/" className="flex items-center gap-2">
+            <Link href="/">
               <Logo />
             </Link>
 
