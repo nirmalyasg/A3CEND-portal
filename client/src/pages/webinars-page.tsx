@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
