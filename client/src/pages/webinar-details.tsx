@@ -498,67 +498,65 @@ export default function WebinarDetailsPage() {
                     </a>
                   </div>
                   
-                  <div className="border-t border-blue-100 pt-4">
-                    <div className="group">
-                      <div className="flex cursor-pointer items-center justify-between font-medium">
-                        <span>Meeting Details</span>
-                        <span>
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={1.5}
-                            stroke="currentColor"
-                            className="h-4 w-4"
+                  <details className="border-t border-blue-100 pt-4 group">
+                    <summary className="flex cursor-pointer items-center justify-between font-medium list-none">
+                      <span>Meeting Details</span>
+                      <span className="transition-transform duration-200 group-open:rotate-180">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={1.5}
+                          stroke="currentColor"
+                          className="h-4 w-4"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+                          />
+                        </svg>
+                      </span>
+                    </summary>
+                    <div className="mt-4 space-y-4">
+                      <div>
+                        <div className="font-medium mb-1 text-sm">Meeting Link</div>
+                        <div className="p-2 bg-white border border-blue-100 rounded-md break-all text-xs">
+                          <a 
+                            href={webinar.meetingUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline"
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                            />
-                          </svg>
-                        </span>
+                            {webinar.meetingUrl}
+                          </a>
+                        </div>
                       </div>
-                      <div className="mt-4 space-y-4">
+                      {webinar.meetingId && (
                         <div>
-                          <div className="font-medium mb-1 text-sm">Meeting Link</div>
-                          <div className="p-2 bg-white border border-blue-100 rounded-md break-all text-xs">
-                            <a 
-                              href={webinar.meetingUrl} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline"
-                            >
-                              {webinar.meetingUrl}
-                            </a>
+                          <div className="font-medium mb-1 text-sm">Meeting ID</div>
+                          <div className="p-2 bg-white border border-blue-100 rounded-md font-mono text-xs">
+                            {webinar.meetingId}
                           </div>
                         </div>
-                        {webinar.meetingId && (
-                          <div>
-                            <div className="font-medium mb-1 text-sm">Meeting ID</div>
-                            <div className="p-2 bg-white border border-blue-100 rounded-md font-mono text-xs">
-                              {webinar.meetingId}
-                            </div>
-                          </div>
-                        )}
-                        {webinar.meetingPassword && (
-                          <div>
-                            <div className="font-medium mb-1 text-sm">Password</div>
-                            <div className="p-2 bg-white border border-blue-100 rounded-md font-mono text-xs">
-                              {webinar.meetingPassword}
-                            </div>
-                          </div>
-                        )}
+                      )}
+                      {webinar.meetingPassword && (
                         <div>
-                          <div className="font-medium mb-1 text-sm">Time</div>
-                          <div className="p-2 bg-white border border-blue-100 rounded-md text-xs">
-                            {format(new Date(webinar.scheduledAt), 'PPP')} at {format(new Date(webinar.scheduledAt), 'p')} 
-                            ({webinar.duration} minutes)
+                          <div className="font-medium mb-1 text-sm">Password</div>
+                          <div className="p-2 bg-white border border-blue-100 rounded-md font-mono text-xs">
+                            {webinar.meetingPassword}
                           </div>
+                        </div>
+                      )}
+                      <div>
+                        <div className="font-medium mb-1 text-sm">Time</div>
+                        <div className="p-2 bg-white border border-blue-100 rounded-md text-xs">
+                          {format(new Date(webinar.scheduledAt), 'PPP')} at {format(new Date(webinar.scheduledAt), 'p')} 
+                          ({webinar.duration} minutes)
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </details>
                 </CardContent>
               </Card>
             )}
