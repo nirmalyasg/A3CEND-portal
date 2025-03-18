@@ -295,8 +295,8 @@ export const webinars = pgTable("webinars", {
   meetingId: text("meeting_id").default(''), // Meeting ID if applicable
   meetingPassword: text("meeting_password").default(''), // Meeting password if applicable
   calendarEventId: text("calendar_event_id").default(''), // ID from the calendar service if needed
-  attendees: integer("attendee_ids").array().default([]), // Individual attendee user IDs
-  cohorts: integer("cohort_ids").array().default([]), // Cohort IDs for group attendance
+  attendees: integer("attendees").array().default([]), // Individual attendee user IDs
+  cohorts: integer("cohorts").array().default([]), // Cohort IDs for group attendance
   prerequisites: jsonb("prerequisites").$type<{
     requiredSkills: number[];
     recommendedSkills: number[];

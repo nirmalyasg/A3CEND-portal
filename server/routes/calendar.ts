@@ -37,14 +37,14 @@ calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCr
 
     const attendees = await Promise.all([
       // Get individual attendees
-      ...(webinar.attendeeIds || []).map(async (id) => {
+      ...(webinar.attendees || []).map(async (id) => {
         const user = await db.query.users.findFirst({
           where: (users, { eq }) => eq(users.id, id)
         });
         return { email: user?.email };
       }),
       // Get cohort attendees
-      ...(webinar.cohortIds || []).map(async (cohortId) => {
+      ...(webinar.cohorts || []).map(async (cohortId) => {
         const employeeCohort = await db.query.employeeCohorts.findFirst({
           where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
           with: {
