@@ -181,7 +181,8 @@ export async function createTeamsMeeting(
 }
 
 /**
- * Check Teams API configuration
+ * Check Teams API configuration and permissions
+ * This function tests several key permissions needed for the Teams integration
  */
 export async function checkTeamsConfig(): Promise<{ 
   success: boolean; 
@@ -189,7 +190,12 @@ export async function checkTeamsConfig(): Promise<{
   user?: { 
     displayName: string; 
     email: string;
-  } 
+  };
+  permissions?: {
+    usersRead: boolean;
+    onlineMeetings: boolean;
+    calendars: boolean;
+  }
 }> {
   try {
     // Validate required environment variables
@@ -205,27 +211,81 @@ export async function checkTeamsConfig(): Promise<{
     // Initialize Graph client with application permissions
     const graphClient = initializeAppOnlyGraphClient();
     
-    // For application permissions, we need to query users directly
-    // instead of using /me endpoint
-    const usersResponse = await graphClient
-      .api("/users")
-      .select("id,displayName,mail,userPrincipalName")
-      .top(1)
-      .get();
-    
-    if (!usersResponse.value || usersResponse.value.length === 0) {
-      throw new Error("No users found in organization");
+    // Try to get organization information first (requires less permissions)
+    try {
+      const orgResponse = await graphClient
+        .api("/organization")
+        .get();
+      
+      if (!orgResponse.value || orgResponse.value.length === 0) {
+        throw new Error("Could not access organization information");
+      }
+      
+      console.log("Successfully accessed organization endpoint");
+    } catch (orgError) {
+      console.error("Organization endpoint access failed:", orgError);
+      return {
+        success: false,
+        error: "Failed to access Microsoft Graph API. Please verify your credentials and permissions."
+      };
     }
     
-    const user = usersResponse.value[0];
-    
-    return { 
-      success: true,
-      user: {
-        displayName: user.displayName,
-        email: user.mail || user.userPrincipalName
-      }
+    // Check permissions by testing specific endpoints
+    const permissions = {
+      usersRead: false,
+      onlineMeetings: false,
+      calendars: false
     };
+    
+    // Test User.Read.All permission
+    try {
+      const usersResponse = await graphClient
+        .api("/users")
+        .select("id,displayName,mail,userPrincipalName")
+        .top(1)
+        .get();
+      
+      if (usersResponse.value && usersResponse.value.length > 0) {
+        permissions.usersRead = true;
+        console.log("User.Read.All permission verified");
+        
+        // Store the first user for reference
+        const user = usersResponse.value[0];
+        
+        // Test OnlineMeetings permission if we have a user
+        try {
+          // Just check if we can access the endpoint, not creating a real meeting
+          await graphClient
+            .api(`/users/${user.id}/onlineMeetings`)
+            .top(1)
+            .get();
+          
+          permissions.onlineMeetings = true;
+          console.log("OnlineMeetings.ReadWrite.All permission verified");
+        } catch (meetingsError) {
+          console.log("OnlineMeetings permission check failed:", meetingsError);
+        }
+        
+        // Return success with the verified permissions
+        return { 
+          success: true,
+          user: {
+            displayName: user.displayName,
+            email: user.mail || user.userPrincipalName
+          },
+          permissions
+        };
+      } else {
+        throw new Error("No users found in organization");
+      }
+    } catch (usersError) {
+      console.error("Users endpoint access failed:", usersError);
+      // If we can't access users, return a more specific error
+      return {
+        success: false,
+        error: "Insufficient permissions. Please ensure your application has User.Read.All and OnlineMeetings.ReadWrite.All permissions."
+      };
+    }
   } catch (error) {
     console.error("Teams configuration check failed:", error);
     return {

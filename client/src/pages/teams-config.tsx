@@ -20,6 +20,11 @@ export default function TeamsConfigPage() {
       displayName: string;
       email: string;
     };
+    permissions?: {
+      usersRead: boolean;
+      onlineMeetings: boolean;
+      calendars: boolean;
+    }
   } | null>(null);
 
   const checkTeamsConfig = async () => {
@@ -99,7 +104,54 @@ export default function TeamsConfigPage() {
                         <div>
                           <p>Connected as:</p>
                           <p className="font-medium">{configResult.user?.displayName}</p>
-                          <p className="text-muted-foreground">{configResult.user?.email}</p>
+                          <p className="text-muted-foreground mb-3">{configResult.user?.email}</p>
+                          
+                          <div className="mt-3">
+                            <h4 className="font-medium text-sm mb-2">API Permissions Status:</h4>
+                            <div className="space-y-1 text-sm">
+                              <div className="flex items-center">
+                                {configResult.permissions?.usersRead ? (
+                                  <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
+                                ) : (
+                                  <AlertCircle className="h-4 w-4 text-amber-500 mr-2" />
+                                )}
+                                <span>User.Read.All</span>
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  {configResult.permissions?.usersRead ? 'Verified' : 'Missing'}
+                                </span>
+                              </div>
+                              
+                              <div className="flex items-center">
+                                {configResult.permissions?.onlineMeetings ? (
+                                  <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
+                                ) : (
+                                  <AlertCircle className="h-4 w-4 text-amber-500 mr-2" />
+                                )}
+                                <span>OnlineMeetings.ReadWrite.All</span>
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  {configResult.permissions?.onlineMeetings ? 'Verified' : 'Missing'}
+                                </span>
+                              </div>
+                              
+                              <div className="flex items-center">
+                                {configResult.permissions?.calendars ? (
+                                  <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
+                                ) : (
+                                  <AlertCircle className="h-4 w-4 text-amber-500 mr-2" />
+                                )}
+                                <span>Calendars.ReadWrite</span>
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  {configResult.permissions?.calendars ? 'Verified' : 'Missing'}
+                                </span>
+                              </div>
+                            </div>
+                            
+                            {(!configResult.permissions?.usersRead || !configResult.permissions?.onlineMeetings) && (
+                              <div className="mt-2 p-2 bg-amber-50 border border-amber-100 rounded text-xs text-amber-700">
+                                Some required permissions are missing. Please add them in the Azure Portal and click "Grant admin consent".
+                              </div>
+                            )}
+                          </div>
                         </div>
                       ) : (
                         <div>
@@ -111,7 +163,7 @@ export default function TeamsConfigPage() {
                             <ul className="list-disc pl-5 space-y-1 text-xs">
                               <li>Check that your MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_TENANT_ID are correctly set in environment variables</li>
                               <li>For MICROSOFT_CLIENT_SECRET, use the <strong>Value</strong> field, not the Secret ID from Azure Portal</li>
-                              <li>Ensure the application has the required Microsoft Graph permissions</li>
+                              <li>Ensure the application has the required Microsoft Graph permissions (see below)</li>
                               <li>Verify the client secret hasn't expired</li>
                             </ul>
                           </div>
@@ -171,6 +223,36 @@ export default function TeamsConfigPage() {
                 When adding the client secret, make sure to use the <strong>Value</strong> field from the Azure portal, not the Secret ID. 
                 The Value is the actual secret that should be used for authentication.
               </p>
+            </div>
+            
+            <div>
+              <h3 className="font-medium mb-2">Required Microsoft Graph API Permissions:</h3>
+              <p className="text-sm text-muted-foreground mb-2">Your application needs the following <strong>Application permissions</strong> (not Delegated permissions) in Azure AD:</p>
+              <table className="w-full text-sm border-collapse">
+                <thead>
+                  <tr className="bg-muted">
+                    <th className="border px-2 py-1 text-left">API Permission</th>
+                    <th className="border px-2 py-1 text-left">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="border px-2 py-1 font-mono text-xs">User.Read.All</td>
+                    <td className="border px-2 py-1">Read all users' full profiles</td>
+                  </tr>
+                  <tr>
+                    <td className="border px-2 py-1 font-mono text-xs">OnlineMeetings.ReadWrite.All</td>
+                    <td className="border px-2 py-1">Create, read, update and delete Online Meetings</td>
+                  </tr>
+                  <tr>
+                    <td className="border px-2 py-1 font-mono text-xs">Calendars.ReadWrite</td>
+                    <td className="border px-2 py-1">Read and write calendars</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div className="mt-2 text-sm text-muted-foreground">
+                <p>After adding these permissions in the Azure Portal, make sure to click the <strong>"Grant admin consent"</strong> button.</p>
+              </div>
             </div>
           </CardContent>
           <CardFooter>
