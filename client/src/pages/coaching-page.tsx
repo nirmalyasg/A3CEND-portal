@@ -82,10 +82,11 @@ export default function CoachingPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest("POST", "/api/coaching-sessions", {
+      const requestData = {
         ...data,
         userId: user?.id,
-      });
+      };
+      const response = await apiRequest("POST", "/api/coaching-sessions", requestData);
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to schedule session");
@@ -335,8 +336,67 @@ export default function CoachingPage() {
                         <div className="text-sm">
                           Status: {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
                         </div>
+                        
+                        {session.meetingUrl && (
+                          <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-md">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <p className="font-medium text-blue-800">Teams Meeting</p>
+                                <p className="text-xs text-muted-foreground mt-1">Join this coaching session online</p>
+                              </div>
+                              <a 
+                                href={session.meetingUrl} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="inline-flex h-8 items-center justify-center rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 focus-visible:outline-none"
+                              >
+                                Join Meeting
+                              </a>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </CardContent>
+                    <CardFooter>
+                      {!session.meetingUrl && (
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="w-full"
+                          onClick={async () => {
+                            try {
+                              const response = await fetch(`/api/calendar/coaching-session/${session.id}/calendar-invite`, {
+                                method: "POST",
+                                headers: {
+                                  "Content-Type": "application/json"
+                                }
+                              });
+                              
+                              const result = await response.json();
+                              
+                              if (result.success) {
+                                toast({
+                                  title: "Calendar invite sent",
+                                  description: "Teams meeting has been created and calendar invites have been sent",
+                                });
+                                queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions", user?.id] });
+                              } else {
+                                throw new Error(result.error || "Failed to create calendar invite");
+                              }
+                            } catch (error) {
+                              console.error("Calendar invite error:", error);
+                              toast({
+                                title: "Failed to send calendar invite",
+                                description: error instanceof Error ? error.message : "Unknown error occurred",
+                                variant: "destructive",
+                              });
+                            }
+                          }}
+                        >
+                          Generate Teams Meeting
+                        </Button>
+                      )}
+                    </CardFooter>
                   </Card>
                 ))}
               </div>

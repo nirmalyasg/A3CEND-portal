@@ -239,6 +239,11 @@ export default function WebinarDetailsPage() {
                       });
                       return;
                     }
+                    
+                    toast({
+                      title: "Creating Teams meeting",
+                      description: "Please wait while we set up the meeting and send invites...",
+                    });
 
                     const response = await fetch(`/api/calendar/webinar/${webinarId}/calendar-invite`, {
                       method: "POST",
@@ -256,14 +261,29 @@ export default function WebinarDetailsPage() {
                       });
                       queryClient.invalidateQueries({ queryKey: [`/api/webinars/${webinarId}`] });
                     } else {
-                      throw new Error(result.error || "Failed to create meeting");
+                      if (result.error?.includes("Invalid client secret")) {
+                        throw new Error("Microsoft Teams configuration error. Please update the client secret in environment variables.");
+                      } else {
+                        throw new Error(result.error || "Failed to create meeting");
+                      }
                     }
                   } catch (error) {
-                    toast({
-                      title: "Failed to create meeting",
-                      description: error instanceof Error ? error.message : "Unknown error",
-                      variant: "destructive",
-                    });
+                    console.error("Teams meeting creation error:", error);
+                    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+                    
+                    if (errorMessage.includes("Teams configuration")) {
+                      toast({
+                        title: "Microsoft Teams Configuration Error",
+                        description: "The Microsoft Teams integration is not properly configured. Please check your environment variables.",
+                        variant: "destructive",
+                      });
+                    } else {
+                      toast({
+                        title: "Failed to create meeting",
+                        description: errorMessage,
+                        variant: "destructive",
+                      });
+                    }
                   }
                 }}
                 disabled={!!webinar.meetingUrl}
