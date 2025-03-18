@@ -142,18 +142,67 @@ export async function createTeamsMeeting(
     
     // For application permissions, we need to get users by ID or UPN
     // since we can't use /me endpoint with app-only authentication
-    // Let's get the first user from the organization who has the Teams license
-    const usersResponse = await graphClient
-      .api("/users")
-      .select("id,displayName,mail,userPrincipalName")
-      .top(1)
-      .get();
-      
-    if (!usersResponse.value || usersResponse.value.length === 0) {
-      throw new Error("No users found in the organization");
-    }
+    // Try to get the specific user first
+    const specificEmail = "nirmalya.sengupta@a3cend.com";
+    console.log(`Looking for specific user: ${specificEmail} to create meeting`);
     
-    const userResponse = usersResponse.value[0];
+    let userResponse;
+    try {
+      const specificUserResponse = await graphClient
+        .api("/users")
+        .filter(`mail eq '${specificEmail}' or userPrincipalName eq '${specificEmail}'`)
+        .select("id,displayName,mail,userPrincipalName")
+        .get();
+        
+      if (specificUserResponse.value && specificUserResponse.value.length > 0) {
+        userResponse = specificUserResponse.value[0];
+        console.log("Found specific user for meeting creation:", {
+          id: userResponse.id,
+          displayName: userResponse.displayName,
+          email: userResponse.mail || userResponse.userPrincipalName
+        });
+      } else {
+        console.log(`Specific user ${specificEmail} not found, falling back to first available user`);
+        
+        // Fallback to getting any user
+        const usersResponse = await graphClient
+          .api("/users")
+          .select("id,displayName,mail,userPrincipalName")
+          .top(1)
+          .get();
+        
+        if (!usersResponse.value || usersResponse.value.length === 0) {
+          throw new Error("No users found in the organization");
+        }
+        
+        userResponse = usersResponse.value[0];
+        console.log("Using fallback user for meeting creation:", {
+          id: userResponse.id,
+          displayName: userResponse.displayName,
+          email: userResponse.mail || userResponse.userPrincipalName
+        });
+      }
+    } catch (specificUserError) {
+      console.error("Error finding specific user for meeting creation:", specificUserError);
+      
+      // Fallback to getting any user
+      const usersResponse = await graphClient
+        .api("/users")
+        .select("id,displayName,mail,userPrincipalName")
+        .top(1)
+        .get();
+      
+      if (!usersResponse.value || usersResponse.value.length === 0) {
+        throw new Error("No users found in the organization");
+      }
+      
+      userResponse = usersResponse.value[0];
+      console.log("Using fallback user after error:", {
+        id: userResponse.id,
+        displayName: userResponse.displayName,
+        email: userResponse.mail || userResponse.userPrincipalName
+      });
+    }
     
     console.log("Current user retrieved:", {
       id: userResponse.id,
@@ -252,18 +301,68 @@ export async function checkTeamsConfig(): Promise<{
     
     // Test User.Read.All permission
     try {
-      const usersResponse = await graphClient
-        .api("/users")
-        .select("id,displayName,mail,userPrincipalName")
-        .top(1)
-        .get();
+      // First let's try to get the specific user by their email
+      const specificEmail = "nirmalya.sengupta@a3cend.com";
+      console.log(`Looking for specific user: ${specificEmail}`);
       
-      if (usersResponse.value && usersResponse.value.length > 0) {
+      let user;
+      try {
+        // Try to get the specific user first
+        const specificUserResponse = await graphClient
+          .api("/users")
+          .filter(`mail eq '${specificEmail}' or userPrincipalName eq '${specificEmail}'`)
+          .select("id,displayName,mail,userPrincipalName")
+          .get();
+          
+        if (specificUserResponse.value && specificUserResponse.value.length > 0) {
+          user = specificUserResponse.value[0];
+          console.log("Found specific user:", {
+            id: user.id,
+            displayName: user.displayName,
+            email: user.mail || user.userPrincipalName
+          });
+        } else {
+          console.log(`Specific user ${specificEmail} not found, falling back to first available user`);
+          
+          // Fallback to getting any user
+          const usersResponse = await graphClient
+            .api("/users")
+            .select("id,displayName,mail,userPrincipalName")
+            .top(1)
+            .get();
+            
+          if (usersResponse.value && usersResponse.value.length > 0) {
+            user = usersResponse.value[0];
+            console.log("Using fallback user:", {
+              id: user.id,
+              displayName: user.displayName,
+              email: user.mail || user.userPrincipalName
+            });
+          }
+        }
+      } catch (specificUserError) {
+        console.error("Error finding specific user:", specificUserError);
+        
+        // Fallback to getting any user
+        const usersResponse = await graphClient
+          .api("/users")
+          .select("id,displayName,mail,userPrincipalName")
+          .top(1)
+          .get();
+          
+        if (usersResponse.value && usersResponse.value.length > 0) {
+          user = usersResponse.value[0];
+          console.log("Using fallback user after error:", {
+            id: user.id,
+            displayName: user.displayName,
+            email: user.mail || user.userPrincipalName
+          });
+        }
+      }
+      
+      if (user) {
         permissions.usersRead = true;
         console.log("User.Read.All permission verified");
-        
-        // Store the first user for reference
-        const user = usersResponse.value[0];
         
         // Test OnlineMeetings permission if we have a user
         try {
