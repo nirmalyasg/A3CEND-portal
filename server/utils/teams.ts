@@ -66,20 +66,38 @@ const initializeUserContextGraphClient = () => {
           .join('&');
           
         // Get token
-        const response = await fetch(`https://login.microsoftonline.com/${process.env.MICROSOFT_TENANT_ID}/oauth2/v2.0/token`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          },
-          body: formBody
-        });
-        
-        if (!response.ok) {
-          throw new Error(`Token request failed: ${response.status} ${response.statusText}`);
+        try {
+          console.log("Requesting access token from Microsoft identity platform");
+          const response = await fetch(`https://login.microsoftonline.com/${process.env.MICROSOFT_TENANT_ID}/oauth2/v2.0/token`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: formBody
+          });
+          
+          if (!response.ok) {
+            // Log more details about the error
+            console.error("Token request failed with status:", response.status);
+            console.error("Response status text:", response.statusText);
+            
+            // Try to get more details from response body
+            try {
+              const errorData = await response.json();
+              console.error("Token error details:", JSON.stringify(errorData, null, 2));
+              throw new Error(`Token request failed: ${response.status} ${response.statusText} - ${errorData.error_description || errorData.error || 'Unknown error'}`);
+            } catch (parseError) {
+              throw new Error(`Token request failed: ${response.status} ${response.statusText}`);
+            }
+          }
+          
+          const data = await response.json();
+          console.log("Successfully acquired access token");
+          done(null, data.access_token);
+        } catch (tokenError) {
+          console.error("Error getting token:", tokenError);
+          done(tokenError as Error, "");
         }
-        
-        const data = await response.json();
-        done(null, data.access_token);
       } catch (error) {
         console.error("Error obtaining Microsoft Graph token:", error);
         done(error as Error, "");
@@ -211,24 +229,19 @@ export async function checkTeamsConfig(): Promise<{
     // Initialize Graph client with application permissions
     const graphClient = initializeAppOnlyGraphClient();
     
-    // Try to get organization information first (requires less permissions)
-    try {
-      const orgResponse = await graphClient
-        .api("/organization")
-        .get();
-      
-      if (!orgResponse.value || orgResponse.value.length === 0) {
-        throw new Error("Could not access organization information");
-      }
-      
-      console.log("Successfully accessed organization endpoint");
-    } catch (orgError) {
-      console.error("Organization endpoint access failed:", orgError);
-      return {
-        success: false,
-        error: "Failed to access Microsoft Graph API. Please verify your credentials and permissions."
-      };
-    }
+    // Log the token we're using for troubleshooting
+    console.log("Testing Microsoft Graph API access with application permissions");
+    
+    // Skip organization endpoint test since it requires additional permissions
+    // Instead, log details about the credentials we're using (without exposing secrets)
+    console.log("Using credentials:", {
+      tenantIdProvided: Boolean(process.env.MICROSOFT_TENANT_ID),
+      clientIdProvided: Boolean(process.env.MICROSOFT_CLIENT_ID),
+      clientSecretProvided: Boolean(process.env.MICROSOFT_CLIENT_SECRET),
+      tenantIdLength: process.env.MICROSOFT_TENANT_ID?.length || 0,
+      clientIdLength: process.env.MICROSOFT_CLIENT_ID?.length || 0,
+      clientSecretLength: process.env.MICROSOFT_CLIENT_SECRET?.length || 0
+    });
     
     // Check permissions by testing specific endpoints
     const permissions = {
