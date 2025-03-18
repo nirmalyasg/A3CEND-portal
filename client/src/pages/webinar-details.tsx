@@ -75,8 +75,11 @@ const webinarUpdateSchema = insertWebinarSchema.extend({
   meetingId: z.string().nullable().optional(),
   meetingPassword: z.string().nullable().optional(),
   calendarEventId: z.string().nullable().optional(),
-  attendees: z.array(z.string()).optional(),
-  cohorts: z.array(z.string()).optional(),
+  attendees: z.array(z.number()).optional(),
+  cohorts: z.array(z.number()).optional(),
+  // Override date field to use string for scheduledAt
+  scheduledAt: z.string(),
+  registrationDeadline: z.string().nullable().optional(),
 });
 
 type WebinarUpdateInput = z.infer<typeof webinarUpdateSchema>;
@@ -153,7 +156,13 @@ export default function WebinarDetailsPage() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: WebinarUpdateInput) => {
-      const response = await apiRequest("PATCH", `/api/webinars/${webinarId}`, { data });
+      const response = await fetch(`/api/webinars/${webinarId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+      });
       if (!response.ok) {
         throw new Error("Failed to update webinar");
       }

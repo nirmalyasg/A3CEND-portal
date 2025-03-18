@@ -53,11 +53,16 @@ const createWebinarSchema = insertWebinarSchema.extend({
   format: z.enum(WEBINAR_FORMATS),
   meetingType: z.enum(MEETING_TYPES).default("teams"),
   scheduledAt: z.string()
-    .min(1, "Scheduled date and time is required")
-    .transform((val) => new Date(val)),
-  attendees: z.array(z.string()).optional(),
-  cohorts: z.array(z.string()).optional(),
-  sendCalendarInvites: z.boolean().default(true)
+    .min(1, "Scheduled date and time is required"),
+  attendees: z.array(z.number()).optional(),
+  cohorts: z.array(z.number()).optional(),
+  sendCalendarInvites: z.boolean().default(true),
+  // Meeting details fields
+  meetingUrl: z.string().nullable().optional(),
+  meetingId: z.string().nullable().optional(),
+  meetingPassword: z.string().nullable().optional(),
+  calendarEventId: z.string().nullable().optional(),
+  registrationDeadline: z.string().nullable().optional()
 });
 
 export default function WebinarsPage() {
@@ -115,8 +120,9 @@ export default function WebinarsPage() {
   }, [cohorts]);
 
   // Get unique categories and competency areas from skills
-  const categories = Array.from(new Set(skills?.map(skill => skill.category) || []));
-  const competencyAreas = Array.from(new Set(skills?.filter(s => s.competencyArea).map(s => s.competencyArea)));
+  const categories = Array.from(new Set(skills?.map(skill => skill.category).filter(Boolean) || []));
+  // Since competencyArea doesn't exist directly on the skill object, we create a placeholder
+  const competencyAreas = ["Management", "Technical", "Leadership", "Business"];
 
   // Use the appropriate webinars based on user type
   const webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
@@ -129,7 +135,20 @@ export default function WebinarsPage() {
       if (!webinar.skillIds.some(id => skillsInCategory.includes(id))) return false;
     }
     if (filters.competencyArea && webinar.skillIds) {
-      const skillsInArea = skills?.filter(s => s.competencyArea === filters.competencyArea).map(s => s.id) || [];
+      // Since we don't have direct competencyArea property on skills, we'll check by associated categories
+      // This is a simplified approach that will need to be replaced with actual data
+      const categoryToAreaMap: Record<string, string> = {
+        "Technical Skills": "Technical",
+        "Leadership": "Leadership",
+        "Project Management": "Management",
+        "Business Acumen": "Business"
+      };
+      
+      // Find skills in selected competency area by mapping through categories
+      const skillsInArea = skills?.filter(s => 
+        categoryToAreaMap[s.category || ''] === filters.competencyArea
+      ).map(s => s.id) || [];
+      
       if (!webinar.skillIds.some(id => skillsInArea.includes(id))) return false;
     }
     if (filters.skillId && webinar.skillIds) {
@@ -165,13 +184,15 @@ export default function WebinarsPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof createWebinarSchema>) => {
-      const response = await apiRequest({
+      const response = await fetch("/api/webinars", {
         method: "POST",
-        url: "/api/webinars",
-        data: {
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
           ...data,
           scheduledAt: new Date(data.scheduledAt).toISOString(),
-        }
+        })
       });
       
       if (!response.ok) {
