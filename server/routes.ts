@@ -8,8 +8,9 @@ import { skillFrameworkRouter } from "./routes/skill-framework";
 import express from "express";
 import session from "express-session";
 import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3";
-import { coachCohorts, cohortCoaches, coaches } from "@shared/schema";
+import { coachCohorts, cohortCoaches, coaches, webinars } from "@shared/schema";
 import { db } from "./db";
+import { eq } from "drizzle-orm";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
@@ -17,23 +18,14 @@ import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
 import { calendarRouter } from "./routes/calendar";
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
-import {BUCKET_NAME} from "./config"; // Assuming BUCKET_NAME is defined here or imported
-import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3"; //Import helper functions
+import { BUCKET_NAME } from "./config"; 
+import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
+import { createTeamsMeeting } from "./utils/teams";
+import { sendCalendarInvite } from "./utils/calendar";
 
 
-// Add helper function (implementation depends on your S3 setup)
-async function getFileContentFromS3(fileKey: string): Promise<string | null> {
-  try {
-    // Replace this with your actual S3 file retrieval logic
-    // This is a placeholder, adapt to your specific S3 library
-    // Example using a hypothetical 's3Client'
-    const data = await storage.getFileContent(fileKey); // Assuming storage has this method
-    return data;
-  } catch (error) {
-    console.error("Error getting file content from S3:", error);
-    return null;
-  }
-}
+// Use the getFileContentFromS3 helper from s3.ts instead of implementing it here
+import { getFileContentFromS3 } from "./utils/s3";
 
 // Add testS3ContentAccess function
 async function testS3ContentAccess(courseId: number): Promise<{ success: boolean; message: string }> {
@@ -76,7 +68,7 @@ async function testS3ContentAccess(courseId: number): Promise<{ success: boolean
 //Helper function to check all required permissions
 async function checkAllRequiredPermissions() {
     const s3Result = await testS3Connection();
-    const bedrockResult = await testKnowledgeBase("anthropic.claude-v2"); //Using a default model ID.  This could be improved.
+    const bedrockResult = await testKnowledgeBase(123); // Use any number as course ID for testing
 
     return {
         s3: s3Result,
@@ -420,7 +412,7 @@ export function registerRoutes(app: Express): Server {
       if (!Array.isArray(skillIds)) {
         skillIds = [parseInt(skillIds)];
       } else {
-        skillIds = skillIds.map(id => typeof id === 'string' ? parseInt(id) : id);
+        skillIds = skillIds.map((id: string | number) => typeof id === 'string' ? parseInt(id) : id);
       }
       
       // Validate attendees and cohorts
@@ -430,7 +422,8 @@ export function registerRoutes(app: Express): Server {
       // Parse the scheduled date
       const scheduledAt = new Date(req.body.scheduledAt);
       
-      const webinarData = {
+      // Add missing required fields for webinar creation
+      const webinarData: Omit<typeof webinars.$inferInsert, "id"> = {
         title: req.body.title,
         description: req.body.description,
         scheduledAt,
@@ -441,7 +434,11 @@ export function registerRoutes(app: Express): Server {
         meetingType: req.body.meetingType || "teams",
         presenterId: req.user.id,
         skillIds,
-        meetingUrl: req.body.meetingUrl || null,
+        meetingUrl: null,
+        meetingId: null,
+        calendarEventId: null,
+        meetingPassword: null,
+        registrationDeadline: new Date(scheduledAt.getTime() - 24 * 60 * 60 * 1000), // 1 day before
         materials: req.body.materials || [],
         prerequisites: req.body.prerequisites || {
           requiredSkills: [],
@@ -451,13 +448,88 @@ export function registerRoutes(app: Express): Server {
         isActive: true,
         attendees,
         cohorts,
-        sendCalendarInvites: req.body.sendCalendarInvites === true
+        createdAt: new Date(),
+        updatedAt: new Date()
       };
-      
-      console.log("Processed webinar data:", webinarData);
-      
+
+      // Create webinar first
       const webinar = await storage.createWebinar(webinarData);
+
+      // If teams meeting should be created automatically
+      if (req.body.sendCalendarInvites && req.body.meetingType === "teams") {
+        try {
+          // Get attendee emails
+          const attendeeEmails = await Promise.all([
+            // Get individual attendees
+            ...(attendees || []).map(async (userId: number) => {
+              const user = await db.query.users.findFirst({
+                where: (users, { eq }) => eq(users.id, userId)
+              });
+              return { email: user?.email };
+            }),
+            // Get cohort attendees
+            ...(cohorts || []).map(async (cohortId: number) => {
+              const employeeCohort = await db.query.employeeCohorts.findFirst({
+                where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
+                with: {
+                  employees: true
+                }
+              });
+              return employeeCohort?.employees.map(emp => ({ email: emp.email })) || [];
+            })
+          ]);
+
+          // Flatten and filter attendees
+          const validAttendees = attendeeEmails
+            .flat()
+            .filter((attendee): attendee is { email: string } => 
+              Boolean(attendee?.email));
+
+          // Create Teams meeting
+          const meeting = await createTeamsMeeting(
+            webinar.title,
+            webinar.description,
+            new Date(webinar.scheduledAt),
+            new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
+            validAttendees
+          );
+
+          // Create calendar event
+          const calendarEvent = {
+            title: webinar.title,
+            description: webinar.description,
+            startTime: new Date(webinar.scheduledAt),
+            endTime: new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
+            location: meeting.meetingJoinUrl,
+            url: meeting.meetingJoinUrl,
+            organizer: {
+              name: "Learning Management System",
+              email: process.env.MICROSOFT_CLIENT_ID!
+            },
+            attendees: validAttendees.map(a => ({ 
+              name: a.email.split('@')[0],
+              email: a.email 
+            }))
+          };
+
+          // Update webinar with meeting details
+          await db.update(webinars).set({
+            meetingUrl: meeting.meetingJoinUrl,
+            meetingId: meeting.meetingId,
+            calendarEventId: meeting.conferenceId
+          }).where(eq(webinars.id, webinar.id));
+
+          // Send calendar invites
+          await sendCalendarInvite(calendarEvent);
+          
+          console.log("Successfully created Teams meeting for webinar");
+        } catch (error) {
+          console.error("Error creating Teams meeting:", error);
+          // Note: We don't fail the webinar creation if Teams meeting creation fails
+        }
+      }
       
+      // Return the created webinar
       console.log("Webinar created successfully:", webinar);
       
       res.status(201).json({
