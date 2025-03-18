@@ -470,38 +470,94 @@ export default function WebinarDetailsPage() {
             </Card>
 
             {webinar.meetingUrl && (
-              <Card className="col-span-3 mt-4">
-                <CardHeader>
+              <Card className="col-span-3 mt-4 border-blue-100 bg-blue-50/30">
+                <CardHeader className="pb-2">
                   <div className="flex items-center">
-                    <Video className="mr-2 h-5 w-5" />
-                    <CardTitle>Teams Meeting Details</CardTitle>
+                    <Video className="mr-2 h-5 w-5 text-blue-500" />
+                    <CardTitle>Microsoft Teams Meeting</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                     <div>
-                      <div className="font-medium mb-2">Meeting Link</div>
-                      <a 
-                        href={webinar.meetingUrl} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline break-all"
-                      >
-                        {webinar.meetingUrl}
-                      </a>
+                      <div className="font-semibold text-lg mb-1">Join this webinar online</div>
+                      <p className="text-sm text-muted-foreground">
+                        Click the button to join the meeting directly in your browser or MS Teams app
+                      </p>
                     </div>
-                    {webinar.meetingId && (
-                      <div>
-                        <div className="font-medium mb-2">Meeting ID</div>
-                        <p className="font-mono">{webinar.meetingId}</p>
+                    <a 
+                      href={webinar.meetingUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex h-10 items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700 disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                      Join Meeting
+                    </a>
+                  </div>
+                  
+                  <div className="border-t border-blue-100 pt-4">
+                    <div className="group">
+                      <div className="flex cursor-pointer items-center justify-between font-medium">
+                        <span>Meeting Details</span>
+                        <span>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={1.5}
+                            stroke="currentColor"
+                            className="h-4 w-4"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+                            />
+                          </svg>
+                        </span>
                       </div>
-                    )}
-                    {webinar.meetingPassword && (
-                      <div>
-                        <div className="font-medium mb-2">Password</div>
-                        <p className="font-mono">{webinar.meetingPassword}</p>
+                      <div className="mt-4 space-y-4">
+                        <div>
+                          <div className="font-medium mb-1 text-sm">Meeting Link</div>
+                          <div className="p-2 bg-white border border-blue-100 rounded-md break-all text-xs">
+                            <a 
+                              href={webinar.meetingUrl} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:underline"
+                            >
+                              {webinar.meetingUrl}
+                            </a>
+                          </div>
+                        </div>
+                        {webinar.meetingId && (
+                          <div>
+                            <div className="font-medium mb-1 text-sm">Meeting ID</div>
+                            <div className="p-2 bg-white border border-blue-100 rounded-md font-mono text-xs">
+                              {webinar.meetingId}
+                            </div>
+                          </div>
+                        )}
+                        {webinar.meetingPassword && (
+                          <div>
+                            <div className="font-medium mb-1 text-sm">Password</div>
+                            <div className="p-2 bg-white border border-blue-100 rounded-md font-mono text-xs">
+                              {webinar.meetingPassword}
+                            </div>
+                          </div>
+                        )}
+                        <div>
+                          <div className="font-medium mb-1 text-sm">Time</div>
+                          <div className="p-2 bg-white border border-blue-100 rounded-md text-xs">
+                            {format(new Date(webinar.scheduledAt), 'PPP')} at {format(new Date(webinar.scheduledAt), 'p')} 
+                            ({webinar.duration} minutes)
+                          </div>
+                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
