@@ -116,11 +116,15 @@ calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCr
 calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkCalendarCredentials, async (req: Request, res: Response) => {
   try {
     const sessionId = parseInt(req.params.id);
+    // Fetch coaching session with its related coach
     const session = await db.query.coachingSessions.findFirst({
       where: (sessions, { eq }) => eq(sessions.id, sessionId),
       with: {
-        coach: true,
-        user: true
+        coach: {
+          with: {
+            user: true
+          }
+        }
       }
     });
 
@@ -128,17 +132,25 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
       return res.status(404).json({ success: false, error: "Coaching session not found" });
     }
 
-    const coach = await db.query.users.findFirst({
-      where: (users, { eq }) => eq(users.id, session.coach.userId)
-    });
+    // Access coach user through relation
+    const coachUser = session.coach.user;
 
-    if (!coach?.email) {
+    if (!coachUser?.email) {
       return res.status(400).json({ success: false, error: "Coach email not found" });
     }
 
+    // Get user information
+    const user = await db.query.users.findFirst({
+      where: (users, { eq }) => eq(users.id, session.userId)
+    });
+
+    if (!user?.email) {
+      return res.status(400).json({ success: false, error: "User email not found" });
+    }
+
     const attendees = [
-      { email: coach.email },
-      { email: session.user.email }
+      { email: coachUser.email },
+      { email: user.email }
     ].filter((a): a is { email: string } => Boolean(a.email));
 
     // Create Teams meeting
@@ -159,8 +171,8 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
       location: meeting.meetingJoinUrl,
       url: meeting.meetingJoinUrl,
       organizer: {
-        name: coach.displayName || coach.email.split('@')[0],
-        email: coach.email
+        name: coachUser.displayName || coachUser.email.split('@')[0],
+        email: coachUser.email
       },
       attendees: attendees.map(a => ({
         name: a.email.split('@')[0],

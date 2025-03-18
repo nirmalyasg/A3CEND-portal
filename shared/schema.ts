@@ -602,6 +602,17 @@ export const coachingSessions = pgTable("coaching_sessions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const coachingSessionsRelations = relations(coachingSessions, ({ one }) => ({
+  coach: one(coaches, {
+    fields: [coachingSessions.coachId],
+    references: [coaches.id],
+  }),
+  user: one(users, {
+    fields: [coachingSessions.userId],
+    references: [users.id],
+  }),
+}));
+
 // Add new tables for coach cohorts and enhanced coach profiles
 export const coachCohorts = pgTable("coach_cohorts", {
   id: serial("id").primaryKey(),

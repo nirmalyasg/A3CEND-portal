@@ -108,7 +108,7 @@ export default function WebinarDetailsPage() {
       description: "",
       format: "live" as typeof WEBINAR_FORMATS[number],
       duration: 60,
-      scheduledAt: format(new Date(), "yyyy-MM-dd'T'HH:mm"),
+      scheduledAt: new Date().toISOString().slice(0, 16),
       maxParticipants: 100,
       skillIds: [],
       prerequisites: {
