@@ -90,7 +90,14 @@ export async function createTeamsMeeting(
 /**
  * Check Teams API configuration
  */
-export async function checkTeamsConfig(): Promise<{ success: boolean; error?: string }> {
+export async function checkTeamsConfig(): Promise<{ 
+  success: boolean; 
+  error?: string; 
+  user?: { 
+    displayName: string; 
+    email: string;
+  } 
+}> {
   try {
     // Validate required environment variables
     if (!process.env.MICROSOFT_TENANT_ID || 
