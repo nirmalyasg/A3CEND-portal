@@ -38,6 +38,7 @@ import SkillManagementPage from "@/pages/skill-management";
 import SkillAnalyticsPage from "@/pages/skill-analytics";
 import RoleDetailsPage from "@/pages/role-details";
 import ElearningPage from "@/pages/elearning-page";
+import TeamsConfigPage from "@/pages/teams-config";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -93,6 +94,9 @@ function AppRoutes() {
       <Route path="/coaching/cohorts/:id" element={<ProtectedRoute><CoachCohortDetailsPage /></ProtectedRoute>} />
       <Route path="/coaching/cohorts/edit/:id" element={<ProtectedRoute><EditCoachCohortPage /></ProtectedRoute>} />
       <Route path="/coaching/cohorts/assign/:id" element={<ProtectedRoute><AssignCoachesPage /></ProtectedRoute>} />
+      
+      {/* Configuration Routes */}
+      <Route path="/admin/teams-config" element={<ProtectedRoute><TeamsConfigPage /></ProtectedRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
