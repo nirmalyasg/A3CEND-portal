@@ -415,10 +415,48 @@ export function registerRoutes(app: Express): Server {
       
       console.log("Creating webinar with data:", req.body);
       
-      const webinar = await storage.createWebinar({
-        ...req.body,
-        presenterId: req.user.id
-      });
+      // Make sure skillIds is an array of numbers
+      let skillIds = req.body.skillIds || [];
+      if (!Array.isArray(skillIds)) {
+        skillIds = [parseInt(skillIds)];
+      } else {
+        skillIds = skillIds.map(id => typeof id === 'string' ? parseInt(id) : id);
+      }
+      
+      // Validate attendees and cohorts
+      const attendees = Array.isArray(req.body.attendees) ? req.body.attendees : [];
+      const cohorts = Array.isArray(req.body.cohorts) ? req.body.cohorts : [];
+      
+      // Parse the scheduled date
+      const scheduledAt = new Date(req.body.scheduledAt);
+      
+      const webinarData = {
+        title: req.body.title,
+        description: req.body.description,
+        scheduledAt,
+        duration: parseInt(req.body.duration) || 60,
+        location: req.body.location || "Online",
+        maxParticipants: parseInt(req.body.maxParticipants) || 100,
+        format: req.body.format || "live",
+        meetingType: req.body.meetingType || "teams",
+        presenterId: req.user.id,
+        skillIds,
+        meetingUrl: req.body.meetingUrl || null,
+        materials: req.body.materials || [],
+        prerequisites: req.body.prerequisites || {
+          requiredSkills: [],
+          recommendedSkills: [],
+          requiredLevel: 1
+        },
+        isActive: true,
+        attendees,
+        cohorts,
+        sendCalendarInvites: req.body.sendCalendarInvites === true
+      };
+      
+      console.log("Processed webinar data:", webinarData);
+      
+      const webinar = await storage.createWebinar(webinarData);
       
       console.log("Webinar created successfully:", webinar);
       

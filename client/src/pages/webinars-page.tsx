@@ -172,7 +172,7 @@ export default function WebinarsPage() {
       format: "live" as const,
       meetingType: "teams" as const,
       presenterId: user?.id || 0,
-      skillIds: [],
+      skillIds: [9], // Adding a default skill ID to meet validation requirements
       duration: 60,
       maxParticipants: 100,
       scheduledAt: new Date().toISOString().slice(0, 16),
@@ -188,6 +188,9 @@ export default function WebinarsPage() {
       isActive: true,
     },
   });
+  
+  // Log form errors for debugging
+  console.log("Form errors:", form.formState.errors);
 
   const createMutation = useMutation({
     mutationFn: async (data: WebinarFormData) => {
@@ -343,7 +346,15 @@ export default function WebinarsPage() {
                     <DialogTitle>Schedule New Webinar</DialogTitle>
                   </DialogHeader>
                   <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <form 
+                      onSubmit={(e) => {
+                        console.log("Form submit event triggered");
+                        form.handleSubmit((data) => {
+                          console.log("Form validation passed, calling onSubmit with data:", data);
+                          onSubmit(data);
+                        })(e);
+                      }} 
+                      className="space-y-4">
                       <FormField
                         control={form.control}
                         name="title"
@@ -467,6 +478,40 @@ export default function WebinarsPage() {
                                 ))}
                               </SelectContent>
                             </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="skillIds"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Skills (Required)</FormLabel>
+                            <FormControl>
+                              <Select 
+                                onValueChange={(value) => {
+                                  // Convert the value to a number and set it as an array
+                                  field.onChange([parseInt(value)]);
+                                }} 
+                                value={field.value?.length ? field.value[0].toString() : "9"}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select skill" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {skills?.map((skill) => (
+                                    <SelectItem key={skill.id} value={skill.id.toString()}>
+                                      {skill.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormDescription>
+                              Select at least one skill this webinar covers
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
