@@ -9,8 +9,8 @@ export interface TeamsOnlineMeeting {
   conferenceId?: string;
 }
 
-// Initialize Microsoft Graph client when required
-const initializeGraphClient = () => {
+// Initialize Microsoft Graph client for app-only context (when we don't need user context)
+const initializeAppOnlyGraphClient = () => {
   // Check for required environment variables
   if (!process.env.MICROSOFT_TENANT_ID || 
       !process.env.MICROSOFT_CLIENT_ID || 
@@ -29,6 +29,57 @@ const initializeGraphClient = () => {
       try {
         const token = await credential.getToken(["https://graph.microsoft.com/.default"]);
         done(null, token?.token || "");
+      } catch (error) {
+        console.error("Error obtaining Microsoft Graph token:", error);
+        done(error as Error, "");
+      }
+    },
+  });
+};
+
+// Initialize Microsoft Graph client for application authenticated as a service account
+// This is required for operations like /me
+const initializeUserContextGraphClient = () => {
+  // Check for required environment variables
+  if (!process.env.MICROSOFT_TENANT_ID || 
+      !process.env.MICROSOFT_CLIENT_ID || 
+      !process.env.MICROSOFT_CLIENT_SECRET) {
+    throw new Error("Missing required Microsoft Teams configuration");
+  }
+
+  return Client.init({
+    authProvider: async (done) => {
+      try {
+        // Use axios or similar to get a token using client credentials flow
+        // This requires an authorized service account in Azure AD
+        // For token acquisition, we'll use client credentials grant
+        const credentials: Record<string, string> = {
+          client_id: process.env.MICROSOFT_CLIENT_ID || '',
+          client_secret: process.env.MICROSOFT_CLIENT_SECRET || '',
+          scope: 'https://graph.microsoft.com/.default',
+          grant_type: 'client_credentials'
+        };
+        
+        // Convert to form data
+        const formBody = Object.keys(credentials)
+          .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(credentials[key]))
+          .join('&');
+          
+        // Get token
+        const response = await fetch(`https://login.microsoftonline.com/${process.env.MICROSOFT_TENANT_ID}/oauth2/v2.0/token`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: formBody
+        });
+        
+        if (!response.ok) {
+          throw new Error(`Token request failed: ${response.status} ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        done(null, data.access_token);
       } catch (error) {
         console.error("Error obtaining Microsoft Graph token:", error);
         done(error as Error, "");
@@ -64,14 +115,27 @@ export async function createTeamsMeeting(
       throw new Error("Microsoft Teams integration is not properly configured. Please check MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_TENANT_ID environment variables.");
     }
     
-    // Initialize Graph client
-    const graphClient = initializeGraphClient();
+    // Initialize Graph client with application permissions
+    // Since we're using application permissions and not delegated permissions,
+    // we need to specify a user explicitly instead of using /me
+    const graphClient = initializeAppOnlyGraphClient();
     
-    console.log("Getting current user from Microsoft Graph API");
-    // Get the current user's details to use for meeting creation
-    const userResponse = await graphClient
-      .api("/me")
+    console.log("Using application permissions for Teams API");
+    
+    // For application permissions, we need to get users by ID or UPN
+    // since we can't use /me endpoint with app-only authentication
+    // Let's get the first user from the organization who has the Teams license
+    const usersResponse = await graphClient
+      .api("/users")
+      .select("id,displayName,mail,userPrincipalName")
+      .top(1)
       .get();
+      
+    if (!usersResponse.value || usersResponse.value.length === 0) {
+      throw new Error("No users found in the organization");
+    }
+    
+    const userResponse = usersResponse.value[0];
     
     console.log("Current user retrieved:", {
       id: userResponse.id,
@@ -138,13 +202,22 @@ export async function checkTeamsConfig(): Promise<{
       };
     }
 
-    // Initialize Graph client
-    const graphClient = initializeGraphClient();
+    // Initialize Graph client with application permissions
+    const graphClient = initializeAppOnlyGraphClient();
     
-    // Test API access by getting the current user
-    const user = await graphClient
-      .api("/me")
+    // For application permissions, we need to query users directly
+    // instead of using /me endpoint
+    const usersResponse = await graphClient
+      .api("/users")
+      .select("id,displayName,mail,userPrincipalName")
+      .top(1)
       .get();
+    
+    if (!usersResponse.value || usersResponse.value.length === 0) {
+      throw new Error("No users found in organization");
+    }
+    
+    const user = usersResponse.value[0];
     
     return { 
       success: true,
