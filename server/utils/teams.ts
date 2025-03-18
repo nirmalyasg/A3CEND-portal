@@ -268,15 +268,28 @@ export async function checkTeamsConfig(): Promise<{
         // Test OnlineMeetings permission if we have a user
         try {
           // Just check if we can access the endpoint, not creating a real meeting
+          // Remove the .top(1) parameter as it's causing an error with this endpoint
           await graphClient
             .api(`/users/${user.id}/onlineMeetings`)
-            .top(1)
             .get();
           
           permissions.onlineMeetings = true;
           console.log("OnlineMeetings.ReadWrite.All permission verified");
         } catch (meetingsError) {
           console.log("OnlineMeetings permission check failed:", meetingsError);
+        }
+        
+        // Test Calendars permission if we have a user
+        try {
+          // Just check if we can access the calendar endpoint
+          await graphClient
+            .api(`/users/${user.id}/calendar`)
+            .get();
+          
+          permissions.calendars = true;
+          console.log("Calendars.ReadWrite permission verified");
+        } catch (calendarError) {
+          console.log("Calendars permission check failed:", calendarError);
         }
         
         // Return success with the verified permissions
