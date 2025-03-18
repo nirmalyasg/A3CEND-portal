@@ -402,6 +402,40 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  
+  // Create webinar endpoint
+  app.post("/api/webinars", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can create webinars"
+        });
+      }
+      
+      console.log("Creating webinar with data:", req.body);
+      
+      const webinar = await storage.createWebinar({
+        ...req.body,
+        presenterId: req.user.id
+      });
+      
+      console.log("Webinar created successfully:", webinar);
+      
+      res.status(201).json({
+        success: true,
+        message: "Webinar created successfully",
+        data: webinar
+      });
+    } catch (error) {
+      console.error("Error creating webinar:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to create webinar",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
 
   app.get("/api/webinars/:id", async (req, res) => {
     try {

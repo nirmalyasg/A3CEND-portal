@@ -48,14 +48,38 @@ export async function createTeamsMeeting(
   attendees: { email: string }[]
 ): Promise<TeamsOnlineMeeting> {
   try {
+    console.log("Creating Teams meeting:", {
+      title,
+      description,
+      startTime: startTime.toISOString(),
+      endTime: endTime.toISOString(),
+      attendeesCount: attendees.length
+    });
+    
+    // Verify required environment variables
+    if (!process.env.MICROSOFT_TENANT_ID || 
+        !process.env.MICROSOFT_CLIENT_ID || 
+        !process.env.MICROSOFT_CLIENT_SECRET) {
+      console.error("Missing required Microsoft Teams configuration");
+      throw new Error("Microsoft Teams integration is not properly configured. Please check MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_TENANT_ID environment variables.");
+    }
+    
     // Initialize Graph client
     const graphClient = initializeGraphClient();
     
+    console.log("Getting current user from Microsoft Graph API");
     // Get the current user's details to use for meeting creation
     const userResponse = await graphClient
       .api("/me")
       .get();
     
+    console.log("Current user retrieved:", {
+      id: userResponse.id,
+      displayName: userResponse.displayName,
+      email: userResponse.mail || userResponse.userPrincipalName
+    });
+    
+    console.log("Creating Teams meeting in Microsoft Graph API");
     // Create Teams online meeting for the current user
     const meeting = await graphClient
       .api(`/users/${userResponse.id}/onlineMeetings`)
@@ -75,6 +99,11 @@ export async function createTeamsMeeting(
         }
       });
 
+    console.log("Teams meeting created successfully:", {
+      id: meeting.id,
+      joinUrl: meeting.joinWebUrl
+    });
+    
     return {
       meetingLink: meeting.joinUrl || meeting.joinWebUrl,
       meetingId: meeting.id,
