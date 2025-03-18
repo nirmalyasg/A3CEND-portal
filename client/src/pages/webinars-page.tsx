@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Plus, Calendar, Clock, Users, Lightbulb, Filter } from "lucide-react";
 import { format } from "date-fns";
 import { z } from "zod";
-import { useLocation, Link } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
@@ -71,7 +71,7 @@ const createWebinarSchema = insertWebinarSchema.extend({
 });
 
 export default function WebinarsPage() {
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);

@@ -50,11 +50,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useLocation, useParams } from "wouter";
-const useNavigate = () => {
-  const [, setLocation] = useLocation();
-  return (to: string) => setLocation(to);
-};
+import { useParams, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
