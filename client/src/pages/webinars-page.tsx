@@ -230,8 +230,12 @@ export default function WebinarsPage() {
   });
 
   const onSubmit = (data: WebinarFormData) => {
+    console.log("Form submitted with data:", data);
     if (user?.isAdmin) {
+      console.log("Admin user confirmed, sending to API");
       createMutation.mutate(data);
+    } else {
+      console.log("User is not admin, cannot create webinar");
     }
   };
 
