@@ -9,23 +9,33 @@ export interface TeamsOnlineMeeting {
   conferenceId?: string;
 }
 
-// Initialize Microsoft Graph client
-const credential = new ClientSecretCredential(
-  process.env.MICROSOFT_TENANT_ID!,
-  process.env.MICROSOFT_CLIENT_ID!,
-  process.env.MICROSOFT_CLIENT_SECRET!
-);
+// Initialize Microsoft Graph client when required
+const initializeGraphClient = () => {
+  // Check for required environment variables
+  if (!process.env.MICROSOFT_TENANT_ID || 
+      !process.env.MICROSOFT_CLIENT_ID || 
+      !process.env.MICROSOFT_CLIENT_SECRET) {
+    throw new Error("Missing required Microsoft Teams configuration");
+  }
 
-const graphClient = Client.init({
-  authProvider: async (done) => {
-    try {
-      const token = await credential.getToken(["https://graph.microsoft.com/.default"]);
-      done(null, token?.token || "");
-    } catch (error) {
-      done(error as Error, "");
-    }
-  },
-});
+  const credential = new ClientSecretCredential(
+    process.env.MICROSOFT_TENANT_ID,
+    process.env.MICROSOFT_CLIENT_ID,
+    process.env.MICROSOFT_CLIENT_SECRET
+  );
+
+  return Client.init({
+    authProvider: async (done) => {
+      try {
+        const token = await credential.getToken(["https://graph.microsoft.com/.default"]);
+        done(null, token?.token || "");
+      } catch (error) {
+        console.error("Error obtaining Microsoft Graph token:", error);
+        done(error as Error, "");
+      }
+    },
+  });
+};
 
 /**
  * Create a Microsoft Teams meeting
@@ -38,9 +48,17 @@ export async function createTeamsMeeting(
   attendees: { email: string }[]
 ): Promise<TeamsOnlineMeeting> {
   try {
-    // Create Teams online meeting
+    // Initialize Graph client
+    const graphClient = initializeGraphClient();
+    
+    // Get the current user's details to use for meeting creation
+    const userResponse = await graphClient
+      .api("/me")
+      .get();
+    
+    // Create Teams online meeting for the current user
     const meeting = await graphClient
-      .api("/users/default/onlineMeetings")
+      .api(`/users/${userResponse.id}/onlineMeetings`)
       .post({
         startDateTime: startTime.toISOString(),
         endDateTime: endTime.toISOString(),
@@ -58,14 +76,14 @@ export async function createTeamsMeeting(
       });
 
     return {
-      meetingLink: meeting.joinUrl,
+      meetingLink: meeting.joinUrl || meeting.joinWebUrl,
       meetingId: meeting.id,
       meetingJoinUrl: meeting.joinWebUrl,
       conferenceId: meeting.conferenceId
     };
   } catch (error) {
     console.error("Error creating Teams meeting:", error);
-    throw new Error("Failed to create Teams meeting");
+    throw new Error(`Failed to create Teams meeting: ${(error as Error).message}`);
   }
 }
 
@@ -84,18 +102,26 @@ export async function checkTeamsConfig(): Promise<{ success: boolean; error?: st
       };
     }
 
-    // Test API access by listing online meetings
-    await graphClient
-      .api("/users/default/onlineMeetings")
-      .top(1)
+    // Initialize Graph client
+    const graphClient = initializeGraphClient();
+    
+    // Test API access by getting the current user
+    const user = await graphClient
+      .api("/me")
       .get();
-
-    return { success: true };
+    
+    return { 
+      success: true,
+      user: {
+        displayName: user.displayName,
+        email: user.mail || user.userPrincipalName
+      }
+    };
   } catch (error) {
     console.error("Teams configuration check failed:", error);
     return {
       success: false,
-      error: "Failed to validate Teams API access"
+      error: `Failed to validate Teams API access: ${(error as Error).message}`
     };
   }
 }
