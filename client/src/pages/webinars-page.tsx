@@ -54,8 +54,8 @@ const createWebinarSchema = insertWebinarSchema.extend({
   meetingType: z.enum(MEETING_TYPES).default("teams"),
   scheduledAt: z.string()
     .min(1, "Scheduled date and time is required"),
-  attendees: z.array(z.number()).optional(),
-  cohorts: z.array(z.number()).optional(),
+  attendees: z.array(z.string()).default([]),
+  cohorts: z.array(z.string()).default([]),
   sendCalendarInvites: z.boolean().default(true),
   // Meeting details fields
   meetingUrl: z.string().nullable().optional(),
@@ -120,7 +120,7 @@ export default function WebinarsPage() {
   }, [cohorts]);
 
   // Get unique categories and competency areas from skills
-  const categories = Array.from(new Set(skills?.map(skill => skill.category).filter(Boolean) || []));
+  const categories = Array.from(new Set(skills?.map(skill => skill.category || '').filter(category => category !== '') || []));
   // Since competencyArea doesn't exist directly on the skill object, we create a placeholder
   const competencyAreas = ["Management", "Technical", "Leadership", "Business"];
 
@@ -157,13 +157,15 @@ export default function WebinarsPage() {
     return true;
   });
 
-  const form = useForm({
+  type WebinarFormData = z.infer<typeof createWebinarSchema>;
+  
+  const form = useForm<WebinarFormData>({
     resolver: zodResolver(createWebinarSchema),
     defaultValues: {
       title: "",
       description: "",
-      format: "live",
-      meetingType: "teams",
+      format: "live" as const,
+      meetingType: "teams" as const,
       presenterId: user?.id || 0,
       skillIds: [],
       duration: 60,
@@ -216,7 +218,7 @@ export default function WebinarsPage() {
     },
   });
 
-  const onSubmit = (data: z.infer<typeof createWebinarSchema>) => {
+  const onSubmit = (data: WebinarFormData) => {
     if (user?.isAdmin) {
       createMutation.mutate(data);
     }
