@@ -75,8 +75,8 @@ const webinarUpdateSchema = insertWebinarSchema.extend({
   meetingId: z.string().nullable().optional(),
   meetingPassword: z.string().nullable().optional(),
   calendarEventId: z.string().nullable().optional(),
-  attendeeIds: z.array(z.string()).optional(),
-  cohortIds: z.array(z.string()).optional(),
+  attendees: z.array(z.string()).optional(),
+  cohorts: z.array(z.string()).optional(),
 });
 
 type WebinarUpdateInput = z.infer<typeof webinarUpdateSchema>;

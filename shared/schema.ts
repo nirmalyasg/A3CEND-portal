@@ -1100,8 +1100,8 @@ export const insertWebinarSchema = createInsertSchema(webinars).extend({
   meetingId: z.string().nullable(),
   meetingPassword: z.string().nullable(),
   calendarEventId: z.string().nullable(),
-  attendeeIds: z.array(z.string()).default([]),
-  cohortIds: z.array(z.string()).default([]),
+  attendees: z.array(z.string()).default([]),
+  cohorts: z.array(z.string()).default([]),
   prerequisites: z.object({
     requiredSkills: z.array(z.number()),
     recommendedSkills: z.array(z.number()),

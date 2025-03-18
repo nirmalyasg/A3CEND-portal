@@ -55,8 +55,8 @@ const createWebinarSchema = insertWebinarSchema.extend({
   scheduledAt: z.string()
     .min(1, "Scheduled date and time is required")
     .transform((val) => new Date(val)),
-  attendeeIds: z.array(z.string()).optional(),
-  cohortIds: z.array(z.string()).optional(),
+  attendees: z.array(z.string()).optional(),
+  cohorts: z.array(z.string()).optional(),
   sendCalendarInvites: z.boolean().default(true)
 });
 
@@ -150,8 +150,8 @@ export default function WebinarsPage() {
       duration: 60,
       maxParticipants: 100,
       scheduledAt: new Date().toISOString().slice(0, 16),
-      attendeeIds: [],
-      cohortIds: [],
+      attendees: [],
+      cohorts: [],
       sendCalendarInvites: true,
       prerequisites: {
         requiredSkills: [],
@@ -439,7 +439,7 @@ export default function WebinarsPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <FormField
                             control={form.control}
-                            name="attendeeIds"
+                            name="attendees"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Individual Employees</FormLabel>
@@ -466,7 +466,7 @@ export default function WebinarsPage() {
                           
                           <FormField
                             control={form.control}
-                            name="cohortIds"
+                            name="cohorts"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Cohorts</FormLabel>
