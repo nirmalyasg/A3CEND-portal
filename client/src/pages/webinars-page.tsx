@@ -49,6 +49,11 @@ interface CohortOption {
   label: string;
 }
 
+// Define the webinar format and meeting type as constant types
+type WebinarFormat = typeof WEBINAR_FORMATS[number];
+type MeetingType = typeof MEETING_TYPES[number];
+
+// Create the extended schema with proper typing
 const createWebinarSchema = insertWebinarSchema.extend({
   format: z.enum(WEBINAR_FORMATS),
   meetingType: z.enum(MEETING_TYPES).default("teams"),
@@ -185,7 +190,11 @@ export default function WebinarsPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof createWebinarSchema>) => {
+    mutationFn: async (data: WebinarFormData) => {
+      // Convert string IDs to numbers for the API
+      const attendeeIds = data.attendees.map(id => parseInt(id));
+      const cohortIds = data.cohorts.map(id => parseInt(id));
+      
       const response = await fetch("/api/webinars", {
         method: "POST",
         headers: {
@@ -193,6 +202,8 @@ export default function WebinarsPage() {
         },
         body: JSON.stringify({
           ...data,
+          attendees: attendeeIds,
+          cohorts: cohortIds,
           scheduledAt: new Date(data.scheduledAt).toISOString(),
         })
       });
