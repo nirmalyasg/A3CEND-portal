@@ -7,6 +7,7 @@ import { createTeamsMeeting, checkTeamsConfig } from "../utils/teams";
 import { generateICalendarEvent, sendCalendarInvite } from "../utils/calendar";
 import type { CalendarEvent } from "../utils/calendar";
 import type { Webinar, CoachingSession } from "@shared/schema";
+import type { SessionData } from "../utils/session";
 
 export const calendarRouter = Router();
 
@@ -85,7 +86,7 @@ calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCr
     // Flatten the attendees array and filter out any null/undefined emails
     // Get current user (admin) email to ensure they're included in the meeting
     const currentUser = await db.query.users.findFirst({
-      where: (users, { eq }) => eq(users.id, (req.session as any).userId || 1)
+      where: (users, { eq }) => eq(users.id, (req.session as SessionData).userId || 1)
     });
     
     // Combine all attendees including the admin user
@@ -225,7 +226,7 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
 
     // Get current user (admin) email
     const currentUser = await db.query.users.findFirst({
-      where: (users, { eq }) => eq(users.id, (req.session as any).userId || 1)
+      where: (users, { eq }) => eq(users.id, (req.session as SessionData).userId || 1)
     });
     
     // Ensure all relevant people are included in the meeting

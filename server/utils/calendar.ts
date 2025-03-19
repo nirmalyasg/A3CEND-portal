@@ -24,32 +24,56 @@ export interface CalendarEvent {
 export function generateICalendarEvent(
   event: CalendarEvent
 ): string {
-  const calendar = ical({ name: 'Learning Management System Calendar' });
-  const calendarEvent = calendar.createEvent({
-    start: event.startTime,
-    end: event.endTime,
-    summary: event.title,
-    description: event.description,
-    location: event.location,
-    url: event.url
-  });
-  
-  // Add organizer
-  calendarEvent.organizer({
-    name: event.organizer.name,
-    email: event.organizer.email
-  });
-  
-  // Add attendees
-  for (const attendee of event.attendees) {
-    calendarEvent.createAttendee({
-      name: attendee.name,
-      email: attendee.email,
-      rsvp: true
+  try {
+    const calendar = ical({ name: 'Learning Management System Calendar' });
+    const calendarEvent = calendar.createEvent({
+      start: event.startTime,
+      end: event.endTime,
+      summary: event.title,
+      description: event.description,
+      location: event.location,
+      url: event.url
     });
+    
+    // Add organizer
+    calendarEvent.organizer({
+      name: event.organizer.name,
+      email: event.organizer.email
+    });
+    
+    // Add attendees with error handling for each attendee
+    for (const attendee of event.attendees) {
+      try {
+        calendarEvent.createAttendee({
+          name: attendee.name,
+          email: attendee.email,
+          rsvp: true
+        });
+      } catch (attendeeError) {
+        console.warn(`Could not add attendee ${attendee.email} to calendar event:`, attendeeError);
+        // Continue processing other attendees
+      }
+    }
+    
+    return calendar.toString();
+  } catch (error) {
+    console.error("Error generating iCalendar event:", error);
+    // Return a minimal calendar as fallback
+    try {
+      const fallbackCalendar = ical({ name: 'Meeting Invitation' });
+      const fallbackEvent = fallbackCalendar.createEvent({
+        start: event.startTime,
+        end: event.endTime,
+        summary: event.title,
+        description: `${event.description}\n\nJoin URL: ${event.url || ''}`
+      });
+      
+      return fallbackCalendar.toString();
+    } catch (fallbackError) {
+      console.error("Fallback calendar generation also failed:", fallbackError);
+      return "BEGIN:VCALENDAR\nVERSION:2.0\nCALSCALE:GREGORIAN\nEND:VCALENDAR";
+    }
   }
-  
-  return calendar.toString();
 }
 
 /**
