@@ -109,7 +109,13 @@ export default function CoachingAdmin() {
           availabilitySchedule: []
         };
 
-        const response = await apiRequest("POST", "/api/coaches", coachData);
+        const response = await apiRequest("/api/coaches", {
+          method: "POST",
+          body: JSON.stringify(coachData),
+          headers: {
+            "Content-Type": "application/json"
+          }
+        });
         if (!response.ok) {
           const errorText = await response.text();
           throw new Error(errorText || "Failed to create coach profile");
@@ -145,7 +151,13 @@ export default function CoachingAdmin() {
           isActive: true
         };
 
-        const response = await apiRequest("POST", "/api/coach-cohorts", cohortData);
+        const response = await apiRequest("/api/coach-cohorts", {
+          method: "POST",
+          body: JSON.stringify(cohortData),
+          headers: {
+            "Content-Type": "application/json"
+          }
+        });
         if (!response.ok) {
           const errorText = await response.text();
           throw new Error(errorText || "Failed to create cohort");
@@ -175,11 +187,13 @@ export default function CoachingAdmin() {
   const assignCoachMutation = useMutation({
     mutationFn: async (data: { cohortId: number; coachIds: number[] }) => {
       try {
-        const response = await apiRequest(
-          "POST",
-          `/api/coach-cohorts/${data.cohortId}/coaches`,
-          { coachIds: data.coachIds }
-        );
+        const response = await apiRequest(`/api/coach-cohorts/${data.cohortId}/coaches`, {
+          method: "POST",
+          body: JSON.stringify({ coachIds: data.coachIds }),
+          headers: {
+            "Content-Type": "application/json"
+          }
+        });
         if (!response.ok) {
           const errorText = await response.text();
           throw new Error(errorText || "Failed to assign coaches to cohort");

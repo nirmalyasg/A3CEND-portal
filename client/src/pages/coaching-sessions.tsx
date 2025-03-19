@@ -361,7 +361,13 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
         status: "scheduled",
       };
       
-      const response = await apiRequest("POST", "/api/coaching-sessions", sessionData);
+      const response = await apiRequest("/api/coaching-sessions", { 
+        method: "POST", 
+        body: JSON.stringify(sessionData),
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
       
       if (!response.ok) {
         const error = await response.json();
@@ -701,7 +707,7 @@ export default function CoachingSessionsPage() {
     );
   }
 
-  const sessionsArray = sessions as CoachingSession[] || [];
+  const sessionsArray = (sessions as CoachingSession[] || []);
   
   const upcomingSessions = sessionsArray.filter(
     (session) => 
