@@ -521,15 +521,86 @@ export async function checkTeamsConfig(): Promise<{
     } catch (usersError) {
       console.error("Users endpoint access failed:", usersError);
       // If we can't access users, return a more specific error
+      // Email configuration status
+      const emailConfigured = Boolean(
+        process.env.SMTP_HOST && 
+        process.env.SMTP_PORT && 
+        process.env.SMTP_USER && 
+        process.env.SMTP_PASS
+      );
+      
       return {
         success: false,
+        allConfigured: false,
+        auth: {
+          configured: true,
+          message: "Authentication credentials provided but permissions are insufficient"
+        },
+        graphApi: {
+          configured: false,
+          message: "Unable to access Microsoft Graph API. Missing required permissions."
+        },
+        calendar: {
+          configured: false,
+          message: "Cannot access calendars. Check permissions configuration."
+        },
+        meetings: {
+          configured: false,
+          message: "Cannot create Teams meetings. Missing required permissions."
+        },
+        email: {
+          configured: emailConfigured,
+          message: emailConfigured 
+            ? "Email configuration for calendar invites is complete" 
+            : "Email configuration incomplete. Check SMTP settings"
+        },
         error: "Insufficient permissions. Please ensure your application has User.Read.All and OnlineMeetings.ReadWrite.All permissions."
       };
     }
   } catch (error) {
     console.error("Teams configuration check failed:", error);
+    // Check if auth credentials are configured
+    const authConfigured = Boolean(
+      process.env.MICROSOFT_TENANT_ID && 
+      process.env.MICROSOFT_CLIENT_ID && 
+      process.env.MICROSOFT_CLIENT_SECRET
+    );
+    
+    // Check if email is configured
+    const emailConfigured = Boolean(
+      process.env.SMTP_HOST && 
+      process.env.SMTP_PORT && 
+      process.env.SMTP_USER && 
+      process.env.SMTP_PASS
+    );
+    
     return {
       success: false,
+      allConfigured: false,
+      auth: {
+        configured: authConfigured,
+        message: authConfigured 
+          ? "Authentication credentials provided but connection failed" 
+          : "Missing required Microsoft Teams credentials"
+      },
+      graphApi: {
+        configured: false,
+        message: "Unable to connect to Microsoft Graph API"
+      },
+      calendar: {
+        configured: false,
+        message: "Cannot verify calendar access"
+      },
+      meetings: {
+        configured: false,
+        message: "Cannot verify Teams meeting capabilities"
+      },
+      email: {
+        configured: emailConfigured,
+        message: emailConfigured 
+          ? "Email configuration for calendar invites is complete" 
+          : "Email configuration incomplete. Check SMTP settings"
+      },
       error: `Failed to validate Teams API access: ${(error as Error).message}`
     };
   }
