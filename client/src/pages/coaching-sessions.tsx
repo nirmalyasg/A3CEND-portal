@@ -1,11 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { format, addDays } from 'date-fns';
-import { CalendarClock, Clock, UserRound, Calendar, Info } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { format } from 'date-fns';
+import { CalendarClock, Clock, UserRound, Calendar } from 'lucide-react';
 import { Link } from 'wouter';
-import { z } from 'zod';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,33 +19,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import DashboardLayout from '@/components/layout/dashboard-layout';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { queryClient } from '@/lib/queryClient';
-import { useToast } from '@/hooks/use-toast';
 
 interface CoachingSession {
   id: number;
@@ -147,7 +117,7 @@ function SessionCard({ session }: { session: CoachingSession }) {
       </CardContent>
       <CardFooter className="flex justify-between">
         <Button variant="outline" asChild>
-          <Link to={`/coaching/sessions/${session.id}`}>View Details</Link>
+          <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
         </Button>
         {session.status === 'scheduled' && session.meetingUrl && (
           <Button>
@@ -158,341 +128,6 @@ function SessionCard({ session }: { session: CoachingSession }) {
         )}
       </CardFooter>
     </Card>
-  );
-}
-
-// Define form schema for creating a coaching session
-const scheduleSessionSchema = z.object({
-  coachId: z.string().min(1, 'Please select a coach'),
-  topic: z.string().min(3, 'Topic must be at least 3 characters').max(100),
-  scheduledAt: z.date({
-    required_error: "Please select a date and time",
-  }),
-  duration: z.coerce.number().min(15, 'Minimum duration is 15 minutes').max(120, 'Maximum duration is 120 minutes'),
-  meetingType: z.enum(['teams', 'zoom', 'meet', 'in-person'], {
-    required_error: "Please select a meeting type",
-  }),
-  notes: z.string().optional(),
-});
-
-type ScheduleSessionFormData = z.infer<typeof scheduleSessionSchema>;
-
-interface Coach {
-  id: number;
-  userId: number;
-  specialization: string;
-  rating: number;
-  isActive: boolean;
-  user: {
-    id: number;
-    displayName: string;
-    email: string;
-  };
-}
-
-const MEETING_TYPES = [
-  { value: 'teams', label: 'Microsoft Teams' },
-  { value: 'zoom', label: 'Zoom' },
-  { value: 'meet', label: 'Google Meet' },
-  { value: 'in-person', label: 'In-person' },
-];
-
-const DURATIONS = [
-  { value: 15, label: '15 minutes' },
-  { value: 30, label: '30 minutes' },
-  { value: 45, label: '45 minutes' },
-  { value: 60, label: '1 hour' },
-  { value: 90, label: '1.5 hours' },
-  { value: 120, label: '2 hours' },
-];
-
-function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
-  const { toast } = useToast();
-  const [date, setDate] = useState<Date | undefined>(undefined);
-  const [timeOfDay, setTimeOfDay] = useState<string>('');
-  
-  // Fetch all coaches
-  const { data: coaches, isLoading: isLoadingCoaches } = useQuery<Coach[]>({
-    queryKey: ['/api/coaches'],
-    refetchOnWindowFocus: false,
-  });
-  
-  const form = useForm<ScheduleSessionFormData>({
-    resolver: zodResolver(scheduleSessionSchema),
-    defaultValues: {
-      coachId: '',
-      topic: '',
-      duration: 30,
-      notes: '',
-      meetingType: 'teams',
-    }
-  });
-  
-  // Handle form submission
-  const mutation = useMutation({
-    mutationFn: async (data: ScheduleSessionFormData) => {
-      // Ensure the time part of the date is set correctly
-      if (data.scheduledAt && timeOfDay) {
-        const [hours, minutes] = timeOfDay.split(':').map(Number);
-        const dateTime = new Date(data.scheduledAt);
-        dateTime.setHours(hours, minutes);
-        data.scheduledAt = dateTime;
-      }
-      
-      // Send to API
-      const response = await fetch('/api/coaching-sessions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(data)
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to schedule session');
-      }
-      
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: 'Success',
-        description: 'Your coaching session has been scheduled.',
-        variant: 'default',
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/coaching-sessions'] });
-      
-      // Close the dialog and reset form
-      form.reset();
-      onScheduled();
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to schedule coaching session',
-        variant: 'destructive',
-      });
-    }
-  });
-  
-  async function onSubmit(data: ScheduleSessionFormData) {
-    mutation.mutate(data);
-  }
-  
-  // Generate time slots for the selected date
-  const timeSlots = [
-    '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', 
-    '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
-    '15:00', '15:30', '16:00', '16:30', '17:00'
-  ];
-  
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="coachId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Coach</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a coach" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {isLoadingCoaches ? (
-                    <SelectItem value="loading" disabled>Loading coaches...</SelectItem>
-                  ) : coaches && coaches.length > 0 ? (
-                    coaches.map((coach: Coach) => (
-                      <SelectItem key={coach.id} value={coach.id.toString()}>
-                        {coach.user.displayName} - {coach.specialization}
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <SelectItem value="none" disabled>No coaches available</SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormField
-          control={form.control}
-          name="topic"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Session Topic</FormLabel>
-              <FormControl>
-                <Input placeholder="E.g., Career Development, Technical Skills..." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="scheduledAt"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Date</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={`w-full pl-3 text-left font-normal ${!field.value && "text-muted-foreground"}`}
-                      >
-                        {field.value ? (
-                          format(field.value, "PPP")
-                        ) : (
-                          <span>Pick a date</span>
-                        )}
-                        <Calendar className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <CalendarComponent
-                      mode="single"
-                      selected={field.value}
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setDate(date);
-                      }}
-                      disabled={(date) => date < new Date() || date > addDays(new Date(), 60)}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormItem>
-            <FormLabel>Time</FormLabel>
-            <Select onValueChange={setTimeOfDay}>
-              <FormControl>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a time" />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                {timeSlots.map(time => (
-                  <SelectItem key={time} value={time}>
-                    {time}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {!timeOfDay && form.formState.isSubmitted && (
-              <p className="text-sm font-medium text-destructive mt-1">Please select a time</p>
-            )}
-          </FormItem>
-        </div>
-        
-        <FormField
-          control={form.control}
-          name="duration"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Duration</FormLabel>
-              <Select 
-                onValueChange={(value) => field.onChange(parseInt(value))} 
-                defaultValue={field.value.toString()}
-              >
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select duration" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {DURATIONS.map(({ value, label }) => (
-                    <SelectItem key={value} value={value.toString()}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormField
-          control={form.control}
-          name="meetingType"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Meeting Type</FormLabel>
-              <FormControl>
-                <RadioGroup 
-                  onValueChange={field.onChange} 
-                  defaultValue={field.value}
-                  className="flex flex-col space-y-1"
-                >
-                  {MEETING_TYPES.map(type => (
-                    <FormItem key={type.value} className="flex items-center space-x-3 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value={type.value} />
-                      </FormControl>
-                      <FormLabel className="font-normal">
-                        {type.label}
-                      </FormLabel>
-                    </FormItem>
-                  ))}
-                </RadioGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormField
-          control={form.control}
-          name="notes"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Notes</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Additional notes about what you'd like to discuss in this session"
-                  className="resize-none"
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>
-                Add any specific topics you want to cover or questions you have
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <div className="flex justify-end items-center gap-4 pt-4">
-          {mutation.isPending && <span className="text-sm text-muted-foreground">Scheduling session...</span>}
-          <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? "Scheduling..." : "Schedule Session"}
-          </Button>
-        </div>
-        
-        {form.formState.errors.root && (
-          <Alert variant="destructive">
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>
-              {form.formState.errors.root.message}
-            </AlertDescription>
-          </Alert>
-        )}
-      </form>
-    </Form>
   );
 }
 
@@ -540,7 +175,7 @@ function SkeletonCard() {
 export default function CoachingSessionsPage() {
   const [activeTab, setActiveTab] = useState<string>('upcoming');
 
-  const { data: sessions, isLoading, error } = useQuery<CoachingSession[]>({
+  const { data: sessions, isLoading, error } = useQuery({
     queryKey: ['/api/coaching-sessions'],
     refetchOnWindowFocus: false,
   });
@@ -560,7 +195,7 @@ export default function CoachingSessionsPage() {
     );
   }
 
-  const sessionsArray = sessions || [];
+  const sessionsArray = sessions as CoachingSession[] || [];
   
   const upcomingSessions = sessionsArray.filter(
     (session) => 
@@ -587,14 +222,19 @@ export default function CoachingSessionsPage() {
             <DialogTrigger asChild>
               <Button>Schedule New Session</Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
                 <DialogTitle>Schedule a Coaching Session</DialogTitle>
                 <DialogDescription>
                   Choose a coach and time slot for your coaching session.
                 </DialogDescription>
               </DialogHeader>
-              <ScheduleSessionForm onScheduled={() => setActiveTab('upcoming')} />
+              {/* TODO: Add form for scheduling new sessions */}
+              <div className="py-4">
+                <p className="text-center text-muted-foreground">
+                  Session scheduling form coming soon
+                </p>
+              </div>
             </DialogContent>
           </Dialog>
         </div>
@@ -643,14 +283,19 @@ export default function CoachingSessionsPage() {
                   <DialogTrigger asChild>
                     <Button>Schedule Your First Session</Button>
                   </DialogTrigger>
-                  <DialogContent className="sm:max-w-[600px]">
+                  <DialogContent className="sm:max-w-[425px]">
                     <DialogHeader>
                       <DialogTitle>Schedule a Coaching Session</DialogTitle>
                       <DialogDescription>
                         Choose a coach and time slot for your coaching session.
                       </DialogDescription>
                     </DialogHeader>
-                    <ScheduleSessionForm onScheduled={() => setActiveTab('upcoming')} />
+                    {/* TODO: Add form for scheduling new sessions */}
+                    <div className="py-4">
+                      <p className="text-center text-muted-foreground">
+                        Session scheduling form coming soon
+                      </p>
+                    </div>
                   </DialogContent>
                 </Dialog>
               </div>
