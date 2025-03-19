@@ -84,19 +84,22 @@ export async function sendCalendarInvite(
       secure: false
     });
 
-    // Configure email transport
+    // Configure email transport - specifically optimized for Office 365
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || "587"),
-      secure: process.env.SMTP_PORT === "465", // true for 465, false for other ports
+      service: 'Office365',
+      host: 'smtp.office365.com',
+      port: 587,
+      secure: false,
+      requireTLS: true,
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS
       },
       tls: {
-        // Do not fail on invalid certs
+        ciphers: 'SSLv3',
         rejectUnauthorized: false
-      }
+      },
+      debug: true // Enable debug output for troubleshooting
     });
     
     // Verify transporter
