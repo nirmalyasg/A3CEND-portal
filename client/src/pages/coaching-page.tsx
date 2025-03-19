@@ -159,6 +159,11 @@ export default function CoachingPage() {
               }
             </p>
           </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setLocation('/coaching/sessions')}>
+              View All Sessions
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="coaches" className="space-y-4">
