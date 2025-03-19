@@ -832,6 +832,266 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Cancel a coaching session
+  app.patch("/api/coaching-sessions/:id/cancel", async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      if (isNaN(sessionId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid session ID"
+        });
+      }
+
+      const userId = (req.session as SessionData).userId;
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      // Fetch the session first to check permissions
+      const existingSession = await db.query.coachingSessions.findFirst({
+        where: (sessions, { eq }) => eq(sessions.id, sessionId),
+        with: {
+          coach: {
+            with: {
+              user: true
+            }
+          }
+        }
+      });
+
+      if (!existingSession) {
+        return res.status(404).json({
+          success: false,
+          message: "Coaching session not found"
+        });
+      }
+
+      // Check permissions - only admin, coach, or session user can cancel
+      if (!req.user?.isAdmin && existingSession.userId !== userId && existingSession.coach.userId !== userId) {
+        return res.status(403).json({
+          success: false,
+          message: "You don't have permission to cancel this session"
+        });
+      }
+
+      // Ensure session is in a cancellable state
+      if (existingSession.status !== 'scheduled') {
+        return res.status(400).json({
+          success: false,
+          message: "Only scheduled sessions can be cancelled"
+        });
+      }
+
+      // Update the session status
+      const cancelReason = req.body.reason || 'No reason provided';
+      
+      const updatedSession = await db.update(coachingSessions)
+        .set({
+          status: 'cancelled',
+          notes: existingSession.notes ? 
+            `${existingSession.notes}\n\nCANCELLATION REASON: ${cancelReason}` : 
+            `CANCELLATION REASON: ${cancelReason}`
+        })
+        .where(eq(coachingSessions.id, sessionId))
+        .returning();
+
+      res.json({
+        success: true,
+        data: updatedSession[0],
+        message: "Session cancelled successfully"
+      });
+    } catch (error) {
+      console.error("Error cancelling coaching session:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to cancel coaching session",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Mark a coaching session as completed
+  app.patch("/api/coaching-sessions/:id/complete", async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      if (isNaN(sessionId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid session ID"
+        });
+      }
+
+      const userId = (req.session as SessionData).userId;
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      // Fetch the session first to check permissions
+      const existingSession = await db.query.coachingSessions.findFirst({
+        where: (sessions, { eq }) => eq(sessions.id, sessionId),
+        with: {
+          coach: {
+            with: {
+              user: true
+            }
+          }
+        }
+      });
+
+      if (!existingSession) {
+        return res.status(404).json({
+          success: false,
+          message: "Coaching session not found"
+        });
+      }
+
+      // Check permissions - only admin or the coach can mark as completed
+      if (!req.user?.isAdmin && existingSession.coach.userId !== userId) {
+        return res.status(403).json({
+          success: false,
+          message: "Only coaches or admins can mark sessions as completed"
+        });
+      }
+
+      // Ensure session is in a state that can be completed
+      if (existingSession.status !== 'scheduled') {
+        return res.status(400).json({
+          success: false,
+          message: "Only scheduled sessions can be marked as completed"
+        });
+      }
+
+      // Update the session status
+      const feedback = req.body.feedback || '';
+      
+      const updatedSession = await db.update(coachingSessions)
+        .set({
+          status: 'completed',
+          notes: existingSession.notes ? 
+            `${existingSession.notes}\n\nSESSION FEEDBACK: ${feedback}` : 
+            `SESSION FEEDBACK: ${feedback}`
+        })
+        .where(eq(coachingSessions.id, sessionId))
+        .returning();
+
+      res.json({
+        success: true,
+        data: updatedSession[0],
+        message: "Session marked as completed"
+      });
+    } catch (error) {
+      console.error("Error completing coaching session:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to complete coaching session",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Reschedule a coaching session
+  app.patch("/api/coaching-sessions/:id/reschedule", async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      if (isNaN(sessionId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid session ID"
+        });
+      }
+
+      const userId = (req.session as SessionData).userId;
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      if (!req.body.scheduledAt) {
+        return res.status(400).json({
+          success: false,
+          message: "New scheduledAt time is required"
+        });
+      }
+
+      // Fetch the session first to check permissions
+      const existingSession = await db.query.coachingSessions.findFirst({
+        where: (sessions, { eq }) => eq(sessions.id, sessionId),
+        with: {
+          coach: {
+            with: {
+              user: true
+            }
+          }
+        }
+      });
+
+      if (!existingSession) {
+        return res.status(404).json({
+          success: false,
+          message: "Coaching session not found"
+        });
+      }
+
+      // Check permissions - only admin, coach, or session user can reschedule
+      if (!req.user?.isAdmin && existingSession.userId !== userId && existingSession.coach.userId !== userId) {
+        return res.status(403).json({
+          success: false,
+          message: "You don't have permission to reschedule this session"
+        });
+      }
+
+      // Ensure session is in a state that can be rescheduled
+      if (existingSession.status !== 'scheduled') {
+        return res.status(400).json({
+          success: false,
+          message: "Only scheduled sessions can be rescheduled"
+        });
+      }
+
+      // Update the session time
+      const newScheduledAt = new Date(req.body.scheduledAt);
+      const reason = req.body.reason || 'No reason provided';
+      
+      const updatedSession = await db.update(coachingSessions)
+        .set({
+          scheduledAt: newScheduledAt,
+          notes: existingSession.notes ? 
+            `${existingSession.notes}\n\nRESCHEDULED: from ${existingSession.scheduledAt.toISOString()} to ${newScheduledAt.toISOString()}. Reason: ${reason}` : 
+            `RESCHEDULED: from ${existingSession.scheduledAt.toISOString()} to ${newScheduledAt.toISOString()}. Reason: ${reason}`,
+          // Reset meeting-related fields when rescheduling
+          meetingUrl: null,
+          meetingId: null,
+          meetingPassword: null,
+          calendarEventId: null,
+          calendarInviteSent: false
+        })
+        .where(eq(coachingSessions.id, sessionId))
+        .returning();
+
+      res.json({
+        success: true,
+        data: updatedSession[0],
+        message: "Session rescheduled successfully"
+      });
+    } catch (error) {
+      console.error("Error rescheduling coaching session:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to reschedule coaching session",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Add employee profile endpoint
   app.get("/api/employee-profile/:userId", async (req, res) => {
     try {
