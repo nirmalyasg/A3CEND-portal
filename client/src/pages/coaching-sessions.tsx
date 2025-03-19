@@ -82,6 +82,71 @@ function getStatusColor(status: string) {
   }
 }
 
+function CalendarInviteButton({ sessionId }: { sessionId: number }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isGenerating, setIsGenerating] = useState(false);
+  
+  const handleGenerateInvite = async () => {
+    setIsGenerating(true);
+    try {
+      const response = await fetch(`/api/calendar/coaching-session/${sessionId}/calendar-invite`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        toast({
+          title: "Calendar invite sent",
+          description: "Teams meeting has been created and calendar invites have been sent",
+        });
+        // Refresh the sessions data
+        queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      } else {
+        throw new Error(result.error || "Failed to create calendar invite");
+      }
+    } catch (error) {
+      console.error("Calendar invite error:", error);
+      toast({
+        title: "Failed to send calendar invite",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive",
+      });
+      
+      // Check if it's a Microsoft Teams configuration error
+      if (error instanceof Error && error.message.includes("Microsoft Teams")) {
+        toast({
+          title: "Microsoft Teams Configuration Required",
+          description: "Please make sure Microsoft Teams integration is properly configured in your environment settings",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+  
+  return (
+    <Button onClick={handleGenerateInvite} disabled={isGenerating}>
+      {isGenerating ? (
+        <>
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          Generating...
+        </>
+      ) : (
+        <>
+          <Calendar className="mr-2 h-4 w-4" />
+          Send Teams Invite
+        </>
+      )}
+    </Button>
+  );
+}
+
 function SessionCard({ session }: { session: CoachingSession }) {
   const formattedDate = format(new Date(session.scheduledAt), 'PPP');
   const formattedTime = format(new Date(session.scheduledAt), 'p');
@@ -130,15 +195,445 @@ function SessionCard({ session }: { session: CoachingSession }) {
         <Button variant="outline" asChild>
           <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
         </Button>
-        {session.status === 'scheduled' && session.meetingUrl && (
+        {session.status === 'scheduled' && session.meetingUrl ? (
           <Button>
             <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer">
               Join Meeting
             </a>
           </Button>
+        ) : session.status === 'scheduled' && !session.meetingUrl && (
+          <CalendarInviteButton sessionId={session.id} />
         )}
       </CardFooter>
     </Card>
+  );
+}
+
+interface Coach {
+  id: number;
+  userId: number;
+  name: string;
+  bio: string;
+  expertiseAreas: string[];
+  languages: string[];
+  location: string;
+  hourlyRate: number;
+  currency: string;
+  availabilitySchedule?: {
+    day: string;
+    slots: { start: string; end: string }[];
+  }[];
+  isActive: boolean;
+  user?: {
+    id: number;
+    username: string;
+    email: string;
+    displayName: string;
+  };
+}
+
+const sessionFormSchema = z.object({
+  coachId: z.number({
+    required_error: "Please select a coach",
+  }),
+  scheduledAt: z.string({
+    required_error: "Please select a date and time",
+  }).refine((val) => {
+    // Validate date is in the future
+    const date = new Date(val);
+    return isValid(date) && isAfter(date, new Date());
+  }, {
+    message: "Date and time must be in the future",
+  }),
+  duration: z.number({
+    required_error: "Please select a duration",
+  }).min(15, {
+    message: "Duration must be at least 15 minutes",
+  }),
+  topic: z.string().optional(),
+  notes: z.string().optional(),
+  meetingType: z.enum(['teams', 'zoom', 'other'], {
+    required_error: "Please select a meeting type",
+  }),
+});
+
+type SessionFormValues = z.infer<typeof sessionFormSchema>;
+
+function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [selectedDate, setSelectedDate] = useState<string>(""); 
+  const [selectedCoach, setSelectedCoach] = useState<Coach | null>(null);
+  const [availableSlots, setAvailableSlots] = useState<{time: string, label: string}[]>([]);
+  
+  // Fetch coaches
+  const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coaches"],
+  });
+  
+  const form = useForm<SessionFormValues>({
+    resolver: zodResolver(sessionFormSchema),
+    defaultValues: {
+      coachId: undefined,
+      scheduledAt: "",
+      duration: 60,
+      topic: "",
+      notes: "",
+      meetingType: "teams",
+    },
+  });
+  
+  const watchCoachId = form.watch("coachId");
+  
+  // When coach selection changes, update selectedCoach and reset date/time
+  useEffect(() => {
+    if (watchCoachId && coaches) {
+      const coach = coaches.find(c => c.id === watchCoachId);
+      if (coach) {
+        setSelectedCoach(coach);
+        form.setValue("scheduledAt", "");
+        setSelectedDate("");
+      }
+    }
+  }, [watchCoachId, coaches, form]);
+  
+  // When date changes, calculate available slots
+  useEffect(() => {
+    if (selectedDate && selectedCoach?.availabilitySchedule) {
+      const date = parse(selectedDate, 'yyyy-MM-dd', new Date());
+      const day = format(date, 'EEEE').toLowerCase();
+      
+      // Find the coach's availability for this day
+      const daySchedule = selectedCoach.availabilitySchedule.find(
+        schedule => schedule.day.toLowerCase() === day
+      );
+      
+      if (daySchedule && daySchedule.slots.length > 0) {
+        // Create available time slots from the schedule
+        const slots = daySchedule.slots.flatMap(slot => {
+          const startTime = parse(slot.start, 'HH:mm', date);
+          const endTime = parse(slot.end, 'HH:mm', date);
+          
+          // Create 30-minute slots
+          const timeSlots = [];
+          let currentTime = startTime;
+          
+          while (currentTime < endTime) {
+            const timeString = format(currentTime, 'HH:mm');
+            const formattedTime = format(currentTime, 'h:mm a');
+            
+            timeSlots.push({
+              time: timeString,
+              label: formattedTime,
+            });
+            
+            // Add 30 minutes for next slot
+            currentTime = addDays(currentTime, 0.5/24); // 30 minutes in days
+          }
+          
+          return timeSlots;
+        });
+        
+        setAvailableSlots(slots);
+      } else {
+        // No availability for this day
+        setAvailableSlots([]);
+      }
+    }
+  }, [selectedDate, selectedCoach]);
+  
+  const scheduleMutation = useMutation({
+    mutationFn: async (data: SessionFormValues) => {
+      // Format the date and time properly
+      let scheduledDateTime = data.scheduledAt;
+      
+      // If separate date and time selection, combine them
+      if (selectedDate && scheduledDateTime && !scheduledDateTime.includes('T')) {
+        scheduledDateTime = `${selectedDate}T${scheduledDateTime}`;
+      }
+      
+      // Create the session data
+      const sessionData = {
+        ...data,
+        scheduledAt: scheduledDateTime,
+        userId: user?.id,
+        status: "scheduled",
+      };
+      
+      const response = await apiRequest("POST", "/api/coaching-sessions", sessionData);
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to schedule session");
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      toast({ 
+        title: "Session scheduled", 
+        description: "Your coaching session has been scheduled successfully." 
+      });
+      form.reset();
+      onScheduled();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to schedule session",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  const onSubmit = (data: SessionFormValues) => {
+    scheduleMutation.mutate(data);
+  };
+  
+  // Generate time slots for the selected date
+  const timeSlots = availableSlots.length > 0 
+    ? availableSlots 
+    : Array.from({ length: 8 }).map((_, i) => {
+        const hour = 9 + i;
+        return {
+          time: `${hour}:00`,
+          label: `${hour % 12 || 12}:00 ${hour >= 12 ? 'PM' : 'AM'}`,
+        };
+      });
+
+  return (
+    <div className="py-4">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="coachId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Coach</FormLabel>
+                <Select
+                  disabled={loadingCoaches}
+                  onValueChange={(value) => field.onChange(parseInt(value))}
+                  value={field.value?.toString()}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a coach" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {loadingCoaches ? (
+                      <div className="flex items-center justify-center p-4">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span className="ml-2">Loading coaches...</span>
+                      </div>
+                    ) : coaches?.length ? (
+                      coaches.map((coach) => (
+                        <SelectItem key={coach.id} value={coach.id.toString()}>
+                          {coach.name}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <div className="p-2 text-center text-sm">No coaches available</div>
+                    )}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          {selectedCoach && (
+            <div className="rounded-lg border p-3 shadow-sm">
+              <div className="flex flex-col gap-1">
+                <h3 className="font-medium">{selectedCoach.name}</h3>
+                <p className="text-sm text-muted-foreground">{selectedCoach.bio}</p>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {selectedCoach.expertiseAreas?.map((area) => (
+                    <Badge key={area} variant="secondary">{area}</Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="scheduledAt"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="date"
+                      min={format(addDays(new Date(), 1), 'yyyy-MM-dd')}
+                      {...field}
+                      onChange={(e) => {
+                        field.onChange(e.target.value);
+                        setSelectedDate(e.target.value);
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="scheduledAt"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Time</FormLabel>
+                  <Select
+                    disabled={!selectedDate}
+                    onValueChange={(value) => {
+                      const fullDateTime = `${selectedDate}T${value}:00`;
+                      field.onChange(fullDateTime);
+                    }}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a time" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {availableSlots.length === 0 && selectedDate ? (
+                        <div className="p-2 text-center text-sm">
+                          No available slots for this date
+                        </div>
+                      ) : (
+                        timeSlots.map((slot) => (
+                          <SelectItem key={slot.time} value={slot.time}>
+                            {slot.label}
+                          </SelectItem>
+                        ))
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          
+          <FormField
+            control={form.control}
+            name="duration"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Duration (minutes)</FormLabel>
+                <Select
+                  onValueChange={(value) => field.onChange(parseInt(value))}
+                  defaultValue={field.value.toString()}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select duration" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="30">30 minutes</SelectItem>
+                    <SelectItem value="45">45 minutes</SelectItem>
+                    <SelectItem value="60">60 minutes</SelectItem>
+                    <SelectItem value="90">90 minutes</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="topic"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Topic</FormLabel>
+                <FormControl>
+                  <Input placeholder="What would you like to discuss?" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="notes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <Textarea 
+                    placeholder="Add any additional notes or questions for your coach" 
+                    className="min-h-[80px]"
+                    {...field} 
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="meetingType"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Meeting Type</FormLabel>
+                <FormControl>
+                  <RadioGroup
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                    className="flex space-x-4"
+                  >
+                    <FormItem className="flex items-center space-x-2 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="teams" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Microsoft Teams</FormLabel>
+                    </FormItem>
+                    <FormItem className="flex items-center space-x-2 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="zoom" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Zoom</FormLabel>
+                    </FormItem>
+                    <FormItem className="flex items-center space-x-2 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="other" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Other</FormLabel>
+                    </FormItem>
+                  </RadioGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button
+              type="submit"
+              disabled={scheduleMutation.isPending}
+            >
+              {scheduleMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Scheduling...
+                </>
+              ) : (
+                "Schedule Session"
+              )}
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </div>
   );
 }
 
