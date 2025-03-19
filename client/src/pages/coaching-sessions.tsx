@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, addDays, parse, isAfter, startOfDay, set, isValid } from 'date-fns';
-import { CalendarClock, Clock, UserRound, Calendar, Loader2, Users, CheckCircle2, AlertCircle, CheckCircle } from 'lucide-react';
+import { CalendarClock, Clock, UserRound, Calendar, Loader2, Users, CheckCircle2, AlertCircle, CheckCircle, Info as InfoIcon } from 'lucide-react';
 import { Link } from 'wouter';
 
 import { Button } from '@/components/ui/button';
@@ -86,10 +86,38 @@ function getStatusColor(status: string) {
 
 import { TeamsConfigHelp } from "@/components/calendar/teams-config-help";
 
+// Inline help component specifically for calendar invite context
+function TeamsSetupAlert() {
+  return (
+    <Alert className="mb-4 bg-blue-50 border-blue-200">
+      <AlertTitle className="text-blue-800 flex items-center">
+        <InfoIcon className="h-4 w-4 mr-2 text-blue-500" />
+        Microsoft Teams Integration Required
+      </AlertTitle>
+      <AlertDescription className="text-blue-700">
+        <p className="mb-2">To enable Teams meeting creation and calendar invites, your administrator needs to configure:</p>
+        <ul className="list-disc pl-5 text-sm">
+          <li>Microsoft Azure application credentials</li>
+          <li>API permissions for Teams meetings</li>
+          <li>SMTP settings for email invites</li>
+        </ul>
+        <div className="mt-3 flex justify-end">
+          <Button variant="outline" size="sm" asChild>
+            <a href="/teams-config" target="_blank" rel="noopener noreferrer" className="text-xs">
+              View Configuration Guide
+            </a>
+          </Button>
+        </div>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 function CalendarInviteButton({ sessionId }: { sessionId: number }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const { user } = useAuth();
   
   const handleGenerateInvite = async () => {
@@ -112,6 +140,8 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
         });
         // Refresh the sessions data
         queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+        // Hide the help if it was showing
+        setShowHelp(false);
       } else {
         throw new Error(result.error || "Failed to create calendar invite");
       }
@@ -140,6 +170,9 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
             </ToastAction>
           ) : undefined,
         });
+        
+        // Show the inline help component for administrators
+        setShowHelp(true);
       }
     } finally {
       setIsGenerating(false);
@@ -147,21 +180,24 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
   };
   
   return (
-    <div className="flex items-center">
-      <Button onClick={handleGenerateInvite} disabled={isGenerating}>
-        {isGenerating ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Generating...
-          </>
-        ) : (
-          <>
-            <Calendar className="mr-2 h-4 w-4" />
-            Send Teams Invite
-          </>
-        )}
-      </Button>
-      {user?.isAdmin && <TeamsConfigHelp />}
+    <div className="flex flex-col">
+      {showHelp && user?.isAdmin && <TeamsSetupAlert />}
+      <div className="flex items-center">
+        <Button onClick={handleGenerateInvite} disabled={isGenerating}>
+          {isGenerating ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Generating...
+            </>
+          ) : (
+            <>
+              <Calendar className="mr-2 h-4 w-4" />
+              Send Teams Invite
+            </>
+          )}
+        </Button>
+        {user?.isAdmin && <TeamsConfigHelp />}
+      </div>
     </div>
   );
 }
