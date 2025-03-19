@@ -17,7 +17,8 @@ function checkCalendarCredentials(req: Request, res: Response, next: Function) {
       !process.env.MICROSOFT_TENANT_ID) {
     return res.status(400).json({
       success: false,
-      error: "Calendar integration is not configured"
+      error: "Calendar integration is not configured",
+      details: "Missing required Microsoft Teams configuration. Please set MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_TENANT_ID environment variables."
     });
   }
   next();
@@ -32,8 +33,18 @@ calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCr
     });
 
     if (!webinar) {
-      return res.status(404).json({ success: false, error: "Webinar not found" });
+      return res.status(404).json({ 
+        success: false, 
+        error: "Webinar not found" 
+      });
     }
+
+    // Log SMTP configuration for troubleshooting (without revealing sensitive details)
+    console.log("SMTP Configuration for calendar invites:", {
+      host: process.env.SMTP_HOST || "Not configured",
+      port: process.env.SMTP_PORT || "Not configured",
+      userConfigured: Boolean(process.env.SMTP_USER)
+    });
 
     const attendees = await Promise.all([
       // Get individual attendees
@@ -61,53 +72,79 @@ calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCr
       .filter((attendee): attendee is { email: string } => 
         Boolean(attendee?.email));
 
-    // Create Teams meeting
-    const meeting = await createTeamsMeeting(
-      webinar.title,
-      webinar.description,
-      new Date(webinar.scheduledAt),
-      new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
-      validAttendees
-    );
+    console.log(`Creating meeting for webinar with ${validAttendees.length} attendees`);
 
-    // Create calendar event
-    const calendarEvent: CalendarEvent = {
-      title: webinar.title,
-      description: webinar.description,
-      startTime: new Date(webinar.scheduledAt),
-      endTime: new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
-      location: meeting.meetingJoinUrl,
-      url: meeting.meetingJoinUrl,
-      organizer: {
-        name: "Learning Management System",
-        email: process.env.MICROSOFT_CLIENT_ID!
-      },
-      attendees: validAttendees.map(a => ({ 
-        name: a.email.split('@')[0],
-        email: a.email 
-      }))
-    };
+    try {
+      // Create Teams meeting
+      const meeting = await createTeamsMeeting(
+        webinar.title,
+        webinar.description,
+        new Date(webinar.scheduledAt),
+        new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
+        validAttendees
+      );
 
-    // Update webinar with meeting details
-    await db.update(webinars).set({
-      meetingUrl: meeting.meetingJoinUrl,
-      meetingId: meeting.meetingId,
-      calendarEventId: meeting.conferenceId
-    }).where(eq(webinars.id, webinarId));
+      // Create calendar event
+      const calendarEvent: CalendarEvent = {
+        title: webinar.title,
+        description: webinar.description,
+        startTime: new Date(webinar.scheduledAt),
+        endTime: new Date(new Date(webinar.scheduledAt).getTime() + (webinar.duration * 60000)),
+        location: meeting.meetingJoinUrl,
+        url: meeting.meetingJoinUrl,
+        organizer: {
+          name: "Learning Management System",
+          email: process.env.SMTP_USER || "lms@example.com"
+        },
+        attendees: validAttendees.map(a => ({ 
+          name: a.email.split('@')[0],
+          email: a.email 
+        }))
+      };
 
-    // Send calendar invites
-    const result = await sendCalendarInvite(calendarEvent);
+      // Update webinar with meeting details
+      await db.update(webinars).set({
+        meetingUrl: meeting.meetingJoinUrl,
+        meetingId: meeting.meetingId,
+        calendarEventId: meeting.conferenceId
+      }).where(eq(webinars.id, webinarId));
 
-    return res.json({
-      success: true,
-      meeting,
-      calendarInvite: result
-    });
+      // Send calendar invites
+      const result = await sendCalendarInvite(calendarEvent);
+
+      return res.json({
+        success: true,
+        meeting: {
+          meetingUrl: meeting.meetingJoinUrl,
+          meetingId: meeting.meetingId
+        },
+        calendarInvite: result
+      });
+    } catch (meetingError) {
+      console.error("Error creating Teams meeting:", meetingError);
+      return res.status(400).json({
+        success: false,
+        error: "Failed to create Teams meeting",
+        details: (meetingError as Error).message
+      });
+    }
   } catch (error) {
     console.error("Error creating calendar invite:", error);
+    const errorMessage = (error as Error).message;
+    
+    // Check if it's a Microsoft Teams auth error
+    if (errorMessage.includes("Microsoft Teams") || errorMessage.includes("MICROSOFT_")) {
+      return res.status(400).json({
+        success: false,
+        error: "Microsoft Teams integration not properly configured",
+        details: errorMessage
+      });
+    }
+    
     return res.status(500).json({
       success: false,
-      error: "Failed to create calendar invite"
+      error: "Failed to create calendar invite",
+      details: errorMessage
     });
   }
 });
@@ -129,14 +166,20 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
     });
 
     if (!session) {
-      return res.status(404).json({ success: false, error: "Coaching session not found" });
+      return res.status(404).json({ 
+        success: false, 
+        error: "Coaching session not found" 
+      });
     }
 
     // Access coach user through relation
     const coachUser = session.coach.user;
 
     if (!coachUser?.email) {
-      return res.status(400).json({ success: false, error: "Coach email not found" });
+      return res.status(400).json({ 
+        success: false, 
+        error: "Coach email not found" 
+      });
     }
 
     // Get user information
@@ -145,7 +188,10 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
     });
 
     if (!user?.email) {
-      return res.status(400).json({ success: false, error: "User email not found" });
+      return res.status(400).json({ 
+        success: false, 
+        error: "User email not found" 
+      });
     }
 
     const attendees = [
@@ -153,54 +199,80 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
       { email: user.email }
     ].filter((a): a is { email: string } => Boolean(a.email));
 
-    // Create Teams meeting
-    const meeting = await createTeamsMeeting(
-      `Coaching Session: ${session.topic || 'General Coaching'}`,
-      session.notes || '',
-      new Date(session.scheduledAt),
-      new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-      attendees
-    );
+    console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
 
-    // Create calendar event
-    const calendarEvent: CalendarEvent = {
-      title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-      description: session.notes || '',
-      startTime: new Date(session.scheduledAt),
-      endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-      location: meeting.meetingJoinUrl,
-      url: meeting.meetingJoinUrl,
-      organizer: {
-        name: coachUser.displayName || coachUser.email.split('@')[0],
-        email: coachUser.email
-      },
-      attendees: attendees.map(a => ({
-        name: a.email.split('@')[0],
-        email: a.email
-      }))
-    };
+    try {
+      // Create Teams meeting
+      const meeting = await createTeamsMeeting(
+        `Coaching Session: ${session.topic || 'General Coaching'}`,
+        session.notes || '',
+        new Date(session.scheduledAt),
+        new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+        attendees
+      );
 
-    // Update coaching session with meeting details
-    await db.update(coachingSessions).set({
-      meetingUrl: meeting.meetingJoinUrl,
-      meetingId: meeting.meetingId,
-      calendarEventId: meeting.conferenceId,
-      calendarInviteSent: true
-    }).where(eq(coachingSessions.id, sessionId));
+      // Create calendar event
+      const calendarEvent: CalendarEvent = {
+        title: `Coaching Session: ${session.topic || 'General Coaching'}`,
+        description: session.notes || '',
+        startTime: new Date(session.scheduledAt),
+        endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+        location: meeting.meetingJoinUrl,
+        url: meeting.meetingJoinUrl,
+        organizer: {
+          name: coachUser.displayName || coachUser.email.split('@')[0],
+          email: process.env.SMTP_USER || coachUser.email
+        },
+        attendees: attendees.map(a => ({
+          name: a.email.split('@')[0],
+          email: a.email
+        }))
+      };
 
-    // Send calendar invites
-    const result = await sendCalendarInvite(calendarEvent);
+      // Update coaching session with meeting details
+      await db.update(coachingSessions).set({
+        meetingUrl: meeting.meetingJoinUrl,
+        meetingId: meeting.meetingId,
+        calendarEventId: meeting.conferenceId,
+        calendarInviteSent: true
+      }).where(eq(coachingSessions.id, sessionId));
 
-    return res.json({
-      success: true,
-      meeting,
-      calendarInvite: result
-    });
+      // Send calendar invites
+      const result = await sendCalendarInvite(calendarEvent);
+
+      return res.json({
+        success: true,
+        meeting: {
+          meetingUrl: meeting.meetingJoinUrl,
+          meetingId: meeting.meetingId
+        },
+        calendarInvite: result
+      });
+    } catch (meetingError) {
+      console.error("Error creating Teams meeting:", meetingError);
+      return res.status(400).json({
+        success: false,
+        error: "Failed to create Teams meeting",
+        details: (meetingError as Error).message
+      });
+    }
   } catch (error) {
     console.error("Error creating calendar invite:", error);
+    const errorMessage = (error as Error).message;
+    
+    // Check if it's a Microsoft Teams auth error
+    if (errorMessage.includes("Microsoft Teams") || errorMessage.includes("MICROSOFT_")) {
+      return res.status(400).json({
+        success: false,
+        error: "Microsoft Teams integration not properly configured",
+        details: errorMessage
+      });
+    }
+    
     return res.status(500).json({
       success: false,
-      error: "Failed to create calendar invite"
+      error: "Failed to create calendar invite",
+      details: errorMessage
     });
   }
 });
@@ -209,12 +281,31 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
 calendarRouter.get('/check-microsoft-teams-config', requireAuth, async (req: Request, res: Response) => {
   try {
     const result = await checkTeamsConfig();
-    return res.json(result);
+    
+    // Also check SMTP configuration
+    const smtpConfigured = Boolean(
+      process.env.SMTP_HOST && 
+      process.env.SMTP_PORT && 
+      process.env.SMTP_USER && 
+      process.env.SMTP_PASS
+    );
+    
+    return res.json({
+      ...result,
+      smtp: {
+        configured: smtpConfigured,
+        host: process.env.SMTP_HOST ? true : false,
+        port: process.env.SMTP_PORT ? true : false,
+        user: process.env.SMTP_USER ? true : false,
+        password: process.env.SMTP_PASS ? true : false
+      }
+    });
   } catch (error) {
     console.error("Error checking Teams config:", error);
     return res.status(500).json({
       success: false,
-      error: "Failed to check Teams configuration"
+      error: "Failed to check Teams configuration",
+      details: (error as Error).message
     });
   }
 });

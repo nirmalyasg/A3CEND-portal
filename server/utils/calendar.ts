@@ -24,28 +24,33 @@ export interface CalendarEvent {
 export function generateICalendarEvent(
   event: CalendarEvent
 ): string {
-  const calendar = ical();
-
-  calendar.createEvent({
+  const calendar = ical({ name: 'Learning Management System Calendar' });
+  const calendarEvent = calendar.createEvent({
     start: event.startTime,
     end: event.endTime,
     summary: event.title,
     description: event.description,
     location: event.location,
-    url: event.url,
-    organizer: {
-      name: event.organizer.name,
-      email: event.organizer.email
-    },
-    attendees: event.attendees.map(attendee => ({
+    url: event.url
+  });
+  
+  // Add organizer
+  calendarEvent.organizer({
+    name: event.organizer.name,
+    email: event.organizer.email
+  });
+  
+  // Add attendees
+  for (const attendee of event.attendees) {
+    calendarEvent.createAttendee({
       name: attendee.name,
       email: attendee.email,
       rsvp: true,
-      partstat: "NEEDS-ACTION",
-      role: "REQ-PARTICIPANT"
-    }))
-  });
-
+      status: 'NEEDS-ACTION',
+      role: 'REQ-PARTICIPANT'
+    });
+  }
+  
   return calendar.toString();
 }
 
