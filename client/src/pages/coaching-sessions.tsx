@@ -27,6 +27,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/hooks/use-auth';
 import DashboardLayout from '@/components/layout/dashboard-layout';
@@ -382,6 +383,21 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
         title: "Session scheduled", 
         description: "Your coaching session has been scheduled successfully." 
       });
+      
+      // Ask if user wants to generate a calendar invite immediately
+      toast({
+        title: "Generate Calendar Invite?",
+        description: "Would you like to generate a Teams meeting invite now?",
+        action: (
+          <ToastAction 
+            altText="Generate invite" 
+            onClick={() => handleGenerateCalendarInvite(data.data.id)}
+          >
+            Generate Invite
+          </ToastAction>
+        ),
+      });
+      
       form.reset();
       onScheduled();
     },
@@ -393,6 +409,47 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
       });
     },
   });
+  
+  // Handle generating calendar invite after session creation
+  const handleGenerateCalendarInvite = async (sessionId: number) => {
+    try {
+      const response = await fetch(`/api/calendar/coaching-session/${sessionId}/calendar-invite`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        toast({
+          title: "Calendar invite sent",
+          description: "Teams meeting has been created and calendar invites have been sent",
+        });
+        // Refresh the sessions data
+        queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      } else {
+        throw new Error(result.error || "Failed to create calendar invite");
+      }
+    } catch (error) {
+      console.error("Calendar invite error:", error);
+      toast({
+        title: "Failed to send calendar invite",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive",
+      });
+      
+      // Check if it's a Microsoft Teams configuration error
+      if (error instanceof Error && error.message.includes("Microsoft Teams")) {
+        toast({
+          title: "Microsoft Teams Configuration Required",
+          description: "Please make sure Microsoft Teams integration is properly configured in your environment settings",
+          variant: "destructive",
+        });
+      }
+    }
+  };
   
   const onSubmit = (data: SessionFormValues) => {
     scheduleMutation.mutate(data);
