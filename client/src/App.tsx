@@ -98,7 +98,7 @@ function AppRoutes() {
       <Route path="/coaching/cohorts/assign/:id" element={<ProtectedRoute><AssignCoachesPage /></ProtectedRoute>} />
       
       {/* Configuration Routes */}
-      <Route path="/admin/teams-config" element={<ProtectedRoute><TeamsConfigPage /></ProtectedRoute>} />
+      <Route path="/teams-config" element={<ProtectedRoute><TeamsConfigPage /></ProtectedRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

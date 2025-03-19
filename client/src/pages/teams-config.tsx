@@ -1,263 +1,336 @@
 import React, { useState } from "react";
-import DashboardLayout from "@/components/layout/dashboard-layout";
-import { useAuth } from "@/hooks/use-auth";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, CheckCircle, AlertCircle, RefreshCw } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { apiRequest } from "@/lib/queryClient";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, CheckCircle2, XCircle, AlertCircle, ExternalLink } from "lucide-react";
+import DashboardLayout from "@/layouts/dashboard-layout";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function TeamsConfigPage() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [configResult, setConfigResult] = useState<{
-    success: boolean;
-    error?: string;
-    user?: {
-      displayName: string;
-      email: string;
-    };
-    permissions?: {
-      usersRead: boolean;
-      onlineMeetings: boolean;
-      calendars: boolean;
-    }
-  } | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
 
-  const checkTeamsConfig = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch("/api/calendar/check-microsoft-teams-config");
-      const result = await response.json();
-      setConfigResult(result);
-
-      if (result.success) {
-        toast({
-          title: "Teams Configuration Valid",
-          description: `Connected as ${result.user?.displayName} (${result.user?.email})`,
-        });
-      } else {
-        const errorMessage = result.error || "Unknown error";
-        const formattedError = errorMessage.includes("Invalid client secret") 
-          ? "Invalid client secret. Make sure you're using the secret VALUE, not the secret ID from Azure portal."
-          : errorMessage;
-          
-        toast({
-          title: "Teams Configuration Error",
-          description: formattedError,
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error("Teams config check error:", error);
-      toast({
-        title: "Teams Configuration Check Failed",
-        description: error instanceof Error ? error.message : "Unknown error occurred",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: configStatus, isLoading, refetch } = useQuery({
+    queryKey: ['/api/calendar/check-microsoft-teams-config'],
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
 
   if (!user?.isAdmin) {
     return (
       <DashboardLayout>
-        <div className="p-6">
-          <h1 className="text-2xl font-bold mb-4">Unauthorized</h1>
-          <p>You do not have permission to access this page.</p>
+        <div className="container mx-auto py-6">
+          <Alert>
+            <AlertTitle>Unauthorized</AlertTitle>
+            <AlertDescription>
+              You need administrator access to view this page.
+            </AlertDescription>
+          </Alert>
         </div>
       </DashboardLayout>
     );
   }
 
+  const handleCheckConfig = async () => {
+    setIsChecking(true);
+    try {
+      await refetch();
+      toast({
+        title: "Configuration Checked",
+        description: "Microsoft Teams configuration has been verified",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to check Microsoft Teams configuration",
+        variant: "destructive",
+      });
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  const getStatusBadge = (status: boolean) => {
+    return status ? (
+      <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
+        <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+        Configured
+      </Badge>
+    ) : (
+      <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200 hover:bg-red-200">
+        <XCircle className="w-3.5 h-3.5 mr-1" />
+        Not Configured
+      </Badge>
+    );
+  };
+
   return (
     <DashboardLayout>
-      <div className="p-6">
-        <h1 className="text-2xl font-bold mb-6">Microsoft Teams Configuration</h1>
-        
-        <Card className="mb-6">
+      <div className="container mx-auto py-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+          <div>
+            <h1 className="text-3xl font-bold">Microsoft Teams Configuration</h1>
+            <p className="text-muted-foreground mt-1">
+              Configure Microsoft Teams integration for coaching session meetings
+            </p>
+          </div>
+          <Button
+            onClick={handleCheckConfig}
+            disabled={isChecking}
+            className="mt-4 md:mt-0"
+          >
+            {isChecking ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Checking...
+              </>
+            ) : (
+              "Verify Configuration"
+            )}
+          </Button>
+        </div>
+
+        {isLoading ? (
+          <Card className="mb-6">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-center p-6">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <span className="ml-2">Checking configuration status...</span>
+              </div>
+            </CardContent>
+          </Card>
+        ) : configStatus ? (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Configuration Status</CardTitle>
+              <CardDescription>
+                Current status of your Microsoft Teams integration configuration
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Component</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Description</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell className="font-medium">Azure Authentication</TableCell>
+                    <TableCell>{getStatusBadge(configStatus.auth?.configured)}</TableCell>
+                    <TableCell>{configStatus.auth?.message || "Authentication with Microsoft Azure Active Directory"}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Graph API Access</TableCell>
+                    <TableCell>{getStatusBadge(configStatus.graphApi?.configured)}</TableCell>
+                    <TableCell>{configStatus.graphApi?.message || "Access to Microsoft Graph API for Teams functionality"}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Calendar Permissions</TableCell>
+                    <TableCell>{getStatusBadge(configStatus.calendar?.configured)}</TableCell>
+                    <TableCell>{configStatus.calendar?.message || "Permissions to create and manage calendar events"}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Meeting Creation</TableCell>
+                    <TableCell>{getStatusBadge(configStatus.meetings?.configured)}</TableCell>
+                    <TableCell>{configStatus.meetings?.message || "Ability to create online Teams meetings"}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Email Configuration</TableCell>
+                    <TableCell>{getStatusBadge(configStatus.email?.configured)}</TableCell>
+                    <TableCell>{configStatus.email?.message || "Configuration for sending calendar invites via email"}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+            <CardFooter>
+              {configStatus.allConfigured ? (
+                <Alert className="w-full bg-green-50 border-green-200">
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  <AlertTitle className="text-green-800">All systems configured correctly</AlertTitle>
+                  <AlertDescription className="text-green-700">
+                    Microsoft Teams integration is properly configured and ready to use.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Alert className="w-full bg-amber-50 border-amber-200">
+                  <AlertCircle className="h-4 w-4 text-amber-600" />
+                  <AlertTitle className="text-amber-800">Configuration incomplete</AlertTitle>
+                  <AlertDescription className="text-amber-700">
+                    Some required configurations are missing. Review the setup instructions below.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </CardFooter>
+          </Card>
+        ) : (
+          <Alert className="mb-6">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Configuration Status Unavailable</AlertTitle>
+            <AlertDescription>
+              Unable to retrieve Microsoft Teams configuration status. Please try again.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Card>
           <CardHeader>
-            <CardTitle>Teams Configuration Status</CardTitle>
+            <CardTitle>Setup Instructions</CardTitle>
             <CardDescription>
-              Check if your Microsoft Teams integration is properly configured
+              Follow these steps to configure Microsoft Teams integration
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {configResult && (
-              <div className={`p-4 rounded-md ${configResult.success ? 'bg-green-50 border border-green-100' : 'bg-red-50 border border-red-100'}`}>
-                <div className="flex items-start">
-                  {configResult.success ? (
-                    <CheckCircle className="h-5 w-5 text-green-500 mr-3 mt-0.5" />
-                  ) : (
-                    <AlertCircle className="h-5 w-5 text-red-500 mr-3 mt-0.5" />
-                  )}
-                  <div>
-                    <h3 className={`font-medium ${configResult.success ? 'text-green-800' : 'text-red-800'}`}>
-                      {configResult.success ? 'Teams Integration Configured Successfully' : 'Teams Integration Configuration Error'}
-                    </h3>
-                    <div className="mt-2 text-sm">
-                      {configResult.success ? (
-                        <div>
-                          <p>Connected as:</p>
-                          <p className="font-medium">{configResult.user?.displayName}</p>
-                          <p className="text-muted-foreground mb-3">{configResult.user?.email}</p>
-                          
-                          <div className="mt-3">
-                            <h4 className="font-medium text-sm mb-2">API Permissions Status:</h4>
-                            <div className="space-y-1 text-sm">
-                              <div className="flex items-center">
-                                {configResult.permissions?.usersRead ? (
-                                  <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                                ) : (
-                                  <AlertCircle className="h-4 w-4 text-amber-500 mr-2" />
-                                )}
-                                <span>User.Read.All</span>
-                                <span className="ml-2 text-xs text-muted-foreground">
-                                  {configResult.permissions?.usersRead ? 'Verified' : 'Missing'}
-                                </span>
-                              </div>
-                              
-                              <div className="flex items-center">
-                                {configResult.permissions?.onlineMeetings ? (
-                                  <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                                ) : (
-                                  <AlertCircle className="h-4 w-4 text-amber-500 mr-2" />
-                                )}
-                                <span>OnlineMeetings.ReadWrite.All</span>
-                                <span className="ml-2 text-xs text-muted-foreground">
-                                  {configResult.permissions?.onlineMeetings ? 'Verified' : 'Missing'}
-                                </span>
-                              </div>
-                              
-                              <div className="flex items-center">
-                                {configResult.permissions?.calendars ? (
-                                  <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
-                                ) : (
-                                  <AlertCircle className="h-4 w-4 text-amber-500 mr-2" />
-                                )}
-                                <span>Calendars.ReadWrite</span>
-                                <span className="ml-2 text-xs text-muted-foreground">
-                                  {configResult.permissions?.calendars ? 'Verified' : 'Missing'}
-                                </span>
-                              </div>
-                            </div>
-                            
-                            {(!configResult.permissions?.usersRead || !configResult.permissions?.onlineMeetings) && (
-                              <div className="mt-2 p-2 bg-amber-50 border border-amber-100 rounded text-xs text-amber-700">
-                                Some required permissions are missing. Please add them in the Azure Portal and click "Grant admin consent".
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        <div>
-                          <p className="text-red-700">{configResult.error?.includes("Invalid client secret") 
-                            ? "Invalid client secret. Make sure you're using the secret VALUE, not the secret ID from Azure portal." 
-                            : configResult.error}</p>
-                          <div className="mt-3 p-3 bg-white rounded border border-red-100">
-                            <h4 className="font-medium mb-2">Troubleshooting Tips:</h4>
-                            <ul className="list-disc pl-5 space-y-1 text-xs">
-                              <li>Check that your MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_TENANT_ID are correctly set in environment variables</li>
-                              <li>For MICROSOFT_CLIENT_SECRET, use the <strong>Value</strong> field, not the Secret ID from Azure Portal</li>
-                              <li>Ensure the application has the required Microsoft Graph permissions (see below)</li>
-                              <li>Verify the client secret hasn't expired</li>
-                            </ul>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="item-1">
+                <AccordionTrigger>1. Register an Application in Azure</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-4">
+                    <p>Register a new application in the Azure Portal to obtain necessary credentials:</p>
+                    <ol className="list-decimal pl-5 space-y-2">
+                      <li>Sign in to the <a href="https://portal.azure.com/" target="_blank" rel="noopener noreferrer" className="text-primary underline">Azure Portal</a></li>
+                      <li>Navigate to "Azure Active Directory" &gt; "App registrations" &gt; "New registration"</li>
+                      <li>Enter a name for your application</li>
+                      <li>Set the redirect URI to the URL of your application with "/auth/callback" appended</li>
+                      <li>Click "Register" to create the application</li>
+                      <li>Note down the "Application (client) ID" and "Directory (tenant) ID" from the overview page</li>
+                    </ol>
                   </div>
-                </div>
-              </div>
-            )}
+                </AccordionContent>
+              </AccordionItem>
+              
+              <AccordionItem value="item-2">
+                <AccordionTrigger>2. Configure API Permissions</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-4">
+                    <p>Grant your application the necessary Microsoft Graph permissions:</p>
+                    <ol className="list-decimal pl-5 space-y-2">
+                      <li>In your app registration, go to "API permissions"</li>
+                      <li>Click "Add a permission" &gt; "Microsoft Graph" &gt; "Application permissions"</li>
+                      <li>Add the following permissions:
+                        <ul className="list-disc pl-5 mt-2">
+                          <li>Calendars.ReadWrite</li>
+                          <li>OnlineMeetings.ReadWrite.All</li>
+                          <li>User.Read.All</li>
+                        </ul>
+                      </li>
+                      <li>Click "Add permissions"</li>
+                      <li>Click "Grant admin consent for [your organization]"</li>
+                    </ol>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              
+              <AccordionItem value="item-3">
+                <AccordionTrigger>3. Create Client Secret</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-4">
+                    <p>Create a client secret for your application:</p>
+                    <ol className="list-decimal pl-5 space-y-2">
+                      <li>In your app registration, go to "Certificates & secrets"</li>
+                      <li>Click "New client secret"</li>
+                      <li>Enter a description and select an expiration period</li>
+                      <li>Click "Add"</li>
+                      <li><strong>Important:</strong> Copy the client secret value immediately, as you won't be able to see it again</li>
+                    </ol>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              
+              <AccordionItem value="item-4">
+                <AccordionTrigger>4. Configure Environment Variables</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-4">
+                    <p>Add the following environment variables to your application:</p>
+                    <div className="bg-muted p-4 rounded-md font-mono text-sm">
+                      <div><span className="text-blue-600">MICROSOFT_TENANT_ID</span>=your_tenant_id</div>
+                      <div><span className="text-blue-600">MICROSOFT_CLIENT_ID</span>=your_client_id</div>
+                      <div><span className="text-blue-600">MICROSOFT_CLIENT_SECRET</span>=your_client_secret</div>
+                    </div>
+                    <p>These values come from the Azure Portal app registration you created.</p>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              
+              <AccordionItem value="item-5">
+                <AccordionTrigger>5. Configure Email Settings</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-4">
+                    <p>Set up email configuration for sending calendar invites:</p>
+                    <div className="bg-muted p-4 rounded-md font-mono text-sm">
+                      <div><span className="text-blue-600">SMTP_HOST</span>=your_smtp_host</div>
+                      <div><span className="text-blue-600">SMTP_PORT</span>=your_smtp_port</div>
+                      <div><span className="text-blue-600">SMTP_USER</span>=your_smtp_user</div>
+                      <div><span className="text-blue-600">SMTP_PASS</span>=your_smtp_password</div>
+                    </div>
+                    <p>You can use services like SendGrid, Mailgun, or your organization's SMTP server.</p>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              
+              <AccordionItem value="item-6">
+                <AccordionTrigger>6. Verify Configuration</AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-4">
+                    <p>After setting up all required environment variables:</p>
+                    <ol className="list-decimal pl-5 space-y-2">
+                      <li>Restart your application to apply the new environment variables</li>
+                      <li>Click the "Verify Configuration" button at the top of this page</li>
+                      <li>Schedule a test coaching session to verify that Teams meetings can be created</li>
+                    </ol>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </CardContent>
-          <CardFooter>
-            <Button 
-              onClick={checkTeamsConfig} 
-              disabled={loading}
-              className="w-full"
-            >
-              {loading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="mr-2 h-4 w-4" />
-              )}
-              {loading ? "Checking..." : "Check Teams Configuration"}
-            </Button>
-          </CardFooter>
-        </Card>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle>Configuration Instructions</CardTitle>
-            <CardDescription>
-              How to properly set up Microsoft Teams integration
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <h3 className="font-medium mb-2">Required Environment Variables:</h3>
-              <ul className="list-disc pl-5 space-y-2">
-                <li>
-                  <span className="font-mono bg-gray-100 px-1 py-0.5 rounded">MICROSOFT_TENANT_ID</span>
-                  <p className="text-sm text-muted-foreground mt-1">Your Azure Active Directory tenant ID</p>
-                </li>
-                <li>
-                  <span className="font-mono bg-gray-100 px-1 py-0.5 rounded">MICROSOFT_CLIENT_ID</span>
-                  <p className="text-sm text-muted-foreground mt-1">Your application (client) ID from Azure portal</p>
-                </li>
-                <li>
-                  <span className="font-mono bg-gray-100 px-1 py-0.5 rounded">MICROSOFT_CLIENT_SECRET</span>
-                  <p className="text-sm text-muted-foreground mt-1">Your application client secret <strong>VALUE</strong> (not Secret ID) from Azure portal</p>
-                </li>
-              </ul>
-            </div>
-            
-            <div className="p-4 bg-blue-50 border border-blue-100 rounded-md">
-              <h3 className="font-medium text-blue-800 mb-2">Important Note on Client Secret</h3>
-              <p className="text-sm">
-                When adding the client secret, make sure to use the <strong>Value</strong> field from the Azure portal, not the Secret ID. 
-                The Value is the actual secret that should be used for authentication.
-              </p>
-            </div>
-            
-            <div>
-              <h3 className="font-medium mb-2">Required Microsoft Graph API Permissions:</h3>
-              <p className="text-sm text-muted-foreground mb-2">Your application needs the following <strong>Application permissions</strong> (not Delegated permissions) in Azure AD:</p>
-              <table className="w-full text-sm border-collapse">
-                <thead>
-                  <tr className="bg-muted">
-                    <th className="border px-2 py-1 text-left">API Permission</th>
-                    <th className="border px-2 py-1 text-left">Description</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="border px-2 py-1 font-mono text-xs">User.Read.All</td>
-                    <td className="border px-2 py-1">Read all users' full profiles</td>
-                  </tr>
-                  <tr>
-                    <td className="border px-2 py-1 font-mono text-xs">OnlineMeetings.ReadWrite.All</td>
-                    <td className="border px-2 py-1">Create, read, update and delete Online Meetings</td>
-                  </tr>
-                  <tr>
-                    <td className="border px-2 py-1 font-mono text-xs">Calendars.ReadWrite</td>
-                    <td className="border px-2 py-1">Read and write calendars</td>
-                  </tr>
-                </tbody>
-              </table>
-              <div className="mt-2 text-sm text-muted-foreground">
-                <p>After adding these permissions in the Azure Portal, make sure to click the <strong>"Grant admin consent"</strong> button.</p>
-              </div>
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button variant="outline" onClick={() => navigate(-1)}>
-              Back
+          <CardFooter className="flex flex-col items-start">
+            <Alert className="w-full mb-4">
+              <AlertTitle>Need help?</AlertTitle>
+              <AlertDescription>
+                For detailed Microsoft Graph API documentation, visit the official Microsoft documentation.
+              </AlertDescription>
+            </Alert>
+            <Button variant="outline" asChild>
+              <a 
+                href="https://learn.microsoft.com/en-us/graph/api/resources/onlinemeeting?view=graph-rest-1.0" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="flex items-center"
+              >
+                Microsoft Graph API Documentation
+                <ExternalLink className="ml-2 h-4 w-4" />
+              </a>
             </Button>
           </CardFooter>
         </Card>

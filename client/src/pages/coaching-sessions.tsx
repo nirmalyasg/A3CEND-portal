@@ -84,10 +84,13 @@ function getStatusColor(status: string) {
   }
 }
 
+import { TeamsConfigHelp } from "@/components/calendar/teams-config-help";
+
 function CalendarInviteButton({ sessionId }: { sessionId: number }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isGenerating, setIsGenerating] = useState(false);
+  const { user } = useAuth();
   
   const handleGenerateInvite = async () => {
     setIsGenerating(true);
@@ -105,6 +108,7 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
         toast({
           title: "Calendar invite sent",
           description: "Teams meeting has been created and calendar invites have been sent",
+          duration: 5000,
         });
         // Refresh the sessions data
         queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
@@ -117,14 +121,24 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
         title: "Failed to send calendar invite",
         description: error instanceof Error ? error.message : "Unknown error occurred",
         variant: "destructive",
+        duration: 8000,
       });
       
       // Check if it's a Microsoft Teams configuration error
       if (error instanceof Error && error.message.includes("Microsoft Teams")) {
         toast({
           title: "Microsoft Teams Configuration Required",
-          description: "Please make sure Microsoft Teams integration is properly configured in your environment settings",
+          description: "Microsoft Teams integration requires proper API credentials. Please contact your administrator.",
           variant: "destructive",
+          duration: 10000,
+          action: user?.isAdmin ? (
+            <ToastAction 
+              altText="Configure Teams" 
+              onClick={() => window.open("/teams-config", "_blank")}
+            >
+              Configure Teams
+            </ToastAction>
+          ) : undefined,
         });
       }
     } finally {
@@ -133,19 +147,22 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
   };
   
   return (
-    <Button onClick={handleGenerateInvite} disabled={isGenerating}>
-      {isGenerating ? (
-        <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Generating...
-        </>
-      ) : (
-        <>
-          <Calendar className="mr-2 h-4 w-4" />
-          Send Teams Invite
-        </>
-      )}
-    </Button>
+    <div className="flex items-center">
+      <Button onClick={handleGenerateInvite} disabled={isGenerating}>
+        {isGenerating ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Generating...
+          </>
+        ) : (
+          <>
+            <Calendar className="mr-2 h-4 w-4" />
+            Send Teams Invite
+          </>
+        )}
+      </Button>
+      {user?.isAdmin && <TeamsConfigHelp />}
+    </div>
   );
 }
 
@@ -523,8 +540,17 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
       if (error instanceof Error && error.message.includes("Microsoft Teams")) {
         toast({
           title: "Microsoft Teams Configuration Required",
-          description: "Please make sure Microsoft Teams integration is properly configured in your environment settings",
+          description: "Microsoft Teams integration requires proper API credentials. Please contact your administrator.",
           variant: "destructive",
+          duration: 10000,
+          action: user?.isAdmin ? (
+            <ToastAction 
+              altText="Configure Teams" 
+              onClick={() => window.open("/teams-config", "_blank")}
+            >
+              Configure Teams
+            </ToastAction>
+          ) : undefined,
         });
       }
     }

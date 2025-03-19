@@ -280,7 +280,28 @@ export async function createTeamsMeeting(
  */
 export async function checkTeamsConfig(): Promise<{ 
   success: boolean; 
-  error?: string; 
+  error?: string;
+  allConfigured: boolean;
+  auth?: {
+    configured: boolean;
+    message?: string;
+  };
+  graphApi?: {
+    configured: boolean;
+    message?: string;
+  };
+  calendar?: {
+    configured: boolean;
+    message?: string;
+  };
+  meetings?: {
+    configured: boolean;
+    message?: string;
+  };
+  email?: {
+    configured: boolean;
+    message?: string;
+  };
   user?: { 
     displayName: string; 
     email: string;
@@ -298,6 +319,27 @@ export async function checkTeamsConfig(): Promise<{
         !process.env.MICROSOFT_CLIENT_SECRET) {
       return {
         success: false,
+        allConfigured: false,
+        auth: {
+          configured: false,
+          message: "Missing required Microsoft Teams configuration"
+        },
+        graphApi: {
+          configured: false,
+          message: "Cannot connect to Microsoft Graph API without proper credentials"
+        },
+        calendar: {
+          configured: false,
+          message: "Cannot access calendars without proper authentication"
+        },
+        meetings: {
+          configured: false,
+          message: "Cannot create Teams meetings without proper authentication"
+        },
+        email: {
+          configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_USER && process.env.SMTP_PASS),
+          message: "Email configuration for calendar invites"
+        },
         error: "Missing required Microsoft Teams configuration"
       };
     }
@@ -418,9 +460,55 @@ export async function checkTeamsConfig(): Promise<{
           console.log("Calendars permission check failed:", calendarError);
         }
         
-        // Return success with the verified permissions
+        // Prepare the auth status
+        const authConfigured = Boolean(
+          process.env.MICROSOFT_TENANT_ID && 
+          process.env.MICROSOFT_CLIENT_ID && 
+          process.env.MICROSOFT_CLIENT_SECRET
+        );
+        
+        // Prepare the email status
+        const emailConfigured = Boolean(
+          process.env.SMTP_HOST && 
+          process.env.SMTP_PORT && 
+          process.env.SMTP_USER && 
+          process.env.SMTP_PASS
+        );
+        
+        // Return detailed status
         return { 
           success: true,
+          allConfigured: permissions.usersRead && permissions.onlineMeetings && permissions.calendars && emailConfigured,
+          auth: {
+            configured: authConfigured,
+            message: authConfigured 
+              ? "Authentication with Microsoft Azure Active Directory configured correctly" 
+              : "Missing required Microsoft Teams credentials"
+          },
+          graphApi: {
+            configured: permissions.usersRead,
+            message: permissions.usersRead 
+              ? "Successfully connected to Microsoft Graph API" 
+              : "Unable to access Microsoft Graph API. Check User.Read.All permission"
+          },
+          calendar: {
+            configured: permissions.calendars,
+            message: permissions.calendars 
+              ? "Calendar permissions verified successfully" 
+              : "Cannot access calendar information. Check Calendars.ReadWrite permission"
+          },
+          meetings: {
+            configured: permissions.onlineMeetings,
+            message: permissions.onlineMeetings 
+              ? "Teams meeting creation permissions verified" 
+              : "Cannot create Teams meetings. Check OnlineMeetings.ReadWrite.All permission"
+          },
+          email: {
+            configured: emailConfigured,
+            message: emailConfigured 
+              ? "Email configuration for sending calendar invites is complete" 
+              : "Email configuration incomplete. Check SMTP settings"
+          },
           user: {
             displayName: user.displayName,
             email: user.mail || user.userPrincipalName
