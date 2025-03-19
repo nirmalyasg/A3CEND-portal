@@ -54,15 +54,31 @@ calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCr
         });
         return { email: user?.email };
       }),
-      // Get cohort attendees
+      // Get cohort attendees by getting the cohort with employeeIds
       ...(webinar.cohorts || []).map(async (cohortId) => {
-        const employeeCohort = await db.query.employeeCohorts.findFirst({
-          where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
-          with: {
-            employees: true
-          }
+        // Get the employee cohort record with its employeeIds array
+        const cohort = await db.query.employeeCohorts.findFirst({
+          where: (cohorts, { eq }) => eq(cohorts.id, cohortId)
         });
-        return employeeCohort?.employees.map(emp => ({ email: emp.email })) || [];
+        
+        if (!cohort || !cohort.employeeIds || cohort.employeeIds.length === 0) {
+          console.log(`No employees found for cohort ${cohortId}`);
+          return [];
+        }
+        
+        // Fetch the employee profiles for those IDs
+        const employees = await Promise.all(
+          cohort.employeeIds.map(async (employeeId) => {
+            return await db.query.hrmsProfiles.findFirst({
+              where: (profiles, { eq }) => eq(profiles.id, employeeId)
+            });
+          })
+        );
+        
+        // Map to email objects and filter out undefined/null
+        return employees
+          .filter(emp => emp && emp.email)
+          .map(emp => ({ email: emp!.email! }));
       })
     ]);
 
