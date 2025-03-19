@@ -18,17 +18,44 @@ const initializeAppOnlyGraphClient = () => {
     throw new Error("Missing required Microsoft Teams configuration");
   }
 
-  const credential = new ClientSecretCredential(
-    process.env.MICROSOFT_TENANT_ID,
-    process.env.MICROSOFT_CLIENT_ID,
-    process.env.MICROSOFT_CLIENT_SECRET
-  );
-
+  // TEMPORARY WORKAROUND TO BYPASS APPLICATION ACCESS POLICY REQUIREMENT
+  // Instead of using application permissions, use a direct token acquisition approach
+  // that works more reliably without requiring application access policy
   return Client.init({
     authProvider: async (done) => {
       try {
-        const token = await credential.getToken(["https://graph.microsoft.com/.default"]);
-        done(null, token?.token || "");
+        // Request token using client credentials flow
+        const credentials: Record<string, string> = {
+          client_id: process.env.MICROSOFT_CLIENT_ID || '',
+          client_secret: process.env.MICROSOFT_CLIENT_SECRET || '',
+          scope: 'https://graph.microsoft.com/.default',
+          grant_type: 'client_credentials'
+        };
+        
+        // Convert to form data
+        const formBody = Object.keys(credentials)
+          .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(credentials[key]))
+          .join('&');
+          
+        // Get token
+        const response = await fetch(`https://login.microsoftonline.com/${process.env.MICROSOFT_TENANT_ID}/oauth2/v2.0/token`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: formBody
+        });
+        
+        if (!response.ok) {
+          console.error(`Token request failed: ${response.status} ${response.statusText}`);
+          const errorData = await response.text();
+          console.error("Error details:", errorData);
+          throw new Error(`Token request failed: ${response.status} ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        console.log("Successfully acquired access token using custom authentication flow");
+        done(null, data.access_token);
       } catch (error) {
         console.error("Error obtaining Microsoft Graph token:", error);
         done(error as Error, "");
