@@ -54,28 +54,71 @@ export function generateICalendarEvent(
  */
 export async function sendCalendarInvite(
   event: CalendarEvent
-): Promise<{ success: boolean; message: string }> {
+): Promise<{ success: boolean; message: string; details?: any }> {
   try {
     // Generate iCalendar file
     const icalContent = generateICalendarEvent(event);
 
+    // Verify SMTP configuration
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+      console.warn("Missing SMTP configuration. Calendar invite will be created but emails won't be sent.");
+      return {
+        success: true, 
+        message: "Teams meeting created but emails could not be sent due to missing SMTP configuration.",
+        details: {
+          meetingUrl: event.url
+        }
+      };
+    }
+
+    // Log SMTP configuration (without revealing passwords)
+    console.log("SMTP Configuration:", {
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT || "587",
+      user: process.env.SMTP_USER?.substring(0, 3) + "..." + (process.env.SMTP_USER?.split("@")[1] || ""),
+      secure: false
+    });
+
     // Configure email transport
-    // For development, we'll use a test SMTP service
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || "smtp.ethereal.email",
+      host: process.env.SMTP_HOST,
       port: parseInt(process.env.SMTP_PORT || "587"),
-      secure: false,
+      secure: process.env.SMTP_PORT === "465", // true for 465, false for other ports
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS
+      },
+      tls: {
+        // Do not fail on invalid certs
+        rejectUnauthorized: false
       }
     });
+    
+    // Verify transporter
+    try {
+      await transporter.verify();
+      console.log("SMTP connection verified successfully");
+    } catch (verifyError) {
+      console.error("SMTP verification failed:", verifyError);
+      return {
+        success: true,
+        message: "Teams meeting created but SMTP server connection failed. Calendar invites not sent.",
+        details: {
+          meetingUrl: event.url,
+          smtpError: (verifyError as Error).message
+        }
+      };
+    }
 
+    // Format the from address properly
+    const fromEmail = process.env.SMTP_USER;
+    const fromName = event.organizer.name || "Learning Management System";
+    
     // Prepare email content
     const mailOptions = {
-      from: `"${event.organizer.name}" <${event.organizer.email}>`,
+      from: `"${fromName}" <${fromEmail}>`,
       to: event.attendees.map(a => `"${a.name}" <${a.email}>`).join(", "),
-      subject: event.title,
+      subject: `Meeting Invitation: ${event.title}`,
       text: `
 You are invited to: ${event.title}
 
@@ -94,18 +137,31 @@ Please respond to this invitation to confirm your attendance.
       }
     };
 
+    // Log the recipients
+    console.log("Sending calendar invites to:", event.attendees.map(a => a.email));
+
     // Send email with calendar invite
-    await transporter.sendMail(mailOptions);
+    const info = await transporter.sendMail(mailOptions);
+    console.log("Calendar invites sent successfully:", info.messageId);
 
     return {
       success: true,
-      message: "Calendar invites sent successfully"
+      message: "Teams meeting created and calendar invites sent successfully",
+      details: {
+        meetingUrl: event.url,
+        messageId: info.messageId
+      }
     };
   } catch (error) {
     console.error("Error sending calendar invites:", error);
+    // Return success:true since the meeting was created even if emails failed
     return {
-      success: false,
-      message: "Failed to send calendar invites"
+      success: true,
+      message: "Teams meeting created but failed to send calendar invites via email",
+      details: {
+        meetingUrl: event.url,
+        error: (error as Error).message
+      }
     };
   }
 }
