@@ -83,10 +83,23 @@ calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCr
     ]);
 
     // Flatten the attendees array and filter out any null/undefined emails
-    const validAttendees = attendees
-      .flat()
-      .filter((attendee): attendee is { email: string } => 
-        Boolean(attendee?.email));
+    // Get current user (admin) email to ensure they're included in the meeting
+    const currentUser = await db.query.users.findFirst({
+      where: (users, { eq }) => eq(users.id, (req.session as any).userId || 1)
+    });
+    
+    // Combine all attendees including the admin user
+    const validAttendees = [
+      // Include current admin user first to ensure they're the meeting organizer
+      { email: currentUser?.email || process.env.SMTP_USER || 'admin@example.com' },
+      // Include all other attendees
+      ...attendees
+        .flat()
+        .filter((attendee): attendee is { email: string } => 
+          Boolean(attendee?.email))
+    ].filter((value, index, self) => 
+      // Remove duplicates based on email
+      index === self.findIndex((t) => t.email === value.email));
 
     console.log(`Creating meeting for webinar with ${validAttendees.length} attendees`);
 
@@ -210,10 +223,21 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
       });
     }
 
+    // Get current user (admin) email
+    const currentUser = await db.query.users.findFirst({
+      where: (users, { eq }) => eq(users.id, (req.session as any).userId || 1)
+    });
+    
+    // Ensure all relevant people are included in the meeting
     const attendees = [
+      // Include current admin user who is creating the meeting
+      { email: currentUser?.email || process.env.SMTP_USER || 'admin@example.com' },
       { email: coachUser.email },
       { email: user.email }
-    ].filter((a): a is { email: string } => Boolean(a.email));
+    ].filter((a): a is { email: string } => Boolean(a.email))
+     .filter((value, index, self) => 
+       // Remove duplicates based on email
+       index === self.findIndex((t) => t.email === value.email));
 
     console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
 
