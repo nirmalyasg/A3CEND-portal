@@ -8,7 +8,7 @@ import { skillFrameworkRouter } from "./routes/skill-framework";
 import express from "express";
 import session from "express-session";
 import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3";
-import { coachCohorts, cohortCoaches, coaches, webinars } from "@shared/schema";
+import { coachCohorts, cohortCoaches, coaches, webinars, coachingSessions } from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import fileUpload from "express-fileupload";
@@ -22,6 +22,7 @@ import { BUCKET_NAME } from "./config";
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
 import { createTeamsMeeting } from "./utils/teams";
 import { sendCalendarInvite } from "./utils/calendar";
+import { SessionData } from "./utils/session";
 
 
 // Use the getFileContentFromS3 helper from s3.ts instead of implementing it here
@@ -659,6 +660,153 @@ export function registerRoutes(app: Express): Server {
       console.error("Error fetching coach:", error);
       res.status(500).json({
         message: "Failed to fetch coach",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Coaching Sessions endpoints
+  app.get("/api/coaching-sessions", async (req, res) => {
+    try {
+      const userId = (req.session as SessionData).userId;
+      if (!userId) {
+        return res.status(401).json({ 
+          success: false, 
+          message: "Authentication required" 
+        });
+      }
+
+      // Admin gets all coaching sessions
+      if (req.user?.isAdmin) {
+        const sessions = await db.query.coachingSessions.findMany({
+          with: {
+            coach: {
+              with: {
+                user: true
+              }
+            },
+            user: true
+          },
+          orderBy: (sessions, { desc }) => [desc(sessions.scheduledAt)]
+        });
+        return res.json(sessions);
+      }
+
+      // Regular users get only their own sessions
+      const sessions = await db.query.coachingSessions.findMany({
+        where: (sessions, { eq }) => eq(sessions.userId, userId),
+        with: {
+          coach: {
+            with: {
+              user: true
+            }
+          }
+        },
+        orderBy: (sessions, { desc }) => [desc(sessions.scheduledAt)]
+      });
+      return res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching coaching sessions:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch coaching sessions",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.get("/api/coaching-sessions/:id", async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const session = await db.query.coachingSessions.findFirst({
+        where: (sessions, { eq }) => eq(sessions.id, sessionId),
+        with: {
+          coach: {
+            with: {
+              user: true
+            }
+          },
+          user: true
+        }
+      });
+
+      if (!session) {
+        return res.status(404).json({ 
+          success: false, 
+          message: "Coaching session not found" 
+        });
+      }
+
+      // Check permissions - only admin or the session participants can view it
+      const userId = (req.session as SessionData).userId;
+      if (!req.user?.isAdmin && session.userId !== userId && session.coach.userId !== userId) {
+        return res.status(403).json({
+          success: false,
+          message: "You don't have permission to view this coaching session"
+        });
+      }
+
+      res.json(session);
+    } catch (error) {
+      console.error("Error fetching coaching session:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch coaching session",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.post("/api/coaching-sessions", async (req, res) => {
+    try {
+      const userId = (req.session as SessionData).userId;
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      // Validate required fields
+      if (!req.body.coachId || !req.body.scheduledAt || !req.body.duration || !req.body.status) {
+        return res.status(400).json({
+          success: false,
+          message: "Missing required fields: coachId, scheduledAt, duration, status"
+        });
+      }
+
+      const coachId = parseInt(req.body.coachId.toString());
+      if (isNaN(coachId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid coach ID"
+        });
+      }
+
+      // Create coaching session
+      const sessionData = {
+        coachId,
+        userId,
+        scheduledAt: new Date(req.body.scheduledAt),
+        duration: parseInt(req.body.duration.toString()),
+        status: req.body.status,
+        notes: req.body.notes || '',
+        topic: req.body.topic || '',
+        meetingType: req.body.meetingType || 'teams'
+      };
+
+      const session = await storage.scheduleCoachingSession(sessionData);
+      console.log("Created coaching session:", session);
+
+      res.status(201).json({
+        success: true,
+        data: session
+      });
+    } catch (error) {
+      console.error("Error creating coaching session:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to create coaching session",
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
