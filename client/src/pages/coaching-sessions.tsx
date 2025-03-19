@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { CalendarClock, Clock, UserRound, Calendar } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { format, addDays, parse, isAfter, startOfDay, set, isValid } from 'date-fns';
+import { CalendarClock, Clock, UserRound, Calendar, Loader2, Users, CheckCircle2 } from 'lucide-react';
 import { Link } from 'wouter';
 
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,17 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
+import { useAuth } from '@/hooks/use-auth';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 
 interface CoachingSession {
@@ -222,19 +233,16 @@ export default function CoachingSessionsPage() {
             <DialogTrigger asChild>
               <Button>Schedule New Session</Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
                 <DialogTitle>Schedule a Coaching Session</DialogTitle>
                 <DialogDescription>
                   Choose a coach and time slot for your coaching session.
                 </DialogDescription>
               </DialogHeader>
-              {/* TODO: Add form for scheduling new sessions */}
-              <div className="py-4">
-                <p className="text-center text-muted-foreground">
-                  Session scheduling form coming soon
-                </p>
-              </div>
+              <ScheduleSessionForm onScheduled={() => {
+                setActiveTab('upcoming');
+              }} />
             </DialogContent>
           </Dialog>
         </div>
@@ -283,19 +291,16 @@ export default function CoachingSessionsPage() {
                   <DialogTrigger asChild>
                     <Button>Schedule Your First Session</Button>
                   </DialogTrigger>
-                  <DialogContent className="sm:max-w-[425px]">
+                  <DialogContent className="sm:max-w-[600px]">
                     <DialogHeader>
                       <DialogTitle>Schedule a Coaching Session</DialogTitle>
                       <DialogDescription>
                         Choose a coach and time slot for your coaching session.
                       </DialogDescription>
                     </DialogHeader>
-                    {/* TODO: Add form for scheduling new sessions */}
-                    <div className="py-4">
-                      <p className="text-center text-muted-foreground">
-                        Session scheduling form coming soon
-                      </p>
-                    </div>
+                    <ScheduleSessionForm onScheduled={() => {
+                      setActiveTab('upcoming');
+                    }} />
                   </DialogContent>
                 </Dialog>
               </div>
