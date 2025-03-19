@@ -730,7 +730,9 @@ export default function CoachingAdmin() {
                       <div className="space-y-2">
                         <p className="text-sm">
                           <span className="font-medium">Location Preference:</span>{" "}
-                          {cohort.locationPreference?.charAt(0).toUpperCase() + cohort.locationPreference?.slice(1)}
+                          {cohort.locationPreference ? 
+                            (cohort.locationPreference.charAt(0).toUpperCase() + cohort.locationPreference.slice(1)) : 
+                            'Not specified'}
                         </p>
                         {cohort.costRange && (
                           <p className="text-sm">

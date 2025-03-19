@@ -1636,6 +1636,143 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+
+  // Add coaching sessions endpoints
+  app.get("/api/coaching-sessions", async (req, res) => {
+    try {
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const userId = req.user.id;
+      const sessions = await storage.getUserCoachingSessions(userId);
+      
+      return res.json({
+        success: true,
+        data: sessions
+      });
+    } catch (error) {
+      console.error("[Coaching] Error fetching coaching sessions:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch coaching sessions",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  app.post("/api/coaching-sessions", async (req, res) => {
+    try {
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const userId = req.user.id;
+      const { coachId, scheduledAt, duration, topic, meetingType } = req.body;
+
+      if (!coachId || !scheduledAt || !duration || !topic || !meetingType) {
+        return res.status(400).json({
+          success: false,
+          message: "Missing required fields"
+        });
+      }
+
+      // Create a new coaching session
+      const newSession = await storage.scheduleCoachingSession({
+        coachId, 
+        userId, 
+        scheduledAt: new Date(scheduledAt),
+        duration,
+        status: 'scheduled',
+        topic,
+        meetingType,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
+
+      return res.json({
+        success: true,
+        data: newSession
+      });
+    } catch (error) {
+      console.error("[Coaching] Error creating coaching session:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create coaching session",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  app.patch("/api/coaching-sessions/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+
+      const sessionId = parseInt(req.params.id);
+      const { status, notes } = req.body;
+
+      if (isNaN(sessionId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid session ID"
+        });
+      }
+
+      // Get the session to verify ownership
+      const session = await db.query.coachingSessions.findFirst({
+        where: eq(coachingSessions.id, sessionId)
+      });
+
+      if (!session) {
+        return res.status(404).json({
+          success: false,
+          message: "Coaching session not found"
+        });
+      }
+
+      // Only allow users to update their own sessions or admins to update any session
+      if (session.userId !== req.user.id && !req.user.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "You do not have permission to update this session"
+        });
+      }
+
+      // Update the session
+      const updatedSession = await db.update(coachingSessions)
+        .set({ 
+          status: status || session.status,
+          notes: notes !== undefined ? notes : session.notes,
+          updatedAt: new Date()
+        })
+        .where(eq(coachingSessions.id, sessionId))
+        .returning();
+
+      return res.json({
+        success: true,
+        data: updatedSession[0]
+      });
+    } catch (error) {
+      console.error("[Coaching] Error updating coaching session:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update coaching session",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   // Add a new endpoint to check permissions
   app.get("/api/knowledge-base/check-permissions", async (req, res) => {
     try {
