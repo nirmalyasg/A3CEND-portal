@@ -1,5 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
 
+// Extend Express Request type to include user property
+declare global {
+  namespace Express {
+    interface User {
+      id: number;
+      username: string;
+      email: string;
+      isAdmin: boolean;
+      [key: string]: any;
+    }
+  }
+}
+
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!req.isAuthenticated() || !req.user) {
     return res.status(401).json({

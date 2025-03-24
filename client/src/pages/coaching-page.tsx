@@ -58,9 +58,12 @@ export default function CoachingPage() {
   });
 
   // Fetch user's coaching sessions
-  const { data: sessions, isLoading: loadingSessions } = useQuery<CoachingSession[]>({
+  const { data: sessionsResponse, isLoading: loadingSessions } = useQuery<{ success: boolean, data: CoachingSession[] }>({
     queryKey: ["/api/coaching-sessions", user?.id],
   });
+  
+  // Extract the sessions from the API response
+  const sessions = sessionsResponse?.success ? sessionsResponse.data : [];
 
   // Use appropriate data based on user type
   const coaches = user?.isAdmin ? allCoaches : allCoaches?.filter(coach => {

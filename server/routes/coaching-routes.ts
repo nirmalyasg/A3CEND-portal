@@ -1,6 +1,7 @@
 import express, { Router, Request, Response } from 'express';
 import { db } from '../db';
-import { coachingSessions, eq } from '@shared/schema';
+import { coachingSessions } from '@shared/schema';
+import { eq } from 'drizzle-orm';
 import { requireAuth } from '../middleware/auth';
 
 export const coachingRouter = Router();
