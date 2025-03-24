@@ -19,7 +19,8 @@ import {
   Brain,
   LogOut,
   Menu,
-  ImageOff
+  ImageOff,
+  Calendar
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -33,7 +34,11 @@ const getUserNavSections = (isAdmin: boolean) => {
     { to: "/courses", label: "Courses", icon: BookOpen },
     { to: "/assessments", label: "Assessments", icon: GraduationCap },
     { to: "/webinars", label: "Webinars", icon: Video },
-    { to: "/coaching", label: "Coaching", icon: Headphones },
+    { to: "/coaching", label: "Coaching", icon: Headphones, 
+      subItems: [
+        { to: "/coaching/sessions", label: "My Sessions", icon: Calendar }
+      ]
+    },
   ];
 
   const baseSkillsItems = [
@@ -136,21 +141,50 @@ export default function DashboardLayout({
 
   const currentSection = navSections.find(section => section.id === activeSection);
 
-  const NavLink = ({ to, icon: Icon, label }: { to: string; icon: any; label: string }) => {
+  const NavLink = ({ to, icon: Icon, label, subItems }: { 
+    to: string; 
+    icon: any; 
+    label: string; 
+    subItems?: { to: string; icon: any; label: string }[] 
+  }) => {
     const isActive = window.location.pathname.startsWith(to);
+    const hasSubItems = subItems && subItems.length > 0;
+    
     return (
-      <Link
-        to={to}
-        className={cn(
-          "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
-          isActive
-            ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-            : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
+      <div className="flex flex-col">
+        <Link
+          to={to}
+          className={cn(
+            "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
+            isActive
+              ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+              : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
+          )}
+        >
+          <Icon className="h-4 w-4" />
+          <span className="font-medium">{label}</span>
+        </Link>
+        
+        {hasSubItems && (
+          <div className="pl-8 space-y-1 mt-1">
+            {subItems.map((subItem) => (
+              <Link
+                key={subItem.to}
+                to={subItem.to}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 text-sm",
+                  window.location.pathname.startsWith(subItem.to)
+                    ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+                    : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <subItem.icon className="h-3.5 w-3.5" />
+                <span>{subItem.label}</span>
+              </Link>
+            ))}
+          </div>
         )}
-      >
-        <Icon className="h-4 w-4" />
-        <span className="font-medium">{label}</span>
-      </Link>
+      </div>
     );
   };
 
