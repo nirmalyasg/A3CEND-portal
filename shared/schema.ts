@@ -732,6 +732,17 @@ export const userGoals = pgTable("user_goals", {
   updatedAt: timestamp("updated_at"),
 });
 
+export const userGoalsRelations = relations(userGoals, ({ one }) => ({
+  user: one(users, {
+    fields: [userGoals.userId],
+    references: [users.id],
+  }),
+  learningPath: one(learningPaths, {
+    fields: [userGoals.learningPathId],
+    references: [learningPaths.id],
+  }),
+}));
+
 // =====================
 // Relations
 // =====================
@@ -990,6 +1001,7 @@ export type LearningPathAssignment = typeof learningPathAssignments.$inferSelect
 export type CohortLearningPathAssignment = typeof cohortLearningPathAssignments.$inferSelect;
 export type UserDocument = typeof userDocuments.$inferSelect;
 export type ElearningCourse = typeof elearningCourses.$inferSelect;
+export type UserGoal = typeof userGoals.$inferSelect;
 
 // =====================
 // Insert Schemas
@@ -1302,4 +1314,24 @@ export const insertElearningCourseSchema = createInsertSchema(elearningCourses).
     allowSkip: z.boolean(),
     bookmarking: z.boolean(),
   }),
+});
+
+export const insertUserGoalSchema = createInsertSchema(userGoals).extend({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  status: z.enum(["not_started", "in_progress", "completed", "deferred"]).default("not_started"),
+  priority: z.enum(["low", "medium", "high"]).default("medium"),
+  startDate: z.coerce.date().optional(),
+  targetDate: z.coerce.date().optional(),
+  completedDate: z.coerce.date().optional(),
+  learningPathId: z.number().optional(),
+  skillIds: z.array(z.number()).default([]),
+  progress: z.number().min(0).max(100).default(0),
+  metrics: z.array(z.object({
+    name: z.string(),
+    targetValue: z.number(),
+    currentValue: z.number(),
+    unit: z.string()
+  })).default([]),
+  relatedDocumentIds: z.array(z.number()).default([]),
 });
