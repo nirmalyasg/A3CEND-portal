@@ -8,7 +8,7 @@ import { HrmsProfile, TmsProfile } from "@shared/schema";
 import { 
   Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, 
   FileText, Upload, Trash2, Sparkles, Trophy, Award, Info,
-  ArrowRight, CheckCircle2
+  ArrowRight, CheckCircle2, AlertCircle
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,6 +46,7 @@ export default function UserProfilePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [uploadedDocumentId, setUploadedDocumentId] = useState<number | null>(null);
 
   const { data: profile, isLoading } = useQuery<CombinedProfile>({
     queryKey: [`/api/users/${user?.id}/profile`],
@@ -110,17 +111,27 @@ export default function UserProfilePage() {
       
       // Set document ID for automatic analysis
       if (result.document?.id) {
-        // Automatically move to analysis step
-        setActiveStep(2);
+        // We'll show a success message but won't automatically advance to the next step
+        // This gives users time to see the upload confirmation
         
-        // Auto-analyze the assessment document
-        extractAssessmentInsightsMutation.mutate(result.document.id);
+        // Store the document ID for later analysis
+        setUploadedDocumentId(result.document.id);
+        
+        // Show a success toast with clearer instructions
+        toast({
+          title: "Document Uploaded Successfully",
+          description: "Your assessment report is ready for analysis. Click 'Continue to Step 2' to proceed.",
+        });
+        
+        // Refresh the document list to show the uploaded file
+        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      } else {
+        toast({
+          title: "Document Uploaded",
+          description: "Your assessment report was uploaded successfully, but couldn't be prepared for analysis.",
+          variant: "destructive",
+        });
       }
-      
-      toast({
-        title: "Document Uploaded",
-        description: "Your assessment report was uploaded successfully. Starting analysis...",
-      });
     },
   });
 
@@ -286,6 +297,9 @@ export default function UserProfilePage() {
         return dateB.getTime() - dateA.getTime();
       })[0]
     : undefined;
+    
+  // Determine if we just uploaded a document (to show success message)
+  const justUploaded = !!uploadedDocumentId;
   
   return (
     <DashboardLayout>
@@ -454,9 +468,42 @@ export default function UserProfilePage() {
                           )}
                           
                           {hasAssessmentReports && (
-                            <Button onClick={() => setActiveStep(2)} className="mt-2">
-                              Continue to Step 2 <ArrowRight className="ml-2 h-4 w-4" />
-                            </Button>
+                            <>
+                              {justUploaded && (
+                                <div className="p-4 bg-green-50 border border-green-200 rounded-md text-green-800 mb-4">
+                                  <div className="flex items-start gap-3">
+                                    <CheckCircle2 className="h-5 w-5 mt-0.5 flex-shrink-0 text-green-600" />
+                                    <div>
+                                      <p className="font-medium">Assessment Report Uploaded Successfully!</p>
+                                      <p className="text-sm mt-1">
+                                        Your assessment report is now ready for analysis. Click the "Continue to Step 2" button below to 
+                                        get AI-powered insights about your strengths and development areas.
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                              <Button 
+                                onClick={() => {
+                                  // Move to step 2
+                                  setActiveStep(2);
+                                  
+                                  // If we have an uploaded document ID and no insights yet, 
+                                  // automatically start analysis
+                                  if (uploadedDocumentId && mostRecentAssessment && !mostRecentAssessment?.metadata?.assessmentInsights) {
+                                    extractAssessmentInsightsMutation.mutate(uploadedDocumentId);
+                                  }
+                                  
+                                  // Clear the uploaded document ID after proceeding to next step
+                                  // This ensures the success message only shows right after upload
+                                  setTimeout(() => setUploadedDocumentId(null), 500);
+                                }} 
+                                className={`mt-2 ${justUploaded ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                                size={justUploaded ? "lg" : "default"}
+                              >
+                                Continue to Step 2 <ArrowRight className="ml-2 h-4 w-4" />
+                              </Button>
+                            </>
                           )}
                         </div>
                       </div>
