@@ -1251,7 +1251,7 @@ export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);
 
 export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend({
   title: z.string().min(1, "Title is required"),
-  documentType: z.enum(["resume", "certification", "link"]),
+  documentType: z.enum(["resume", "certification", "link", "assessment"]),
   metadata: z.object({
     fileSize: z.number().optional(),
     mimeType: z.string().optional(),
@@ -1259,6 +1259,13 @@ export const insertUserDocumentSchema = createInsertSchema(userDocuments).extend
     description: z.string().optional(),
     expiryDate: z.string().optional(),
     issuer: z.string().optional(),
+    assessmentInsights: z.object({
+      summary: z.string(),
+      strengths: z.array(z.string()),
+      developmentAreas: z.array(z.string()),
+      recommendations: z.array(z.string())
+    }).optional(),
+    analyzedAt: z.string().optional(),
   }),
 });
 
