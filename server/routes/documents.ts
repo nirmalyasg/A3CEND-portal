@@ -8,10 +8,10 @@ import fs from "fs/promises";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3Client } from "../utils/s3";
-import { extractSkillsFromResume } from "../utils/openai";
+import { extractSkillsFromResume, analyzeAssessmentReport } from "../utils/openai";
 import { eq } from 'drizzle-orm';
 import { db } from "../db"; 
-import { hrmsProfiles } from '@shared/schema'; 
+import { hrmsProfiles, userDocuments } from '@shared/schema'; 
 import { DocumentProcessor } from '../services/document-processor'; 
 
 const documentProcessor = new DocumentProcessor();
@@ -579,6 +579,108 @@ router.post("/test-upload", async (req, res) => {
         message: error.message,
         stack: error.stack
       } : error
+    });
+  }
+});
+
+// Add endpoint to extract insights from assessment reports
+router.get("/:id/extract-assessment", async (req, res) => {
+  try {
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid document ID"
+      });
+    }
+
+    // Get document details
+    const document = await storage.getUserDocument(documentId);
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found"
+      });
+    }
+
+    // Check if document belongs to the user
+    if (document.userId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to access this document"
+      });
+    }
+
+    // Check if document type is assessment
+    if (document.documentType !== 'assessment') {
+      return res.status(400).json({
+        success: false,
+        message: "Document is not an assessment report"
+      });
+    }
+
+    console.log("Starting assessment analysis for document:", {
+      id: document.id,
+      fileKey: document.fileKey,
+      mimeType: document.metadata?.mimeType
+    });
+
+    // Get file content from S3
+    console.log("Fetching file content from S3...");
+    const fileContent = await getFileContentFromS3(document.fileKey);
+
+    if (!fileContent) {
+      console.error("No file content received from S3");
+      throw new Error("Failed to retrieve file content from S3");
+    }
+
+    // Extract text if it's a PDF
+    let textContent = fileContent;
+    if (fileContent.startsWith('%PDF')) {
+      console.log("PDF detected, extracting text content...");
+      const pdfBuffer = Buffer.from(fileContent, 'binary');
+      const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+      const data = await pdfParse.default(pdfBuffer);
+      textContent = data.text.trim();
+
+      if (textContent.length === 0) {
+        throw new Error('Extracted text is empty');
+      }
+      console.log("PDF text extracted, length:", textContent.length);
+    }
+
+    // Analyze assessment report using OpenAI
+    const assessmentInsights = await analyzeAssessmentReport(textContent);
+    
+    console.log("Assessment insights extracted:", JSON.stringify(assessmentInsights, null, 2));
+
+    // Update the document metadata with insights
+    const updatedMetadata = {
+      ...document.metadata,
+      assessmentInsights,
+      analyzedAt: new Date().toISOString()
+    };
+
+    // Update document with assessment insights
+    await db
+      .update(userDocuments)
+      .set({
+        metadata: updatedMetadata,
+        updatedAt: new Date()
+      })
+      .where(eq(userDocuments.id, document.id));
+    
+    console.log("Updated document with assessment insights:", document.id);
+
+    res.json({
+      success: true,
+      data: { assessmentInsights }
+    });
+  } catch (error) {
+    console.error("Error extracting assessment insights:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to extract assessment insights"
     });
   }
 });

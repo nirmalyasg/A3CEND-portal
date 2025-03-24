@@ -344,11 +344,65 @@ export default function UserProfilePage() {
                 <>
                   <div className="mb-6">
                     <h3 className="text-lg font-semibold mb-3">Your Assessment Insights</h3>
-                    <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
-                      {/* We'd show the AI summary here */}
-                      <p>Based on your assessment report, here are your key strengths and development areas:</p>
-                      {/* AI-generated content would go here */}
-                    </div>
+                    {mostRecentAssessment?.metadata?.assessmentInsights ? (
+                      <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
+                        <div className="space-y-4">
+                          <div>
+                            <h4 className="font-medium text-primary mb-2">Summary</h4>
+                            <p className="text-sm">{mostRecentAssessment.metadata.assessmentInsights.summary}</p>
+                          </div>
+                          
+                          {mostRecentAssessment.metadata.assessmentInsights.strengths && (
+                            <div>
+                              <h4 className="font-medium text-green-700 mb-2">Key Strengths</h4>
+                              <ul className="list-disc pl-5 space-y-1 text-sm">
+                                {mostRecentAssessment.metadata.assessmentInsights.strengths.map((strength, index) => (
+                                  <li key={index}>{strength}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          
+                          {mostRecentAssessment.metadata.assessmentInsights.developmentAreas && (
+                            <div>
+                              <h4 className="font-medium text-amber-700 mb-2">Development Areas</h4>
+                              <ul className="list-disc pl-5 space-y-1 text-sm">
+                                {mostRecentAssessment.metadata.assessmentInsights.developmentAreas.map((area, index) => (
+                                  <li key={index}>{area}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                        <div className="flex gap-3">
+                          <Award className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                          <div>
+                            <h4 className="font-medium text-amber-800 mb-1">Analysis Needed</h4>
+                            <p className="text-sm text-amber-700 mb-2">
+                              You've uploaded an assessment, but it hasn't been analyzed yet. Click "Analyze Assessment" 
+                              on your assessment document to extract personalized insights.
+                            </p>
+                            {mostRecentAssessment && (
+                              <Button
+                                size="sm" 
+                                onClick={() => extractAssessmentInsightsMutation.mutate(mostRecentAssessment.id)}
+                                disabled={extractAssessmentInsightsMutation.isPending}
+                              >
+                                {extractAssessmentInsightsMutation.isPending ? (
+                                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                ) : (
+                                  <Award className="h-4 w-4 mr-2" />
+                                )}
+                                Analyze Assessment
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                   
                   {/* Show Goals Component */}

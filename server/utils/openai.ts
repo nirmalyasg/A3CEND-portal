@@ -279,10 +279,86 @@ Format as JSON:
   }
 }
 
+/**
+ * Analyzes an assessment report to extract insights about a user's strengths and development areas
+ * @param assessmentContent Text content of the assessment report
+ * @returns Structured insights including summary, strengths, and development areas
+ */
+async function analyzeAssessmentReport(assessmentContent: string): Promise<{
+  summary: string;
+  strengths: string[];
+  developmentAreas: string[];
+  recommendations: string[];
+}> {
+  try {
+    console.log("Starting assessment report analysis with text length:", assessmentContent.length);
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: "system",
+          content: `You are an expert assessment analyst specializing in professional development and competency evaluations.
+Analyze the assessment report and extract key insights about the individual's strengths and development areas.
+
+Format your response EXACTLY as a JSON object with this structure:
+{
+  "summary": "A concise overview of the assessment findings (2-3 sentences)",
+  "strengths": ["List of specific strength areas identified", "Include 3-5 key strengths"],
+  "developmentAreas": ["List of specific development areas identified", "Include 3-5 key development needs"],
+  "recommendations": ["Specific development recommendations", "Include 3-5 actionable suggestions"]
+}
+
+Guidelines:
+- Focus on competencies, skills, and behavioral patterns
+- Be specific and concrete (avoid vague statements)
+- Use professional development terminology
+- Base all insights strictly on content from the assessment
+- Identify patterns across different assessment sections
+- Ensure recommendations directly address development areas`
+        },
+        {
+          role: "user",
+          content: assessmentContent
+        }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+      max_tokens: 2000
+    });
+
+    const content = response.choices[0].message.content;
+    if (!content) {
+      throw new Error("No response content from OpenAI");
+    }
+
+    console.log('Assessment analysis raw response:', content);
+
+    try {
+      const result = JSON.parse(content);
+
+      // Validate response structure
+      if (!result.summary || !result.strengths || !result.developmentAreas || !result.recommendations) {
+        console.error('Invalid assessment analysis structure:', result);
+        throw new Error("Invalid response structure from OpenAI");
+      }
+
+      return result;
+    } catch (parseError) {
+      console.error("Failed to parse OpenAI assessment analysis:", parseError);
+      throw new Error("Failed to parse assessment analysis response");
+    }
+  } catch (error) {
+    console.error("Error analyzing assessment report:", error);
+    throw error;
+  }
+}
+
 export {
   analyzeTextForSkills,
   analyzeSkillGaps,
   extractSkillsFromResume,
   summarizeCourseContent,
-  analyzeCourseContentRelevance
+  analyzeCourseContentRelevance,
+  analyzeAssessmentReport
 };
