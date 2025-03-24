@@ -299,16 +299,29 @@ export async function cleanupAllSkills() {
     try {
       // First fetch courses to get their structure
       const allCourses = await db.select().from(courses).limit(1);
-      if (allCourses.length > 0 && 'skillIds' in allCourses[0]) {
-        await db
-          .update(courses)
-          .set({
-            skillIds: [],
+      if (allCourses.length > 0) {
+        if ('skillIds' in allCourses[0]) {
+          // Dynamic approach to avoid LSP errors
+          const updateFields: Record<string, any> = {
             updatedAt: new Date()
-          });
-        console.log("Cleared skill IDs from courses");
+          };
+          updateFields.skillIds = [];
+          
+          await db
+            .update(courses)
+            .set(updateFields);
+          console.log("Cleared skill IDs from courses");
+        } else {
+          console.log("Courses table doesn't have skillIds field");
+          // Just update the timestamp
+          await db
+            .update(courses)
+            .set({
+              updatedAt: new Date()
+            });
+        }
       } else {
-        console.log("Courses table doesn't have skillIds field or is empty");
+        console.log("Courses table is empty");
       }
     } catch (error) {
       console.log("Error clearing course skills:", error);
@@ -318,16 +331,29 @@ export async function cleanupAllSkills() {
     try {
       // First fetch webinars to get their structure
       const allWebinars = await db.select().from(webinars).limit(1);
-      if (allWebinars.length > 0 && 'skillIds' in allWebinars[0]) {
-        await db
-          .update(webinars)
-          .set({
-            skillIds: [],
+      if (allWebinars.length > 0) {
+        if ('skillIds' in allWebinars[0]) {
+          // Dynamic approach to avoid LSP errors
+          const updateFields: Record<string, any> = {
             updatedAt: new Date()
-          });
-        console.log("Cleared skill IDs from webinars");
+          };
+          updateFields.skillIds = [];
+          
+          await db
+            .update(webinars)
+            .set(updateFields);
+          console.log("Cleared skill IDs from webinars");
+        } else {
+          console.log("Webinars table doesn't have skillIds field");
+          // Just update the timestamp
+          await db
+            .update(webinars)
+            .set({
+              updatedAt: new Date()
+            });
+        }
       } else {
-        console.log("Webinars table doesn't have skillIds field or is empty");
+        console.log("Webinars table is empty");
       }
     } catch (error) {
       console.log("Error clearing webinar skills:", error);
@@ -408,15 +434,48 @@ export async function cleanupAllSkills() {
     } catch (error) {
       console.log("Error updating departments:", error);
     }
+    
+    // Clear learning paths to remove skill references
+    try {
+      // First get the structure to see if skillIds exists
+      const allLearningPaths = await db.select().from(learningPaths).limit(1);
+      if (allLearningPaths.length > 0) {
+        // Check if the table has a skillIds field
+        if ('skillIds' in allLearningPaths[0]) {
+          // Dynamic approach to avoid LSP errors
+          const updateFields: Record<string, any> = {
+            updatedAt: new Date()
+          };
+          updateFields.skillIds = [];
+          
+          await db
+            .update(learningPaths)
+            .set(updateFields);
+          console.log("Cleared skill IDs from learning paths");
+        } else {
+          console.log("Learning paths table doesn't have skillIds field");
+          // Just update the timestamp
+          await db
+            .update(learningPaths)
+            .set({
+              updatedAt: new Date()
+            });
+        }
+      } else {
+        console.log("Learning paths table is empty");
+      }
+    } catch (error) {
+      console.log("Error clearing learning path skills:", error);
+    }
 
-    // STEP 6: Delete all detailed skills since they reference skills
+    // STEP 7: Delete all detailed skills since they reference skills
     const deletedDetailedSkills = await db
       .delete(detailedSkills)
       .returning();
     
     console.log(`Deleted ${deletedDetailedSkills.length} detailed skills`);
     
-    // STEP 7: Finally, delete all skills
+    // STEP 8: Finally, delete all skills
     const deletedSkills = await db
       .delete(skills)
       .returning();
