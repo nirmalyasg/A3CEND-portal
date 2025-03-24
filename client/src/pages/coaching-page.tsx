@@ -84,18 +84,29 @@ export default function CoachingPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest("/api/coaching-sessions", {
-        method: "POST",
-        body: JSON.stringify({
-          ...data,
-          userId: user?.id,
-        }),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to schedule session");
+      try {
+        const response = await fetch("/api/coaching-sessions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ...data,
+            userId: user?.id,
+          }),
+        });
+        
+        const result = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to schedule session");
+        }
+        
+        return result;
+      } catch (error) {
+        console.error("Session scheduling error:", error);
+        throw error;
       }
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
@@ -335,9 +346,9 @@ export default function CoachingPage() {
                                         <SelectItem value="in-person">In Person</SelectItem>
                                       </SelectContent>
                                     </Select>
-                                    <FormDescription>
+                                    <p className="text-sm text-muted-foreground mt-1">
                                       Calendar invites will be generated for online meetings
-                                    </FormDescription>
+                                    </p>
                                     <FormMessage />
                                   </FormItem>
                                 )}
