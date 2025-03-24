@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -6,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { HrmsProfile, TmsProfile } from "@shared/schema";
 import { 
   Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, 
-  FileText, Upload, Trash2, Sparkles, Trophy, Award, Info 
+  FileText, Upload, Trash2, Sparkles, Trophy, Award, Info,
+  ArrowRight, CheckCircle2
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,6 +46,7 @@ export default function UserProfilePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
 
   const { data: profile, isLoading } = useQuery<CombinedProfile>({
     queryKey: [`/api/users/${user?.id}/profile`],
@@ -85,9 +88,19 @@ export default function UserProfilePage() {
       }
 
       queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      
+      // Set document ID for automatic analysis
+      if (result.document?.id) {
+        // Automatically move to analysis step
+        setActiveStep(2);
+        
+        // Auto-analyze the assessment document
+        extractAssessmentInsightsMutation.mutate(result.document.id);
+      }
+      
       toast({
         title: "Document Uploaded",
-        description: "Your document has been successfully uploaded.",
+        description: "Your assessment report was uploaded successfully. Starting analysis...",
       });
     },
   });
@@ -156,6 +169,9 @@ export default function UserProfilePage() {
         });
         // Refetch documents to update with new metadata
         queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+        
+        // Automatically move to the goal-setting step
+        setActiveStep(3);
       }
     },
     onError: (error: Error) => {
@@ -251,6 +267,17 @@ export default function UserProfilePage() {
         return dateB.getTime() - dateA.getTime();
       })[0]
     : undefined;
+    
+  // Set initial step if user has assessment reports but it wasn't set
+  useEffect(() => {
+    if (hasAssessmentReports && activeStep === 1) {
+      if (mostRecentAssessment?.metadata?.assessmentInsights) {
+        setActiveStep(3); // If has assessment analysis, go to goals step
+      } else {
+        setActiveStep(2); // If has assessment but no analysis, go to analysis step
+      }
+    }
+  }, [hasAssessmentReports, mostRecentAssessment, activeStep]);
   
   return (
     <DashboardLayout>
@@ -269,6 +296,7 @@ export default function UserProfilePage() {
             <CardContent>
               {!hasAssessmentReports ? (
                 <div className="space-y-6">
+                  {/* Step 1: Upload Assessment */}
                   <div className="rounded-lg border p-6 bg-muted/30">
                     <h3 className="text-lg font-semibold mb-2">Step 1: Upload Your Assessment Report</h3>
                     <p className="text-muted-foreground mb-4">
@@ -325,6 +353,7 @@ export default function UserProfilePage() {
                     </form>
                   </div>
                   
+                  {/* Step 2: Review Insights - Disabled */}
                   <div className="rounded-lg border p-6 bg-muted/10">
                     <h3 className="text-lg font-semibold mb-2 text-muted-foreground">Step 2: Review Your Assessment Insights</h3>
                     <p className="text-muted-foreground">
@@ -332,6 +361,7 @@ export default function UserProfilePage() {
                     </p>
                   </div>
                   
+                  {/* Step 3: Set Goals - Disabled */}
                   <div className="rounded-lg border p-6 bg-muted/10">
                     <h3 className="text-lg font-semibold mb-2 text-muted-foreground">Step 3: Set Your Development Goals</h3>
                     <p className="text-muted-foreground">
@@ -340,77 +370,113 @@ export default function UserProfilePage() {
                   </div>
                 </div>
               ) : (
-                // If user has assessment reports, show the assessment summary and goals
-                <>
-                  <div className="mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Your Assessment Insights</h3>
-                    {mostRecentAssessment?.metadata?.assessmentInsights ? (
-                      <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
-                        <div className="space-y-4">
-                          <div>
-                            <h4 className="font-medium text-primary mb-2">Summary</h4>
-                            <p className="text-sm">{mostRecentAssessment.metadata.assessmentInsights.summary}</p>
-                          </div>
-                          
-                          {mostRecentAssessment.metadata.assessmentInsights.strengths && (
-                            <div>
-                              <h4 className="font-medium text-green-700 mb-2">Key Strengths</h4>
-                              <ul className="list-disc pl-5 space-y-1 text-sm">
-                                {mostRecentAssessment.metadata.assessmentInsights.strengths.map((strength, index) => (
-                                  <li key={index}>{strength}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                          
-                          {mostRecentAssessment.metadata.assessmentInsights.developmentAreas && (
-                            <div>
-                              <h4 className="font-medium text-amber-700 mb-2">Development Areas</h4>
-                              <ul className="list-disc pl-5 space-y-1 text-sm">
-                                {mostRecentAssessment.metadata.assessmentInsights.developmentAreas.map((area, index) => (
-                                  <li key={index}>{area}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
+                // User has assessment - Manage steps based on activeStep
+                <div className="space-y-6">
+                  {/* Progress Steps */}
+                  <div className="flex justify-between mb-6">
+                    <div className="flex items-center gap-2">
+                      <div className={`rounded-full w-7 h-7 flex items-center justify-center ${activeStep > 1 ? 'bg-green-500 text-white' : 'bg-primary text-white'}`}>
+                        {activeStep > 1 ? <CheckCircle2 className="h-4 w-4" /> : "1"}
                       </div>
-                    ) : (
-                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-                        <div className="flex gap-3">
-                          <Award className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <h4 className="font-medium text-amber-800 mb-1">Analysis Needed</h4>
-                            <p className="text-sm text-amber-700 mb-2">
-                              You've uploaded an assessment, but it hasn't been analyzed yet. Click "Analyze Assessment" 
-                              on your assessment document to extract personalized insights.
-                            </p>
-                            {mostRecentAssessment && (
-                              <Button
-                                size="sm" 
-                                onClick={() => extractAssessmentInsightsMutation.mutate(mostRecentAssessment.id)}
-                                disabled={extractAssessmentInsightsMutation.isPending}
-                              >
-                                {extractAssessmentInsightsMutation.isPending ? (
-                                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                ) : (
-                                  <Award className="h-4 w-4 mr-2" />
-                                )}
-                                Analyze Assessment
-                              </Button>
+                      <span className={activeStep > 1 ? 'text-green-600 font-medium' : 'text-primary font-medium'}>Upload</span>
+                    </div>
+                    <div className="h-0.5 bg-gray-200 w-12 self-center" />
+                    <div className="flex items-center gap-2">
+                      <div className={`rounded-full w-7 h-7 flex items-center justify-center ${activeStep > 2 ? 'bg-green-500 text-white' : activeStep === 2 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
+                        {activeStep > 2 ? <CheckCircle2 className="h-4 w-4" /> : "2"}
+                      </div>
+                      <span className={`font-medium ${activeStep > 2 ? 'text-green-600' : activeStep === 2 ? 'text-primary' : 'text-gray-400'}`}>Insights</span>
+                    </div>
+                    <div className="h-0.5 bg-gray-200 w-12 self-center" />
+                    <div className="flex items-center gap-2">
+                      <div className={`rounded-full w-7 h-7 flex items-center justify-center ${activeStep === 3 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
+                        3
+                      </div>
+                      <span className={`font-medium ${activeStep === 3 ? 'text-primary' : 'text-gray-400'}`}>Goals</span>
+                    </div>
+                  </div>
+                  
+                  {/* Step 2: Assessment Insights */}
+                  {(activeStep === 2 || activeStep === 3) && (
+                    <div className="mb-6">
+                      <h3 className="text-lg font-semibold mb-3">Your Assessment Insights</h3>
+                      {mostRecentAssessment?.metadata?.assessmentInsights ? (
+                        <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
+                          <div className="space-y-4">
+                            <div>
+                              <h4 className="font-medium text-primary mb-2">Summary</h4>
+                              <p className="text-sm">{mostRecentAssessment.metadata.assessmentInsights.summary}</p>
+                            </div>
+                            
+                            {mostRecentAssessment.metadata.assessmentInsights.strengths && (
+                              <div>
+                                <h4 className="font-medium text-green-700 mb-2">Key Strengths</h4>
+                                <ul className="list-disc pl-5 space-y-1 text-sm">
+                                  {mostRecentAssessment.metadata.assessmentInsights.strengths.map((strength, index) => (
+                                    <li key={index}>{strength}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            
+                            {mostRecentAssessment.metadata.assessmentInsights.developmentAreas && (
+                              <div>
+                                <h4 className="font-medium text-amber-700 mb-2">Development Areas</h4>
+                                <ul className="list-disc pl-5 space-y-1 text-sm">
+                                  {mostRecentAssessment.metadata.assessmentInsights.developmentAreas.map((area, index) => (
+                                    <li key={index}>{area}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            
+                            {activeStep === 2 && (
+                              <div className="pt-4 flex justify-end">
+                                <Button onClick={() => setActiveStep(3)}>
+                                  Continue to Goals <ArrowRight className="ml-2 h-4 w-4" />
+                                </Button>
+                              </div>
                             )}
                           </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
+                      ) : (
+                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                          <div className="flex gap-3">
+                            <Award className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <h4 className="font-medium text-amber-800 mb-1">Analysis Needed</h4>
+                              <p className="text-sm text-amber-700 mb-2">
+                                You've uploaded an assessment, but it hasn't been analyzed yet. Click "Analyze Assessment" 
+                                to extract personalized insights.
+                              </p>
+                              {mostRecentAssessment && (
+                                <Button
+                                  onClick={() => extractAssessmentInsightsMutation.mutate(mostRecentAssessment.id)}
+                                  disabled={extractAssessmentInsightsMutation.isPending}
+                                >
+                                  {extractAssessmentInsightsMutation.isPending ? (
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                  ) : (
+                                    <Award className="h-4 w-4 mr-2" />
+                                  )}
+                                  Analyze Assessment
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   
-                  {/* Show Goals Component */}
-                  <div>
-                    <h3 className="text-lg font-semibold mb-3">Your Development Goals</h3>
-                    <UserGoals />
-                  </div>
-                </>
+                  {/* Step 3: Goals - Only show if on step 3 */}
+                  {activeStep === 3 && (
+                    <div>
+                      <h3 className="text-lg font-semibold mb-3">Your Development Goals</h3>
+                      <UserGoals />
+                    </div>
+                  )}
+                </div>
               )}
             </CardContent>
           </Card>
