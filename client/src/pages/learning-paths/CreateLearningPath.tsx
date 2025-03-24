@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ type FormData = z.infer<typeof insertLearningPathSchema>;
 
 export function CreateLearningPath() {
   const { toast } = useToast();
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("basic");
 
   const form = useForm<FormData>({
@@ -66,8 +66,8 @@ export function CreateLearningPath() {
   });
 
   const validateBasicInfo = () => {
-    const basicFields = ['title', 'description', 'objectives', 'targetAudience'];
-    const result = basicFields.every(field => !form.formState.errors[field]);
+    const basicFields = ['title', 'description', 'objectives', 'targetAudience'] as const;
+    const result = basicFields.every(field => !form.formState.errors[field as keyof typeof form.formState.errors]);
     if (!result) {
       form.trigger(basicFields);
     }
@@ -105,9 +105,12 @@ export function CreateLearningPath() {
       };
 
       console.log("Submitting learning path:", formData);
-      const response = await apiRequest("POST", "/api/learning-paths", formData);
+      const response = await apiRequest("/api/learning-paths", { 
+        method: "POST",
+        data: formData
+      });
 
-      if (!response.ok) {
+      if (!response) {
         throw new Error('Failed to create learning path');
       }
 

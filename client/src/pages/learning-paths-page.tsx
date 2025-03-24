@@ -3,7 +3,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
 import { LearningPath } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Plus, Users, Award, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +13,7 @@ import { apiRequest } from "@/lib/queryClient";
 
 export default function LearningPathsPage() {
   const { user } = useAuth();
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
 
   // Get learning paths based on user role
   const { data: learningPaths = [], isLoading, error } = useQuery<LearningPath[]>({

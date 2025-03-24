@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useLocation } from "wouter";
+import { useParams, useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -15,7 +15,7 @@ import { Progress } from "@/components/ui/progress";
 export default function LearningPathDetails() {
   const { user } = useAuth();
   const params = useParams();
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
   const pathId = params?.id ? parseInt(params.id) : null;
 
   const { data: pathData, isLoading } = useQuery({
