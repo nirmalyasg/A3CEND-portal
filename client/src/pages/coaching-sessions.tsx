@@ -512,36 +512,44 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
   
   const scheduleMutation = useMutation({
     mutationFn: async (data: SessionFormValues) => {
-      // Format the date and time properly
-      let scheduledDateTime = data.scheduledAt;
-      
-      // If separate date and time selection, combine them
-      if (selectedDate && scheduledDateTime && !scheduledDateTime.includes('T')) {
-        scheduledDateTime = `${selectedDate}T${scheduledDateTime}`;
-      }
-      
-      // Create the session data
-      const sessionData = {
-        ...data,
-        scheduledAt: scheduledDateTime,
-        userId: user?.id,
-        status: "scheduled",
-      };
-      
-      const response = await apiRequest("/api/coaching-sessions", { 
-        method: "POST", 
-        body: JSON.stringify(sessionData),
-        headers: {
-          "Content-Type": "application/json"
+      try {
+        // Format the date and time properly
+        let scheduledDateTime = data.scheduledAt;
+        
+        // If separate date and time selection, combine them
+        if (selectedDate && scheduledDateTime && !scheduledDateTime.includes('T')) {
+          scheduledDateTime = `${selectedDate}T${scheduledDateTime}`;
         }
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to schedule session");
+        
+        // Create the session data
+        const sessionData = {
+          ...data,
+          scheduledAt: scheduledDateTime,
+          userId: user?.id,
+          status: "scheduled",
+        };
+        
+        console.log("Submitting session data:", sessionData);
+        
+        const response = await fetch("/api/coaching-sessions", { 
+          method: "POST", 
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(sessionData)
+        });
+        
+        const result = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to schedule session");
+        }
+        
+        return result;
+      } catch (error) {
+        console.error("Session scheduling error:", error);
+        throw error;
       }
-      
-      return response.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });

@@ -85,6 +85,11 @@ export default function CoachingPage() {
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
       try {
+        console.log("Creating coaching session with data:", {
+          ...data,
+          userId: user?.id,
+        });
+        
         const response = await fetch("/api/coaching-sessions", {
           method: "POST",
           headers: {
@@ -97,6 +102,7 @@ export default function CoachingPage() {
         });
         
         const result = await response.json();
+        console.log("Session creation response:", result);
         
         if (!response.ok) {
           throw new Error(result.message || "Failed to schedule session");
