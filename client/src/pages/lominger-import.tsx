@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -12,6 +12,8 @@ import { useAuth } from "@/lib/auth";
 export default function LomingerImportPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [loaded, setLoaded] = useState<boolean>(false);
   const [importStats, setImportStats] = useState<{
     competencyAreasCreated: number;
     skillsCreated: number;
@@ -19,6 +21,27 @@ export default function LomingerImportPage() {
     skillsRemoved: number;
     errors: number;
   } | null>(null);
+
+  // Check admin status
+  useEffect(() => {
+    const checkAdminStatus = async () => {
+      try {
+        // Get updated session
+        const sessionResponse = await apiRequest("/api/session", {
+          method: "GET",
+        });
+        
+        setIsAdmin(sessionResponse?.user?.isAdmin === true);
+        console.log("Admin status:", sessionResponse?.user?.isAdmin);
+      } catch (error) {
+        console.error("Error checking admin status:", error);
+      } finally {
+        setLoaded(true);
+      }
+    };
+    
+    checkAdminStatus();
+  }, []);
 
   const { mutate, isPending } = useMutation({
     mutationFn: async () => {
@@ -45,8 +68,32 @@ export default function LomingerImportPage() {
     },
   });
 
+  // Show loading state while checking admin status
+  if (!loaded) {
+    return (
+      <ProtectedRoute>
+        <div className="container mx-auto py-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Loading...</CardTitle>
+              <CardDescription>
+                Checking authorization...
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center space-x-2">
+                <Skeleton className="h-4 w-4 rounded-full animate-spin" />
+                <span>Verifying admin access...</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </ProtectedRoute>
+    );
+  }
+
   // Ensure only admin can access this page
-  if (!user?.isAdmin) {
+  if (!isAdmin) {
     return (
       <ProtectedRoute>
         <div className="container mx-auto py-8">
