@@ -4,7 +4,10 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HrmsProfile, TmsProfile } from "@shared/schema";
-import { Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, FileText, Upload, Trash2, Sparkles } from "lucide-react";
+import { 
+  Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, 
+  FileText, Upload, Trash2, Sparkles, Trophy, Award, Info 
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -28,6 +31,12 @@ type Document = {
     description?: string;
     fileSize?: number;
     mimeType?: string;
+    uploadDate?: string;
+    assessmentInsights?: {
+      strengths?: string[];
+      developmentAreas?: string[];
+      summary?: string;
+    };
   };
 };
 
@@ -201,14 +210,156 @@ export default function UserProfilePage() {
     );
   }
 
+  // Check if the user has any assessment reports
+  const hasAssessmentReports = Array.isArray(documents) && documents.some(doc => doc.documentType === 'assessment');
+  
+  // Find the most recent assessment report
+  const mostRecentAssessment = Array.isArray(documents) 
+    ? documents.filter(doc => doc.documentType === 'assessment')
+      .sort((a, b) => {
+        const dateA = a.metadata?.uploadDate ? new Date(a.metadata.uploadDate) : new Date(0);
+        const dateB = b.metadata?.uploadDate ? new Date(b.metadata.uploadDate) : new Date(0);
+        return dateB.getTime() - dateA.getTime();
+      })[0]
+    : undefined;
+    
+  // Extract assessment insights mutation
+  const extractAssessmentInsightsMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}/extract-assessment`);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to extract assessment insights');
+      }
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success) {
+        toast({
+          title: "Assessment Analyzed",
+          description: "The assessment has been successfully analyzed.",
+        });
+        // Refetch documents to update with new metadata
+        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Analysis Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
   return (
     <DashboardLayout>
       <div className="container mx-auto py-8">
-        <h1 className="text-2xl font-bold mb-6">User Profile</h1>
+        <h1 className="text-2xl font-bold mb-6">Profile & Goals</h1>
 
         <div className="grid gap-6">
-          {/* User Goals Component */}
-          <UserGoals />
+          {/* Development Flow Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Trophy className="h-5 w-5" />
+                Your Development Journey
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!hasAssessmentReports ? (
+                <div className="space-y-6">
+                  <div className="rounded-lg border p-6 bg-muted/30">
+                    <h3 className="text-lg font-semibold mb-2">Step 1: Upload Your Assessment Report</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Before setting your goals, please upload your assessment report to get personalized insights and suggestions.
+                    </p>
+                    
+                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-md text-amber-800 mb-4">
+                      <div className="flex items-start gap-3">
+                        <Info className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                        <div>
+                          <p className="font-medium">Why upload assessment reports?</p>
+                          <p className="text-sm mt-1">
+                            Assessment reports help us understand your strengths and development areas, 
+                            which allows us to provide personalized goal recommendations and targeted learning paths.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <form onSubmit={handleDocumentUpload} className="space-y-4">
+                      <div className="grid gap-4">
+                        <div>
+                          <Label htmlFor="title">Assessment Title</Label>
+                          <Input id="title" name="title" required placeholder="e.g., Leadership Assessment 2025" />
+                        </div>
+                        <div>
+                          <Label htmlFor="documentType">Document Type</Label>
+                          <Select name="documentType" defaultValue="assessment">
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select document type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="assessment">Assessment Report</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label htmlFor="description">Description</Label>
+                          <Textarea id="description" name="description" placeholder="Brief description of the assessment" />
+                        </div>
+                        <div>
+                          <Label htmlFor="document">Upload Assessment Report (PDF)</Label>
+                          <Input id="document" name="document" type="file" accept=".pdf" />
+                        </div>
+                        <Button type="submit" disabled={uploadDocumentMutation.isPending}>
+                          {uploadDocumentMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          ) : (
+                            <Upload className="h-4 w-4 mr-2" />
+                          )}
+                          Upload Assessment Report
+                        </Button>
+                      </div>
+                    </form>
+                  </div>
+                  
+                  <div className="rounded-lg border p-6 bg-muted/10">
+                    <h3 className="text-lg font-semibold mb-2 text-muted-foreground">Step 2: Review Your Assessment Insights</h3>
+                    <p className="text-muted-foreground">
+                      After uploading, you'll get AI-powered insights from your assessment to guide your development.
+                    </p>
+                  </div>
+                  
+                  <div className="rounded-lg border p-6 bg-muted/10">
+                    <h3 className="text-lg font-semibold mb-2 text-muted-foreground">Step 3: Set Your Development Goals</h3>
+                    <p className="text-muted-foreground">
+                      Based on your assessment, you'll be able to set meaningful goals aligned with your learning paths.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                // If user has assessment reports, show the assessment summary and goals
+                <>
+                  <div className="mb-6">
+                    <h3 className="text-lg font-semibold mb-3">Your Assessment Insights</h3>
+                    <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
+                      {/* We'd show the AI summary here */}
+                      <p>Based on your assessment report, here are your key strengths and development areas:</p>
+                      {/* AI-generated content would go here */}
+                    </div>
+                  </div>
+                  
+                  {/* Show Goals Component */}
+                  <div>
+                    <h3 className="text-lg font-semibold mb-3">Your Development Goals</h3>
+                    <UserGoals />
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
           
           {/* HRMS Profile Card */}
           <Card>
@@ -281,7 +432,7 @@ export default function UserProfilePage() {
                   ) : (
                     <div className="text-muted-foreground space-y-2">
                       <p>No skills listed</p>
-                      {(!documents || documents.length === 0) && (
+                      {(!Array.isArray(documents) || documents.length === 0) && (
                         <p className="flex items-center gap-2">
                           <Sparkles className="h-4 w-4" />
                           Upload your resume to automatically extract your skills
