@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, CheckCircle2, XCircle, AlertCircle, ExternalLink } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle, AlertCircle, ExternalLink, Mail } from "lucide-react";
 import DashboardLayout from "@/layouts/dashboard-layout";
 import { useAuth } from "@/hooks/use-auth";
 

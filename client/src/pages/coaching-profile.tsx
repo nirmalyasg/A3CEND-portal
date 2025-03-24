@@ -10,11 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, Briefcase, MapPin, Clock } from "lucide-react";
 import { useLocation } from "wouter";
 
-export default function CoachingProfilePage({ params }: { params: { id: string } }) {
+export default function CoachingProfilePage({ params }: { params?: { id: string } }) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
-  const coachId = parseInt(params.id);
+  const coachId = params?.id ? parseInt(params.id) : NaN;
 
   const { data: coach, isLoading } = useQuery<Coach>({
     queryKey: [`/api/coaches/${coachId}`],

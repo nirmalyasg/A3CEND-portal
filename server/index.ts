@@ -53,6 +53,9 @@ app.get('/api/elearning/upload-url', elearningRoutes.getUploadUrl);
 // Add calendar routes
 app.use('/api/calendar', calendarRouter);
 
+// Add email testing routes
+app.use('/api/email', emailTestRouter);
+
 
 // Debug middleware to log session and auth state
 app.use((req, res, next) => {
