@@ -1,5 +1,14 @@
 import { db } from '../db';
-import { skills, detailedSkills, competencyAreas } from '@shared/schema';
+import { 
+  skills, 
+  detailedSkills, 
+  competencyAreas,
+  skillFramework,
+  courses,
+  webinars,
+  assessments,
+  coachingTopics 
+} from '@shared/schema';
 import { eq } from 'drizzle-orm';
 
 interface LomingerCompetency {
@@ -219,53 +228,94 @@ const CATEGORY_TO_COMPETENCY_AREA_MAP: Record<string, string> = {
  * Imports Lominger competencies into the database
  */
 /**
- * Removes all non-Lominger skills from the database
- * This function should be called after importing all Lominger competencies
+ * Removes ALL existing skills from the database to start fresh with Lominger competencies
  */
-export async function cleanupNonLomingerSkills() {
+export async function cleanupAllSkills() {
   try {
-    // Get all Lominger competency names for comparison
-    const lomingerSkillNames = LOMINGER_COMPETENCIES.map(comp => comp.name);
-    
-    // Find skills that are not part of the Lominger framework
-    const nonLomingerSkills = await db
+    // First, get all existing skills
+    const existingSkills = await db
       .select()
-      .from(skills)
-      .where(
-        // Filter for skills that are not marked as Lominger competencies
-        eq(skills.isLomingerCompetency, false)
-      );
+      .from(skills);
     
-    console.log(`Found ${nonLomingerSkills.length} non-Lominger skills to remove`);
+    console.log(`Found ${existingSkills.length} total skills to remove`);
     
-    // Delete detailed skills related to non-Lominger skills first
-    for (const skill of nonLomingerSkills) {
-      await db
-        .delete(detailedSkills)
-        .where(eq(detailedSkills.skillId, skill.id));
-      
-      console.log(`Deleted detailed skills for: ${skill.name}`);
-    }
+    // Get references to related tables that have skill references
+    const allTables = {
+      detailedSkills,
+      skillFramework,
+      // References in courses, webinars, assessments are through arrays, handled differently
+    };
     
-    // Then delete the skills themselves
-    for (const skill of nonLomingerSkills) {
-      await db
-        .delete(skills)
-        .where(eq(skills.id, skill.id));
-      
-      console.log(`Deleted skill: ${skill.name}`);
-    }
+    // Step 1: Clear skill references from skill_framework table
+    const deletedFrameworkEntries = await db
+      .delete(skillFramework)
+      .returning();
+    
+    console.log(`Deleted ${deletedFrameworkEntries.length} skill framework entries`);
+    
+    // Step 2: Clear skill references from courses, learning paths, etc.
+    // These use skillIds arrays that need special handling
+    
+    // Update courses to remove skill IDs
+    await db
+      .update(courses)
+      .set({
+        skillIds: [],
+        updatedAt: new Date()
+      });
+    console.log("Cleared skill IDs from courses");
+    
+    // Update webinars to remove skill IDs
+    await db
+      .update(webinars)
+      .set({
+        skillIds: [],
+        updatedAt: new Date()
+      });
+    console.log("Cleared skill IDs from webinars");
+    
+    // Update assessments to remove skill IDs
+    await db
+      .update(assessments)
+      .set({
+        skillIds: [],
+        updatedAt: new Date()
+      });
+    console.log("Cleared skill IDs from assessments");
+    
+    // Update coaching topics to remove skill IDs
+    await db
+      .update(coachingTopics)
+      .set({
+        skillIds: [],
+        updatedAt: new Date()
+      });
+    console.log("Cleared skill IDs from coaching topics");
+    
+    // Step 3: Delete all detailed skills
+    const deletedDetailedSkills = await db
+      .delete(detailedSkills)
+      .returning();
+    
+    console.log(`Deleted ${deletedDetailedSkills.length} detailed skills`);
+    
+    // Step 4: Delete all skills
+    const deletedSkills = await db
+      .delete(skills)
+      .returning();
+    
+    console.log(`Deleted ${deletedSkills.length} skills`);
     
     return {
-      skillsRemoved: nonLomingerSkills.length,
-      removedSkillNames: nonLomingerSkills.map(s => s.name)
+      skillsRemoved: existingSkills.length,
+      removedSkillNames: existingSkills.map(s => s.name)
     };
-  } catch (error) {
-    console.error("Error removing non-Lominger skills:", error);
+  } catch (error: any) {
+    console.error("Error removing all skills:", error);
     return {
       skillsRemoved: 0,
       removedSkillNames: [],
-      error: error.message
+      error: error.message || "Unknown error occurred"
     };
   }
 }
@@ -280,6 +330,11 @@ export async function importLomingerCompetencies() {
   };
 
   try {
+    // First, clean up all existing skills to start fresh
+    console.log("Cleaning up all existing skills before import...");
+    const cleanupResult = await cleanupAllSkills();
+    stats.skillsRemoved = cleanupResult.skillsRemoved;
+    console.log(`Removed ${cleanupResult.skillsRemoved} existing skills`);
     // First, ensure all required competency areas exist
     const competencyAreaNames = Array.from(new Set(Object.values(CATEGORY_TO_COMPETENCY_AREA_MAP)));
     
@@ -420,18 +475,16 @@ export async function importLomingerCompetencies() {
           stats.skillsUpdated++;
           console.log(`Updated skill: ${competency.name}`);
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error(`Error processing competency ${competency.name}:`, error);
         stats.errors++;
       }
     }
 
-    // After importing all Lominger competencies, clean up non-Lominger skills
-    const cleanupResult = await cleanupNonLomingerSkills();
-    stats.skillsRemoved = cleanupResult.skillsRemoved;
+    // No need to clean up additional skills at the end as we deleted everything at the start
     
     return stats;
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error importing Lominger competencies:", error);
     throw error;
   }
