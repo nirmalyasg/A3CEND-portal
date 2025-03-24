@@ -1641,36 +1641,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add coaching sessions endpoints
-  /* Keeping the proper implementation of this route below
-  app.get("/api/coaching-sessions", async (req, res) => {
-    try {
-      if (!req.isAuthenticated() || !req.user) {
-        return res.status(401).json({
-          success: false,
-          message: "Authentication required"
-        });
-      }
-  */
-
-      const userId = req.user.id;
-      const sessions = await storage.getUserCoachingSessions(userId);
-      
-      return res.json({
-        success: true,
-        data: sessions
-      });
-    } catch (error) {
-      console.error("[Coaching] Error fetching coaching sessions:", error);
-      return res.status(500).json({
-        success: false,
-        message: "Failed to fetch coaching sessions",
-        error: error instanceof Error ? error.message : "Unknown error"
-      });
-    }
-  });
-  */
-  
+  // Coaching sessions endpoints
   app.get("/api/coaching-sessions", async (req, res) => {
     try {
       if (!req.isAuthenticated() || !req.user) {
