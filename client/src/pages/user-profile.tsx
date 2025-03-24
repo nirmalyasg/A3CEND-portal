@@ -267,7 +267,7 @@ export default function UserProfilePage() {
         return dateB.getTime() - dateA.getTime();
       })[0]
     : undefined;
-    
+  
   // Set initial step if user has assessment reports but it wasn't set
   useEffect(() => {
     if (hasAssessmentReports && activeStep === 1) {
