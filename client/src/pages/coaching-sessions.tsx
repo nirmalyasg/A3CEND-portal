@@ -299,6 +299,31 @@ function SessionCard({ session }: { session: CoachingSession }) {
             </div>
           )}
           
+          {/* Display Teams meeting card if available */}
+          {session.meetingUrl && session.meetingType === 'teams' && (
+            <div className="mt-4 p-3 bg-blue-50 border border-blue-100 rounded-md">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-medium text-blue-800 flex items-center">
+                    <svg className="w-4 h-4 mr-2" viewBox="0 0 2228 2500" fill="#5059C9" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M2191.7 670.45C2148.31 468.015 2074.22 372.788 2005.02 257.95L2004.73 257.398C1766.44 -127.645 1208.2 -109.144 985.365 286.301C983.43 289.103 981.495 291.904 979.56 294.972C979.56 294.972 978.46 296.628 977.924 297.446C848.727 498.755 681.742 777.787 493.412 1127.76C364.49 1373.32 222.905 1659.41 83.9225 1989.87C43.1385 2087.43 -71.6095 2321.55 65.1555 2432.08C406.207 2745.34 936.351 2231.24 1459.54 1695.68C1994.66 1145.45 2151.18 1035.18 2207.2 887.45C2270.93 733.357 2207.2 729.89 2191.7 670.45Z" />
+                    </svg>
+                    Microsoft Teams Meeting
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Join this coaching session online</p>
+                </div>
+                <a 
+                  href={session.meetingUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex h-8 items-center justify-center rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 focus-visible:outline-none"
+                >
+                  Join Meeting
+                </a>
+              </div>
+            </div>
+          )}
+          
           {/* Calendar invite status */}
           {session.status === 'scheduled' && (
             <div className="flex items-center mt-1">
@@ -331,8 +356,13 @@ function SessionCard({ session }: { session: CoachingSession }) {
         {session.status === 'scheduled' && isInFuture && (
           <>
             {session.meetingUrl ? (
-              <Button>
-                <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer">
+              <Button asChild>
+                <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer" className="flex items-center">
+                  {session.meetingType === 'teams' && (
+                    <svg className="w-4 h-4 mr-2" viewBox="0 0 2228 2500" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M2191.7 670.45C2148.31 468.015 2074.22 372.788 2005.02 257.95L2004.73 257.398C1766.44 -127.645 1208.2 -109.144 985.365 286.301C983.43 289.103 981.495 291.904 979.56 294.972C979.56 294.972 978.46 296.628 977.924 297.446C848.727 498.755 681.742 777.787 493.412 1127.76C364.49 1373.32 222.905 1659.41 83.9225 1989.87C43.1385 2087.43 -71.6095 2321.55 65.1555 2432.08C406.207 2745.34 936.351 2231.24 1459.54 1695.68C1994.66 1145.45 2151.18 1035.18 2207.2 887.45C2270.93 733.357 2207.2 729.89 2191.7 670.45Z" />
+                    </svg>
+                  )}
                   Join Meeting
                 </a>
               </Button>
