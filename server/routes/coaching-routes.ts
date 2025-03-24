@@ -1,8 +1,10 @@
 import express, { Router, Request, Response } from 'express';
 import { db } from '../db';
-import { coachingSessions } from '@shared/schema';
+import { coachingSessions, coaches, users } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { requireAuth } from '../middleware/auth';
+import { sendCalendarInvite } from '../utils/calendar';
+import type { CalendarEvent } from '../utils/calendar';
 
 export const coachingRouter = Router();
 
@@ -200,28 +202,57 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
     // For meeting updates, automatically trigger a calendar update if invites were previously sent
     if (needsCalendarUpdate && session.meetingUrl) {
       try {
-        // Call the calendar invite endpoint to regenerate the invite
-        const updateResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/calendar-invite`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Cookie': req.headers.cookie || ''
+        // Get the coach and user information for the calendar invite
+        const coach = await db.query.coaches.findFirst({
+          where: eq(coaches.id, session.coachId),
+          with: {
+            user: true
           }
         });
-        
-        const updateResult = await updateResponse.json();
-        
-        // If calendar update was successful, include the details in the response
-        if (updateResult.success) {
-          return res.json({
-            success: true,
-            data: updatedSession[0],
-            calendarUpdate: {
+
+        const user = await db.query.users.findFirst({
+          where: eq(users.id, session.userId)
+        });
+
+        if (coach?.user && user) {
+          // Create the calendar event data
+          const calendarEvent: CalendarEvent = {
+            title: `Coaching Session: ${updatedSession[0].topic || 'Discussion'}`,
+            description: updatedSession[0].notes || '',
+            startTime: new Date(updatedSession[0].scheduledAt),
+            endTime: new Date(new Date(updatedSession[0].scheduledAt).getTime() + updatedSession[0].duration * 60000),
+            location: session.meetingUrl,
+            url: session.meetingUrl,
+            organizer: {
+              name: coach.user.displayName || coach.user.username,
+              email: coach.user.email
+            },
+            attendees: [
+              {
+                name: user.displayName || user.username,
+                email: user.email
+              }
+            ]
+          };
+
+          // Send updated calendar invite
+          const result = await sendCalendarInvite(calendarEvent);
+          
+          if (result.success) {
+            // Reset the meetingNeedsUpdate flag
+            await db.update(coachingSessions)
+              .set({ meetingNeedsUpdate: false })
+              .where(eq(coachingSessions.id, sessionId));
+              
+            return res.json({
               success: true,
-              message: 'Calendar invite has been updated and sent to participants',
-              details: updateResult.meeting
-            }
-          });
+              data: {...updatedSession[0], meetingNeedsUpdate: false},
+              calendarUpdate: {
+                success: true,
+                message: 'Calendar invite has been updated and sent to participants'
+              }
+            });
+          }
         }
       } catch (calendarError) {
         console.error('[Coaching] Error regenerating calendar invite:', calendarError);
