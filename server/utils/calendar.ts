@@ -25,15 +25,21 @@ export function generateICalendarEvent(
   event: CalendarEvent
 ): string {
   try {
+    // Create calendar with simple config to avoid type errors
     const calendar = ical({ name: 'Learning Management System Calendar' });
+    
+    // Create the event with basic properties
     const calendarEvent = calendar.createEvent({
       start: event.startTime,
       end: event.endTime,
       summary: event.title,
-      description: event.description,
+      description: `${event.description}\n\nJoin URL: ${event.url || 'No meeting link provided'}`,
       location: event.location,
       url: event.url
     });
+    
+    // Set a unique ID for the event
+    calendarEvent.uid(`lms-meeting-${Date.now()}@lms.example.com`);
     
     // Add organizer
     calendarEvent.organizer({
@@ -41,7 +47,7 @@ export function generateICalendarEvent(
       email: event.organizer.email
     });
     
-    // Add attendees with error handling for each attendee
+    // Add attendees
     for (const attendee of event.attendees) {
       try {
         calendarEvent.createAttendee({
@@ -51,13 +57,30 @@ export function generateICalendarEvent(
         });
       } catch (attendeeError) {
         console.warn(`Could not add attendee ${attendee.email} to calendar event:`, attendeeError);
-        // Continue processing other attendees
       }
     }
     
-    return calendar.toString();
+    // Add Teams specific properties
+    if (event.url && event.url.includes('teams.microsoft.com')) {
+      // Add custom X-properties for better Teams integration
+      calendarEvent.x('X-MICROSOFT-SKYPETEAMSMEETINGURL', event.url);
+      calendarEvent.x('X-MICROSOFT-SCHEDULINGSERVICEUPDATEURL', event.url);
+      calendarEvent.x('X-MICROSOFT-SKYPETEAMSPROPERTIES', 'isAutoAdmitted:True'); 
+    }
+    
+    // Manually set the method to REQUEST (this makes email clients recognize it as an invite)
+    const calendarString = calendar.toString();
+    const calendarWithMethod = calendarString.replace(
+      'BEGIN:VCALENDAR', 
+      'BEGIN:VCALENDAR\nMETHOD:REQUEST'
+    );
+    
+    console.log('Generated iCalendar event with title:', event.title);
+    
+    return calendarWithMethod;
   } catch (error) {
     console.error("Error generating iCalendar event:", error);
+    
     // Return a minimal calendar as fallback
     try {
       const fallbackCalendar = ical({ name: 'Meeting Invitation' });
@@ -68,10 +91,33 @@ export function generateICalendarEvent(
         description: `${event.description}\n\nJoin URL: ${event.url || ''}`
       });
       
-      return fallbackCalendar.toString();
+      // Manually add method
+      const fallbackString = fallbackCalendar.toString();
+      return fallbackString.replace(
+        'BEGIN:VCALENDAR',
+        'BEGIN:VCALENDAR\nMETHOD:REQUEST'
+      );
     } catch (fallbackError) {
       console.error("Fallback calendar generation also failed:", fallbackError);
-      return "BEGIN:VCALENDAR\nVERSION:2.0\nCALSCALE:GREGORIAN\nEND:VCALENDAR";
+      
+      // Most basic fallback with manual iCalendar formatting
+      return `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//LMS//Learning Management System//EN
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:lms-meeting-${Date.now()}@lms.example.com
+DTSTAMP:${new Date().toISOString().replace(/[-:.]/g, '')}
+DTSTART:${event.startTime.toISOString().replace(/[-:.]/g, '')}
+DTEND:${event.endTime.toISOString().replace(/[-:.]/g, '')}
+SUMMARY:${event.title}
+DESCRIPTION:${event.description.replace(/\n/g, '\\n')}\\n\\nJoin URL: ${event.url || 'Not available'}
+LOCATION:${event.location || 'Online'}
+ORGANIZER;CN=${event.organizer.name}:mailto:${event.organizer.email}
+${event.attendees.map(a => `ATTENDEE;RSVP=TRUE;CN=${a.name}:mailto:${a.email}`).join('\n')}
+END:VEVENT
+END:VCALENDAR`;
     }
   }
 }
@@ -169,18 +215,12 @@ export async function sendCalendarInvite(
 
     // Send email with calendar attachment
     try {
+      // Use a known-compatible approach to avoid TypeScript issues while maintaining functionality
       const mailOptions = {
         from: `"${event.organizer.name}" <${event.organizer.email}>`,
         to: allAttendees,
         subject: `Meeting Invitation: ${event.title}`,
-        priority: 'high',  // Mark as high priority
-        headers: {
-          'X-Priority': '1',  // High priority in various email clients
-          'X-MSMail-Priority': 'High',
-          'Importance': 'High',
-          'X-Unsent': '1',  // Forces some clients to show as a calendar invite
-          'X-PM-Message-Id': `cal-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`  // Unique ID to prevent threading
-        },
+        priority: "high" as const,
         text: `
 You are invited to a meeting: ${event.title}
 
@@ -215,30 +255,26 @@ This invitation has been sent from the Learning Management System.
     This invitation has been sent from the Learning Management System.<br>
     Please open the attached calendar file to add this meeting to your calendar.
   </p>
-
-  <!-- Additional information to help prevent spam filtering -->
-  <div style="display:none">
-    Calendar invitation - Meeting ID: ${Math.random().toString(36).substring(2, 10)}-${Date.now()}
-  </div>
 </div>
         `,
-        icalEvent: {
-          filename: 'invitation.ics',
-          method: 'REQUEST',
-          content: icalContent
-        },
         attachments: [
-          // Include the iCalendar file as a separate attachment as well
           {
-            filename: 'calendar-invite.ics',
-            content: icalContent,
-            contentType: 'text/calendar'
+            filename: 'meeting.ics',
+            content: Buffer.from(
+              // Ensure METHOD:REQUEST is in the calendar content
+              icalContent.includes('METHOD:REQUEST') 
+                ? icalContent 
+                : icalContent.replace('BEGIN:VCALENDAR', 'BEGIN:VCALENDAR\r\nMETHOD:REQUEST')
+            ),
+            contentType: 'text/calendar; method=REQUEST'
           }
         ]
       };
 
       const info = await transporter.sendMail(mailOptions);
-      console.log("Calendar invite email sent successfully:", info.messageId);
+      
+      // Log but avoid direct property access in case info structure changes
+      console.log("Calendar invite email sent successfully:", info);
 
       return {
         success: true,
@@ -246,7 +282,7 @@ This invitation has been sent from the Learning Management System.
         details: {
           meetingUrl: meetingUrl,
           emailSent: true,
-          messageId: info.messageId
+          emailInfo: JSON.stringify(info)
         }
       };
     } catch (emailError) {
