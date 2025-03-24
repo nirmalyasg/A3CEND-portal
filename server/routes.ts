@@ -18,6 +18,7 @@ import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/o
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
 import { calendarRouter } from "./routes/calendar";
+import { emailTestRouter } from "./routes/email-test"; // New email testing routes
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -123,6 +124,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/linkedin", linkedInRouter); // Added route registration
   app.use("/api/calendar", calendarRouter); // Calendar integration routes
   app.use("/api/coaching-sessions", coachingRouter); // Coaching session routes
+  app.use("/api/email", emailTestRouter); // Email testing routes
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
