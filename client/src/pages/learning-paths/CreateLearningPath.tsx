@@ -107,7 +107,10 @@ export function CreateLearningPath() {
       console.log("Submitting learning path:", formData);
       const response = await apiRequest("/api/learning-paths", { 
         method: "POST",
-        data: formData
+        body: JSON.stringify(formData),
+        headers: {
+          "Content-Type": "application/json"
+        }
       });
 
       if (!response) {

@@ -16,7 +16,7 @@ import AssessmentDetailsPage from "@/pages/assessment-details";
 import CoachingProfilePage from "@/pages/coaching-profile";
 import LearningPathsPage from "@/pages/learning-paths-page";
 import { CreateLearningPath } from "@/pages/learning-paths/CreateLearningPath";
-import LearningPathDetails from "@/pages/learning-paths/[id]";
+import LearningPathDetails from "@/pages/learning-paths/LearningPathDetails";
 import SkillsPage from "@/pages/skills-page";
 import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
