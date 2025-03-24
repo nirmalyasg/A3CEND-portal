@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Trash2 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -70,13 +70,13 @@ export default function LomingerImportPage() {
           <CardHeader>
             <CardTitle>Lominger Competencies Import</CardTitle>
             <CardDescription>
-              Import the 38 Lominger Competencies into your skills database. This will create or update skills and detailed skill profiles based on the Korn/Ferry Lominger framework.
+              Import the 38 Lominger Competencies into your skills database. This will create or update skills based on the Korn/Ferry Lominger framework and remove all non-Lominger competencies to ensure a standardized framework.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {importStats ? (
               <div className="space-y-4">
-                <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-5">
                   <StatCard
                     title="Competency Areas Created"
                     value={importStats.competencyAreasCreated}
@@ -93,6 +93,11 @@ export default function LomingerImportPage() {
                     icon={<CheckCircle2 className="h-5 w-5 text-blue-500" />}
                   />
                   <StatCard
+                    title="Non-Lominger Skills Removed"
+                    value={importStats.skillsRemoved}
+                    icon={<Trash2 className="h-5 w-5 text-orange-500" />}
+                  />
+                  <StatCard
                     title="Errors"
                     value={importStats.errors}
                     icon={<AlertCircle className="h-5 w-5 text-red-500" />}
@@ -101,7 +106,7 @@ export default function LomingerImportPage() {
                 <div className="p-4 border rounded-md bg-green-50">
                   <p className="text-green-700 font-medium">Import Completed Successfully</p>
                   <p className="text-sm text-green-600 mt-1">
-                    The Lominger competencies have been imported into your skills database.
+                    The Lominger competencies have been imported into your skills database. All non-Lominger skills have been removed to ensure a clean competency framework.
                   </p>
                 </div>
               </div>
