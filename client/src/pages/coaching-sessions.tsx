@@ -537,9 +537,27 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
       
       return response;
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
-      toast({ title: "Session updated successfully" });
+      
+      // Check if calendar was updated automatically
+      if (response.calendarUpdate?.success) {
+        toast({ 
+          title: "Session updated successfully", 
+          description: "Calendar invites have been updated and sent to participants",
+        });
+      } else if (response.message?.includes('Calendar')) {
+        toast({ 
+          title: "Session updated successfully", 
+          description: "Note: You'll need to regenerate the calendar invite to notify participants of changes",
+          variant: "warning",
+        });
+      } else {
+        toast({ 
+          title: "Session updated successfully" 
+        });
+      }
+      
       onUpdated();
     },
     onError: (error: Error) => {

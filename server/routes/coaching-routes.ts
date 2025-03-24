@@ -132,7 +132,14 @@ coachingRouter.post('/', requireAuth, async (req: Request, res: Response) => {
 coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) => {
   try {
     const sessionId = parseInt(req.params.id);
-    const { status, notes } = req.body;
+    const { 
+      status, 
+      notes, 
+      scheduledAt, 
+      duration, 
+      topic, 
+      meetingType 
+    } = req.body;
 
     if (isNaN(sessionId)) {
       return res.status(400).json({
@@ -161,18 +168,73 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
       });
     }
 
+    // Check if time or date was changed
+    const timeChanged = scheduledAt && new Date(scheduledAt).getTime() !== new Date(session.scheduledAt).getTime();
+    const durationChanged = duration && duration !== session.duration;
+    const detailsChanged = 
+      (topic && topic !== session.topic) || 
+      (meetingType && meetingType !== session.meetingType);
+    
+    // Only reset the calendar invite flag if time or other important details changed
+    const shouldResetCalendarInvite = timeChanged || durationChanged || detailsChanged;
+    
+    // Flag to track if we need to regenerate calendar invites
+    const needsCalendarUpdate = shouldResetCalendarInvite && session.calendarInviteSent;
+
     // Update the session
     const updatedSession = await db.update(coachingSessions)
       .set({ 
         status: status || session.status,
-        notes: notes !== undefined ? notes : session.notes
+        notes: notes !== undefined ? notes : session.notes,
+        scheduledAt: scheduledAt ? new Date(scheduledAt) : session.scheduledAt,
+        duration: duration || session.duration,
+        topic: topic || session.topic,
+        meetingType: meetingType || session.meetingType,
+        // Reset calendar invite flag if scheduling changed
+        ...(shouldResetCalendarInvite && { calendarInviteSent: false }),
+        ...(shouldResetCalendarInvite && { meetingNeedsUpdate: true })
       })
       .where(eq(coachingSessions.id, sessionId))
       .returning();
 
+    // For meeting updates, automatically trigger a calendar update if invites were previously sent
+    if (needsCalendarUpdate && session.meetingUrl) {
+      try {
+        // Call the calendar invite endpoint to regenerate the invite
+        const updateResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/coaching-session/${sessionId}/calendar-invite`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Cookie': req.headers.cookie || ''
+          }
+        });
+        
+        const updateResult = await updateResponse.json();
+        
+        // If calendar update was successful, include the details in the response
+        if (updateResult.success) {
+          return res.json({
+            success: true,
+            data: updatedSession[0],
+            calendarUpdate: {
+              success: true,
+              message: 'Calendar invite has been updated and sent to participants',
+              details: updateResult.meeting
+            }
+          });
+        }
+      } catch (calendarError) {
+        console.error('[Coaching] Error regenerating calendar invite:', calendarError);
+        // We continue even if calendar update fails - the main update was successful
+      }
+    }
+
     return res.json({
       success: true,
-      data: updatedSession[0]
+      data: updatedSession[0],
+      ...(needsCalendarUpdate && !session.meetingUrl ? {
+        message: 'Session updated. Calendar invite needs to be generated.'
+      } : {})
     });
   } catch (error) {
     console.error('[Coaching] Error updating coaching session:', error);
