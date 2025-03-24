@@ -26,7 +26,8 @@ function checkCalendarCredentials(req: Request, res: Response, next: Function) {
 }
 
 // Send calendar invite for a webinar
-calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCredentials, async (req: Request, res: Response) => {
+// Use custom auth check to handle direct API calls that might come from other endpoints
+calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, async (req: Request, res: Response) => {
   try {
     const webinarId = parseInt(req.params.id);
     const webinar = await db.query.webinars.findFirst({

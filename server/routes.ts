@@ -18,12 +18,12 @@ import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/o
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
 import { calendarRouter } from "./routes/calendar";
+import { sendCalendarInvite } from "./utils/calendar";
 import { emailTestRouter } from "./routes/email-test"; // New email testing routes
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
 import { createTeamsMeeting } from "./utils/teams";
-import { sendCalendarInvite } from "./utils/calendar";
 import { SessionData } from "./utils/session";
 
 
@@ -651,23 +651,104 @@ export function registerRoutes(app: Express): Server {
       // If calendar update required and meeting URL exists (meaning calendar was sent before)
       if (shouldUpdateCalendar && webinar.meetingUrl) {
         try {
-          // Call the calendar invite endpoint to regenerate the invite
-          const updateResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/webinar/${webinarId}/calendar-invite`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Cookie': req.headers.cookie || '',
-              'Authorization': req.headers.authorization || ''
-            },
-            // Pass session credentials
-            credentials: 'same-origin'
+          // Directly call the regeneration function from the calendar utilities
+          // Instead of going through the HTTP endpoint
+          console.log("Regenerating calendar invite for webinar", webinarId);
+          
+          // Get the webinar with all details
+          const fullWebinar = await db.query.webinars.findFirst({
+            where: (webinars, { eq }) => eq(webinars.id, webinarId)
           });
           
-          if (!updateResponse.ok) {
-            throw new Error(`Calendar invite request failed with status: ${updateResponse.status}`);
+          if (!fullWebinar) {
+            throw new Error("Webinar not found when regenerating calendar invite");
           }
           
-          const updateResult = await updateResponse.json();
+          // Get attendees info
+          const attendees = await Promise.all([
+            // Get individual attendees
+            ...(fullWebinar.attendees || []).map(async (id) => {
+              const user = await db.query.users.findFirst({
+                where: (users, { eq }) => eq(users.id, id)
+              });
+              return { email: user?.email };
+            }),
+            // Get cohort attendees by getting the cohort with employeeIds
+            ...(fullWebinar.cohorts || []).map(async (cohortId) => {
+              // Get the employee cohort record with its employeeIds array
+              const cohort = await db.query.employeeCohorts.findFirst({
+                where: (cohorts, { eq }) => eq(cohorts.id, cohortId)
+              });
+              
+              if (!cohort || !cohort.employeeIds || cohort.employeeIds.length === 0) {
+                console.log(`No employees found for cohort ${cohortId}`);
+                return [];
+              }
+              
+              // Fetch the employee profiles for those IDs
+              const employees = await Promise.all(
+                cohort.employeeIds.map(async (employeeId) => {
+                  return await db.query.hrmsProfiles.findFirst({
+                    where: (profiles, { eq }) => eq(profiles.id, employeeId)
+                  });
+                })
+              );
+              
+              // Map to email objects and filter out undefined/null
+              return employees
+                .filter(emp => emp && emp.email)
+                .map(emp => ({ email: emp!.email! }));
+            })
+          ]);
+          
+          // Get current user/admin email
+          const currentUser = await db.query.users.findFirst({
+            where: (users, { eq }) => eq(users.id, req.user?.id || 1)
+          });
+          
+          // Combine all attendees including the admin user and flatten arrays
+          const validAttendees = [
+            // Include current admin user first to ensure they're the meeting organizer
+            { email: currentUser?.email || process.env.SMTP_USER || 'admin@example.com' },
+            // Include all other attendees
+            ...attendees
+              .flat()
+              .filter((attendee): attendee is { email: string } => 
+                Boolean(attendee?.email))
+          ].filter((value, index, self) => 
+            // Remove duplicates based on email
+            index === self.findIndex((t) => t.email === value.email));
+          
+          // Create calendar event
+          const calendarEvent = {
+            title: fullWebinar.title,
+            description: fullWebinar.description,
+            startTime: new Date(fullWebinar.scheduledAt),
+            endTime: new Date(new Date(fullWebinar.scheduledAt).getTime() + (fullWebinar.duration * 60000)),
+            location: fullWebinar.meetingUrl,
+            url: fullWebinar.meetingUrl,
+            organizer: {
+              name: "Learning Management System",
+              email: process.env.SMTP_USER || "lms@example.com"
+            },
+            attendees: validAttendees.map(a => ({ 
+              name: a.email.split('@')[0],
+              email: a.email 
+            }))
+          };
+          
+          // Send calendar invites
+          const result = await sendCalendarInvite(calendarEvent);
+          
+          // Use the result directly
+          const updateResult = {
+            success: true,
+            meeting: {
+              meetingUrl: fullWebinar.meetingUrl,
+              meetingId: fullWebinar.meetingId
+            },
+            calendarInvite: result
+          };
           
           // If calendar update was successful, include the details in the response
           if (updateResult.success) {
