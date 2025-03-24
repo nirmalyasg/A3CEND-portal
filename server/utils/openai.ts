@@ -291,7 +291,30 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
   recommendations: string[];
 }> {
   try {
+    // Validate incoming content
+    if (!assessmentContent || assessmentContent.length < 10) {
+      throw new Error(`Invalid assessment content: Too short (${assessmentContent.length} chars)`);
+    }
+
     console.log("Starting assessment report analysis with text length:", assessmentContent.length);
+    
+    // If text is very long, truncate it to avoid OpenAI token limits
+    const truncatedContent = assessmentContent.length > 100000 
+      ? assessmentContent.substring(0, 100000) + "... [Content truncated due to length]"
+      : assessmentContent;
+    
+    console.log(`Using ${truncatedContent.length} characters for analysis`);
+
+    // For very short content, let's use a fallback approach
+    if (truncatedContent.length < 100) {
+      console.log("Assessment content is very short, using simple analysis");
+      return {
+        summary: "The provided assessment document appears to be incomplete or contains minimal text. A proper analysis couldn't be performed.",
+        strengths: ["Document requires review", "Unable to extract meaningful strengths from limited content"],
+        developmentAreas: ["Document needs proper upload", "Assessment report may need to be rescanned or reformatted"],
+        recommendations: ["Reupload a complete assessment report", "Ensure the PDF is properly formatted and not password protected"]
+      };
+    }
 
     const response = await openai.chat.completions.create({
       model: "gpt-4",
@@ -315,11 +338,12 @@ Guidelines:
 - Use professional development terminology
 - Base all insights strictly on content from the assessment
 - Identify patterns across different assessment sections
-- Ensure recommendations directly address development areas`
+- Ensure recommendations directly address development areas
+- If the document appears to be an invalid or corrupted assessment, note this in your analysis`
         },
         {
           role: "user",
-          content: assessmentContent
+          content: truncatedContent
         }
       ],
       response_format: { type: "json_object" },
@@ -332,7 +356,8 @@ Guidelines:
       throw new Error("No response content from OpenAI");
     }
 
-    console.log('Assessment analysis raw response:', content);
+    console.log('Assessment analysis raw response length:', content.length);
+    console.log('Assessment analysis raw response (first 200 chars):', content.substring(0, 200));
 
     try {
       const result = JSON.parse(content);
@@ -350,7 +375,11 @@ Guidelines:
     }
   } catch (error) {
     console.error("Error analyzing assessment report:", error);
-    throw error;
+    // Provide a more informative error message that will be shown to the user
+    if (error instanceof Error) {
+      throw new Error(`Analysis failed: ${error.message}`);
+    }
+    throw new Error("An unexpected error occurred during assessment analysis");
   }
 }
 
