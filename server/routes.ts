@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { documentsRouter } from "./routes/documents";
 import { learningPathsRouter } from "./routes/learning-paths";
 import { skillFrameworkRouter } from "./routes/skill-framework";
+import { roleSkillsRouter } from "./routes/role-skills";
 import { coachingRouter } from "./routes/coaching-routes";
 import express from "express";
 import session from "express-session";
@@ -122,6 +123,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/documents", documentsRouter);
   app.use("/api/learning-paths", learningPathsRouter);
   app.use("/api", skillFrameworkRouter);
+  app.use("/api/role-skills", roleSkillsRouter); // Added dedicated role-skills router
   app.use("/api/linkedin", linkedInRouter); // Added route registration
   app.use("/api/calendar", calendarRouter); // Calendar integration routes
   app.use("/api/coaching-sessions", coachingRouter); // Coaching session routes
