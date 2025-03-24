@@ -250,14 +250,16 @@ function SessionCard({ session, onEditSession }: {
             </Button>
           </div>
         )}
-        {/* If no meeting URL exists, show the generate button */}
+        {/* Only show the generate button if no meeting URL exists */}
         {!session.meetingUrl && isUpcoming && !isCancelled && (
           <CalendarInviteButton sessionId={session.id} />
         )}
         
-        {/* If meeting exists and needs update, show the update button */}
+        {/* Show informational message if meeting needs update but calendar will update automatically */}
         {session.meetingUrl && session.meetingNeedsUpdate && isUpcoming && !isCancelled && (
-          <CalendarInviteButton sessionId={session.id} needsUpdate={true} />
+          <div className="w-full p-3 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
+            Calendar invite will be updated automatically when you edit this session.
+          </div>
         )}
       </CardFooter>
     </Card>
@@ -567,13 +569,18 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
       if (response.calendarUpdate?.success) {
         toast({ 
           title: "Session updated successfully", 
-          description: "Calendar invites have been updated and sent to participants",
+          description: "Calendar invites have been automatically updated and sent to participants",
+        });
+      } else if (response.data?.meetingNeedsUpdate && response.data?.meetingUrl) {
+        // Meeting exists but needs update
+        toast({ 
+          title: "Session updated successfully", 
+          description: "Calendar invites will be updated automatically when you save your changes",
         });
       } else if (response.message?.includes('Calendar')) {
         toast({ 
           title: "Session updated successfully", 
-          description: "Note: You'll need to regenerate the calendar invite to notify participants of changes",
-          variant: "destructive",
+          description: "Calendar invite needs to be generated for this session",
         });
       } else {
         toast({ 
