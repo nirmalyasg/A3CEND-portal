@@ -1,17 +1,21 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkles, 
+         CheckCircle, AlertCircle, ArrowRight, FileType } from "lucide-react";
+import { useState, useEffect } from "react";
 import { HrmsProfile, TmsProfile, UserDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
 import { AssignedLearningPaths } from "@/components/assigned-learning-paths";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 
 interface DocumentResponse {
   id: number;
@@ -22,6 +26,13 @@ interface DocumentResponse {
     description?: string;
     fileSize?: number;
     mimeType?: string;
+    assessmentInsights?: {
+      summary: string;
+      strengths: string[];
+      developmentAreas: string[];
+      recommendations: string[];
+    };
+    analyzedAt?: string;
   };
 }
 
