@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { UserGoals } from "@/components/user-goals";
 
 type CombinedProfile = {
   hrms: HrmsProfile;
@@ -206,6 +207,9 @@ export default function UserProfilePage() {
         <h1 className="text-2xl font-bold mb-6">User Profile</h1>
 
         <div className="grid gap-6">
+          {/* User Goals Component */}
+          <UserGoals />
+          
           {/* HRMS Profile Card */}
           <Card>
             <CardHeader>
