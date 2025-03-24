@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession, Coach as SchemaCoach } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -549,6 +549,8 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
     },
   });
   
+  console.log("Initial date value:", new Date(session.scheduledAt).toISOString());
+  
   // For debugging the date handling
   useEffect(() => {
     console.log("Current form values:", form.getValues());
@@ -605,6 +607,8 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
   });
 
   const onSubmit = (data: EditSessionValues) => {
+    console.log('Edit form submitting with date:', data.scheduledAt);
+    console.log('Date converted to Date object:', new Date(data.scheduledAt).toISOString());
     updateMutation.mutate(data);
   };
 

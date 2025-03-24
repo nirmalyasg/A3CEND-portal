@@ -170,8 +170,17 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
       });
     }
 
-    // Check if time or date was changed
-    const timeChanged = scheduledAt && new Date(scheduledAt).getTime() !== new Date(session.scheduledAt).getTime();
+    // Check if time or date was changed - convert both to ISO string for consistent comparison
+    const scheduledAtDate = scheduledAt ? new Date(scheduledAt) : null;
+    const sessionScheduledDate = new Date(session.scheduledAt);
+    
+    console.log('Original session date:', sessionScheduledDate.toISOString());
+    console.log('New session date:', scheduledAtDate ? scheduledAtDate.toISOString() : 'unchanged');
+    
+    // Compare dates using ISO strings for more accurate comparison
+    const timeChanged = scheduledAtDate && 
+      scheduledAtDate.toISOString() !== sessionScheduledDate.toISOString();
+    
     const durationChanged = duration && duration !== session.duration;
     const detailsChanged = 
       (topic && topic !== session.topic) || 
