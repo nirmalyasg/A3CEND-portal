@@ -70,7 +70,7 @@ export default function LomingerImportPage() {
           <CardHeader>
             <CardTitle>Lominger Competencies Import</CardTitle>
             <CardDescription>
-              Import the 38 Lominger Competencies into your skills database. This will create or update skills based on the Korn/Ferry Lominger framework and remove all non-Lominger competencies to ensure a standardized framework.
+              Import the 38 Lominger Competencies into your skills database. This will REMOVE ALL existing skills and replace them with the standardized Korn/Ferry Lominger competency framework.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -93,7 +93,7 @@ export default function LomingerImportPage() {
                     icon={<CheckCircle2 className="h-5 w-5 text-blue-500" />}
                   />
                   <StatCard
-                    title="Non-Lominger Skills Removed"
+                    title="All Skills Removed"
                     value={importStats.skillsRemoved}
                     icon={<Trash2 className="h-5 w-5 text-orange-500" />}
                   />
@@ -106,7 +106,7 @@ export default function LomingerImportPage() {
                 <div className="p-4 border rounded-md bg-green-50">
                   <p className="text-green-700 font-medium">Import Completed Successfully</p>
                   <p className="text-sm text-green-600 mt-1">
-                    The Lominger competencies have been imported into your skills database. All non-Lominger skills have been removed to ensure a clean competency framework.
+                    The Lominger competencies have been imported into your skills database. All previous skills have been completely removed and replaced with the 38 standardized Lominger competencies.
                   </p>
                 </div>
               </div>
@@ -114,7 +114,7 @@ export default function LomingerImportPage() {
               <div className="p-4 border rounded-md bg-yellow-50">
                 <p className="text-yellow-700 font-medium">Ready to Import</p>
                 <p className="text-sm text-yellow-600 mt-1">
-                  Click the button below to start importing the 38 Lominger competencies. This process will update your skills database with competencies like "Ensures Accountability", "Action Oriented", "Strategic Mindset", and more.
+                  Click the button below to start importing the 38 Lominger competencies. WARNING: This process will REMOVE ALL existing skills and replace them with competencies like "Ensures Accountability", "Action Oriented", "Strategic Mindset", and more.
                 </p>
               </div>
             )}
