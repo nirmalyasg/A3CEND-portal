@@ -421,7 +421,12 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
                   type="datetime-local"
                   {...field}
                   value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => field.onChange(e.target.value)}
+                  onChange={(e) => {
+                    console.log("Raw datetime value:", e.target.value);
+                    const date = new Date(e.target.value);
+                    console.log("ISO date:", date.toISOString());
+                    field.onChange(date.toISOString());
+                  }}
                 />
               </FormControl>
               <FormMessage />
@@ -626,7 +631,12 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
                   type="datetime-local"
                   {...field}
                   value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => field.onChange(e.target.value)}
+                  onChange={(e) => {
+                    console.log("Raw datetime value:", e.target.value);
+                    const date = new Date(e.target.value);
+                    console.log("ISO date:", date.toISOString());
+                    field.onChange(date.toISOString());
+                  }}
                 />
               </FormControl>
               <FormMessage />
