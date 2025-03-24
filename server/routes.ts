@@ -620,7 +620,7 @@ export function registerRoutes(app: Express): Server {
       }
       
       // Normalize the data for update
-      const updateData: Partial<Webinar> = {
+      const updateData = {
         ...req.body
       };
       
@@ -656,9 +656,16 @@ export function registerRoutes(app: Express): Server {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Cookie': req.headers.cookie || ''
-            }
+              'Cookie': req.headers.cookie || '',
+              'Authorization': req.headers.authorization || ''
+            },
+            // Pass session credentials
+            credentials: 'same-origin'
           });
+          
+          if (!updateResponse.ok) {
+            throw new Error(`Calendar invite request failed with status: ${updateResponse.status}`);
+          }
           
           const updateResult = await updateResponse.json();
           
