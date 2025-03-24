@@ -40,6 +40,7 @@ import SkillAnalyticsPage from "@/pages/skill-analytics";
 import RoleDetailsPage from "@/pages/role-details";
 import ElearningPage from "@/pages/elearning-page";
 import TeamsConfigPage from "@/pages/teams-config";
+import EmailTestPage from "@/pages/email-test";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -99,6 +100,7 @@ function AppRoutes() {
       
       {/* Configuration Routes */}
       <Route path="/teams-config" element={<ProtectedRoute><TeamsConfigPage /></ProtectedRoute>} />
+      <Route path="/email-test" element={<ProtectedRoute><EmailTestPage /></ProtectedRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

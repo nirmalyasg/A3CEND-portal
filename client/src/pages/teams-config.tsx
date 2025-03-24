@@ -321,17 +321,28 @@ export default function TeamsConfigPage() {
                 For detailed Microsoft Graph API documentation, visit the official Microsoft documentation.
               </AlertDescription>
             </Alert>
-            <Button variant="outline" asChild>
-              <a 
-                href="https://learn.microsoft.com/en-us/graph/api/resources/onlinemeeting?view=graph-rest-1.0" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="flex items-center"
-              >
-                Microsoft Graph API Documentation
-                <ExternalLink className="ml-2 h-4 w-4" />
-              </a>
-            </Button>
+            <div className="flex flex-col space-y-2 sm:flex-row sm:space-y-0 sm:space-x-2">
+              <Button variant="outline" asChild>
+                <a 
+                  href="https://learn.microsoft.com/en-us/graph/api/resources/onlinemeeting?view=graph-rest-1.0" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="flex items-center"
+                >
+                  Microsoft Graph API Documentation
+                  <ExternalLink className="ml-2 h-4 w-4" />
+                </a>
+              </Button>
+              <Button variant="secondary" asChild>
+                <a 
+                  href="/email-test" 
+                  className="flex items-center"
+                >
+                  Test Email Configuration
+                  <Mail className="ml-2 h-4 w-4" />
+                </a>
+              </Button>
+            </div>
           </CardFooter>
         </Card>
       </div>
