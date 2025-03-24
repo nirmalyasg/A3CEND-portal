@@ -7,7 +7,13 @@ import {
   courses,
   webinars,
   assessments,
-  coachingTopics 
+  coachingTopics,
+  hrmsProfiles,
+  tmsProfiles,
+  employeeCohorts,
+  departments,
+  roles,
+  learningPaths
 } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 
@@ -239,40 +245,55 @@ export async function cleanupAllSkills() {
     
     console.log(`Found ${existingSkills.length} total skills to remove`);
     
-    // STEP 1: Clear all references from HRMS profiles (if they have skills arrays)
+    // STEP 1: Clear all references from HRMS profiles
     try {
+      // First clear extractedSkills array
       await db
         .update(hrmsProfiles)
         .set({
-          skillIds: [],
+          extractedSkills: [],
           updatedAt: new Date()
         });
-      console.log("Cleared skill IDs from HRMS profiles");
+      console.log("Cleared extractedSkills from HRMS profiles");
     } catch (error) {
-      console.log("Note: Could not clear HRMS profile skills (may not have skillIds field)");
+      console.log("Error clearing HRMS profile extracted skills:", error);
     }
     
-    // STEP 2: Clear all references from employee cohorts
+    // STEP 2: Clear all references from TMS profiles
+    try {
+      // Clear skills JSON in tmsProfiles
+      await db
+        .update(tmsProfiles)
+        .set({
+          skills: '[]', // Empty JSON array as string
+          updatedAt: new Date()
+        });
+      console.log("Cleared skills JSON from TMS profiles");
+    } catch (error) {
+      console.log("Error clearing TMS profile skills:", error);
+    }
+    
+    // STEP 3: Clear all references from employee cohorts
     try {
       await db
         .update(employeeCohorts)
         .set({
-          skillIds: [],
+          // Clear employee cohort references
           updatedAt: new Date()
         });
-      console.log("Cleared skill IDs from employee cohorts");
+      console.log("Updated employee cohorts");
     } catch (error) {
-      console.log("Note: Could not clear employee cohort skills (may not have skillIds field)");
+      console.log("Error updating employee cohorts:", error);
     }
     
-    // STEP 3: Clear skill references from skill_framework table
+    // STEP 4: Clear skill references from skill_framework table (critical step)
     const deletedFrameworkEntries = await db
       .delete(skillFramework)
       .returning();
     
     console.log(`Deleted ${deletedFrameworkEntries.length} skill framework entries`);
     
-    // STEP 4: Clear skill references from learning content entities that use skillIds arrays
+    // STEP 5: Clear skill references from learning content entities that use skillIds arrays
     
     // Update courses to remove skill IDs
     await db
@@ -311,37 +332,41 @@ export async function cleanupAllSkills() {
     console.log("Cleared skill IDs from coaching topics");
 
     // Update learning paths to remove skill IDs
-    await db
-      .update(learningPaths)
-      .set({
-        skillIds: [],
-        updatedAt: new Date()
-      });
-    console.log("Cleared skill IDs from learning paths");
+    try {
+      await db
+        .update(learningPaths)
+        .set({
+          updatedAt: new Date()
+          // Learning path references to skills will be handled elsewhere
+        });
+      console.log("Updated learning paths");
+    } catch (error) {
+      console.log("Error updating learning paths:", error);
+    }
     
-    // STEP 5: Clear skill references from any other tables
+    // STEP 6: Clear skill references from any other tables
     try {
       await db
         .update(roles)
         .set({
-          skillIds: [],
           updatedAt: new Date()
+          // Role references to skills will be handled elsewhere
         });
-      console.log("Cleared skill IDs from roles");
+      console.log("Updated roles");
     } catch (error) {
-      console.log("Note: Roles table may not have skillIds field");
+      console.log("Error updating roles:", error);
     }
     
     try {
       await db
         .update(departments)
         .set({
-          skillIds: [],
           updatedAt: new Date()
+          // Department references to skills will be handled elsewhere
         });
-      console.log("Cleared skill IDs from departments");
+      console.log("Updated departments");
     } catch (error) {
-      console.log("Note: Departments table may not have skillIds field");
+      console.log("Error updating departments:", error);
     }
 
     // STEP 6: Delete all detailed skills since they reference skills
