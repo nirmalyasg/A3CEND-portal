@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { importLomingerCompetencies } from '../utils/lominger-competencies-import';
+import { assignCompetenciesToRoles } from '../utils/assign-competencies';
 import { requireAuth, requireAdmin } from '../middleware/auth';
 
 // Create a router for the Lominger competencies endpoints
@@ -61,6 +62,27 @@ lomingerRouter.get('/start-import', requireAuth, requireAdmin, async (req, res) 
     res.status(500).json({
       success: false,
       message: 'Failed to run direct Lominger competencies import',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Route to assign Lominger competencies to roles
+lomingerRouter.get('/assign-to-roles', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    console.log("Starting to assign Lominger competencies to roles...");
+    const result = await assignCompetenciesToRoles();
+    console.log("Assignment completed successfully:", result);
+    res.json({
+      success: true,
+      message: 'Lominger competencies assigned to roles successfully',
+      stats: result
+    });
+  } catch (error) {
+    console.error('Error assigning Lominger competencies to roles:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to assign Lominger competencies to roles',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
