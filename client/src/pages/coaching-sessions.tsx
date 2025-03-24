@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Calendar, Clock, Edit, Loader2, AlertTriangle } from "lucide-react";
+import { Calendar, Clock, Edit, Loader2, AlertTriangle, AlertCircle } from "lucide-react";
 import { format, parseISO, isFuture, isPast } from "date-fns";
 import { z } from "zod";
 import { Link } from "wouter";
@@ -50,7 +50,7 @@ function TeamsSetupAlert() {
   );
 }
 
-function CalendarInviteButton({ sessionId }: { sessionId: number }) {
+function CalendarInviteButton({ sessionId, needsUpdate = false }: { sessionId: number, needsUpdate?: boolean }) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -68,8 +68,10 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
       
       if (result.success) {
         toast({
-          title: "Calendar invite sent",
-          description: "Teams meeting has been created and calendar invites have been sent",
+          title: needsUpdate ? "Calendar invite updated" : "Calendar invite sent",
+          description: needsUpdate 
+            ? "Teams meeting has been updated and new calendar invites have been sent" 
+            : "Teams meeting has been created and calendar invites have been sent",
         });
         queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
       } else {
@@ -78,7 +80,7 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
     } catch (error) {
       console.error("Calendar invite error:", error);
       toast({
-        title: "Failed to send calendar invite",
+        title: `Failed to ${needsUpdate ? 'update' : 'send'} calendar invite`,
         description: error instanceof Error ? error.message : "Unknown error occurred",
         variant: "destructive",
       });
@@ -90,13 +92,13 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
   return (
     <Button 
       size="sm" 
-      variant="outline" 
-      className="w-full"
+      variant={needsUpdate ? "default" : "outline"}
+      className={`w-full ${needsUpdate ? 'bg-blue-600 hover:bg-blue-700' : ''}`}
       onClick={handleSendInvite}
       disabled={isLoading}
     >
       {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-      Generate Teams Meeting
+      {needsUpdate ? "Update Calendar Invite" : "Generate Teams Meeting"}
     </Button>
   );
 }
@@ -158,7 +160,12 @@ function SessionCard({ session, onEditSession }: {
         <div className="flex justify-between items-start">
           <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
           {session.meetingNeedsUpdate && (
-            <AlertCircle className="h-5 w-5 text-red-500" title="Calendar invite needs to be updated" />
+            <div className="group relative cursor-help">
+              <AlertCircle className="h-5 w-5 text-red-500" />
+              <span className="absolute hidden group-hover:inline-block bg-black text-white text-xs rounded px-2 py-1 -mt-1 ml-5 z-10">
+                Calendar invite needs to be updated
+              </span>
+            </div>
           )}
         </div>
         <div className="flex items-center space-x-2 mt-1">
@@ -243,7 +250,15 @@ function SessionCard({ session, onEditSession }: {
             </Button>
           </div>
         )}
-        {!session.meetingUrl && isUpcoming && !isCancelled && <CalendarInviteButton sessionId={session.id} />}
+        {/* If no meeting URL exists, show the generate button */}
+        {!session.meetingUrl && isUpcoming && !isCancelled && (
+          <CalendarInviteButton sessionId={session.id} />
+        )}
+        
+        {/* If meeting exists and needs update, show the update button */}
+        {session.meetingUrl && session.meetingNeedsUpdate && isUpcoming && !isCancelled && (
+          <CalendarInviteButton sessionId={session.id} needsUpdate={true} />
+        )}
       </CardFooter>
     </Card>
   );
