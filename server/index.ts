@@ -11,6 +11,7 @@ import session from "express-session";
 import { setupAuth } from "./auth";
 import * as elearningRoutes from "./routes/elearning";
 import { calendarRouter } from "./routes/calendar";
+import { emailTestRouter } from "./routes/email-test";
 
 const app = express();
 
