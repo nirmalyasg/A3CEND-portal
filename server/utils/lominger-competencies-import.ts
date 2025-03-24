@@ -228,7 +228,7 @@ export async function importLomingerCompetencies() {
 
   try {
     // First, ensure all required competency areas exist
-    const competencyAreaNames = [...new Set(Object.values(CATEGORY_TO_COMPETENCY_AREA_MAP))];
+    const competencyAreaNames = Array.from(new Set(Object.values(CATEGORY_TO_COMPETENCY_AREA_MAP)));
     
     for (const areaName of competencyAreaNames) {
       // Check if the competency area already exists

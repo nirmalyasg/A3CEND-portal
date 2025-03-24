@@ -1,0 +1,149 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "@/hooks/use-toast";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useMutation } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ProtectedRoute } from "@/lib/protected-route";
+import { useAuth } from "@/lib/auth";
+
+export default function LomingerImportPage() {
+  const { user } = useAuth();
+  const [importStats, setImportStats] = useState<{
+    competencyAreasCreated: number;
+    skillsCreated: number;
+    skillsUpdated: number;
+    errors: number;
+  } | null>(null);
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("/api/lominger/import", {
+        method: "POST",
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      setImportStats(data.stats);
+      toast({
+        title: "Import successful",
+        description: `Imported Lominger competencies successfully`,
+        variant: "default",
+      });
+    },
+    onError: (error: Error) => {
+      console.error("Import failed:", error);
+      toast({
+        title: "Import failed",
+        description: error.message || "An error occurred during import",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Ensure only admin can access this page
+  if (!user?.isAdmin) {
+    return (
+      <ProtectedRoute>
+        <div className="container mx-auto py-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Not Authorized</CardTitle>
+              <CardDescription>
+                You must be an administrator to access this page.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
+      </ProtectedRoute>
+    );
+  }
+
+  return (
+    <ProtectedRoute>
+      <div className="container mx-auto py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Lominger Competencies Import</CardTitle>
+            <CardDescription>
+              Import the 38 Lominger Competencies into your skills database. This will create or update skills and detailed skill profiles based on the Korn/Ferry Lominger framework.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {importStats ? (
+              <div className="space-y-4">
+                <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+                  <StatCard
+                    title="Competency Areas Created"
+                    value={importStats.competencyAreasCreated}
+                    icon={<CheckCircle2 className="h-5 w-5 text-green-500" />}
+                  />
+                  <StatCard
+                    title="Skills Created"
+                    value={importStats.skillsCreated}
+                    icon={<CheckCircle2 className="h-5 w-5 text-green-500" />}
+                  />
+                  <StatCard
+                    title="Skills Updated"
+                    value={importStats.skillsUpdated}
+                    icon={<CheckCircle2 className="h-5 w-5 text-blue-500" />}
+                  />
+                  <StatCard
+                    title="Errors"
+                    value={importStats.errors}
+                    icon={<AlertCircle className="h-5 w-5 text-red-500" />}
+                  />
+                </div>
+                <div className="p-4 border rounded-md bg-green-50">
+                  <p className="text-green-700 font-medium">Import Completed Successfully</p>
+                  <p className="text-sm text-green-600 mt-1">
+                    The Lominger competencies have been imported into your skills database.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 border rounded-md bg-yellow-50">
+                <p className="text-yellow-700 font-medium">Ready to Import</p>
+                <p className="text-sm text-yellow-600 mt-1">
+                  Click the button below to start importing the 38 Lominger competencies. This process will update your skills database with competencies like "Ensures Accountability", "Action Oriented", "Strategic Mindset", and more.
+                </p>
+              </div>
+            )}
+          </CardContent>
+          <CardFooter>
+            <Button 
+              disabled={isPending || importStats !== null} 
+              onClick={() => mutate()}
+              className="w-full md:w-auto"
+            >
+              {isPending ? (
+                <>
+                  <Skeleton className="h-4 w-4 mr-2 rounded-full animate-spin" />
+                  Importing...
+                </>
+              ) : importStats ? (
+                "Import Completed"
+              ) : (
+                "Import Lominger Competencies"
+              )}
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+    </ProtectedRoute>
+  );
+}
+
+function StatCard({ title, value, icon }: { title: string; value: number; icon: React.ReactNode }) {
+  return (
+    <div className="bg-white p-4 rounded-lg border shadow-sm">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-medium text-gray-500">{title}</h3>
+        {icon}
+      </div>
+      <p className="text-2xl font-bold mt-2">{value}</p>
+    </div>
+  );
+}
