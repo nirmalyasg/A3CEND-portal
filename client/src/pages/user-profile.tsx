@@ -137,6 +137,35 @@ export default function UserProfilePage() {
       });
     },
   });
+  
+  // Extract assessment insights mutation
+  const extractAssessmentInsightsMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}/extract-assessment`);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to extract assessment insights');
+      }
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success) {
+        toast({
+          title: "Assessment Analyzed",
+          description: "The assessment has been successfully analyzed.",
+        });
+        // Refetch documents to update with new metadata
+        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Analysis Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLFormElement>) => {
@@ -222,35 +251,6 @@ export default function UserProfilePage() {
         return dateB.getTime() - dateA.getTime();
       })[0]
     : undefined;
-    
-  // Extract assessment insights mutation
-  const extractAssessmentInsightsMutation = useMutation({
-    mutationFn: async (documentId: number) => {
-      const response = await fetch(`/api/documents/${documentId}/extract-assessment`);
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to extract assessment insights');
-      }
-      return response.json();
-    },
-    onSuccess: (result) => {
-      if (result.success) {
-        toast({
-          title: "Assessment Analyzed",
-          description: "The assessment has been successfully analyzed.",
-        });
-        // Refetch documents to update with new metadata
-        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
-      }
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Analysis Failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
   
   return (
     <DashboardLayout>
