@@ -34,10 +34,10 @@ export default function CoachingPage() {
   const [open, setOpen] = useState(false);
   const [, setLocation] = useLocation();
 
-  // Query for all coaches (admin only)
+  // Query for all coaches (available for all users)
   const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
-    enabled: user?.isAdmin,
+    enabled: !!user?.id, // Enable for all authenticated users
   });
 
   // For regular users, get only assigned coaching topics from their learning paths
@@ -51,10 +51,10 @@ export default function CoachingPage() {
     queryKey: ["/api/skills"],
   });
 
-  // Fetch coaching topics
+  // Fetch coaching topics (available for all users)
   const { data: allCoachTopics, isLoading: loadingAllTopics } = useQuery<CoachTopic[]>({
     queryKey: ["/api/coaching-topics"],
-    enabled: user?.isAdmin,
+    enabled: !!user?.id, // Enable for all authenticated users
   });
 
   // Fetch user's coaching sessions
@@ -65,11 +65,8 @@ export default function CoachingPage() {
   // Extract the sessions from the API response
   const sessions = sessionsResponse?.success ? sessionsResponse.data : [];
 
-  // Use appropriate data based on user type
-  const coaches = user?.isAdmin ? allCoaches : allCoaches?.filter(coach => {
-    const assignedTopicIds = learningPathComponents?.coachingTopics?.map(t => t.coachId) || [];
-    return assignedTopicIds.includes(coach.id);
-  }) || [];
+  // Use all coaches for all user types to ensure everyone can see the coaches
+  const coaches = allCoaches || [];
 
   const coachTopics = user?.isAdmin ? allCoachTopics : learningPathComponents?.coachingTopics || [];
 
@@ -177,10 +174,7 @@ export default function CoachingPage() {
           <div>
             <h1 className="text-2xl font-bold">Coaching</h1>
             <p className="text-muted-foreground">
-              {user?.isAdmin
-                ? "Schedule and manage coaching sessions"
-                : "Your assigned coaching sessions from learning paths"
-              }
+              Browse available coaches and schedule coaching sessions
             </p>
           </div>
           <div className="flex gap-2">
@@ -219,10 +213,7 @@ export default function CoachingPage() {
             {!filteredCoaches || filteredCoaches.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground">
-                  {user?.isAdmin
-                    ? "No coaches have been added yet"
-                    : "You don't have any coaching sessions assigned in your learning paths"
-                  }
+No coaches are currently available in the system
                 </p>
               </div>
             ) : (
