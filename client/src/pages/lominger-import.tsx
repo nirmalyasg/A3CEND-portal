@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth";
 
 export default function LomingerImportPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [importStats, setImportStats] = useState<{
     competencyAreasCreated: number;
     skillsCreated: number;
