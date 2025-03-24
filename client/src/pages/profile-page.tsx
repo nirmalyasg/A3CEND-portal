@@ -390,11 +390,22 @@ export default function ProfilePage() {
                     Download
                   </a>
                 </Button>
-                {doc.documentType === 'resume' && (
+                {(doc.documentType === 'resume' || doc.documentType === 'assessment') && (
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => extractSkillsMutation.mutate(doc.id)}
+                    onClick={() => {
+                      if (doc.documentType === 'resume') {
+                        extractSkillsMutation.mutate(doc.id);
+                      } else if (doc.documentType === 'assessment') {
+                        // Extract insights from assessment
+                        toast({
+                          title: "Extracting Insights",
+                          description: "Analyzing your assessment to identify strengths and development areas..."
+                        });
+                        extractSkillsMutation.mutate(doc.id);
+                      }
+                    }}
                     disabled={extractSkillsMutation.isPending}
                   >
                     {extractSkillsMutation.isPending ? (
@@ -402,7 +413,7 @@ export default function ProfilePage() {
                     ) : (
                       <Sparkles className="h-4 w-4 mr-2" />
                     )}
-                    Extract Skills
+                    {doc.documentType === 'resume' ? 'Extract Skills' : 'Extract Insights'}
                   </Button>
                 )}
                 <Button
@@ -424,9 +435,64 @@ export default function ProfilePage() {
   </CardContent>
 </Card>
 
-{/* Goals & Objectives Section */}
+{/* Learning Paths & Development Section */}
 <div className="md:col-span-2 mt-6">
-  <UserGoals />
+  <div className="mb-8">
+    <div className="flex items-center justify-between mb-4">
+      <h2 className="text-2xl font-bold">My Development Journey</h2>
+    </div>
+    
+    <div className="grid grid-cols-1 gap-6">
+      {/* Step 1: Assessment Documentation */}
+      <div className="relative">
+        <div className="flex items-center mb-2">
+          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mr-2">
+            1
+          </div>
+          <h3 className="text-xl font-semibold">Assessment Documentation</h3>
+        </div>
+        <p className="text-muted-foreground mb-4 ml-10">
+          Upload your assessment report in the Documents section above. This will help identify your strengths and development areas.
+        </p>
+      </div>
+      
+      {/* Step 2: View Assigned Learning Paths */}
+      <div className="relative">
+        <div className="flex items-center mb-2">
+          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mr-2">
+            2
+          </div>
+          <h3 className="text-xl font-semibold">Learning Paths</h3>
+        </div>
+        <div className="ml-10">
+          <AssignedLearningPaths 
+            hasUploadedAssessment={documents?.some(doc => doc.documentType === 'assessment') || false}
+            hasExtractedInsights={profile?.skills?.length > 0 || false}
+            onCreateGoalFromPath={(pathId, pathTitle) => {
+              // This would typically navigate to goal creation with preset values
+              toast({
+                title: "Create Goal",
+                description: `Creating a goal for learning path: ${pathTitle}`,
+              });
+            }}
+          />
+        </div>
+      </div>
+      
+      {/* Step 3: Set Development Goals */}
+      <div className="relative">
+        <div className="flex items-center mb-2">
+          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mr-2">
+            3
+          </div>
+          <h3 className="text-xl font-semibold">Development Goals</h3>
+        </div>
+        <div className="ml-10">
+          <UserGoals />
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
       </div>
     </div>

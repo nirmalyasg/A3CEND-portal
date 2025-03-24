@@ -320,11 +320,11 @@ router.get("/:id/extract-skills", async (req, res) => {
       });
     }
 
-    // Check if document type is resume
-    if (document.documentType !== 'resume') {
+    // Check if document type is resume or assessment
+    if (document.documentType !== 'resume' && document.documentType !== 'assessment') {
       return res.status(400).json({
         success: false,
-        message: "Document is not a resume"
+        message: "Document must be a resume or assessment report"
       });
     }
 

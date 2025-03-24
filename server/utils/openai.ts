@@ -6,6 +6,8 @@ if (!process.env.OPENAI_API_KEY) {
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
+// This function is implemented below
+
 async function analyzeTextForSkills(text: string): Promise<string[]> {
   try {
     console.log("Starting skill analysis with text length:", text.length);
