@@ -665,7 +665,8 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Coaching Sessions endpoints
+  // Coaching Sessions endpoints (DEPRECATED - see line ~1640 for active implementation)
+  /*
   app.get("/api/coaching-sessions", async (req, res) => {
     try {
       const userId = (req.session as SessionData).userId;
@@ -675,6 +676,7 @@ export function registerRoutes(app: Express): Server {
           message: "Authentication required" 
         });
       }
+  */
 
       // Admin gets all coaching sessions
       if (req.user?.isAdmin) {
@@ -757,6 +759,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  /* Commenting out duplicate route - this is replaced by the implementation at line ~1667
   app.post("/api/coaching-sessions", async (req, res) => {
     try {
       const userId = (req.session as SessionData).userId;
@@ -766,6 +769,7 @@ export function registerRoutes(app: Express): Server {
           message: "Authentication required"
         });
       }
+  */
 
       // Validate required fields
       if (!req.body.coachId || !req.body.scheduledAt || !req.body.duration || !req.body.status) {
