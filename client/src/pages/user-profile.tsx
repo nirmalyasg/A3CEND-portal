@@ -46,10 +46,6 @@ export default function UserProfilePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
-
-  // Added to track if initial check was made
-  const [initialCheckDone, setInitialCheckDone] = useState(false);
 
   const { data: profile, isLoading } = useQuery<CombinedProfile>({
     queryKey: [`/api/users/${user?.id}/profile`],
@@ -60,6 +56,26 @@ export default function UserProfilePage() {
     queryKey: ['/api/documents'],
     enabled: !!user?.id,
   });
+  
+  // Determine active step without useEffect
+  let initialStep: 1 | 2 | 3 = 1;
+  
+  if (documents?.length) {
+    const hasAssessment = documents.some(doc => doc.documentType === 'assessment');
+    if (hasAssessment) {
+      const assessmentWithInsights = documents.find(
+        doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights
+      );
+      
+      if (assessmentWithInsights) {
+        initialStep = 3; // Has assessment with insights -> show goals
+      } else {
+        initialStep = 2; // Has assessment but no insights -> show analysis step
+      }
+    }
+  }
+  
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(initialStep);
 
   const uploadDocumentMutation = useMutation({
     mutationFn: async (formData: FormData) => {
@@ -271,17 +287,7 @@ export default function UserProfilePage() {
       })[0]
     : undefined;
   
-  // Set initial step if user has assessment reports but it wasn't set 
-  useEffect(() => {
-    if (documents && hasAssessmentReports && activeStep === 1 && !initialCheckDone) {
-      if (mostRecentAssessment?.metadata?.assessmentInsights) {
-        setActiveStep(3); // If has assessment analysis, go to goals step
-      } else {
-        setActiveStep(2); // If has assessment but no analysis, go to analysis step
-      }
-      setInitialCheckDone(true);
-    }
-  }, [documents, hasAssessmentReports, mostRecentAssessment, activeStep, initialCheckDone]);
+  // No useEffect needed anymore as we handle step determination during render
   
   return (
     <DashboardLayout>
