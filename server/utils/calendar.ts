@@ -163,6 +163,9 @@ export async function sendCalendarInvite(
     // Get all attendee emails as a comma-separated list for To field
     const allAttendees = event.attendees.map(a => a.email).join(", ");
     console.log(`Sending calendar invites to: ${allAttendees}`);
+    
+    // More detailed logging of attendees
+    console.log('Calendar attendees details:', event.attendees.map(a => `${a.name} <${a.email}>`));
 
     // Send email with calendar attachment
     try {
@@ -170,6 +173,14 @@ export async function sendCalendarInvite(
         from: `"${event.organizer.name}" <${event.organizer.email}>`,
         to: allAttendees,
         subject: `Meeting Invitation: ${event.title}`,
+        priority: 'high',  // Mark as high priority
+        headers: {
+          'X-Priority': '1',  // High priority in various email clients
+          'X-MSMail-Priority': 'High',
+          'Importance': 'High',
+          'X-Unsent': '1',  // Forces some clients to show as a calendar invite
+          'X-PM-Message-Id': `cal-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`  // Unique ID to prevent threading
+        },
         text: `
 You are invited to a meeting: ${event.title}
 
@@ -204,13 +215,26 @@ This invitation has been sent from the Learning Management System.
     This invitation has been sent from the Learning Management System.<br>
     Please open the attached calendar file to add this meeting to your calendar.
   </p>
+
+  <!-- Additional information to help prevent spam filtering -->
+  <div style="display:none">
+    Calendar invitation - Meeting ID: ${Math.random().toString(36).substring(2, 10)}-${Date.now()}
+  </div>
 </div>
         `,
         icalEvent: {
           filename: 'invitation.ics',
           method: 'REQUEST',
           content: icalContent
-        }
+        },
+        attachments: [
+          // Include the iCalendar file as a separate attachment as well
+          {
+            filename: 'calendar-invite.ics',
+            content: icalContent,
+            contentType: 'text/calendar'
+          }
+        ]
       };
 
       const info = await transporter.sendMail(mailOptions);
