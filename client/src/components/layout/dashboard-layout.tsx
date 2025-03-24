@@ -29,7 +29,8 @@ import {
   Trophy,
   Database,
   UserCog,
-  PanelRight
+  PanelRight,
+  User
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -120,16 +121,27 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Skills section with skill-related items
+  // Profile section with user's profile and goals
+  const profileSection: NavSection = {
+    id: "profile",
+    label: "Profile & Goals",
+    icon: User,
+    items: [
+      { to: "/user-profile", label: "My Profile", icon: User },
+      { to: "/skills", label: "My Skills", icon: Trophy },
+      { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 }
+    ]
+  };
+  
+  // Skills section for admin only
   const skillsSection: NavSection = {
     id: "skills",
-    label: "Skills & Competencies",
+    label: "Skills Management",
     icon: Award,
+    adminOnly: true,
     items: [
-      { to: "/skills", label: "My Skills", icon: Trophy },
       { to: "/skill-framework", label: "Skill Framework", icon: Network, adminOnly: true },
       { to: "/skill-management", label: "Skill Management", icon: Settings, adminOnly: true },
-      { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
       { to: "/lominger-import", label: "Lominger Import", icon: Database, adminOnly: true }
     ]
   };
@@ -181,6 +193,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     dashboardSection,
     learningSection,
     coachingSection,
+    profileSection,
     skillsSection
   ];
   
