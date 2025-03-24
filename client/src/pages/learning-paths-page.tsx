@@ -28,6 +28,7 @@ export default function LearningPathsPage() {
   });
 
   const handleCardClick = (id: number) => {
+    console.log(`Navigating to learning path details for ID: ${id}`);
     navigate(`/learning-paths/${id}`);
   };
 
