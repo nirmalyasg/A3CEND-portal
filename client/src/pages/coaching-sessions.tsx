@@ -1175,8 +1175,21 @@ export default function CoachingSessionsPage() {
     );
   }
 
-  // Handle the case where the response is in the format { success: true, data: [...] }
-  const sessionsArray = ((sessionResponse?.success ? sessionResponse.data : []) as CoachingSession[] || []);
+  // Handle different response formats gracefully
+  let sessionsArray: CoachingSession[] = [];
+  
+  if (sessionResponse) {
+    if (Array.isArray(sessionResponse)) {
+      sessionsArray = sessionResponse as CoachingSession[];
+    } else if (typeof sessionResponse === 'object') {
+      const responseObj = sessionResponse as any;
+      if (responseObj.success && Array.isArray(responseObj.data)) {
+        sessionsArray = responseObj.data;
+      } else if (responseObj.data && Array.isArray(responseObj.data)) {
+        sessionsArray = responseObj.data;
+      }
+    }
+  }
   
   const upcomingSessions = sessionsArray.filter(
     (session) => 
