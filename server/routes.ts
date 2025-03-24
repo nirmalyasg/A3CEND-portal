@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { documentsRouter } from "./routes/documents";
 import { learningPathsRouter } from "./routes/learning-paths";
 import { skillFrameworkRouter } from "./routes/skill-framework";
+import { coachingRouter } from "./routes/coaching-routes";
 import express from "express";
 import session from "express-session";
 import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3";
@@ -121,6 +122,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api", skillFrameworkRouter);
   app.use("/api/linkedin", linkedInRouter); // Added route registration
   app.use("/api/calendar", calendarRouter); // Calendar integration routes
+  app.use("/api/coaching-sessions", coachingRouter); // Coaching session routes
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
