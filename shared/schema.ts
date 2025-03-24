@@ -384,6 +384,12 @@ export const userDocuments = pgTable("user_documents", {
     description?: string;
     expiryDate?: string;
     issuer?: string;
+    summary?: string; // Added for assessment report summaries
+    aiAnalysis?: {
+      skills: string[];
+      strengths: string[];
+      developmentAreas: string[];
+    };
   }>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -701,6 +707,31 @@ export const cohortLearningPathAssignments = pgTable("cohort_learning_path_assig
   dueDate: timestamp("due_date"),
 });
 
+// User development goals
+export const userGoals = pgTable("user_goals", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: text("status").$type<"not_started" | "in_progress" | "completed" | "deferred">().notNull().default("not_started"),
+  priority: text("priority").$type<"low" | "medium" | "high">().notNull().default("medium"),
+  startDate: timestamp("start_date"),
+  targetDate: timestamp("target_date"),
+  completedDate: timestamp("completed_date"),
+  learningPathId: integer("learning_path_id").references(() => learningPaths.id),
+  skillIds: integer("skill_ids").array().default([]),
+  progress: integer("progress").notNull().default(0),
+  metrics: jsonb("metrics").$type<{
+    name: string;
+    targetValue: number;
+    currentValue: number;
+    unit: string;
+  }[]>().default([]),
+  relatedDocumentIds: integer("related_document_ids").array().default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // =====================
 // Relations
 // =====================
@@ -766,6 +797,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
     references: [hrmsProfiles.userId],
   }),
   documents: many(userDocuments),
+  goals: many(userGoals),
 }));
 
 export const enrollmentsRelations = relations(enrollments, ({ one }) => ({
@@ -783,6 +815,7 @@ export const learningPathsRelations = relations(learningPaths, ({ many }) => ({
   assessments: many(assessments),
   assignments: many(learningPathAssignments),
   cohortAssignments: many(cohortLearningPathAssignments),
+  userGoals: many(userGoals),
 }));
 
 export const assessmentsRelations = relations(assessments, ({ many }) => ({
