@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Home,
   BookOpen,
@@ -20,74 +20,194 @@ import {
   LogOut,
   Menu,
   ImageOff,
-  Calendar
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Info,
+  LifeBuoy,
+  Trophy,
+  Database,
+  UserCog,
+  PanelRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
-const getUserNavSections = (isAdmin: boolean) => {
-  // Create dedicated coaching section
-  const coachingSection = {
+// Define the navigation item interface for better type safety
+interface NavItem {
+  to: string;
+  label: string;
+  icon: any;
+  adminOnly?: boolean;
+  items?: NavItem[];
+}
+
+// Define the navigation section interface
+interface NavSection {
+  id: string;
+  label: string;
+  icon: any;
+  adminOnly?: boolean;
+  items: NavItem[];
+}
+
+const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
+  // Define all possible navigation sections
+  
+  // Dashboard section
+  const dashboardSection: NavSection = {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: Home,
+    items: [
+      { to: "/", label: "Home", icon: Home }
+    ]
+  };
+  
+  // Learning section with all learning-related items
+  const learningSection: NavSection = {
+    id: "learning",
+    label: "Learning",
+    icon: BookOpen,
+    items: [
+      { 
+        to: "/learning-paths", 
+        label: "Learning Paths", 
+        icon: RouteIcon,
+      },
+      { 
+        to: "/courses", 
+        label: "Courses", 
+        icon: BookOpen,
+      },
+      { 
+        to: "/assessments", 
+        label: "Assessments", 
+        icon: GraduationCap,
+      },
+      { 
+        to: "/webinars", 
+        label: "Webinars", 
+        icon: Video,
+      },
+      {
+        to: "/elearning",
+        label: "E-Learning",
+        icon: FileText,
+        adminOnly: true
+      }
+    ]
+  };
+  
+  // Coaching section with all coaching-related items
+  const coachingSection: NavSection = {
     id: "coaching",
     label: "Coaching",
     icon: Headphones,
     items: [
-      { to: "/coaching", label: "Find Coaches", icon: Users2 },
+      { to: "/coaching", label: "Find Coaches", icon: LifeBuoy },
       { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
     ]
   };
-
-  const baseLearningItems = [
-    { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
-    { to: "/courses", label: "Courses", icon: BookOpen },
-    { to: "/assessments", label: "Assessments", icon: GraduationCap },
-    { to: "/webinars", label: "Webinars", icon: Video },
-  ];
-
-  const baseSkillsItems = [
-    { to: "/skills", label: "My Skills", icon: Award },
-  ];
-
-  const adminSkillsItems = [
-    ...baseSkillsItems,
-    { to: "/skill-framework", label: "Skill Framework", icon: Network },
-    { to: "/skill-management", label: "Skill Management", icon: Settings },
-    { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
-  ];
-
-  const adminSection = {
+  
+  // Skills section with skill-related items
+  const skillsSection: NavSection = {
+    id: "skills",
+    label: "Skills & Competencies",
+    icon: Award,
+    items: [
+      { to: "/skills", label: "My Skills", icon: Trophy },
+      { to: "/skill-framework", label: "Skill Framework", icon: Network, adminOnly: true },
+      { to: "/skill-management", label: "Skill Management", icon: Settings, adminOnly: true },
+      { to: "/skill-analytics", label: "Skill Analytics", icon: BarChart2 },
+      { to: "/lominger-import", label: "Lominger Import", icon: Database, adminOnly: true }
+    ]
+  };
+  
+  // Admin section with all administration items
+  const adminSection: NavSection = {
     id: "admin",
     label: "Administration",
     icon: Settings,
+    adminOnly: true,
     items: [
-      { to: "/admin/employees", label: "Manage Employees", icon: Users2 },
-      { to: "/admin/roles", label: "Role Management", icon: Briefcase },
-      { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users },
-      { to: "/coaching-admin", label: "Coach Administration", icon: Headphones },
-      { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users },
+      { 
+        to: "/admin", 
+        label: "Employee Administration", 
+        icon: Users2,
+        items: [
+          { to: "/admin/employees", label: "Manage Employees", icon: UserCog },
+          { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users }
+        ]
+      },
+      { 
+        to: "/admin/roles", 
+        label: "Role Management", 
+        icon: Briefcase 
+      },
+      { 
+        to: "/coaching-admin", 
+        label: "Coach Administration", 
+        icon: Headphones,
+        items: [
+          { to: "/coaching-admin", label: "Manage Coaches", icon: UserCog },
+          { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users }
+        ]
+      },
+      {
+        to: "/configuration",
+        label: "System Configuration",
+        icon: Settings,
+        items: [
+          { to: "/teams-config", label: "Teams Config", icon: Settings },
+          { to: "/email-test", label: "Email Config", icon: Settings }
+        ]
+      }
     ]
   };
-
-  const sections = [
-    {
-      id: "learning",
-      label: "Learning",
-      icon: BookOpen,
-      items: baseLearningItems
-    },
+  
+  // Create the navigation array based on user role
+  const navSections = [
+    dashboardSection,
+    learningSection,
     coachingSection,
-    {
-      id: "skills",
-      label: "Skills",
-      icon: Award,
-      items: isAdmin ? adminSkillsItems : baseSkillsItems
-    }
+    skillsSection
   ];
-
-  return isAdmin ? [...sections, adminSection] : sections;
+  
+  // Add admin section for admin users
+  if (isAdmin) {
+    navSections.push(adminSection);
+  }
+  
+  // Filter out admin-only items for non-admin users
+  return navSections.map(section => {
+    if (!isAdmin && section.adminOnly) {
+      return null;
+    }
+    
+    return {
+      ...section,
+      items: section.items.filter(item => !item.adminOnly || isAdmin).map(item => {
+        if (item.items) {
+          return {
+            ...item,
+            items: item.items.filter(subItem => !subItem.adminOnly || isAdmin)
+          };
+        }
+        return item;
+      })
+    };
+  }).filter(Boolean) as NavSection[];
 };
 
 // Logo component defined outside the main component to prevent re-renders
@@ -114,6 +234,138 @@ const Logo = () => {
   );
 };
 
+// Main navigation menu item component
+const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
+  const location = useLocation();
+  const isActive = location.pathname === item.to || 
+                  (item.to !== '/' && location.pathname.startsWith(item.to));
+  const hasSubItems = item.items && item.items.length > 0;
+  const [isOpen, setIsOpen] = useState(isActive);
+  
+  // Expand the menu if a child item is active
+  useEffect(() => {
+    if (hasSubItems && item.items?.some(subItem => 
+      location.pathname === subItem.to || 
+      (subItem.to !== '/' && location.pathname.startsWith(subItem.to))
+    )) {
+      setIsOpen(true);
+    }
+  }, [location.pathname, hasSubItems, item.items]);
+  
+  if (hasSubItems) {
+    return (
+      <Collapsible
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        className={cn(
+          "w-full",
+          depth > 0 && "ml-4"
+        )}
+      >
+        <CollapsibleTrigger asChild>
+          <Button
+            variant="ghost"
+            className={cn(
+              "w-full justify-between bg-background hover:bg-[#1CC6CE]/5 px-4 py-2 rounded-lg",
+              isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <item.icon className="h-4 w-4" />
+              <span className="text-sm font-medium">{item.label}</span>
+            </div>
+            {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="mt-1 space-y-1">
+          {item.items?.map((subItem) => (
+            <MenuLink key={subItem.to} item={subItem} depth={depth + 1} />
+          ))}
+        </CollapsibleContent>
+      </Collapsible>
+    );
+  }
+  
+  return (
+    <Link
+      to={item.to}
+      className={cn(
+        "flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200",
+        isActive
+          ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+          : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground",
+        depth > 0 && "ml-4"
+      )}
+    >
+      <item.icon className="h-4 w-4" />
+      <span className="text-sm font-medium">{item.label}</span>
+    </Link>
+  );
+};
+
+// Section button for horizontal navigation
+const SectionButton = ({ 
+  section, 
+  isActive, 
+  onClick 
+}: { 
+  section: NavSection; 
+  isActive: boolean; 
+  onClick: () => void; 
+}) => {
+  return (
+    <Button
+      variant={isActive ? "default" : "ghost"}
+      className={cn(
+        "flex items-center gap-2 px-6 py-2 rounded-full transition-all duration-200",
+        isActive
+          ? "bg-gradient-to-r from-[#1CC6CE] to-[#18B2B9] text-white shadow-md hover:shadow-lg hover:opacity-90"
+          : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-[#1CC6CE]"
+      )}
+      onClick={onClick}
+    >
+      <section.icon className="h-4 w-4" />
+      <span className="font-medium">{section.label}</span>
+    </Button>
+  );
+};
+
+// Mobile navigation menu component
+const MobileNavigation = ({ 
+  navSections, 
+  onClose 
+}: { 
+  navSections: NavSection[]; 
+  onClose: () => void; 
+}) => {
+  return (
+    <div className="py-4">
+      <div className="px-4 mb-6">
+        <Link to="/" className="cursor-pointer" onClick={onClose}>
+          <Logo />
+        </Link>
+      </div>
+      <ScrollArea className="h-[calc(100vh-80px)]">
+        <div className="space-y-6 px-4 pb-8">
+          {navSections.map((section) => (
+            <div key={section.id} className="space-y-2">
+              <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 px-4">
+                <section.icon className="h-4 w-4" />
+                {section.label}
+              </h3>
+              <div className="space-y-1">
+                {section.items.map((item) => (
+                  <MenuLink key={item.to} item={item} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+};
+
 export default function DashboardLayout({
   children,
   courseId,
@@ -122,21 +374,34 @@ export default function DashboardLayout({
   isToggling
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
-  const [activeSection, setActiveSection] = useState("learning");
+  const location = useLocation();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-
-  const navSections = getUserNavSections(user?.isAdmin || false);
-
-  useEffect(() => {
-    const path = window.location.pathname;
-    const section = navSections.find(section =>
-      section.items.some(item => path.startsWith(item.to))
-    );
-    if (section) {
-      setActiveSection(section.id);
+  
+  // Get navigation configuration based on user role
+  const navSections = getNavigationConfig(user?.isAdmin || false);
+  
+  // Determine active section based on current path
+  const getActiveSectionFromPath = (path: string): string => {
+    for (const section of navSections) {
+      if (section.items.some(item => 
+        path === item.to || (item.to !== '/' && path.startsWith(item.to)) ||
+        (item.items && item.items.some(subItem => 
+          path === subItem.to || (subItem.to !== '/' && path.startsWith(subItem.to))
+        ))
+      )) {
+        return section.id;
+      }
     }
-  }, [navSections]);
-
+    return "dashboard"; // Default to dashboard if no match found
+  };
+  
+  const [activeSection, setActiveSection] = useState(getActiveSectionFromPath(location.pathname));
+  
+  // Update active section when route changes
+  useEffect(() => {
+    setActiveSection(getActiveSectionFromPath(location.pathname));
+  }, [location.pathname]);
+  
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
@@ -145,61 +410,17 @@ export default function DashboardLayout({
       console.error('Logout failed:', error);
     }
   };
-
+  
+  // Get current active section
   const currentSection = navSections.find(section => section.id === activeSection);
-
-  const NavLink = ({ to, icon: Icon, label, subItems }: { 
-    to: string; 
-    icon: any; 
-    label: string; 
-    subItems?: { to: string; icon: any; label: string }[] 
-  }) => {
-    const isActive = window.location.pathname.startsWith(to);
-    const hasSubItems = subItems && subItems.length > 0;
-    
-    return (
-      <div className="flex flex-col">
-        <Link
-          to={to}
-          className={cn(
-            "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
-            isActive
-              ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-              : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <Icon className="h-4 w-4" />
-          <span className="font-medium">{label}</span>
-        </Link>
-        
-        {hasSubItems && (
-          <div className="pl-8 space-y-1 mt-1">
-            {subItems.map((subItem) => (
-              <Link
-                key={subItem.to}
-                to={subItem.to}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 text-sm",
-                  window.location.pathname.startsWith(subItem.to)
-                    ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-                    : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <subItem.icon className="h-3.5 w-3.5" />
-                <span>{subItem.label}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
+      {/* Top Header Bar */}
       <header className="h-16 border-b sticky top-0 z-50 bg-white shadow-sm">
         <div className="flex items-center h-full max-w-[1400px] mx-auto px-6">
           <div className="flex items-center gap-8 flex-1">
+            {/* Mobile Navigation Menu */}
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
                 <Button variant="ghost" size="icon" className="hover:bg-[#1CC6CE]/5">
@@ -207,55 +428,32 @@ export default function DashboardLayout({
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-[300px] p-0">
-                <div className="py-4">
-                  <div className="px-4 mb-6">
-                    <Link to="/" className="cursor-pointer" onClick={() => setIsMobileNavOpen(false)}>
-                      <Logo />
-                    </Link>
-                  </div>
-                  <div className="space-y-6">
-                    {navSections.map((section) => (
-                      <div key={section.id} className="px-4 space-y-2">
-                        <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
-                          <section.icon className="h-4 w-4" />
-                          {section.label}
-                        </h3>
-                        <div className="space-y-1">
-                          {section.items.map((item) => (
-                            <NavLink key={item.to} {...item} />
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <MobileNavigation 
+                  navSections={navSections} 
+                  onClose={() => setIsMobileNavOpen(false)} 
+                />
               </SheetContent>
             </Sheet>
 
+            {/* Logo */}
             <Link to="/" className="flex items-center gap-2">
               <Logo />
             </Link>
 
+            {/* Main Navigation Tabs */}
             <nav className="hidden md:flex items-center gap-1">
               {navSections.map(section => (
-                <Button
+                <SectionButton
                   key={section.id}
-                  variant={activeSection === section.id ? "default" : "ghost"}
-                  className={cn(
-                    "flex items-center gap-2 px-6 py-2 rounded-full transition-all duration-200",
-                    activeSection === section.id
-                      ? "bg-gradient-to-r from-[#1CC6CE] to-[#18B2B9] text-white shadow-md hover:shadow-lg hover:opacity-90"
-                      : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-[#1CC6CE]"
-                  )}
+                  section={section}
+                  isActive={activeSection === section.id}
                   onClick={() => setActiveSection(section.id)}
-                >
-                  <section.icon className="h-4 w-4" />
-                  <span className="font-medium">{section.label}</span>
-                </Button>
+                />
               ))}
             </nav>
           </div>
 
+          {/* User Profile and Logout */}
           {user && (
             <div className="flex items-center gap-6 ml-auto">
               <div className="hidden md:flex items-center gap-4">
@@ -294,7 +492,9 @@ export default function DashboardLayout({
         </div>
       </header>
 
+      {/* Main Content Area with Sidebar and Content */}
       <div className="flex min-h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
+        {/* Sidebar Navigation */}
         <aside className="hidden lg:block w-64 border-r pt-8 bg-gradient-to-b from-white to-[#1CC6CE]/5">
           {currentSection && (
             <div className="px-4 space-y-1.5">
@@ -302,14 +502,19 @@ export default function DashboardLayout({
                 <currentSection.icon className="h-5 w-5 text-[#1CC6CE]" />
                 <h2 className="font-semibold text-lg">{currentSection.label}</h2>
               </div>
-              {currentSection.items.map((item) => (
-                <NavLink key={item.to} {...item} />
-              ))}
+              <ScrollArea className="h-[calc(100vh-120px)]">
+                <div className="pr-4 pb-8 space-y-1">
+                  {currentSection.items.map((item) => (
+                    <MenuLink key={item.to} item={item} />
+                  ))}
+                </div>
+              </ScrollArea>
             </div>
           )}
         </aside>
 
-        <main className="flex-1 p-8 bg-gradient-to-br from-white to-[#1CC6CE]/5">
+        {/* Main Content */}
+        <main className="flex-1 p-8 bg-gradient-to-br from-white to-[#1CC6CE]/5 overflow-auto">
           {children}
         </main>
       </div>
