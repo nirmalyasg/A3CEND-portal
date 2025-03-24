@@ -463,32 +463,55 @@ export function registerRoutes(app: Express): Server {
       // If teams meeting should be created automatically
       if (req.body.sendCalendarInvites && req.body.meetingType === "teams") {
         try {
-          // Get attendee emails
-          const attendeeEmails = await Promise.all([
-            // Get individual attendees
-            ...(attendees || []).map(async (userId: number) => {
+          // Get attendee emails - properly handle nested arrays
+          // First, gather individual attendees
+          const individualAttendees = await Promise.all(
+            (attendees || []).map(async (userId: number) => {
               const user = await db.query.users.findFirst({
                 where: (users, { eq }) => eq(users.id, userId)
               });
-              return { email: user?.email };
-            }),
-            // Get cohort attendees
-            ...(cohorts || []).map(async (cohortId: number) => {
+              return user?.email ? { email: user.email } : null;
+            })
+          );
+          
+          // Then gather cohort attendees
+          const cohortAttendeesArrays = await Promise.all(
+            (cohorts || []).map(async (cohortId: number) => {
               const employeeCohort = await db.query.employeeCohorts.findFirst({
                 where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
                 with: {
                   employees: true
                 }
               });
-              return employeeCohort?.employees.map(emp => ({ email: emp.email })) || [];
+              
+              if (!employeeCohort || !employeeCohort.employees) {
+                console.log(`No employees found for cohort ${cohortId}`);
+                return [];
+              }
+              
+              // Return an array of email objects for this cohort
+              return employeeCohort.employees
+                .filter(emp => emp && emp.email)
+                .map(emp => ({ email: emp.email }));
             })
-          ]);
-
-          // Flatten and filter attendees
-          const validAttendees = attendeeEmails
-            .flat()
-            .filter((attendee): attendee is { email: string } => 
-              Boolean(attendee?.email));
+          );
+          
+          // Combine all attendee arrays and flatten
+          const allAttendees = [
+            ...individualAttendees,
+            ...cohortAttendeesArrays.flat()
+          ];
+          
+          // Filter out any null/undefined entries
+          const validAttendees = allAttendees.filter((attendee): attendee is { email: string } => 
+            Boolean(attendee?.email));
+            
+          // Include current user's email
+          if (req.user?.email) {
+            validAttendees.push({ email: req.user.email });
+          }
+          
+          console.log(`Processing ${validAttendees.length} valid attendees for calendar invites`);
 
           // Create Teams meeting
           const meeting = await createTeamsMeeting(
