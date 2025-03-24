@@ -90,24 +90,49 @@ router.get("/components/:userId", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const pathId = parseInt(req.params.id);
+    console.log(`Fetching learning path with ID: ${pathId}`);
+    
     const path = await storage.getLearningPath(pathId);
+    console.log(`Learning path found:`, path ? { 
+      id: path.id, 
+      title: path.title,
+      components: path.components 
+    } : 'Not found');
 
     if (!path) {
       return res.status(404).json({ message: "Learning path not found" });
     }
 
     // Get all related data in parallel
+    console.log(`Fetching components and assignments for path ${pathId}`);
     const [components, assignments] = await Promise.all([
       storage.getLearningPathComponents(pathId),
       req.user?.isAdmin ? storage.getLearningPathAssignments(pathId) : null
     ]);
+    
+    console.log(`Components found:`, {
+      courses: components.courses.length,
+      webinars: components.webinars.length,
+      assessments: components.assessments.length,
+      coachingTopics: components.coachingTopics.length
+    });
+    
+    console.log(`Assignments found:`, assignments ? {
+      employeeAssignments: assignments.employeeAssignments.length,
+      cohortAssignments: assignments.cohortAssignments.length
+    } : 'None (not admin)');
 
-    // Return complete path data
-    return res.json({
+    // Create the response data
+    const responseData = {
       ...path,
       componentDetails: components,
       assignments: assignments || { employeeAssignments: [], cohortAssignments: [] }
-    });
+    };
+    
+    console.log(`Sending response with components and details`);
+    
+    // Return complete path data
+    return res.json(responseData);
   } catch (error) {
     console.error("Error fetching learning path:", error);
     return res.status(500).json({

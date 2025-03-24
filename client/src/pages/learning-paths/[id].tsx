@@ -21,6 +21,14 @@ export default function LearningPathDetails() {
   const { data: pathData, isLoading } = useQuery({
     queryKey: [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
+    onSuccess: (data) => {
+      console.log("Learning path details loaded:", data);
+      console.log("Path components:", data?.components);
+      console.log("Component details:", data?.componentDetails);
+    },
+    onError: (error) => {
+      console.error("Error loading learning path details:", error);
+    }
   });
 
   const path = pathData as LearningPath & { 
@@ -37,20 +45,32 @@ export default function LearningPathDetails() {
   };
 
   const getComponentDetails = (component: { type: string; componentId: number }) => {
-    if (!path.componentDetails) return null;
+    if (!path.componentDetails) {
+      console.log(`No componentDetails available for path`);
+      return null;
+    }
 
+    console.log(`Looking for component of type ${component.type} with id ${component.componentId}`);
+    
+    let result = null;
+    
     switch (component.type) {
       case 'course':
-        return path.componentDetails.courses?.find(c => c.id === component.componentId);
+        result = path.componentDetails.courses?.find(c => c.id === component.componentId);
+        break;
       case 'webinar':
-        return path.componentDetails.webinars?.find(w => w.id === component.componentId);
+        result = path.componentDetails.webinars?.find(w => w.id === component.componentId);
+        break;
       case 'assessment':
-        return path.componentDetails.assessments?.find(a => a.id === component.componentId);
+        result = path.componentDetails.assessments?.find(a => a.id === component.componentId);
+        break;
       case 'coaching_cohort':
-        return path.componentDetails.coachingTopics?.find(c => c.id === component.componentId);
-      default:
-        return null;
+        result = path.componentDetails.coachingTopics?.find(c => c.id === component.componentId);
+        break;
     }
+    
+    console.log(`Found component details:`, result ? 'Yes' : 'No');
+    return result;
   };
 
   const getComponentIcon = (type: string) => {
@@ -178,7 +198,8 @@ export default function LearningPathDetails() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
-            {path.components?.sequence && path.components.sequence.length > 0 && (
+            {console.log("Path components:", path.components)}
+            {path.components?.sequence && path.components.sequence.length > 0 ? (
               <Card>
                 <CardHeader>
                   <CardTitle>Learning Path Components</CardTitle>
@@ -187,11 +208,13 @@ export default function LearningPathDetails() {
                 <CardContent>
                   <ScrollArea className="h-[500px] pr-4">
                     <div className="space-y-4">
+                      {console.log("Components sequence:", path.components.sequence)}
                       {path.components.sequence.map((component, index) => {
+                        console.log(`Processing component ${index}:`, component);
                         const details = getComponentDetails(component);
                         const title = details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
                         return (
-                          <div key={index} className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors">
+                          <div key={`${component.type}-${component.componentId}-${index}`} className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors">
                             <div className="flex-shrink-0">
                               {getComponentIcon(component.type)}
                             </div>
@@ -218,6 +241,17 @@ export default function LearningPathDetails() {
                       })}
                     </div>
                   </ScrollArea>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Learning Path Components</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="py-8 text-center text-muted-foreground">
+                    No components found for this learning path
+                  </div>
                 </CardContent>
               </Card>
             )}
