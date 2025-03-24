@@ -15,6 +15,7 @@ import {
   User,
   Users,
   LogOut,
+  Database,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -87,6 +88,12 @@ const navItems: NavItem[] = [
     title: "Coaching Admin",
     href: "/coaching-admin",
     icon: Users,
+    admin: true,
+  },
+  {
+    title: "Lominger Import",
+    href: "/lominger-import",
+    icon: Database,
     admin: true,
   },
   {
