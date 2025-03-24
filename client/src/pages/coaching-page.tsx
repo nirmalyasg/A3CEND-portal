@@ -76,17 +76,21 @@ export default function CoachingPage() {
       scheduledAt: new Date().toISOString().slice(0, 16),
       duration: 60,
       notes: "",
+      topic: "",
+      meetingType: "teams",
       status: "scheduled",
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      const requestData = {
-        ...data,
-        userId: user?.id,
-      };
-      const response = await apiRequest("POST", "/api/coaching-sessions", requestData);
+      const response = await apiRequest("/api/coaching-sessions", {
+        method: "POST",
+        body: JSON.stringify({
+          ...data,
+          userId: user?.id,
+        }),
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to schedule session");
@@ -285,6 +289,19 @@ export default function CoachingPage() {
                               />
                               <FormField
                                 control={form.control}
+                                name="topic"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Topic</FormLabel>
+                                    <FormControl>
+                                      <Input {...field} placeholder="Meeting topic" />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={form.control}
                                 name="notes"
                                 render={({ field }) => (
                                   <FormItem>
@@ -292,6 +309,35 @@ export default function CoachingPage() {
                                     <FormControl>
                                       <Textarea {...field} placeholder="What would you like to discuss?" />
                                     </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={form.control}
+                                name="meetingType"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Meeting Type</FormLabel>
+                                    <Select
+                                      value={field.value}
+                                      onValueChange={field.onChange}
+                                    >
+                                      <FormControl>
+                                        <SelectTrigger>
+                                          <SelectValue placeholder="Select meeting type" />
+                                        </SelectTrigger>
+                                      </FormControl>
+                                      <SelectContent>
+                                        <SelectItem value="teams">Microsoft Teams</SelectItem>
+                                        <SelectItem value="zoom">Zoom</SelectItem>
+                                        <SelectItem value="meet">Google Meet</SelectItem>
+                                        <SelectItem value="in-person">In Person</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                    <FormDescription>
+                                      Calendar invites will be generated for online meetings
+                                    </FormDescription>
                                     <FormMessage />
                                   </FormItem>
                                 )}
