@@ -6,6 +6,7 @@ import { documentsRouter } from "./routes/documents";
 import { learningPathsRouter } from "./routes/learning-paths";
 import { skillFrameworkRouter } from "./routes/skill-framework";
 import { coachingRouter } from "./routes/coaching-routes";
+import { goalsRouter } from "./routes/goals";
 import express from "express";
 import session from "express-session";
 import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3";
@@ -127,6 +128,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/coaching-sessions", coachingRouter); // Coaching session routes
   app.use("/api/email", emailTestRouter); // Email testing routes
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
+  app.use("/api/goals", goalsRouter); // User goals routes
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {

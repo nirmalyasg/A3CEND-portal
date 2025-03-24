@@ -10,6 +10,7 @@ import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkl
 import { useState } from "react";
 import { HrmsProfile, TmsProfile, UserDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { UserGoals } from "@/components/user-goals";
 
 interface DocumentResponse {
   id: number;
@@ -337,6 +338,7 @@ export default function ProfilePage() {
             <SelectContent>
               <SelectItem value="resume">Resume</SelectItem>
               <SelectItem value="certification">Certification</SelectItem>
+              <SelectItem value="assessment">Assessment Report</SelectItem>
               <SelectItem value="link">External Link</SelectItem>
             </SelectContent>
           </Select>
@@ -420,6 +422,11 @@ export default function ProfilePage() {
     </div>
   </CardContent>
 </Card>
+
+{/* Goals & Objectives Section */}
+<div className="md:col-span-2 mt-6">
+  <UserGoals />
+</div>
       </div>
     </div>
   );
