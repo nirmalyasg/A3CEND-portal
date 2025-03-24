@@ -1123,7 +1123,6 @@ router.get('/departments/with-roles', async (req, res) => {
 });
 
 // Get skills for each role
-router.get('/role-skills', async (req, res) => {
   try {
     const roleSkills = await db
       .select({
@@ -1268,7 +1267,6 @@ router.get('/departments/with-roles', async (req, res) => {
 });
 
 // Get skills for each role
-router.get('/role-skills', async (req, res) => {
   try {
     const roleSkills = await db
       .select({
@@ -1303,7 +1301,6 @@ router.get('/role-skills', async (req, res) => {
 });
 
 // Get skills for each role
-router.get('/role-skills', async (req, res) => {
   try {
     console.log('Fetching role skills mapping...');
     const roleSkills = await db
