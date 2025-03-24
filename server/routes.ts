@@ -676,7 +676,6 @@ export function registerRoutes(app: Express): Server {
           message: "Authentication required" 
         });
       }
-  */
 
       // Admin gets all coaching sessions
       if (req.user?.isAdmin) {
@@ -716,6 +715,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  */
 
   app.get("/api/coaching-sessions/:id", async (req, res) => {
     try {
@@ -769,7 +769,6 @@ export function registerRoutes(app: Express): Server {
           message: "Authentication required"
         });
       }
-  */
 
       // Validate required fields
       if (!req.body.coachId || !req.body.scheduledAt || !req.body.duration || !req.body.status) {
@@ -815,6 +814,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  */
 
   // Add profile endpoint
   app.get("/api/users/:userId/profile", async (req, res) => {
@@ -1642,6 +1642,35 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Add coaching sessions endpoints
+  /* Keeping the proper implementation of this route below
+  app.get("/api/coaching-sessions", async (req, res) => {
+    try {
+      if (!req.isAuthenticated() || !req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required"
+        });
+      }
+  */
+
+      const userId = req.user.id;
+      const sessions = await storage.getUserCoachingSessions(userId);
+      
+      return res.json({
+        success: true,
+        data: sessions
+      });
+    } catch (error) {
+      console.error("[Coaching] Error fetching coaching sessions:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch coaching sessions",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+  */
+  
   app.get("/api/coaching-sessions", async (req, res) => {
     try {
       if (!req.isAuthenticated() || !req.user) {
