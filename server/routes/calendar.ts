@@ -181,7 +181,6 @@ calendarRouter.post('/webinar/:id/calendar-invite', requireAuth, checkCalendarCr
 
 // Send calendar invite for a coaching session
 calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkCalendarCredentials, async (req: Request, res: Response) => {
-  console.log('Calendar invite requested for coaching session:', req.params.id);
   try {
     const sessionId = parseInt(req.params.id);
     // Fetch coaching session with its related coach

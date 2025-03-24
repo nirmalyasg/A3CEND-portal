@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession, Coach as SchemaCoach } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -250,16 +250,14 @@ function SessionCard({ session, onEditSession }: {
             </Button>
           </div>
         )}
-        {/* Only show the generate button if no meeting URL exists */}
+        {/* If no meeting URL exists, show the generate button */}
         {!session.meetingUrl && isUpcoming && !isCancelled && (
           <CalendarInviteButton sessionId={session.id} />
         )}
         
-        {/* Show informational message if meeting needs update but calendar will update automatically */}
+        {/* If meeting exists and needs update, show the update button */}
         {session.meetingUrl && session.meetingNeedsUpdate && isUpcoming && !isCancelled && (
-          <div className="w-full p-3 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800">
-            Calendar invite will be updated automatically when you edit this session.
-          </div>
+          <CalendarInviteButton sessionId={session.id} needsUpdate={true} />
         )}
       </CardFooter>
     </Card>
@@ -421,12 +419,7 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
                   type="datetime-local"
                   {...field}
                   value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => {
-                    console.log("Raw datetime value:", e.target.value);
-                    const date = new Date(e.target.value);
-                    console.log("ISO date:", date.toISOString());
-                    field.onChange(date.toISOString());
-                  }}
+                  onChange={(e) => field.onChange(e.target.value)}
                 />
               </FormControl>
               <FormMessage />
@@ -553,13 +546,6 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
       status: session.status as any
     },
   });
-  
-  console.log("Initial date value:", new Date(session.scheduledAt).toISOString());
-  
-  // For debugging the date handling
-  useEffect(() => {
-    console.log("Current form values:", form.getValues());
-  }, [form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: EditSessionValues) => {
@@ -581,18 +567,13 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
       if (response.calendarUpdate?.success) {
         toast({ 
           title: "Session updated successfully", 
-          description: "Calendar invites have been automatically updated and sent to participants",
-        });
-      } else if (response.data?.meetingNeedsUpdate && response.data?.meetingUrl) {
-        // Meeting exists but needs update
-        toast({ 
-          title: "Session updated successfully", 
-          description: "Calendar invites will be updated automatically when you save your changes",
+          description: "Calendar invites have been updated and sent to participants",
         });
       } else if (response.message?.includes('Calendar')) {
         toast({ 
           title: "Session updated successfully", 
-          description: "Calendar invite needs to be generated for this session",
+          description: "Note: You'll need to regenerate the calendar invite to notify participants of changes",
+          variant: "destructive",
         });
       } else {
         toast({ 
@@ -612,8 +593,6 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
   });
 
   const onSubmit = (data: EditSessionValues) => {
-    console.log('Edit form submitting with date:', data.scheduledAt);
-    console.log('Date converted to Date object:', new Date(data.scheduledAt).toISOString());
     updateMutation.mutate(data);
   };
 
@@ -631,12 +610,7 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
                   type="datetime-local"
                   {...field}
                   value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => {
-                    console.log("Raw datetime value:", e.target.value);
-                    const date = new Date(e.target.value);
-                    console.log("ISO date:", date.toISOString());
-                    field.onChange(date.toISOString());
-                  }}
+                  onChange={(e) => field.onChange(e.target.value)}
                 />
               </FormControl>
               <FormMessage />
