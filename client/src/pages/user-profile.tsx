@@ -426,27 +426,71 @@ export default function UserProfilePage() {
               ) : (
                 // User has assessment - Manage steps based on activeStep
                 <div className="space-y-6">
-                  {/* Progress Steps */}
-                  <div className="flex justify-between mb-6">
-                    <div className="flex items-center gap-2">
-                      <div className={`rounded-full w-7 h-7 flex items-center justify-center ${activeStep > 1 ? 'bg-green-500 text-white' : 'bg-primary text-white'}`}>
-                        {activeStep > 1 ? <CheckCircle2 className="h-4 w-4" /> : "1"}
+                  {/* Progress Steps - Enhanced Visual Design */}
+                  <div className="mb-8">
+                    <div className="relative flex justify-between mb-2">
+                      {/* Step Connector Lines */}
+                      <div className="absolute top-5 left-0 right-0 h-1 bg-gray-200 -z-10"></div>
+                      
+                      {/* Step 1: Upload */}
+                      <div className="flex flex-col items-center">
+                        <div 
+                          className={`rounded-full w-10 h-10 flex items-center justify-center border-2 
+                            ${activeStep > 1 
+                              ? 'bg-green-100 border-green-500 text-green-600' 
+                              : 'bg-primary/10 border-primary text-primary'}`}
+                        >
+                          {activeStep > 1 ? <CheckCircle2 className="h-5 w-5" /> : "1"}
+                        </div>
+                        <span className={`mt-2 font-medium text-sm 
+                          ${activeStep > 1 ? 'text-green-600' : 'text-primary'}`}
+                        >
+                          Upload
+                        </span>
+                        <span className="text-xs text-muted-foreground mt-1">Assessment Report</span>
                       </div>
-                      <span className={activeStep > 1 ? 'text-green-600 font-medium' : 'text-primary font-medium'}>Upload</span>
-                    </div>
-                    <div className="h-0.5 bg-gray-200 w-12 self-center" />
-                    <div className="flex items-center gap-2">
-                      <div className={`rounded-full w-7 h-7 flex items-center justify-center ${activeStep > 2 ? 'bg-green-500 text-white' : activeStep === 2 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
-                        {activeStep > 2 ? <CheckCircle2 className="h-4 w-4" /> : "2"}
+                      
+                      {/* Step 2: Insights */}
+                      <div className="flex flex-col items-center">
+                        <div 
+                          className={`rounded-full w-10 h-10 flex items-center justify-center border-2 
+                            ${activeStep > 2 
+                              ? 'bg-green-100 border-green-500 text-green-600' 
+                              : activeStep === 2 
+                                ? 'bg-primary/10 border-primary text-primary' 
+                                : 'bg-gray-100 border-gray-300 text-gray-500'}`}
+                        >
+                          {activeStep > 2 ? <CheckCircle2 className="h-5 w-5" /> : "2"}
+                        </div>
+                        <span className={`mt-2 font-medium text-sm
+                          ${activeStep > 2 
+                            ? 'text-green-600' 
+                            : activeStep === 2 
+                              ? 'text-primary' 
+                              : 'text-gray-500'}`}
+                        >
+                          Insights
+                        </span>
+                        <span className="text-xs text-muted-foreground mt-1">Review Analysis</span>
                       </div>
-                      <span className={`font-medium ${activeStep > 2 ? 'text-green-600' : activeStep === 2 ? 'text-primary' : 'text-gray-400'}`}>Insights</span>
-                    </div>
-                    <div className="h-0.5 bg-gray-200 w-12 self-center" />
-                    <div className="flex items-center gap-2">
-                      <div className={`rounded-full w-7 h-7 flex items-center justify-center ${activeStep === 3 ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'}`}>
-                        3
+                      
+                      {/* Step 3: Goals */}
+                      <div className="flex flex-col items-center">
+                        <div 
+                          className={`rounded-full w-10 h-10 flex items-center justify-center border-2 
+                            ${activeStep === 3 
+                              ? 'bg-primary/10 border-primary text-primary' 
+                              : 'bg-gray-100 border-gray-300 text-gray-500'}`}
+                        >
+                          3
+                        </div>
+                        <span className={`mt-2 font-medium text-sm
+                          ${activeStep === 3 ? 'text-primary' : 'text-gray-500'}`}
+                        >
+                          Goals
+                        </span>
+                        <span className="text-xs text-muted-foreground mt-1">Set Development Plan</span>
                       </div>
-                      <span className={`font-medium ${activeStep === 3 ? 'text-primary' : 'text-gray-400'}`}>Goals</span>
                     </div>
                   </div>
                   
@@ -535,67 +579,18 @@ export default function UserProfilePage() {
             </CardContent>
           </Card>
           
-          {/* HRMS Profile Card */}
+          {/* Skills Card */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
-                Employee Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Employee ID</p>
-                  <p className="font-medium">{profile.hrms.employeeId}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Full Name</p>
-                  <p className="font-medium">{profile.hrms.firstName} {profile.hrms.lastName}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Department</p>
-                  <p className="font-medium">{profile.hrms.department || 'Not assigned'}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Job Title</p>
-                  <p className="font-medium">{profile.hrms.jobTitle || 'Not assigned'}</p>
-                </div>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <p>{profile.hrms.email || 'No email provided'}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <p>{profile.hrms.phone || 'No phone provided'}</p>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm text-muted-foreground mb-2">Employment Status</p>
-                <Badge>{profile.hrms.employmentStatus || 'Active'}</Badge>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* TMS Profile Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <GraduationCap className="h-5 w-5" />
-                Training & Development
+                <Briefcase className="h-5 w-5" />
+                Skills & Career Aspirations
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-6">
               {/* Skills */}
               <div>
-                <h3 className="font-semibold mb-3 flex items-center gap-2">
-                  <Briefcase className="h-4 w-4" />
-                  Skills
-                </h3>
+                <h3 className="font-semibold mb-3">Skills</h3>
                 <div className="flex flex-wrap gap-2">
                   {Array.isArray(profile.tms.skills) && profile.tms.skills.length > 0 ? (
                     profile.tms.skills.map((skill: any, index: number) => (
@@ -606,12 +601,6 @@ export default function UserProfilePage() {
                   ) : (
                     <div className="text-muted-foreground space-y-2">
                       <p>No skills listed</p>
-                      {(!Array.isArray(documents) || documents.length === 0) && (
-                        <p className="flex items-center gap-2">
-                          <Sparkles className="h-4 w-4" />
-                          Upload your resume to automatically extract your skills
-                        </p>
-                      )}
                     </div>
                   )}
                 </div>
@@ -624,38 +613,10 @@ export default function UserProfilePage() {
                   {profile.tms.careerAspirations || 'No career aspirations specified'}
                 </p>
               </div>
-
-              {/* Certifications */}
-              <div>
-                <h3 className="font-semibold mb-3">Certifications</h3>
-                <div className="grid gap-2">
-                  {profile.tms.certifications ? (
-                    (typeof profile.tms.certifications === 'string'
-                      ? JSON.parse(profile.tms.certifications)
-                      : profile.tms.certifications
-                    ).map((cert: any, index: number) => (
-                      <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-lg">
-                        <span>{cert.name}</span>
-                        <Badge variant="outline">{cert.date}</Badge>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-sm text-muted-foreground">No certifications listed</p>
-                  )}
-                </div>
-              </div>
-
-              {/* Performance Rating */}
-              {profile.tms.performanceRating && (
-                <div>
-                  <h3 className="font-semibold mb-2">Performance Rating</h3>
-                  <Badge variant="outline">
-                    {profile.tms.performanceRating} / 5
-                  </Badge>
-                </div>
-              )}
             </CardContent>
           </Card>
+
+
 
           {/* Documents Upload Card */}
           <Card>
