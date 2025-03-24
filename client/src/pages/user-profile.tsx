@@ -287,14 +287,58 @@ export default function UserProfilePage() {
       })[0]
     : undefined;
   
-  // No useEffect needed anymore as we handle step determination during render
-  
   return (
     <DashboardLayout>
       <div className="container mx-auto py-8">
         <h1 className="text-2xl font-bold mb-6">Profile & Goals</h1>
 
         <div className="grid gap-6">
+          {/* HRMS Profile Card - MOVED TO TOP */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="h-5 w-5" />
+                Employee Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Employee ID</p>
+                  <p className="font-medium">{profile.hrms.employeeId}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Full Name</p>
+                  <p className="font-medium">{profile.hrms.firstName} {profile.hrms.lastName}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Department</p>
+                  <p className="font-medium">{profile.hrms.department || 'Not assigned'}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Job Title</p>
+                  <p className="font-medium">{profile.hrms.jobTitle || 'Not assigned'}</p>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-muted-foreground" />
+                  <p>{profile.hrms.email || 'No email provided'}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
+                  <p>{profile.hrms.phone || 'No phone provided'}</p>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-sm text-muted-foreground mb-2">Employment Status</p>
+                <Badge>{profile.hrms.employmentStatus || 'Active'}</Badge>
+              </div>
+            </CardContent>
+          </Card>
+          
           {/* Development Flow Card */}
           <Card>
             <CardHeader>
