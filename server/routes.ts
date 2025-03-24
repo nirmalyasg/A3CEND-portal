@@ -532,7 +532,7 @@ export function registerRoutes(app: Express): Server {
             url: meeting.meetingJoinUrl,
             organizer: {
               name: "Learning Management System",
-              email: process.env.MICROSOFT_CLIENT_ID!
+              email: process.env.SMTP_USER || "lms@example.com"
             },
             attendees: validAttendees.map(a => ({ 
               name: a.email.split('@')[0],
