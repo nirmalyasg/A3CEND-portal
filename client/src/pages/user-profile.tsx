@@ -293,53 +293,7 @@ export default function UserProfilePage() {
         <h1 className="text-2xl font-bold mb-6">Profile & Goals</h1>
 
         <div className="grid gap-6">
-          {/* HRMS Profile Card - MOVED TO TOP */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
-                Employee Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-muted-foreground">Employee ID</p>
-                  <p className="font-medium">{profile.hrms.employeeId}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Full Name</p>
-                  <p className="font-medium">{profile.hrms.firstName} {profile.hrms.lastName}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Department</p>
-                  <p className="font-medium">{profile.hrms.department || 'Not assigned'}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Job Title</p>
-                  <p className="font-medium">{profile.hrms.jobTitle || 'Not assigned'}</p>
-                </div>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <p>{profile.hrms.email || 'No email provided'}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <p>{profile.hrms.phone || 'No phone provided'}</p>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm text-muted-foreground mb-2">Employment Status</p>
-                <Badge>{profile.hrms.employmentStatus || 'Active'}</Badge>
-              </div>
-            </CardContent>
-          </Card>
-          
-          {/* Development Flow Card */}
+          {/* Development Journey Card */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -426,332 +380,209 @@ export default function UserProfilePage() {
               ) : (
                 // User has assessment - Manage steps based on activeStep
                 <div className="space-y-6">
-                  {/* Progress Steps - Enhanced Visual Design */}
-                  <div className="mb-8">
-                    <div className="relative flex justify-between mb-2">
-                      {/* Step Connector Lines */}
-                      <div className="absolute top-5 left-0 right-0 h-1 bg-gray-200 -z-10"></div>
-                      
-                      {/* Step 1: Upload */}
-                      <div className="flex flex-col items-center">
-                        <div 
-                          className={`rounded-full w-10 h-10 flex items-center justify-center border-2 
-                            ${activeStep > 1 
-                              ? 'bg-green-100 border-green-500 text-green-600' 
-                              : 'bg-primary/10 border-primary text-primary'}`}
-                        >
-                          {activeStep > 1 ? <CheckCircle2 className="h-5 w-5" /> : "1"}
-                        </div>
-                        <span className={`mt-2 font-medium text-sm 
-                          ${activeStep > 1 ? 'text-green-600' : 'text-primary'}`}
-                        >
-                          Upload
-                        </span>
-                        <span className="text-xs text-muted-foreground mt-1">Assessment Report</span>
-                      </div>
-                      
-                      {/* Step 2: Insights */}
-                      <div className="flex flex-col items-center">
-                        <div 
-                          className={`rounded-full w-10 h-10 flex items-center justify-center border-2 
-                            ${activeStep > 2 
-                              ? 'bg-green-100 border-green-500 text-green-600' 
-                              : activeStep === 2 
-                                ? 'bg-primary/10 border-primary text-primary' 
-                                : 'bg-gray-100 border-gray-300 text-gray-500'}`}
-                        >
-                          {activeStep > 2 ? <CheckCircle2 className="h-5 w-5" /> : "2"}
-                        </div>
-                        <span className={`mt-2 font-medium text-sm
-                          ${activeStep > 2 
-                            ? 'text-green-600' 
-                            : activeStep === 2 
-                              ? 'text-primary' 
-                              : 'text-gray-500'}`}
-                        >
-                          Insights
-                        </span>
-                        <span className="text-xs text-muted-foreground mt-1">Review Analysis</span>
-                      </div>
-                      
-                      {/* Step 3: Goals */}
-                      <div className="flex flex-col items-center">
-                        <div 
-                          className={`rounded-full w-10 h-10 flex items-center justify-center border-2 
-                            ${activeStep === 3 
-                              ? 'bg-primary/10 border-primary text-primary' 
-                              : 'bg-gray-100 border-gray-300 text-gray-500'}`}
-                        >
-                          3
-                        </div>
-                        <span className={`mt-2 font-medium text-sm
-                          ${activeStep === 3 ? 'text-primary' : 'text-gray-500'}`}
-                        >
-                          Goals
-                        </span>
-                        <span className="text-xs text-muted-foreground mt-1">Set Development Plan</span>
-                      </div>
-                    </div>
-                  </div>
+                  {/* Sequential Development Steps */}
                   
-                  {/* Step 2: Assessment Insights */}
-                  {(activeStep === 2 || activeStep === 3) && (
-                    <div className="mb-6">
-                      <h3 className="text-lg font-semibold mb-3">Your Assessment Insights</h3>
-                      {mostRecentAssessment?.metadata?.assessmentInsights ? (
-                        <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
-                          <div className="space-y-4">
-                            <div>
-                              <h4 className="font-medium text-primary mb-2">Summary</h4>
-                              <p className="text-sm">{mostRecentAssessment.metadata.assessmentInsights.summary}</p>
-                            </div>
-                            
-                            {mostRecentAssessment.metadata.assessmentInsights.strengths && (
-                              <div>
-                                <h4 className="font-medium text-green-700 mb-2">Key Strengths</h4>
-                                <ul className="list-disc pl-5 space-y-1 text-sm">
-                                  {mostRecentAssessment.metadata.assessmentInsights.strengths.map((strength, index) => (
-                                    <li key={index}>{strength}</li>
-                                  ))}
-                                </ul>
+                  {/* Step 1: Upload Assessment */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className={`rounded-full w-8 h-8 flex items-center justify-center 
+                        ${activeStep > 1 ? 'bg-green-500 text-white' : 'bg-primary text-white'}`}>
+                        {activeStep > 1 ? <CheckCircle2 className="h-5 w-5" /> : "1"}
+                      </div>
+                      <h3 className="text-lg font-semibold">
+                        Step 1: Upload Assessment Report
+                      </h3>
+                    </div>
+                    
+                    {activeStep === 1 ? (
+                      <div className="ml-11">
+                        <div className="space-y-4">
+                          <p className="text-muted-foreground mb-2">
+                            Upload your assessment report to get personalized insights about your strengths and development areas.
+                          </p>
+                          
+                          <div className="flex items-center gap-2 mb-4">
+                            {hasAssessmentReports ? (
+                              <div className="flex items-center gap-2 text-green-600">
+                                <CheckCircle2 className="h-5 w-5" />
+                                <span>Assessment report uploaded</span>
                               </div>
-                            )}
-                            
-                            {mostRecentAssessment.metadata.assessmentInsights.developmentAreas && (
-                              <div>
-                                <h4 className="font-medium text-amber-700 mb-2">Development Areas</h4>
-                                <ul className="list-disc pl-5 space-y-1 text-sm">
-                                  {mostRecentAssessment.metadata.assessmentInsights.developmentAreas.map((area, index) => (
-                                    <li key={index}>{area}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                            
-                            {activeStep === 2 && (
-                              <div className="pt-4 flex justify-end">
-                                <Button onClick={() => setActiveStep(3)}>
-                                  Continue to Goals <ArrowRight className="ml-2 h-4 w-4" />
-                                </Button>
+                            ) : (
+                              <div className="flex items-center gap-2 text-amber-600">
+                                <AlertCircle className="h-5 w-5" />
+                                <span>No assessment report found</span>
                               </div>
                             )}
                           </div>
-                        </div>
-                      ) : (
-                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-                          <div className="flex gap-3">
-                            <Award className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                            <div>
-                              <h4 className="font-medium text-amber-800 mb-1">Analysis Needed</h4>
-                              <p className="text-sm text-amber-700 mb-2">
-                                You've uploaded an assessment, but it hasn't been analyzed yet. Click "Analyze Assessment" 
-                                to extract personalized insights.
-                              </p>
-                              {mostRecentAssessment && (
-                                <Button
-                                  onClick={() => extractAssessmentInsightsMutation.mutate(mostRecentAssessment.id)}
-                                  disabled={extractAssessmentInsightsMutation.isPending}
-                                >
-                                  {extractAssessmentInsightsMutation.isPending ? (
+                          
+                          {!hasAssessmentReports && (
+                            <form onSubmit={handleDocumentUpload} className="space-y-4">
+                              <div className="grid gap-4">
+                                <div>
+                                  <Label htmlFor="title">Assessment Title</Label>
+                                  <Input id="title" name="title" required placeholder="e.g., Leadership Assessment 2025" />
+                                </div>
+                                <div>
+                                  <Label htmlFor="documentType">Document Type</Label>
+                                  <Select name="documentType" defaultValue="assessment">
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select document type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="assessment">Assessment Report</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div>
+                                  <Label htmlFor="description">Description</Label>
+                                  <Textarea id="description" name="description" placeholder="Brief description of the assessment" />
+                                </div>
+                                <div>
+                                  <Label htmlFor="document">Upload Assessment Report (PDF)</Label>
+                                  <Input id="document" name="document" type="file" accept=".pdf" />
+                                </div>
+                                <Button type="submit" disabled={uploadDocumentMutation.isPending}>
+                                  {uploadDocumentMutation.isPending ? (
                                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
                                   ) : (
-                                    <Award className="h-4 w-4 mr-2" />
+                                    <Upload className="h-4 w-4 mr-2" />
                                   )}
-                                  Analyze Assessment
+                                  Upload Assessment Report
                                 </Button>
+                              </div>
+                            </form>
+                          )}
+                          
+                          {hasAssessmentReports && (
+                            <Button onClick={() => setActiveStep(2)} className="mt-2">
+                              Continue to Step 2 <ArrowRight className="ml-2 h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="ml-11">
+                        <p className="text-sm text-muted-foreground">
+                          {hasAssessmentReports ? "Assessment report uploaded successfully." : "No assessment report uploaded."}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Step 2: Review Insights */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className={`rounded-full w-8 h-8 flex items-center justify-center 
+                        ${activeStep > 2 
+                          ? 'bg-green-500 text-white' 
+                          : activeStep === 2 
+                            ? 'bg-primary text-white' 
+                            : 'bg-gray-200 text-gray-500'}`}>
+                        {activeStep > 2 ? <CheckCircle2 className="h-5 w-5" /> : "2"}
+                      </div>
+                      <h3 className={`text-lg font-semibold ${activeStep < 2 ? 'text-gray-400' : ''}`}>
+                        Step 2: Review Assessment Insights
+                      </h3>
+                    </div>
+                    
+                    {activeStep >= 2 && (
+                      <div className="ml-11">
+                        {mostRecentAssessment?.metadata?.assessmentInsights ? (
+                          <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
+                            <div className="space-y-4">
+                              <div>
+                                <h4 className="font-medium text-primary mb-2">Summary</h4>
+                                <p className="text-sm">{mostRecentAssessment.metadata.assessmentInsights.summary}</p>
+                              </div>
+                              
+                              {mostRecentAssessment.metadata.assessmentInsights.strengths && (
+                                <div>
+                                  <h4 className="font-medium text-green-700 mb-2">Key Strengths</h4>
+                                  <ul className="list-disc pl-5 space-y-1 text-sm">
+                                    {mostRecentAssessment.metadata.assessmentInsights.strengths.map((strength, index) => (
+                                      <li key={index}>{strength}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              
+                              {mostRecentAssessment.metadata.assessmentInsights.developmentAreas && (
+                                <div>
+                                  <h4 className="font-medium text-amber-700 mb-2">Development Areas</h4>
+                                  <ul className="list-disc pl-5 space-y-1 text-sm">
+                                    {mostRecentAssessment.metadata.assessmentInsights.developmentAreas.map((area, index) => (
+                                      <li key={index}>{area}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              
+                              {activeStep === 2 && (
+                                <div className="pt-4 flex justify-end">
+                                  <Button onClick={() => setActiveStep(3)}>
+                                    Continue to Step 3 <ArrowRight className="ml-2 h-4 w-4" />
+                                  </Button>
+                                </div>
                               )}
                             </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                        ) : (
+                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                            <div className="flex gap-3">
+                              <Award className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                              <div>
+                                <h4 className="font-medium text-amber-800 mb-1">Analysis Needed</h4>
+                                <p className="text-sm text-amber-700 mb-2">
+                                  You've uploaded an assessment, but it hasn't been analyzed yet. Click "Analyze Assessment" 
+                                  to extract personalized insights.
+                                </p>
+                                {mostRecentAssessment && (
+                                  <Button
+                                    onClick={() => extractAssessmentInsightsMutation.mutate(mostRecentAssessment.id)}
+                                    disabled={extractAssessmentInsightsMutation.isPending}
+                                  >
+                                    {extractAssessmentInsightsMutation.isPending ? (
+                                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    ) : (
+                                      <Award className="h-4 w-4 mr-2" />
+                                    )}
+                                    Analyze Assessment
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   
-                  {/* Step 3: Goals - Only show if on step 3 */}
-                  {activeStep === 3 && (
-                    <div>
-                      <h3 className="text-lg font-semibold mb-3">Your Development Goals</h3>
-                      <UserGoals />
+                  {/* Step 3: Set Goals */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className={`rounded-full w-8 h-8 flex items-center justify-center 
+                        ${activeStep === 3 
+                          ? 'bg-primary text-white' 
+                          : 'bg-gray-200 text-gray-500'}`}>
+                        3
+                      </div>
+                      <h3 className={`text-lg font-semibold ${activeStep < 3 ? 'text-gray-400' : ''}`}>
+                        Step 3: Set Development Goals
+                      </h3>
                     </div>
-                  )}
+                    
+                    {activeStep === 3 && (
+                      <div className="ml-11">
+                        <UserGoals />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </CardContent>
           </Card>
           
-          {/* Skills Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Briefcase className="h-5 w-5" />
-                Skills & Career Aspirations
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-6">
-              {/* Skills */}
-              <div>
-                <h3 className="font-semibold mb-3">Skills</h3>
-                <div className="flex flex-wrap gap-2">
-                  {Array.isArray(profile.tms.skills) && profile.tms.skills.length > 0 ? (
-                    profile.tms.skills.map((skill: any, index: number) => (
-                      <Badge key={index} variant="secondary">
-                        {typeof skill === 'string' ? skill : skill.name}
-                      </Badge>
-                    ))
-                  ) : (
-                    <div className="text-muted-foreground space-y-2">
-                      <p>No skills listed</p>
-                    </div>
-                  )}
-                </div>
-              </div>
 
-              {/* Career Aspirations */}
-              <div>
-                <h3 className="font-semibold mb-2">Career Aspirations</h3>
-                <p className="text-sm">
-                  {profile.tms.careerAspirations || 'No career aspirations specified'}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-
-
-          {/* Documents Upload Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Documents & Certifications</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleDocumentUpload} className="space-y-4">
-                <div className="grid gap-4">
-                  <div>
-                    <Label htmlFor="title">Document Title</Label>
-                    <Input id="title" name="title" required placeholder="Enter document title" />
-                  </div>
-                  <div>
-                    <Label htmlFor="documentType">Document Type</Label>
-                    <Select name="documentType" required>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select document type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="resume">Resume</SelectItem>
-                        <SelectItem value="certification">Certification</SelectItem>
-                        <SelectItem value="link">External Link</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea id="description" name="description" placeholder="Enter document description" />
-                  </div>
-                  <div>
-                    <Label htmlFor="document">Upload Files</Label>
-                    <Input id="document" name="document" type="file" multiple />
-                  </div>
-                  <Button type="submit" disabled={uploadDocumentMutation.isPending}>
-                    {uploadDocumentMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    ) : (
-                      <Upload className="h-4 w-4 mr-2" />
-                    )}
-                    Upload Document
-                  </Button>
-                </div>
-              </form>
-
-              <div className="mt-6 space-y-4">
-                <h3 className="font-semibold">Uploaded Documents</h3>
-                {isLoadingDocuments ? (
-                  <div className="flex justify-center">
-                    <Loader2 className="h-6 w-6 animate-spin" />
-                  </div>
-                ) : (Array.isArray(documents) && documents.length > 0) ? (
-                  <div className="space-y-2">
-                    {documents.map((doc: Document) => (
-                      <div key={doc.id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg">
-                        <div className="flex items-center space-x-3">
-                          <FileText className="h-5 w-5 text-muted-foreground" />
-                          <div>
-                            <p className="font-medium">{doc.title}</p>
-                            <p className="text-sm text-muted-foreground">{doc.documentType}</p>
-                            {doc.metadata?.description && (
-                              <p className="text-sm text-muted-foreground">{doc.metadata.description}</p>
-                            )}
-                            {doc.metadata?.fileSize && (
-                              <p className="text-sm text-muted-foreground">Size: {doc.metadata.fileSize} bytes</p>
-                            )}
-                            {doc.metadata?.mimeType && (
-                              <p className="text-sm text-muted-foreground">Type: {doc.metadata.mimeType}</p>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            asChild
-                          >
-                            <a
-                              href={doc.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center space-x-1"
-                            >
-                              <FileText className="h-4 w-4" />
-                              <span>View</span>
-                            </a>
-                          </Button>
-                          {doc.documentType === 'resume' && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => extractSkillsMutation.mutate(doc.id)}
-                              disabled={extractSkillsMutation.isPending}
-                            >
-                              {extractSkillsMutation.isPending ? (
-                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                              ) : (
-                                <Sparkles className="h-4 w-4 mr-2" />
-                              )}
-                              Extract Skills
-                            </Button>
-                          )}
-                          {doc.documentType === 'assessment' && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => extractAssessmentInsightsMutation.mutate(doc.id)}
-                              disabled={extractAssessmentInsightsMutation.isPending}
-                            >
-                              {extractAssessmentInsightsMutation.isPending ? (
-                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                              ) : (
-                                <Award className="h-4 w-4 mr-2" />
-                              )}
-                              Analyze Assessment
-                            </Button>
-                          )}
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => deleteDocumentMutation.mutate(doc.id)}
-                            disabled={deleteDocumentMutation.isPending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No documents uploaded yet</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </DashboardLayout>
