@@ -1643,7 +1643,11 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Coaching sessions endpoints
+  // Coaching sessions endpoints moved to /server/routes/coaching-routes.ts
+  // The routes are now handled by the coachingRouter registered above
+  
+  /* 
+  // Original coaching routes - now handled by dedicated router
   app.get("/api/coaching-sessions", async (req, res) => {
     try {
       if (!req.isAuthenticated() || !req.user) {
@@ -1778,6 +1782,7 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  */
 
   // Add a new endpoint to check permissions
   app.get("/api/knowledge-base/check-permissions", async (req, res) => {

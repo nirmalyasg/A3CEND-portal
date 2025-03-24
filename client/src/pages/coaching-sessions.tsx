@@ -923,7 +923,7 @@ function SkeletonCard() {
 export default function CoachingSessionsPage() {
   const [activeTab, setActiveTab] = useState<string>('upcoming');
 
-  const { data: sessions, isLoading, error } = useQuery({
+  const { data: sessionResponse, isLoading, error } = useQuery({
     queryKey: ['/api/coaching-sessions'],
     refetchOnWindowFocus: false,
   });
@@ -943,7 +943,8 @@ export default function CoachingSessionsPage() {
     );
   }
 
-  const sessionsArray = (sessions as CoachingSession[] || []);
+  // Handle the case where the response is in the format { success: true, data: [...] }
+  const sessionsArray = ((sessionResponse?.data as CoachingSession[]) || []);
   
   const upcomingSessions = sessionsArray.filter(
     (session) => 
