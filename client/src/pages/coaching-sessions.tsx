@@ -548,6 +548,11 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
       status: session.status as any
     },
   });
+  
+  // For debugging the date handling
+  useEffect(() => {
+    console.log("Current form values:", form.getValues());
+  }, [form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: EditSessionValues) => {
