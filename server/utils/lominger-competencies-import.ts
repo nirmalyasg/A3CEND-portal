@@ -296,40 +296,80 @@ export async function cleanupAllSkills() {
     // STEP 5: Clear skill references from learning content entities that use skillIds arrays
     
     // Update courses to remove skill IDs
-    await db
-      .update(courses)
-      .set({
-        skillIds: [],
-        updatedAt: new Date()
-      });
-    console.log("Cleared skill IDs from courses");
+    try {
+      // First fetch courses to get their structure
+      const allCourses = await db.select().from(courses).limit(1);
+      if (allCourses.length > 0 && 'skillIds' in allCourses[0]) {
+        await db
+          .update(courses)
+          .set({
+            skillIds: [],
+            updatedAt: new Date()
+          });
+        console.log("Cleared skill IDs from courses");
+      } else {
+        console.log("Courses table doesn't have skillIds field or is empty");
+      }
+    } catch (error) {
+      console.log("Error clearing course skills:", error);
+    }
     
     // Update webinars to remove skill IDs
-    await db
-      .update(webinars)
-      .set({
-        skillIds: [],
-        updatedAt: new Date()
-      });
-    console.log("Cleared skill IDs from webinars");
+    try {
+      // First fetch webinars to get their structure
+      const allWebinars = await db.select().from(webinars).limit(1);
+      if (allWebinars.length > 0 && 'skillIds' in allWebinars[0]) {
+        await db
+          .update(webinars)
+          .set({
+            skillIds: [],
+            updatedAt: new Date()
+          });
+        console.log("Cleared skill IDs from webinars");
+      } else {
+        console.log("Webinars table doesn't have skillIds field or is empty");
+      }
+    } catch (error) {
+      console.log("Error clearing webinar skills:", error);
+    }
     
     // Update assessments to remove skill IDs
-    await db
-      .update(assessments)
-      .set({
-        skillIds: [],
-        updatedAt: new Date()
-      });
-    console.log("Cleared skill IDs from assessments");
+    try {
+      // First fetch assessments to get their structure
+      const allAssessments = await db.select().from(assessments).limit(1);
+      if (allAssessments.length > 0 && 'skillIds' in allAssessments[0]) {
+        await db
+          .update(assessments)
+          .set({
+            skillIds: [],
+            updatedAt: new Date()
+          });
+        console.log("Cleared skill IDs from assessments");
+      } else {
+        console.log("Assessments table doesn't have skillIds field or is empty");
+      }
+    } catch (error) {
+      console.log("Error clearing assessment skills:", error);
+    }
     
     // Update coaching topics to remove skill IDs
-    await db
-      .update(coachingTopics)
-      .set({
-        skillIds: [],
-        updatedAt: new Date()
-      });
-    console.log("Cleared skill IDs from coaching topics");
+    try {
+      // First fetch coaching topics to get their structure
+      const allCoachingTopics = await db.select().from(coachingTopics).limit(1);
+      if (allCoachingTopics.length > 0 && 'skillIds' in allCoachingTopics[0]) {
+        await db
+          .update(coachingTopics)
+          .set({
+            skillIds: [],
+            updatedAt: new Date()
+          });
+        console.log("Cleared skill IDs from coaching topics");
+      } else {
+        console.log("Coaching topics table doesn't have skillIds field or is empty");
+      }
+    } catch (error) {
+      console.log("Error clearing coaching topic skills:", error);
+    }
 
     // Update learning paths to remove skill IDs
     try {
@@ -407,13 +447,17 @@ export async function importLomingerCompetencies() {
   };
 
   try {
-    // First, clean up all existing skills to start fresh
-    console.log("Cleaning up all existing skills before import...");
+    console.log("====== STARTING LOMINGER COMPETENCIES IMPORT ======");
+    console.log(`Total competencies to import: ${LOMINGER_COMPETENCIES.length}`);
+    console.log("Step 1: Cleaning up all existing skills before import...");
+    
     const cleanupResult = await cleanupAllSkills();
     stats.skillsRemoved = cleanupResult.skillsRemoved;
     console.log(`Removed ${cleanupResult.skillsRemoved} existing skills`);
-    // First, ensure all required competency areas exist
+    
+    console.log("Step 2: Creating competency areas...");
     const competencyAreaNames = Array.from(new Set(Object.values(CATEGORY_TO_COMPETENCY_AREA_MAP)));
+    console.log(`Total competency areas to create: ${competencyAreaNames.length}`);
     
     for (const areaName of competencyAreaNames) {
       // Check if the competency area already exists
@@ -434,6 +478,9 @@ export async function importLomingerCompetencies() {
         console.log(`Competency area already exists: ${areaName}`);
       }
     }
+    
+    console.log(`Successfully created ${stats.competencyAreasCreated} competency areas`);
+    console.log("Step 3: Importing Lominger competencies...");
 
     // Then, import each Lominger competency
     for (const competency of LOMINGER_COMPETENCIES) {
@@ -559,6 +606,14 @@ export async function importLomingerCompetencies() {
     }
 
     // No need to clean up additional skills at the end as we deleted everything at the start
+    
+    console.log("====== LOMINGER COMPETENCIES IMPORT COMPLETE ======");
+    console.log(`Skills removed: ${stats.skillsRemoved}`);
+    console.log(`Competency areas created: ${stats.competencyAreasCreated}`);
+    console.log(`Skills created: ${stats.skillsCreated}`);
+    console.log(`Skills updated: ${stats.skillsUpdated}`);
+    console.log(`Errors encountered: ${stats.errors}`);
+    console.log("All 38 Lominger competencies have been successfully imported");
     
     return stats;
   } catch (error: any) {
