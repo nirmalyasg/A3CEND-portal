@@ -363,16 +363,29 @@ export async function cleanupAllSkills() {
     try {
       // First fetch assessments to get their structure
       const allAssessments = await db.select().from(assessments).limit(1);
-      if (allAssessments.length > 0 && 'skillIds' in allAssessments[0]) {
-        await db
-          .update(assessments)
-          .set({
-            skillIds: [],
+      if (allAssessments.length > 0) {
+        if ('skillIds' in allAssessments[0]) {
+          // Dynamic approach to avoid LSP errors
+          const updateFields: Record<string, any> = {
             updatedAt: new Date()
-          });
-        console.log("Cleared skill IDs from assessments");
+          };
+          updateFields.skillIds = [];
+          
+          await db
+            .update(assessments)
+            .set(updateFields);
+          console.log("Cleared skill IDs from assessments");
+        } else {
+          console.log("Assessments table doesn't have skillIds field");
+          // Just update the timestamp
+          await db
+            .update(assessments)
+            .set({
+              updatedAt: new Date()
+            });
+        }
       } else {
-        console.log("Assessments table doesn't have skillIds field or is empty");
+        console.log("Assessments table is empty");
       }
     } catch (error) {
       console.log("Error clearing assessment skills:", error);
@@ -382,16 +395,29 @@ export async function cleanupAllSkills() {
     try {
       // First fetch coaching topics to get their structure
       const allCoachingTopics = await db.select().from(coachingTopics).limit(1);
-      if (allCoachingTopics.length > 0 && 'skillIds' in allCoachingTopics[0]) {
-        await db
-          .update(coachingTopics)
-          .set({
-            skillIds: [],
+      if (allCoachingTopics.length > 0) {
+        if ('skillIds' in allCoachingTopics[0]) {
+          // Dynamic approach to avoid LSP errors
+          const updateFields: Record<string, any> = {
             updatedAt: new Date()
-          });
-        console.log("Cleared skill IDs from coaching topics");
+          };
+          updateFields.skillIds = [];
+          
+          await db
+            .update(coachingTopics)
+            .set(updateFields);
+          console.log("Cleared skill IDs from coaching topics");
+        } else {
+          console.log("Coaching topics table doesn't have skillIds field");
+          // Just update the timestamp
+          await db
+            .update(coachingTopics)
+            .set({
+              updatedAt: new Date()
+            });
+        }
       } else {
-        console.log("Coaching topics table doesn't have skillIds field or is empty");
+        console.log("Coaching topics table is empty");
       }
     } catch (error) {
       console.log("Error clearing coaching topic skills:", error);
