@@ -202,7 +202,7 @@ function CalendarInviteButton({ sessionId }: { sessionId: number }) {
   );
 }
 
-function SessionCard({ session }: { session: CoachingSession }) {
+function SessionCard({ session, onEditSession }: { session: CoachingSession, onEditSession?: (session: CoachingSession) => void }) {
   const formattedDate = format(new Date(session.scheduledAt), 'PPP');
   const formattedTime = format(new Date(session.scheduledAt), 'p');
   const now = new Date();
@@ -349,15 +349,34 @@ function SessionCard({ session }: { session: CoachingSession }) {
           )}
         </div>
       </CardContent>
-      <CardFooter className="flex justify-between">
-        <Button variant="outline" asChild>
-          <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
-        </Button>
+      <CardFooter className="flex flex-col gap-2">
+        <div className="flex justify-between w-full">
+          <Button variant="outline" asChild>
+            <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
+          </Button>
+          
+          {session.status === 'scheduled' && isInFuture && onEditSession && (
+            <Button 
+              variant="outline" 
+              size="icon" 
+              onClick={(e) => {
+                e.preventDefault();
+                onEditSession(session);
+              }}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-pencil">
+                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                <path d="m15 5 4 4"/>
+              </svg>
+            </Button>
+          )}
+        </div>
+        
         {session.status === 'scheduled' && isInFuture && (
-          <>
+          <div className="w-full">
             {session.meetingUrl ? (
-              <Button asChild>
-                <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer" className="flex items-center">
+              <Button asChild className="w-full">
+                <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center">
                   {session.meetingType === 'teams' && (
                     <svg className="w-4 h-4 mr-2" viewBox="0 0 2228 2500" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
                       <path d="M2191.7 670.45C2148.31 468.015 2074.22 372.788 2005.02 257.95L2004.73 257.398C1766.44 -127.645 1208.2 -109.144 985.365 286.301C983.43 289.103 981.495 291.904 979.56 294.972C979.56 294.972 978.46 296.628 977.924 297.446C848.727 498.755 681.742 777.787 493.412 1127.76C364.49 1373.32 222.905 1659.41 83.9225 1989.87C43.1385 2087.43 -71.6095 2321.55 65.1555 2432.08C406.207 2745.34 936.351 2231.24 1459.54 1695.68C1994.66 1145.45 2151.18 1035.18 2207.2 887.45C2270.93 733.357 2207.2 729.89 2191.7 670.45Z" />
@@ -369,7 +388,7 @@ function SessionCard({ session }: { session: CoachingSession }) {
             ) : (
               <CalendarInviteButton sessionId={session.id} />
             )}
-          </>
+          </div>
         )}
       </CardFooter>
     </Card>
@@ -879,6 +898,217 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
   );
 }
 
+// Edit session form component
+function EditSessionForm({ session, onUpdated, onCancel }: { 
+  session: CoachingSession, 
+  onUpdated: () => void,
+  onCancel: () => void
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // Create a date string in the format expected by the input type="datetime-local"
+  const dateTimeString = new Date(session.scheduledAt).toISOString().slice(0, 16);
+  
+  const editSessionSchema = z.object({
+    scheduledAt: z.string({
+      required_error: "Please select a date and time",
+    }).refine((val) => {
+      const date = new Date(val);
+      return isValid(date) && isAfter(date, new Date());
+    }, {
+      message: "Date and time must be in the future",
+    }),
+    duration: z.number({
+      required_error: "Please select a duration",
+    }).min(15, {
+      message: "Duration must be at least 15 minutes",
+    }),
+    topic: z.string().optional(),
+    notes: z.string().optional(),
+    meetingType: z.enum(['teams', 'zoom', 'meet', 'in-person'], {
+      required_error: "Please select a meeting type",
+    }),
+  });
+  
+  type EditSessionValues = z.infer<typeof editSessionSchema>;
+  
+  const form = useForm<EditSessionValues>({
+    resolver: zodResolver(editSessionSchema),
+    defaultValues: {
+      scheduledAt: dateTimeString,
+      duration: session.duration,
+      topic: session.topic || "",
+      notes: session.notes || "",
+      meetingType: session.meetingType,
+    },
+  });
+  
+  const updateMutation = useMutation({
+    mutationFn: async (data: EditSessionValues) => {
+      const response = await fetch(`/api/coaching-sessions/${session.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      
+      const result = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to update session");
+      }
+      
+      return result;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Session updated",
+        description: "Your coaching session has been updated successfully.",
+      });
+      
+      // Refresh the sessions data
+      queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      onUpdated();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update session",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  const onSubmit = (data: EditSessionValues) => {
+    updateMutation.mutate(data);
+  };
+  
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="scheduledAt"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Date and Time</FormLabel>
+              <FormControl>
+                <Input
+                  type="datetime-local"
+                  {...field}
+                  min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="duration"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Duration (minutes)</FormLabel>
+              <Select
+                onValueChange={(value) => field.onChange(parseInt(value))}
+                defaultValue={field.value.toString()}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select duration" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="15">15 minutes</SelectItem>
+                  <SelectItem value="30">30 minutes</SelectItem>
+                  <SelectItem value="45">45 minutes</SelectItem>
+                  <SelectItem value="60">60 minutes</SelectItem>
+                  <SelectItem value="90">90 minutes</SelectItem>
+                  <SelectItem value="120">120 minutes</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="topic"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Topic</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Meeting topic" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="notes"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Session Notes</FormLabel>
+              <FormControl>
+                <Textarea {...field} placeholder="What would you like to discuss?" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="meetingType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Meeting Type</FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select meeting type" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="teams">Microsoft Teams</SelectItem>
+                  <SelectItem value="zoom">Zoom</SelectItem>
+                  <SelectItem value="meet">Google Meet</SelectItem>
+                  <SelectItem value="in-person">In Person</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground mt-1">
+                Calendar invites will be generated for online meetings
+              </p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="flex justify-between pt-2">
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={updateMutation.isPending}>
+            {updateMutation.isPending && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            Update Session
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}
+
 function SkeletonCard() {
   return (
     <Card className="mb-4">
@@ -922,6 +1152,8 @@ function SkeletonCard() {
 
 export default function CoachingSessionsPage() {
   const [activeTab, setActiveTab] = useState<string>('upcoming');
+  const [editingSession, setEditingSession] = useState<CoachingSession | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   const { data: sessionResponse, isLoading, error } = useQuery({
     queryKey: ['/api/coaching-sessions'],
@@ -944,7 +1176,7 @@ export default function CoachingSessionsPage() {
   }
 
   // Handle the case where the response is in the format { success: true, data: [...] }
-  const sessionsArray = ((sessionResponse?.data as CoachingSession[]) || []);
+  const sessionsArray = ((sessionResponse?.success ? sessionResponse.data : []) as CoachingSession[] || []);
   
   const upcomingSessions = sessionsArray.filter(
     (session) => 
@@ -1016,7 +1248,14 @@ export default function CoachingSessionsPage() {
             ) : upcomingSessions.length > 0 ? (
               <div className="space-y-4">
                 {upcomingSessions.map((session: CoachingSession) => (
-                  <SessionCard key={session.id} session={session} />
+                  <SessionCard 
+                    key={session.id} 
+                    session={session} 
+                    onEditSession={(session) => {
+                      setEditingSession(session);
+                      setEditDialogOpen(true);
+                    }}
+                  />
                 ))}
               </div>
             ) : (
@@ -1088,6 +1327,31 @@ export default function CoachingSessionsPage() {
             )}
           </TabsContent>
         </Tabs>
+        
+        {/* Edit Session Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="sm:max-w-[600px]">
+            <DialogHeader>
+              <DialogTitle>Edit Coaching Session</DialogTitle>
+              <DialogDescription>
+                Update the details of your coaching session.
+              </DialogDescription>
+            </DialogHeader>
+            {editingSession && (
+              <EditSessionForm 
+                session={editingSession} 
+                onUpdated={() => {
+                  setEditDialogOpen(false);
+                  setEditingSession(null);
+                }}
+                onCancel={() => {
+                  setEditDialogOpen(false);
+                  setEditingSession(null);
+                }}
+              />
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );
