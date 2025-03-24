@@ -7,8 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkles, 
-         CheckCircle, AlertCircle, ArrowRight, FileType } from "lucide-react";
+         CheckCircle, AlertCircle, ArrowRight, FileType, AlertTriangle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { HrmsProfile, TmsProfile, UserDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -149,6 +150,34 @@ export default function ProfilePage() {
     onError: (error: Error) => {
       toast({
         title: "Extraction Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  const analyzeAssessmentMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      const response = await fetch(`/api/documents/${documentId}/extract-assessment`);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to analyze assessment');
+      }
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success && result.data.assessmentInsights) {
+        toast({
+          title: "Assessment Analyzed",
+          description: "Your assessment report has been successfully analyzed.",
+        });
+        // Refetch documents to update with new assessment insights
+        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Analysis Failed",
         description: error.message,
         variant: "destructive",
       });
@@ -381,61 +410,158 @@ export default function ProfilePage() {
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       ) : documents?.length > 0 ? (
-        <div className="space-y-2">
+        <div className="space-y-4">
           {documents.map((doc) => (
-            <div key={doc.id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg">
-              <div className="flex items-center space-x-3">
-                <FileText className="h-5 w-5 text-muted-foreground" />
-                <div>
-                  <p className="font-medium">{doc.title}</p>
-                  <p className="text-sm text-muted-foreground">{doc.documentType}</p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  asChild
-                >
-                  <a href={doc.url || `/api/documents/${doc.id}/download`} target="_blank" rel="noopener noreferrer">
-                    Download
-                  </a>
-                </Button>
-                {(doc.documentType === 'resume' || doc.documentType === 'assessment') && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      if (doc.documentType === 'resume') {
-                        extractSkillsMutation.mutate(doc.id);
-                      } else if (doc.documentType === 'assessment') {
-                        // Extract insights from assessment
-                        toast({
-                          title: "Extracting Insights",
-                          description: "Analyzing your assessment to identify strengths and development areas..."
-                        });
-                        extractSkillsMutation.mutate(doc.id);
-                      }
-                    }}
-                    disabled={extractSkillsMutation.isPending}
-                  >
-                    {extractSkillsMutation.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    ) : (
-                      <Sparkles className="h-4 w-4 mr-2" />
+            <div key={doc.id}>
+              <Tabs defaultValue="details" className="w-full">
+                <div className="flex items-center justify-between p-3 bg-secondary/20 rounded-t-lg">
+                  <div className="flex items-center space-x-3">
+                    <FileText className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <p className="font-medium">{doc.title}</p>
+                      <p className="text-sm text-muted-foreground">{doc.documentType}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <TabsList>
+                      <TabsTrigger value="details">Details</TabsTrigger>
+                      {doc.documentType === 'assessment' && doc.metadata?.assessmentInsights && (
+                        <TabsTrigger value="insights">Assessment Insights</TabsTrigger>
+                      )}
+                    </TabsList>
+                    
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      asChild
+                    >
+                      <a href={doc.url || `/api/documents/${doc.id}/download`} target="_blank" rel="noopener noreferrer">
+                        Download
+                      </a>
+                    </Button>
+                    {(doc.documentType === 'resume' || doc.documentType === 'assessment') && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          if (doc.documentType === 'resume') {
+                            extractSkillsMutation.mutate(doc.id);
+                          } else if (doc.documentType === 'assessment') {
+                            // Extract insights from assessment
+                            toast({
+                              title: "Extracting Insights",
+                              description: "Analyzing your assessment to identify strengths and development areas..."
+                            });
+                            analyzeAssessmentMutation.mutate(doc.id);
+                          }
+                        }}
+                        disabled={extractSkillsMutation.isPending || analyzeAssessmentMutation.isPending}
+                      >
+                        {(extractSkillsMutation.isPending || analyzeAssessmentMutation.isPending) ? (
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        ) : (
+                          <Sparkles className="h-4 w-4 mr-2" />
+                        )}
+                        {doc.documentType === 'resume' ? 'Extract Skills' : 'Extract Insights'}
+                      </Button>
                     )}
-                    {doc.documentType === 'resume' ? 'Extract Skills' : 'Extract Insights'}
-                  </Button>
-                )}
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => deleteDocumentMutation.mutate(doc.id)}
-                  disabled={deleteDocumentMutation.isPending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => deleteDocumentMutation.mutate(doc.id)}
+                      disabled={deleteDocumentMutation.isPending}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                
+                <div className="border rounded-b-lg bg-card">
+                  <TabsContent value="details" className="p-4">
+                    <div className="space-y-2">
+                      {doc.metadata?.description && (
+                        <div>
+                          <h4 className="text-sm font-medium">Description</h4>
+                          <p className="text-sm text-muted-foreground">{doc.metadata.description}</p>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap gap-4 text-sm">
+                        {doc.metadata?.fileSize && (
+                          <div>
+                            <span className="font-medium">Size:</span>{' '}
+                            {Math.round(doc.metadata.fileSize / 1024)} KB
+                          </div>
+                        )}
+                        {doc.metadata?.mimeType && (
+                          <div>
+                            <span className="font-medium">Type:</span>{' '}
+                            {doc.metadata.mimeType}
+                          </div>
+                        )}
+                        {doc.metadata?.analyzedAt && (
+                          <div>
+                            <span className="font-medium">Analyzed:</span>{' '}
+                            {new Date(doc.metadata.analyzedAt).toLocaleDateString()}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </TabsContent>
+                  
+                  {doc.documentType === 'assessment' && doc.metadata?.assessmentInsights && (
+                    <TabsContent value="insights" className="p-4">
+                      <div className="space-y-4">
+                        {/* Summary */}
+                        <div>
+                          <h4 className="text-sm font-medium mb-2">Summary</h4>
+                          <p className="text-sm text-muted-foreground">{doc.metadata.assessmentInsights.summary}</p>
+                        </div>
+                        
+                        {/* Strengths */}
+                        <div>
+                          <h4 className="text-sm font-medium mb-2 flex items-center">
+                            <CheckCircle className="h-4 w-4 text-green-500 mr-1" />
+                            Strengths
+                          </h4>
+                          <ul className="list-disc list-inside text-sm text-muted-foreground pl-1 space-y-1">
+                            {doc.metadata.assessmentInsights.strengths.map((strength, idx) => (
+                              <li key={idx}>{strength}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        
+                        {/* Development Areas */}
+                        <div>
+                          <h4 className="text-sm font-medium mb-2 flex items-center">
+                            <AlertTriangle className="h-4 w-4 text-amber-500 mr-1" />
+                            Development Areas
+                          </h4>
+                          <ul className="list-disc list-inside text-sm text-muted-foreground pl-1 space-y-1">
+                            {doc.metadata.assessmentInsights.developmentAreas.map((area, idx) => (
+                              <li key={idx}>{area}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        
+                        {/* Recommendations */}
+                        {doc.metadata.assessmentInsights.recommendations && doc.metadata.assessmentInsights.recommendations.length > 0 && (
+                          <div>
+                            <h4 className="text-sm font-medium mb-2 flex items-center">
+                              <ArrowRight className="h-4 w-4 text-blue-500 mr-1" />
+                              Recommendations
+                            </h4>
+                            <ul className="list-disc list-inside text-sm text-muted-foreground pl-1 space-y-1">
+                              {doc.metadata.assessmentInsights.recommendations.map((rec, idx) => (
+                                <li key={idx}>{rec}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </TabsContent>
+                  )}
+                </div>
+              </Tabs>
             </div>
           ))}
         </div>
