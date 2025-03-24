@@ -162,12 +162,20 @@ function TopNavigation() {
                   </Link>
                 </DropdownMenuItem>
                 {user?.isAdmin && (
-                  <DropdownMenuItem asChild>
-                    <Link to="/teams-config" className="cursor-pointer">
-                      <Calendar className="mr-2 h-4 w-4" />
-                      <span>Teams Config</span>
-                    </Link>
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link to="/teams-config" className="cursor-pointer">
+                        <Calendar className="mr-2 h-4 w-4" />
+                        <span>Teams Config</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/lominger-import" className="cursor-pointer">
+                        <Database className="mr-2 h-4 w-4" />
+                        <span>Lominger Import</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

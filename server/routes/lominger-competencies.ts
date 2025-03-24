@@ -8,7 +8,9 @@ export const lomingerRouter = Router();
 // Route to import Lominger competencies
 lomingerRouter.post('/import', requireAuth, requireAdmin, async (req, res) => {
   try {
+    console.log("Starting Lominger competencies import process...");
     const result = await importLomingerCompetencies();
+    console.log("Import completed successfully:", result);
     res.json({
       success: true,
       message: 'Lominger competencies imported successfully',
@@ -27,6 +29,7 @@ lomingerRouter.post('/import', requireAuth, requireAdmin, async (req, res) => {
 // Route to get information about the import status
 lomingerRouter.get('/status', requireAuth, async (req, res) => {
   try {
+    console.log("Checking Lominger competencies import status");
     res.json({
       success: true,
       message: 'Lominger competencies import is available',
@@ -37,6 +40,27 @@ lomingerRouter.get('/status', requireAuth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to check Lominger import status',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Direct import endpoint - for admin testing
+lomingerRouter.get('/start-import', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    console.log("Starting direct Lominger competencies import...");
+    const result = await importLomingerCompetencies();
+    console.log("Direct import completed successfully:", result);
+    res.json({
+      success: true,
+      message: 'Lominger competencies import completed directly',
+      stats: result
+    });
+  } catch (error) {
+    console.error('Error in direct Lominger competencies import:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to run direct Lominger competencies import',
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }

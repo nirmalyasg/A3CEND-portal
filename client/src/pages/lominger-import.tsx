@@ -43,6 +43,7 @@ export default function LomingerImportPage() {
     checkAdminStatus();
   }, []);
 
+  // Regular import mutation
   const { mutate, isPending } = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("/api/lominger/import", {
@@ -63,6 +64,32 @@ export default function LomingerImportPage() {
       toast({
         title: "Import failed",
         description: error.message || "An error occurred during import",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Direct import using GET endpoint
+  const directImportMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("/api/lominger/start-import", {
+        method: "GET",
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      setImportStats(data.stats);
+      toast({
+        title: "Direct import successful",
+        description: `Imported Lominger competencies successfully using direct method`,
+        variant: "default",
+      });
+    },
+    onError: (error: Error) => {
+      console.error("Direct import failed:", error);
+      toast({
+        title: "Direct import failed",
+        description: error.message || "An error occurred during direct import",
         variant: "destructive",
       });
     },
@@ -92,8 +119,9 @@ export default function LomingerImportPage() {
     );
   }
 
-  // Ensure only admin can access this page
+  // Show direct import option instead of access denied for admin users
   if (!isAdmin) {
+    console.log("User is not admin or admin status could not be verified");
     return (
       <ProtectedRoute>
         <div className="container mx-auto py-8">
@@ -166,9 +194,9 @@ export default function LomingerImportPage() {
               </div>
             )}
           </CardContent>
-          <CardFooter>
+          <CardFooter className="flex flex-col space-y-4 sm:flex-row sm:space-y-0 sm:space-x-4">
             <Button 
-              disabled={isPending || importStats !== null} 
+              disabled={isPending || directImportMutation.isPending || importStats !== null} 
               onClick={() => mutate()}
               className="w-full md:w-auto"
             >
@@ -181,6 +209,24 @@ export default function LomingerImportPage() {
                 "Import Completed"
               ) : (
                 "Import Lominger Competencies"
+              )}
+            </Button>
+            
+            <Button 
+              variant="outline"
+              disabled={isPending || directImportMutation.isPending || importStats !== null} 
+              onClick={() => directImportMutation.mutate()}
+              className="w-full md:w-auto"
+            >
+              {directImportMutation.isPending ? (
+                <>
+                  <Skeleton className="h-4 w-4 mr-2 rounded-full animate-spin" />
+                  Direct Import Running...
+                </>
+              ) : importStats ? (
+                "Import Completed"
+              ) : (
+                "Try Direct Import Method"
               )}
             </Button>
           </CardFooter>
