@@ -275,7 +275,8 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
         meetingUrl: meeting.meetingJoinUrl,
         meetingId: meeting.meetingId,
         calendarEventId: meeting.conferenceId,
-        calendarInviteSent: true
+        calendarInviteSent: true,
+        meetingNeedsUpdate: false // Reset the update flag after regenerating the invite
       }).where(eq(coachingSessions.id, sessionId));
 
       // Send calendar invites

@@ -157,6 +157,9 @@ function SessionCard({ session, onEditSession }: {
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
+          {session.meetingNeedsUpdate && (
+            <AlertCircle className="h-5 w-5 text-red-500" title="Calendar invite needs to be updated" />
+          )}
         </div>
         <div className="flex items-center space-x-2 mt-1">
           <span className={`text-xs px-2 py-1 rounded-full font-medium ${getStatusColor(session.status)}`}>
@@ -165,6 +168,11 @@ function SessionCard({ session, onEditSession }: {
           {session.topic && (
             <span className="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-800">
               {session.topic}
+            </span>
+          )}
+          {session.meetingNeedsUpdate && (
+            <span className="text-xs px-2 py-1 rounded-full bg-red-100 text-red-800">
+              Calendar Update Needed
             </span>
           )}
         </div>
@@ -550,7 +558,7 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
         toast({ 
           title: "Session updated successfully", 
           description: "Note: You'll need to regenerate the calendar invite to notify participants of changes",
-          variant: "warning",
+          variant: "destructive",
         });
       } else {
         toast({ 
