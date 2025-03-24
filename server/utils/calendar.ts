@@ -101,19 +101,143 @@ export async function sendCalendarInvite(
       };
     }
 
-    // Skip email sending for now - email authentication issues
-    console.log("SMTP is configured but email sending is temporarily disabled due to authentication issues");
-    console.log("Invite would be sent to:", event.attendees.map(a => a.email));
-    
-    // Return success with the meeting URL
-    return {
-      success: true,
-      message: "Teams meeting created successfully. Join the meeting via the URL below.",
-      details: {
-        meetingUrl: meetingUrl
-      }
-    };
-    
+    // Create transport with retries
+    let transporter;
+    try {
+      console.log("Initializing SMTP transporter with:", {
+        host: process.env.SMTP_HOST,
+        port: parseInt(process.env.SMTP_PORT || "587"),
+        secure: parseInt(process.env.SMTP_PORT || "587") === 465,
+        auth: {
+          user: process.env.SMTP_USER,
+          // Password not logged for security
+          passProvided: Boolean(process.env.SMTP_PASS)
+        }
+      });
+
+      transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: parseInt(process.env.SMTP_PORT || "587"),
+        secure: parseInt(process.env.SMTP_PORT || "587") === 465,
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS
+        },
+        // Increase timeouts to handle slow connections
+        connectionTimeout: 10000, // 10 seconds
+        greetingTimeout: 10000,
+        // Add TLS options
+        tls: {
+          // Do not fail on invalid certificates
+          rejectUnauthorized: false
+        }
+      });
+    } catch (transportError) {
+      console.error("Error creating SMTP transport:", transportError);
+      return {
+        success: true,
+        message: "Teams meeting created but email transport could not be initialized.",
+        details: {
+          meetingUrl: meetingUrl,
+          error: (transportError as Error).message
+        }
+      };
+    }
+
+    // Verify SMTP connection
+    try {
+      await transporter.verify();
+      console.log("SMTP connection verified successfully");
+    } catch (verifyError) {
+      console.error("SMTP verification failed:", verifyError);
+      return {
+        success: true,
+        message: "Teams meeting created but SMTP verification failed. Please check your email configuration.",
+        details: {
+          meetingUrl: meetingUrl,
+          error: (verifyError as Error).message
+        }
+      };
+    }
+
+    // Get all attendee emails as a comma-separated list for To field
+    const allAttendees = event.attendees.map(a => a.email).join(", ");
+    console.log(`Sending calendar invites to: ${allAttendees}`);
+
+    // Send email with calendar attachment
+    try {
+      const mailOptions = {
+        from: `"${event.organizer.name}" <${event.organizer.email}>`,
+        to: allAttendees,
+        subject: `Meeting Invitation: ${event.title}`,
+        text: `
+You are invited to a meeting: ${event.title}
+
+Time: ${event.startTime.toLocaleString()} - ${event.endTime.toLocaleString()}
+Location: ${event.location}
+
+Description:
+${event.description}
+
+Join URL: ${event.url || "Not available"}
+
+This invitation has been sent from the Learning Management System.
+        `,
+        html: `
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <h2 style="color: #1c64f2;">Meeting Invitation: ${event.title}</h2>
+  <p><strong>Time:</strong> ${event.startTime.toLocaleString()} - ${event.endTime.toLocaleString()}</p>
+  <p><strong>Location:</strong> ${event.location}</p>
+  
+  <div style="margin: 20px 0; padding: 15px; background-color: #f0f7ff; border-left: 4px solid #1c64f2; border-radius: 4px;">
+    <h3 style="margin-top: 0;">Description</h3>
+    <p style="white-space: pre-line;">${event.description}</p>
+  </div>
+  
+  <div style="margin: 20px 0;">
+    <a href="${event.url || "#"}" style="display: inline-block; background-color: #1c64f2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold;">
+      Join Meeting
+    </a>
+  </div>
+  
+  <p style="color: #666; font-size: 12px; margin-top: 30px;">
+    This invitation has been sent from the Learning Management System.<br>
+    Please open the attached calendar file to add this meeting to your calendar.
+  </p>
+</div>
+        `,
+        icalEvent: {
+          filename: 'invitation.ics',
+          method: 'REQUEST',
+          content: icalContent
+        }
+      };
+
+      const info = await transporter.sendMail(mailOptions);
+      console.log("Calendar invite email sent successfully:", info.messageId);
+
+      return {
+        success: true,
+        message: "Teams meeting created and calendar invites sent successfully.",
+        details: {
+          meetingUrl: meetingUrl,
+          emailSent: true,
+          messageId: info.messageId
+        }
+      };
+    } catch (emailError) {
+      console.error("Error sending calendar invite email:", emailError);
+      
+      // Return success since we still have the meeting URL
+      return {
+        success: true,
+        message: "Teams meeting created but failed to send email invitations. Meeting URL is available below.",
+        details: {
+          meetingUrl: meetingUrl,
+          emailError: (emailError as Error).message
+        }
+      };
+    }
   } catch (error) {
     console.error("Error in calendar invite processing:", error);
     // Return success:true since we want to show the meeting URL even if emails failed
