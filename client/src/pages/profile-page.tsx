@@ -11,6 +11,7 @@ import { useState } from "react";
 import { HrmsProfile, TmsProfile, UserDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
+import { AssignedLearningPaths } from "@/components/assigned-learning-paths";
 
 interface DocumentResponse {
   id: number;
