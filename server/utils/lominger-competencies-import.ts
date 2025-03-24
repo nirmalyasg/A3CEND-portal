@@ -218,11 +218,64 @@ const CATEGORY_TO_COMPETENCY_AREA_MAP: Record<string, string> = {
 /**
  * Imports Lominger competencies into the database
  */
+/**
+ * Removes all non-Lominger skills from the database
+ * This function should be called after importing all Lominger competencies
+ */
+export async function cleanupNonLomingerSkills() {
+  try {
+    // Get all Lominger competency names for comparison
+    const lomingerSkillNames = LOMINGER_COMPETENCIES.map(comp => comp.name);
+    
+    // Find skills that are not part of the Lominger framework
+    const nonLomingerSkills = await db
+      .select()
+      .from(skills)
+      .where(
+        // Filter for skills that are not marked as Lominger competencies
+        eq(skills.isLomingerCompetency, false)
+      );
+    
+    console.log(`Found ${nonLomingerSkills.length} non-Lominger skills to remove`);
+    
+    // Delete detailed skills related to non-Lominger skills first
+    for (const skill of nonLomingerSkills) {
+      await db
+        .delete(detailedSkills)
+        .where(eq(detailedSkills.skillId, skill.id));
+      
+      console.log(`Deleted detailed skills for: ${skill.name}`);
+    }
+    
+    // Then delete the skills themselves
+    for (const skill of nonLomingerSkills) {
+      await db
+        .delete(skills)
+        .where(eq(skills.id, skill.id));
+      
+      console.log(`Deleted skill: ${skill.name}`);
+    }
+    
+    return {
+      skillsRemoved: nonLomingerSkills.length,
+      removedSkillNames: nonLomingerSkills.map(s => s.name)
+    };
+  } catch (error) {
+    console.error("Error removing non-Lominger skills:", error);
+    return {
+      skillsRemoved: 0,
+      removedSkillNames: [],
+      error: error.message
+    };
+  }
+}
+
 export async function importLomingerCompetencies() {
   let stats = {
     competencyAreasCreated: 0,
     skillsCreated: 0,
     skillsUpdated: 0,
+    skillsRemoved: 0,
     errors: 0,
   };
 
@@ -288,6 +341,7 @@ export async function importLomingerCompetencies() {
               evaluationMethods: ["360 Feedback", "Performance Review", "Peer Assessment"],
             },
             isActive: true,
+            isLomingerCompetency: true,
           }).returning();
 
           // Add detailed skill information
@@ -322,6 +376,7 @@ export async function importLomingerCompetencies() {
               description: competency.description,
               definition: competency.description,
               category: competency.category || existingSkill.category,
+              isLomingerCompetency: true,
               updatedAt: new Date(),
             })
             .where(eq(skills.id, existingSkill.id));
@@ -371,6 +426,10 @@ export async function importLomingerCompetencies() {
       }
     }
 
+    // After importing all Lominger competencies, clean up non-Lominger skills
+    const cleanupResult = await cleanupNonLomingerSkills();
+    stats.skillsRemoved = cleanupResult.skillsRemoved;
+    
     return stats;
   } catch (error) {
     console.error("Error importing Lominger competencies:", error);

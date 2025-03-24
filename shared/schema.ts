@@ -24,6 +24,7 @@ export const skills = pgTable("skills", {
     evaluationMethods: string[];
   }>(),
   isActive: boolean("is_active").notNull().default(true),
+  isLomingerCompetency: boolean("is_lominger_competency").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });

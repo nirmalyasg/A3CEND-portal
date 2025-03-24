@@ -16,6 +16,7 @@ export default function LomingerImportPage() {
     competencyAreasCreated: number;
     skillsCreated: number;
     skillsUpdated: number;
+    skillsRemoved: number;
     errors: number;
   } | null>(null);
 
