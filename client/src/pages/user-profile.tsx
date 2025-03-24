@@ -48,6 +48,9 @@ export default function UserProfilePage() {
   const queryClient = useQueryClient();
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
 
+  // Added to track if initial check was made
+  const [initialCheckDone, setInitialCheckDone] = useState(false);
+
   const { data: profile, isLoading } = useQuery<CombinedProfile>({
     queryKey: [`/api/users/${user?.id}/profile`],
     enabled: !!user?.id,
@@ -268,16 +271,17 @@ export default function UserProfilePage() {
       })[0]
     : undefined;
   
-  // Set initial step if user has assessment reports but it wasn't set
+  // Set initial step if user has assessment reports but it wasn't set 
   useEffect(() => {
-    if (hasAssessmentReports && activeStep === 1) {
+    if (documents && hasAssessmentReports && activeStep === 1 && !initialCheckDone) {
       if (mostRecentAssessment?.metadata?.assessmentInsights) {
         setActiveStep(3); // If has assessment analysis, go to goals step
       } else {
         setActiveStep(2); // If has assessment but no analysis, go to analysis step
       }
+      setInitialCheckDone(true);
     }
-  }, [hasAssessmentReports, mostRecentAssessment, activeStep]);
+  }, [documents, hasAssessmentReports, mostRecentAssessment, activeStep, initialCheckDone]);
   
   return (
     <DashboardLayout>
