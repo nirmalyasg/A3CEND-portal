@@ -533,7 +533,7 @@ export default function UserProfilePage() {
                   <div className="flex justify-center">
                     <Loader2 className="h-6 w-6 animate-spin" />
                   </div>
-                ) : documents?.length > 0 ? (
+                ) : (Array.isArray(documents) && documents.length > 0) ? (
                   <div className="space-y-2">
                     {documents.map((doc: Document) => (
                       <div key={doc.id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg">
@@ -582,6 +582,21 @@ export default function UserProfilePage() {
                                 <Sparkles className="h-4 w-4 mr-2" />
                               )}
                               Extract Skills
+                            </Button>
+                          )}
+                          {doc.documentType === 'assessment' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => extractAssessmentInsightsMutation.mutate(doc.id)}
+                              disabled={extractAssessmentInsightsMutation.isPending}
+                            >
+                              {extractAssessmentInsightsMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                              ) : (
+                                <Award className="h-4 w-4 mr-2" />
+                              )}
+                              Analyze Assessment
                             </Button>
                           )}
                           <Button
