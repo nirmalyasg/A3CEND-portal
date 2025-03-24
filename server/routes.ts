@@ -591,6 +591,111 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  
+  // Update webinar endpoint
+  app.patch("/api/webinars/:id", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can update webinars"
+        });
+      }
+      
+      const webinarId = parseInt(req.params.id);
+      if (isNaN(webinarId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid webinar ID"
+        });
+      }
+      
+      // Get the original webinar to check what's changed
+      const webinar = await storage.getWebinar(webinarId);
+      if (!webinar) {
+        return res.status(404).json({
+          success: false,
+          message: "Webinar not found"
+        });
+      }
+      
+      // Normalize the data for update
+      const updateData: Partial<Webinar> = {
+        ...req.body
+      };
+      
+      // Make sure all date fields are properly converted to Date objects
+      if (updateData.scheduledAt) {
+        updateData.scheduledAt = new Date(updateData.scheduledAt);
+      }
+      
+      if (updateData.registrationDeadline) {
+        updateData.registrationDeadline = new Date(updateData.registrationDeadline);
+      }
+      
+      // Update the webinar data through storage
+      const updatedWebinar = await storage.updateWebinar(webinarId, updateData);
+      
+      // Check if time/date was changed or other important details
+      const timeChanged = updateData.scheduledAt && 
+        new Date(updateData.scheduledAt).getTime() !== new Date(webinar.scheduledAt).getTime();
+      const durationChanged = updateData.duration && updateData.duration !== webinar.duration;
+      const detailsChanged = 
+        (updateData.title && updateData.title !== webinar.title) || 
+        (updateData.description && updateData.description !== webinar.description) ||
+        (updateData.meetingType && updateData.meetingType !== webinar.meetingType);
+      
+      // Only update calendar invites if important details changed
+      const shouldUpdateCalendar = timeChanged || durationChanged || detailsChanged;
+      
+      // If calendar update required and meeting URL exists (meaning calendar was sent before)
+      if (shouldUpdateCalendar && webinar.meetingUrl) {
+        try {
+          // Call the calendar invite endpoint to regenerate the invite
+          const updateResponse = await fetch(`${req.protocol}://${req.get('host')}/api/calendar/webinar/${webinarId}/calendar-invite`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Cookie': req.headers.cookie || ''
+            }
+          });
+          
+          const updateResult = await updateResponse.json();
+          
+          // If calendar update was successful, include the details in the response
+          if (updateResult.success) {
+            return res.json({
+              success: true,
+              data: updatedWebinar,
+              calendarUpdate: {
+                success: true,
+                message: 'Calendar invite has been updated and sent to participants',
+                details: updateResult.meeting
+              }
+            });
+          }
+        } catch (calendarError) {
+          console.error("Error regenerating calendar invite for webinar:", calendarError);
+          // We continue even if calendar update fails - the main update was successful
+        }
+      }
+      
+      return res.json({
+        success: true,
+        data: updatedWebinar,
+        ...(shouldUpdateCalendar && !webinar.meetingUrl ? {
+          message: 'Webinar updated. Calendar invite needs to be generated.'
+        } : {})
+      });
+    } catch (error) {
+      console.error("Error updating webinar:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to update webinar",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
 
   // Assessments endpoints
   app.get("/api/assessments", async (req, res) => {
