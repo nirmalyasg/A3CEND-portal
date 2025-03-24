@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { CoachingSession, Coach } from "@shared/schema";
+import { CoachingSession, Coach as SchemaCoach } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -37,7 +37,7 @@ function getStatusColor(status: string) {
 
 function TeamsSetupAlert() {
   return (
-    <Alert variant="warning" className="mb-4">
+    <Alert className="mb-4 bg-amber-50 border-amber-200 text-amber-800">
       <AlertTriangle className="h-4 w-4" />
       <AlertTitle>Microsoft Teams Not Configured</AlertTitle>
       <AlertDescription>
@@ -108,29 +108,55 @@ function SessionCard({ session, onEditSession }: {
   const { data: coaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
+  const { toast } = useToast();
+  
+  // Create a mutation for quick cancellation
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest(`/api/coaching-sessions/${session.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "cancelled" }),
+      });
+      
+      if (!response.success) {
+        throw new Error(response.message || "Failed to cancel session");
+      }
+      
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
+      toast({ title: "Session cancelled successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to cancel session",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const getCoachName = (coachId: number) => {
     const coach = coaches?.find((c) => c.id === coachId);
     return coach ? coach.name || `Coach ${coach.userId}` : "Unknown Coach";
   };
 
-  // Only show edit button for upcoming sessions
+  // Only show edit/cancel options for upcoming sessions
   const isUpcoming = isFuture(new Date(session.scheduledAt));
+  const isCancelled = session.status === "cancelled";
+  
+  const handleCancel = () => {
+    if (confirm("Are you sure you want to cancel this coaching session?")) {
+      cancelMutation.mutate();
+    }
+  };
   
   return (
     <Card key={session.id} className="flex flex-col">
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
-          {isUpcoming && onEditSession && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => onEditSession(session)}
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-          )}
         </div>
         <div className="flex items-center space-x-2 mt-1">
           <span className={`text-xs px-2 py-1 rounded-full font-medium ${getStatusColor(session.status)}`}>
@@ -182,8 +208,34 @@ function SessionCard({ session, onEditSession }: {
           )}
         </div>
       </CardContent>
-      <CardFooter>
-        {!session.meetingUrl && isUpcoming && <CalendarInviteButton sessionId={session.id} />}
+      <CardFooter className="flex flex-col gap-3 pt-4">
+        {isUpcoming && !isCancelled && (
+          <div className="flex gap-2 w-full">
+            {onEditSession && (
+              <Button 
+                variant="outline" 
+                className="flex-1 flex items-center gap-2"
+                onClick={() => onEditSession(session)}
+              >
+                <Edit className="h-4 w-4" />
+                Edit Details
+              </Button>
+            )}
+            <Button 
+              variant="outline" 
+              className="flex-1 text-red-600 hover:text-red-700 border-red-200 hover:bg-red-50"
+              onClick={handleCancel}
+              disabled={cancelMutation.isPending}
+            >
+              {cancelMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <span>Cancel Session</span>
+              )}
+            </Button>
+          </div>
+        )}
+        {!session.meetingUrl && isUpcoming && !isCancelled && <CalendarInviteButton sessionId={session.id} />}
       </CardFooter>
     </Card>
   );

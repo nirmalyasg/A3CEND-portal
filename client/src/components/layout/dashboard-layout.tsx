@@ -29,16 +29,22 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 const getUserNavSections = (isAdmin: boolean) => {
+  // Create dedicated coaching section
+  const coachingSection = {
+    id: "coaching",
+    label: "Coaching",
+    icon: Headphones,
+    items: [
+      { to: "/coaching", label: "Find Coaches", icon: Users2 },
+      { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
+    ]
+  };
+
   const baseLearningItems = [
     { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
     { to: "/courses", label: "Courses", icon: BookOpen },
     { to: "/assessments", label: "Assessments", icon: GraduationCap },
     { to: "/webinars", label: "Webinars", icon: Video },
-    { to: "/coaching", label: "Coaching", icon: Headphones, 
-      subItems: [
-        { to: "/coaching/sessions", label: "My Sessions", icon: Calendar }
-      ]
-    },
   ];
 
   const baseSkillsItems = [
@@ -72,6 +78,7 @@ const getUserNavSections = (isAdmin: boolean) => {
       icon: BookOpen,
       items: baseLearningItems
     },
+    coachingSection,
     {
       id: "skills",
       label: "Skills",
