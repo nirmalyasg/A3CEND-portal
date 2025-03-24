@@ -160,7 +160,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       const sessionId = parseInt(req.params.id);
-      const { status, notes } = req.body;
+      const { status, notes, scheduledAt, duration, topic, meetingType } = req.body;
 
       if (isNaN(sessionId)) {
         return res.status(400).json({
@@ -189,11 +189,59 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      // Future session date validation
+      let newScheduledAt = session.scheduledAt;
+      if (scheduledAt) {
+        const proposedDate = new Date(scheduledAt);
+        const now = new Date();
+        
+        if (isNaN(proposedDate.getTime())) {
+          return res.status(400).json({
+            success: false,
+            message: 'Invalid date format for scheduledAt'
+          });
+        }
+        
+        if (proposedDate < now) {
+          return res.status(400).json({
+            success: false,
+            message: 'Scheduled date must be in the future'
+          });
+        }
+        
+        newScheduledAt = proposedDate;
+      }
+
+      // Duration validation (if provided)
+      let newDuration = session.duration;
+      if (duration !== undefined) {
+        const durationValue = parseInt(duration);
+        if (isNaN(durationValue) || durationValue < 15) {
+          return res.status(400).json({
+            success: false,
+            message: 'Duration must be at least 15 minutes'
+          });
+        }
+        newDuration = durationValue;
+      }
+
+      // Reset calendar invite flag if schedule changed
+      const calendarInviteSent = 
+        (scheduledAt || duration || meetingType) ? 
+        false : 
+        session.calendarInviteSent;
+
       // Update the session
       const updatedSession = await db.update(coachingSessions)
         .set({ 
           status: status || session.status,
-          notes: notes !== undefined ? notes : session.notes
+          notes: notes !== undefined ? notes : session.notes,
+          scheduledAt: newScheduledAt,
+          duration: newDuration,
+          topic: topic !== undefined ? topic : session.topic,
+          meetingType: meetingType || session.meetingType,
+          calendarInviteSent: calendarInviteSent,
+          updatedAt: new Date()
         })
         .where(eq(coachingSessions.id, sessionId))
         .returning();
