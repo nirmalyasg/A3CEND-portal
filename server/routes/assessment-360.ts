@@ -100,6 +100,7 @@ assessment360Router.get("/competencies", requireAuth, async (req: Request, res: 
 // Paths with 'assignments' tokens - make sure these come before /:id paths
 assessment360Router.get("/assignments/:id", requireAuth, async (req: Request, res: Response) => {
   try {
+    console.log(`[360 Assessment Router] Path: /assignments/${req.params.id}, Method: GET, User: ${req.user?.id}`);
     const assignmentId = parseInt(req.params.id);
     const assignment = await storage.getAssessmentAssignment(assignmentId);
     
@@ -121,6 +122,51 @@ assessment360Router.get("/assignments/:id", requireAuth, async (req: Request, re
   } catch (error) {
     console.error("Error getting assessment assignment:", error);
     res.status(500).json({ success: false, error: "Failed to retrieve assessment assignment" });
+  }
+});
+
+// Add PATCH endpoint to update assessment assignment status
+assessment360Router.patch("/assignments/:id", requireAuth, async (req: Request, res: Response) => {
+  try {
+    console.log(`[360 Router] PATCH request for assignment ID: ${req.params.id}, data:`, req.body);
+    const assignmentId = parseInt(req.params.id);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      console.log(`[360 Router] Assignment not found: ${assignmentId}`);
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to update this assignment
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    
+    console.log(`[360 Router] Auth check for PATCH: UserID=${userId}, isAdmin=${isAdmin}, isAssignedUser=${isAssignedUser}`);
+    
+    if (!isAdmin && !isAssignedUser) {
+      console.log(`[360 Router] Authorization failed for User ${userId} to update assignment ${assignmentId}`);
+      return res.status(403).json({ success: false, error: "Not authorized to update this assessment assignment" });
+    }
+    
+    // Validate the status
+    const { status } = req.body;
+    const validStatuses = ['pending', 'in_progress', 'completed', 'expired'];
+    
+    if (!status || !validStatuses.includes(status)) {
+      console.log(`[360 Router] Invalid status: ${status}`);
+      return res.status(400).json({ success: false, error: "Invalid status value" });
+    }
+    
+    // Update the assignment status
+    console.log(`[360 Router] Updating assignment ${assignmentId} status to "${status}"`);
+    const updatedAssignment = await storage.updateAssessmentAssignmentStatus(assignmentId, status);
+    
+    console.log(`[360 Router] Assignment status updated successfully: ${updatedAssignment.status}`);
+    res.json({ success: true, data: updatedAssignment });
+  } catch (error) {
+    console.error("Error updating assessment assignment status:", error);
+    res.status(500).json({ success: false, error: "Failed to update assessment assignment status" });
   }
 });
 
