@@ -323,31 +323,47 @@ assessment360Router.post("/", requireAuth, requireAdmin, async (req: Request, re
 
 assessment360Router.post("/assign", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
-    // Parse the request data correctly to match database schema
+    console.log("Assignment request received:", req.body);
+    
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        error: "You must be logged in to assign assessments"
+      });
+    }
+    
+    // Validate required fields
+    if (!req.body.assessmentId || !req.body.assignedToUserId) {
+      return res.status(400).json({
+        success: false,
+        error: "Assessment ID and assigned user ID are required"
+      });
+    }
+    
+    // Create the assignment data with proper date handling
     const assignmentData = {
-      ...req.body,
-      assignedByUserId: req.user?.id,
-      status: "pending",
+      assessmentId: parseInt(req.body.assessmentId),
+      assignedToUserId: parseInt(req.body.assignedToUserId),
+      assignedByUserId: req.user.id,
+      status: "pending" as const,
       completedAt: null,
       expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
       createdAt: new Date(),
-      updatedAt: new Date(),
+      updatedAt: new Date()
     };
     
-    // Parse and validate the data
-    const parsedData = insertAssessmentAssignmentSchema.parse({
-      assessmentId: assignmentData.assessmentId,
-      assignedToUserId: assignmentData.assignedToUserId,
-      assignedByUserId: assignmentData.assignedByUserId,
-      status: "pending" as const,
-      expiresAt: assignmentData.expiresAt ? new Date(assignmentData.expiresAt) : null
-    });
-
-    const assignment = await storage.assignAssessmentToUser(parsedData);
+    console.log("Processed assignment data:", assignmentData);
+    
+    const assignment = await storage.assignAssessmentToUser(assignmentData);
+    
+    console.log("Assignment created successfully:", assignment);
     res.status(201).json({ success: true, data: assignment });
   } catch (error) {
     console.error("Error assigning 360 assessment:", error);
-    res.status(400).json({ success: false, error: "Failed to assign 360 assessment" });
+    res.status(400).json({ 
+      success: false, 
+      error: error instanceof Error ? error.message : "Failed to assign 360 assessment" 
+    });
   }
 });
 
@@ -366,6 +382,8 @@ assessment360Router.post("/init-template", requireAuth, requireAdmin, async (req
 assessment360Router.post("/assignments/:id/respondents", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
+    console.log(`Adding respondent to assignment ${assignmentId}:`, req.body);
+    
     const assignment = await storage.getAssessmentAssignment(assignmentId);
     
     if (!assignment) {
@@ -381,19 +399,39 @@ assessment360Router.post("/assignments/:id/respondents", requireAuth, async (req
       return res.status(403).json({ success: false, error: "Not authorized to add respondents to this assessment" });
     }
     
-    // Validate respondent data
-    const respondentSchema = z.object({
-      respondentEmail: z.string().email("Invalid email address"),
-      respondentName: z.string().min(1, "Name is required"),
-      relationship: z.enum(["manager", "peer", "direct_report", "self", "other"]),
-    });
+    // Handle both single respondent and array of respondents
+    let respondentsToAdd = [];
     
-    const respondentsSchema = z.array(respondentSchema);
-    const validatedRespondents = respondentsSchema.parse(req.body.respondents);
+    if (req.body.respondents) {
+      // Multiple respondents in an array
+      const respondentSchema = z.object({
+        respondentEmail: z.string().email("Invalid email address"),
+        respondentName: z.string().min(1, "Name is required"),
+        relationship: z.enum(["manager", "peer", "direct_report", "self", "other"]),
+      });
+      
+      const respondentsSchema = z.array(respondentSchema);
+      respondentsToAdd = respondentsSchema.parse(req.body.respondents);
+    } else if (req.body.respondentEmail && req.body.respondentName && req.body.relationship) {
+      // Single respondent
+      console.log("Processing single respondent");
+      respondentsToAdd = [{
+        respondentEmail: req.body.respondentEmail,
+        respondentName: req.body.respondentName,
+        relationship: req.body.relationship
+      }];
+    } else {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid respondent data. Either provide 'respondents' array or individual respondent fields." 
+      });
+    }
     
     // Add respondents
     const addedRespondents = [];
-    for (const respondent of validatedRespondents) {
+    for (const respondent of respondentsToAdd) {
+      console.log("Adding respondent:", respondent);
+      
       const newRespondent = await storage.addAssessmentRespondent({
         assessmentAssignmentId: assignmentId,
         ...respondent,
@@ -401,17 +439,19 @@ assessment360Router.post("/assignments/:id/respondents", requireAuth, async (req
         completedAt: null,
         invitedAt: new Date(),
         lastReminderSentAt: null,
-        responseData: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        responseData: null
       });
+      
       addedRespondents.push(newRespondent);
     }
     
     res.status(201).json({ success: true, data: addedRespondents });
   } catch (error) {
     console.error("Error adding respondents:", error);
-    res.status(400).json({ success: false, error: "Failed to add respondents" });
+    res.status(400).json({ 
+      success: false, 
+      error: error instanceof Error ? error.message : "Failed to add respondents" 
+    });
   }
 });
 

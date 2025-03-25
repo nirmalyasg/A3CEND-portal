@@ -61,7 +61,7 @@ function getStatusBadge(status: string) {
     case "in_progress":
       return <Badge variant="secondary" className="flex items-center gap-1"><Clock className="h-3 w-3" /> In Progress</Badge>;
     case "completed":
-      return <Badge variant="success" className="flex items-center gap-1 bg-green-100 text-green-800"><CheckCircle className="h-3 w-3" /> Completed</Badge>;
+      return <Badge variant="outline" className="flex items-center gap-1 bg-green-100 text-green-800"><CheckCircle className="h-3 w-3" /> Completed</Badge>;
     case "expired":
       return <Badge variant="destructive" className="flex items-center gap-1"><AlertCircle className="h-3 w-3" /> Expired</Badge>;
     default:
@@ -301,7 +301,7 @@ export default function AssessmentsPage() {
             <TabsTrigger value="assignments">
               360° Assessments
               {assessmentAssignments?.data && assessmentAssignments.data.length > 0 && (
-                <Badge className="ml-2 bg-primary text-primary-foreground">{assessmentAssignments.data.length}</Badge>
+                <Badge className="ml-2" variant="default">{assessmentAssignments.data.length}</Badge>
               )}
             </TabsTrigger>
           </TabsList>

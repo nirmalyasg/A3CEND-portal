@@ -71,20 +71,29 @@ const AssignAssessmentForm = ({ assessmentId, onAssignmentSuccess }: AssignAsses
 
   const assignMutation = useMutation({
     mutationFn: async (data: z.infer<typeof assignAssessmentSchema>) => {
-      const response = await apiRequest(
-        '/api/assessments-360/assign',
-        {
-          method: 'POST',
-          body: JSON.stringify(data),
-        }
-      );
+      // Convert date string to proper format if provided
+      const formattedData = {
+        ...data,
+        expiresAt: data.expiresAt ? new Date(data.expiresAt).toISOString() : null
+      };
       
-      // The apiRequest function already parses the JSON for us
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to assign assessment');
+      const response = await fetch('/api/assessments-360/assign', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formattedData),
+        credentials: 'include'
+      });
+      
+      const jsonResponse = await response.json();
+      
+      if (!response.ok || !jsonResponse.success) {
+        console.error('Assignment error response:', jsonResponse);
+        throw new Error(jsonResponse.error || 'Failed to assign assessment');
       }
       
-      return response;
+      return jsonResponse;
     },
     onSuccess: (data) => {
       toast({ title: 'Assessment assigned successfully' });
