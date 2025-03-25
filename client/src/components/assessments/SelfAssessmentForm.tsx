@@ -61,13 +61,13 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
 
   // Fetch assessment questions
   const { data: assessmentData, isLoading: isLoadingQuestions } = useQuery({
-    queryKey: ['/api/assessment-360', assessmentId],
+    queryKey: ['/api/assessments-360', assessmentId],
     enabled: !!assessmentId,
   });
 
   // Fetch any existing self assessment response
   const { data: existingResponseData, isLoading: isLoadingExistingResponse } = useQuery({
-    queryKey: ['/api/assessment-360/assignments', assignmentId, 'self-assessment'],
+    queryKey: ['/api/assessments-360/assignments', assignmentId, 'self-assessment'],
     enabled: !!assignmentId,
   });
   
@@ -127,7 +127,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
 
   const submitMutation = useMutation({
     mutationFn: async (data: ResponseFormValues) => {
-      return apiRequest('/api/assessment-360/assignments/' + assignmentId + '/self-assessment', {
+      return apiRequest('/api/assessments-360/assignments/' + assignmentId + '/self-assessment', {
         method: 'POST',
         body: JSON.stringify({
           responses: data.responses,
@@ -141,7 +141,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
       });
       setIsSaved(true);
       // Invalidate the query to refresh the data
-      queryClient.invalidateQueries({ queryKey: ['/api/assessment-360/assignments', assignmentId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/assessments-360/assignments', assignmentId] });
     },
     onError: (error: Error) => {
       toast({
