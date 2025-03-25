@@ -24,6 +24,8 @@ assessment360Router.get("/:id/all-assignments", requireAuth, requireAdmin, async
   try {
     const assessmentId = parseInt(req.params.id);
     
+    console.log(`[360 Assessment Router] Requested assignments for assessment ID: ${assessmentId}`);
+    
     if (isNaN(assessmentId)) {
       return res.status(400).json({ 
         success: false, 
@@ -33,6 +35,8 @@ assessment360Router.get("/:id/all-assignments", requireAuth, requireAdmin, async
     
     // Get all assignments for this assessment
     const assignments = await storage.getAssessmentAssignmentsByAssessmentId(assessmentId);
+    
+    console.log(`[360 Assessment Router] Found ${assignments.length} assignments for assessment ID: ${assessmentId}`);
     
     res.json({ success: true, data: assignments });
   } catch (error) {

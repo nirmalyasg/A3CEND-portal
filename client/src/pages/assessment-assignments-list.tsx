@@ -92,36 +92,27 @@ export default function AssessmentAssignmentsList() {
       if (!assessmentId || !user?.isAdmin) return;
       
       try {
-        // Use the all-assignments endpoint that's specifically for admins
-        const response = await fetch(
-          `/api/assessments-360/${assessmentId}/all-assignments`,
-          {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            credentials: 'include',
-          }
-        );
+        console.log('Fetching assignments for assessment ID:', assessmentId);
         
-        if (!response.ok) {
-          throw new Error(`Failed to fetch assignments: ${response.status} ${response.statusText}`);
-        }
+        // Use TanStack Query's apiRequest function for consistent error handling
+        const result = await apiRequest(`/api/assessments-360/${assessmentId}/all-assignments`);
         
-        const data = await response.json();
-        
-        if (data.success && Array.isArray(data.data)) {
-          console.log('Fetched assignments:', data.data);
-          setAssignments(data.data);
+        if (result.success && Array.isArray(result.data)) {
+          console.log('Fetched assignments:', result.data);
+          setAssignments(result.data);
         } else {
-          console.error('Invalid response format:', data);
-          throw new Error('Invalid response format');
+          console.error('Invalid response format:', result);
+          toast({
+            title: 'Error',
+            description: 'Invalid data format received from server',
+            variant: 'destructive',
+          });
         }
       } catch (error) {
         console.error('Error fetching assignments:', error);
         toast({
           title: 'Error',
-          description: 'Failed to fetch assignments',
+          description: error instanceof Error ? error.message : 'Failed to fetch assignments',
           variant: 'destructive',
         });
       }
