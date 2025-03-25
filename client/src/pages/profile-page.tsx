@@ -41,6 +41,9 @@ export default function ProfilePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
+  const [activeStep, setActiveStep] = useState(1);
+  const [initialCheckDone, setInitialCheckDone] = useState(false);
+  const [hasAssessmentReports, setHasAssessmentReports] = useState(false);
   const { toast } = useToast();
 
   const { data: profile, isLoading } = useQuery<HrmsProfile & {
@@ -203,6 +206,50 @@ export default function ProfilePage() {
       careerAspirations: formData.careerAspirations,
     });
   };
+  
+  // Set up automatic analysis of newly uploaded assessment documents
+  useEffect(() => {
+    if (uploadDocumentMutation.isSuccess && uploadDocumentMutation.data?.data.document?.documentType === 'assessment') {
+      const newDocId = uploadDocumentMutation.data.data.document.id;
+      if (newDocId) {
+        // Show toast notification for document upload success and analysis started
+        toast({
+          title: "Document Uploaded",
+          description: "Your assessment report was uploaded successfully. Starting analysis...",
+        });
+        // Automatically start analysis
+        setTimeout(() => {
+          analyzeAssessmentMutation.mutate(newDocId);
+        }, 500);
+      }
+    }
+  }, [uploadDocumentMutation.isSuccess, uploadDocumentMutation.data]);
+  
+  // Determine step progress based on available documents and insights
+  useEffect(() => {
+    if (!documents || isLoadingDocuments || !initialCheckDone) {
+      return;
+    }
+    
+    // Check if user has assessment documents
+    const assessmentDocs = documents.filter(doc => doc.documentType === 'assessment');
+    setHasAssessmentReports(assessmentDocs.length > 0);
+    
+    // Check if any assessment has insights
+    const hasInsights = assessmentDocs.some(doc => doc.metadata?.assessmentInsights);
+    
+    // Set the active step
+    if (assessmentDocs.length === 0) {
+      setActiveStep(1); // Step 1: Upload assessment
+    } else if (!hasInsights) {
+      setActiveStep(1); // Still Step 1 until analysis is complete
+    } else {
+      // User has assessment with insights - move to Step 2
+      setActiveStep(2);
+    }
+    
+    setInitialCheckDone(true);
+  }, [documents, isLoadingDocuments, initialCheckDone]);
 
   if (isLoading) {
     return (
@@ -354,6 +401,122 @@ export default function ProfilePage() {
                   <div className="text-lg">{profile.performanceRating}</div>
                 </div>
               )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Development Journey */}
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Lightbulb className="h-5 w-5 mr-2 text-primary" />
+              Your Development Journey
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {/* Step indicator */}
+              <div className="w-full">
+                <Progress value={(activeStep / 3) * 100} className="h-2" />
+                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                  <span>Upload Assessment</span>
+                  <span>Review Insights</span>
+                  <span>Set Goals</span>
+                </div>
+              </div>
+
+              {/* Step 1: Upload Assessment */}
+              <div className={`rounded-lg border p-4 ${activeStep === 1 ? 'border-primary bg-secondary/20' : 'border-border'}`}>
+                <h3 className="text-base font-medium flex items-center">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs mr-2">
+                    1
+                  </span>
+                  Step 1: Upload Your Assessment Report
+                </h3>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Before setting your goals, please upload your assessment report to get personalized insights and suggestions.
+                </p>
+
+                <div className="mt-4">
+                  <Collapsible>
+                    <CollapsibleTrigger asChild>
+                      <Button variant="ghost" size="sm" className="gap-1 h-auto p-0">
+                        <Info className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground underline">Why upload assessment reports?</span>
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="mt-2 text-sm text-muted-foreground bg-muted/30 p-3 rounded-md">
+                      Assessment reports help us understand your strengths and development areas, which allows us to provide personalized goal recommendations and targeted learning paths.
+                    </CollapsibleContent>
+                  </Collapsible>
+                </div>
+
+                {(initialCheckDone && !hasAssessmentReports) && (
+                  <div className="mt-4">
+                    <Badge variant="outline" className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">
+                      <AlertTriangle className="h-3 w-3 mr-1" />
+                      No assessment reports found
+                    </Badge>
+                    <p className="text-sm mt-2">
+                      Please upload your latest assessment report in the documents section below.
+                    </p>
+                  </div>
+                )}
+
+                {uploadDocumentMutation.isSuccess && uploadDocumentMutation.data?.data.document?.documentType === 'assessment' && (
+                  <div className="mt-4 bg-green-50 p-3 rounded-md border border-green-200">
+                    <p className="text-sm text-green-700 flex items-center">
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      Document Uploaded! Starting analysis...
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Step 2: Review Assessment Insights */}
+              <div className={`rounded-lg border p-4 ${activeStep === 2 ? 'border-primary bg-secondary/20' : 'border-border'}`}>
+                <h3 className="text-base font-medium flex items-center">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-primary text-xs mr-2">
+                    2
+                  </span>
+                  Step 2: Review Your Assessment Insights
+                </h3>
+                <p className="text-sm text-muted-foreground mt-2">
+                  After uploading your assessment, we'll analyze it to identify your strengths and areas for development.
+                </p>
+                
+                {activeStep >= 2 && (
+                  <div className="mt-4">
+                    <Badge variant="outline" className="bg-green-100 text-green-800 hover:bg-green-100">
+                      <CheckCircle className="h-3 w-3 mr-1" />
+                      Assessment analyzed
+                    </Badge>
+                    <p className="text-sm mt-2">
+                      You can see the detailed analysis in the Assessment Insights tab of your document.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Step 3: Set Development Goals */}
+              <div className={`rounded-lg border p-4 ${activeStep === 3 ? 'border-primary bg-secondary/20' : 'border-border'}`}>
+                <h3 className="text-base font-medium flex items-center">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-primary text-xs mr-2">
+                    3
+                  </span>
+                  Step 3: Set Your Development Goals
+                </h3>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Based on your assessment insights, set specific development goals aligned with your learning paths.
+                </p>
+                
+                {activeStep >= 3 && (
+                  <Button variant="default" size="sm" className="mt-3">
+                    <PlusCircle className="h-4 w-4 mr-2" />
+                    Create a New Goal
+                  </Button>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
