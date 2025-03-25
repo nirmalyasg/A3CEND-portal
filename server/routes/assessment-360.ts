@@ -4,6 +4,7 @@ import { requireAuth, requireAdmin } from "../utils/session";
 import { z } from "zod";
 import { insertAssessmentSchema, insertAssessmentAssignmentSchema, insertAssessmentRespondentSchema, insertAssessmentResponseSchema } from "@shared/schema";
 import crypto from "crypto";
+import { create360AssessmentTemplate, getLomingerCompetencies } from "../utils/lominger-assessment-import";
 
 export const assessment360Router = Router();
 
@@ -238,6 +239,7 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
       isSelfAssessment: respondent.relationship === "self",
       submittedAt: new Date(),
       createdAt: new Date(),
+      updatedAt: new Date(),
       responseData: {
         answers: req.body.answers,
         comments: req.body.comments || "",
@@ -286,6 +288,7 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
       isSelfAssessment: true,
       submittedAt: new Date(),
       createdAt: new Date(),
+      updatedAt: new Date(),
       responseData: {
         answers: req.body.answers,
         comments: req.body.comments || "",
