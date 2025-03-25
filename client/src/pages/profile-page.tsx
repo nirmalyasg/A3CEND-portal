@@ -419,6 +419,8 @@ export default function ProfilePage() {
       return;
     }
     
+    console.log("Checking documents for step progression...");
+    
     // Check if user has assessment documents
     const assessmentDocs = documents.filter(doc => doc.documentType === 'assessment');
     setHasAssessmentReports(assessmentDocs.length > 0);
@@ -426,14 +428,17 @@ export default function ProfilePage() {
     // Check if any assessment has insights
     const hasInsights = assessmentDocs.some(doc => doc.metadata?.assessmentInsights);
     
-    // Set the active step
+    // Set the active step based on document state
     if (assessmentDocs.length === 0) {
+      console.log("No assessment documents - setting active step to 1");
       setActiveStep(1); // Step 1: Upload assessment
     } else if (!hasInsights) {
-      setActiveStep(1); // Still Step 1 until analysis is complete
+      console.log("Has assessment documents but no insights - setting active step to 2");
+      setActiveStep(2); // Move to Step 2: Extract insights
     } else {
-      // User has assessment with insights - move to Step 2
-      setActiveStep(2);
+      // User has assessment with insights - move to Step 3
+      console.log("Has assessment with insights - setting active step to 3");
+      setActiveStep(3);
     }
     
     setInitialCheckDone(true);
