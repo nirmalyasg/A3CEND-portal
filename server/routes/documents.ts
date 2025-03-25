@@ -747,7 +747,7 @@ router.get("/:id/extract-text", async (req, res) => {
     res.json({
       success: true,
       document: {
-        id: document.id,
+        id: document!.id,
         title: document.title,
         documentType: document.documentType,
         mimeType: document.metadata?.mimeType
