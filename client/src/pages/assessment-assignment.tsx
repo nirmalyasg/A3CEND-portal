@@ -201,14 +201,13 @@ export default function AssessmentAssignmentPage() {
 
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
+      // For GET requests with a body, we need to use URL params instead
+      const url = `/api/assessments-360/${assessmentId}/report/download?assignmentId=${assignmentId}`;
       const response = await apiRequest(
-        `/api/assessments-360/${assessmentId}/report/download`,
+        url,
         {
           method: "GET",
-          headers: { Accept: "application/json" },
-          body: JSON.stringify({
-            assignmentId
-          })
+          headers: { Accept: "application/json" }
         });
       if (!response.ok) {
         const error = await response.json();

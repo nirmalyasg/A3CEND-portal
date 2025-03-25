@@ -59,6 +59,33 @@ assessment360Router.get("/:id", requireAuth, async (req: Request, res: Response)
   }
 });
 
+// Get assessment assignment by assessment ID
+assessment360Router.get("/:id/assignment", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assessmentId = parseInt(req.params.id);
+    
+    // Get all assignments for this assessment
+    const assignments = await storage.getUserAssessmentAssignments(req.user!.id);
+    const assignment = assignments.find(a => a.assessmentId === assessmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Fetch the full assignment details with the assignment ID
+    const assignmentDetails = await storage.getAssessmentAssignment(assignment.id);
+    
+    if (!assignmentDetails) {
+      return res.status(404).json({ success: false, error: "Assessment assignment details not found" });
+    }
+    
+    res.json({ success: true, data: assignmentDetails });
+  } catch (error) {
+    console.error("Error getting assessment assignment by assessment ID:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve assessment assignment" });
+  }
+});
+
 // Assign a 360 assessment to a user
 assessment360Router.post("/assign", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
@@ -318,7 +345,41 @@ assessment360Router.post("/respondents/:id/remind", requireAuth, async (req: Req
   }
 });
 
-// Generate assessment report
+// Generate assessment report (new URL pattern)
+assessment360Router.post("/:id/report", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assessmentId = parseInt(req.params.id);
+    const assignmentId = parseInt(req.body.assignmentId);
+    
+    if (!assignmentId) {
+      return res.status(400).json({ success: false, error: "Assignment ID is required" });
+    }
+    
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to generate report
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      return res.status(403).json({ success: false, error: "Not authorized to generate report for this assessment" });
+    }
+    
+    const report = await storage.generateAssessmentReport(assignmentId);
+    res.json({ success: true, data: report });
+  } catch (error) {
+    console.error("Error generating assessment report:", error);
+    res.status(500).json({ success: false, error: "Failed to generate assessment report" });
+  }
+});
+
+// Generate assessment report (legacy URL pattern)
 assessment360Router.post("/assignments/:id/report", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
@@ -379,7 +440,47 @@ assessment360Router.get("/assignments/:id/report", requireAuth, async (req: Requ
   }
 });
 
-// Download assessment report
+// Download assessment report (new URL pattern)
+assessment360Router.get("/:id/report/download", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assessmentId = parseInt(req.params.id);
+    // For GET requests, we need to extract the assignmentId from query params
+    const assignmentId = parseInt(req.query.assignmentId as string);
+    
+    if (!assignmentId) {
+      return res.status(400).json({ success: false, error: "Assignment ID is required" });
+    }
+    
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to download report
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      return res.status(403).json({ success: false, error: "Not authorized to download report for this assessment" });
+    }
+    
+    const downloadResult = await storage.downloadAssessmentReport(assignmentId);
+    
+    if (!downloadResult.success) {
+      return res.status(500).json({ success: false, error: downloadResult.error || "Failed to download report" });
+    }
+    
+    res.json({ success: true, data: { url: downloadResult.url } });
+  } catch (error) {
+    console.error("Error downloading assessment report:", error);
+    res.status(500).json({ success: false, error: "Failed to download assessment report" });
+  }
+});
+
+// Download assessment report (legacy URL pattern)
 assessment360Router.get("/assignments/:id/report/download", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
