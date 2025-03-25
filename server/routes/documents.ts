@@ -506,6 +506,11 @@ router.get("/:id/extract-assessment", async (req, res) => {
       textContent = typeof fileContent === 'string' ? fileContent : (fileContent as Buffer).toString('utf-8');
     }
 
+    // Ensure textContent is defined
+    if (!textContent) {
+      throw new Error("Failed to extract text content from document");
+    }
+    
     // Log text content sample for debugging
     console.log("Text content sample for analysis (first 500 chars):", textContent.substring(0, 500));
     console.log("Text content length:", textContent.length);
@@ -526,7 +531,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
     // Update the document metadata with insights
     const updatedMetadata = {
       ...(document.metadata || {}),
-      assessmentInsights,
+      assessmentInsights: assessmentInsights,
       analyzedAt: new Date().toISOString(),
       // Ensure required fields have proper values
       uploadedAt: document.metadata?.uploadedAt || new Date().toISOString()
@@ -545,7 +550,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
 
     res.json({
       success: true,
-      data: { assessmentInsights }
+      data: { assessmentInsights: assessmentInsights }
     });
   } catch (error) {
     console.error("Error extracting assessment insights:", error);
