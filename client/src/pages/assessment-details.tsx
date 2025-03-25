@@ -23,7 +23,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
 import React from 'react';
 
-const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-assessment"] as const;
+const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-assessment", "external"] as const;
 
 // Define the question type
 interface Question {
@@ -34,6 +34,7 @@ interface Question {
   correctAnswer?: string | number;
   points: number;
   category?: string;
+  competency?: string;
 }
 
 // Define form schema
@@ -45,10 +46,11 @@ const assessmentFormSchema = z.object({
   passingScore: z.number().min(0).max(100),
   questions: z.array(z.any()).optional().default([]),
   skillIds: z.array(z.number()).default([]),
+  learningPathIds: z.array(z.number()).default([]),
   isActive: z.boolean().default(true),
-  is360Assessment: z.boolean().default(false),
   maxRespondents: z.number().positive().optional().default(5),
   responseDeadline: z.date().nullable().optional(),
+  externalLink: z.string().optional().default(""),
 });
 
 type AssessmentFormValues = z.infer<typeof assessmentFormSchema>;
@@ -87,10 +89,11 @@ export default function AssessmentDetailsPage() {
       passingScore: 70,
       questions: [],
       skillIds: [],
+      learningPathIds: [],
       isActive: true,
-      is360Assessment: false,
       maxRespondents: 5,
       responseDeadline: null,
+      externalLink: "",
     },
   });
 
@@ -106,10 +109,11 @@ export default function AssessmentDetailsPage() {
         passingScore: assessment.passingScore,
         questions: assessment.questions ? [...assessment.questions] : [], // Create a new array to avoid reference issues
         skillIds: assessment.skillIds ? [...assessment.skillIds] : [],
+        learningPathIds: assessment.learningPathIds ? [...assessment.learningPathIds] : [],
         isActive: assessment.isActive,
-        is360Assessment: assessment.is360Assessment || false,
         maxRespondents: assessment.maxRespondents || 5,
         responseDeadline: assessment.responseDeadline || null,
+        externalLink: assessment.externalLink || "",
       };
       form.reset(formData);
     }
@@ -288,6 +292,62 @@ export default function AssessmentDetailsPage() {
                         )}
                       />
                     </div>
+
+                    {form.watch("type") === "external" && (
+                      <FormField
+                        control={form.control}
+                        name="externalLink"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>External Assessment Link</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="https://example.com/assessment" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
+                    <FormField
+                      control={form.control}
+                      name="maxRespondents"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Maximum Respondents (for 360° assessments)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="responseDeadline"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Response Deadline (Optional)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="date" 
+                              {...field} 
+                              value={field.value ? new Date(field.value).toISOString().split('T')[0] : ''}
+                              onChange={(e) => {
+                                const date = e.target.value ? new Date(e.target.value) : null;
+                                field.onChange(date);
+                              }}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
                     <Button type="submit" disabled={updateMutation.isPending}>
                       {updateMutation.isPending && (
