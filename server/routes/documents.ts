@@ -538,9 +538,9 @@ router.get("/:id/extract-assessment", async (req, res) => {
         metadata: updatedMetadata,
         updatedAt: new Date()
       })
-      .where(eq(userDocuments.id, document.id));
+      .where(eq(userDocuments.id, document!.id));
     
-    console.log("Updated document with assessment insights:", document.id);
+    console.log("Updated document with assessment insights:", document!.id);
 
     res.json({
       success: true,
@@ -556,7 +556,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
       const existingDoc = await db
         .select()
         .from(userDocuments)
-        .where(eq(userDocuments.id, document.id))
+        .where(eq(userDocuments.id, document!.id))
         .limit(1);
       
       if (existingDoc && existingDoc[0]) {
@@ -578,9 +578,9 @@ router.get("/:id/extract-assessment", async (req, res) => {
             metadata: errorMetadata,
             updatedAt: new Date()
           })
-          .where(eq(userDocuments.id, document.id));
+          .where(eq(userDocuments.id, document!.id));
         
-        console.log("Updated document with error information:", document.id);
+        console.log("Updated document with error information:", document!.id);
       }
     } catch (metadataError) {
       console.error("Failed to update document with error information:", metadataError);
@@ -595,7 +595,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
       success: false,
       message: errorMessage,
       details: {
-        documentId: document.id,
+        documentId: document!.id,
         documentSaved: true,
         errorType: error instanceof Error ? error.constructor.name : 'Unknown',
         canRetry: true
