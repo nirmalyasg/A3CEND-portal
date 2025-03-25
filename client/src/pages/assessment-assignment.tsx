@@ -18,6 +18,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Separator } from "@/components/ui/separator";
+import SelfAssessmentForm from "@/components/assessments/SelfAssessmentForm";
 
 // Schemas for form validation
 const addRespondentSchema = z.object({
@@ -243,6 +244,34 @@ export default function AssessmentAssignmentPage() {
       });
     },
   });
+  
+  const updateAssignmentStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: string }) => {
+      const response = await apiRequest(
+        `/api/assessments-360/assignments/${id}`,
+        {
+          method: "PATCH",
+          data: { status }
+        }
+      );
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to update assessment status");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Assessment started", description: "You can now complete your self assessment." });
+      refetch();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to start assessment",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const onSubmit = (data: z.infer<typeof addRespondentSchema>) => {
     addRespondentMutation.mutate(data);
@@ -405,6 +434,56 @@ export default function AssessmentAssignmentPage() {
                 Report
               </TabsTrigger>
             </TabsList>
+            <TabsContent value="self-assessment" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Complete Your Self Assessment</CardTitle>
+                  <CardDescription>
+                    Provide your own perspective on these competencies
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {assignment.status === "in_progress" || assignment.status === "completed" ? (
+                    <div className="space-y-6">
+                      {assignment.assessment && (
+                        <div className="space-y-8">
+                          <div className="bg-muted p-4 rounded-lg">
+                            <h3 className="text-lg font-medium mb-2">Instructions</h3>
+                            <p>{assignment.assessment.description || "Please rate yourself on the following competencies."}</p>
+                          </div>
+                          
+                          <SelfAssessmentForm 
+                            assessmentId={assignment.assessmentId} 
+                            assignmentId={assignment.id}
+                            status={assignment.status}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <h3 className="text-lg font-medium">Start Your Assessment</h3>
+                      <p className="text-muted-foreground max-w-md mx-auto mt-2">
+                        Begin your self-assessment to provide your perspective on these competencies.
+                      </p>
+                      <Button
+                        className="mt-4"
+                        onClick={() => {
+                          updateAssignmentStatusMutation.mutate({ id: assignment.id, status: "in_progress" });
+                        }}
+                        disabled={updateAssignmentStatusMutation.isPending}
+                      >
+                        {updateAssignmentStatusMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Start Assessment
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
             <TabsContent value="respondents" className="space-y-4">
               {!isAssessmentCompleted && (
                 <Card>
