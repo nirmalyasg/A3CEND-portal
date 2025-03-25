@@ -397,8 +397,9 @@ export default function AssessmentAssignmentPage() {
             </Card>
           </div>
 
-          <Tabs defaultValue="respondents" onValueChange={setActiveTab} value={activeTab}>
+          <Tabs defaultValue="self-assessment" onValueChange={setActiveTab} value={activeTab}>
             <TabsList>
+              <TabsTrigger value="self-assessment">Self Assessment</TabsTrigger>
               <TabsTrigger value="respondents">Respondents</TabsTrigger>
               <TabsTrigger value="report" disabled={!isAssessmentCompleted && !isReportAvailable}>
                 Report
