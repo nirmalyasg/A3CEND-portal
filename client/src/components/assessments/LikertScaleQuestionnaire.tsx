@@ -33,52 +33,52 @@ const LikertScaleQuestionnaire: React.FC<LikertScaleQuestionnaireProps> = ({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[250px]">Competency</TableHead>
+            <TableHead className="w-[200px]">Competency</TableHead>
             <TableHead>Question</TableHead>
-            <TableHead className="w-[350px] text-center">Response</TableHead>
+            <TableHead className="w-[400px] text-center">Response</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {displayQuestions.map((question, index) => (
             <TableRow key={index}>
-              <TableCell className="font-medium align-top py-4">
+              <TableCell className="font-medium align-top py-6">
                 {question.category || question.competency || 'Uncategorized'}
               </TableCell>
-              <TableCell className="align-top py-4">{question.question}</TableCell>
-              <TableCell className="align-top py-4">
-                <RadioGroup disabled={readonly} className="flex justify-between">
+              <TableCell className="align-top py-6">{question.question}</TableCell>
+              <TableCell className="align-top py-6">
+                <RadioGroup disabled={readonly} className="flex justify-between px-4">
                   <div className="flex flex-col items-center">
-                    <RadioGroupItem value="1" id={`q-${index}-1`} className="h-5 w-5"/>
-                    <Label htmlFor={`q-${index}-1`} className="text-xs mt-1 text-center">
-                      <div className="font-semibold">1</div>
+                    <RadioGroupItem value="1" id={`q-${index}-1`} className="h-6 w-6 cursor-pointer"/>
+                    <Label htmlFor={`q-${index}-1`} className="text-xs mt-2 text-center">
+                      <div className="font-bold text-sm mb-1">1</div>
                       <div>Strongly<br />Disagree</div>
                     </Label>
                   </div>
                   <div className="flex flex-col items-center">
-                    <RadioGroupItem value="2" id={`q-${index}-2`} className="h-5 w-5"/>
-                    <Label htmlFor={`q-${index}-2`} className="text-xs mt-1 text-center">
-                      <div className="font-semibold">2</div>
+                    <RadioGroupItem value="2" id={`q-${index}-2`} className="h-6 w-6 cursor-pointer"/>
+                    <Label htmlFor={`q-${index}-2`} className="text-xs mt-2 text-center">
+                      <div className="font-bold text-sm mb-1">2</div>
                       <div>Disagree</div>
                     </Label>
                   </div>
                   <div className="flex flex-col items-center">
-                    <RadioGroupItem value="3" id={`q-${index}-3`} className="h-5 w-5"/>
-                    <Label htmlFor={`q-${index}-3`} className="text-xs mt-1 text-center">
-                      <div className="font-semibold">3</div>
+                    <RadioGroupItem value="3" id={`q-${index}-3`} className="h-6 w-6 cursor-pointer"/>
+                    <Label htmlFor={`q-${index}-3`} className="text-xs mt-2 text-center">
+                      <div className="font-bold text-sm mb-1">3</div>
                       <div>Neutral</div>
                     </Label>
                   </div>
                   <div className="flex flex-col items-center">
-                    <RadioGroupItem value="4" id={`q-${index}-4`} className="h-5 w-5"/>
-                    <Label htmlFor={`q-${index}-4`} className="text-xs mt-1 text-center">
-                      <div className="font-semibold">4</div>
+                    <RadioGroupItem value="4" id={`q-${index}-4`} className="h-6 w-6 cursor-pointer"/>
+                    <Label htmlFor={`q-${index}-4`} className="text-xs mt-2 text-center">
+                      <div className="font-bold text-sm mb-1">4</div>
                       <div>Agree</div>
                     </Label>
                   </div>
                   <div className="flex flex-col items-center">
-                    <RadioGroupItem value="5" id={`q-${index}-5`} className="h-5 w-5"/>
-                    <Label htmlFor={`q-${index}-5`} className="text-xs mt-1 text-center">
-                      <div className="font-semibold">5</div>
+                    <RadioGroupItem value="5" id={`q-${index}-5`} className="h-6 w-6 cursor-pointer"/>
+                    <Label htmlFor={`q-${index}-5`} className="text-xs mt-2 text-center">
+                      <div className="font-bold text-sm mb-1">5</div>
                       <div>Strongly<br />Agree</div>
                     </Label>
                   </div>
@@ -90,7 +90,7 @@ const LikertScaleQuestionnaire: React.FC<LikertScaleQuestionnaireProps> = ({
       </Table>
       
       {questions.length > 5 && (
-        <div className="py-2 px-4 bg-muted text-center flex justify-center items-center space-x-2">
+        <div className="py-3 px-4 bg-muted text-center flex justify-center items-center space-x-3">
           <span className="text-sm">
             {showAll 
               ? `Showing all ${questions.length} questions` 
