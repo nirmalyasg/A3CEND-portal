@@ -203,8 +203,8 @@ export default function AssessmentAssignmentPage() {
 
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
-      // For GET requests with a body, we need to use URL params instead
-      const url = `/api/assessments-360/${assessmentId}/report/download?assignmentId=${assignmentId}`;
+      // Use the assignments route directly
+      const url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
       const response = await apiRequest(
         url,
         {
@@ -299,8 +299,8 @@ export default function AssessmentAssignmentPage() {
     }
   }
 
-  // Combined loading state for both assignments queries
-  const isLoading = loadingAssignment || loadingAssignmentDetails;
+  // Loading state for assignment details query
+  const isLoading = loadingAssignmentDetails;
   
   if (isLoading) {
     return (

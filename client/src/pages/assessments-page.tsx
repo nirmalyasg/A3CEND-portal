@@ -506,7 +506,7 @@ export default function AssessmentsPage() {
                   <Card
                     key={assignment.id}
                     className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
-                    onClick={() => navigate(`/assessment-assignment/${assignment.id}`)}
+                    onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
                   >
                     <CardHeader>
                       <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
