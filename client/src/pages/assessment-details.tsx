@@ -565,7 +565,7 @@ export default function AssessmentDetailsPage() {
                     <Button 
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/assessments/${assessment.id}/assign`)}
+                      onClick={() => navigate(`/assessment-assignments/${assessment.id}`)}
                     >
                       <UserPlus className="mr-2 h-4 w-4" />
                       Manage Assignments
@@ -732,7 +732,7 @@ export default function AssessmentDetailsPage() {
                       {/* Replace the navigate button with our custom form */}
                       <Button 
                         variant="outline"
-                        onClick={() => navigate(`/assessments/${assessment.id}/assign`)}
+                        onClick={() => navigate(`/assessment-assignments/${assessment.id}`)}
                       >
                         <UserPlus className="mr-2 h-4 w-4" />
                         Manage Assignments
