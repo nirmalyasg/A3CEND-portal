@@ -506,8 +506,20 @@ router.get("/:id/extract-assessment", async (req, res) => {
       textContent = typeof fileContent === 'string' ? fileContent : (fileContent as Buffer).toString('utf-8');
     }
 
+    // Log text content sample for debugging
+    console.log("Text content sample for analysis (first 500 chars):", textContent.substring(0, 500));
+    console.log("Text content length:", textContent.length);
+    
     // Analyze assessment report using OpenAI
-    const assessmentInsights = await analyzeAssessmentReport(textContent);
+    let assessmentInsights;
+    try {
+      console.log("Calling OpenAI assessmentInsights analysis...");
+      assessmentInsights = await analyzeAssessmentReport(textContent);
+      console.log("Successfully received OpenAI analysis");
+    } catch (aiError) {
+      console.error("Error from OpenAI assessment analysis:", aiError);
+      throw new Error(`OpenAI analysis failed: ${aiError instanceof Error ? aiError.message : 'Unknown error'}`);
+    }
     
     console.log("Assessment insights extracted:", JSON.stringify(assessmentInsights, null, 2));
 
