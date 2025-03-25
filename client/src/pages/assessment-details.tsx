@@ -22,6 +22,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send, FileUp } from "lucide-react";
 import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
 import CSVImportForm from "@/components/assessments/CSVImportForm";
+import LikertScaleQuestionnaire from "@/components/assessments/LikertScaleQuestionnaire";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -817,49 +818,24 @@ export default function AssessmentDetailsPage() {
                     </div>
                     
                     {assessment.questions && assessment.questions.length > 0 ? (
-                      <div className="border rounded-md overflow-hidden">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Competency</TableHead>
-                              <TableHead>Question (Self)</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {Array.isArray(assessment.questions) && 
-                              (showAllQuestions 
-                                ? assessment.questions.map((question, index) => (
-                                  <TableRow key={index}>
-                                    <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
-                                    <TableCell>{question.question}</TableCell>
-                                  </TableRow>
-                                ))
-                                : assessment.questions.slice(0, 5).map((question, index) => (
-                                  <TableRow key={index}>
-                                    <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
-                                    <TableCell>{question.question}</TableCell>
-                                  </TableRow>
-                                ))
-                              )
-                            }
-                          </TableBody>
-                        </Table>
-                        {assessment.questions.length > 5 && (
-                          <div className="py-2 px-4 bg-muted text-center flex justify-center items-center space-x-2">
-                            <span className="text-sm">
-                              {showAllQuestions 
-                                ? `Showing all ${assessment.questions.length} questions` 
-                                : `Showing 5 of ${assessment.questions.length} questions`}
-                            </span>
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              onClick={() => setShowAllQuestions(!showAllQuestions)}
-                            >
-                              {showAllQuestions ? "Show Less" : "View All"}
-                            </Button>
+                      <div>
+                        <div className="mb-4">
+                          <h4 className="text-sm font-medium mb-2">Response Scale</h4>
+                          <div className="flex items-center justify-between px-4 py-2 bg-muted/30 rounded-md">
+                            <span className="text-xs"><strong>1:</strong> Strongly Disagree</span>
+                            <span className="text-xs"><strong>2:</strong> Disagree</span>
+                            <span className="text-xs"><strong>3:</strong> Neutral</span>
+                            <span className="text-xs"><strong>4:</strong> Agree</span>
+                            <span className="text-xs"><strong>5:</strong> Strongly Agree</span>
                           </div>
-                        )}
+                        </div>
+                        
+                        {/* Import and use the LikertScaleQuestionnaire component */}
+                        <LikertScaleQuestionnaire 
+                          questions={assessment.questions}
+                          showAll={showAllQuestions}
+                          onToggleShowAll={() => setShowAllQuestions(!showAllQuestions)}
+                        />
                       </div>
                     ) : (
                       <div className="text-center py-10 border rounded-md bg-muted/10">
