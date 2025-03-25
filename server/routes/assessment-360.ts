@@ -19,6 +19,28 @@ assessment360Router.get("/", requireAuth, async (req: Request, res: Response) =>
   }
 });
 
+// Get all assignments for a specific assessment
+assessment360Router.get("/:id/all-assignments", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const assessmentId = parseInt(req.params.id);
+    
+    if (isNaN(assessmentId)) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid assessment ID - must be a number" 
+      });
+    }
+    
+    // Get all assignments for this assessment
+    const assignments = await storage.getAssessmentAssignmentsByAssessmentId(assessmentId);
+    
+    res.json({ success: true, data: assignments });
+  } catch (error) {
+    console.error("Error getting assessment assignments:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve assessment assignments" });
+  }
+});
+
 assessment360Router.get("/user/assignments", requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;

@@ -147,6 +147,11 @@ export interface IStorage {
   getUserAssessmentAssignments(userId: number): Promise<(AssessmentAssignment & {
     assessment?: Assessment;
   })[]>;
+  getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<(AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+  })[]>;
   updateAssessmentAssignmentStatus(id: number, status: "pending" | "in_progress" | "completed" | "expired"): Promise<AssessmentAssignment>;
   
   // 360 Assessment Respondents
@@ -945,6 +950,27 @@ export class DatabaseStorage implements IStorage {
       });
     } catch (error) {
       console.error("Error getting user assessment assignments:", error);
+      throw error;
+    }
+  }
+  
+  async getAssessmentAssignmentsByAssessmentId(assessmentId: number): Promise<(AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+  })[]> {
+    try {
+      return db.query.assessmentAssignments.findMany({
+        where: eq(assessmentAssignments.assessmentId, assessmentId),
+        with: {
+          assessment: true,
+          assignedToUser: true,
+          assignedByUser: true,
+        },
+        orderBy: desc(assessmentAssignments.createdAt),
+      });
+    } catch (error) {
+      console.error(`Error getting assignments for assessment ${assessmentId}:`, error);
       throw error;
     }
   }

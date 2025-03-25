@@ -14,6 +14,7 @@ import CourseDetailsPage from "@/pages/course-details";
 import WebinarDetailsPage from "@/pages/webinar-details";
 import AssessmentDetailsPage from "@/pages/assessment-details";
 import AssessmentAssignmentPage from "@/pages/assessment-assignment";
+import AssessmentAssignmentsListPage from "@/pages/assessment-assignments-list";
 import CoachingProfilePage from "@/pages/coaching-profile";
 import LearningPathsPage from "@/pages/learning-paths-page";
 import { CreateLearningPath } from "@/pages/learning-paths/CreateLearningPath";
@@ -71,7 +72,8 @@ function AppRoutes() {
       <Route path="/webinars/:id" element={<ProtectedRoute><WebinarDetailsPage /></ProtectedRoute>} />
       <Route path="/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
       <Route path="/assessments/:id" element={<ProtectedRoute><AssessmentDetailsPage /></ProtectedRoute>} />
-      <Route path="/assessments/:id/assign" element={<ProtectedRoute><AssessmentAssignmentPage /></ProtectedRoute>} />
+      <Route path="/assessments/:id/assign" element={<ProtectedRoute><AssessmentAssignmentsListPage /></ProtectedRoute>} />
+      <Route path="/assessment-assignments/:id" element={<ProtectedRoute><AssessmentAssignmentPage /></ProtectedRoute>} />
       <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/profile/:id" element={<ProtectedRoute><CoachingProfilePage /></ProtectedRoute>} />
       <Route path="/coaching/sessions" element={<ProtectedRoute><CoachingSessionsPage /></ProtectedRoute>} />
