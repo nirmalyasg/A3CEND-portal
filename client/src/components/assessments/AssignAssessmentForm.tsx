@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2 } from "lucide-react";
+import { Loader2, UserPlus } from "lucide-react";
 import { 
   Dialog, 
   DialogContent, 
@@ -107,7 +107,10 @@ const AssignAssessmentForm = ({ assessmentId, onAssignmentSuccess }: AssignAsses
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Assign to Employee</Button>
+        <Button id="assign-assessment-dialog">
+          <UserPlus className="mr-2 h-4 w-4" />
+          Assign to Employee
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

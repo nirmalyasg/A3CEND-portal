@@ -408,21 +408,9 @@ export default function AssessmentDetailsPage() {
                         Manage Assignments
                       </Button>
                       
-                      {/* Import and add the AssignAssessmentForm component */}
+                      {/* Use the AssignAssessmentForm component directly */}
                       {assessment.is360Assessment && (
-                        <Button 
-                          variant="primary"
-                          onClick={() => {
-                            // Open dialog to create a new assignment
-                            const dialogEl = document.querySelector('#assign-assessment-dialog');
-                            if (dialogEl) {
-                              (dialogEl as HTMLButtonElement).click();
-                            }
-                          }}
-                        >
-                          <UserPlus className="mr-2 h-4 w-4" />
-                          Assign to Employee
-                        </Button>
+                        <AssignAssessmentForm assessmentId={assessment.id} />
                       )}
 
                       <Button

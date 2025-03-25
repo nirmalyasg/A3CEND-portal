@@ -323,7 +323,8 @@ assessment360Router.post("/", requireAuth, requireAdmin, async (req: Request, re
 
 assessment360Router.post("/assign", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
-    const validatedData = insertAssessmentAssignmentSchema.parse({
+    // Parse the request data correctly to match database schema
+    const assignmentData = {
       ...req.body,
       assignedByUserId: req.user?.id,
       status: "pending",
@@ -331,7 +332,21 @@ assessment360Router.post("/assign", requireAuth, requireAdmin, async (req: Reque
       expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
       createdAt: new Date(),
       updatedAt: new Date(),
-    });
+    };
+    
+    // Validate data according to schema
+    // Create a properly formatted object that fully matches the database schema
+    // with explicit null values for optional fields
+    const fixedData = {
+      assessmentId: assignmentData.assessmentId,
+      assignedToUserId: assignmentData.assignedToUserId,
+      assignedByUserId: assignmentData.assignedByUserId,
+      status: "pending" as const,
+      completedAt: null,
+      expiresAt: assignmentData.expiresAt ? new Date(assignmentData.expiresAt) : null
+    };
+    
+    const validatedData = insertAssessmentAssignmentSchema.parse(fixedData);
 
     const assignment = await storage.assignAssessmentToUser(validatedData);
     res.status(201).json({ success: true, data: assignment });
