@@ -50,7 +50,9 @@ interface SkillOption {
 const ASSESSMENT_TYPES = [
   "quiz",
   "project",
-  "peer-review"
+  "peer-review",
+  "360-assessment",
+  "external"
 ] as const;
 
 // Helper to get status badge
@@ -297,9 +299,9 @@ export default function AssessmentsPage() {
 
         <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
           <TabsList className="mb-4">
-            <TabsTrigger value="all">Learning Path Assessments</TabsTrigger>
+            <TabsTrigger value="all">All Assessments</TabsTrigger>
             <TabsTrigger value="assignments">
-              360° Assessments
+              Assigned Assessments
               {assessmentAssignments?.data && assessmentAssignments.data.length > 0 && (
                 <Badge className="ml-2" variant="default">{assessmentAssignments.data.length}</Badge>
               )}
@@ -382,7 +384,7 @@ export default function AssessmentsPage() {
             ) : !assessmentAssignments?.data || assessmentAssignments.data.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground">
-                  You don't have any 360° assessments assigned
+                  You don't have any assessments directly assigned to you
                 </p>
               </div>
             ) : (

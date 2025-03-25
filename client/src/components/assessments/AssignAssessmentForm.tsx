@@ -129,9 +129,9 @@ const AssignAssessmentForm = ({ assessmentId, onAssignmentSuccess }: AssignAsses
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign 360-Degree Assessment</DialogTitle>
+          <DialogTitle>Assign Assessment</DialogTitle>
           <DialogDescription>
-            Select an employee to complete this assessment and invite others for feedback.
+            Select an employee to complete this assessment. For 360-degree assessments, they can invite others for feedback.
           </DialogDescription>
         </DialogHeader>
         
