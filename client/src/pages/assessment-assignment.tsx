@@ -131,11 +131,12 @@ export default function AssessmentAssignmentPage() {
 
   const sendReminderMutation = useMutation({
     mutationFn: async (respondentId: number) => {
-      const response = await apiRequest({
-        method: "POST",
-        url: `/api/360-assessments/respondents/${respondentId}/remind`,
-        data: {}
-      });
+      const response = await apiRequest(
+        `/api/360-assessments/respondents/${respondentId}/remind`,
+        {
+          method: "POST",
+          body: JSON.stringify({})
+        });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to send reminder");
@@ -157,11 +158,12 @@ export default function AssessmentAssignmentPage() {
 
   const generateReportMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest({
-        method: "POST",
-        url: `/api/360-assessments/assignments/${assignmentId}/report`,
-        data: {}
-      });
+      const response = await apiRequest(
+        `/api/360-assessments/assignments/${assignmentId}/report`,
+        {
+          method: "POST",
+          body: JSON.stringify({})
+        });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to generate report");
@@ -183,11 +185,12 @@ export default function AssessmentAssignmentPage() {
 
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest({
-        method: "GET",
-        url: `/api/360-assessments/assignments/${assignmentId}/report/download`,
-        headers: { Accept: "application/json" }
-      });
+      const response = await apiRequest(
+        `/api/360-assessments/assignments/${assignmentId}/report/download`,
+        {
+          method: "GET",
+          headers: { Accept: "application/json" }
+        });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to download report");
