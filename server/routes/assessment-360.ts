@@ -1,16 +1,16 @@
 import { Router, Request, Response } from "express";
-import { storage } from "../storage";
-import { requireAuth, requireAdmin } from "../utils/session";
 import { z } from "zod";
-import { insertAssessmentSchema, insertAssessmentAssignmentSchema, insertAssessmentRespondentSchema, insertAssessmentResponseSchema } from "@shared/schema";
-import crypto from "crypto";
+import { storage } from "../storage";
+import { requireAuth, requireAdmin } from "../middleware/auth";
+import { insertAssessmentAssignmentSchema } from "../../shared/schema";
 import { create360AssessmentTemplate, getLomingerCompetencies } from "../utils/lominger-assessment-import";
 
 export const assessment360Router = Router();
 
-// Get all 360 assessments
+// 1. GET ROUTES - Non-parameterized, fully-qualified paths first
 assessment360Router.get("/", requireAuth, async (req: Request, res: Response) => {
   try {
+    // Get all 360 assessments
     const assessments = await storage.get360Assessments();
     res.json({ success: true, data: assessments });
   } catch (error) {
@@ -19,37 +19,172 @@ assessment360Router.get("/", requireAuth, async (req: Request, res: Response) =>
   }
 });
 
-// Create a new 360 assessment
-assessment360Router.post("/", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+assessment360Router.get("/user/assignments", requireAuth, async (req: Request, res: Response) => {
   try {
-    const validatedData = insertAssessmentSchema.parse({
-      ...req.body,
-      is360Assessment: true,
-      isActive: true,
-      type: "360-feedback",
-      maxRespondents: req.body.maxRespondents || 5,
-      duration: req.body.duration || null,
-      responseDeadline: req.body.responseDeadline ? new Date(req.body.responseDeadline) : null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-
-    const assessment = await storage.create360Assessment(validatedData);
-    res.status(201).json({ success: true, data: assessment });
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, error: "User not authenticated" });
+    }
+    
+    const assignments = await storage.getUserAssessmentAssignments(userId);
+    res.json({ success: true, data: assignments });
   } catch (error) {
-    console.error("Error creating 360 assessment:", error);
-    res.status(400).json({ success: false, error: "Failed to create 360 assessment" });
+    console.error("Error getting user assessment assignments:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve user assessment assignments" });
   }
 });
 
-// Get a specific 360 assessment
+assessment360Router.get("/competencies", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const competencies = await getLomingerCompetencies();
+    res.json({ success: true, data: competencies });
+  } catch (error) {
+    console.error("Error getting competencies:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve competencies" });
+  }
+});
+
+// Paths with 'assignments' tokens - make sure these come before /:id paths
+assessment360Router.get("/assignments/:id", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assignmentId = parseInt(req.params.id);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to view this assignment
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      return res.status(403).json({ success: false, error: "Not authorized to view this assessment assignment" });
+    }
+    
+    res.json({ success: true, data: assignment });
+  } catch (error) {
+    console.error("Error getting assessment assignment:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve assessment assignment" });
+  }
+});
+
+assessment360Router.get("/assignments/:id/report", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assignmentId = parseInt(req.params.id);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to view report
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      return res.status(403).json({ success: false, error: "Not authorized to view report for this assessment" });
+    }
+    
+    const report = await storage.getAssessmentReport(assignmentId);
+    
+    if (!report) {
+      return res.status(404).json({ success: false, error: "Report not found" });
+    }
+    
+    res.json({ success: true, data: report });
+  } catch (error) {
+    console.error("Error getting assessment report:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve assessment report" });
+  }
+});
+
+assessment360Router.get("/assignments/:id/report/download", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assignmentId = parseInt(req.params.id);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to download report
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      return res.status(403).json({ success: false, error: "Not authorized to download report for this assessment" });
+    }
+    
+    const downloadResult = await storage.downloadAssessmentReport(assignmentId);
+    
+    if (!downloadResult.success) {
+      return res.status(500).json({ success: false, error: downloadResult.error || "Failed to download report" });
+    }
+    
+    res.json({ success: true, data: { url: downloadResult.url } });
+  } catch (error) {
+    console.error("Error downloading assessment report:", error);
+    res.status(500).json({ success: false, error: "Failed to download assessment report" });
+  }
+});
+
+// Routes with 'respond' token
+assessment360Router.get("/respond/:token", async (req: Request, res: Response) => {
+  try {
+    const token = req.params.token;
+    const respondent = await storage.getAssessmentRespondentByToken(token);
+    
+    if (!respondent || !respondent.assessmentAssignment || !respondent.assessmentAssignment.assessment) {
+      return res.status(404).json({ success: false, error: "Assessment not found or invalid token" });
+    }
+    
+    // Check if the respondent has already completed the assessment
+    if (respondent.status === "completed") {
+      return res.status(400).json({ success: false, error: "You have already completed this assessment" });
+    }
+    
+    // Check if the assessment has expired
+    if (respondent.status === "expired" || (respondent.assessmentAssignment.expiresAt && new Date(respondent.assessmentAssignment.expiresAt) < new Date())) {
+      return res.status(400).json({ success: false, error: "This assessment has expired" });
+    }
+    
+    res.json({ 
+      success: true, 
+      data: {
+        respondent,
+        assessment: respondent.assessmentAssignment.assessment
+      }
+    });
+  } catch (error) {
+    console.error("Error getting assessment by token:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve assessment" });
+  }
+});
+
+// Finally, parameterized routes with :id - these should come LAST
 assessment360Router.get("/:id", requireAuth, async (req: Request, res: Response) => {
   try {
     const assessmentId = parseInt(req.params.id);
+    
+    // Make sure the ID is a valid number
+    if (isNaN(assessmentId)) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid assessment ID - must be a number" 
+      });
+    }
+    
     const assessment = await storage.getAssessment(assessmentId);
     
-    if (!assessment || !assessment.is360Assessment) {
-      return res.status(404).json({ success: false, error: "360 assessment not found" });
+    if (!assessment) {
+      return res.status(404).json({ success: false, error: "Assessment not found" });
     }
     
     res.json({ success: true, data: assessment });
@@ -59,11 +194,26 @@ assessment360Router.get("/:id", requireAuth, async (req: Request, res: Response)
   }
 });
 
-// Get assessment assignment by assessment ID
+// This is a parameterized route, so it must come after specific static routes 
 assessment360Router.get("/:id/assignment", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const assessmentId = parseInt(req.params.id);
-    
+  // If the ID starts with 'user', this is actually a malformed path that should be handled by /user/assignments
+  if (req.params.id === 'user') {
+    return res.status(404).json({ 
+      success: false, 
+      error: "Invalid route - did you mean to use /user/assignments?" 
+    });
+  }
+  
+  // Make sure the ID is a valid number before proceeding
+  const assessmentId = parseInt(req.params.id);
+  if (isNaN(assessmentId)) {
+    return res.status(400).json({ 
+      success: false, 
+      error: "Invalid assessment ID - must be a number" 
+    });
+  }
+  
+  try {    
     // Check if user is authenticated
     if (!req.user) {
       console.log("User not authenticated");
@@ -98,7 +248,79 @@ assessment360Router.get("/:id/assignment", requireAuth, async (req: Request, res
   }
 });
 
-// Assign a 360 assessment to a user
+assessment360Router.get("/:id/report/download", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assessmentId = parseInt(req.params.id);
+    // For GET requests, we need to extract the assignmentId from query params
+    const assignmentId = parseInt(req.query.assignmentId as string);
+    
+    if (!assignmentId) {
+      return res.status(400).json({ success: false, error: "Assignment ID is required" });
+    }
+    
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to download report
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      return res.status(403).json({ success: false, error: "Not authorized to download report for this assessment" });
+    }
+    
+    const downloadResult = await storage.downloadAssessmentReport(assignmentId);
+    
+    if (!downloadResult.success) {
+      return res.status(500).json({ success: false, error: downloadResult.error || "Failed to download report" });
+    }
+    
+    res.json({ success: true, data: { url: downloadResult.url } });
+  } catch (error) {
+    console.error("Error downloading assessment report:", error);
+    res.status(500).json({ success: false, error: "Failed to download assessment report" });
+  }
+});
+
+// 2. POST ROUTES - Non-parameterized, fully-qualified paths first
+assessment360Router.post("/", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    console.log("Creating 360 assessment:", req.body);
+    
+    // Create Lominger competencies assessment
+    const assessmentData = {
+      title: req.body.title || "360-Degree Lominger Competency Assessment",
+      description: req.body.description || "A comprehensive 360-degree assessment based on Lominger competencies",
+      skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : [],
+      type: "360-feedback",
+      isActive: true,
+      is360Assessment: true,
+      maxRespondents: req.body.maxRespondents || 5,
+      responseDeadline: req.body.responseDeadline ? new Date(req.body.responseDeadline) : null,
+      passingScore: 0, // Not applicable for 360 assessments
+      duration: null, // Self-paced
+      questions: req.body.questions || [],
+      competencies: req.body.competencies || [],
+      anonymousResponses: req.body.anonymousResponses !== false, // Default to true
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+    
+    // Create the assessment
+    const assessment = await storage.create360Assessment(assessmentData);
+    
+    res.status(201).json({ success: true, data: assessment });
+  } catch (error) {
+    console.error("Error creating 360 assessment:", error);
+    res.status(400).json({ success: false, error: "Failed to create 360 assessment" });
+  }
+});
+
 assessment360Router.post("/assign", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
     const validatedData = insertAssessmentAssignmentSchema.parse({
@@ -119,50 +341,18 @@ assessment360Router.post("/assign", requireAuth, requireAdmin, async (req: Reque
   }
 });
 
-// Get user's assessment assignments (either as the subject or as an assigned respondent)
-assessment360Router.get("/user/assignments", requireAuth, async (req: Request, res: Response) => {
+assessment360Router.post("/init-template", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {
-    const userId = req.user?.id;
-    if (!userId) {
-      return res.status(401).json({ success: false, error: "User not authenticated" });
-    }
-    
-    const assignments = await storage.getUserAssessmentAssignments(userId);
-    res.json({ success: true, data: assignments });
+    // Create the default 360 assessment template with Lominger competencies
+    const result = await create360AssessmentTemplate();
+    res.json({ success: true, data: result });
   } catch (error) {
-    console.error("Error getting user assessment assignments:", error);
-    res.status(500).json({ success: false, error: "Failed to retrieve user assessment assignments" });
+    console.error("Error creating 360 assessment template:", error);
+    res.status(500).json({ success: false, error: "Failed to create 360 assessment template" });
   }
 });
 
-// Get a specific assessment assignment with respondents and report
-assessment360Router.get("/assignments/:id", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const assignmentId = parseInt(req.params.id);
-    const assignment = await storage.getAssessmentAssignment(assignmentId);
-    
-    if (!assignment) {
-      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
-    }
-    
-    // Check if the user is authorized to view this assignment
-    const userId = req.user?.id;
-    const isAdmin = req.user?.isAdmin;
-    const isAssignedUser = assignment.assignedToUserId === userId;
-    const isAssignedBy = assignment.assignedByUserId === userId;
-    
-    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
-      return res.status(403).json({ success: false, error: "Not authorized to view this assessment assignment" });
-    }
-    
-    res.json({ success: true, data: assignment });
-  } catch (error) {
-    console.error("Error getting assessment assignment:", error);
-    res.status(500).json({ success: false, error: "Failed to retrieve assessment assignment" });
-  }
-});
-
-// Add respondents to an assessment assignment
+// Paths with 'assignments' tokens - make sure these come before /:id paths
 assessment360Router.post("/assignments/:id/respondents", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
@@ -215,88 +405,33 @@ assessment360Router.post("/assignments/:id/respondents", requireAuth, async (req
   }
 });
 
-// Get assessment by respondent token (for responding to assessments)
-assessment360Router.get("/respond/:token", async (req: Request, res: Response) => {
+assessment360Router.post("/assignments/:id/report", requireAuth, async (req: Request, res: Response) => {
   try {
-    const token = req.params.token;
-    const respondent = await storage.getAssessmentRespondentByToken(token);
+    const assignmentId = parseInt(req.params.id);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
     
-    if (!respondent || !respondent.assessmentAssignment || !respondent.assessmentAssignment.assessment) {
-      return res.status(404).json({ success: false, error: "Assessment not found or invalid token" });
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
     }
     
-    // Check if the respondent has already completed the assessment
-    if (respondent.status === "completed") {
-      return res.status(400).json({ success: false, error: "You have already completed this assessment" });
+    // Check if the user is authorized to generate report
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    const isAssignedBy = assignment.assignedByUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      return res.status(403).json({ success: false, error: "Not authorized to generate report for this assessment" });
     }
     
-    // Check if the assessment has expired
-    if (respondent.status === "expired" || (respondent.assessmentAssignment.expiresAt && new Date(respondent.assessmentAssignment.expiresAt) < new Date())) {
-      return res.status(400).json({ success: false, error: "This assessment has expired" });
-    }
-    
-    res.json({ 
-      success: true, 
-      data: {
-        respondent,
-        assessment: respondent.assessmentAssignment.assessment
-      }
-    });
+    const report = await storage.generateAssessmentReport(assignmentId);
+    res.json({ success: true, data: report });
   } catch (error) {
-    console.error("Error getting assessment by token:", error);
-    res.status(500).json({ success: false, error: "Failed to retrieve assessment" });
+    console.error("Error generating assessment report:", error);
+    res.status(500).json({ success: false, error: "Failed to generate assessment report" });
   }
 });
 
-// Submit assessment response
-assessment360Router.post("/respond/:token", async (req: Request, res: Response) => {
-  try {
-    const token = req.params.token;
-    const respondent = await storage.getAssessmentRespondentByToken(token);
-    
-    if (!respondent || !respondent.assessmentAssignment) {
-      return res.status(404).json({ success: false, error: "Assessment not found or invalid token" });
-    }
-    
-    // Check if the respondent has already completed the assessment
-    if (respondent.status === "completed") {
-      return res.status(400).json({ success: false, error: "You have already completed this assessment" });
-    }
-    
-    // Check if the assessment has expired
-    if (respondent.status === "expired" || (respondent.assessmentAssignment.expiresAt && new Date(respondent.assessmentAssignment.expiresAt) < new Date())) {
-      return res.status(400).json({ success: false, error: "This assessment has expired" });
-    }
-    
-    // Update respondent status to in_progress
-    await storage.updateRespondentStatus(respondent.id, "in_progress");
-    
-    // Validate response data
-    const responseData = {
-      assessmentAssignmentId: respondent.assessmentAssignment.id,
-      respondentId: respondent.id,
-      isSelfAssessment: respondent.relationship === "self",
-      submittedAt: new Date(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      responseData: {
-        answers: req.body.answers,
-        comments: req.body.comments || "",
-        timestamp: new Date().toISOString(),
-      },
-    };
-    
-    // Submit the response
-    const response = await storage.submitAssessmentResponse(responseData);
-    
-    res.status(201).json({ success: true, data: response });
-  } catch (error) {
-    console.error("Error submitting assessment response:", error);
-    res.status(400).json({ success: false, error: "Failed to submit assessment response" });
-  }
-});
-
-// Submit self-assessment response
 assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
@@ -345,7 +480,54 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
   }
 });
 
-// Send reminder to respondent
+// Routes with 'respond' token  
+assessment360Router.post("/respond/:token", async (req: Request, res: Response) => {
+  try {
+    const token = req.params.token;
+    const respondent = await storage.getAssessmentRespondentByToken(token);
+    
+    if (!respondent || !respondent.assessmentAssignment) {
+      return res.status(404).json({ success: false, error: "Assessment not found or invalid token" });
+    }
+    
+    // Check if the respondent has already completed the assessment
+    if (respondent.status === "completed") {
+      return res.status(400).json({ success: false, error: "You have already completed this assessment" });
+    }
+    
+    // Check if the assessment has expired
+    if (respondent.status === "expired" || (respondent.assessmentAssignment.expiresAt && new Date(respondent.assessmentAssignment.expiresAt) < new Date())) {
+      return res.status(400).json({ success: false, error: "This assessment has expired" });
+    }
+    
+    // Update respondent status to in_progress
+    await storage.updateRespondentStatus(respondent.id, "in_progress");
+    
+    // Validate response data
+    const responseData = {
+      assessmentAssignmentId: respondent.assessmentAssignment.id,
+      respondentId: respondent.id,
+      isSelfAssessment: respondent.relationship === "self",
+      submittedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      responseData: {
+        answers: req.body.answers,
+        comments: req.body.comments || "",
+        timestamp: new Date().toISOString(),
+      },
+    };
+    
+    // Submit the response
+    const response = await storage.submitAssessmentResponse(responseData);
+    
+    res.status(201).json({ success: true, data: response });
+  } catch (error) {
+    console.error("Error submitting assessment response:", error);
+    res.status(400).json({ success: false, error: "Failed to submit assessment response" });
+  }
+});
+
 assessment360Router.post("/respondents/:id/remind", requireAuth, async (req: Request, res: Response) => {
   try {
     const respondentId = parseInt(req.params.id);
@@ -357,7 +539,7 @@ assessment360Router.post("/respondents/:id/remind", requireAuth, async (req: Req
   }
 });
 
-// Generate assessment report (new URL pattern)
+// Parameterized routes with :id - these should come LAST
 assessment360Router.post("/:id/report", requireAuth, async (req: Request, res: Response) => {
   try {
     const assessmentId = parseInt(req.params.id);
@@ -388,166 +570,5 @@ assessment360Router.post("/:id/report", requireAuth, async (req: Request, res: R
   } catch (error) {
     console.error("Error generating assessment report:", error);
     res.status(500).json({ success: false, error: "Failed to generate assessment report" });
-  }
-});
-
-// Generate assessment report (legacy URL pattern)
-assessment360Router.post("/assignments/:id/report", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const assignmentId = parseInt(req.params.id);
-    const assignment = await storage.getAssessmentAssignment(assignmentId);
-    
-    if (!assignment) {
-      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
-    }
-    
-    // Check if the user is authorized to generate report
-    const userId = req.user?.id;
-    const isAdmin = req.user?.isAdmin;
-    const isAssignedUser = assignment.assignedToUserId === userId;
-    const isAssignedBy = assignment.assignedByUserId === userId;
-    
-    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
-      return res.status(403).json({ success: false, error: "Not authorized to generate report for this assessment" });
-    }
-    
-    const report = await storage.generateAssessmentReport(assignmentId);
-    res.json({ success: true, data: report });
-  } catch (error) {
-    console.error("Error generating assessment report:", error);
-    res.status(500).json({ success: false, error: "Failed to generate assessment report" });
-  }
-});
-
-// Get assessment report
-assessment360Router.get("/assignments/:id/report", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const assignmentId = parseInt(req.params.id);
-    const assignment = await storage.getAssessmentAssignment(assignmentId);
-    
-    if (!assignment) {
-      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
-    }
-    
-    // Check if the user is authorized to view report
-    const userId = req.user?.id;
-    const isAdmin = req.user?.isAdmin;
-    const isAssignedUser = assignment.assignedToUserId === userId;
-    const isAssignedBy = assignment.assignedByUserId === userId;
-    
-    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
-      return res.status(403).json({ success: false, error: "Not authorized to view report for this assessment" });
-    }
-    
-    const report = await storage.getAssessmentReport(assignmentId);
-    
-    if (!report) {
-      return res.status(404).json({ success: false, error: "Report not found" });
-    }
-    
-    res.json({ success: true, data: report });
-  } catch (error) {
-    console.error("Error getting assessment report:", error);
-    res.status(500).json({ success: false, error: "Failed to retrieve assessment report" });
-  }
-});
-
-// Download assessment report (new URL pattern)
-assessment360Router.get("/:id/report/download", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const assessmentId = parseInt(req.params.id);
-    // For GET requests, we need to extract the assignmentId from query params
-    const assignmentId = parseInt(req.query.assignmentId as string);
-    
-    if (!assignmentId) {
-      return res.status(400).json({ success: false, error: "Assignment ID is required" });
-    }
-    
-    const assignment = await storage.getAssessmentAssignment(assignmentId);
-    
-    if (!assignment) {
-      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
-    }
-    
-    // Check if the user is authorized to download report
-    const userId = req.user?.id;
-    const isAdmin = req.user?.isAdmin;
-    const isAssignedUser = assignment.assignedToUserId === userId;
-    const isAssignedBy = assignment.assignedByUserId === userId;
-    
-    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
-      return res.status(403).json({ success: false, error: "Not authorized to download report for this assessment" });
-    }
-    
-    const downloadResult = await storage.downloadAssessmentReport(assignmentId);
-    
-    if (!downloadResult.success) {
-      return res.status(500).json({ success: false, error: downloadResult.error || "Failed to download report" });
-    }
-    
-    res.json({ success: true, data: { url: downloadResult.url } });
-  } catch (error) {
-    console.error("Error downloading assessment report:", error);
-    res.status(500).json({ success: false, error: "Failed to download assessment report" });
-  }
-});
-
-// Download assessment report (legacy URL pattern)
-assessment360Router.get("/assignments/:id/report/download", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const assignmentId = parseInt(req.params.id);
-    const assignment = await storage.getAssessmentAssignment(assignmentId);
-    
-    if (!assignment) {
-      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
-    }
-    
-    // Check if the user is authorized to download report
-    const userId = req.user?.id;
-    const isAdmin = req.user?.isAdmin;
-    const isAssignedUser = assignment.assignedToUserId === userId;
-    const isAssignedBy = assignment.assignedByUserId === userId;
-    
-    if (!isAdmin && !isAssignedUser && !isAssignedBy) {
-      return res.status(403).json({ success: false, error: "Not authorized to download report for this assessment" });
-    }
-    
-    const downloadResult = await storage.downloadAssessmentReport(assignmentId);
-    
-    if (!downloadResult.success) {
-      return res.status(500).json({ success: false, error: downloadResult.error || "Failed to download report" });
-    }
-    
-    res.json({ success: true, data: { url: downloadResult.url } });
-  } catch (error) {
-    console.error("Error downloading assessment report:", error);
-    res.status(500).json({ success: false, error: "Failed to download assessment report" });
-  }
-});
-
-// Initialize default 360 assessment template from CSV files
-assessment360Router.post("/init-template", requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const result = await create360AssessmentTemplate();
-    
-    if (!result.success) {
-      return res.status(400).json({ success: false, error: result.error });
-    }
-    
-    res.json({ success: true, data: result.data });
-  } catch (error) {
-    console.error("Error initializing 360 assessment template:", error);
-    res.status(500).json({ success: false, error: "Failed to initialize 360 assessment template" });
-  }
-});
-
-// Get all Lominger competencies
-assessment360Router.get("/competencies", requireAuth, async (req: Request, res: Response) => {
-  try {
-    const competencies = await getLomingerCompetencies();
-    res.json({ success: true, data: competencies });
-  } catch (error) {
-    console.error("Error getting competencies:", error);
-    res.status(500).json({ success: false, error: "Failed to retrieve competencies" });
   }
 });
