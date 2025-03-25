@@ -548,9 +548,58 @@ router.get("/:id/extract-assessment", async (req, res) => {
     });
   } catch (error) {
     console.error("Error extracting assessment insights:", error);
+    
+    // Even if analysis fails, we'll save some error details to the document metadata
+    // so the user can see what happened and try again without losing the upload
+    try {
+      // Get the existing document data
+      const existingDoc = await db
+        .select()
+        .from(userDocuments)
+        .where(eq(userDocuments.id, document.id))
+        .limit(1);
+      
+      if (existingDoc && existingDoc[0]) {
+        // Update metadata with error information
+        const errorMetadata = {
+          ...(existingDoc[0].metadata || {}),
+          analysisError: {
+            message: error instanceof Error ? error.message : "Unknown error occurred during analysis",
+            timestamp: new Date().toISOString()
+          },
+          // Make sure we have an uploadedAt value
+          uploadedAt: existingDoc[0].metadata?.uploadedAt || new Date().toISOString()
+        };
+        
+        // Update document with error metadata
+        await db
+          .update(userDocuments)
+          .set({
+            metadata: errorMetadata,
+            updatedAt: new Date()
+          })
+          .where(eq(userDocuments.id, document.id));
+        
+        console.log("Updated document with error information:", document.id);
+      }
+    } catch (metadataError) {
+      console.error("Failed to update document with error information:", metadataError);
+    }
+    
+    // Provide a helpful message to the client
+    const errorMessage = error instanceof Error 
+      ? `Failed to analyze assessment: ${error.message}` 
+      : "Failed to extract assessment insights";
+      
     res.status(500).json({
       success: false,
-      message: error instanceof Error ? error.message : "Failed to extract assessment insights"
+      message: errorMessage,
+      details: {
+        documentId: document.id,
+        documentSaved: true,
+        errorType: error instanceof Error ? error.constructor.name : 'Unknown',
+        canRetry: true
+      }
     });
   }
 });
