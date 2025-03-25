@@ -99,29 +99,49 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   }, [assessmentData, form]);
 
   useEffect(() => {
-    if (existingResponseData?.success && existingResponseData?.data?.responses) {
+    if (existingResponseData?.success && existingResponseData?.data) {
       // Pre-fill the form with existing responses
-      const existingAnswers = existingResponseData.data.responses;
+      console.log("Existing response data:", existingResponseData.data);
       
-      // Map the existing responses to the form structure
-      const formattedResponses = form.getValues().responses.map(response => {
-        const existingAnswer = existingAnswers.find(
-          (answer: any) => answer.questionId === response.questionId
-        );
-        
-        if (existingAnswer) {
-          return {
-            questionId: response.questionId,
-            rating: existingAnswer.rating.toString(),
-            comments: existingAnswer.comments || "",
-          };
-        }
-        
-        return response;
-      });
+      // Handle different response formats from backend
+      let existingAnswers: any[] = [];
       
-      form.reset({ responses: formattedResponses });
-      setIsSaved(status === "completed");
+      // Try to extract answers from different possible formats
+      if (existingResponseData.data.responseData?.answers) {
+        // Normal format from database
+        existingAnswers = existingResponseData.data.responseData.answers;
+      } else if (existingResponseData.data.responses) {
+        // Direct responses format
+        existingAnswers = existingResponseData.data.responses;
+      } else if (Array.isArray(existingResponseData.data)) {
+        // Direct array format
+        existingAnswers = existingResponseData.data;
+      }
+      
+      console.log("Parsed existing answers:", existingAnswers);
+      
+      // Only proceed if we have something to work with
+      if (existingAnswers && existingAnswers.length > 0) {
+        // Map the existing responses to the form structure
+        const formattedResponses = form.getValues().responses.map(response => {
+          const existingAnswer = existingAnswers.find(
+            (answer: any) => answer.questionId === response.questionId
+          );
+          
+          if (existingAnswer) {
+            return {
+              questionId: response.questionId,
+              rating: (existingAnswer.rating || existingAnswer.answer || "").toString(),
+              comments: existingAnswer.comments || "",
+            };
+          }
+          
+          return response;
+        });
+        
+        form.reset({ responses: formattedResponses });
+        setIsSaved(status === "completed");
+      }
     }
   }, [existingResponseData, form, status]);
 
