@@ -400,7 +400,7 @@ export default function AssessmentDetailsPage() {
                     <div className="mt-4 space-x-2">
                       <Button 
                         variant="outline"
-                        onClick={() => navigate(`/assignments/${assessment.id}`)}
+                        onClick={() => navigate(`/assessments/${assessment.id}/assign`)}
                       >
                         <UserPlus className="mr-2 h-4 w-4" />
                         Assign to Employees
