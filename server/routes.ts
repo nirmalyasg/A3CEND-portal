@@ -880,12 +880,30 @@ export function registerRoutes(app: Express): Server {
         );
       }
 
+      // Handle date fields properly
+      let responseDeadline = req.body.responseDeadline;
+      if (responseDeadline) {
+        try {
+          // Try to parse it as a valid date
+          responseDeadline = new Date(responseDeadline);
+        } catch (error) {
+          console.error("Error parsing responseDeadline:", error);
+          responseDeadline = null;
+        }
+      }
+
       // Combine existing data with updates
       const updatedData = {
         ...req.body,
         learningPathIds,
-        skillIds
+        skillIds,
+        responseDeadline
       };
+      
+      // Remove any properties that might cause issues
+      if (updatedData.valueToISOString) {
+        delete updatedData.valueToISOString;
+      }
 
       const updatedAssessment = await storage.updateAssessment(assessmentId, updatedData);
       
