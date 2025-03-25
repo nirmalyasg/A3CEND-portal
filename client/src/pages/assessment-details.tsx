@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send } from "lucide-react";
-import { useLocation } from "wouter";
+import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -24,12 +24,13 @@ import React from 'react';
 
 const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-feedback"] as const;
 
-export default function AssessmentDetailsPage({ params }: { params: { id: string } }) {
-  const [, navigate] = useLocation();
+export default function AssessmentDetailsPage() {
+  const navigate = useNavigate();
+  const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const assessmentId = parseInt(params.id);
+  const assessmentId = params.id ? parseInt(params.id) : NaN;
 
   const { data: assessment, isLoading } = useQuery<Assessment>({
     queryKey: [`/api/assessments/${assessmentId}`],

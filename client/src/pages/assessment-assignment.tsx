@@ -12,7 +12,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useLocation } from "wouter";
+import { useNavigate, useParams } from "react-router-dom";
 import { Loader2, ArrowLeft, UserPlus, BarChart, FileText, Clock, Send, Download, AlertTriangle, CheckCircle } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Badge } from "@/components/ui/badge";
@@ -74,13 +74,14 @@ type Respondent = {
   completedAt: Date | null;
 };
 
-export default function AssessmentAssignmentPage({ params }: { params: { id: string } }) {
-  const [, navigate] = useLocation();
+export default function AssessmentAssignmentPage() {
+  const navigate = useNavigate();
+  const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("respondents");
   
-  const assignmentId = parseInt(params.id);
+  const assignmentId = params.id ? parseInt(params.id) : NaN;
 
   const { data: assignment, isLoading, refetch } = useQuery<AssessmentAssignment>({
     queryKey: [`/api/360-assessments/assignments/${assignmentId}`],
@@ -98,11 +99,12 @@ export default function AssessmentAssignmentPage({ params }: { params: { id: str
 
   const addRespondentMutation = useMutation({
     mutationFn: async (data: z.infer<typeof addRespondentSchema>) => {
-      const response = await apiRequest({
-        method: "POST",
-        url: `/api/360-assessments/assignments/${assignmentId}/respondents`,
-        data
-      });
+      const response = await apiRequest(
+        `/api/360-assessments/assignments/${assignmentId}/respondents`,
+        {
+          method: "POST",
+          body: JSON.stringify(data)
+        });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to add respondent");
