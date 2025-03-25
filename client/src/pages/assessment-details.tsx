@@ -523,6 +523,105 @@ export default function AssessmentDetailsPage() {
               </CardContent>
             </Card>
           )}
+
+          {/* Assessment Questions Card - shows for all assessment types */}
+          <Card className="mt-6">
+            <CardHeader>
+              <div className="flex items-center">
+                <Users className="mr-2 h-5 w-5" />
+                <CardTitle>Assessment Questions</CardTitle>
+              </div>
+              <CardDescription>
+                Questions included in this assessment
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {user?.isAdmin && (
+                  <div className="flex gap-2 flex-wrap">
+                    <Button 
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/assessments/${assessment.id}/assignments`)}
+                    >
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Manage Assignments
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/assessments/${assessment.id}/report`)}
+                    >
+                      <BarChart className="mr-2 h-4 w-4" />
+                      View Reports
+                    </Button>
+                  </div>
+                )}
+                
+                <div className="mt-4">
+                  <div className="flex justify-between items-center mb-2">
+                    <h3 className="text-md font-medium">Competencies Assessed</h3>
+                    
+                    {user?.isAdmin && (
+                      <Dialog open={csvImportDialogOpen} onOpenChange={setCsvImportDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" size="sm">
+                            <FileUp className="mr-2 h-4 w-4" />
+                            Import Questions
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-2xl">
+                          <DialogHeader>
+                            <DialogTitle>Import Questions from CSV</DialogTitle>
+                          </DialogHeader>
+                          <CSVImportForm 
+                            onDataPrepared={handleCsvDataImport} 
+                            isLoading={isImporting} 
+                          />
+                        </DialogContent>
+                      </Dialog>
+                    )}
+                  </div>
+                  
+                  {assessment.questions && assessment.questions.length > 0 ? (
+                    <div className="border rounded-md overflow-hidden">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Competency</TableHead>
+                            <TableHead>Question (Self)</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {Array.isArray(assessment.questions) && assessment.questions.slice(0, 5).map((question, index) => (
+                            <TableRow key={index}>
+                              <TableCell className="font-medium">{question.category || question.competency || 'Uncategorized'}</TableCell>
+                              <TableCell>{question.question}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                      {assessment.questions.length > 5 && (
+                        <div className="py-2 px-4 bg-muted text-center text-sm">
+                          Showing 5 of {assessment.questions.length} questions
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-10 border rounded-md bg-muted/10">
+                      <p className="text-muted-foreground mb-4">No assessment questions defined</p>
+                      {user?.isAdmin && (
+                        <p className="text-sm text-muted-foreground">
+                          Use the "Import Questions" button to add questions from a CSV file
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
           
           {assessment.type === "external" && assessment.externalLink && (
             <Card>
