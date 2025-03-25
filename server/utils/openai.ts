@@ -301,8 +301,8 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
     console.log("Starting assessment report analysis with text length:", assessmentContent.length);
     
     // If text is very long, truncate it to avoid OpenAI token limits
-    const truncatedContent = assessmentContent.length > 100000 
-      ? assessmentContent.substring(0, 100000) + "... [Content truncated due to length]"
+    const truncatedContent = assessmentContent.length > 60000 
+      ? assessmentContent.substring(0, 60000) + "... [Content truncated due to length]"
       : assessmentContent;
     
     console.log(`Using ${truncatedContent.length} characters for analysis`);
@@ -318,7 +318,22 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
       };
     }
 
-    const response = await openai.chat.completions.create({
+    // Check if OpenAI API key is configured
+    if (!process.env.OPENAI_API_KEY) {
+      console.error("OPENAI_API_KEY is missing or invalid");
+      throw new Error("OpenAI API key is not configured. Please contact system administrator.");
+    }
+
+    console.log("Making OpenAI API request for assessment analysis");
+    
+    // Add timeout handling
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => {
+        reject(new Error("OpenAI request timed out after 60 seconds"));
+      }, 60000);
+    });
+    
+    const apiPromise = openai.chat.completions.create({
       model: "gpt-4",
       messages: [
         {
@@ -350,10 +365,13 @@ Guidelines:
       ],
       response_format: { type: "json_object" },
       temperature: 0.3,
-      max_tokens: 2000
+      max_tokens: 1500
     });
+    
+    // Race the API promise against a timeout
+    const response = await Promise.race([apiPromise, timeoutPromise]);
 
-    const content = response.choices[0].message.content;
+    const content = response.choices[0]?.message?.content;
     if (!content) {
       throw new Error("No response content from OpenAI");
     }
@@ -367,21 +385,41 @@ Guidelines:
       // Validate response structure
       if (!result.summary || !result.strengths || !result.developmentAreas || !result.recommendations) {
         console.error('Invalid assessment analysis structure:', result);
-        throw new Error("Invalid response structure from OpenAI");
+        
+        // Return a fallback response with information about the issue
+        return {
+          summary: "The system was unable to properly analyze this assessment document. It may be in an unsupported format or contain insufficient assessment data.",
+          strengths: ["Unable to extract strengths from document"],
+          developmentAreas: ["Document analysis failed", "May require manual review"],
+          recommendations: ["Try uploading a different format of the assessment document", "Contact support if the issue persists"]
+        };
       }
 
       return result;
     } catch (parseError) {
       console.error("Failed to parse OpenAI assessment analysis:", parseError);
-      throw new Error("Failed to parse assessment analysis response");
+      // Return a fallback response for JSON parsing errors
+      return {
+        summary: "The assessment analysis completed but produced results in an unexpected format.",
+        strengths: ["Document processed successfully but results need review"],
+        developmentAreas: ["System encountered format issues with analysis results"],
+        recommendations: ["Try again with a cleaner document", "Contact support if the issue persists"]
+      };
     }
   } catch (error) {
     console.error("Error analyzing assessment report:", error);
-    // Provide a more informative error message that will be shown to the user
-    if (error instanceof Error) {
-      throw new Error(`Analysis failed: ${error.message}`);
-    }
-    throw new Error("An unexpected error occurred during assessment analysis");
+    
+    // For any errors, provide a graceful fallback
+    return {
+      summary: "The system encountered an issue while analyzing your assessment document.",
+      strengths: ["Document was processed but analysis failed to complete"],
+      developmentAreas: ["System error during document analysis"],
+      recommendations: [
+        "Try again later", 
+        "Ensure your document is a proper assessment report", 
+        `Error details: ${error instanceof Error ? error.message : "Unknown error"}`
+      ]
+    };
   }
 }
 

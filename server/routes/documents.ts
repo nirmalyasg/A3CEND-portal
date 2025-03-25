@@ -516,15 +516,9 @@ router.get("/:id/extract-assessment", async (req, res) => {
     console.log("Text content length:", textContent.length);
     
     // Analyze assessment report using OpenAI
-    let assessmentInsights;
-    try {
-      console.log("Calling OpenAI assessmentInsights analysis...");
-      assessmentInsights = await analyzeAssessmentReport(textContent);
-      console.log("Successfully received OpenAI analysis");
-    } catch (aiError) {
-      console.error("Error from OpenAI assessment analysis:", aiError);
-      throw new Error(`OpenAI analysis failed: ${aiError instanceof Error ? aiError.message : 'Unknown error'}`);
-    }
+    console.log("Calling OpenAI assessmentInsights analysis...");
+    const assessmentInsights = await analyzeAssessmentReport(textContent);
+    console.log("Successfully received OpenAI analysis");
     
     console.log("Assessment insights extracted:", JSON.stringify(assessmentInsights, null, 2));
 
