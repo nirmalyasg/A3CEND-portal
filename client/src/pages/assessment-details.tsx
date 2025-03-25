@@ -596,7 +596,7 @@ export default function AssessmentDetailsPage() {
                         <TableBody>
                           {Array.isArray(assessment.questions) && assessment.questions.slice(0, 5).map((question, index) => (
                             <TableRow key={index}>
-                              <TableCell className="font-medium">{question.category || question.competency || 'Uncategorized'}</TableCell>
+                              <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
                               <TableCell>{question.question}</TableCell>
                             </TableRow>
                           ))}
@@ -767,7 +767,7 @@ export default function AssessmentDetailsPage() {
                           <TableBody>
                             {Array.isArray(assessment.questions) && assessment.questions.slice(0, 5).map((question, index) => (
                               <TableRow key={index}>
-                                <TableCell className="font-medium">{question.category || question.competency || 'Uncategorized'}</TableCell>
+                                <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
                                 <TableCell>{question.question}</TableCell>
                               </TableRow>
                             ))}

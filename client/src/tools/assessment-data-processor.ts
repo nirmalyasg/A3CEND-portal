@@ -47,8 +47,10 @@ export function generateAssessmentQuestions(parsedData: Record<string, string>[]
   console.log(`Processing ${parsedData.length} questions from CSV data`);
   
   // Transform to assessment question format
-  return parsedData.map(row => ({
+  return parsedData.map((row, index) => ({
+    id: index + 1,
     competency: row.Competency,
+    category: row.Competency, // Add category for compatibility with both interfaces
     question: row.Question,
     type: "likert-scale",
     options: ["1", "2", "3", "4", "5"],
