@@ -391,7 +391,7 @@ export default function AssessmentsPage() {
                   <Card
                     key={assignment.id}
                     className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
-                    onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
+                    onClick={() => navigate(`/assessment-assignment/${assignment.id}`)}
                   >
                     <CardHeader>
                       <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
@@ -421,7 +421,7 @@ export default function AssessmentsPage() {
                         className="w-full"
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/assessment-assignments/${assignment.id}`);
+                          navigate(`/assessment-assignment/${assignment.id}`);
                         }}
                       >
                         {assignment.status === "pending" ? "Start Assessment" : "View Assessment"}
