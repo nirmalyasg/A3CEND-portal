@@ -99,6 +99,14 @@ export default function AssessmentDetailsPage() {
   const assessmentLearningPaths = learningPaths?.filter(path => 
     assessment?.learningPathIds?.includes(path.id)
   ) || [];
+  
+  // Debug assessment questions
+  React.useEffect(() => {
+    if (assessment?.questions) {
+      console.log(`Assessment has ${assessment.questions.length} questions`);
+      console.log("First few questions:", assessment.questions.slice(0, 3));
+    }
+  }, [assessment]);
 
   const form = useForm<AssessmentFormValues>({
     resolver: zodResolver(assessmentFormSchema),
