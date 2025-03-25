@@ -123,13 +123,13 @@ router.post("/upload", async (req, res) => {
       if (courseId) {
         console.log("Processing course document:", {
           courseId,
-          documentId: document.id,
+          documentId: document!.id,
           fileKey
         });
 
         const processingResult = await documentProcessor.processDocument({
           courseId: parseInt(courseId),
-          contentId: document.id,
+          contentId: document!.id,
           fileKey,
           title,
           metadata: {
@@ -337,7 +337,7 @@ router.get("/:id/extract-skills", async (req, res) => {
     }
 
     console.log("Starting skill extraction for document:", {
-      id: document.id,
+      id: document!.id,
       fileKey: document.fileKey,
       mimeType: document.metadata?.mimeType
     });
@@ -435,7 +435,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
     }
 
     console.log("Starting assessment analysis for document:", {
-      id: document.id,
+      id: document!.id,
       fileKey: document.fileKey,
       mimeType: document.metadata?.mimeType
     });
@@ -666,7 +666,7 @@ router.get("/:id/extract-text", async (req, res) => {
     }
 
     console.log("Starting text extraction for document:", {
-      id: document.id,
+      id: document!.id,
       fileKey: document.fileKey,
       mimeType: document.metadata?.mimeType
     });
