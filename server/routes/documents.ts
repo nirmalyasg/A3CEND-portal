@@ -221,7 +221,8 @@ router.get("/:id/download", async (req, res) => {
       Key: document.fileKey || '',
     });
 
-    const url = await getSignedUrl(s3Client as any, command, { expiresIn: 3600 });
+    // Cast to any to avoid TypeScript errors with the AWS SDK types
+    const url = await getSignedUrl(s3Client as any, command as any, { expiresIn: 3600 });
 
     res.json({
       success: true,
@@ -474,6 +475,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
         }
         
         // Import dynamically to avoid issues
+        // @ts-ignore - No declaration file for pdf-parse
         const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
         const parsed = await pdfParse.default(buffer);
         
@@ -501,7 +503,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
       }
     } else {
       // For non-PDF content, use the content as is
-      textContent = typeof fileContent === 'string' ? fileContent : fileContent.toString('utf-8');
+      textContent = typeof fileContent === 'string' ? fileContent : (fileContent as Buffer).toString('utf-8');
     }
 
     // Analyze assessment report using OpenAI

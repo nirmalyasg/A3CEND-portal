@@ -13,7 +13,7 @@ import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkl
          Lightbulb, Info, PlusCircle } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useState, useEffect } from "react";
-import { HrmsProfile, TmsProfile, UserDocument } from "@shared/schema";
+import { HrmsProfile, TmsProfile, UserDocument } from "../../../shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
 import { AssignedLearningPaths } from "@/components/assigned-learning-paths";

@@ -15,7 +15,7 @@ import { CalendarIcon, Clock, Edit, FileCheck, ListTodo, Loader2, Plus, Trash2 }
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { UserGoal } from "@shared/schema";
+import { UserGoal } from "../../../shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 
 // Form schema for creating/updating goals
