@@ -24,6 +24,34 @@ import React from 'react';
 
 const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-assessment"] as const;
 
+// Define the question type
+interface Question {
+  id: number;
+  question: string;
+  type: "multiple-choice" | "open-ended" | "true-false" | "likert-scale";
+  options?: string[];
+  correctAnswer?: string | number;
+  points: number;
+  category?: string;
+}
+
+// Define form schema
+const assessmentFormSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string(),
+  type: z.enum(ASSESSMENT_TYPES),
+  duration: z.number().positive(),
+  passingScore: z.number().min(0).max(100),
+  questions: z.array(z.any()).optional().default([]),
+  skillIds: z.array(z.number()).default([]),
+  isActive: z.boolean().default(true),
+  is360Assessment: z.boolean().default(false),
+  maxRespondents: z.number().positive().optional().default(5),
+  responseDeadline: z.date().nullable().optional(),
+});
+
+type AssessmentFormValues = z.infer<typeof assessmentFormSchema>;
+
 export default function AssessmentDetailsPage() {
   const navigate = useNavigate();
   const params = useParams<{ id: string }>();
@@ -48,7 +76,8 @@ export default function AssessmentDetailsPage() {
     assessment?.skillIds?.includes(skill.id)
   ) || [];
 
-  const form = useForm({
+  const form = useForm<AssessmentFormValues>({
+    resolver: zodResolver(assessmentFormSchema),
     defaultValues: {
       title: "",
       description: "",
@@ -68,14 +97,14 @@ export default function AssessmentDetailsPage() {
   React.useEffect(() => {
     if (assessment) {
       // Need to build a clean form object that matches expected types
-      const formData = {
+      const formData: AssessmentFormValues = {
         title: assessment.title,
         description: assessment.description,
         type: assessment.type as typeof ASSESSMENT_TYPES[number],
         duration: assessment.duration !== null ? assessment.duration : 60,
         passingScore: assessment.passingScore,
-        questions: assessment.questions || [],
-        skillIds: assessment.skillIds || [],
+        questions: assessment.questions ? [...assessment.questions] : [], // Create a new array to avoid reference issues
+        skillIds: assessment.skillIds ? [...assessment.skillIds] : [],
         isActive: assessment.isActive,
         is360Assessment: assessment.is360Assessment || false,
         maxRespondents: assessment.maxRespondents || 5,
@@ -86,7 +115,7 @@ export default function AssessmentDetailsPage() {
   }, [assessment, form]);
 
   const updateMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: AssessmentFormValues) => {
       return apiRequest(
         `/api/assessments/${assessmentId}`,
         {
@@ -109,7 +138,7 @@ export default function AssessmentDetailsPage() {
     },
   });
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: AssessmentFormValues) => {
     updateMutation.mutate(data);
   };
 
