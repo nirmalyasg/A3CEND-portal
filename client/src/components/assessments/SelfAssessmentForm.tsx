@@ -61,8 +61,8 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
 
   // Fetch assessment questions
   const { data: assessmentData, isLoading: isLoadingQuestions } = useQuery({
-    queryKey: ['/api/assessments-360', assessmentId],
-    enabled: !!assessmentId,
+    queryKey: ['/api/assessments-360/assignments', assignmentId, 'assessment'],
+    enabled: !!assignmentId,
   });
 
   // Fetch any existing self assessment response
