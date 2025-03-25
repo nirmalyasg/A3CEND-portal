@@ -439,7 +439,9 @@ assessment360Router.post("/assignments/:id/respondents", requireAuth, async (req
         completedAt: null,
         invitedAt: new Date(),
         lastReminderSentAt: null,
-        responseData: null
+        responseData: null,
+        createdAt: new Date(),
+        updatedAt: new Date()
       });
       
       addedRespondents.push(newRespondent);
