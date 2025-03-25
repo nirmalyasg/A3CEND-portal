@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send } from "lucide-react";
+import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -398,13 +399,32 @@ export default function AssessmentDetailsPage() {
                   
                   {user?.isAdmin && (
                     <div className="mt-4 space-x-2">
+                      {/* Replace the navigate button with our custom form */}
                       <Button 
                         variant="outline"
                         onClick={() => navigate(`/assessments/${assessment.id}/assign`)}
                       >
                         <UserPlus className="mr-2 h-4 w-4" />
-                        Assign to Employees
+                        Manage Assignments
                       </Button>
+                      
+                      {/* Import and add the AssignAssessmentForm component */}
+                      {assessment.is360Assessment && (
+                        <Button 
+                          variant="primary"
+                          onClick={() => {
+                            // Open dialog to create a new assignment
+                            const dialogEl = document.querySelector('#assign-assessment-dialog');
+                            if (dialogEl) {
+                              (dialogEl as HTMLButtonElement).click();
+                            }
+                          }}
+                        >
+                          <UserPlus className="mr-2 h-4 w-4" />
+                          Assign to Employee
+                        </Button>
+                      )}
+
                       <Button
                         variant="outline"
                         onClick={() => window.open(`/api/assessments-360/init-template`, '_blank')}
