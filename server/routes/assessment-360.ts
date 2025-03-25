@@ -124,6 +124,38 @@ assessment360Router.get("/assignments/:id", requireAuth, async (req: Request, re
   }
 });
 
+assessment360Router.get("/assignments/:id/self-assessment", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assignmentId = parseInt(req.params.id);
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    if (!assignment) {
+      return res.status(404).json({ success: false, error: "Assessment assignment not found" });
+    }
+    
+    // Check if the user is authorized to view self-assessment
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin;
+    const isAssignedUser = assignment.assignedToUserId === userId;
+    
+    if (!isAdmin && !isAssignedUser) {
+      return res.status(403).json({ success: false, error: "Not authorized to view self-assessment for this assignment" });
+    }
+    
+    // Get self-assessment response
+    const selfAssessment = await storage.getSelfAssessmentResponse(assignmentId);
+    
+    if (!selfAssessment) {
+      return res.json({ success: true, data: null });
+    }
+    
+    res.json({ success: true, data: selfAssessment });
+  } catch (error) {
+    console.error("Error getting self-assessment response:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve self-assessment response" });
+  }
+});
+
 assessment360Router.get("/assignments/:id/report", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
