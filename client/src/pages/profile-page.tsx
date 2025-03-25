@@ -10,8 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkles, 
          CheckCircle, AlertCircle, ArrowRight, FileType, AlertTriangle, 
-         Lightbulb, Info, PlusCircle } from "lucide-react";
+         Lightbulb, Info, PlusCircle, FileSearch } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useState, useEffect } from "react";
 import { HrmsProfile, TmsProfile, UserDocument } from "../../../shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -46,6 +47,18 @@ export default function ProfilePage() {
   const [activeStep, setActiveStep] = useState(1);
   const [initialCheckDone, setInitialCheckDone] = useState(false);
   const [hasAssessmentReports, setHasAssessmentReports] = useState(false);
+  const [textExtractionResult, setTextExtractionResult] = useState<{
+    document: { id: number; title: string; documentType: string; mimeType?: string };
+    textExtraction: {
+      method: string;
+      contentLength: number;
+      excerpt: string;
+      characterCount: number;
+      wordCount: number;
+      lineCount: number;
+    };
+  } | null>(null);
+  const [showTextExtractionDialog, setShowTextExtractionDialog] = useState(false);
   const { toast } = useToast();
 
   const { data: profile, isLoading } = useQuery<HrmsProfile & {
@@ -156,6 +169,58 @@ export default function ProfilePage() {
       toast({
         title: "Extraction Failed",
         description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Add a text extraction mutation for debugging document parsing
+  const extractTextMutation = useMutation({
+    mutationFn: async (documentId: number) => {
+      try {
+        console.log(`Starting text extraction for document ID: ${documentId}`);
+        const response = await fetch(`/api/documents/${documentId}/extract-text`);
+        
+        // Get the raw response for debugging
+        const responseText = await response.text();
+        console.log(`Response status: ${response.status}, response text sample:`, 
+          responseText.substring(0, 150) + (responseText.length > 150 ? "..." : ""));
+        
+        // Parse the response text back to JSON
+        let responseData;
+        try {
+          responseData = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error("Failed to parse response as JSON:", parseError);
+          throw new Error(`Server returned invalid JSON: ${responseText.substring(0, 100)}...`);
+        }
+        
+        if (!response.ok) {
+          throw new Error(responseData.message || 'Failed to extract text from document');
+        }
+        
+        return responseData;
+      } catch (error) {
+        console.error("Error in text extraction mutation:", error);
+        throw error;
+      }
+    },
+    onSuccess: (result) => {
+      console.log("Text extraction result:", result);
+      if (result.success) {
+        setTextExtractionResult(result);
+        setShowTextExtractionDialog(true);
+        toast({
+          title: "Document Text Extracted",
+          description: `Successfully extracted ${result.textExtraction.characterCount} characters using ${result.textExtraction.method}.`,
+        });
+      }
+    },
+    onError: (error: Error) => {
+      console.error("Text extraction error:", error);
+      toast({
+        title: "Text Extraction Failed",
+        description: `Error: ${error.message}`,
         variant: "destructive",
       });
     },
