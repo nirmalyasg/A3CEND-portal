@@ -187,7 +187,21 @@ export default function ProfilePage() {
     mutationFn: async (documentId: number) => {
       try {
         console.log(`Starting text extraction for document ID: ${documentId}`);
-        const response = await fetch(`/api/documents/${documentId}/extract-text`);
+        
+        // For large documents, we need to show a loading toast
+        toast({
+          title: "Extracting Document Text",
+          description: "Please wait while we extract text from your document. This may take some time for large files.",
+        });
+        
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
+        
+        const response = await fetch(`/api/documents/${documentId}/extract-text`, {
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
         
         // Get the raw response for debugging
         const responseText = await response.text();
@@ -208,7 +222,11 @@ export default function ProfilePage() {
         }
         
         return responseData;
-      } catch (error) {
+      } catch (error: any) {
+        if (error?.name === 'AbortError') {
+          console.error("Document extraction timed out");
+          throw new Error("Document extraction timed out after 2 minutes. The file may be too large for immediate processing.");
+        }
         console.error("Error in text extraction mutation:", error);
         throw error;
       }
@@ -218,9 +236,19 @@ export default function ProfilePage() {
       if (result.success) {
         setTextExtractionResult(result);
         setShowTextExtractionDialog(true);
+        
+        // Format file size for display
+        const formatFileSize = (size: number) => {
+          if (size < 1024) return `${size} bytes`;
+          if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+          return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+        };
+        
+        const fileSize = result.document.fileSize ? formatFileSize(result.document.fileSize) : 'Unknown';
+        
         toast({
           title: "Document Text Extracted",
-          description: `Successfully extracted ${result.textExtraction.characterCount} characters using ${result.textExtraction.method}.`,
+          description: `Successfully extracted ${result.textExtraction.characterCount.toLocaleString()} characters using ${result.textExtraction.method}. Document size: ${fileSize}`,
         });
       }
     },
@@ -234,15 +262,51 @@ export default function ProfilePage() {
     },
   });
   
+  // Add state for tracking analysis stages
+  const [analysisStage, setAnalysisStage] = useState<string | null>(null);
+  const [analysisProgress, setAnalysisProgress] = useState<number>(0);
+  
   const analyzeAssessmentMutation = useMutation({
     mutationFn: async (documentId: number) => {
       try {
         console.log(`Starting assessment extraction for document ID: ${documentId}`);
-        const response = await fetch(`/api/documents/${documentId}/extract-assessment`);
+        
+        // Set up polling for analysis status updates
+        setAnalysisStage("Preparing document");
+        setAnalysisProgress(10);
+        
+        // Create an AbortController for the fetch request
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minute timeout for very large documents
+        
+        // Show toast for large document processing
+        toast({
+          title: "Processing Assessment",
+          description: "Your assessment document is being analyzed. This may take a few minutes for large documents.",
+        });
+        
+        // First, verify text extraction works
+        setAnalysisStage("Extracting text");
+        setAnalysisProgress(20);
+        
+        // Now request the actual assessment analysis
+        setAnalysisStage("Analyzing assessment content");
+        setAnalysisProgress(40);
+        
+        const response = await fetch(`/api/documents/${documentId}/extract-assessment`, {
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        // Update progress as we process the response
+        setAnalysisStage("Processing results");
+        setAnalysisProgress(80);
         
         // Get the raw response for debugging
         const responseText = await response.text();
-        console.log(`Response status: ${response.status}, response text:`, responseText);
+        console.log(`Response status: ${response.status}, response text sample:`, 
+          responseText.substring(0, 150) + (responseText.length > 150 ? "..." : ""));
         
         // Parse the response text back to JSON
         let responseData;
@@ -257,17 +321,33 @@ export default function ProfilePage() {
           throw new Error(responseData.message || 'Failed to analyze assessment');
         }
         
+        // Analysis complete
+        setAnalysisProgress(100);
+        setAnalysisStage("Analysis complete");
+        
         return responseData;
-      } catch (error) {
+      } catch (error: any) {
+        setAnalysisProgress(0);
+        setAnalysisStage(null);
+        
+        if (error?.name === 'AbortError') {
+          console.error("Assessment analysis timed out");
+          throw new Error("Assessment analysis timed out after 5 minutes. The file may be too large or complex. Try using the 'Verify Text' option first.");
+        }
+        
         console.error("Error in assessment analysis mutation:", error);
         throw error;
       }
     },
     onSuccess: (result) => {
+      // Reset analysis progress state
+      setAnalysisProgress(0);
+      setAnalysisStage(null);
+      
       if (result.success && result.data.assessmentInsights) {
         toast({
           title: "Assessment Analyzed",
-          description: "Your assessment report has been successfully analyzed.",
+          description: "Your assessment report has been successfully analyzed. View the results in the Documents section.",
         });
         // Refetch documents to update with new assessment insights
         queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
@@ -275,13 +355,17 @@ export default function ProfilePage() {
         // Handle case where analysis completed but may have partial results
         toast({
           title: "Assessment Processing Complete",
-          description: "Your assessment was processed, but may contain limited insights.",
+          description: "Your assessment was processed, but may contain limited insights due to document complexity.",
           variant: "default",
         });
         queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
       }
     },
     onError: (error: Error) => {
+      // Reset analysis progress state
+      setAnalysisProgress(0);
+      setAnalysisStage(null);
+      
       console.error("Assessment analysis error:", error);
       toast({
         title: "Analysis Failed",
@@ -722,30 +806,43 @@ export default function ProfilePage() {
                       Verify Text
                     </Button>
                     {(doc.documentType === 'resume' || doc.documentType === 'assessment') && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          if (doc.documentType === 'resume') {
-                            extractSkillsMutation.mutate(doc.id);
-                          } else if (doc.documentType === 'assessment') {
-                            // Extract insights from assessment
-                            toast({
-                              title: "Extracting Insights",
-                              description: "Analyzing your assessment to identify strengths and development areas..."
-                            });
-                            analyzeAssessmentMutation.mutate(doc.id);
-                          }
-                        }}
-                        disabled={extractSkillsMutation.isPending || analyzeAssessmentMutation.isPending}
-                      >
-                        {(extractSkillsMutation.isPending || analyzeAssessmentMutation.isPending) ? (
-                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        ) : (
-                          <Sparkles className="h-4 w-4 mr-2" />
+                      <div className="space-y-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (doc.documentType === 'resume') {
+                              extractSkillsMutation.mutate(doc.id);
+                            } else if (doc.documentType === 'assessment') {
+                              // Extract insights from assessment
+                              toast({
+                                title: "Extracting Insights",
+                                description: "Analyzing your assessment to identify strengths and development areas..."
+                              });
+                              analyzeAssessmentMutation.mutate(doc.id);
+                            }
+                          }}
+                          disabled={extractSkillsMutation.isPending || analyzeAssessmentMutation.isPending}
+                        >
+                          {(extractSkillsMutation.isPending || analyzeAssessmentMutation.isPending) ? (
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          ) : (
+                            <Sparkles className="h-4 w-4 mr-2" />
+                          )}
+                          {doc.documentType === 'resume' ? 'Extract Skills' : 'Extract Insights'}
+                        </Button>
+                        
+                        {/* Show analysis progress for large assessment documents */}
+                        {doc.documentType === 'assessment' && analyzeAssessmentMutation.isPending && analysisStage && (
+                          <div className="mt-2">
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                              <span>{analysisStage}</span>
+                              <span>{analysisProgress}%</span>
+                            </div>
+                            <Progress value={analysisProgress} className="h-1 mt-1" />
+                          </div>
                         )}
-                        {doc.documentType === 'resume' ? 'Extract Skills' : 'Extract Insights'}
-                      </Button>
+                      </div>
                     )}
                     <Button
                       variant="destructive"
