@@ -1094,17 +1094,55 @@ export class DatabaseStorage implements IStorage {
   }
 
   async sendRespondentReminder(id: number): Promise<AssessmentRespondent> {
-    // In a real implementation, this would send an email reminder
-    const [updated] = await db
-      .update(assessmentRespondents)
-      .set({ 
-        status: "reminded", 
-        lastReminderSentAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(assessmentRespondents.id, id))
-      .returning();
-    return updated;
+    try {
+      // Get the respondent details
+      const [respondent] = await db
+        .select()
+        .from(assessmentRespondents)
+        .where(eq(assessmentRespondents.id, id));
+      
+      if (!respondent) {
+        throw new Error("Respondent not found");
+      }
+      
+      // Update the respondent status
+      const [updated] = await db
+        .update(assessmentRespondents)
+        .set({ 
+          status: "reminded", 
+          lastReminderSentAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(assessmentRespondents.id, id))
+        .returning();
+      
+      // Get the assessment assignment details
+      const assignment = await this.getAssessmentAssignment(respondent.assessmentAssignmentId);
+      
+      if (assignment && assignment.assignedToUser && assignment.assessment) {
+        const { sendAssessmentReminder } = await import('./utils/email');
+        
+        // Build the invitation link
+        const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+        const invitationLink = `${baseUrl}/respond/${respondent.invitationToken}`;
+        
+        // Send the reminder email
+        await sendAssessmentReminder(
+          respondent.respondentName,
+          respondent.respondentEmail,
+          assignment.assessment.title,
+          assignment.assignedToUser.displayName || assignment.assignedToUser.username,
+          invitationLink
+        ).catch(error => {
+          console.error("Failed to send reminder email:", error);
+        });
+      }
+      
+      return updated;
+    } catch (error) {
+      console.error("Error sending respondent reminder:", error);
+      throw error;
+    }
   }
 
   async getAssessmentRespondents(assessmentAssignmentId: number): Promise<AssessmentRespondent[]> {
