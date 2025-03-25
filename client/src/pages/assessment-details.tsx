@@ -770,17 +770,17 @@ export default function AssessmentDetailsPage() {
                   
                   {user?.isAdmin && (
                     <div className="mt-4 space-x-2">
-                      {/* Replace the navigate button with our custom form */}
+                      {/* Primary action - Assign to Employee */}
+                      <AssignAssessmentForm assessmentId={assessment.id} />
+                      
+                      {/* Secondary action - View all assignments */}
                       <Button 
                         variant="outline"
                         onClick={() => navigate(`/assessment-assignments/${assessment.id}`)}
                       >
                         <UserPlus className="mr-2 h-4 w-4" />
-                        Manage Assignments
+                        View All Assignments
                       </Button>
-                      
-                      {/* Allow assignment of any assessment */}
-                      <AssignAssessmentForm assessmentId={assessment.id} />
 
                       <Button
                         variant="outline"
