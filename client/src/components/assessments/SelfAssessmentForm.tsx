@@ -89,7 +89,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
 
   // Fetch any existing self assessment response
   const { data: existingResponseData, isLoading: isLoadingExistingResponse, error: existingResponseError } = useQuery({
-    queryKey: ['/api/assessments-360/assignments', assignmentId, 'self-assessment'],
+    queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`],
     enabled: !!assignmentId,
   });
   
@@ -186,7 +186,8 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
       });
       setIsSaved(true);
       // Invalidate the query to refresh the data
-      queryClient.invalidateQueries({ queryKey: ['/api/assessments-360/assignments', assignmentId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}`] });
     },
     onError: (error: Error) => {
       toast({
