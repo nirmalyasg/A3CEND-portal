@@ -69,12 +69,14 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   const { data: existingResponseData, isLoading: isLoadingExistingResponse } = useQuery({
     queryKey: ['/api/assessment-360/assignments', assignmentId, 'self-assessment'],
     enabled: !!assignmentId,
-    onSuccess: (data) => {
-      if (data?.success && data?.data) {
-        setExistingResponse(data.data);
-      }
-    },
   });
+  
+  // Handle success response in useEffect
+  useEffect(() => {
+    if (existingResponseData?.success && existingResponseData?.data) {
+      setExistingResponse(existingResponseData.data);
+    }
+  }, [existingResponseData]);
 
   const form = useForm<ResponseFormValues>({
     resolver: zodResolver(responseSchema),
@@ -127,9 +129,9 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
     mutationFn: async (data: ResponseFormValues) => {
       return apiRequest('/api/assessment-360/assignments/' + assignmentId + '/self-assessment', {
         method: 'POST',
-        data: {
+        body: JSON.stringify({
           responses: data.responses,
-        },
+        }),
       });
     },
     onSuccess: () => {

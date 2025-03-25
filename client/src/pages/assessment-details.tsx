@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Assessment, type Skill } from "@shared/schema";
+import { 
+  Assessment, 
+  type Skill,
+  type LearningPath,
+  insertAssessmentSchema 
+} from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -74,9 +79,20 @@ export default function AssessmentDetailsPage() {
     enabled: !!assessment?.skillIds,
   });
 
+  // Query learning paths
+  const { data: learningPaths } = useQuery<LearningPath[]>({
+    queryKey: ['/api/learning-paths'],
+    enabled: !!assessment?.learningPathIds,
+  });
+
   // Map assessment skills using the framework data
   const assessmentSkills = skills?.filter(skill => 
     assessment?.skillIds?.includes(skill.id)
+  ) || [];
+  
+  // Map assessment learning paths
+  const assessmentLearningPaths = learningPaths?.filter(path => 
+    assessment?.learningPathIds?.includes(path.id)
   ) || [];
 
   const form = useForm<AssessmentFormValues>({
@@ -348,6 +364,47 @@ export default function AssessmentDetailsPage() {
                         </FormItem>
                       )}
                     />
+                    
+                    {/* Learning Path Selection */}
+                    <div>
+                      <FormLabel className="block mb-2">Learning Paths</FormLabel>
+                      <div className="border rounded-md p-4 space-y-4">
+                        <p className="text-sm text-muted-foreground mb-2">
+                          Associate this assessment with learning paths:
+                        </p>
+                        
+                        {learningPaths && learningPaths.length > 0 ? (
+                          <div className="space-y-2 max-h-60 overflow-y-auto">
+                            {learningPaths.map((path) => (
+                              <div key={path.id} className="flex items-center space-x-2">
+                                <input
+                                  type="checkbox"
+                                  id={`path-${path.id}`}
+                                  checked={form.watch("learningPathIds")?.includes(path.id)}
+                                  onChange={(e) => {
+                                    const currentPaths = form.watch("learningPathIds") || [];
+                                    if (e.target.checked) {
+                                      form.setValue("learningPathIds", [...currentPaths, path.id]);
+                                    } else {
+                                      form.setValue(
+                                        "learningPathIds",
+                                        currentPaths.filter((id) => id !== path.id)
+                                      );
+                                    }
+                                  }}
+                                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                />
+                                <label htmlFor={`path-${path.id}`} className="text-sm font-medium">
+                                  {path.title}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm italic text-muted-foreground">No learning paths available</p>
+                        )}
+                      </div>
+                    </div>
 
                     <Button type="submit" disabled={updateMutation.isPending}>
                       {updateMutation.isPending && (
@@ -423,6 +480,59 @@ export default function AssessmentDetailsPage() {
                     <Badge key={skill.id} variant="secondary" className="text-sm">
                       {skill.name}
                     </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          {assessment.type === "external" && assessment.externalLink && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                  <CardTitle>External Assessment</CardTitle>
+                </div>
+                <CardDescription>
+                  This assessment is linked to an external platform
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <a href={assessment.externalLink} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline flex items-center">
+                  <span className="mr-1">Access External Assessment</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                </a>
+              </CardContent>
+            </Card>
+          )}
+          
+          {assessmentLearningPaths.length > 0 && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-5 w-5"><path d="M14 9l6 6-6 6"></path><path d="M4 4l6 6-6 6"></path></svg>
+                  <CardTitle>Learning Paths</CardTitle>
+                </div>
+                <CardDescription>
+                  This assessment is part of the following learning paths
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {assessmentLearningPaths.map((path) => (
+                    <div key={path.id} className="p-3 rounded-md border flex items-center justify-between">
+                      <div>
+                        <h3 className="font-medium">{path.title}</h3>
+                        <p className="text-sm text-muted-foreground">{path.description.substring(0, 100)}{path.description.length > 100 ? '...' : ''}</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => navigate(`/learning-paths/${path.id}`)}
+                      >
+                        View
+                      </Button>
+                    </div>
                   ))}
                 </div>
               </CardContent>

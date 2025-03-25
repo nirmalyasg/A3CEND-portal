@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Assessment, insertAssessmentSchema, Skill } from "@shared/schema";
+import { Assessment, insertAssessmentSchema, Skill, LearningPath } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -14,11 +14,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb, AlertCircle, CheckCircle, Timer } from "lucide-react";
+import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb, AlertCircle, CheckCircle, Timer, Link as LinkIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
 
 // Interface for learning path components response
 interface LearningPathComponents {
@@ -107,15 +108,29 @@ export default function AssessmentsPage() {
     queryKey: ['/api/skills'],
   });
 
+  // Add query for learning paths
+  const { data: learningPaths } = useQuery<LearningPath[]>({
+    queryKey: ['/api/learning-paths'],
+    enabled: user?.isAdmin,
+  });
+
   const skillOptions = skills?.map(skill => ({
     value: skill.id.toString(),
     label: skill.name
+  })) || [];
+  
+  const learningPathOptions = learningPaths?.map(path => ({
+    value: path.id.toString(),
+    label: path.title
   })) || [];
 
   // Use the appropriate assessments based on user type
   const assessments = user?.isAdmin ? allAssessments : learningPathComponents?.assessments || [];
   const isLoading = user?.isAdmin ? isLoadingAllAssessments : isLoadingComponents;
 
+  // State to conditionally show fields based on assessment type
+  const [showExternalLinkField, setShowExternalLinkField] = useState(false);
+  
   const form = useForm({
     resolver: zodResolver(insertAssessmentSchema),
     defaultValues: {
@@ -127,8 +142,20 @@ export default function AssessmentsPage() {
       passingScore: 70,
       questions: [],
       isActive: true,
+      learningPathIds: [],
+      externalLink: "",
     },
   });
+  
+  // Update form fields when assessment type changes
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === 'type') {
+        setShowExternalLinkField(value.type === 'external');
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form.watch]);
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -286,6 +313,53 @@ export default function AssessmentsPage() {
                         );
                       }}
                     />
+                    
+                    {/* Learning Path selection */}
+                    <FormField
+                      control={form.control}
+                      name="learningPathIds"
+                      render={({ field }) => {
+                        const selectedPaths = field.value && Array.isArray(field.value) ? field.value : [];
+                        return (
+                          <FormItem>
+                            <FormLabel>Link to Learning Paths</FormLabel>
+                            <FormControl>
+                              <MultiSelect
+                                options={learningPathOptions}
+                                selected={selectedPaths.map(id => ({
+                                  value: String(id),
+                                  label: learningPathOptions.find(opt => opt.value === String(id))?.label || String(id)
+                                }))}
+                                onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                                placeholder="Select learning paths..."
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
+                    />
+                    
+                    {/* External Link for external assessments */}
+                    {showExternalLinkField && (
+                      <FormField
+                        control={form.control}
+                        name="externalLink"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>External Assessment Link</FormLabel>
+                            <div className="flex gap-2 items-center">
+                              <FormControl>
+                                <Input {...field} placeholder="https://example.com/assessment" />
+                              </FormControl>
+                              <LinkIcon className="h-4 w-4 text-muted-foreground" />
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+                    
                     <Button type="submit" disabled={createMutation.isPending}>
                       {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Create Assessment
@@ -352,6 +426,45 @@ export default function AssessmentsPage() {
                           <div className="text-sm">
                             Type: {assessment.type.charAt(0).toUpperCase() + assessment.type.slice(1)}
                           </div>
+                          
+                          {/* Display external link if available */}
+                          {assessment.externalLink && (
+                            <div className="flex items-center text-sm text-blue-500">
+                              <LinkIcon className="h-4 w-4 mr-2" />
+                              <a 
+                                href={assessment.externalLink} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                }}
+                              >
+                                External Assessment Link
+                              </a>
+                            </div>
+                          )}
+                          
+                          {/* Display associated learning paths */}
+                          {assessment.learningPathIds && assessment.learningPathIds.length > 0 && (
+                            <div>
+                              <div className="flex items-center text-sm mb-2">
+                                <Target className="h-4 w-4 mr-2" />
+                                Learning Paths:
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {assessment.learningPathIds.map(pathId => {
+                                  const path = learningPaths?.find(p => p.id === pathId);
+                                  return path ? (
+                                    <Badge key={pathId} variant="outline" className="bg-blue-50 text-blue-700">
+                                      {path.title}
+                                    </Badge>
+                                  ) : null;
+                                })}
+                              </div>
+                            </div>
+                          )}
+                          
+                          {/* Display skills */}
                           {assessmentSkills.length > 0 && (
                             <div>
                               <div className="flex items-center text-sm mb-2">

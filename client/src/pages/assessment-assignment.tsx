@@ -251,7 +251,7 @@ export default function AssessmentAssignmentPage() {
         `/api/assessments-360/assignments/${id}`,
         {
           method: "PATCH",
-          data: { status }
+          body: JSON.stringify({ status })
         }
       );
       if (!response.ok) {

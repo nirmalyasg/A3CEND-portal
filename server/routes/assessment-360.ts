@@ -319,7 +319,7 @@ assessment360Router.post("/", requireAuth, requireAdmin, async (req: Request, re
       title: req.body.title || "360-Degree Lominger Competency Assessment",
       description: req.body.description || "A comprehensive 360-degree assessment based on Lominger competencies",
       skillIds: Array.isArray(req.body.skillIds) ? req.body.skillIds : [],
-      type: "360-feedback",
+      type: "360-assessment", // Changed from "360-feedback" to match our unified types
       isActive: true,
       is360Assessment: true,
       maxRespondents: req.body.maxRespondents || 5,
@@ -329,6 +329,8 @@ assessment360Router.post("/", requireAuth, requireAdmin, async (req: Request, re
       questions: req.body.questions || [],
       competencies: req.body.competencies || [],
       anonymousResponses: req.body.anonymousResponses !== false, // Default to true
+      learningPathIds: Array.isArray(req.body.learningPathIds) ? req.body.learningPathIds : [], // Support for unified assessment model
+      externalLink: req.body.externalLink || null, // Support for external assessments
       createdAt: new Date(),
       updatedAt: new Date()
     };
