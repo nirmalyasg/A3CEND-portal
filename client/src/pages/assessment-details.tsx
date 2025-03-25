@@ -87,11 +87,13 @@ export default function AssessmentDetailsPage() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
-      return apiRequest({
-        method: "PATCH", 
-        url: `/api/assessments/${assessmentId}`, 
-        data
-      });
+      return apiRequest(
+        `/api/assessments/${assessmentId}`,
+        {
+          method: "PATCH", 
+          body: JSON.stringify(data)
+        }
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/assessments/${assessmentId}`] });
@@ -376,7 +378,7 @@ export default function AssessmentDetailsPage() {
                       </Button>
                       <Button
                         variant="outline"
-                        onClick={() => window.open(`/api/360-assessments/init-template`, '_blank')}
+                        onClick={() => window.open(`/api/assessments-360/init-template`, '_blank')}
                       >
                         <Send className="mr-2 h-4 w-4" />
                         Initialize Template

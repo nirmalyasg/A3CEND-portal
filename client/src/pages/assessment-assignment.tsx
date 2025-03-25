@@ -132,7 +132,7 @@ export default function AssessmentAssignmentPage() {
   const sendReminderMutation = useMutation({
     mutationFn: async (respondentId: number) => {
       const response = await apiRequest(
-        `/api/360-assessments/respondents/${respondentId}/remind`,
+        `/api/assessments-360/respondents/${respondentId}/remind`,
         {
           method: "POST",
           body: JSON.stringify({})
@@ -159,7 +159,7 @@ export default function AssessmentAssignmentPage() {
   const generateReportMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest(
-        `/api/360-assessments/assignments/${assignmentId}/report`,
+        `/api/assessments-360/assignments/${assignmentId}/report`,
         {
           method: "POST",
           body: JSON.stringify({})
@@ -186,7 +186,7 @@ export default function AssessmentAssignmentPage() {
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest(
-        `/api/360-assessments/assignments/${assignmentId}/report/download`,
+        `/api/assessments-360/assignments/${assignmentId}/report/download`,
         {
           method: "GET",
           headers: { Accept: "application/json" }
