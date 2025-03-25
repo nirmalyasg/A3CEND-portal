@@ -63,7 +63,7 @@ export function generateAssessmentQuestions(parsedData: Record<string, string>[]
  * @param csvText Raw CSV text content
  * @returns Complete assessment data for API request
  */
-export function prepare360AssessmentData(csvText: string, learningPathIds: number[] = [1]) {
+export function prepare360AssessmentData(csvText: string, learningPathIds: number[] = []) {
   const parsedData = parseCSVText(csvText);
   const questions = generateAssessmentQuestions(parsedData);
   

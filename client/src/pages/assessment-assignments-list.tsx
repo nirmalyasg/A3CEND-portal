@@ -266,7 +266,7 @@ export default function AssessmentAssignmentsList() {
                     <Button 
                       variant="outline" 
                       className="w-full"
-                      onClick={() => navigate(`/assessment-assignment/${assignment.id}`)}
+                      onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
                     >
                       Manage Assessment
                     </Button>
