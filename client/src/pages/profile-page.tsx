@@ -17,7 +17,6 @@ import { UserGoals } from "@/components/user-goals";
 import { AssignedLearningPaths } from "@/components/assigned-learning-paths";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface DocumentResponse {
   id: number;
@@ -42,8 +41,6 @@ export default function ProfilePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
-  const [activeStep, setActiveStep] = useState(1);
-  const [initialCheckDone, setInitialCheckDone] = useState(false);
   const { toast } = useToast();
 
   const { data: profile, isLoading } = useQuery<HrmsProfile & {
@@ -206,25 +203,6 @@ export default function ProfilePage() {
       careerAspirations: formData.careerAspirations,
     });
   };
-  
-  // Check document status and update journey steps
-  useEffect(() => {
-    if (!isLoadingDocuments && documents) {
-      const hasAssessment = documents.some(doc => doc.documentType === 'assessment');
-      const hasAnalyzedAssessment = documents.some(doc => 
-        doc.documentType === 'assessment' && doc.metadata?.assessmentInsights);
-        
-      if (hasAnalyzedAssessment) {
-        setActiveStep(3); // Move to goals step
-      } else if (hasAssessment) {
-        setActiveStep(2); // Move to learning paths step
-      } else {
-        setActiveStep(1); // Start with assessment upload
-      }
-      
-      setInitialCheckDone(true);
-    }
-  }, [documents, isLoadingDocuments]);
 
   if (isLoading) {
     return (
@@ -602,117 +580,52 @@ export default function ProfilePage() {
     </div>
     
     <div className="grid grid-cols-1 gap-6">
-      {/* Progress bar */}
-      <div className="relative mb-6">
-        <Progress value={(activeStep / 3) * 100} className="h-2" />
-        <div className="flex justify-between mt-2">
-          <span className="text-xs text-muted-foreground">Assessment</span>
-          <span className="text-xs text-muted-foreground">Learning Paths</span>
-          <span className="text-xs text-muted-foreground">Goals</span>
-        </div>
-      </div>
-      
       {/* Step 1: Assessment Documentation */}
-      <div className={`relative ${activeStep > 1 ? 'opacity-70' : ''}`}>
+      <div className="relative">
         <div className="flex items-center mb-2">
-          <div className={`flex items-center justify-center w-8 h-8 rounded-full ${activeStep > 1 ? 'bg-primary/50' : 'bg-primary'} text-primary-foreground font-bold mr-2`}>
-            {activeStep > 1 ? <CheckIcon className="h-5 w-5" /> : '1'}
+          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mr-2">
+            1
           </div>
           <h3 className="text-xl font-semibold">Assessment Documentation</h3>
-          {activeStep > 1 && (
-            <Badge variant="secondary" className="ml-2">Completed</Badge>
-          )}
         </div>
-        <div className="ml-10">
-          {activeStep === 1 ? (
-            <>
-              <p className="text-muted-foreground mb-4">
-                Upload your assessment report in the Documents section above. This will help identify your strengths and development areas.
-              </p>
-              
-              {documents?.some(doc => doc.documentType === 'assessment') ? (
-                <div className="my-2">
-                  <Alert className="bg-amber-50 border-amber-200">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Assessment document uploaded</AlertTitle>
-                    <AlertDescription>
-                      Now use the "Extract Insights" button next to your assessment document to analyze your strengths and development areas.
-                    </AlertDescription>
-                  </Alert>
-                </div>
-              ) : (
-                <div className="my-2">
-                  <Alert>
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Assessment report needed</AlertTitle>
-                    <AlertDescription>
-                      Before proceeding to the next step, please upload your assessment report document.
-                    </AlertDescription>
-                  </Alert>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="text-muted-foreground mb-4">
-              Your assessment has been analyzed. You can view the results in the Documents section above.
-            </p>
-          )}
-        </div>
+        <p className="text-muted-foreground mb-4 ml-10">
+          Upload your assessment report in the Documents section above. This will help identify your strengths and development areas.
+        </p>
       </div>
       
       {/* Step 2: View Assigned Learning Paths */}
-      <div className={`relative ${activeStep < 2 ? 'opacity-50' : activeStep > 2 ? 'opacity-70' : ''}`}>
+      <div className="relative">
         <div className="flex items-center mb-2">
-          <div className={`flex items-center justify-center w-8 h-8 rounded-full ${
-            activeStep < 2 ? 'bg-secondary text-secondary-foreground' : 
-            activeStep > 2 ? 'bg-primary/50 text-primary-foreground' : 
-            'bg-primary text-primary-foreground'
-          } font-bold mr-2`}>
-            {activeStep > 2 ? <CheckIcon className="h-5 w-5" /> : '2'}
+          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mr-2">
+            2
           </div>
           <h3 className="text-xl font-semibold">Learning Paths</h3>
-          {activeStep > 2 && (
-            <Badge variant="secondary" className="ml-2">Completed</Badge>
-          )}
         </div>
         <div className="ml-10">
-          {activeStep < 2 ? (
-            <p className="text-muted-foreground mb-4">Complete the assessment documentation step first.</p>
-          ) : (
-            <div>
-              <AssignedLearningPaths 
-                hasUploadedAssessment={documents?.some(doc => doc.documentType === 'assessment') || false}
-                hasExtractedInsights={documents?.some(doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights) || false}
-                onCreateGoalFromPath={(pathId, pathTitle) => {
-                  setActiveStep(3); // Move to goal creation step
-                  toast({
-                    title: "Create Goal",
-                    description: `Creating a goal for learning path: ${pathTitle}`,
-                  });
-                }}
-              />
-            </div>
-          )}
+          <AssignedLearningPaths 
+            hasUploadedAssessment={documents?.some(doc => doc.documentType === 'assessment') || false}
+            hasExtractedInsights={profile?.skills?.length > 0 || false}
+            onCreateGoalFromPath={(pathId, pathTitle) => {
+              // This would typically navigate to goal creation with preset values
+              toast({
+                title: "Create Goal",
+                description: `Creating a goal for learning path: ${pathTitle}`,
+              });
+            }}
+          />
         </div>
       </div>
       
       {/* Step 3: Set Development Goals */}
-      <div className={`relative ${activeStep < 3 ? 'opacity-50' : ''}`}>
+      <div className="relative">
         <div className="flex items-center mb-2">
-          <div className={`flex items-center justify-center w-8 h-8 rounded-full ${
-            activeStep < 3 ? 'bg-secondary text-secondary-foreground' : 
-            'bg-primary text-primary-foreground'
-          } font-bold mr-2`}>
+          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold mr-2">
             3
           </div>
           <h3 className="text-xl font-semibold">Development Goals</h3>
         </div>
         <div className="ml-10">
-          {activeStep < 3 ? (
-            <p className="text-muted-foreground mb-4">Complete the learning paths step first before setting your development goals.</p>
-          ) : (
-            <UserGoals />
-          )}
+          <UserGoals />
         </div>
       </div>
     </div>
