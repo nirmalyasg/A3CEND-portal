@@ -588,4 +588,137 @@ router.get("/check-resume", async (req, res) => {
   }
 });
 
+// Debug endpoint to test PDF text extraction
+router.get("/:id/extract-text", async (req, res) => {
+  try {
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid document ID"
+      });
+    }
+
+    // Get document details
+    const document = await storage.getUserDocument(documentId);
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found"
+      });
+    }
+
+    // Check if document belongs to the user
+    if (document.userId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to access this document"
+      });
+    }
+
+    console.log("Starting text extraction for document:", {
+      id: document.id,
+      fileKey: document.fileKey,
+      mimeType: document.metadata?.mimeType
+    });
+
+    // Get file content from S3
+    console.log("Fetching file content from S3...");
+    let fileContent: string | Buffer;
+    if (document.fileKey) {
+      fileContent = await getFileContentFromS3(document.fileKey);
+      console.log("Received file content type:", typeof fileContent,
+        Buffer.isBuffer(fileContent) ? `Buffer of length ${fileContent.length}` : `String of length ${fileContent.toString().length}`);
+    } else {
+      throw new Error("Document has no file key");
+    }
+
+    if (!fileContent) {
+      console.error("No file content received from S3");
+      throw new Error("Failed to retrieve file content from S3");
+    }
+
+    // Extract text from PDF if needed
+    let textContent: string = "";
+    let extractionMethod = "unknown";
+    
+    try {
+      // For PDF files, try pdf-parse first
+      if (document.metadata?.mimeType === 'application/pdf' || 
+          (typeof fileContent === 'string' && fileContent.substr(0, 4).includes('%PDF')) ||
+          (Buffer.isBuffer(fileContent) && fileContent.slice(0, 4).toString().includes('%PDF'))) {
+        
+        console.log("Attempting text extraction using pdf-parse...");
+        try {
+          // Handle buffer conversion properly
+          let buffer: Buffer;
+          if (typeof fileContent === 'string') {
+            buffer = Buffer.from(fileContent, 'binary');
+          } else if (Buffer.isBuffer(fileContent)) {
+            buffer = fileContent;
+          } else {
+            throw new Error("Unsupported file content type");
+          }
+          
+          // Import dynamically to avoid issues
+          // @ts-ignore - No declaration file for pdf-parse
+          const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+          const parsed = await pdfParse.default(buffer);
+          
+          if (parsed && parsed.text && parsed.text.length > 0) {
+            textContent = parsed.text;
+            extractionMethod = "pdf-parse";
+            console.log(`Successfully extracted ${textContent.length} characters from PDF using pdf-parse`);
+          } else {
+            console.log("pdf-parse returned empty or invalid result");
+          }
+        } catch (pdfError) {
+          console.error("Error extracting text with pdf-parse:", pdfError);
+        }
+      }
+      
+      // If content is not a PDF or pdf-parse failed, use the raw content as text
+      if (textContent.length === 0) {
+        console.log("Falling back to raw content as text...");
+        if (Buffer.isBuffer(fileContent)) {
+          textContent = fileContent.toString('utf-8');
+        } else {
+          textContent = fileContent.toString();
+        }
+        extractionMethod = "raw-text";
+        console.log(`Using raw content as text, length: ${textContent.length}`);
+      }
+    } catch (extractionError) {
+      console.error("Error in text extraction:", extractionError);
+      textContent = "Error extracting text: " + (extractionError instanceof Error ? extractionError.message : "Unknown error");
+      extractionMethod = "error";
+    }
+
+    // Return debug information including extraction statistics
+    res.json({
+      success: true,
+      document: {
+        id: document.id,
+        title: document.title,
+        documentType: document.documentType,
+        mimeType: document.metadata?.mimeType
+      },
+      textExtraction: {
+        method: extractionMethod,
+        contentLength: textContent.length,
+        excerpt: textContent.substring(0, 500) + (textContent.length > 500 ? "..." : ""),
+        characterCount: textContent.length,
+        wordCount: textContent.split(/\s+/).length,
+        lineCount: textContent.split(/\r\n|\r|\n/).length
+      }
+    });
+  } catch (error) {
+    console.error("Error extracting text from document:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to extract text from document"
+    });
+  }
+});
+
 export const documentsRouter = router;
