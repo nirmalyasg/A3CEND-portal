@@ -698,6 +698,21 @@ export default function ProfilePage() {
                         Download
                       </a>
                     </Button>
+                    {/* Verify Text Button - for debugging document extraction */}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => extractTextMutation.mutate(doc.id)}
+                      disabled={extractTextMutation.isPending}
+                      title="Verify document text extraction"
+                    >
+                      {extractTextMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      ) : (
+                        <FileSearch className="h-4 w-4 mr-2" />
+                      )}
+                      Verify Text
+                    </Button>
                     {(doc.documentType === 'resume' || doc.documentType === 'assessment') && (
                       <Button
                         variant="outline"
@@ -892,5 +907,52 @@ export default function ProfilePage() {
 </div>
       </div>
     </div>
+    
+    {/* Text Extraction Dialog */}
+    <Dialog open={showTextExtractionDialog} onOpenChange={setShowTextExtractionDialog}>
+      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Document Text Extraction Results</DialogTitle>
+          <DialogDescription>
+            This is the raw text extracted from the document for debugging purposes.
+          </DialogDescription>
+        </DialogHeader>
+        
+        {textExtractionResult && (
+          <div className="space-y-4">
+            <div className="bg-muted p-3 rounded-md">
+              <h3 className="font-semibold mb-2">Document Information</h3>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div><span className="font-medium">Document ID:</span> {textExtractionResult.document.id}</div>
+                <div><span className="font-medium">Title:</span> {textExtractionResult.document.title}</div>
+                <div><span className="font-medium">Type:</span> {textExtractionResult.document.documentType}</div>
+                <div><span className="font-medium">MIME Type:</span> {textExtractionResult.document.mimeType || 'Unknown'}</div>
+              </div>
+            </div>
+            
+            <div className="bg-muted p-3 rounded-md">
+              <h3 className="font-semibold mb-2">Extraction Statistics</h3>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div><span className="font-medium">Extraction Method:</span> {textExtractionResult.textExtraction.method}</div>
+                <div><span className="font-medium">Character Count:</span> {textExtractionResult.textExtraction.characterCount.toLocaleString()}</div>
+                <div><span className="font-medium">Word Count:</span> {textExtractionResult.textExtraction.wordCount.toLocaleString()}</div>
+                <div><span className="font-medium">Line Count:</span> {textExtractionResult.textExtraction.lineCount.toLocaleString()}</div>
+              </div>
+            </div>
+            
+            <div>
+              <h3 className="font-semibold mb-2">Text Content Preview</h3>
+              <div className="bg-secondary/20 border rounded-md p-3 text-sm font-mono whitespace-pre-wrap h-[300px] overflow-y-auto">
+                {textExtractionResult.textExtraction.excerpt}
+              </div>
+            </div>
+          </div>
+        )}
+        
+        <DialogFooter>
+          <Button onClick={() => setShowTextExtractionDialog(false)}>Close</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
