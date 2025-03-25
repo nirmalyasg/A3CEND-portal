@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { uploadFileToS3, getFileContentFromS3, checkUserResumeExists } from "../utils/s3";
-import { insertUserDocumentSchema } from "../../shared/schema";
+import { insertUserDocumentSchema, UserDocument } from "../../shared/schema";
 import { ZodError } from "zod";
 import fileUpload from "express-fileupload";
 import fs from "fs/promises";
@@ -410,7 +410,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
     }
 
     // Get document details
-    const document = await storage.getUserDocument(documentId);
+    const document: UserDocument = await storage.getUserDocument(documentId);
     if (!document) {
       return res.status(404).json({
         success: false,
