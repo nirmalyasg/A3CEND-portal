@@ -253,6 +253,8 @@ export const assessments = pgTable("assessments", {
   is360Assessment: boolean("is_360_assessment").default(false),
   maxRespondents: integer("max_respondents").default(5),
   responseDeadline: timestamp("response_deadline"),
+  learningPathIds: integer("learning_path_ids").array().notNull().default([]),
+  externalLink: text("external_link"),
 });
 
 // Learning Paths and Progress
