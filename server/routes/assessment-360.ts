@@ -19,6 +19,33 @@ assessment360Router.get("/", requireAuth, async (req: Request, res: Response) =>
   }
 });
 
+// Add a dedicated path for fetching assignments by assessment ID 
+// This avoids route ambiguity issues
+assessment360Router.get("/assignments-by-assessment/:assessmentId", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const assessmentId = parseInt(req.params.assessmentId);
+    
+    console.log(`[360 Assessment Router] Requested assignments for assessment ID: ${assessmentId}`);
+    
+    if (isNaN(assessmentId)) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid assessment ID - must be a number" 
+      });
+    }
+    
+    // Get all assignments for this assessment
+    const assignments = await storage.getAssessmentAssignmentsByAssessmentId(assessmentId);
+    
+    console.log(`[360 Assessment Router] Found ${assignments.length} assignments for assessment ID: ${assessmentId}`);
+    
+    res.json({ success: true, data: assignments });
+  } catch (error) {
+    console.error("Error getting assessment assignments:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve assessment assignments" });
+  }
+});
+
 // Get all assignments for a specific assessment
 assessment360Router.get("/:id/all-assignments", requireAuth, requireAdmin, async (req: Request, res: Response) => {
   try {

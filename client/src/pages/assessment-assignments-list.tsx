@@ -94,8 +94,22 @@ export default function AssessmentAssignmentsList() {
       try {
         console.log('Fetching assignments for assessment ID:', assessmentId);
         
-        // Use TanStack Query's apiRequest function for consistent error handling
-        const result = await apiRequest(`/api/assessments-360/${assessmentId}/all-assignments`);
+        // Change to a generic GET request that won't get confused by Express routing 
+        const response = await fetch(`/api/assessments-360/assignments-by-assessment/${assessmentId}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+        });
+        
+        console.log('Response status:', response.status, response.statusText);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch assignments: ${response.status} ${response.statusText}`);
+        }
+        
+        const result = await response.json();
         
         if (result.success && Array.isArray(result.data)) {
           console.log('Fetched assignments:', result.data);
