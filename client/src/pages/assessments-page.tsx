@@ -8,16 +8,17 @@ import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb } from "lucide-react";
+import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb, AlertCircle, CheckCircle, Timer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Interface for learning path components response
 interface LearningPathComponents {
@@ -25,6 +26,19 @@ interface LearningPathComponents {
   assessments: Assessment[];
   webinars: any[];
   coachingTopics: any[];
+}
+
+// Interface for assessment assignments
+interface AssessmentAssignment {
+  id: number;
+  assessmentId: number;
+  assignedToUserId: number;
+  assignedByUserId: number; 
+  status: "pending" | "in_progress" | "completed" | "expired";
+  completedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string | null;
+  assessment?: Assessment;
 }
 
 // Add interface for skill option
@@ -39,11 +53,34 @@ const ASSESSMENT_TYPES = [
   "peer-review"
 ] as const;
 
+// Helper to get status badge
+function getStatusBadge(status: string) {
+  switch (status) {
+    case "pending":
+      return <Badge variant="outline" className="flex items-center gap-1"><Timer className="h-3 w-3" /> Pending</Badge>;
+    case "in_progress":
+      return <Badge variant="secondary" className="flex items-center gap-1"><Clock className="h-3 w-3" /> In Progress</Badge>;
+    case "completed":
+      return <Badge variant="success" className="flex items-center gap-1 bg-green-100 text-green-800"><CheckCircle className="h-3 w-3" /> Completed</Badge>;
+    case "expired":
+      return <Badge variant="destructive" className="flex items-center gap-1"><AlertCircle className="h-3 w-3" /> Expired</Badge>;
+    default:
+      return <Badge variant="outline">{status}</Badge>;
+  }
+}
+
+// Format date helper
+function formatDate(dateString: string | null) {
+  if (!dateString) return "N/A";
+  return new Date(dateString).toLocaleDateString();
+}
+
 export default function AssessmentsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("all");
 
   // Query for all assessments (admin only)
   const { data: allAssessments, isLoading: isLoadingAllAssessments } = useQuery<Assessment[]>({
@@ -55,6 +92,12 @@ export default function AssessmentsPage() {
   const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
     queryKey: [`/api/users/${user?.id}/learning-path-components`],
     enabled: !user?.isAdmin && !!user?.id,
+  });
+
+  // Get user's direct assessment assignments (both admin and regular users)
+  const { data: assessmentAssignments, isLoading: isLoadingAssignments } = useQuery<{success: boolean, data: AssessmentAssignment[]}>({
+    queryKey: ["/api/360-assessments/user/assignments"],
+    enabled: !!user?.id,
   });
 
   // Add query for skills
@@ -123,7 +166,7 @@ export default function AssessmentsPage() {
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "Create and manage learning assessments"
-                : "Your assigned assessments from learning paths"
+                : "View and complete your assigned assessments"
               }
             </p>
           </div>
@@ -252,71 +295,144 @@ export default function AssessmentsPage() {
           )}
         </div>
 
-        {isLoading ? (
-          <div className="flex justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
-        ) : !assessments || assessments.length === 0 ? (
-          <div className="text-center py-8">
-            <p className="text-muted-foreground">
-              {user?.isAdmin
-                ? "No assessments have been created yet"
-                : "You don't have any assessments assigned in your learning paths"
-              }
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-2">
-            {assessments.map((assessment) => {
-              const assessmentSkills = skills?.filter(skill => assessment.skillIds?.includes(skill.id)) || [];
+        <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
+          <TabsList className="mb-4">
+            <TabsTrigger value="all">Learning Path Assessments</TabsTrigger>
+            <TabsTrigger value="assignments">
+              360° Assessments
+              {assessmentAssignments?.data && assessmentAssignments.data.length > 0 && (
+                <Badge className="ml-2 bg-primary text-primary-foreground">{assessmentAssignments.data.length}</Badge>
+              )}
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="all">
+            {isLoading ? (
+              <div className="flex justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : !assessments || assessments.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">
+                  {user?.isAdmin
+                    ? "No assessments have been created yet"
+                    : "You don't have any assessments assigned in your learning paths"
+                  }
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {assessments.map((assessment) => {
+                  const assessmentSkills = skills?.filter(skill => assessment.skillIds?.includes(skill.id)) || [];
 
-              return (
-                <Card
-                  key={assessment.id}
-                  className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
-                  onClick={() => navigate(`/assessments/${assessment.id}`)}
-                >
-                  <CardHeader>
-                    <CardTitle>{assessment.title}</CardTitle>
-                    <CardDescription>{assessment.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-1">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center text-sm">
-                          <Clock className="h-4 w-4 mr-2" />
-                          {assessment.duration} minutes
+                  return (
+                    <Card
+                      key={assessment.id}
+                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                      onClick={() => navigate(`/assessments/${assessment.id}`)}
+                    >
+                      <CardHeader>
+                        <CardTitle>{assessment.title}</CardTitle>
+                        <CardDescription>{assessment.description}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex-1">
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center text-sm">
+                              <Clock className="h-4 w-4 mr-2" />
+                              {assessment.duration} minutes
+                            </div>
+                            <div className="flex items-center text-sm">
+                              <Target className="h-4 w-4 mr-2" />
+                              Pass: {assessment.passingScore}%
+                            </div>
+                          </div>
+                          <div className="text-sm">
+                            Type: {assessment.type.charAt(0).toUpperCase() + assessment.type.slice(1)}
+                          </div>
+                          {assessmentSkills.length > 0 && (
+                            <div>
+                              <div className="flex items-center text-sm mb-2">
+                                <Lightbulb className="h-4 w-4 mr-2" />
+                                Skills covered:
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {assessmentSkills.map(skill => (
+                                  <Badge key={skill.id} variant="secondary">
+                                    {skill.name}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        <div className="flex items-center text-sm">
-                          <Target className="h-4 w-4 mr-2" />
-                          Pass: {assessment.passingScore}%
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </TabsContent>
+          
+          <TabsContent value="assignments">
+            {isLoadingAssignments ? (
+              <div className="flex justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : !assessmentAssignments?.data || assessmentAssignments.data.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">
+                  You don't have any 360° assessments assigned
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2">
+                {assessmentAssignments.data.map((assignment) => (
+                  <Card
+                    key={assignment.id}
+                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                    onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
+                  >
+                    <CardHeader>
+                      <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
+                      <CardDescription>{assignment.assessment?.description || "No description available"}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <div className="space-y-4">
+                        <div className="flex flex-col gap-2">
+                          <div className="text-sm font-medium">Status</div>
+                          <div>{getStatusBadge(assignment.status)}</div>
+                        </div>
+                        {assignment.expiresAt && (
+                          <div className="flex flex-col gap-2">
+                            <div className="text-sm font-medium">Due Date</div>
+                            <div className="text-sm">{formatDate(assignment.expiresAt)}</div>
+                          </div>
+                        )}
+                        <div className="flex flex-col gap-2">
+                          <div className="text-sm font-medium">Assigned On</div>
+                          <div className="text-sm">{formatDate(assignment.createdAt)}</div>
                         </div>
                       </div>
-                      <div className="text-sm">
-                        Type: {assessment.type.charAt(0).toUpperCase() + assessment.type.slice(1)}
-                      </div>
-                      {assessmentSkills.length > 0 && (
-                        <div>
-                          <div className="flex items-center text-sm mb-2">
-                            <Lightbulb className="h-4 w-4 mr-2" />
-                            Skills covered:
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {assessmentSkills.map(skill => (
-                              <Badge key={skill.id} variant="secondary">
-                                {skill.name}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
+                    </CardContent>
+                    <CardFooter>
+                      <Button 
+                        variant="outline" 
+                        className="w-full"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/assessment-assignments/${assignment.id}`);
+                        }}
+                      >
+                        {assignment.status === "pending" ? "Start Assessment" : "View Assessment"}
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </DashboardLayout>
   );
