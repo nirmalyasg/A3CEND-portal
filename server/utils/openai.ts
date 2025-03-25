@@ -63,18 +63,52 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
       throw new Error('Invalid PDF buffer received');
     }
 
-    const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-    const data = await pdfParse.default(pdfBuffer);
-    const text = data.text.trim();
-
-    if (text.length === 0) {
-      throw new Error('Extracted text is empty');
+    console.log(`Attempting PDF extraction with buffer size: ${pdfBuffer.length} bytes`);
+    
+    // First attempt: Standard pdf-parse
+    try {
+      const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+      const data = await pdfParse.default(pdfBuffer, {
+        // Setting max pages to 0 means parse all pages
+        max: 0
+      });
+      
+      const text = data.text.trim();
+      
+      if (text && text.length > 100) {
+        console.log(`Successfully extracted ${text.length} characters with standard pdf-parse`);
+        return text;
+      }
+      console.log(`Standard pdf-parse produced insufficient text (${text.length} chars), trying fallback methods`);
+    } catch (standardError) {
+      console.error("Standard PDF parsing failed:", standardError);
+      // Continue to fallback methods
     }
-
-    return text;
+    
+    // Second attempt: Raw Buffer extraction (for some problematic PDFs)
+    try {
+      // Convert buffer to string directly - this sometimes works for PDFs with simple text encoding
+      const rawText = pdfBuffer.toString('utf8');
+      // Extract anything that looks like text
+      const textMatches = rawText.match(/[A-Za-z0-9\s.,;:'"!?()[\]{}\/\\<>@#$%^&*=+_-]{10,}/g);
+      
+      if (textMatches && textMatches.length > 0) {
+        const extractedText = textMatches.join(' ').trim();
+        if (extractedText.length > 100) {
+          console.log(`Extracted ${extractedText.length} chars with raw buffer method`);
+          return extractedText;
+        }
+      }
+    } catch (rawError) {
+      console.error("Raw buffer extraction failed:", rawError);
+    }
+    
+    // If we've reached here, both methods failed to extract sufficient text
+    console.error("All PDF extraction methods failed");
+    throw new Error("Could not extract meaningful text from PDF");
   } catch (error) {
     console.error("PDF parsing error:", error);
-    throw new Error("Failed to extract text from PDF");
+    throw new Error(`Failed to extract text from PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
