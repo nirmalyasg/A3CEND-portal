@@ -181,12 +181,11 @@ export default function AssessmentAssignmentPage({ params }: { params: { id: str
 
   const downloadReportMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest(
-        "GET",
-        `/api/360-assessments/assignments/${assignmentId}/report/download`,
-        null,
-        { headers: { Accept: "application/json" } }
-      );
+      const response = await apiRequest({
+        method: "GET",
+        url: `/api/360-assessments/assignments/${assignmentId}/report/download`,
+        headers: { Accept: "application/json" }
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to download report");
