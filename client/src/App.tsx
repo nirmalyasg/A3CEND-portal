@@ -73,6 +73,7 @@ function AppRoutes() {
       <Route path="/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
       <Route path="/assessments/:id" element={<ProtectedRoute><AssessmentDetailsPage /></ProtectedRoute>} />
       <Route path="/assessments/:id/assign" element={<ProtectedRoute><AssessmentAssignmentsListPage /></ProtectedRoute>} />
+      <Route path="/assessment-assignment/:id" element={<ProtectedRoute><AssessmentAssignmentPage /></ProtectedRoute>} />
       <Route path="/assessment-assignments/:id" element={<ProtectedRoute><AssessmentAssignmentPage /></ProtectedRoute>} />
       <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/profile/:id" element={<ProtectedRoute><CoachingProfilePage /></ProtectedRoute>} />
