@@ -1,0 +1,611 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useLocation } from "wouter";
+import { Loader2, ArrowLeft, UserPlus, BarChart, FileText, Clock, Send, Download, AlertTriangle, CheckCircle } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { Separator } from "@/components/ui/separator";
+
+// Schemas for form validation
+const addRespondentSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  name: z.string().min(2, "Please enter a name"),
+  relationship: z.string().min(1, "Please select a relationship type"),
+});
+
+type AssessmentAssignment = {
+  id: number;
+  status: "pending" | "in_progress" | "completed" | "expired";
+  assessmentId: number;
+  assignedToUserId: number;
+  assignedByUserId: number;
+  completedAt: Date | null;
+  createdAt: Date | null;
+  expiresAt: Date | null;
+  assessment?: {
+    id: number;
+    title: string;
+    type: string;
+    description: string;
+    is360Assessment: boolean;
+    maxRespondents: number;
+    responseDeadline: Date | null;
+  };
+  assignedToUser?: {
+    id: number;
+    username: string;
+    email: string;
+    displayName: string;
+  };
+  assignedByUser?: {
+    id: number;
+    username: string;
+    displayName: string;
+  };
+  respondents?: Respondent[];
+  report?: {
+    id: number;
+    status: string;
+    generatedAt: Date;
+    downloadUrl: string;
+  };
+};
+
+type Respondent = {
+  id: number;
+  name: string;
+  email: string;
+  relationship: string;
+  status: "invited" | "reminded" | "in_progress" | "completed" | "expired";
+  lastReminderSent: Date | null;
+  completedAt: Date | null;
+};
+
+export default function AssessmentAssignmentPage({ params }: { params: { id: string } }) {
+  const [, navigate] = useLocation();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("respondents");
+  
+  const assignmentId = parseInt(params.id);
+
+  const { data: assignment, isLoading, refetch } = useQuery<AssessmentAssignment>({
+    queryKey: [`/api/360-assessments/assignments/${assignmentId}`],
+    enabled: !isNaN(assignmentId),
+  });
+
+  const form = useForm({
+    resolver: zodResolver(addRespondentSchema),
+    defaultValues: {
+      email: "",
+      name: "",
+      relationship: "",
+    },
+  });
+
+  const addRespondentMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof addRespondentSchema>) => {
+      const response = await apiRequest(
+        "POST",
+        `/api/360-assessments/assignments/${assignmentId}/respondents`,
+        data
+      );
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to add respondent");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Respondent added successfully" });
+      form.reset({
+        email: "",
+        name: "",
+        relationship: "",
+      });
+      refetch();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to add respondent",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const sendReminderMutation = useMutation({
+    mutationFn: async (respondentId: number) => {
+      const response = await apiRequest(
+        "POST",
+        `/api/360-assessments/respondents/${respondentId}/remind`,
+        {}
+      );
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to send reminder");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Reminder sent successfully" });
+      refetch();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to send reminder",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const generateReportMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest(
+        "POST",
+        `/api/360-assessments/assignments/${assignmentId}/report`,
+        {}
+      );
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to generate report");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Report generated successfully" });
+      refetch();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to generate report",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const downloadReportMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest(
+        "GET",
+        `/api/360-assessments/assignments/${assignmentId}/report/download`,
+        null,
+        { headers: { Accept: "application/json" } }
+      );
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to download report");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      if (data.url) {
+        window.open(data.url, "_blank");
+      } else {
+        toast({
+          title: "No report URL available",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to download report",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: z.infer<typeof addRespondentSchema>) => {
+    addRespondentMutation.mutate(data);
+  };
+
+  const handleSendReminder = (respondentId: number) => {
+    sendReminderMutation.mutate(respondentId);
+  };
+
+  const handleGenerateReport = () => {
+    generateReportMutation.mutate();
+  };
+
+  const handleDownloadReport = () => {
+    downloadReportMutation.mutate();
+  };
+
+  function getStatusBadge(status: string) {
+    switch (status) {
+      case "pending":
+        return <Badge variant="outline">Pending</Badge>;
+      case "invited":
+        return <Badge variant="outline">Invited</Badge>;
+      case "reminded":
+        return <Badge variant="outline">Reminded</Badge>;
+      case "in_progress":
+        return <Badge variant="secondary">In Progress</Badge>;
+      case "completed":
+        return <Badge variant="success">Completed</Badge>;
+      case "expired":
+        return <Badge variant="destructive">Expired</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex justify-center items-center min-h-[50vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!assignment) {
+    return (
+      <DashboardLayout>
+        <div className="p-6">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/assessments")}
+            className="mb-4"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Assessments
+          </Button>
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">Assessment assignment not found</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const isAssessmentCompleted = assignment.status === "completed";
+  const isReportAvailable = !!assignment.report;
+  const pendingRespondents = assignment.respondents?.filter(r => r.status !== "completed") || [];
+  const completedRespondents = assignment.respondents?.filter(r => r.status === "completed") || [];
+  const completionPercentage = assignment.respondents?.length 
+    ? Math.round((completedRespondents.length / assignment.respondents.length) * 100) 
+    : 0;
+
+  return (
+    <DashboardLayout>
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/assessments")}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Assessments
+          </Button>
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold">
+              {assignment.assessment?.title || "360 Assessment"}
+            </h1>
+            <p className="text-muted-foreground mt-2">
+              {assignment.assessment?.description || "No description available"}
+            </p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Assigned To</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-lg font-medium">
+                  {assignment.assignedToUser?.displayName || assignment.assignedToUser?.username || "Unknown"}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {assignment.assignedToUser?.email || "No email"}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Status</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center space-x-2">
+                  {getStatusBadge(assignment.status)}
+                  <span className="text-lg font-medium">
+                    {completionPercentage}% Complete
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {assignment.completedAt
+                    ? `Completed on ${format(new Date(assignment.completedAt), "PPP")}`
+                    : assignment.expiresAt
+                    ? `Expires on ${format(new Date(assignment.expiresAt), "PPP")}`
+                    : "No deadline"}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Respondents</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-lg font-medium">
+                  {assignment.respondents?.length || 0} 
+                  {assignment.assessment?.maxRespondents 
+                    ? ` / ${assignment.assessment.maxRespondents}` 
+                    : ""}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {completedRespondents.length} completed, {pendingRespondents.length} pending
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Tabs defaultValue="respondents" onValueChange={setActiveTab} value={activeTab}>
+            <TabsList>
+              <TabsTrigger value="respondents">Respondents</TabsTrigger>
+              <TabsTrigger value="report" disabled={!isAssessmentCompleted && !isReportAvailable}>
+                Report
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="respondents" className="space-y-4">
+              {!isAssessmentCompleted && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Add Respondent</CardTitle>
+                    <CardDescription>
+                      Invite colleagues to provide feedback for this assessment
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Form {...form}>
+                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Name</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="John Doe" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="email"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Email</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="john.doe@example.com" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="relationship"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Relationship</FormLabel>
+                                <FormControl>
+                                  <select
+                                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                                    {...field}
+                                  >
+                                    <option value="">Select relationship</option>
+                                    <option value="manager">Manager</option>
+                                    <option value="peer">Peer/Colleague</option>
+                                    <option value="direct_report">Direct Report</option>
+                                    <option value="other">Other</option>
+                                  </select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                        <Button
+                          type="submit"
+                          disabled={
+                            addRespondentMutation.isPending ||
+                            (assignment.assessment?.maxRespondents !== null &&
+                              (assignment.respondents?.length || 0) >= (assignment.assessment?.maxRespondents || 0))
+                          }
+                        >
+                          {addRespondentMutation.isPending && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Add Respondent
+                        </Button>
+                      </form>
+                    </Form>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Respondents</CardTitle>
+                  <CardDescription>
+                    People who have been invited to provide feedback
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {assignment.respondents && assignment.respondents.length > 0 ? (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Email</TableHead>
+                          <TableHead>Relationship</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Last Updated</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {assignment.respondents.map((respondent) => (
+                          <TableRow key={respondent.id}>
+                            <TableCell className="font-medium">{respondent.name}</TableCell>
+                            <TableCell>{respondent.email}</TableCell>
+                            <TableCell>
+                              {respondent.relationship.charAt(0).toUpperCase() + respondent.relationship.slice(1).replace('_', ' ')}
+                            </TableCell>
+                            <TableCell>{getStatusBadge(respondent.status)}</TableCell>
+                            <TableCell>
+                              {respondent.completedAt
+                                ? format(new Date(respondent.completedAt), "PPP")
+                                : respondent.lastReminderSent
+                                ? format(new Date(respondent.lastReminderSent), "PPP")
+                                : "N/A"}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {respondent.status !== "completed" && !isAssessmentCompleted && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleSendReminder(respondent.id)}
+                                  disabled={sendReminderMutation.isPending}
+                                >
+                                  {sendReminderMutation.isPending && (
+                                    <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                                  )}
+                                  <Send className="h-3 w-3 mr-1" />
+                                  Remind
+                                </Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : (
+                    <div className="text-center py-4">
+                      <p className="text-muted-foreground">No respondents added yet</p>
+                    </div>
+                  )}
+                </CardContent>
+                {!isAssessmentCompleted && assignment.respondents && assignment.respondents.length > 0 && (
+                  <CardFooter className="flex justify-between">
+                    <div className="text-sm text-muted-foreground">
+                      {completedRespondents.length} of {assignment.respondents.length} responded ({completionPercentage}%)
+                    </div>
+                    {completedRespondents.length > 0 && (
+                      <Button
+                        variant="outline"
+                        onClick={handleGenerateReport}
+                        disabled={generateReportMutation.isPending}
+                      >
+                        {generateReportMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        <BarChart className="mr-2 h-4 w-4" />
+                        Generate Preliminary Report
+                      </Button>
+                    )}
+                  </CardFooter>
+                )}
+              </Card>
+            </TabsContent>
+            <TabsContent value="report" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Assessment Report</CardTitle>
+                  <CardDescription>
+                    Summary of feedback and assessment results
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {isReportAvailable ? (
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <h3 className="text-lg font-medium">Report Status: {getStatusBadge(assignment.report.status)}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            Generated on {format(new Date(assignment.report.generatedAt), "PPP")}
+                          </p>
+                        </div>
+                        <Button
+                          onClick={handleDownloadReport}
+                          disabled={downloadReportMutation.isPending}
+                        >
+                          {downloadReportMutation.isPending && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          <Download className="mr-2 h-4 w-4" />
+                          Download Report
+                        </Button>
+                      </div>
+                      <Separator />
+                      <div className="pt-4">
+                        <h3 className="text-lg font-medium mb-2">Report Summary</h3>
+                        <div className="p-4 bg-muted rounded-lg">
+                          <p>This report includes feedback from {completedRespondents.length} respondents, covering assessment competencies.</p>
+                          <p className="mt-2">Download the full report to see detailed feedback, competency scores, and improvement recommendations.</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : isAssessmentCompleted ? (
+                    <div className="text-center py-8">
+                      <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <h3 className="text-lg font-medium">No Report Available</h3>
+                      <p className="text-muted-foreground max-w-md mx-auto mt-2">
+                        The assessment is complete, but a report hasn't been generated yet.
+                      </p>
+                      <Button
+                        className="mt-4"
+                        onClick={handleGenerateReport}
+                        disabled={generateReportMutation.isPending}
+                      >
+                        {generateReportMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        <BarChart className="mr-2 h-4 w-4" />
+                        Generate Report
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                      <h3 className="text-lg font-medium">Assessment In Progress</h3>
+                      <p className="text-muted-foreground max-w-md mx-auto mt-2">
+                        The assessment is still in progress. Reports can be generated when more respondents complete the assessment.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

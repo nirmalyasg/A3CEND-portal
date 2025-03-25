@@ -12,14 +12,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send } from "lucide-react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { z } from "zod";
 import React from 'react';
 
-const ASSESSMENT_TYPES = ["quiz", "project", "peer-review"] as const;
+const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-feedback"] as const;
 
 export default function AssessmentDetailsPage({ params }: { params: { id: string } }) {
   const [, navigate] = useLocation();
@@ -312,6 +315,88 @@ export default function AssessmentDetailsPage({ params }: { params: { id: string
                       {skill.name}
                     </Badge>
                   ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          {assessment.is360Assessment && (
+            <Card className="mt-6">
+              <CardHeader>
+                <div className="flex items-center">
+                  <Users className="mr-2 h-5 w-5" />
+                  <CardTitle>360 Degree Feedback Assessment</CardTitle>
+                </div>
+                <CardDescription>
+                  Multi-rater assessment based on Lominger competencies
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <h3 className="text-sm font-medium text-muted-foreground mb-1">Maximum Respondents</h3>
+                      <p className="text-lg font-medium">{assessment.maxRespondents || 'Not specified'}</p>
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-medium text-muted-foreground mb-1">Response Deadline</h3>
+                      <p className="text-lg font-medium">
+                        {assessment.responseDeadline 
+                          ? new Date(assessment.responseDeadline).toLocaleDateString() 
+                          : 'No deadline'}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {user?.isAdmin && (
+                    <div className="mt-4 space-x-2">
+                      <Button 
+                        variant="outline"
+                        onClick={() => navigate(`/assignments/${assessment.id}`)}
+                      >
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        Assign to Employees
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => window.open(`/api/360-assessments/init-template`, '_blank')}
+                      >
+                        <Send className="mr-2 h-4 w-4" />
+                        Initialize Template
+                      </Button>
+                    </div>
+                  )}
+                  
+                  <div className="mt-6">
+                    <h3 className="text-md font-medium mb-2">Competencies Assessed</h3>
+                    {assessment.questions && assessment.questions.length > 0 ? (
+                      <div className="border rounded-md overflow-hidden">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Competency</TableHead>
+                              <TableHead>Question (Self)</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {Array.isArray(assessment.questions) && assessment.questions.slice(0, 5).map((question, index) => (
+                              <TableRow key={index}>
+                                <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
+                                <TableCell>{question.question}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                        {assessment.questions.length > 5 && (
+                          <div className="py-2 px-4 bg-muted text-center text-sm">
+                            Showing 5 of {assessment.questions.length} questions
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground">No assessment questions defined</p>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>

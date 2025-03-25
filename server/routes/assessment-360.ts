@@ -411,3 +411,30 @@ assessment360Router.get("/assignments/:id/report/download", requireAuth, async (
     res.status(500).json({ success: false, error: "Failed to download assessment report" });
   }
 });
+
+// Initialize default 360 assessment template from CSV files
+assessment360Router.post("/init-template", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const result = await create360AssessmentTemplate();
+    
+    if (!result.success) {
+      return res.status(400).json({ success: false, error: result.error });
+    }
+    
+    res.json({ success: true, data: result.data });
+  } catch (error) {
+    console.error("Error initializing 360 assessment template:", error);
+    res.status(500).json({ success: false, error: "Failed to initialize 360 assessment template" });
+  }
+});
+
+// Get all Lominger competencies
+assessment360Router.get("/competencies", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const competencies = await getLomingerCompetencies();
+    res.json({ success: true, data: competencies });
+  } catch (error) {
+    console.error("Error getting competencies:", error);
+    res.status(500).json({ success: false, error: "Failed to retrieve competencies" });
+  }
+});
