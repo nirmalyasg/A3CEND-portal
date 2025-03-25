@@ -1011,19 +1011,47 @@ export class DatabaseStorage implements IStorage {
   async addAssessmentRespondent(
     respondent: Omit<AssessmentRespondent, "id" | "invitationToken">
   ): Promise<AssessmentRespondent> {
-    // Generate a unique token for the invitation
-    const token = crypto.randomUUID().replace(/-/g, '');
-    
-    const [created] = await db.insert(assessmentRespondents).values({
-      ...respondent,
-      invitationToken: token,
-      status: "invited",
-      invitedAt: new Date(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning();
-    
-    return created;
+    try {
+      // Generate a unique token for the invitation
+      const token = crypto.randomUUID().replace(/-/g, '');
+      
+      const [created] = await db.insert(assessmentRespondents).values({
+        ...respondent,
+        invitationToken: token,
+        status: "invited",
+        invitedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }).returning();
+      
+      // Get the assessment assignment details
+      const assignment = await this.getAssessmentAssignment(respondent.assessmentAssignmentId);
+      
+      if (assignment && assignment.assignedToUser && assignment.assessment) {
+        const { sendAssessmentInvitation } = await import('./utils/email');
+        
+        // Build the invitation link
+        const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+        const invitationLink = `${baseUrl}/respond/${token}`;
+        
+        // Send the invitation email
+        await sendAssessmentInvitation(
+          respondent.respondentName,
+          respondent.respondentEmail,
+          respondent.relationship,
+          assignment.assessment.title,
+          assignment.assignedToUser.displayName || assignment.assignedToUser.username,
+          invitationLink
+        ).catch(error => {
+          console.error("Failed to send invitation email:", error);
+        });
+      }
+      
+      return created;
+    } catch (error) {
+      console.error("Error adding assessment respondent:", error);
+      throw error;
+    }
   }
 
   async getAssessmentRespondentByToken(token: string): Promise<AssessmentRespondent & {
