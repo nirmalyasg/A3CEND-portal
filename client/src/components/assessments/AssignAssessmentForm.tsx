@@ -48,7 +48,13 @@ const AssignAssessmentForm = ({ assessmentId, onAssignmentSuccess }: AssignAsses
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  // Fetch all users to select from
+  // Fetch all employees to select from
+  const { data: employees = [], isLoading: loadingEmployees } = useQuery<any[]>({
+    queryKey: ['/api/employees'],
+    enabled: !!user?.isAdmin,
+  });
+  
+  // Also fetch regular users as fallback
   const { data: users = [], isLoading: loadingUsers } = useQuery<any[]>({
     queryKey: ['/api/users'],
     enabled: !!user?.isAdmin,
@@ -138,11 +144,23 @@ const AssignAssessmentForm = ({ assessmentId, onAssignmentSuccess }: AssignAsses
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {loadingUsers ? (
+                      {loadingEmployees || loadingUsers ? (
                         <div className="flex justify-center p-2">
                           <Loader2 className="h-4 w-4 animate-spin" />
                         </div>
+                      ) : employees && employees.length > 0 ? (
+                        // Show employees from HRMS profiles if available
+                        employees.map((employee: any) => (
+                          <SelectItem 
+                            key={employee.userId} 
+                            value={employee.userId?.toString() || "0"}
+                            disabled={!employee.userId}
+                          >
+                            {employee.firstName} {employee.lastName} ({employee.employeeId})
+                          </SelectItem>
+                        ))
                       ) : (
+                        // Fallback to regular users if no employees
                         users?.map((user: any) => (
                           <SelectItem key={user.id} value={user.id.toString()}>
                             {user.displayName || user.username}

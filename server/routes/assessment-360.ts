@@ -340,7 +340,7 @@ assessment360Router.post("/assign", requireAuth, requireAdmin, async (req: Reque
       assignedToUserId: assignmentData.assignedToUserId,
       assignedByUserId: assignmentData.assignedByUserId,
       status: "pending" as const,
-      expiresAt: assignmentData.expiresAt ? new Date(assignmentData.expiresAt) : undefined
+      expiresAt: assignmentData.expiresAt ? new Date(assignmentData.expiresAt) : null
     });
 
     const assignment = await storage.assignAssessmentToUser(parsedData);
