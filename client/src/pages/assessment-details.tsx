@@ -542,7 +542,7 @@ export default function AssessmentDetailsPage() {
                     <Button 
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/assessments/${assessment.id}/assignments`)}
+                      onClick={() => navigate(`/assessments/${assessment.id}/assign`)}
                     >
                       <UserPlus className="mr-2 h-4 w-4" />
                       Manage Assignments
