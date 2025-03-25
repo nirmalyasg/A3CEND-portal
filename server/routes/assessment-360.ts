@@ -27,6 +27,7 @@ assessment360Router.post("/", requireAuth, requireAdmin, async (req: Request, re
       isActive: true,
       type: "360-feedback",
       maxRespondents: req.body.maxRespondents || 5,
+      duration: req.body.duration || null,
       responseDeadline: req.body.responseDeadline ? new Date(req.body.responseDeadline) : null,
       createdAt: new Date(),
       updatedAt: new Date(),
