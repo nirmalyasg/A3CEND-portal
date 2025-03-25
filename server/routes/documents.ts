@@ -216,8 +216,8 @@ router.get("/:id/download", async (req, res) => {
 
     // Generate a new signed URL
     const command = new GetObjectCommand({
-      Bucket: process.env.S3_BUCKET_NAME,
-      Key: document.fileKey,
+      Bucket: process.env.S3_BUCKET_NAME || '',
+      Key: document.fileKey || '',
     });
 
     const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
@@ -238,6 +238,12 @@ router.get("/:id/download", async (req, res) => {
 // Get user documents
 router.get("/", async (req, res) => {
   try {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required"
+      });
+    }
     const documents = await storage.getUserDocuments(req.user.id);
     res.json({
       success: true,
@@ -271,7 +277,7 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
-    if (document.userId !== req.user.id) {
+    if (document.userId !== req.user?.id) {
       return res.status(403).json({
         success: false,
         message: "Not authorized to delete this document"
@@ -292,7 +298,7 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// Update the extract-skills endpoint
+// Extract skills from a resume
 router.get("/:id/extract-skills", async (req, res) => {
   try {
     const documentId = parseInt(req.params.id);
@@ -336,7 +342,12 @@ router.get("/:id/extract-skills", async (req, res) => {
 
     // Get file content from S3
     console.log("Fetching file content from S3...");
-    const fileContent = await getFileContentFromS3(document.fileKey);
+    let fileContent = "";
+    if (document.fileKey) {
+      fileContent = await getFileContentFromS3(document.fileKey);
+    } else {
+      throw new Error("Document has no file key");
+    }
 
     if (!fileContent) {
       console.error("No file content received from S3");
@@ -378,212 +389,7 @@ router.get("/:id/extract-skills", async (req, res) => {
   }
 });
 
-// Add new endpoint to check resume existence
-router.get("/check-resume", async (req, res) => {
-  try {
-    if (!req.user?.username) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required"
-      });
-    }
-
-    const hasResume = await checkUserResumeExists(req.user.username);
-
-    // If has resume, get the resume document details
-    let resumeDocument = null;
-    if (hasResume) {
-      const documents = await storage.getUserDocuments(req.user.id);
-      resumeDocument = documents.find(doc => doc.documentType === 'resume');
-    }
-
-    res.json({
-      success: true,
-      hasResume,
-      resumeDocument
-    });
-  } catch (error) {
-    console.error("Error checking resume existence:", error);
-    res.status(500).json({
-      success: false,
-      message: error instanceof Error ? error.message : "Failed to check resume existence"
-    });
-  }
-});
-
-// Add new test endpoint for PDF content extraction
-router.get("/:id/test-pdf-content", async (req, res) => {
-  try {
-    const documentId = parseInt(req.params.id);
-    if (isNaN(documentId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid document ID"
-      });
-    }
-
-    // Get document details
-    const document = await storage.getUserDocument(documentId);
-    if (!document) {
-      return res.status(404).json({
-        success: false,
-        message: "Document not found"
-      });
-    }
-
-    // Check if document belongs to the user
-    if (document.userId !== req.user?.id) {
-      return res.status(403).json({
-        success: false,
-        message: "Not authorized to access this document"
-      });
-    }
-
-    console.log("Testing PDF extraction for document:", {
-      id: document.id,
-      fileKey: document.fileKey,
-      mimeType: document.metadata?.mimeType
-    });
-
-    // Get file content from S3
-    console.log("Fetching file content from S3...");
-    const fileContent = await getFileContentFromS3(document.fileKey);
-
-    if (!fileContent) {
-      console.error("No file content received from S3");
-      throw new Error("Failed to retrieve file content from S3");
-    }
-
-    // Try to parse PDF
-    const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-    const pdfBuffer = Buffer.from(fileContent, 'binary');
-
-    console.log("PDF Buffer info:", {
-      isBuffer: Buffer.isBuffer(pdfBuffer),
-      length: pdfBuffer.length,
-      startsWithPDF: fileContent.startsWith('%PDF')
-    });
-
-    const options = {
-      pagerender: function(pageData: any) {
-        return pageData.getTextContent().then(function(textContent: any) {
-          let text = '';
-          for (let item of textContent.items) {
-            text += item.str + ' ';
-          }
-          return text;
-        });
-      }
-    };
-
-    const data = await pdfParse.default(pdfBuffer, options);
-
-    res.json({
-      success: true,
-      data: {
-        numpages: data.numpages,
-        info: data.info,
-        metadata: data.metadata,
-        text: data.text,
-        version: data.version,
-        textLength: data.text.length,
-        firstChars: data.text.substring(0, 200),
-        totalLength: pdfBuffer.length,
-        bufferPreview: pdfBuffer.slice(0, 50).toString('hex')
-      }
-    });
-
-  } catch (error) {
-    console.error("Error in PDF test extraction:", error);
-    res.status(500).json({
-      success: false,
-      message: error instanceof Error ? error.message : "Failed to test PDF extraction",
-      error: error instanceof Error ? {
-        name: error.name,
-        message: error.message,
-        stack: error.stack
-      } : error
-    });
-  }
-});
-
-// Add test endpoint for file upload
-router.post("/test-upload", async (req, res) => {
-  try {
-    console.log("Test upload request received:", {
-      files: req.files,
-      body: req.body
-    });
-
-    if (!req.files || !req.files.document) {
-      return res.status(400).json({
-        success: false,
-        message: "No file uploaded"
-      });
-    }
-
-    const file = req.files.document as fileUpload.UploadedFile;
-    console.log("File details:", {
-      name: file.name,
-      size: file.size,
-      mimetype: file.mimetype,
-      tempFilePath: file.tempFilePath,
-      md5: file.md5
-    });
-
-    // Read and verify file content
-    const fileBuffer = await fs.readFile(file.tempFilePath);
-    console.log("File buffer details:", {
-      length: fileBuffer.length,
-      isBuffer: Buffer.isBuffer(fileBuffer),
-      firstBytes: fileBuffer.slice(0, 50).toString('hex')
-    });
-
-    if (fileBuffer.length === 0) {
-      throw new Error('File content is empty');
-    }
-
-    // Test upload to S3
-    const { fileKey, url } = await uploadFileToS3(
-      fileBuffer,
-      file.name,
-      file.mimetype,
-      'test-user',
-      0,
-      'test-document',
-      'test'
-    );
-
-    // Clean up temp file
-    await fs.unlink(file.tempFilePath).catch(err =>
-      console.warn("Failed to clean up temp file:", err)
-    );
-
-    res.json({
-      success: true,
-      data: {
-        fileKey,
-        url,
-        originalSize: file.size,
-        uploadedSize: fileBuffer.length
-      }
-    });
-
-  } catch (error) {
-    console.error("Test upload error:", error);
-    res.status(500).json({
-      success: false,
-      message: error instanceof Error ? error.message : 'Failed to test upload',
-      error: error instanceof Error ? {
-        name: error.name,
-        message: error.message,
-        stack: error.stack
-      } : error
-    });
-  }
-});
-
-// Add endpoint to extract insights from assessment reports
+// Extract assessment insights
 router.get("/:id/extract-assessment", async (req, res) => {
   try {
     const documentId = parseInt(req.params.id);
@@ -627,89 +433,32 @@ router.get("/:id/extract-assessment", async (req, res) => {
 
     // Get file content from S3
     console.log("Fetching file content from S3...");
-    const fileContent = await getFileContentFromS3(document.fileKey);
+    let fileContent = "";
+    if (document.fileKey) {
+      fileContent = await getFileContentFromS3(document.fileKey);
+    } else {
+      throw new Error("Document has no file key");
+    }
 
     if (!fileContent) {
       console.error("No file content received from S3");
       throw new Error("Failed to retrieve file content from S3");
     }
 
-    // Extract text if it's a PDF
-    let textContent = typeof fileContent === 'string' ? fileContent : '';
-    try {
-      // Force conversion to string if needed
-      if (Buffer.isBuffer(fileContent)) {
-        textContent = fileContent.toString('utf-8');
-        console.log("Converted buffer fileContent to string");
+    // Extract text from PDF if needed
+    let textContent = fileContent;
+    if (document.metadata?.mimeType === 'application/pdf' || (typeof fileContent === 'string' && fileContent.startsWith('%PDF'))) {
+      console.log("Extracting text from PDF...");
+      try {
+        const buffer = Buffer.from(fileContent, 'binary');
+        const pdfExtract = require('pdf-parse/lib/pdf-parse.js');
+        const parsed = await pdfExtract(buffer);
+        textContent = parsed.text;
+        console.log(`Extracted ${textContent.length} characters from PDF`);
+      } catch (pdfError) {
+        console.error("Error extracting text from PDF:", pdfError);
+        console.log("Using original file content as fallback");
       }
-      
-      // Check if PDF file based on file extension or magic number
-      const isPdf = (document.fileKey && document.fileKey.toLowerCase().endsWith('.pdf')) || 
-               (typeof textContent === 'string' && textContent.startsWith('%PDF'));
-      
-      if (isPdf) {
-        console.log("PDF document detected, preparing for analysis...");
-        
-        // Create a buffer from the content if needed
-        let pdfBuffer;
-        try {
-          if (Buffer.isBuffer(fileContent)) {
-            pdfBuffer = fileContent;
-          } else {
-            pdfBuffer = Buffer.from(typeof textContent === 'string' ? textContent : '', 'binary');
-          }
-          console.log("Created buffer from PDF content, size:", pdfBuffer.length);
-        } catch (bufferError) {
-          console.error("Buffer creation error:", bufferError);
-          throw new Error("Failed to create buffer from PDF content");
-        }
-        
-        // For assessment documents, extract metadata instead of full text
-        try {
-          console.log("Using document metadata for analysis...");
-          
-          // Extract file information
-          const fileExtension = document.fileKey ? document.fileKey.split('.').pop()?.toLowerCase() : 'unknown';
-          const filename = document.fileKey ? document.fileKey.split('/').pop() || '' : document.title;
-          
-          // Analyze based on document title and metadata
-          textContent = `Assessment document: ${document.title}\n` +
-            `Filename: ${filename}\n` +
-            `File type: ${fileExtension}\n` +
-            `File size: ${pdfBuffer.length} bytes\n` +
-            `Upload date: ${document.metadata?.uploadedAt || new Date().toISOString()}\n\n` +
-            `This is an assessment report that needs to be analyzed based on the document's title and context.\n` +
-            `The document appears to be a professional assessment or competency evaluation.\n\n` +
-            `Common frameworks for professional assessment include:\n` +
-            `- Lominger competency model\n` +
-            `- Six Types of Working Genius\n` +
-            `- DISC personality profile\n` +
-            `- 360-degree feedback assessment\n` +
-            `- Leadership capability assessment\n\n` +
-            `Based on the context of this Learning Management System, this document likely contains:\n` +
-            `- Evaluation of professional strengths\n` +
-            `- Identified development areas\n` +
-            `- Competency ratings in various skill areas\n` +
-            `- Recommendations for professional development`;
-          
-          console.log("Created analysis-ready content, length:", textContent.length);
-          console.log("First 100 chars:", textContent.substring(0, 100));
-        } catch (pdfError: any) {
-          console.error("PDF processing error:", pdfError);
-          throw new Error(`Failed to process PDF: ${pdfError?.message || 'Unknown error'}`);
-        }
-      } else {
-        console.log("Document is not a PDF, using raw content");
-        console.log("Raw content starts with:", fileContent.substring(0, 50));
-        
-        // For non-PDF content, just use it directly
-        if (fileContent.length === 0) {
-          throw new Error("File content is empty");
-        }
-      }
-    } catch (textExtractionError: any) {
-      console.error("Text extraction failed:", textExtractionError);
-      throw new Error(`Text extraction error: ${textExtractionError?.message || 'Unknown error'}`);
     }
 
     // Analyze assessment report using OpenAI
@@ -744,6 +493,39 @@ router.get("/:id/extract-assessment", async (req, res) => {
     res.status(500).json({
       success: false,
       message: error instanceof Error ? error.message : "Failed to extract assessment insights"
+    });
+  }
+});
+
+// Add new endpoint to check resume existence
+router.get("/check-resume", async (req, res) => {
+  try {
+    if (!req.user?.username) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required"
+      });
+    }
+
+    const hasResume = await checkUserResumeExists(req.user.username);
+
+    // If has resume, get the resume document details
+    let resumeDocument = null;
+    if (hasResume && req.user?.id) {
+      const documents = await storage.getUserDocuments(req.user.id);
+      resumeDocument = documents.find(doc => doc.documentType === 'resume');
+    }
+
+    res.json({
+      success: true,
+      hasResume,
+      resumeDocument
+    });
+  } catch (error) {
+    console.error("Error checking resume existence:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to check resume existence"
     });
   }
 });
