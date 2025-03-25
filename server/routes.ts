@@ -832,6 +832,67 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Create assessment endpoint
+  app.post("/api/assessments", async (req, res) => {
+    try {
+      // Check if the user is an admin
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can create assessments"
+        });
+      }
+
+      console.log("Creating assessment with data:", JSON.stringify(req.body, null, 2));
+
+      // Ensure skillIds is an array of numbers
+      let skillIds = req.body.skillIds || [];
+      if (!Array.isArray(skillIds)) {
+        skillIds = [parseInt(skillIds)];
+      } else {
+        skillIds = skillIds.map((id: string | number) => typeof id === 'string' ? parseInt(id) : id);
+      }
+
+      // Validate required fields
+      if (!req.body.title || !req.body.description || !req.body.type) {
+        return res.status(400).json({
+          success: false,
+          message: "Missing required fields"
+        });
+      }
+
+      // Prepare the assessment data
+      const assessmentData = {
+        title: req.body.title.trim(),
+        description: req.body.description.trim(),
+        type: req.body.type.trim(),
+        skillIds: skillIds,
+        duration: Math.max(1, parseInt(req.body.duration?.toString() || '60')),
+        passingScore: Math.max(1, parseInt(req.body.passingScore?.toString() || '70')),
+        questions: Array.isArray(req.body.questions) ? req.body.questions : [],
+        isActive: req.body.isActive ?? true
+      };
+
+      console.log("Processed assessment data:", JSON.stringify(assessmentData, null, 2));
+
+      // Create the assessment
+      const assessment = await storage.createAssessment(assessmentData);
+      console.log("Created assessment:", JSON.stringify(assessment, null, 2));
+
+      return res.status(201).json({
+        success: true,
+        data: assessment
+      });
+    } catch (error) {
+      console.error("Error creating assessment:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create assessment",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Coaching topics endpoints
   app.get("/api/coaching-topics", async (req, res) => {
     try {
