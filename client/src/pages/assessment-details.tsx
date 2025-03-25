@@ -22,7 +22,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
 import React from 'react';
 
-const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-feedback"] as const;
+const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-assessment"] as const;
 
 export default function AssessmentDetailsPage() {
   const navigate = useNavigate();
@@ -58,24 +58,40 @@ export default function AssessmentDetailsPage() {
       questions: [],
       skillIds: [],
       isActive: true,
+      is360Assessment: false,
+      maxRespondents: 5,
+      responseDeadline: null,
     },
   });
 
   // Update the form when assessment data is loaded
   React.useEffect(() => {
     if (assessment) {
-      form.reset(assessment);
+      // Need to build a clean form object that matches expected types
+      const formData = {
+        title: assessment.title,
+        description: assessment.description,
+        type: assessment.type as typeof ASSESSMENT_TYPES[number],
+        duration: assessment.duration !== null ? assessment.duration : 60,
+        passingScore: assessment.passingScore,
+        questions: assessment.questions || [],
+        skillIds: assessment.skillIds || [],
+        isActive: assessment.isActive,
+        is360Assessment: assessment.is360Assessment || false,
+        maxRespondents: assessment.maxRespondents || 5,
+        responseDeadline: assessment.responseDeadline || null,
+      };
+      form.reset(formData);
     }
   }, [assessment, form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest("PATCH", `/api/assessments/${assessmentId}`, data);
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update assessment");
-      }
-      return response.json();
+      return apiRequest({
+        method: "PATCH", 
+        url: `/api/assessments/${assessmentId}`, 
+        data
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/assessments/${assessmentId}`] });
