@@ -85,17 +85,19 @@ export default function AssessmentAssignmentPage() {
   const assessmentId = params.id ? parseInt(params.id) : NaN;
 
   // First we need to get the assignment ID for the given assessment
-  const { data: assignmentData, isLoading: loadingAssignment } = useQuery<{ assignmentId: number }>({
+  const { data: assignmentData, isLoading: loadingAssignment } = useQuery<{ success: boolean, data: AssessmentAssignment }>({
     queryKey: [`/api/assessments-360/${assessmentId}/assignment`],
     enabled: !isNaN(assessmentId),
   });
   
-  const assignmentId = assignmentData?.assignmentId;
+  const assignmentId = assignmentData?.data?.id;
   
-  const { data: assignment, isLoading: loadingAssignmentDetails, refetch } = useQuery<AssessmentAssignment>({
+  const { data: assignmentResponse, isLoading: loadingAssignmentDetails, refetch } = useQuery<{ success: boolean, data: AssessmentAssignment }>({
     queryKey: [`/api/assessments-360/assignments/${assignmentId}`],
     enabled: !isNaN(assessmentId) && !!assignmentId,
   });
+  
+  const assignment = assignmentResponse?.data;
 
   const form = useForm({
     resolver: zodResolver(addRespondentSchema),

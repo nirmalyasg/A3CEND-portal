@@ -96,7 +96,7 @@ export default function AssessmentsPage() {
 
   // Get user's direct assessment assignments (both admin and regular users)
   const { data: assessmentAssignments, isLoading: isLoadingAssignments } = useQuery<{success: boolean, data: AssessmentAssignment[]}>({
-    queryKey: ["/api/360-assessments/user/assignments"],
+    queryKey: ["/api/assessments-360/user/assignments"],
     enabled: !!user?.id,
   });
 
