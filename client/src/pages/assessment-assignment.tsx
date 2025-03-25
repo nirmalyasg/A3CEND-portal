@@ -105,29 +105,16 @@ export default function AssessmentAssignmentPage() {
   const addRespondentMutation = useMutation({
     mutationFn: async (data: z.infer<typeof addRespondentSchema>) => {
       // For the new URL structure, we should use the assignment ID directly
-      const response = await fetch(
+      return apiRequest(
         `/api/assessments-360/assignments/${assignmentId}/respondents`,
         {
           method: "POST",
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
           body: JSON.stringify({
             respondentEmail: data.email,
             respondentName: data.name,
             relationship: data.relationship,
           })
         });
-      
-      const jsonResponse = await response.json();
-      
-      if (!response.ok || !jsonResponse.success) {
-        console.error('Add respondent error:', jsonResponse);
-        throw new Error(jsonResponse.error || "Failed to add respondent");
-      }
-      
-      return jsonResponse;
     },
     onSuccess: () => {
       toast({ title: "Respondent added successfully" });
@@ -238,18 +225,13 @@ export default function AssessmentAssignmentPage() {
   
   const updateAssignmentStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      const response = await apiRequest(
+      return apiRequest(
         `/api/assessments-360/assignments/${id}`,
         {
           method: "PATCH",
           body: JSON.stringify({ status })
         }
       );
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to update assessment status");
-      }
-      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Assessment started", description: "You can now complete your self assessment." });
