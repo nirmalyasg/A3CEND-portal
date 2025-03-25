@@ -60,16 +60,23 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   const [existingResponse, setExistingResponse] = useState<any>(null);
 
   // Fetch assessment questions
-  const { data: assessmentData, isLoading: isLoadingQuestions } = useQuery({
+  const { data: assessmentData, isLoading: isLoadingQuestions, error: questionsError } = useQuery({
     queryKey: ['/api/assessments-360/assignments', assignmentId, 'assessment'],
     enabled: !!assignmentId,
   });
 
+  // Log data for debugging
+  console.log(`Loading assessment questions for assignment: ${assignmentId}`, 
+    { success: assessmentData?.success, hasData: !!assessmentData?.data, error: questionsError });
+
   // Fetch any existing self assessment response
-  const { data: existingResponseData, isLoading: isLoadingExistingResponse } = useQuery({
+  const { data: existingResponseData, isLoading: isLoadingExistingResponse, error: existingResponseError } = useQuery({
     queryKey: ['/api/assessments-360/assignments', assignmentId, 'self-assessment'],
     enabled: !!assignmentId,
   });
+  
+  console.log(`Loading existing self assessment for assignment: ${assignmentId}`, 
+    { success: existingResponseData?.success, hasData: !!existingResponseData?.data, error: existingResponseError });
   
   // Handle success response in useEffect
   useEffect(() => {
@@ -192,6 +199,16 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
         <AlertTitle>Error</AlertTitle>
         <AlertDescription>
           Unable to load assessment questions. Please try again later.
+          {questionsError && (
+            <div className="mt-2">
+              <details>
+                <summary>Error details</summary>
+                <pre className="text-xs mt-2 p-2 bg-black/10 rounded overflow-auto">
+                  {JSON.stringify(questionsError, null, 2)}
+                </pre>
+              </details>
+            </div>
+          )}
         </AlertDescription>
       </Alert>
     );
