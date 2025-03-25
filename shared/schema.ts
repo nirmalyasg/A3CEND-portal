@@ -241,14 +241,18 @@ export const assessments = pgTable("assessments", {
   questions: jsonb("questions").$type<{
     id: number;
     question: string;
-    type: 'multiple-choice' | 'open-ended' | 'true-false';
+    type: 'multiple-choice' | 'open-ended' | 'true-false' | 'likert-scale';
     options?: string[];
     correctAnswer?: string | number;
     points: number;
+    category?: string;
   }[]>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
+  is360Assessment: boolean("is_360_assessment").default(false),
+  maxRespondents: integer("max_respondents").default(5),
+  responseDeadline: timestamp("response_deadline"),
 });
 
 // Learning Paths and Progress
@@ -708,6 +712,100 @@ export const cohortLearningPathAssignments = pgTable("cohort_learning_path_assig
 });
 
 // User development goals
+// 360 Assessment related tables
+export const assessmentAssignments = pgTable("assessment_assignments", {
+  id: serial("id").primaryKey(),
+  assessmentId: integer("assessment_id").notNull().references(() => assessments.id),
+  assignedToUserId: integer("assigned_to_user_id").notNull().references(() => users.id),
+  assignedByUserId: integer("assigned_by_user_id").notNull().references(() => users.id),
+  status: text("status").$type<"pending" | "in_progress" | "completed" | "expired">().default("pending"),
+  completedAt: timestamp("completed_at"),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const assessmentRespondents = pgTable("assessment_respondents", {
+  id: serial("id").primaryKey(),
+  assessmentAssignmentId: integer("assessment_assignment_id").notNull().references(() => assessmentAssignments.id),
+  respondentEmail: text("respondent_email").notNull(),
+  respondentName: text("respondent_name").notNull(),
+  relationship: text("relationship").notNull(), // e.g. "manager", "peer", "direct_report"
+  invitationToken: text("invitation_token").notNull().unique(),
+  status: text("status").$type<"invited" | "reminded" | "in_progress" | "completed" | "expired">().default("invited"),
+  invitedAt: timestamp("invited_at").defaultNow(),
+  lastReminderSentAt: timestamp("last_reminder_sent_at"),
+  completedAt: timestamp("completed_at"),
+  responseData: jsonb("response_data").$type<{
+    answers: {
+      questionId: number;
+      question: string;
+      answer: number | string;
+      category: string;
+    }[];
+  }>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const assessmentResponses = pgTable("assessment_responses", {
+  id: serial("id").primaryKey(),
+  assessmentAssignmentId: integer("assessment_assignment_id").notNull().references(() => assessmentAssignments.id),
+  respondentId: integer("respondent_id").references(() => assessmentRespondents.id), // null for self-assessment
+  isSelfAssessment: boolean("is_self_assessment").default(false),
+  responseData: jsonb("response_data").$type<{
+    answers: {
+      questionId: number;
+      question: string;
+      answer: number | string;
+      category: string;
+    }[];
+    comments?: string;
+    timestamp: string;
+  }>(),
+  submittedAt: timestamp("submitted_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const assessmentReports = pgTable("assessment_reports", {
+  id: serial("id").primaryKey(),
+  assessmentAssignmentId: integer("assessment_assignment_id").notNull().references(() => assessmentAssignments.id),
+  reportData: jsonb("report_data").$type<{
+    summary: {
+      overallScore: number;
+      responseRate: number;
+      completedResponses: number;
+      pendingResponses: number;
+      topStrengths: string[];
+      topDevelopmentAreas: string[];
+    };
+    categoryScores: {
+      category: string;
+      selfScore: number;
+      othersScore: number;
+      gap: number;
+    }[];
+    questionDetails: {
+      questionId: number;
+      question: string;
+      category: string;
+      selfRating?: number;
+      averageRating: number;
+      responseCounts: { [rating: number]: number };
+    }[];
+    relationshipBreakdown?: {
+      relationship: string;
+      count: number;
+      averageScore: number;
+    }[];
+    comments?: string[];
+  }>(),
+  reportUrl: text("report_url"), // URL to PDF version
+  generatedAt: timestamp("generated_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 export const userGoals = pgTable("user_goals", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
