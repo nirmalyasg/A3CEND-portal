@@ -778,10 +778,8 @@ export default function AssessmentDetailsPage() {
                         Manage Assignments
                       </Button>
                       
-                      {/* Use the AssignAssessmentForm component directly */}
-                      {assessment.is360Assessment && (
-                        <AssignAssessmentForm assessmentId={assessment.id} />
-                      )}
+                      {/* Allow assignment of any assessment */}
+                      <AssignAssessmentForm assessmentId={assessment.id} />
 
                       <Button
                         variant="outline"
