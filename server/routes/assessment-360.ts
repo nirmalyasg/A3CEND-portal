@@ -64,13 +64,25 @@ assessment360Router.get("/:id/assignment", requireAuth, async (req: Request, res
   try {
     const assessmentId = parseInt(req.params.id);
     
+    // Check if user is authenticated
+    if (!req.user) {
+      console.log("User not authenticated");
+      return res.status(401).json({ success: false, error: "Not authenticated" });
+    }
+    
+    console.log(`Looking for assignment for assessment ${assessmentId} and user ${req.user.id}`);
+    
     // Get all assignments for this assessment
-    const assignments = await storage.getUserAssessmentAssignments(req.user!.id);
+    const assignments = await storage.getUserAssessmentAssignments(req.user.id);
+    console.log(`Found ${assignments.length} assignments for user`, assignments);
+    
     const assignment = assignments.find(a => a.assessmentId === assessmentId);
     
     if (!assignment) {
       return res.status(404).json({ success: false, error: "Assessment assignment not found" });
     }
+    
+    console.log(`Found assignment: ${assignment.id}`);
     
     // Fetch the full assignment details with the assignment ID
     const assignmentDetails = await storage.getAssessmentAssignment(assignment.id);

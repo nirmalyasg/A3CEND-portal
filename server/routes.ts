@@ -130,7 +130,11 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/email", emailTestRouter); // Email testing routes
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes
-  app.use("/api/assessments-360", assessment360Router); // 360 assessment routes
+  // Mount 360 assessment router - adding path parameter to avoid Express path collision
+  app.use("/api/assessments-360", (req, res, next) => {
+    console.log(`[360 Assessment Router] Path: ${req.path}, Method: ${req.method}, User: ${req.user?.id}`);
+    next();
+  }, assessment360Router); // 360 assessment routes
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
