@@ -9,7 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkles, 
-         CheckCircle, AlertCircle, ArrowRight, FileType, AlertTriangle } from "lucide-react";
+         CheckCircle, AlertCircle, ArrowRight, FileType, AlertTriangle, 
+         Lightbulb, Info, PlusCircle } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useState, useEffect } from "react";
 import { HrmsProfile, TmsProfile, UserDocument } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
@@ -572,9 +574,9 @@ export default function ProfilePage() {
         <div className="flex justify-center">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
-      ) : documents?.length > 0 ? (
+      ) : documents && documents.length > 0 ? (
         <div className="space-y-4">
-          {documents.map((doc) => (
+          {documents?.map((doc) => (
             <div key={doc.id}>
               <Tabs defaultValue="details" className="w-full">
                 <div className="flex items-center justify-between p-3 bg-secondary/20 rounded-t-lg">
