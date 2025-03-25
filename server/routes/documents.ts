@@ -450,14 +450,41 @@ router.get("/:id/extract-assessment", async (req, res) => {
     if (document.metadata?.mimeType === 'application/pdf' || (typeof fileContent === 'string' && fileContent.startsWith('%PDF'))) {
       console.log("Extracting text from PDF...");
       try {
-        const buffer = Buffer.from(fileContent, 'binary');
-        const pdfExtract = require('pdf-parse/lib/pdf-parse.js');
-        const parsed = await pdfExtract(buffer);
+        // Handle buffer conversion properly
+        let buffer;
+        if (typeof fileContent === 'string') {
+          buffer = Buffer.from(fileContent, 'binary');
+        } else if (Buffer.isBuffer(fileContent)) {
+          buffer = fileContent;
+        } else {
+          throw new Error("Unsupported file content type");
+        }
+        
+        // Import dynamically to avoid issues
+        const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+        const parsed = await pdfParse.default(buffer);
+        
+        if (!parsed || !parsed.text) {
+          throw new Error("Failed to extract text from PDF - empty result");
+        }
+        
         textContent = parsed.text;
         console.log(`Extracted ${textContent.length} characters from PDF`);
+        
+        // If extracted text is very short, it might indicate a parsing problem
+        if (textContent.length < 50) {
+          console.warn("Very short text extracted from PDF - possible parsing issue");
+        }
       } catch (pdfError) {
         console.error("Error extracting text from PDF:", pdfError);
-        console.log("Using original file content as fallback");
+        // If PDF parsing fails, attempt to use a different approach or metadata
+        if (document.metadata?.description) {
+          console.log("Using document description as fallback");
+          textContent = `Assessment title: ${document.title}\nDescription: ${document.metadata.description}`;
+        } else {
+          console.log("Using basic metadata as fallback");
+          textContent = `Assessment document titled: ${document.title}. Unable to extract PDF content.`;
+        }
       }
     }
 
@@ -468,9 +495,11 @@ router.get("/:id/extract-assessment", async (req, res) => {
 
     // Update the document metadata with insights
     const updatedMetadata = {
-      ...document.metadata,
+      ...(document.metadata || {}),
       assessmentInsights,
-      analyzedAt: new Date().toISOString()
+      analyzedAt: new Date().toISOString(),
+      // Ensure required fields have proper values
+      uploadedAt: document.metadata?.uploadedAt || new Date().toISOString()
     };
 
     // Update document with assessment insights

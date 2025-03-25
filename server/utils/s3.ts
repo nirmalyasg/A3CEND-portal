@@ -206,7 +206,7 @@ export async function uploadFileToS3(
 }
 
 // Get file content from S3 with enhanced logging
-export async function getFileContentFromS3(fileKey: string): Promise<string> {
+export async function getFileContentFromS3(fileKey: string): Promise<string | Buffer> {
   if (!BUCKET_NAME) {
     throw new Error('S3_BUCKET_NAME environment variable is not properly configured');
   }
@@ -282,24 +282,36 @@ export async function getFileContentFromS3(fileKey: string): Promise<string> {
           const contentType = response.ContentType?.toLowerCase() || '';
           console.log('[S3] Processing content type:', contentType);
 
-          // For PDFs, use pdf-parse
-          if (contentType.includes('pdf')) {
+          // For PDFs, use pdf-parse if requested via file extension or content type
+          if (contentType.includes('pdf') || cleanFileKey.toLowerCase().endsWith('.pdf')) {
+            // For assessment documents, we'll return the raw buffer for processing in the route handler
+            if (cleanFileKey.includes('/assessment/')) {
+              console.log('[S3] Returning raw buffer for assessment document processing');
+              // For assessment documents, return the buffer directly to let the route handle parsing
+              return fullBuffer; 
+            }
+            
             console.log('[S3] Starting PDF processing...');
             try {
-              const data = await pdfParse(fullBuffer);
+              // Import dynamically to avoid issues
+              const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+              const data = await pdfParse.default(fullBuffer);
               console.log('[S3] PDF processing complete:', {
                 pages: data.numpages,
-                textLength: data.text.length
+                textLength: data.text?.length || 0
               });
 
               if (!data.text || data.text.length === 0) {
-                throw new Error('No text content extracted from PDF');
+                console.warn('[S3] No text extracted from PDF - returning raw buffer');
+                return fullBuffer;
               }
 
               return data.text;
             } catch (pdfError: any) {
               console.error('[S3] PDF parsing error:', pdfError);
-              throw new Error(`Failed to parse PDF: ${pdfError.message}`);
+              console.log('[S3] Returning raw buffer due to PDF parsing error');
+              // Return the buffer if parsing fails, let the route handler decide what to do
+              return fullBuffer;
             }
           }
 
