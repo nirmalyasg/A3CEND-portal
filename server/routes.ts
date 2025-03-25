@@ -837,6 +837,72 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  
+  app.patch("/api/assessments/:id", async (req, res) => {
+    try {
+      // Check if the user is an admin
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can update assessments"
+        });
+      }
+
+      const assessmentId = parseInt(req.params.id);
+      const assessment = await storage.getAssessment(assessmentId);
+      
+      if (!assessment) {
+        return res.status(404).json({ 
+          success: false,
+          message: "Assessment not found" 
+        });
+      }
+
+      console.log("Updating assessment with data:", JSON.stringify(req.body, null, 2));
+
+      // Process learning path IDs if provided
+      let learningPathIds = req.body.learningPathIds || assessment.learningPathIds || [];
+      if (!Array.isArray(learningPathIds)) {
+        learningPathIds = [parseInt(learningPathIds)];
+      } else {
+        learningPathIds = learningPathIds.map((id) => 
+          typeof id === 'string' ? parseInt(id) : id
+        );
+      }
+
+      // Process skill IDs if provided
+      let skillIds = req.body.skillIds || assessment.skillIds || [];
+      if (!Array.isArray(skillIds)) {
+        skillIds = [parseInt(skillIds)];
+      } else {
+        skillIds = skillIds.map((id) => 
+          typeof id === 'string' ? parseInt(id) : id
+        );
+      }
+
+      // Combine existing data with updates
+      const updatedData = {
+        ...req.body,
+        learningPathIds,
+        skillIds
+      };
+
+      const updatedAssessment = await storage.updateAssessment(assessmentId, updatedData);
+      
+      res.json({ 
+        success: true, 
+        data: updatedAssessment,
+        message: "Assessment updated successfully" 
+      });
+    } catch (error) {
+      console.error("Error updating assessment:", error);
+      res.status(500).json({
+        success: false,
+        message: "Failed to update assessment",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
 
   // Create assessment endpoint
   app.post("/api/assessments", async (req, res) => {
