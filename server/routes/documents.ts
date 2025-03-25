@@ -110,7 +110,7 @@ router.post("/upload", async (req, res) => {
       );
 
       // Save document record
-      const document = await storage.createUserDocument({
+      const document: UserDocument = await storage.createUserDocument({
         ...validatedData,
         fileKey,
         url,
