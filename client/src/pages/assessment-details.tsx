@@ -85,7 +85,8 @@ export default function AssessmentDetailsPage() {
   // Query learning paths
   const { data: learningPaths } = useQuery<LearningPath[]>({
     queryKey: ['/api/learning-paths'],
-    enabled: !!assessment?.learningPathIds,
+    // Always load learning paths for selection
+    enabled: true,
   });
 
   // Map assessment skills using the framework data
