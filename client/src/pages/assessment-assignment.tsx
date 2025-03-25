@@ -136,17 +136,12 @@ export default function AssessmentAssignmentPage() {
 
   const sendReminderMutation = useMutation({
     mutationFn: async (respondentId: number) => {
-      const response = await apiRequest(
+      return apiRequest(
         `/api/assessments-360/respondents/${respondentId}/remind`,
         {
           method: "POST",
           body: JSON.stringify({})
         });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to send reminder");
-      }
-      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Reminder sent successfully" });
@@ -163,17 +158,12 @@ export default function AssessmentAssignmentPage() {
 
   const generateReportMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest(
+      return apiRequest(
         `/api/assessments-360/assignments/${assignmentId}/report`,
         {
           method: "POST",
           body: JSON.stringify({})
         });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to generate report");
-      }
-      return response.json();
     },
     onSuccess: () => {
       toast({ title: "Report generated successfully" });
@@ -192,17 +182,12 @@ export default function AssessmentAssignmentPage() {
     mutationFn: async () => {
       // Use the assignments route directly
       const url = `/api/assessments-360/assignments/${assignmentId}/report/download`;
-      const response = await apiRequest(
+      return apiRequest(
         url,
         {
           method: "GET",
           headers: { Accept: "application/json" }
         });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to download report");
-      }
-      return response.json();
     },
     onSuccess: (data) => {
       if (data.url) {
