@@ -98,11 +98,11 @@ export default function AssessmentAssignmentPage({ params }: { params: { id: str
 
   const addRespondentMutation = useMutation({
     mutationFn: async (data: z.infer<typeof addRespondentSchema>) => {
-      const response = await apiRequest(
-        "POST",
-        `/api/360-assessments/assignments/${assignmentId}/respondents`,
+      const response = await apiRequest({
+        method: "POST",
+        url: `/api/360-assessments/assignments/${assignmentId}/respondents`,
         data
-      );
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to add respondent");
@@ -129,11 +129,11 @@ export default function AssessmentAssignmentPage({ params }: { params: { id: str
 
   const sendReminderMutation = useMutation({
     mutationFn: async (respondentId: number) => {
-      const response = await apiRequest(
-        "POST",
-        `/api/360-assessments/respondents/${respondentId}/remind`,
-        {}
-      );
+      const response = await apiRequest({
+        method: "POST",
+        url: `/api/360-assessments/respondents/${respondentId}/remind`,
+        data: {}
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to send reminder");
@@ -155,11 +155,11 @@ export default function AssessmentAssignmentPage({ params }: { params: { id: str
 
   const generateReportMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest(
-        "POST",
-        `/api/360-assessments/assignments/${assignmentId}/report`,
-        {}
-      );
+      const response = await apiRequest({
+        method: "POST",
+        url: `/api/360-assessments/assignments/${assignmentId}/report`,
+        data: {}
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || "Failed to generate report");
@@ -239,7 +239,7 @@ export default function AssessmentAssignmentPage({ params }: { params: { id: str
       case "in_progress":
         return <Badge variant="secondary">In Progress</Badge>;
       case "completed":
-        return <Badge variant="success">Completed</Badge>;
+        return <Badge className="bg-green-500 text-white">Completed</Badge>;
       case "expired":
         return <Badge variant="destructive">Expired</Badge>;
       default:
@@ -547,9 +547,11 @@ export default function AssessmentAssignmentPage({ params }: { params: { id: str
                     <div className="space-y-4">
                       <div className="flex justify-between items-center">
                         <div>
-                          <h3 className="text-lg font-medium">Report Status: {getStatusBadge(assignment.report.status)}</h3>
+                          <h3 className="text-lg font-medium">Report Status: {assignment.report && getStatusBadge(assignment.report.status)}</h3>
                           <p className="text-sm text-muted-foreground">
-                            Generated on {format(new Date(assignment.report.generatedAt), "PPP")}
+                            {assignment.report && assignment.report.generatedAt && 
+                              `Generated on ${format(new Date(assignment.report.generatedAt), "PPP")}`
+                            }
                           </p>
                         </div>
                         <Button
