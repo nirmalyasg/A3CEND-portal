@@ -83,51 +83,37 @@ export default function AssessmentAssignmentsList() {
 
   const assessment = assessmentData?.data;
 
-  // Fetch all assignments manually since we don't have a direct endpoint for this
+  // Fetch all assignments for this assessment directly
   useEffect(() => {
     async function fetchAssignments() {
       if (!assessmentId || !user?.isAdmin) return;
       
       try {
-        // Get all users
-        const usersResponse = await apiRequest('/api/users', { method: 'GET' });
-        const users = await usersResponse.json();
+        // Use the all-assignments endpoint that's specifically for admins
+        const response = await fetch(
+          `/api/assessments-360/${assessmentId}/all-assignments`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+          }
+        );
         
-        if (!users || !Array.isArray(users)) {
-          console.error('Failed to fetch users');
-          return;
+        if (!response.ok) {
+          throw new Error(`Failed to fetch assignments: ${response.status} ${response.statusText}`);
         }
         
-        // For each user, check if they have an assignment for this assessment
-        const assignmentPromises = users.map(async (user) => {
-          try {
-            const response = await fetch(
-              `/api/assessments-360/${assessmentId}/assignment`,
-              {
-                method: 'GET',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                credentials: 'include',
-              }
-            );
-            
-            if (response.ok) {
-              const data = await response.json();
-              if (data.success && data.data) {
-                return data.data;
-              }
-            }
-            return null;
-          } catch (err) {
-            console.error(`Error fetching assignment for user ${user.id}:`, err);
-            return null;
-          }
-        });
+        const data = await response.json();
         
-        const results = await Promise.all(assignmentPromises);
-        const validAssignments = results.filter(a => a !== null) as AssessmentAssignment[];
-        setAssignments(validAssignments);
+        if (data.success && Array.isArray(data.data)) {
+          console.log('Fetched assignments:', data.data);
+          setAssignments(data.data);
+        } else {
+          console.error('Invalid response format:', data);
+          throw new Error('Invalid response format');
+        }
       } catch (error) {
         console.error('Error fetching assignments:', error);
         toast({
@@ -247,7 +233,7 @@ export default function AssessmentAssignmentsList() {
                     <Button 
                       variant="outline" 
                       className="w-full"
-                      onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
+                      onClick={() => navigate(`/assessment-assignment/${assignment.id}`)}
                     >
                       Manage Assessment
                     </Button>
