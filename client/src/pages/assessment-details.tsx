@@ -582,13 +582,15 @@ export default function AssessmentDetailsPage() {
               <div className="space-y-4">
                 {user?.isAdmin && (
                   <div className="flex gap-2 flex-wrap">
+                    <AssignAssessmentForm assessmentId={assessment.id} />
+                    
                     <Button 
                       variant="outline"
                       size="sm"
                       onClick={() => navigate(`/assessment-assignments/${assessment.id}`)}
                     >
                       <UserPlus className="mr-2 h-4 w-4" />
-                      Manage Assignments
+                      View All Assignments
                     </Button>
 
                     <Button

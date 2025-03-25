@@ -104,7 +104,7 @@ const AssignAssessmentForm = ({ assessmentId, onAssignmentSuccess }: AssignAsses
       }
       
       // Navigate to the assignment page
-      navigate(`/assessments/${assessmentId}/assign`);
+      navigate(`/assessment-assignments/${assessmentId}`);
     },
     onError: (error: Error) => {
       toast({
