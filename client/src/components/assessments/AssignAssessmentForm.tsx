@@ -79,12 +79,12 @@ const AssignAssessmentForm = ({ assessmentId, onAssignmentSuccess }: AssignAsses
         }
       );
       
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to assign assessment');
+      // The apiRequest function already parses the JSON for us
+      if (!response.success) {
+        throw new Error(response.error || 'Failed to assign assessment');
       }
       
-      return response.json();
+      return response;
     },
     onSuccess: (data) => {
       toast({ title: 'Assessment assigned successfully' });
