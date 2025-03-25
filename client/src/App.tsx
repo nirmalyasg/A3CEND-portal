@@ -15,6 +15,7 @@ import WebinarDetailsPage from "@/pages/webinar-details";
 import AssessmentDetailsPage from "@/pages/assessment-details";
 import AssessmentAssignmentPage from "@/pages/assessment-assignment";
 import AssessmentAssignmentsListPage from "@/pages/assessment-assignments-list";
+import AssessmentRespondPage from "@/pages/assessment-respond";
 import CoachingProfilePage from "@/pages/coaching-profile";
 import LearningPathsPage from "@/pages/learning-paths-page";
 import { CreateLearningPath } from "@/pages/learning-paths/CreateLearningPath";
@@ -107,6 +108,9 @@ function AppRoutes() {
       <Route path="/teams-config" element={<ProtectedRoute><TeamsConfigPage /></ProtectedRoute>} />
       <Route path="/email-test" element={<ProtectedRoute><EmailTestPage /></ProtectedRoute>} />
       <Route path="/lominger-import" element={<ProtectedRoute><LomingerImportPage /></ProtectedRoute>} />
+      
+      {/* Assessment Respondent Route (Not Protected) */}
+      <Route path="/respond/:token" element={<AssessmentRespondPage />} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

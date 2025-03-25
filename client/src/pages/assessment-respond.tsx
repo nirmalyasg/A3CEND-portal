@@ -1,0 +1,294 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
+interface Question {
+  id: number;
+  question: string;
+  competency: string;
+  category: string;
+}
+
+const responseSchema = z.object({
+  responses: z.array(
+    z.object({
+      questionId: z.number(),
+      rating: z.string().min(1, "Rating is required"),
+      comments: z.string().optional(),
+    })
+  ),
+});
+
+type ResponseFormValues = z.infer<typeof responseSchema>;
+
+export default function AssessmentRespondPage() {
+  const { token } = useParams<{ token: string }>();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [assessmentData, setAssessmentData] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const form = useForm<ResponseFormValues>({
+    resolver: zodResolver(responseSchema),
+    defaultValues: {
+      responses: [],
+    },
+  });
+
+  useEffect(() => {
+    const fetchAssessmentData = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(`/api/assessments-360/respond/${token}`);
+        const data = await response.json();
+        
+        if (!data.success) {
+          setError(data.error || "Failed to load assessment");
+          return;
+        }
+        
+        setAssessmentData(data.data);
+        
+        // Initialize form with assessment questions
+        if (data.data.assessment.questions) {
+          const initialResponses = data.data.assessment.questions.map((question: Question) => ({
+            questionId: question.id,
+            rating: "",
+            comments: "",
+          }));
+          
+          form.reset({ responses: initialResponses });
+        }
+      } catch (err) {
+        setError("Failed to load assessment. Please try again later.");
+        console.error("Error fetching assessment data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    if (token) {
+      fetchAssessmentData();
+    }
+  }, [token, form]);
+  
+  const onSubmit = async (values: ResponseFormValues) => {
+    try {
+      setSubmitting(true);
+      const response = await fetch(`/api/assessments-360/respond/${token}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(values),
+      });
+      
+      const data = await response.json();
+      
+      if (!data.success) {
+        toast({
+          title: "Error",
+          description: data.error || "Failed to submit assessment",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      toast({
+        title: "Success",
+        description: "Assessment submitted successfully. Thank you for your feedback!",
+      });
+      
+      // Redirect or show completion message
+      // Could navigate to a thank you page instead
+      setAssessmentData({
+        ...assessmentData,
+        respondent: {
+          ...assessmentData.respondent,
+          status: "completed",
+        }
+      });
+      
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "Failed to submit assessment. Please try again later.",
+        variant: "destructive",
+      });
+      console.error("Error submitting assessment:", err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <LoadingSpinner size="lg" />
+        <span className="ml-2">Loading assessment...</span>
+      </div>
+    );
+  }
+  
+  if (error) {
+    return (
+      <div className="container mx-auto max-w-3xl px-4 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-red-600">Error</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p>{error}</p>
+          </CardContent>
+          <CardFooter>
+            <Button onClick={() => window.location.reload()}>Try Again</Button>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+  
+  if (assessmentData?.respondent?.status === "completed") {
+    return (
+      <div className="container mx-auto max-w-3xl px-4 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Assessment Completed</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-green-600">Thank you for completing this assessment. Your feedback has been recorded.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto max-w-4xl px-4 py-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>{assessmentData?.assessment?.title || "360° Assessment"}</CardTitle>
+          <CardDescription>
+            You are providing feedback for <strong>{assessmentData?.respondent?.assignedToUserName}</strong> as a <strong>{assessmentData?.respondent?.relationship}</strong>.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              {assessmentData?.assessment?.questions?.map((question: Question, index: number) => (
+                <div key={question.id} className="border rounded-lg p-4 mb-6">
+                  <div className="mb-2">
+                    <p className="font-semibold mb-2">
+                      {index + 1}. {question.question}
+                    </p>
+                    <p className="text-sm text-gray-500 mb-2">
+                      Competency: {question.competency}
+                    </p>
+                  </div>
+                  
+                  <FormField
+                    control={form.control}
+                    name={`responses.${index}.rating`}
+                    render={({ field }) => (
+                      <FormItem className="space-y-3">
+                        <FormLabel>Rating</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex space-x-1"
+                          >
+                            <FormItem className="flex items-center space-x-1 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="1" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">1</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-1 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="2" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">2</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-1 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="3" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">3</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-1 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="4" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">4</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-1 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="5" />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">5</FormLabel>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <div className="text-xs text-gray-500 flex justify-between">
+                          <span>Not effective</span>
+                          <span>Very effective</span>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name={`responses.${index}.comments`}
+                    render={({ field }) => (
+                      <FormItem className="mt-4">
+                        <FormLabel>Comments (Optional)</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Add any comments or specific examples..."
+                            className="resize-none"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <input
+                    type="hidden"
+                    {...form.register(`responses.${index}.questionId`)}
+                    value={question.id}
+                  />
+                </div>
+              ))}
+              
+              <div className="pt-4">
+                <Button type="submit" disabled={submitting} className="w-full">
+                  {submitting ? <LoadingSpinner size="sm" className="mr-2" /> : null}
+                  Submit Assessment
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
