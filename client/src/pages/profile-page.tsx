@@ -163,12 +163,32 @@ export default function ProfilePage() {
   
   const analyzeAssessmentMutation = useMutation({
     mutationFn: async (documentId: number) => {
-      const response = await fetch(`/api/documents/${documentId}/extract-assessment`);
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to analyze assessment');
+      try {
+        console.log(`Starting assessment extraction for document ID: ${documentId}`);
+        const response = await fetch(`/api/documents/${documentId}/extract-assessment`);
+        
+        // Get the raw response for debugging
+        const responseText = await response.text();
+        console.log(`Response status: ${response.status}, response text:`, responseText);
+        
+        // Parse the response text back to JSON
+        let responseData;
+        try {
+          responseData = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error("Failed to parse response as JSON:", parseError);
+          throw new Error(`Server returned invalid JSON: ${responseText.substring(0, 100)}...`);
+        }
+        
+        if (!response.ok) {
+          throw new Error(responseData.message || 'Failed to analyze assessment');
+        }
+        
+        return responseData;
+      } catch (error) {
+        console.error("Error in assessment analysis mutation:", error);
+        throw error;
       }
-      return response.json();
     },
     onSuccess: (result) => {
       if (result.success && result.data.assessmentInsights) {
@@ -178,12 +198,21 @@ export default function ProfilePage() {
         });
         // Refetch documents to update with new assessment insights
         queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+      } else {
+        // Handle case where analysis completed but may have partial results
+        toast({
+          title: "Assessment Processing Complete",
+          description: "Your assessment was processed, but may contain limited insights.",
+          variant: "default",
+        });
+        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
       }
     },
     onError: (error: Error) => {
+      console.error("Assessment analysis error:", error);
       toast({
         title: "Analysis Failed",
-        description: error.message,
+        description: `Error: ${error.message}`,
         variant: "destructive",
       });
     },
