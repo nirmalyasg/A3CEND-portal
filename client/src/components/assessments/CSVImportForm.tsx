@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useQuery } from '@tanstack/react-query';
 import {
   Card,
   CardContent,
@@ -13,11 +14,18 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { parseCSVText, prepare360AssessmentData } from '@/tools/assessment-data-processor';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Check } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface CSVImportFormProps {
   onDataPrepared: (data: any) => void;
   isLoading?: boolean;
+}
+
+interface LearningPath {
+  id: number;
+  title: string;
+  description: string;
 }
 
 export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSVImportFormProps) {
@@ -25,8 +33,14 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
   const [isProcessing, setIsProcessing] = useState(false);
   const [competencyCount, setCompetencyCount] = useState<number>(0);
   const [questionCount, setQuestionCount] = useState<number>(0);
+  const [selectedLearningPaths, setSelectedLearningPaths] = useState<number[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  // Fetch learning paths
+  const { data: learningPaths = [], isLoading: loadingLearningPaths } = useQuery<LearningPath[]>({
+    queryKey: ['/api/learning-paths'],
+  });
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -35,6 +49,16 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
       setCompetencyCount(0);
       setQuestionCount(0);
     }
+  };
+
+  const toggleLearningPath = (pathId: number) => {
+    setSelectedLearningPaths(prevSelected => {
+      if (prevSelected.includes(pathId)) {
+        return prevSelected.filter(id => id !== pathId);
+      } else {
+        return [...prevSelected, pathId];
+      }
+    });
   };
 
   const handleImport = async () => {
@@ -62,8 +86,8 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
       setCompetencyCount(competencies.size);
       setQuestionCount(parsedData.length);
       
-      // Prepare assessment data
-      const assessmentData = prepare360AssessmentData(text);
+      // Prepare assessment data with selected learning paths
+      const assessmentData = prepare360AssessmentData(text, selectedLearningPaths);
       
       toast({
         title: "CSV import successful",
@@ -102,7 +126,8 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* CSV File Upload Section */}
           <div className="flex flex-col space-y-2">
             <Label htmlFor="csv-file">CSV File</Label>
             <Input
@@ -129,6 +154,44 @@ export default function CSVImportForm({ onDataPrepared, isLoading = false }: CSV
               )}
             </div>
           )}
+
+          {/* Learning Paths Section */}
+          <div className="border-t pt-4">
+            <Label className="block mb-2">Associate with Learning Paths (Optional)</Label>
+            {loadingLearningPaths ? (
+              <div className="flex items-center text-sm text-muted-foreground">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Loading learning paths...
+              </div>
+            ) : learningPaths.length > 0 ? (
+              <div className="space-y-2 max-h-40 overflow-y-auto border rounded-md p-2">
+                {learningPaths.map((path) => (
+                  <div key={path.id} className="flex items-start space-x-2">
+                    <Checkbox 
+                      id={`path-${path.id}`}
+                      checked={selectedLearningPaths.includes(path.id)}
+                      onCheckedChange={() => toggleLearningPath(path.id)}
+                    />
+                    <div>
+                      <label 
+                        htmlFor={`path-${path.id}`} 
+                        className="text-sm font-medium cursor-pointer"
+                      >
+                        {path.title}
+                      </label>
+                      <p className="text-xs text-muted-foreground">
+                        {path.description.length > 60 
+                          ? `${path.description.substring(0, 60)}...` 
+                          : path.description}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No learning paths available</p>
+            )}
+          </div>
         </div>
       </CardContent>
       <CardFooter className="flex justify-between">

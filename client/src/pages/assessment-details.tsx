@@ -162,14 +162,28 @@ export default function AssessmentDetailsPage() {
     },
   });
 
-  // Mutation to handle importing questions from CSV
+  // Mutation to handle importing questions and metadata from CSV
   const importQuestionsMutation = useMutation({
-    mutationFn: async (data: { questions: any[] }) => {
+    mutationFn: async (data: { 
+      questions: any[], 
+      learningPathIds?: number[],
+      title?: string,
+      description?: string,
+      maxRespondents?: number,
+      responseDeadline?: string
+    }) => {
       return apiRequest(
         `/api/assessments/${assessmentId}`,
         {
           method: "PATCH", 
-          body: JSON.stringify({ questions: data.questions })
+          body: JSON.stringify({
+            questions: data.questions,
+            ...(data.learningPathIds && { learningPathIds: data.learningPathIds }),
+            ...(data.title && { title: data.title }),
+            ...(data.description && { description: data.description }),
+            ...(data.maxRespondents && { maxRespondents: data.maxRespondents }),
+            ...(data.responseDeadline && { responseDeadline: data.responseDeadline })
+          })
         }
       );
     },
@@ -194,7 +208,15 @@ export default function AssessmentDetailsPage() {
 
   const handleCsvDataImport = (data: any) => {
     setIsImporting(true);
-    importQuestionsMutation.mutate({ questions: data.questions });
+    importQuestionsMutation.mutate({ 
+      questions: data.questions,
+      learningPathIds: data.learningPathIds,
+      // Also update other metadata if provided by the CSV import form
+      title: data.title,
+      description: data.description,
+      maxRespondents: data.maxRespondents,
+      responseDeadline: data.responseDeadline
+    });
   };
 
   const onSubmit = (data: AssessmentFormValues) => {
