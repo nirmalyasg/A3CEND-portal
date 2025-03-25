@@ -19,8 +19,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send } from "lucide-react";
+import { Loader2, ArrowLeft, ClipboardList, Clock, Target, Edit, Lightbulb, Users, UserPlus, FileDown, BarChart, Send, FileUp } from "lucide-react";
 import AssignAssessmentForm from "@/components/assessments/AssignAssessmentForm";
+import CSVImportForm from "@/components/assessments/CSVImportForm";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -66,6 +67,8 @@ export default function AssessmentDetailsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [csvImportDialogOpen, setCsvImportDialogOpen] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const assessmentId = params.id ? parseInt(params.id) : NaN;
 
   const { data: assessment, isLoading } = useQuery<Assessment>({
@@ -158,6 +161,41 @@ export default function AssessmentDetailsPage() {
       });
     },
   });
+
+  // Mutation to handle importing questions from CSV
+  const importQuestionsMutation = useMutation({
+    mutationFn: async (data: { questions: any[] }) => {
+      return apiRequest(
+        `/api/assessments/${assessmentId}`,
+        {
+          method: "PATCH", 
+          body: JSON.stringify({ questions: data.questions })
+        }
+      );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments/${assessmentId}`] });
+      setCsvImportDialogOpen(false);
+      setIsImporting(false);
+      toast({ 
+        title: "Questions imported successfully",
+        description: "The assessment has been updated with the imported questions."
+      });
+    },
+    onError: (error: Error) => {
+      setIsImporting(false);
+      toast({
+        title: "Failed to import questions",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCsvDataImport = (data: any) => {
+    setIsImporting(true);
+    importQuestionsMutation.mutate({ questions: data.questions });
+  };
 
   const onSubmit = (data: AssessmentFormValues) => {
     updateMutation.mutate(data);
@@ -594,7 +632,30 @@ export default function AssessmentDetailsPage() {
                   )}
                   
                   <div className="mt-6">
-                    <h3 className="text-md font-medium mb-2">Competencies Assessed</h3>
+                    <div className="flex justify-between items-center mb-2">
+                      <h3 className="text-md font-medium">Competencies Assessed</h3>
+                      
+                      {user?.isAdmin && (
+                        <Dialog open={csvImportDialogOpen} onOpenChange={setCsvImportDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button variant="outline" size="sm">
+                              <FileUp className="mr-2 h-4 w-4" />
+                              Import Questions
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-2xl">
+                            <DialogHeader>
+                              <DialogTitle>Import Questions from CSV</DialogTitle>
+                            </DialogHeader>
+                            <CSVImportForm 
+                              onDataPrepared={handleCsvDataImport} 
+                              isLoading={isImporting} 
+                            />
+                          </DialogContent>
+                        </Dialog>
+                      )}
+                    </div>
+                    
                     {assessment.questions && assessment.questions.length > 0 ? (
                       <div className="border rounded-md overflow-hidden">
                         <Table>
@@ -607,7 +668,7 @@ export default function AssessmentDetailsPage() {
                           <TableBody>
                             {Array.isArray(assessment.questions) && assessment.questions.slice(0, 5).map((question, index) => (
                               <TableRow key={index}>
-                                <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
+                                <TableCell className="font-medium">{question.category || question.competency || 'Uncategorized'}</TableCell>
                                 <TableCell>{question.question}</TableCell>
                               </TableRow>
                             ))}
@@ -620,7 +681,14 @@ export default function AssessmentDetailsPage() {
                         )}
                       </div>
                     ) : (
-                      <p className="text-muted-foreground">No assessment questions defined</p>
+                      <div className="text-center py-10 border rounded-md bg-muted/10">
+                        <p className="text-muted-foreground mb-4">No assessment questions defined</p>
+                        {user?.isAdmin && (
+                          <p className="text-sm text-muted-foreground">
+                            Use the "Import Questions" button to add questions from a CSV file
+                          </p>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
