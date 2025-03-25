@@ -47,8 +47,14 @@ export default function ProfilePage() {
   const [activeStep, setActiveStep] = useState(1);
   const [initialCheckDone, setInitialCheckDone] = useState(false);
   const [hasAssessmentReports, setHasAssessmentReports] = useState(false);
-  const [textExtractionResult, setTextExtractionResult] = useState<{
-    document: { id: number; title: string; documentType: string; mimeType?: string };
+  // Type definition for text extraction result
+  interface TextExtractionResult {
+    document: { 
+      id: number; 
+      title: string; 
+      documentType: string; 
+      mimeType?: string 
+    };
     textExtraction: {
       method: string;
       contentLength: number;
@@ -57,7 +63,9 @@ export default function ProfilePage() {
       wordCount: number;
       lineCount: number;
     };
-  } | null>(null);
+  }
+  
+  const [textExtractionResult, setTextExtractionResult] = useState<TextExtractionResult | null>(null);
   const [showTextExtractionDialog, setShowTextExtractionDialog] = useState(false);
   const { toast } = useToast();
 
@@ -918,7 +926,7 @@ export default function ProfilePage() {
           </DialogDescription>
         </DialogHeader>
         
-        {textExtractionResult && (
+        {textExtractionResult && textExtractionResult.document && textExtractionResult.textExtraction && (
           <div className="space-y-4">
             <div className="bg-muted p-3 rounded-md">
               <h3 className="font-semibold mb-2">Document Information</h3>

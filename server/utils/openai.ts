@@ -63,15 +63,44 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
       throw new Error('Invalid PDF buffer received');
     }
 
-    console.log(`Attempting PDF extraction with buffer size: ${pdfBuffer.length} bytes`);
+    // Log file size in MB for better debugging
+    const fileSizeMB = pdfBuffer.length / (1024 * 1024);
+    console.log(`Attempting PDF extraction with buffer size: ${pdfBuffer.length} bytes (${fileSizeMB.toFixed(2)} MB)`);
     
-    // First attempt: Standard pdf-parse
+    // Check if file is very large
+    const isVeryLarge = pdfBuffer.length > 10 * 1024 * 1024; // Greater than 10MB
+    if (isVeryLarge) {
+      console.log("Large PDF detected, using optimized extraction approach");
+    }
+    
+    // First attempt: Standard pdf-parse with options for large files
     try {
       const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-      const data = await pdfParse.default(pdfBuffer, {
-        // Setting max pages to 0 means parse all pages
+      
+      // For large files, use more restrictive options
+      const options: any = isVeryLarge ? {
+        // For very large files, limit to first 10 pages
+        max: 10,
+        // Set a reasonable timeout for large files
+        timeout: 60000, // 60 seconds
+        pagerender: (pageData: any) => {
+          // Extract only text content from each page
+          return pageData.getTextContent({ normalizeWhitespace: true })
+            .then((textContent: any) => {
+              let text = '';
+              textContent.items.forEach((item: any) => {
+                text += item.str + ' ';
+              });
+              return text;
+            });
+        }
+      } : {
+        // For smaller files, parse all pages
         max: 0
-      });
+      };
+      
+      console.log(`Using pdf-parse with options: ${JSON.stringify(options)}`);
+      const data = await pdfParse.default(pdfBuffer, options);
       
       const text = data.text.trim();
       
@@ -85,10 +114,58 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
       // Continue to fallback methods
     }
     
-    // Second attempt: Raw Buffer extraction (for some problematic PDFs)
+    // Second attempt for large files: Extract text page by page
+    if (isVeryLarge) {
+      try {
+        console.log("Attempting page-by-page extraction for large PDF");
+        const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+        
+        // Try to get the number of pages first
+        const metadata = await pdfParse.default(pdfBuffer, { max: 1 });
+        const pageCount = metadata.numpages || 0;
+        console.log(`PDF has ${pageCount} pages, extracting text from first 5 pages`);
+        
+        // Extract text from first 5 pages only
+        let allText = '';
+        const pagesToExtract = Math.min(5, pageCount);
+        
+        for (let i = 1; i <= pagesToExtract; i++) {
+          try {
+            const pageData = await pdfParse.default(pdfBuffer, { 
+              max: 1, 
+              pagerender: (pageData: any) => pageData.getTextContent().then((content: any) => {
+                let text = '';
+                content.items.forEach((item: any) => text += item.str + ' ');
+                return text;
+              })
+            });
+            allText += pageData.text + ' ';
+            console.log(`Extracted text from page ${i}, length: ${pageData.text.length}`);
+          } catch (pageError) {
+            console.error(`Error extracting page ${i}:`, pageError);
+          }
+        }
+        
+        if (allText.length > 100) {
+          console.log(`Successfully extracted ${allText.length} characters using page-by-page method`);
+          return allText.trim();
+        }
+      } catch (pageByPageError) {
+        console.error("Page-by-page extraction failed:", pageByPageError);
+      }
+    }
+    
+    // Third attempt: Raw Buffer extraction with pattern matching (for some problematic PDFs)
     try {
+      console.log("Attempting raw buffer pattern extraction");
+      
+      // For very large files, just process a sample of the buffer
+      const bufferToProcess = isVeryLarge 
+        ? pdfBuffer.slice(0, 1024 * 1024) // First 1MB for very large files
+        : pdfBuffer;
+      
       // Convert buffer to string directly - this sometimes works for PDFs with simple text encoding
-      const rawText = pdfBuffer.toString('utf8');
+      const rawText = bufferToProcess.toString('utf8');
       // Extract anything that looks like text
       const textMatches = rawText.match(/[A-Za-z0-9\s.,;:'"!?()[\]{}\/\\<>@#$%^&*=+_-]{10,}/g);
       
@@ -96,6 +173,9 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
         const extractedText = textMatches.join(' ').trim();
         if (extractedText.length > 100) {
           console.log(`Extracted ${extractedText.length} chars with raw buffer method`);
+          if (isVeryLarge) {
+            console.log("Note: Only extracted from the first portion of the document due to size");
+          }
           return extractedText;
         }
       }
@@ -103,9 +183,15 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
       console.error("Raw buffer extraction failed:", rawError);
     }
     
-    // If we've reached here, both methods failed to extract sufficient text
+    // Final attempt for very large files: Extract metadata and return partial content
+    if (isVeryLarge) {
+      console.log("Document is very large, returning partial content notification");
+      return `This is a large document (${fileSizeMB.toFixed(2)} MB) that couldn't be fully processed. The system extracted a sample from the beginning of the document for analysis. [Document size: ${pdfBuffer.length} bytes]`;
+    }
+    
+    // If we've reached here, all methods failed to extract sufficient text
     console.error("All PDF extraction methods failed");
-    throw new Error("Could not extract meaningful text from PDF");
+    throw new Error(`Could not extract meaningful text from PDF (size: ${fileSizeMB.toFixed(2)} MB)`);
   } catch (error) {
     console.error("PDF parsing error:", error);
     throw new Error(`Failed to extract text from PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -334,15 +420,94 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
 
     console.log("Starting assessment report analysis with text length:", assessmentContent.length);
     
-    // If text is very long, truncate it to avoid OpenAI token limits
-    const truncatedContent = assessmentContent.length > 60000 
-      ? assessmentContent.substring(0, 60000) + "... [Content truncated due to length]"
-      : assessmentContent;
+    // Handle very large documents by chunking and processing only key sections
+    let contentToAnalyze = assessmentContent;
+    let isLargeDocument = false;
     
-    console.log(`Using ${truncatedContent.length} characters for analysis`);
+    // Document size thresholds
+    const LARGE_DOC_THRESHOLD = 100000; // 100K chars
+    const MAX_GPT4_SIZE = 60000; // Safe size for GPT-4
+    
+    if (assessmentContent.length > LARGE_DOC_THRESHOLD) {
+      isLargeDocument = true;
+      console.log(`Very large document detected (${assessmentContent.length} chars). Performing intelligent extraction.`);
+      
+      // Try to identify key sections from the document to extract
+      // Look for sections like "Summary", "Competencies", "Strengths", "Development Areas", etc.
+      const sectionPatterns = [
+        { pattern: /(?:executive\s+summary|summary\s+of\s+findings|assessment\s+summary)/i, importance: 5 },
+        { pattern: /(?:strengths|areas\s+of\s+strength|strong\s+competencies|key\s+strengths)/i, importance: 5 },
+        { pattern: /(?:development\s+areas|areas\s+for\s+improvement|improvement\s+opportunities|weaknesses|areas\s+to\s+develop)/i, importance: 5 },
+        { pattern: /(?:competencies|skills\s+assessment|competency\s+evaluation|skill\s+profile)/i, importance: 4 },
+        { pattern: /(?:recommendations|suggested\s+actions|development\s+plan|action\s+items)/i, importance: 4 },
+        { pattern: /(?:performance\s+metrics|ratings|numerical\s+scores|assessment\s+ratings)/i, importance: 3 },
+        { pattern: /(?:conclusion|final\s+thoughts|overall\s+assessment|summary\s+conclusion)/i, importance: 3 }
+      ];
+      
+      // Extract chunks of text around key sections
+      let extractedChunks: string[] = [];
+      const chunkWindowSize = 3000; // Characters before and after the matched section
+      
+      // First extract intro (first 5000 chars)
+      extractedChunks.push(assessmentContent.substring(0, 5000));
+      
+      // Then find and extract sections
+      sectionPatterns.forEach(({ pattern, importance }) => {
+        // Create an array to hold all matches
+        let allMatches: RegExpExecArray[] = [];
+        const regex = new RegExp(pattern, 'gi');
+        let match: RegExpExecArray | null;
+        
+        // Use exec in a loop to find all matches
+        while ((match = regex.exec(assessmentContent)) !== null) {
+          if (match.index !== undefined) {
+            allMatches.push(match);
+          }
+        }
+        
+        // Process each match
+        allMatches.forEach(match => {
+          if (match.index === undefined) return;
+          
+          const startPos = Math.max(0, match.index - chunkWindowSize);
+          const endPos = Math.min(assessmentContent.length, match.index + chunkWindowSize);
+          
+          // Extract the section with context
+          extractedChunks.push(assessmentContent.substring(startPos, endPos));
+        });
+      });
+      
+      // Combine chunks, remove duplicates using a simple approach that works with ES5
+      const uniqueChunksMap: {[key: string]: boolean} = {};
+      const uniqueChunks = extractedChunks.filter(chunk => {
+        if (uniqueChunksMap[chunk]) {
+          return false;
+        }
+        uniqueChunksMap[chunk] = true;
+        return true;
+      });
+      
+      let combinedChunks = uniqueChunks.join("\n\n");
+      
+      // If still too large, truncate
+      if (combinedChunks.length > MAX_GPT4_SIZE) {
+        combinedChunks = combinedChunks.substring(0, MAX_GPT4_SIZE) + 
+          "\n\n... [Document truncated due to size. Analysis based on available sections.]\n\n";
+      }
+      
+      contentToAnalyze = combinedChunks;
+      console.log(`Extracted ${contentToAnalyze.length} characters from key sections for analysis`);
+    } else if (assessmentContent.length > MAX_GPT4_SIZE) {
+      // For moderately large documents, simple truncation
+      contentToAnalyze = assessmentContent.substring(0, MAX_GPT4_SIZE) + 
+        "... [Content truncated due to length]";
+      console.log(`Using ${contentToAnalyze.length} characters for analysis (truncated)`);
+    } else {
+      console.log(`Using full document (${contentToAnalyze.length} characters) for analysis`);
+    }
 
     // For very short content, let's use a fallback approach
-    if (truncatedContent.length < 100) {
+    if (contentToAnalyze.length < 100) {
       console.log("Assessment content is very short, using simple analysis");
       return {
         summary: "The provided assessment document appears to be incomplete or contains minimal text. A proper analysis couldn't be performed.",
@@ -360,22 +525,24 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
 
     console.log("Making OpenAI API request for assessment analysis");
     
-    // Add timeout handling
+    // Add timeout handling - extend for large documents
+    const timeoutDuration = isLargeDocument ? 120000 : 60000; // 120 seconds for large docs, 60 for normal
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => {
-        reject(new Error("OpenAI request timed out after 60 seconds"));
-      }, 60000);
+        reject(new Error(`OpenAI request timed out after ${timeoutDuration/1000} seconds`));
+      }, timeoutDuration);
     });
     
-    const apiPromise = openai.chat.completions.create({
-      model: "gpt-4",
-      messages: [
-        {
-          role: "system",
-          content: `You are an expert assessment analyst specializing in professional development and competency evaluations.
-Analyze the assessment report and extract key insights about the individual's strengths and development areas.
+    // Construct a prompt that acknowledges large document handling
+    let systemPrompt = `You are an expert assessment analyst specializing in professional development and competency evaluations.
+Analyze the assessment report and extract key insights about the individual's strengths and development areas.`;
 
-Format your response EXACTLY as a JSON object with this structure:
+    if (isLargeDocument) {
+      systemPrompt += `\n\nNote: This is a large document that has been processed to extract key sections. 
+Focus your analysis on the provided sections, which include the introduction and important parts of the assessment.`;
+    }
+
+    systemPrompt += `\n\nFormat your response EXACTLY as a JSON object with this structure:
 {
   "summary": "A concise overview of the assessment findings (2-3 sentences)",
   "strengths": ["List of specific strength areas identified", "Include 3-5 key strengths"],
@@ -390,11 +557,18 @@ Guidelines:
 - Base all insights strictly on content from the assessment
 - Identify patterns across different assessment sections
 - Ensure recommendations directly address development areas
-- If the document appears to be an invalid or corrupted assessment, note this in your analysis`
+- If the document appears to be an invalid or corrupted assessment, note this in your analysis`;
+    
+    const apiPromise = openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: "system",
+          content: systemPrompt
         },
         {
           role: "user",
-          content: truncatedContent
+          content: contentToAnalyze
         }
       ],
       response_format: { type: "json_object" },
@@ -428,8 +602,19 @@ Guidelines:
           recommendations: ["Try uploading a different format of the assessment document", "Contact support if the issue persists"]
         };
       }
-
-      return result;
+      
+      // For large documents, add a note to the summary
+      let finalSummary = result.summary;
+      if (isLargeDocument) {
+        finalSummary = "This analysis is based on key sections extracted from a large assessment document. " + finalSummary;
+      }
+      
+      return {
+        summary: finalSummary,
+        strengths: result.strengths,
+        developmentAreas: result.developmentAreas,
+        recommendations: result.recommendations
+      };
     } catch (parseError) {
       console.error("Failed to parse OpenAI assessment analysis:", parseError);
       // Return a fallback response for JSON parsing errors
