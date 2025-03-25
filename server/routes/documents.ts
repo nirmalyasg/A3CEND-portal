@@ -11,7 +11,7 @@ import { s3Client } from "../utils/s3";
 import { extractSkillsFromResume, analyzeAssessmentReport } from "../utils/openai";
 import { eq } from 'drizzle-orm';
 import { db } from "../db"; 
-import { hrmsProfiles, userDocuments } from '@shared/schema'; 
+import { hrmsProfiles, userDocuments } from '../../shared/schema'; 
 import { DocumentProcessor } from '../services/document-processor'; 
 
 const documentProcessor = new DocumentProcessor();
