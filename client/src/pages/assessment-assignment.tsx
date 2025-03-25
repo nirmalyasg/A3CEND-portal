@@ -84,7 +84,7 @@ export default function AssessmentAssignmentPage() {
   const assignmentId = params.id ? parseInt(params.id) : NaN;
 
   const { data: assignment, isLoading, refetch } = useQuery<AssessmentAssignment>({
-    queryKey: [`/api/360-assessments/assignments/${assignmentId}`],
+    queryKey: [`/api/assessments-360/assignments/${assignmentId}`],
     enabled: !isNaN(assignmentId),
   });
 
@@ -100,7 +100,7 @@ export default function AssessmentAssignmentPage() {
   const addRespondentMutation = useMutation({
     mutationFn: async (data: z.infer<typeof addRespondentSchema>) => {
       const response = await apiRequest(
-        `/api/360-assessments/assignments/${assignmentId}/respondents`,
+        `/api/assessments-360/assignments/${assignmentId}/respondents`,
         {
           method: "POST",
           body: JSON.stringify(data)
