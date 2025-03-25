@@ -536,7 +536,7 @@ export default function AssessmentsPage() {
                         className="w-full"
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/assessment-assignment/${assignment.id}`);
+                          navigate(`/assessment-assignments/${assignment.id}`);
                         }}
                       >
                         {assignment.status === "pending" ? "Start Assessment" : "View Assessment"}

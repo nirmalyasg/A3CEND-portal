@@ -82,20 +82,13 @@ export default function AssessmentAssignmentPage() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("respondents");
   
-  // Use assessment ID from URL to retrieve the assignment
-  const assessmentId = params.id ? parseInt(params.id) : NaN;
+  // Use assignment ID directly from URL
+  const assignmentId = params.id ? parseInt(params.id) : NaN;
 
-  // First we need to get the assignment ID for the given assessment
-  const { data: assignmentData, isLoading: loadingAssignment } = useQuery<{ success: boolean, data: AssessmentAssignment }>({
-    queryKey: [`/api/assessments-360/${assessmentId}/assignment`],
-    enabled: !isNaN(assessmentId),
-  });
-  
-  const assignmentId = assignmentData?.data?.id;
-  
+  // Get the assignment details directly with the assignment ID
   const { data: assignmentResponse, isLoading: loadingAssignmentDetails, refetch } = useQuery<{ success: boolean, data: AssessmentAssignment }>({
     queryKey: [`/api/assessments-360/assignments/${assignmentId}`],
-    enabled: !isNaN(assessmentId) && !!assignmentId,
+    enabled: !isNaN(assignmentId),
   });
   
   const assignment = assignmentResponse?.data;
@@ -184,12 +177,10 @@ export default function AssessmentAssignmentPage() {
   const generateReportMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest(
-        `/api/assessments-360/${assessmentId}/report`,
+        `/api/assessments-360/assignments/${assignmentId}/report`,
         {
           method: "POST",
-          body: JSON.stringify({
-            assignmentId
-          })
+          body: JSON.stringify({})
         });
       if (!response.ok) {
         const error = await response.json();
