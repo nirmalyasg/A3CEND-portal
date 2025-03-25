@@ -588,13 +588,25 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
       return res.status(403).json({ success: false, error: "Not authorized to submit self-assessment for this assignment" });
     }
     
-    // Check if self-assessment already exists
+    // Check if self-assessment already exists - if it does, we'll update it
     const existingSelfAssessment = await storage.getSelfAssessmentResponse(assignmentId);
-    if (existingSelfAssessment) {
-      return res.status(400).json({ success: false, error: "Self-assessment has already been submitted" });
-    }
     
     // Validate response data
+    // Frontend sends data as "responses" array, format it for storage
+    const answers = req.body.responses?.map(response => ({
+      questionId: response.questionId,
+      question: "", // Will be populated with the actual question text from DB
+      answer: parseInt(response.rating) || 0,
+      category: "",
+      comments: response.comments || ""
+    })) || [];
+    
+    console.log("Processing self-assessment submission:", {
+      assignmentId,
+      responsesLength: answers.length,
+      sampleResponse: answers.length > 0 ? answers[0] : null
+    });
+    
     const responseData = {
       assessmentAssignmentId: assignmentId,
       respondentId: null, // Self-assessment may not have a respondent ID
@@ -603,7 +615,7 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
       createdAt: new Date(),
       updatedAt: new Date(),
       responseData: {
-        answers: req.body.answers,
+        answers: answers,
         comments: req.body.comments || "",
         timestamp: new Date().toISOString(),
       },
@@ -643,6 +655,22 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
     await storage.updateRespondentStatus(respondent.id, "in_progress");
     
     // Validate response data
+    // Format the responses consistently with the self-assessment endpoint
+    const answers = req.body.responses?.map((response: any) => ({
+      questionId: response.questionId,
+      question: "", // Will be populated with the actual question text from DB
+      answer: parseInt(response.rating) || 0,
+      category: "",
+      comments: response.comments || ""
+    })) || [];
+    
+    console.log("Processing respondent submission:", {
+      assignmentId: respondent.assessmentAssignment.id,
+      respondentId: respondent.id,
+      responsesLength: answers.length,
+      sampleResponse: answers.length > 0 ? answers[0] : null
+    });
+    
     const responseData = {
       assessmentAssignmentId: respondent.assessmentAssignment.id,
       respondentId: respondent.id,
@@ -651,7 +679,7 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
       createdAt: new Date(),
       updatedAt: new Date(),
       responseData: {
-        answers: req.body.answers,
+        answers: answers,
         comments: req.body.comments || "",
         timestamp: new Date().toISOString(),
       },
