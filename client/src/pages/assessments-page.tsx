@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb } from "lucide-react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
 
@@ -40,7 +40,7 @@ const ASSESSMENT_TYPES = [
 ] as const;
 
 export default function AssessmentsPage() {
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -88,12 +88,10 @@ export default function AssessmentsPage() {
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
       console.log("Submitting assessment data:", data);
-      const res = await apiRequest("POST", "/api/assessments", data);
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to create assessment");
-      }
-      return res.json();
+      return await apiRequest("/api/assessments", {
+        method: "POST",
+        body: JSON.stringify(data)
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/assessments"] });
@@ -222,23 +220,26 @@ export default function AssessmentsPage() {
                     <FormField
                       control={form.control}
                       name="skillIds"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Skills</FormLabel>
-                          <FormControl>
-                            <MultiSelect
-                              options={skillOptions}
-                              selected={field.value.map(id => ({
-                                value: id.toString(),
-                                label: skillOptions.find(opt => opt.value === id.toString())?.label || id.toString()
-                              }))}
-                              onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
-                              placeholder="Select skills..."
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      render={({ field }) => {
+                        const selectedSkills = field.value && Array.isArray(field.value) ? field.value : [];
+                        return (
+                          <FormItem>
+                            <FormLabel>Skills</FormLabel>
+                            <FormControl>
+                              <MultiSelect
+                                options={skillOptions}
+                                selected={selectedSkills.map(id => ({
+                                  value: String(id),
+                                  label: skillOptions.find(opt => opt.value === String(id))?.label || String(id)
+                                }))}
+                                onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                                placeholder="Select skills..."
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
                     <Button type="submit" disabled={createMutation.isPending}>
                       {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
