@@ -23,7 +23,7 @@ router.use(fileUpload({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size
   useTempFiles: true,
   tempFileDir: '/tmp/',
-  debug: true // Enable debug logging
+  debug: true
 }));
 
 // Middleware to check authentication
@@ -214,13 +214,14 @@ router.get("/:id/download", async (req, res) => {
       });
     }
 
-    // Generate a new signed URL
+    // Generate a new signed URL for the AWS S3 SDK
+    // This is a fix for the type issue
     const command = new GetObjectCommand({
       Bucket: process.env.S3_BUCKET_NAME || '',
       Key: document.fileKey || '',
     });
 
-    const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+    const url = await getSignedUrl(s3Client as any, command, { expiresIn: 3600 });
 
     res.json({
       success: true,
@@ -342,9 +343,11 @@ router.get("/:id/extract-skills", async (req, res) => {
 
     // Get file content from S3
     console.log("Fetching file content from S3...");
-    let fileContent = "";
+    let fileContent: string | Buffer;
     if (document.fileKey) {
       fileContent = await getFileContentFromS3(document.fileKey);
+      console.log("Received file content type:", typeof fileContent,
+        Buffer.isBuffer(fileContent) ? `Buffer of length ${fileContent.length}` : `String of length ${fileContent.toString().length}`);
     } else {
       throw new Error("Document has no file key");
     }
@@ -354,8 +357,13 @@ router.get("/:id/extract-skills", async (req, res) => {
       throw new Error("Failed to retrieve file content from S3");
     }
 
+    // Convert Buffer to string if needed
+    const contentString = typeof fileContent === 'string' 
+      ? fileContent 
+      : fileContent.toString('utf-8');
+
     // Extract skills using OpenAI
-    const skills = await extractSkillsFromResume(fileContent);
+    const skills = await extractSkillsFromResume(contentString);
 
     console.log("Skills extracted:", skills);
 
@@ -433,9 +441,11 @@ router.get("/:id/extract-assessment", async (req, res) => {
 
     // Get file content from S3
     console.log("Fetching file content from S3...");
-    let fileContent = "";
+    let fileContent: string | Buffer;
     if (document.fileKey) {
       fileContent = await getFileContentFromS3(document.fileKey);
+      console.log("Received file content type:", typeof fileContent,
+        Buffer.isBuffer(fileContent) ? `Buffer of length ${fileContent.length}` : `String of length ${fileContent.toString().length}`);
     } else {
       throw new Error("Document has no file key");
     }
@@ -446,12 +456,15 @@ router.get("/:id/extract-assessment", async (req, res) => {
     }
 
     // Extract text from PDF if needed
-    let textContent = fileContent;
-    if (document.metadata?.mimeType === 'application/pdf' || (typeof fileContent === 'string' && fileContent.startsWith('%PDF'))) {
+    let textContent: string;
+    if (document.metadata?.mimeType === 'application/pdf' || 
+        (typeof fileContent === 'string' && fileContent.startsWith('%PDF')) ||
+        Buffer.isBuffer(fileContent)) {
+      
       console.log("Extracting text from PDF...");
       try {
         // Handle buffer conversion properly
-        let buffer;
+        let buffer: Buffer;
         if (typeof fileContent === 'string') {
           buffer = Buffer.from(fileContent, 'binary');
         } else if (Buffer.isBuffer(fileContent)) {
@@ -486,6 +499,9 @@ router.get("/:id/extract-assessment", async (req, res) => {
           textContent = `Assessment document titled: ${document.title}. Unable to extract PDF content.`;
         }
       }
+    } else {
+      // For non-PDF content, use the content as is
+      textContent = typeof fileContent === 'string' ? fileContent : fileContent.toString('utf-8');
     }
 
     // Analyze assessment report using OpenAI
