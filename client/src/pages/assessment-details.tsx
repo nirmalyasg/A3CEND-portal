@@ -173,6 +173,16 @@ export default function AssessmentDetailsPage() {
       maxRespondents?: number,
       responseDeadline?: string
     }) => {
+      // Parse responseDeadline properly
+      let parsedDeadline = null;
+      if (data.responseDeadline) {
+        try {
+          parsedDeadline = new Date(data.responseDeadline).toISOString();
+        } catch (error) {
+          console.error("Error parsing date:", error);
+        }
+      }
+
       return apiRequest(
         `/api/assessments/${assessmentId}`,
         {
@@ -183,7 +193,7 @@ export default function AssessmentDetailsPage() {
             ...(data.title && { title: data.title }),
             ...(data.description && { description: data.description }),
             ...(data.maxRespondents && { maxRespondents: data.maxRespondents }),
-            ...(data.responseDeadline && { responseDeadline: data.responseDeadline })
+            ...(parsedDeadline && { responseDeadline: parsedDeadline })
           })
         }
       );
