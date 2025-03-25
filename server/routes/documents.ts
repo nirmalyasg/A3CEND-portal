@@ -199,7 +199,7 @@ router.get("/:id/download", async (req, res) => {
       });
     }
 
-    const document = await storage.getUserDocument(documentId);
+    const document: UserDocument | undefined = await storage.getUserDocument(documentId);
     if (!document) {
       return res.status(404).json({
         success: false,
@@ -271,7 +271,7 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
-    const document = await storage.getUserDocument(documentId);
+    const document: UserDocument | undefined = await storage.getUserDocument(documentId);
     if (!document) {
       return res.status(404).json({
         success: false,
@@ -312,7 +312,7 @@ router.get("/:id/extract-skills", async (req, res) => {
     }
 
     // Get document details
-    const document = await storage.getUserDocument(documentId);
+    const document: UserDocument | undefined = await storage.getUserDocument(documentId);
     if (!document) {
       return res.status(404).json({
         success: false,
@@ -649,7 +649,7 @@ router.get("/:id/extract-text", async (req, res) => {
     }
 
     // Get document details
-    const document = await storage.getUserDocument(documentId);
+    const document: UserDocument | undefined = await storage.getUserDocument(documentId);
     if (!document) {
       return res.status(404).json({
         success: false,
