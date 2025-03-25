@@ -22,6 +22,7 @@ import { calendarRouter } from "./routes/calendar";
 import { sendCalendarInvite } from "./utils/calendar";
 import { emailTestRouter } from "./routes/email-test"; // New email testing routes
 import { lomingerRouter } from "./routes/lominger-competencies"; // Lominger competencies import
+import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -129,6 +130,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/email", emailTestRouter); // Email testing routes
   app.use("/api/lominger", lomingerRouter); // Lominger competencies routes
   app.use("/api/goals", goalsRouter); // User goals routes
+  app.use("/api/assessments-360", assessment360Router); // 360 assessment routes
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {

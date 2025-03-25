@@ -24,7 +24,10 @@ assessment360Router.post("/", requireAuth, requireAdmin, async (req: Request, re
     const validatedData = insertAssessmentSchema.parse({
       ...req.body,
       is360Assessment: true,
+      isActive: true,
       type: "360-feedback",
+      maxRespondents: req.body.maxRespondents || 5,
+      responseDeadline: req.body.responseDeadline ? new Date(req.body.responseDeadline) : null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -61,6 +64,8 @@ assessment360Router.post("/assign", requireAuth, requireAdmin, async (req: Reque
       ...req.body,
       assignedByUserId: req.user?.id,
       status: "pending",
+      completedAt: null,
+      expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -151,6 +156,13 @@ assessment360Router.post("/assignments/:id/respondents", requireAuth, async (req
       const newRespondent = await storage.addAssessmentRespondent({
         assessmentAssignmentId: assignmentId,
         ...respondent,
+        status: "invited",
+        completedAt: null,
+        invitedAt: new Date(),
+        lastReminderSentAt: null,
+        responseData: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
       addedRespondents.push(newRespondent);
     }
@@ -223,6 +235,8 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
       assessmentAssignmentId: respondent.assessmentAssignment.id,
       respondentId: respondent.id,
       isSelfAssessment: respondent.relationship === "self",
+      submittedAt: new Date(),
+      createdAt: new Date(),
       responseData: {
         answers: req.body.answers,
         comments: req.body.comments || "",
@@ -267,7 +281,10 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
     // Validate response data
     const responseData = {
       assessmentAssignmentId: assignmentId,
+      respondentId: null, // Self-assessment may not have a respondent ID
       isSelfAssessment: true,
+      submittedAt: new Date(),
+      createdAt: new Date(),
       responseData: {
         answers: req.body.answers,
         comments: req.body.comments || "",
