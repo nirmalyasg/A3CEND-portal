@@ -69,6 +69,7 @@ export default function AssessmentDetailsPage() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [csvImportDialogOpen, setCsvImportDialogOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [showAllQuestions, setShowAllQuestions] = useState(false);
   const assessmentId = params.id ? parseInt(params.id) : NaN;
 
   const { data: assessment, isLoading } = useQuery<Assessment>({
@@ -627,17 +628,38 @@ export default function AssessmentDetailsPage() {
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {Array.isArray(assessment.questions) && assessment.questions.slice(0, 5).map((question, index) => (
-                            <TableRow key={index}>
-                              <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
-                              <TableCell>{question.question}</TableCell>
-                            </TableRow>
-                          ))}
+                          {Array.isArray(assessment.questions) && 
+                            (showAllQuestions 
+                              ? assessment.questions.map((question, index) => (
+                                <TableRow key={index}>
+                                  <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
+                                  <TableCell>{question.question}</TableCell>
+                                </TableRow>
+                              ))
+                              : assessment.questions.slice(0, 5).map((question, index) => (
+                                <TableRow key={index}>
+                                  <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
+                                  <TableCell>{question.question}</TableCell>
+                                </TableRow>
+                              ))
+                            )
+                          }
                         </TableBody>
                       </Table>
                       {assessment.questions.length > 5 && (
-                        <div className="py-2 px-4 bg-muted text-center text-sm">
-                          Showing 5 of {assessment.questions.length} questions
+                        <div className="py-2 px-4 bg-muted text-center flex justify-center items-center space-x-2">
+                          <span className="text-sm">
+                            {showAllQuestions 
+                              ? `Showing all ${assessment.questions.length} questions` 
+                              : `Showing 5 of ${assessment.questions.length} questions`}
+                          </span>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => setShowAllQuestions(!showAllQuestions)}
+                          >
+                            {showAllQuestions ? "Show Less" : "View All"}
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -798,17 +820,38 @@ export default function AssessmentDetailsPage() {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {Array.isArray(assessment.questions) && assessment.questions.slice(0, 5).map((question, index) => (
-                              <TableRow key={index}>
-                                <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
-                                <TableCell>{question.question}</TableCell>
-                              </TableRow>
-                            ))}
+                            {Array.isArray(assessment.questions) && 
+                              (showAllQuestions 
+                                ? assessment.questions.map((question, index) => (
+                                  <TableRow key={index}>
+                                    <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
+                                    <TableCell>{question.question}</TableCell>
+                                  </TableRow>
+                                ))
+                                : assessment.questions.slice(0, 5).map((question, index) => (
+                                  <TableRow key={index}>
+                                    <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
+                                    <TableCell>{question.question}</TableCell>
+                                  </TableRow>
+                                ))
+                              )
+                            }
                           </TableBody>
                         </Table>
                         {assessment.questions.length > 5 && (
-                          <div className="py-2 px-4 bg-muted text-center text-sm">
-                            Showing 5 of {assessment.questions.length} questions
+                          <div className="py-2 px-4 bg-muted text-center flex justify-center items-center space-x-2">
+                            <span className="text-sm">
+                              {showAllQuestions 
+                                ? `Showing all ${assessment.questions.length} questions` 
+                                : `Showing 5 of ${assessment.questions.length} questions`}
+                            </span>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => setShowAllQuestions(!showAllQuestions)}
+                            >
+                              {showAllQuestions ? "Show Less" : "View All"}
+                            </Button>
                           </div>
                         )}
                       </div>
