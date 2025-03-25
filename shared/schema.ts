@@ -929,6 +929,58 @@ export const learningPathsRelations = relations(learningPaths, ({ many }) => ({
 
 export const assessmentsRelations = relations(assessments, ({ many }) => ({
   learningPaths: many(learningPaths),
+  assignments: many(assessmentAssignments),
+}));
+
+// 360 Assessment Relations
+export const assessmentAssignmentsRelations = relations(assessmentAssignments, ({ one, many }) => ({
+  assessment: one(assessments, {
+    fields: [assessmentAssignments.assessmentId],
+    references: [assessments.id],
+  }),
+  assignedToUser: one(users, {
+    fields: [assessmentAssignments.assignedToUserId],
+    references: [users.id],
+  }),
+  assignedByUser: one(users, {
+    fields: [assessmentAssignments.assignedByUserId],
+    references: [users.id],
+  }),
+  respondents: many(assessmentRespondents),
+  responses: many(assessmentResponses),
+  report: one(assessmentReports, {
+    fields: [assessmentAssignments.id],
+    references: [assessmentReports.assessmentAssignmentId],
+  }),
+}));
+
+export const assessmentRespondentsRelations = relations(assessmentRespondents, ({ one, many }) => ({
+  assessmentAssignment: one(assessmentAssignments, {
+    fields: [assessmentRespondents.assessmentAssignmentId],
+    references: [assessmentAssignments.id],
+  }),
+  responses: many(assessmentResponses, {
+    relationName: "respondentResponses",
+  }),
+}));
+
+export const assessmentResponsesRelations = relations(assessmentResponses, ({ one }) => ({
+  assessmentAssignment: one(assessmentAssignments, {
+    fields: [assessmentResponses.assessmentAssignmentId],
+    references: [assessmentAssignments.id],
+  }),
+  respondent: one(assessmentRespondents, {
+    fields: [assessmentResponses.respondentId],
+    references: [assessmentRespondents.id],
+    relationName: "respondentResponses",
+  }),
+}));
+
+export const assessmentReportsRelations = relations(assessmentReports, ({ one }) => ({
+  assessmentAssignment: one(assessmentAssignments, {
+    fields: [assessmentReports.assessmentAssignmentId],
+    references: [assessmentAssignments.id],
+  }),
 }));
 
 export const webinarsRelations = relations(webinars, ({ one }) => ({
@@ -1101,6 +1153,12 @@ export type UserDocument = typeof userDocuments.$inferSelect;
 export type ElearningCourse = typeof elearningCourses.$inferSelect;
 export type UserGoal = typeof userGoals.$inferSelect;
 
+// 360 Assessment types
+export type AssessmentAssignment = typeof assessmentAssignments.$inferSelect;
+export type AssessmentRespondent = typeof assessmentRespondents.$inferSelect;
+export type AssessmentResponse = typeof assessmentResponses.$inferSelect;
+export type AssessmentReport = typeof assessmentReports.$inferSelect;
+
 // =====================
 // Insert Schemas
 // =====================
@@ -1214,16 +1272,20 @@ export const insertCourseContentSchema = createInsertSchema(courseContent).exten
 export const insertAssessmentSchema = createInsertSchema(assessments).extend({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
-  type: z.enum(["quiz", "project", "peer-review"]),
+  type: z.enum(["quiz", "project", "peer-review", "360-feedback"]),
   skillIds: z.array(z.number()),
   questions: z.array(z.object({
     id: z.number(),
     question: z.string(),
-    type: z.enum(["multiple-choice", "open-ended", "true-false"]),
+    type: z.enum(["multiple-choice", "open-ended", "true-false", "likert-scale"]),
     options: z.array(z.string()).optional(),
     correctAnswer: z.union([z.string(), z.number()]).optional(),
     points: z.number(),
+    category: z.string().optional(),
   })),
+  is360Assessment: z.boolean().default(false),
+  maxRespondents: z.number().default(5),
+  responseDeadline: z.coerce.date().optional(),
 });
 
 export const insertLearningPathSchema = createInsertSchema(learningPaths).extend({
@@ -1439,4 +1501,72 @@ export const insertUserGoalSchema = createInsertSchema(userGoals).extend({
     unit: z.string()
   })).default([]),
   relatedDocumentIds: z.array(z.number()).default([]),
+});
+
+// 360 Assessment Insert Schemas
+export const insertAssessmentAssignmentSchema = createInsertSchema(assessmentAssignments).extend({
+  assessmentId: z.number(),
+  assignedToUserId: z.number(),
+  assignedByUserId: z.number(),
+  status: z.enum(["pending", "in_progress", "completed", "expired"]).default("pending"),
+  expiresAt: z.coerce.date().optional(),
+});
+
+export const insertAssessmentRespondentSchema = createInsertSchema(assessmentRespondents).extend({
+  assessmentAssignmentId: z.number(),
+  respondentEmail: z.string().email("Invalid email address"),
+  respondentName: z.string().min(1, "Name is required"),
+  relationship: z.enum(["manager", "peer", "direct_report", "self", "other"]),
+  invitationToken: z.string(),
+  status: z.enum(["invited", "reminded", "in_progress", "completed", "expired"]).default("invited"),
+});
+
+export const insertAssessmentResponseSchema = createInsertSchema(assessmentResponses).extend({
+  assessmentAssignmentId: z.number(),
+  respondentId: z.number().optional(),
+  isSelfAssessment: z.boolean().default(false),
+  responseData: z.object({
+    answers: z.array(z.object({
+      questionId: z.number(),
+      question: z.string(),
+      answer: z.union([z.string(), z.number()]),
+      category: z.string(),
+    })),
+    comments: z.string().optional(),
+    timestamp: z.string(),
+  }),
+});
+
+export const insertAssessmentReportSchema = createInsertSchema(assessmentReports).extend({
+  assessmentAssignmentId: z.number(),
+  reportData: z.object({
+    summary: z.object({
+      overallScore: z.number(),
+      responseRate: z.number(),
+      completedResponses: z.number(),
+      pendingResponses: z.number(),
+      topStrengths: z.array(z.string()),
+      topDevelopmentAreas: z.array(z.string()),
+    }),
+    categoryScores: z.array(z.object({
+      category: z.string(),
+      selfScore: z.number(),
+      othersScore: z.number(),
+      gap: z.number(),
+    })),
+    questionDetails: z.array(z.object({
+      questionId: z.number(),
+      question: z.string(),
+      category: z.string(),
+      selfRating: z.number().optional(),
+      averageRating: z.number(),
+      responseCounts: z.record(z.number()),
+    })),
+    relationshipBreakdown: z.array(z.object({
+      relationship: z.string(),
+      count: z.number(),
+      averageScore: z.number(),
+    })).optional(),
+    comments: z.array(z.string()).optional(),
+  }),
 });

@@ -129,6 +129,48 @@ export interface IStorage {
   getAssessment(id: number): Promise<Assessment | undefined>;
   getAllAssessments(): Promise<Assessment[]>;
   updateAssessment(id: number, data: Partial<Assessment>): Promise<Assessment>;
+  
+  // 360 Assessment Management
+  create360Assessment(assessment: Omit<Assessment, "id">): Promise<Assessment>;
+  get360Assessments(): Promise<Assessment[]>;
+  assignAssessmentToUser(assignment: Omit<AssessmentAssignment, "id">): Promise<AssessmentAssignment>;
+  getAssessmentAssignment(id: number): Promise<AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+    respondents?: AssessmentRespondent[];
+    report?: AssessmentReport;
+  } | undefined>;
+  getUserAssessmentAssignments(userId: number): Promise<(AssessmentAssignment & {
+    assessment?: Assessment;
+  })[]>;
+  updateAssessmentAssignmentStatus(id: number, status: "pending" | "in_progress" | "completed" | "expired"): Promise<AssessmentAssignment>;
+  
+  // 360 Assessment Respondents
+  addAssessmentRespondent(respondent: Omit<AssessmentRespondent, "id" | "invitationToken">): Promise<AssessmentRespondent>;
+  getAssessmentRespondentByToken(token: string): Promise<AssessmentRespondent & {
+    assessmentAssignment?: AssessmentAssignment & {
+      assessment?: Assessment;
+    };
+  } | undefined>;
+  updateRespondentStatus(id: number, status: "invited" | "reminded" | "in_progress" | "completed" | "expired"): Promise<AssessmentRespondent>;
+  sendRespondentReminder(id: number): Promise<AssessmentRespondent>;
+  getAssessmentRespondents(assessmentAssignmentId: number): Promise<AssessmentRespondent[]>;
+  
+  // 360 Assessment Responses
+  submitAssessmentResponse(response: Omit<AssessmentResponse, "id" | "submittedAt">): Promise<AssessmentResponse>;
+  getAssessmentResponses(assessmentAssignmentId: number): Promise<AssessmentResponse[]>;
+  getRespondentResponse(respondentId: number): Promise<AssessmentResponse | undefined>;
+  getSelfAssessmentResponse(assessmentAssignmentId: number): Promise<AssessmentResponse | undefined>;
+  
+  // 360 Assessment Reports
+  generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport>;
+  getAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport | undefined>;
+  downloadAssessmentReport(assessmentAssignmentId: number): Promise<{
+    success: boolean;
+    url?: string;
+    error?: string;
+  }>;
 
   // Webinar Management
   createWebinar(webinar: Omit<Webinar, "id">): Promise<Webinar>;
@@ -830,6 +872,547 @@ export class DatabaseStorage implements IStorage {
       .where(eq(assessments.id, id))
       .returning();
     return updated;
+  }
+
+  // 360 Assessment Management
+  async create360Assessment(assessment: Omit<Assessment, "id">): Promise<Assessment> {
+    // Set the assessment type to 360-feedback and mark it as a 360 assessment
+    const data = {
+      ...assessment,
+      type: "360-feedback",
+      is360Assessment: true,
+    };
+    const [created] = await db.insert(assessments).values(data).returning();
+    return created;
+  }
+
+  async get360Assessments(): Promise<Assessment[]> {
+    return db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.is360Assessment, true))
+      .orderBy(desc(assessments.createdAt));
+  }
+
+  async assignAssessmentToUser(assignment: Omit<AssessmentAssignment, "id">): Promise<AssessmentAssignment> {
+    const [created] = await db.insert(assessmentAssignments).values({
+      ...assignment,
+      status: "pending",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+    return created;
+  }
+
+  async getAssessmentAssignment(id: number): Promise<AssessmentAssignment & {
+    assessment?: Assessment;
+    assignedToUser?: User;
+    assignedByUser?: User;
+    respondents?: AssessmentRespondent[];
+    report?: AssessmentReport;
+  } | undefined> {
+    try {
+      const [assignment] = await db.query.assessmentAssignments.findMany({
+        where: eq(assessmentAssignments.id, id),
+        with: {
+          assessment: true,
+          assignedToUser: true,
+          assignedByUser: true,
+          respondents: true,
+          report: true,
+        },
+      });
+      return assignment;
+    } catch (error) {
+      console.error("Error getting assessment assignment:", error);
+      throw error;
+    }
+  }
+
+  async getUserAssessmentAssignments(userId: number): Promise<(AssessmentAssignment & {
+    assessment?: Assessment;
+  })[]> {
+    try {
+      return db.query.assessmentAssignments.findMany({
+        where: eq(assessmentAssignments.assignedToUserId, userId),
+        with: {
+          assessment: true,
+        },
+        orderBy: desc(assessmentAssignments.createdAt),
+      });
+    } catch (error) {
+      console.error("Error getting user assessment assignments:", error);
+      throw error;
+    }
+  }
+
+  async updateAssessmentAssignmentStatus(
+    id: number, 
+    status: "pending" | "in_progress" | "completed" | "expired"
+  ): Promise<AssessmentAssignment> {
+    const [updated] = await db
+      .update(assessmentAssignments)
+      .set({ 
+        status, 
+        updatedAt: new Date(),
+        completedAt: status === "completed" ? new Date() : undefined,
+      })
+      .where(eq(assessmentAssignments.id, id))
+      .returning();
+    return updated;
+  }
+  
+  // 360 Assessment Respondents
+  async addAssessmentRespondent(
+    respondent: Omit<AssessmentRespondent, "id" | "invitationToken">
+  ): Promise<AssessmentRespondent> {
+    // Generate a unique token for the invitation
+    const token = crypto.randomBytes(32).toString('hex');
+    
+    const [created] = await db.insert(assessmentRespondents).values({
+      ...respondent,
+      invitationToken: token,
+      status: "invited",
+      invitedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+    
+    return created;
+  }
+
+  async getAssessmentRespondentByToken(token: string): Promise<AssessmentRespondent & {
+    assessmentAssignment?: AssessmentAssignment & {
+      assessment?: Assessment;
+    };
+  } | undefined> {
+    try {
+      const [respondent] = await db.query.assessmentRespondents.findMany({
+        where: eq(assessmentRespondents.invitationToken, token),
+        with: {
+          assessmentAssignment: {
+            with: {
+              assessment: true,
+            },
+          },
+        },
+      });
+      return respondent;
+    } catch (error) {
+      console.error("Error getting assessment respondent by token:", error);
+      throw error;
+    }
+  }
+
+  async updateRespondentStatus(
+    id: number, 
+    status: "invited" | "reminded" | "in_progress" | "completed" | "expired"
+  ): Promise<AssessmentRespondent> {
+    const [updated] = await db
+      .update(assessmentRespondents)
+      .set({ 
+        status, 
+        completedAt: status === "completed" ? new Date() : undefined,
+        updatedAt: new Date(),
+      })
+      .where(eq(assessmentRespondents.id, id))
+      .returning();
+    return updated;
+  }
+
+  async sendRespondentReminder(id: number): Promise<AssessmentRespondent> {
+    // In a real implementation, this would send an email reminder
+    const [updated] = await db
+      .update(assessmentRespondents)
+      .set({ 
+        status: "reminded", 
+        lastReminderSentAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(assessmentRespondents.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getAssessmentRespondents(assessmentAssignmentId: number): Promise<AssessmentRespondent[]> {
+    return db
+      .select()
+      .from(assessmentRespondents)
+      .where(eq(assessmentRespondents.assessmentAssignmentId, assessmentAssignmentId))
+      .orderBy(assessmentRespondents.createdAt);
+  }
+  
+  // 360 Assessment Responses
+  async submitAssessmentResponse(
+    response: Omit<AssessmentResponse, "id" | "submittedAt">
+  ): Promise<AssessmentResponse> {
+    const [created] = await db.insert(assessmentResponses).values({
+      ...response,
+      submittedAt: new Date(),
+      createdAt: new Date(),
+    }).returning();
+    
+    // If this is a respondent completing their assessment, update their status
+    if (response.respondentId) {
+      await this.updateRespondentStatus(response.respondentId, "completed");
+    }
+    
+    // Check if all respondents have completed their assessments
+    if (response.isSelfAssessment) {
+      await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "in_progress");
+    } else {
+      const respondents = await this.getAssessmentRespondents(response.assessmentAssignmentId);
+      const allCompleted = respondents.every(r => r.status === "completed");
+      
+      if (allCompleted) {
+        await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
+        // Generate the assessment report
+        await this.generateAssessmentReport(response.assessmentAssignmentId);
+      }
+    }
+    
+    return created;
+  }
+
+  async getAssessmentResponses(assessmentAssignmentId: number): Promise<AssessmentResponse[]> {
+    return db
+      .select()
+      .from(assessmentResponses)
+      .where(eq(assessmentResponses.assessmentAssignmentId, assessmentAssignmentId))
+      .orderBy(assessmentResponses.submittedAt);
+  }
+
+  async getRespondentResponse(respondentId: number): Promise<AssessmentResponse | undefined> {
+    const [response] = await db
+      .select()
+      .from(assessmentResponses)
+      .where(eq(assessmentResponses.respondentId, respondentId));
+    return response;
+  }
+
+  async getSelfAssessmentResponse(assessmentAssignmentId: number): Promise<AssessmentResponse | undefined> {
+    const [response] = await db
+      .select()
+      .from(assessmentResponses)
+      .where(and(
+        eq(assessmentResponses.assessmentAssignmentId, assessmentAssignmentId),
+        eq(assessmentResponses.isSelfAssessment, true)
+      ));
+    return response;
+  }
+  
+  // 360 Assessment Reports
+  async generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport> {
+    try {
+      // Get all responses for this assessment
+      const responses = await this.getAssessmentResponses(assessmentAssignmentId);
+      
+      // Get the assignment details
+      const assignment = await this.getAssessmentAssignment(assessmentAssignmentId);
+      
+      if (!assignment || !assignment.assessment) {
+        throw new Error("Assessment assignment not found");
+      }
+      
+      // Find the self-assessment response
+      const selfResponse = responses.find(r => r.isSelfAssessment);
+      
+      // Find all other responses (from peers, managers, etc.)
+      const otherResponses = responses.filter(r => !r.isSelfAssessment);
+      
+      // Get respondent information
+      const respondents = assignment.respondents || [];
+      
+      // Calculate the response rate
+      const responseRate = respondents.length > 0 
+        ? (otherResponses.length / respondents.length) * 100 
+        : 0;
+      
+      // Initialize category scores and question details
+      const categoryScores: {
+        category: string;
+        selfScore: number;
+        othersScore: number;
+        gap: number;
+      }[] = [];
+      
+      const questionDetails: {
+        questionId: number;
+        question: string;
+        category: string;
+        selfRating?: number;
+        averageRating: number;
+        responseCounts: Record<number, number>;
+      }[] = [];
+      
+      // Process responses by category
+      const categories: Record<string, {
+        selfTotal: number;
+        selfCount: number;
+        othersTotal: number;
+        othersCount: number;
+        questions: Record<number, {
+          question: string;
+          selfRating?: number;
+          othersRatings: number[];
+          responseCounts: Record<number, number>;
+        }>;
+      }> = {};
+      
+      // Process self-assessment responses
+      if (selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+        for (const answer of selfResponse.responseData.answers) {
+          if (!categories[answer.category]) {
+            categories[answer.category] = {
+              selfTotal: 0,
+              selfCount: 0,
+              othersTotal: 0,
+              othersCount: 0,
+              questions: {},
+            };
+          }
+          
+          if (!categories[answer.category].questions[answer.questionId]) {
+            categories[answer.category].questions[answer.questionId] = {
+              question: answer.question,
+              othersRatings: [],
+              responseCounts: {},
+            };
+          }
+          
+          if (typeof answer.answer === 'number') {
+            categories[answer.category].selfTotal += answer.answer;
+            categories[answer.category].selfCount++;
+            categories[answer.category].questions[answer.questionId].selfRating = answer.answer;
+          }
+        }
+      }
+      
+      // Process other responses
+      for (const response of otherResponses) {
+        if (response.responseData && response.responseData.answers) {
+          for (const answer of response.responseData.answers) {
+            if (!categories[answer.category]) {
+              categories[answer.category] = {
+                selfTotal: 0,
+                selfCount: 0,
+                othersTotal: 0,
+                othersCount: 0,
+                questions: {},
+              };
+            }
+            
+            if (!categories[answer.category].questions[answer.questionId]) {
+              categories[answer.category].questions[answer.questionId] = {
+                question: answer.question,
+                othersRatings: [],
+                responseCounts: {},
+              };
+            }
+            
+            if (typeof answer.answer === 'number') {
+              categories[answer.category].othersTotal += answer.answer;
+              categories[answer.category].othersCount++;
+              categories[answer.category].questions[answer.questionId].othersRatings.push(answer.answer);
+              
+              // Track response counts for this rating
+              const currentCount = categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] || 0;
+              categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] = currentCount + 1;
+            }
+          }
+        }
+      }
+      
+      // Calculate category scores and gather question details
+      for (const [category, data] of Object.entries(categories)) {
+        const selfScore = data.selfCount > 0 ? data.selfTotal / data.selfCount : 0;
+        const othersScore = data.othersCount > 0 ? data.othersTotal / data.othersCount : 0;
+        
+        categoryScores.push({
+          category,
+          selfScore,
+          othersScore,
+          gap: selfScore - othersScore,
+        });
+        
+        // Process question details
+        for (const [questionId, questionData] of Object.entries(data.questions)) {
+          const id = parseInt(questionId);
+          const averageRating = questionData.othersRatings.length > 0
+            ? questionData.othersRatings.reduce((sum, rating) => sum + rating, 0) / questionData.othersRatings.length
+            : 0;
+          
+          questionDetails.push({
+            questionId: id,
+            question: questionData.question,
+            category,
+            selfRating: questionData.selfRating,
+            averageRating,
+            responseCounts: questionData.responseCounts,
+          });
+        }
+      }
+      
+      // Find strengths and development areas based on ratings
+      const sortedQuestions = [...questionDetails].sort((a, b) => b.averageRating - a.averageRating);
+      
+      const topStrengths = sortedQuestions
+        .slice(0, 3)
+        .map(q => q.question);
+      
+      const topDevelopmentAreas = sortedQuestions
+        .slice(-3)
+        .map(q => q.question);
+      
+      // Create relationship breakdown
+      const relationshipBreakdown: {
+        relationship: string;
+        count: number;
+        averageScore: number;
+      }[] = [];
+      
+      // Group respondents by relationship
+      const relationshipGroups: Record<string, {
+        count: number;
+        totalScore: number;
+      }> = {};
+      
+      // Find responses and calculate scores by relationship
+      for (const respondent of respondents) {
+        const response = otherResponses.find(r => r.respondentId === respondent.id);
+        
+        if (response && response.responseData && response.responseData.answers) {
+          if (!relationshipGroups[respondent.relationship]) {
+            relationshipGroups[respondent.relationship] = {
+              count: 0,
+              totalScore: 0,
+            };
+          }
+          
+          let total = 0;
+          let count = 0;
+          
+          for (const answer of response.responseData.answers) {
+            if (typeof answer.answer === 'number') {
+              total += answer.answer;
+              count++;
+            }
+          }
+          
+          if (count > 0) {
+            relationshipGroups[respondent.relationship].count++;
+            relationshipGroups[respondent.relationship].totalScore += (total / count);
+          }
+        }
+      }
+      
+      // Calculate average scores for each relationship type
+      for (const [relationship, data] of Object.entries(relationshipGroups)) {
+        if (data.count > 0) {
+          relationshipBreakdown.push({
+            relationship,
+            count: data.count,
+            averageScore: data.totalScore / data.count,
+          });
+        }
+      }
+      
+      // Gather any comments
+      const comments: string[] = [];
+      
+      for (const response of responses) {
+        if (response.responseData && response.responseData.comments) {
+          comments.push(response.responseData.comments);
+        }
+      }
+      
+      // Create the report data
+      const reportData = {
+        summary: {
+          overallScore: categoryScores.reduce((sum, cat) => sum + cat.othersScore, 0) / categoryScores.length,
+          responseRate,
+          completedResponses: otherResponses.length,
+          pendingResponses: respondents.length - otherResponses.length,
+          topStrengths,
+          topDevelopmentAreas,
+        },
+        categoryScores,
+        questionDetails,
+        relationshipBreakdown,
+        comments,
+      };
+      
+      // Check if a report already exists
+      const existingReport = await this.getAssessmentReport(assessmentAssignmentId);
+      
+      if (existingReport) {
+        // Update the existing report
+        const [updated] = await db
+          .update(assessmentReports)
+          .set({
+            reportData,
+            updatedAt: new Date(),
+          })
+          .where(eq(assessmentReports.id, existingReport.id))
+          .returning();
+        
+        return updated;
+      } else {
+        // Create a new report
+        const [created] = await db.insert(assessmentReports).values({
+          assessmentAssignmentId,
+          reportData,
+          generatedAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }).returning();
+        
+        return created;
+      }
+    } catch (error) {
+      console.error("Error generating assessment report:", error);
+      throw error;
+    }
+  }
+
+  async getAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport | undefined> {
+    const [report] = await db
+      .select()
+      .from(assessmentReports)
+      .where(eq(assessmentReports.assessmentAssignmentId, assessmentAssignmentId));
+    
+    return report;
+  }
+
+  async downloadAssessmentReport(assessmentAssignmentId: number): Promise<{
+    success: boolean;
+    url?: string;
+    error?: string;
+  }> {
+    try {
+      // Get the report
+      const report = await this.getAssessmentReport(assessmentAssignmentId);
+      
+      if (!report) {
+        return {
+          success: false,
+          error: "Report not found",
+        };
+      }
+      
+      // In a real implementation, this would generate a PDF and return a URL
+      // For now, we'll just return a mock URL
+      return {
+        success: true,
+        url: `/api/reports/download/${assessmentAssignmentId}`,
+      };
+    } catch (error) {
+      console.error("Error downloading assessment report:", error);
+      return {
+        success: false,
+        error: "Error generating report for download",
+      };
+    }
   }
 
   // Webinar Management
