@@ -61,13 +61,31 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
 
   // Fetch assessment questions
   const { data: assessmentData, isLoading: isLoadingQuestions, error: questionsError } = useQuery({
-    queryKey: ['/api/assessments-360/assignments', assignmentId, 'assessment'],
+    queryKey: [`/api/assessments-360/assignments/${assignmentId}/assessment`],
     enabled: !!assignmentId,
   });
 
   // Log data for debugging
   console.log(`Loading assessment questions for assignment: ${assignmentId}`, 
     { success: assessmentData?.success, hasData: !!assessmentData?.data, error: questionsError });
+    
+  // For debugging - make a direct fetch to verify the endpoint is working
+  useEffect(() => {
+    if (assignmentId) {
+      const checkEndpoint = async () => {
+        try {
+          console.log(`Checking endpoint: /api/assessments-360/assignments/${assignmentId}/assessment`);
+          const response = await fetch(`/api/assessments-360/assignments/${assignmentId}/assessment`);
+          const result = await response.json();
+          console.log("Direct fetch result:", result);
+        } catch (error) {
+          console.error("Error with direct fetch:", error);
+        }
+      };
+      
+      checkEndpoint();
+    }
+  }, [assignmentId]);
 
   // Fetch any existing self assessment response
   const { data: existingResponseData, isLoading: isLoadingExistingResponse, error: existingResponseError } = useQuery({

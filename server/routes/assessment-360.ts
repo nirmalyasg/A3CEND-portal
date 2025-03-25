@@ -127,12 +127,16 @@ assessment360Router.get("/assignments/:id", requireAuth, async (req: Request, re
 // New endpoint to get assessment details for a specific assignment
 assessment360Router.get("/assignments/:id/assessment", requireAuth, async (req: Request, res: Response) => {
   try {
+    console.log(`[360 Router] Fetching assessment for assignment ID: ${req.params.id}, User: ${req.user?.id}`);
     const assignmentId = parseInt(req.params.id);
     const assignment = await storage.getAssessmentAssignment(assignmentId);
     
     if (!assignment) {
+      console.log(`[360 Router] Assignment not found: ${assignmentId}`);
       return res.status(404).json({ success: false, error: "Assessment assignment not found" });
     }
+    
+    console.log(`[360 Router] Assignment found: ${assignmentId}, Assessment ID: ${assignment.assessmentId}`);
     
     // Check if the user is authorized to view this assessment
     const userId = req.user?.id;
@@ -140,14 +144,25 @@ assessment360Router.get("/assignments/:id/assessment", requireAuth, async (req: 
     const isAssignedUser = assignment.assignedToUserId === userId;
     const isAssignedBy = assignment.assignedByUserId === userId;
     
+    console.log(`[360 Router] Auth check: UserID=${userId}, isAdmin=${isAdmin}, isAssignedUser=${isAssignedUser}, isAssignedBy=${isAssignedBy}`);
+    
     if (!isAdmin && !isAssignedUser && !isAssignedBy) {
+      console.log(`[360 Router] Authorization failed for User ${userId} to view assignment ${assignmentId}`);
       return res.status(403).json({ success: false, error: "Not authorized to view this assessment" });
     }
     
     // Get assessment details
     if (!assignment.assessment) {
+      console.log(`[360 Router] Assignment ${assignmentId} has no associated assessment`);
       return res.status(404).json({ success: false, error: "Assessment details not found" });
     }
+    
+    console.log(`[360 Router] Returning assessment details: ${JSON.stringify({
+      id: assignment.assessment.id,
+      title: assignment.assessment.title,
+      type: assignment.assessment.type,
+      questionCount: assignment.assessment.questions?.length || 0
+    })}`);
     
     res.json({ 
       success: true, 

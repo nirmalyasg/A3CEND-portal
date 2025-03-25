@@ -920,6 +920,8 @@ export class DatabaseStorage implements IStorage {
     report?: AssessmentReport;
   } | undefined> {
     try {
+      console.log(`[Storage] Getting assessment assignment with ID: ${id}`);
+      
       const [assignment] = await db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.id, id),
         with: {
@@ -930,6 +932,20 @@ export class DatabaseStorage implements IStorage {
           report: true,
         },
       });
+      
+      if (!assignment) {
+        console.log(`[Storage] No assignment found with ID: ${id}`);
+        return undefined;
+      }
+      
+      console.log(`[Storage] Found assignment: ${JSON.stringify({
+        id: assignment.id,
+        assessmentId: assignment.assessmentId,
+        status: assignment.status,
+        hasAssessment: !!assignment.assessment,
+        hasQuestions: assignment.assessment?.questions?.length || 0
+      })}`);
+      
       return assignment;
     } catch (error) {
       console.error("Error getting assessment assignment:", error);
