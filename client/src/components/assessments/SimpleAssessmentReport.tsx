@@ -264,7 +264,9 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
           
           {/* Question text displayed below chart in box */}
           <div className="mt-2 mb-6 p-4 border border-gray-200 rounded-md bg-gray-50">
-            <p className="text-md font-medium text-center">{currentQuestion.question}</p>
+            <p className="text-md font-medium text-center" style={{ wordBreak: 'break-word' }}>
+              "{currentQuestion?.question || "Loading question..."}"
+            </p>
           </div>
           
           {/* Feedback Section */}
