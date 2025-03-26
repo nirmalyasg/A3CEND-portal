@@ -129,6 +129,7 @@ export default function AssessmentAssignmentPage() {
             respondentId: number;
             relationship: string;
             rating: number;
+            comments?: string;
           }[];
         }[];
         relationshipBreakdown?: {
