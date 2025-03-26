@@ -1171,10 +1171,25 @@ export class DatabaseStorage implements IStorage {
     }
     
     // Check if all respondents have completed their assessments
+    const respondents = await this.getAssessmentRespondents(response.assessmentAssignmentId);
+    
     if (response.isSelfAssessment) {
-      await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "in_progress");
+      // Previously always setting to "in_progress" regardless of completion status
+      // Now check if respondents exist and if they've all completed their assessments
+      if (respondents.length > 0) {
+        const allCompleted = respondents.every(r => r.status === "completed");
+        if (allCompleted) {
+          await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
+          // Generate the assessment report
+          await this.generateAssessmentReport(response.assessmentAssignmentId);
+        } else {
+          await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "in_progress");
+        }
+      } else {
+        // Mark as completed if there are no respondents (self-assessment only)
+        await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
+      }
     } else {
-      const respondents = await this.getAssessmentRespondents(response.assessmentAssignmentId);
       const allCompleted = respondents.every(r => r.status === "completed");
       
       if (allCompleted) {

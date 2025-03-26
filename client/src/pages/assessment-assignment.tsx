@@ -303,9 +303,17 @@ export default function AssessmentAssignmentPage() {
   const isReportAvailable = !!assignment.report;
   const pendingRespondents = assignment.respondents?.filter(r => r.status !== "completed") || [];
   const completedRespondents = assignment.respondents?.filter(r => r.status === "completed") || [];
-  const completionPercentage = assignment.respondents?.length 
-    ? Math.round((completedRespondents.length / assignment.respondents.length) * 100) 
-    : 0;
+  
+  // Calculate completion percentage including self-assessment status
+  let completionPercentage = 0;
+  const totalItems = (assignment.respondents?.length || 0) + 1; // +1 for self-assessment
+  
+  // Get number of completed items (completed respondents + self assessment if completed)
+  const selfAssessmentCompleted = assignment.status === "in_progress" || assignment.status === "completed";
+  const completedItems = completedRespondents.length + (selfAssessmentCompleted ? 1 : 0);
+  
+  // Calculate percentage
+  completionPercentage = Math.round((completedItems / totalItems) * 100);
 
   return (
     <DashboardLayout>
@@ -409,6 +417,16 @@ export default function AssessmentAssignmentPage() {
                             <h3 className="text-lg font-medium mb-2">Instructions</h3>
                             <p>{assignment.assessment.description || "Please rate yourself on the following competencies."}</p>
                           </div>
+                          
+                          {assignment.status === "completed" && (
+                            <Alert className="bg-green-50 border-green-200">
+                              <CheckCircle className="h-4 w-4 text-green-600" />
+                              <AlertTitle>Self Assessment Completed</AlertTitle>
+                              <AlertDescription>
+                                Your self assessment has been completed. You can still view and edit your responses.
+                              </AlertDescription>
+                            </Alert>
+                          )}
                           
                           <SelfAssessmentForm 
                             assessmentId={assignment.assessmentId} 
