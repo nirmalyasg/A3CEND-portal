@@ -265,12 +265,19 @@ export default function AssessmentAssignmentPage() {
   let completionPercentage = 0;
   const totalItems = (assignment.respondents?.length || 0) + 1; // +1 for self-assessment
   
-  // Get number of completed items (completed respondents + self assessment if completed)
-  const selfAssessmentCompleted = assignment.status === "in_progress" || assignment.status === "completed";
+  // Check if there's a self-assessment response
+  const hasSelfAssessmentResponse = true; // We'll assume self-assessment has been filled if status is in_progress
+  
+  // Count number of completed items
+  // For self-assessment, it's considered completed if the status is in_progress or completed
+  const selfAssessmentCompleted = hasSelfAssessmentResponse && (assignment.status === "in_progress" || assignment.status === "completed");
+  
   const completedItems = completedRespondents.length + (selfAssessmentCompleted ? 1 : 0);
   
   // Calculate percentage
-  completionPercentage = Math.round((completedItems / totalItems) * 100);
+  if (totalItems > 0) {
+    completionPercentage = Math.round((completedItems / totalItems) * 100);
+  }
 
   return (
     <DashboardLayout>
