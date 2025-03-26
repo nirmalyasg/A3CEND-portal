@@ -278,6 +278,9 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     const relationshipCounts: { [key: string]: number } = {};
     const relationshipRatingsDetail: { [key: string]: { respondentId: number; rating: number; comments?: string; }[] } = {};
     
+    // Track all responses for more detailed analysis
+    const allResponses: { relationship: string; rating: number; comments?: string; }[] = [];
+    
     // Process relationships if available
     if (currentQuestion.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
       // Log relationship data for debugging
@@ -291,9 +294,16 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
       
       // Group ratings by relationship type
       currentQuestion.relationshipRatings.forEach(r => {
-        if (r.relationship === 'self') return; // Skip self ratings
+        if (r.relationship === 'self') return; // Skip self ratings in the relationship calculations
         
         const formattedRelationship = formatRelationship(r.relationship);
+        
+        // Add to all responses for detailed view
+        allResponses.push({
+          relationship: formattedRelationship,
+          rating: r.rating,
+          comments: r.comments
+        });
         
         // Initialize arrays and counters if needed
         if (!relationshipData[formattedRelationship]) {
@@ -328,6 +338,16 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
       console.log('[Report] No relationship ratings found for this question');
     }
     
+    // Calculate average of all other respondents combined
+    const othersTotal = Object.values(relationshipData).reduce((sum, val) => sum + val, 0);
+    const othersCount = Object.values(relationshipData).length;
+    const othersAverage = othersCount > 0 ? parseFloat((othersTotal / othersCount).toFixed(1)) : 0;
+    
+    // Add "Others" category which is the average of all non-self ratings
+    if (othersCount > 0) {
+      relationshipData['Others'] = othersAverage;
+    }
+    
     // Always include these common relationship types in the chart for consistency
     const commonRelationships = ['Peer', 'Manager', 'Direct Report'];
     commonRelationships.forEach(rel => {
@@ -338,17 +358,48 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     });
     
     // Log the final chart data for debugging
-    console.log('[Report] Final chart data:', { Self: selfRating, ...relationshipData });
+    console.log('[Report] Final chart data:', { Self: selfRating, Others: othersAverage, ...relationshipData });
     
-    // Create the chart data array with a single item
-    return [{
+    // Create the simplified chart data for Self vs Others comparison
+    const simplifiedChartData = [{
+      name: "Rating",
+      Self: selfRating,
+      Others: othersAverage
+    }];
+    
+    // Create the detailed chart data with relationship breakdowns
+    const detailedChartData = [{
       name: "Rating",
       Self: selfRating,
       ...relationshipData
     }];
+    
+    // Store the relationship details for feedback section
+    const feedbackDetails = {
+      allResponses,
+      relationshipAverages: relationshipData,
+      relationshipCounts,
+      relationshipRatingsDetail
+    };
+    
+    return {
+      simplified: simplifiedChartData,
+      detailed: detailedChartData,
+      feedback: feedbackDetails
+    };
   };
   
-  const chartData = getQuestionChartData();
+  // Get the processed chart data for the current question
+  const chartData = getQuestionChartData() as {
+    simplified: { name: string; Self: number; Others: number; }[];
+    detailed: { name: string; Self: number; [key: string]: number }[];
+    feedback: {
+      allResponses: { relationship: string; rating: number; comments?: string }[];
+      relationshipAverages: { [key: string]: number };
+      relationshipCounts: { [key: string]: number };
+      relationshipRatingsDetail: { [key: string]: { respondentId: number; rating: number; comments?: string; }[] };
+    };
+  };
   
   return (
     <div className="space-y-8">
@@ -433,13 +484,52 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
             </h3>
           </div>
           
-          {/* Bar chart comparing ratings by relationship */}
+          {/* Bar chart comparing self and others' ratings */}
           <div className="w-full h-[300px] bg-white rounded-lg">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
-                data={chartData}
+                data={chartData.simplified}
                 margin={{ top: 10, right: 30, left: 20, bottom: 20 }}
-                barSize={45}
+                barSize={60}
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                <YAxis 
+                  domain={[0, 5]} 
+                  ticks={[0, 1, 2, 3, 4, 5]} 
+                  axisLine={false} 
+                  tickLine={false}
+                  tickFormatter={(value) => value.toFixed(0)}
+                />
+                <Tooltip 
+                  formatter={(value) => typeof value === 'number' ? value.toFixed(1) : value} 
+                  contentStyle={{ 
+                    backgroundColor: '#fff',
+                    borderRadius: '6px',
+                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+                    border: 'none'
+                  }}
+                />
+                <Legend 
+                  verticalAlign="top" 
+                  align="center"
+                  wrapperStyle={{
+                    paddingBottom: '15px'
+                  }}
+                />
+                <Bar dataKey="Self" fill="#6366f1" name="Self (You)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Others" fill="#10b981" name="Others' Average" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          
+          {/* Detailed breakdown by relationship type */}
+          <div className="w-full h-[250px] bg-white rounded-lg mt-6">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={chartData.detailed}
+                margin={{ top: 10, right: 30, left: 20, bottom: 20 }}
+                barSize={40}
               >
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} />
@@ -470,6 +560,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                 <Bar dataKey="Peer" fill="#10b981" name="Peers" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="Manager" fill="#f59e0b" name="Manager" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="Direct Report" fill="#8b5cf6" name="Direct Reports" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Others" fill="#64748b" name="Other Relationships" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
