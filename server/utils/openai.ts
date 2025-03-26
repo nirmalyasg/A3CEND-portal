@@ -406,6 +406,362 @@ Format as JSON:
  * @param assessmentContent Text content of the assessment report
  * @returns Structured insights including summary, strengths, and development areas
  */
+/**
+ * Intelligently chunks a large document into meaningful sections
+ * @param fullText Full text content of the document
+ * @param maxChunkSize Maximum size of each chunk in characters
+ * @returns Array of text chunks with metadata
+ */
+interface TextChunk {
+  text: string;
+  sectionTitle?: string;
+  importance: number;
+  position: number;
+}
+
+function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk[] {
+  console.log(`Starting document chunking (total length: ${fullText.length} chars)`);
+  
+  // Define section patterns to look for
+  const sectionPatterns = [
+    { pattern: /(?:executive\s+summary|summary\s+of\s+findings|assessment\s+summary|overview)/i, title: "Summary", importance: 5 },
+    { pattern: /(?:strengths|areas\s+of\s+strength|strong\s+competencies|key\s+strengths|positive\s+attributes)/i, title: "Strengths", importance: 5 },
+    { pattern: /(?:development\s+areas|areas\s+for\s+improvement|improvement\s+opportunities|weaknesses|areas\s+to\s+develop|growth\s+opportunities)/i, title: "Development Areas", importance: 5 },
+    { pattern: /(?:competencies|skills\s+assessment|competency\s+evaluation|skill\s+profile|capabilities|abilities)/i, title: "Competencies", importance: 4 },
+    { pattern: /(?:recommendations|suggested\s+actions|development\s+plan|action\s+items|next\s+steps|coaching\s+advice)/i, title: "Recommendations", importance: 4 },
+    { pattern: /(?:performance\s+metrics|ratings|numerical\s+scores|assessment\s+ratings|evaluation\s+scores)/i, title: "Ratings", importance: 3 },
+    { pattern: /(?:conclusion|final\s+thoughts|overall\s+assessment|summary\s+conclusion|closing\s+remarks)/i, title: "Conclusion", importance: 3 },
+    { pattern: /(?:leadership\s+skills|leadership\s+competencies|leadership\s+abilities|management\s+skills)/i, title: "Leadership", importance: 4 },
+    { pattern: /(?:technical\s+skills|technical\s+competencies|technical\s+abilities|technical\s+knowledge)/i, title: "Technical Skills", importance: 4 },
+    { pattern: /(?:interpersonal\s+skills|communication\s+skills|teamwork|collaboration)/i, title: "Interpersonal Skills", importance: 4 }
+  ];
+  
+  // Create chunks array
+  let chunks: TextChunk[] = [];
+  
+  // Always include introduction (first chunk)
+  const introSize = Math.min(fullText.length, 2000);
+  chunks.push({
+    text: fullText.substring(0, introSize),
+    sectionTitle: "Introduction",
+    importance: 4,
+    position: 0
+  });
+  
+  // Find sections based on patterns
+  sectionPatterns.forEach(({ pattern, title, importance }) => {
+    const regex = new RegExp(pattern, 'gi');
+    let match: RegExpExecArray | null;
+    
+    // Find all matches of this pattern
+    while ((match = regex.exec(fullText)) !== null) {
+      if (match.index === undefined) continue;
+      
+      // Determine chunk boundaries
+      const startPos = Math.max(0, match.index - 500); // Include some context before
+      const remainingLength = fullText.length - startPos;
+      const endPos = Math.min(fullText.length, startPos + Math.min(maxChunkSize, remainingLength));
+      
+      // Get the chunk text
+      const chunkText = fullText.substring(startPos, endPos);
+      
+      // Add to chunks array with metadata
+      chunks.push({
+        text: chunkText,
+        sectionTitle: title,
+        importance: importance,
+        position: match.index
+      });
+    }
+  });
+  
+  // Sort chunks by position to maintain document order
+  chunks.sort((a, b) => a.position - b.position);
+  
+  // Deduplicate heavily overlapping chunks
+  const finalChunks: TextChunk[] = [];
+  const overlapThreshold = 0.7; // 70% overlap threshold
+  
+  chunks.forEach((chunk, index) => {
+    // Skip if this chunk is too similar to the previous one
+    if (index > 0) {
+      const prevChunk = chunks[index - 1];
+      const smallerLength = Math.min(chunk.text.length, prevChunk.text.length);
+      const overlapSize = smallerLength * overlapThreshold;
+      
+      // Check if chunk overlaps significantly with previous
+      if (
+        chunk.text.substring(0, overlapSize) === 
+        prevChunk.text.substring(prevChunk.text.length - overlapSize)
+      ) {
+        // Skip this chunk as it heavily overlaps
+        return;
+      }
+    }
+    
+    finalChunks.push(chunk);
+  });
+  
+  console.log(`Created ${finalChunks.length} chunks after deduplication`);
+  return finalChunks;
+}
+
+/**
+ * Analyzes assessment report chunks with OpenAI and merges results
+ * @param chunks Array of document chunks to analyze
+ * @returns Merged analysis results
+ */
+async function analyzeDocumentChunks(chunks: TextChunk[]): Promise<{
+  summary: string;
+  strengths: string[];
+  developmentAreas: string[];
+  recommendations: string[];
+}> {
+  // Define maximum tokens for each model
+  const GPT4_MAX_TOKENS = 6000;
+  
+  // Skip if no chunks
+  if (!chunks.length) {
+    throw new Error("No document chunks to analyze");
+  }
+  
+  // If only one small chunk exists, analyze directly
+  if (chunks.length === 1 && chunks[0].text.length < 5000) {
+    return analyzeAssessmentChunk(chunks[0].text);
+  }
+  
+  console.log(`Processing ${chunks.length} document chunks`);
+  
+  // Sort chunks by importance
+  const sortedChunks = [...chunks].sort((a, b) => {
+    // First priority: importance
+    if (b.importance !== a.importance) {
+      return b.importance - a.importance;
+    }
+    // Second priority: position (earlier in document)
+    return a.position - b.position;
+  });
+  
+  // Take most important chunks up to token limit
+  const selectedChunks: TextChunk[] = [];
+  let currentTokenEstimate = 0;
+  
+  for (const chunk of sortedChunks) {
+    // Very rough token estimate (chars/4)
+    const chunkTokens = Math.ceil(chunk.text.length / 4);
+    
+    if (currentTokenEstimate + chunkTokens <= GPT4_MAX_TOKENS) {
+      selectedChunks.push(chunk);
+      currentTokenEstimate += chunkTokens;
+    } else if (selectedChunks.length === 0) {
+      // If first chunk is already too big, truncate it
+      const truncatedChunk = {
+        ...chunk,
+        text: chunk.text.substring(0, GPT4_MAX_TOKENS * 4) + "...[truncated]"
+      };
+      selectedChunks.push(truncatedChunk);
+      break;
+    }
+  }
+  
+  // For single chunk analysis
+  if (selectedChunks.length === 1) {
+    console.log(`Analyzing single chunk (${selectedChunks[0].text.length} chars)`);
+    return analyzeAssessmentChunk(selectedChunks[0].text);
+  }
+  
+  // For multiple chunks, analyze each one and merge results
+  console.log(`Analyzing ${selectedChunks.length} chunks individually`);
+  
+  const chunkResults = await Promise.all(
+    selectedChunks.map(async (chunk) => {
+      try {
+        const sectionTitle = chunk.sectionTitle || "Document Section";
+        console.log(`Analyzing chunk: ${sectionTitle} (${chunk.text.length} chars)`);
+        return await analyzeAssessmentChunk(chunk.text, `This is the ${sectionTitle} section of an assessment report.`);
+      } catch (error) {
+        console.error(`Error analyzing chunk (${chunk.sectionTitle || "unnamed"}):`, error);
+        // Return empty results for failed chunks
+        return {
+          summary: "",
+          strengths: [],
+          developmentAreas: [],
+          recommendations: []
+        };
+      }
+    })
+  );
+  
+  // Merge results
+  console.log("Merging analysis results from all chunks");
+  
+  // Collect all items
+  const allStrengths = chunkResults.flatMap(r => r.strengths).filter(Boolean);
+  const allDevelopmentAreas = chunkResults.flatMap(r => r.developmentAreas).filter(Boolean);
+  const allRecommendations = chunkResults.flatMap(r => r.recommendations).filter(Boolean);
+  
+  // Remove duplicates (case-insensitive)
+  const uniqueItems = <T>(items: T[]): T[] => {
+    const seen = new Set<string>();
+    return items.filter(item => {
+      const itemStr = String(item).toLowerCase();
+      if (seen.has(itemStr)) return false;
+      seen.add(itemStr);
+      return true;
+    });
+  };
+  
+  const uniqueStrengths = uniqueItems(allStrengths);
+  const uniqueDevelopmentAreas = uniqueItems(allDevelopmentAreas);
+  const uniqueRecommendations = uniqueItems(allRecommendations);
+  
+  // Generate meta-summary
+  let metaSummary = "";
+  try {
+    // Create a summary of summaries
+    const allSummaries = chunkResults.map(r => r.summary).filter(Boolean).join("\n\n");
+    
+    // If summaries are substantial, create a meta-summary
+    if (allSummaries.length > 100) {
+      console.log("Generating meta-summary from all chunk summaries");
+      const metaResponse = await openai.chat.completions.create({
+        model: "gpt-3.5-turbo", // Use 3.5 for cost efficiency on this step
+        messages: [
+          {
+            role: "system",
+            content: "You are an expert at summarizing assessment reports. Create a concise 2-3 sentence overview of the following assessment summaries."
+          },
+          {
+            role: "user",
+            content: allSummaries
+          }
+        ],
+        temperature: 0.3,
+        max_tokens: 150
+      });
+      
+      metaSummary = metaResponse.choices[0]?.message?.content || "";
+    }
+  } catch (error) {
+    console.error("Error generating meta-summary:", error);
+    // Use first chunk summary as fallback
+    metaSummary = chunkResults[0]?.summary || "Assessment analysis completed but could not generate a complete summary.";
+  }
+  
+  // Limit to top items (most frequently mentioned)
+  const topN = (items: string[], n: number = 5): string[] => items.slice(0, n);
+  
+  return {
+    summary: metaSummary || chunkResults[0]?.summary || "Analysis based on key sections of the assessment document.",
+    strengths: topN(uniqueStrengths),
+    developmentAreas: topN(uniqueDevelopmentAreas),
+    recommendations: topN(uniqueRecommendations)
+  };
+}
+
+/**
+ * Analyze a single chunk of assessment content
+ * @param chunkText The text content to analyze
+ * @param contextHint Optional hint about the content
+ * @returns Analysis results
+ */
+async function analyzeAssessmentChunk(
+  chunkText: string, 
+  contextHint: string = ""
+): Promise<{
+  summary: string;
+  strengths: string[];
+  developmentAreas: string[];
+  recommendations: string[];
+}> {
+  try {
+    // Validate content
+    if (!chunkText || chunkText.length < 100) {
+      throw new Error(`Content too short to analyze (${chunkText.length} chars)`);
+    }
+    
+    // Add context to system prompt
+    let systemPrompt = `You are an expert assessment analyst specializing in professional development and competency evaluations.
+Analyze the assessment report content and extract key insights about the individual's strengths and development areas.`;
+
+    if (contextHint) {
+      systemPrompt += `\n\n${contextHint}`;
+    }
+    
+    systemPrompt += `\n\nFormat your response EXACTLY as a JSON object with this structure:
+{
+  "summary": "A concise overview of this content (1-2 sentences)",
+  "strengths": ["List specific strength areas identified", "Include 2-4 key strengths"],
+  "developmentAreas": ["List specific development areas identified", "Include 2-4 key development needs"],
+  "recommendations": ["Specific development recommendations", "Include 2-4 actionable suggestions"]
+}
+
+Guidelines:
+- Be specific and concrete (avoid vague statements)
+- Use professional development terminology
+- Base all insights strictly on the content provided
+- Focus on competencies, skills, and behavioral patterns
+- Identify patterns across different sections if present
+- Ensure recommendations directly address development areas`;
+
+    // Timeout handling
+    const timeoutDuration = 60000; // 60 seconds
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => {
+        reject(new Error(`OpenAI request timed out after ${timeoutDuration/1000} seconds`));
+      }, timeoutDuration);
+    });
+    
+    // Make API request
+    const apiPromise = openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: chunkText }
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.3,
+      max_tokens: 1000
+    });
+    
+    // Race against timeout
+    const response = await Promise.race([apiPromise, timeoutPromise]);
+    
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("Empty response from OpenAI");
+    }
+    
+    try {
+      const result = JSON.parse(content);
+      
+      // Validate structure
+      if (!result.summary || !Array.isArray(result.strengths) || 
+          !Array.isArray(result.developmentAreas) || !Array.isArray(result.recommendations)) {
+        throw new Error("Invalid response structure");
+      }
+      
+      return {
+        summary: result.summary,
+        strengths: result.strengths,
+        developmentAreas: result.developmentAreas,
+        recommendations: result.recommendations
+      };
+    } catch (parseError) {
+      console.error("Failed to parse OpenAI response:", parseError);
+      throw new Error("Failed to parse analysis results");
+    }
+  } catch (error) {
+    console.error("Error in chunk analysis:", error);
+    throw error;
+  }
+}
+
+/**
+ * Analyzes an assessment report to extract insights about a user's strengths and development areas
+ * @param assessmentContent Text content of the assessment report
+ * @returns Structured insights including summary, strengths, and development areas
+ */
 async function analyzeAssessmentReport(assessmentContent: string): Promise<{
   summary: string;
   strengths: string[];
@@ -420,94 +776,11 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
 
     console.log("Starting assessment report analysis with text length:", assessmentContent.length);
     
-    // Handle very large documents by chunking and processing only key sections
-    let contentToAnalyze = assessmentContent;
-    let isLargeDocument = false;
-    
     // Document size thresholds
-    const LARGE_DOC_THRESHOLD = 100000; // 100K chars
-    const MAX_GPT4_SIZE = 60000; // Safe size for GPT-4
+    const LARGE_DOC_THRESHOLD = 20000; // 20K chars - reduced from previous to enable more chunking
     
-    if (assessmentContent.length > LARGE_DOC_THRESHOLD) {
-      isLargeDocument = true;
-      console.log(`Very large document detected (${assessmentContent.length} chars). Performing intelligent extraction.`);
-      
-      // Try to identify key sections from the document to extract
-      // Look for sections like "Summary", "Competencies", "Strengths", "Development Areas", etc.
-      const sectionPatterns = [
-        { pattern: /(?:executive\s+summary|summary\s+of\s+findings|assessment\s+summary)/i, importance: 5 },
-        { pattern: /(?:strengths|areas\s+of\s+strength|strong\s+competencies|key\s+strengths)/i, importance: 5 },
-        { pattern: /(?:development\s+areas|areas\s+for\s+improvement|improvement\s+opportunities|weaknesses|areas\s+to\s+develop)/i, importance: 5 },
-        { pattern: /(?:competencies|skills\s+assessment|competency\s+evaluation|skill\s+profile)/i, importance: 4 },
-        { pattern: /(?:recommendations|suggested\s+actions|development\s+plan|action\s+items)/i, importance: 4 },
-        { pattern: /(?:performance\s+metrics|ratings|numerical\s+scores|assessment\s+ratings)/i, importance: 3 },
-        { pattern: /(?:conclusion|final\s+thoughts|overall\s+assessment|summary\s+conclusion)/i, importance: 3 }
-      ];
-      
-      // Extract chunks of text around key sections
-      let extractedChunks: string[] = [];
-      const chunkWindowSize = 3000; // Characters before and after the matched section
-      
-      // First extract intro (first 5000 chars)
-      extractedChunks.push(assessmentContent.substring(0, 5000));
-      
-      // Then find and extract sections
-      sectionPatterns.forEach(({ pattern, importance }) => {
-        // Create an array to hold all matches
-        let allMatches: RegExpExecArray[] = [];
-        const regex = new RegExp(pattern, 'gi');
-        let match: RegExpExecArray | null;
-        
-        // Use exec in a loop to find all matches
-        while ((match = regex.exec(assessmentContent)) !== null) {
-          if (match.index !== undefined) {
-            allMatches.push(match);
-          }
-        }
-        
-        // Process each match
-        allMatches.forEach(match => {
-          if (match.index === undefined) return;
-          
-          const startPos = Math.max(0, match.index - chunkWindowSize);
-          const endPos = Math.min(assessmentContent.length, match.index + chunkWindowSize);
-          
-          // Extract the section with context
-          extractedChunks.push(assessmentContent.substring(startPos, endPos));
-        });
-      });
-      
-      // Combine chunks, remove duplicates using a simple approach that works with ES5
-      const uniqueChunksMap: {[key: string]: boolean} = {};
-      const uniqueChunks = extractedChunks.filter(chunk => {
-        if (uniqueChunksMap[chunk]) {
-          return false;
-        }
-        uniqueChunksMap[chunk] = true;
-        return true;
-      });
-      
-      let combinedChunks = uniqueChunks.join("\n\n");
-      
-      // If still too large, truncate
-      if (combinedChunks.length > MAX_GPT4_SIZE) {
-        combinedChunks = combinedChunks.substring(0, MAX_GPT4_SIZE) + 
-          "\n\n... [Document truncated due to size. Analysis based on available sections.]\n\n";
-      }
-      
-      contentToAnalyze = combinedChunks;
-      console.log(`Extracted ${contentToAnalyze.length} characters from key sections for analysis`);
-    } else if (assessmentContent.length > MAX_GPT4_SIZE) {
-      // For moderately large documents, simple truncation
-      contentToAnalyze = assessmentContent.substring(0, MAX_GPT4_SIZE) + 
-        "... [Content truncated due to length]";
-      console.log(`Using ${contentToAnalyze.length} characters for analysis (truncated)`);
-    } else {
-      console.log(`Using full document (${contentToAnalyze.length} characters) for analysis`);
-    }
-
-    // For very short content, let's use a fallback approach
-    if (contentToAnalyze.length < 100) {
+    // For very short content, analyze directly
+    if (assessmentContent.length < 100) {
       console.log("Assessment content is very short, using simple analysis");
       return {
         summary: "The provided assessment document appears to be incomplete or contains minimal text. A proper analysis couldn't be performed.",
@@ -516,115 +789,24 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
         recommendations: ["Reupload a complete assessment report", "Ensure the PDF is properly formatted and not password protected"]
       };
     }
-
+    
     // Check if OpenAI API key is configured
     if (!process.env.OPENAI_API_KEY) {
       console.error("OPENAI_API_KEY is missing or invalid");
       throw new Error("OpenAI API key is not configured. Please contact system administrator.");
     }
-
-    console.log("Making OpenAI API request for assessment analysis");
     
-    // Add timeout handling - extend for large documents
-    const timeoutDuration = isLargeDocument ? 120000 : 60000; // 120 seconds for large docs, 60 for normal
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error(`OpenAI request timed out after ${timeoutDuration/1000} seconds`));
-      }, timeoutDuration);
-    });
-    
-    // Construct a prompt that acknowledges large document handling
-    let systemPrompt = `You are an expert assessment analyst specializing in professional development and competency evaluations.
-Analyze the assessment report and extract key insights about the individual's strengths and development areas.`;
-
-    if (isLargeDocument) {
-      systemPrompt += `\n\nNote: This is a large document that has been processed to extract key sections. 
-Focus your analysis on the provided sections, which include the introduction and important parts of the assessment.`;
+    // For small documents, process directly
+    if (assessmentContent.length < LARGE_DOC_THRESHOLD) {
+      console.log(`Processing small document directly (${assessmentContent.length} chars)`);
+      return await analyzeAssessmentChunk(assessmentContent);
     }
-
-    systemPrompt += `\n\nFormat your response EXACTLY as a JSON object with this structure:
-{
-  "summary": "A concise overview of the assessment findings (2-3 sentences)",
-  "strengths": ["List of specific strength areas identified", "Include 3-5 key strengths"],
-  "developmentAreas": ["List of specific development areas identified", "Include 3-5 key development needs"],
-  "recommendations": ["Specific development recommendations", "Include 3-5 actionable suggestions"]
-}
-
-Guidelines:
-- Focus on competencies, skills, and behavioral patterns
-- Be specific and concrete (avoid vague statements)
-- Use professional development terminology
-- Base all insights strictly on content from the assessment
-- Identify patterns across different assessment sections
-- Ensure recommendations directly address development areas
-- If the document appears to be an invalid or corrupted assessment, note this in your analysis`;
     
-    const apiPromise = openai.chat.completions.create({
-      model: "gpt-4",
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt
-        },
-        {
-          role: "user",
-          content: contentToAnalyze
-        }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.3,
-      max_tokens: 1500
-    });
+    // For large documents, use the chunking approach
+    console.log(`Using advanced chunking for large document (${assessmentContent.length} chars)`);
+    const chunks = chunkDocument(assessmentContent);
+    return await analyzeDocumentChunks(chunks);
     
-    // Race the API promise against a timeout
-    const response = await Promise.race([apiPromise, timeoutPromise]);
-
-    const content = response.choices[0]?.message?.content;
-    if (!content) {
-      throw new Error("No response content from OpenAI");
-    }
-
-    console.log('Assessment analysis raw response length:', content.length);
-    console.log('Assessment analysis raw response (first 200 chars):', content.substring(0, 200));
-
-    try {
-      const result = JSON.parse(content);
-
-      // Validate response structure
-      if (!result.summary || !result.strengths || !result.developmentAreas || !result.recommendations) {
-        console.error('Invalid assessment analysis structure:', result);
-        
-        // Return a fallback response with information about the issue
-        return {
-          summary: "The system was unable to properly analyze this assessment document. It may be in an unsupported format or contain insufficient assessment data.",
-          strengths: ["Unable to extract strengths from document"],
-          developmentAreas: ["Document analysis failed", "May require manual review"],
-          recommendations: ["Try uploading a different format of the assessment document", "Contact support if the issue persists"]
-        };
-      }
-      
-      // For large documents, add a note to the summary
-      let finalSummary = result.summary;
-      if (isLargeDocument) {
-        finalSummary = "This analysis is based on key sections extracted from a large assessment document. " + finalSummary;
-      }
-      
-      return {
-        summary: finalSummary,
-        strengths: result.strengths,
-        developmentAreas: result.developmentAreas,
-        recommendations: result.recommendations
-      };
-    } catch (parseError) {
-      console.error("Failed to parse OpenAI assessment analysis:", parseError);
-      // Return a fallback response for JSON parsing errors
-      return {
-        summary: "The assessment analysis completed but produced results in an unexpected format.",
-        strengths: ["Document processed successfully but results need review"],
-        developmentAreas: ["System encountered format issues with analysis results"],
-        recommendations: ["Try again with a cleaner document", "Contact support if the issue persists"]
-      };
-    }
   } catch (error) {
     console.error("Error analyzing assessment report:", error);
     
