@@ -64,7 +64,7 @@ emailTestRouter.post("/test-assessment-invitation", requireAuth, requireAdmin, a
     }
     
     // Build the invitation URL
-    const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+    const baseUrl = process.env.BASE_URL || "http://localhost:5000";
     const invitationLink = `${baseUrl}/respond/${invitationToken || 'test-token-123'}`;
     
     const result = await sendAssessmentInvitation(
@@ -106,7 +106,7 @@ emailTestRouter.post("/test-assessment-reminder", requireAuth, requireAdmin, asy
     }
     
     // Build the invitation URL
-    const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+    const baseUrl = process.env.BASE_URL || "http://localhost:5000";
     const invitationLink = `${baseUrl}/respond/${invitationToken || 'test-token-123'}`;
     
     const result = await sendAssessmentReminder(
