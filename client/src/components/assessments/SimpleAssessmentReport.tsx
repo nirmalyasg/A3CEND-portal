@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -87,9 +87,9 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   }
   
   const questions = report.questionDetails;
-  console.log("Report Question Details:", questions);
+  console.log("Report Question Details:", JSON.stringify(questions, null, 2));
   const currentQuestion = questions[currentQuestionIndex];
-  console.log("Current Question:", currentQuestion);
+  console.log("Current Question:", JSON.stringify(currentQuestion, null, 2));
   
   // Navigate to previous/next question
   const goToPrevious = () => {
