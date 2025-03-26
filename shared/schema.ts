@@ -737,6 +737,7 @@ export const assessmentRespondents = pgTable("assessment_respondents", {
   status: text("status").$type<"invited" | "reminded" | "in_progress" | "completed" | "expired">().default("invited"),
   invitedAt: timestamp("invited_at").defaultNow(),
   lastReminderSentAt: timestamp("last_reminder_sent_at"),
+  reminderCount: integer("reminder_count").default(0), // Track number of reminders sent
   completedAt: timestamp("completed_at"),
   responseData: jsonb("response_data").$type<{
     answers: {

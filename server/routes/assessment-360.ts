@@ -622,6 +622,7 @@ assessment360Router.post("/assignments/:id/respondents", requireAuth, async (req
         completedAt: null,
         invitedAt: new Date(),
         lastReminderSentAt: null,
+        reminderCount: 0, // Initialize reminder count to 0
         responseData: null,
         createdAt: new Date(),
         updatedAt: new Date()

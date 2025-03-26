@@ -1128,12 +1128,16 @@ export class DatabaseStorage implements IStorage {
         throw new Error("Respondent not found");
       }
       
-      // Update the respondent status
+      // Get the current reminder count (default to 0 if null)
+      const currentReminderCount = respondent.reminderCount || 0;
+      
+      // Update the respondent status and increment reminder count
       const [updated] = await db
         .update(assessmentRespondents)
         .set({ 
           status: "reminded", 
           lastReminderSentAt: new Date(),
+          reminderCount: currentReminderCount + 1, // Increment the reminder count
           updatedAt: new Date(),
         })
         .where(eq(assessmentRespondents.id, id))
