@@ -75,7 +75,7 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
     
     // First attempt: Standard pdf-parse with options for large files
     try {
-      const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+      const { default: pdfParse } = await import('pdf-parse');
       
       // For large files, use more restrictive options
       const options: any = isVeryLarge ? {
@@ -100,7 +100,7 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
       };
       
       console.log(`Using pdf-parse with options: ${JSON.stringify(options)}`);
-      const data = await pdfParse.default(pdfBuffer, options);
+      const data = await pdfParse(pdfBuffer, options);
       
       const text = data.text.trim();
       
@@ -118,10 +118,10 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
     if (isVeryLarge) {
       try {
         console.log("Attempting page-by-page extraction for large PDF");
-        const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+        const { default: pdfParse } = await import('pdf-parse');
         
         // Try to get the number of pages first
-        const metadata = await pdfParse.default(pdfBuffer, { max: 1 });
+        const metadata = await pdfParse(pdfBuffer, { max: 1 });
         const pageCount = metadata.numpages || 0;
         console.log(`PDF has ${pageCount} pages, extracting text from first 5 pages`);
         
@@ -131,7 +131,7 @@ async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
         
         for (let i = 1; i <= pagesToExtract; i++) {
           try {
-            const pageData = await pdfParse.default(pdfBuffer, { 
+            const pageData = await pdfParse(pdfBuffer, { 
               max: 1, 
               pagerender: (pageData: any) => pageData.getTextContent().then((content: any) => {
                 let text = '';
