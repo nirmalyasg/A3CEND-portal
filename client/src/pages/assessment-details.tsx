@@ -84,8 +84,14 @@ export default function AssessmentDetailsPage() {
     queryKey: [`/api/assessments/${assessmentId}`],
     enabled: !isNaN(assessmentId),
     retry: 1,
+    onSuccess: (data) => {
+      if (!data) {
+        console.log("Standard assessment not found, will try 360 assessment endpoint");
+        setIs360Assessment(true);
+      }
+    },
     onError: () => {
-      console.log("Standard assessment not found, will try 360 assessment endpoint");
+      console.log("Error fetching standard assessment, will try 360 assessment endpoint");
       setIs360Assessment(true);
     }
   });
@@ -99,9 +105,18 @@ export default function AssessmentDetailsPage() {
     enabled: !isNaN(assessmentId) && is360Assessment,
   });
   
+  // Explicitly type the assessment360Response
+  type AssessmentResponse = {
+    success: boolean;
+    data: any;
+    error?: string;
+  };
+  
   // Combine data from both queries
   const assessment = is360Assessment 
-    ? assessment360Response?.success ? assessment360Response.data : undefined 
+    ? (assessment360Response as AssessmentResponse)?.success 
+      ? (assessment360Response as AssessmentResponse).data 
+      : undefined 
     : standardAssessment;
   const isLoading = is360Assessment ? isLoading360 : isLoadingStandard;
 
@@ -687,13 +702,13 @@ export default function AssessmentDetailsPage() {
                         <TableBody>
                           {Array.isArray(assessment.questions) && 
                             (showAllQuestions 
-                              ? assessment.questions.map((question, index) => (
+                              ? assessment.questions.map((question: {category?: string; question: string}, index: number) => (
                                 <TableRow key={index}>
                                   <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
                                   <TableCell>{question.question}</TableCell>
                                 </TableRow>
                               ))
-                              : assessment.questions.slice(0, 5).map((question, index) => (
+                              : assessment.questions.slice(0, 5).map((question: {category?: string; question: string}, index: number) => (
                                 <TableRow key={index}>
                                   <TableCell className="font-medium">{question.category || 'Uncategorized'}</TableCell>
                                   <TableCell>{question.question}</TableCell>

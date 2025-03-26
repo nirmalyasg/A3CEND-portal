@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 import { db } from "../db";
 import { storage } from "../storage";
 import { requireAuth } from "../middleware/auth";
-import { openai } from "../utils/openai";
+import { openai } from "../utils/openai-client";
 
 export const assessmentInsightsRouter = Router();
 
