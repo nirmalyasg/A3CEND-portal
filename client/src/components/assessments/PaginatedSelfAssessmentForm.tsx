@@ -143,7 +143,16 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
       // We have an existing response, so the form has been saved before
       setIsSaved(true);
       setExistingResponse(existingResponseData.data);
-      setFormState("in_progress");
+      
+      // Check if this assessment has been submitted (not a draft)
+      // If submittedAt is not null, it means the assessment was finalized
+      if (existingResponseData.data.submittedAt) {
+        console.log("Found submitted assessment with timestamp:", existingResponseData.data.submittedAt);
+        setFormState("completed");
+      } else {
+        console.log("Assessment is in progress (draft)");
+        setFormState("in_progress");
+      }
       
       // Handle different response formats from backend
       let existingAnswers: any[] = [];
