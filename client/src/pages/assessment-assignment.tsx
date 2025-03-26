@@ -256,12 +256,7 @@ export default function AssessmentAssignmentPage() {
     );
   }
 
-  const isAssessmentCompleted = assignment.status === "completed";
-  const isReportAvailable = !!assignment.report;
-  const pendingRespondents = assignment.respondents?.filter(r => r.status !== "completed") || [];
-  const completedRespondents = assignment.respondents?.filter(r => r.status === "completed") || [];
-  
-  // Query for self-assessment response
+  // Query for self-assessment response - needs to be before any conditional returns
   const { data: selfAssessmentResponse } = useQuery<{ success: boolean, data: any }>({
     queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`],
     enabled: !!assignmentId,
@@ -269,6 +264,11 @@ export default function AssessmentAssignmentPage() {
   
   // Check if there's a self-assessment response
   const hasSelfAssessmentResponse = !!(selfAssessmentResponse?.success && selfAssessmentResponse?.data);
+  
+  const isAssessmentCompleted = assignment.status === "completed";
+  const isReportAvailable = !!assignment.report;
+  const pendingRespondents = assignment.respondents?.filter(r => r.status !== "completed") || [];
+  const completedRespondents = assignment.respondents?.filter(r => r.status === "completed") || [];
   
   // Calculate completion percentage including self-assessment status
   let completionPercentage = 0;
