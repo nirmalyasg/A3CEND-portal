@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Download, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, MessageSquare, MessageSquareOff, RefreshCw } from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -259,6 +259,14 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   const getQuestionChartData = () => {
     const selfRating = currentQuestion.selfRating || 0;
     
+    console.log('[Report] Processing question data for chart:', { 
+      questionId: currentQuestion.questionId,
+      category: currentQuestion.category,
+      selfRating,
+      hasRelationshipRatings: Boolean(currentQuestion.relationshipRatings),
+      relationshipRatingsCount: currentQuestion.relationshipRatings?.length || 0
+    });
+    
     // Initialize with self rating
     const chartData = {
       name: "Rating",
@@ -268,32 +276,56 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     // Track relationship data and counts for calculating averages
     const relationshipData: { [key: string]: number } = {};
     const relationshipCounts: { [key: string]: number } = {};
+    const relationshipRatingsDetail: { [key: string]: { respondentId: number; rating: number; comments?: string; }[] } = {};
     
     // Process relationships if available
     if (currentQuestion.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
+      // Log relationship data for debugging
+      console.log('[Report] Relationship ratings available:', 
+        currentQuestion.relationshipRatings.map(r => ({ 
+          relationship: r.relationship, 
+          rating: r.rating,
+          respondentId: r.respondentId 
+        }))
+      );
+      
       // Group ratings by relationship type
       currentQuestion.relationshipRatings.forEach(r => {
         if (r.relationship === 'self') return; // Skip self ratings
         
         const formattedRelationship = formatRelationship(r.relationship);
+        
+        // Initialize arrays and counters if needed
         if (!relationshipData[formattedRelationship]) {
           relationshipData[formattedRelationship] = 0;
           relationshipCounts[formattedRelationship] = 0;
+          relationshipRatingsDetail[formattedRelationship] = [];
         }
         
+        // Add this rating to the total for this relationship type
         relationshipData[formattedRelationship] += r.rating;
         relationshipCounts[formattedRelationship]++;
+        
+        // Store details of individual ratings
+        relationshipRatingsDetail[formattedRelationship].push({
+          respondentId: r.respondentId,
+          rating: r.rating,
+          comments: r.comments
+        });
       });
       
       // Calculate averages
       Object.keys(relationshipData).forEach(relationship => {
         if (relationshipCounts[relationship] > 0) {
           relationshipData[relationship] = parseFloat((relationshipData[relationship] / relationshipCounts[relationship]).toFixed(1));
+          console.log(`[Report] Average for ${relationship}: ${relationshipData[relationship]} from ${relationshipCounts[relationship]} respondents`);
         } else {
           // If no data for this relationship type, don't display it in the chart
           delete relationshipData[relationship];
         }
       });
+    } else {
+      console.log('[Report] No relationship ratings found for this question');
     }
     
     // Always include these common relationship types in the chart for consistency
@@ -304,6 +336,9 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
         relationshipData[rel] = 0;
       }
     });
+    
+    // Log the final chart data for debugging
+    console.log('[Report] Final chart data:', { Self: selfRating, ...relationshipData });
     
     // Create the chart data array with a single item
     return [{
@@ -404,16 +439,37 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
               <BarChart
                 data={chartData}
                 margin={{ top: 10, right: 30, left: 20, bottom: 20 }}
+                barSize={45}
               >
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis domain={[0, 5]} />
-                <Tooltip formatter={(value) => typeof value === 'number' ? value.toFixed(1) : value} />
-                <Legend />
-                <Bar dataKey="Self" fill="#6366f1" name="Self" />
-                <Bar dataKey="Peer" fill="#10b981" name="Peer" />
-                <Bar dataKey="Manager" fill="#f59e0b" name="Manager" />
-                <Bar dataKey="Direct Report" fill="#8b5cf6" name="Direct Report" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                <YAxis 
+                  domain={[0, 5]} 
+                  ticks={[0, 1, 2, 3, 4, 5]} 
+                  axisLine={false} 
+                  tickLine={false}
+                  tickFormatter={(value) => value.toFixed(0)}
+                />
+                <Tooltip 
+                  formatter={(value) => typeof value === 'number' ? value.toFixed(1) : value} 
+                  contentStyle={{ 
+                    backgroundColor: '#fff',
+                    borderRadius: '6px',
+                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+                    border: 'none'
+                  }}
+                />
+                <Legend 
+                  verticalAlign="top" 
+                  align="center"
+                  wrapperStyle={{
+                    paddingBottom: '15px'
+                  }}
+                />
+                <Bar dataKey="Self" fill="#6366f1" name="Self (You)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Peer" fill="#10b981" name="Peers" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Manager" fill="#f59e0b" name="Manager" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Direct Report" fill="#8b5cf6" name="Direct Reports" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -427,29 +483,60 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
           
           {/* Feedback Section */}
           <div className="mt-6 border-t pt-4">
-            <h4 className="text-lg font-semibold mb-3">Feedback from Respondents</h4>
+            <div className="flex items-center mb-3">
+              <MessageSquare className="h-5 w-5 mr-2 text-indigo-600" />
+              <h4 className="text-lg font-semibold">Feedback from Respondents</h4>
+            </div>
+            
             <div className="space-y-4">
               {currentQuestion.relationshipRatings && currentQuestion.relationshipRatings
                 .filter(r => r.relationship !== 'self')
                 .map((response, index) => (
-                  <div key={index} className="bg-gray-50 p-4 rounded-lg">
+                  <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
                     <div className="flex justify-between items-center mb-2">
-                      <div className="font-medium">{formatRelationship(response.relationship)}</div>
-                      <Badge variant={response.rating >= 4 ? "default" : response.rating >= 3 ? "outline" : "destructive"}>
+                      <div className="flex items-center">
+                        <div className={`h-8 w-8 rounded-full flex items-center justify-center mr-2 
+                          ${response.relationship === 'manager' ? 'bg-amber-100 text-amber-800' : 
+                             response.relationship === 'peer' ? 'bg-emerald-100 text-emerald-800' : 
+                             response.relationship === 'direct_report' ? 'bg-violet-100 text-violet-800' : 
+                             'bg-gray-100 text-gray-800'}`}>
+                          {response.relationship === 'manager' ? 'M' : 
+                            response.relationship === 'peer' ? 'P' : 
+                            response.relationship === 'direct_report' ? 'D' : 'O'}
+                        </div>
+                        <div className="font-medium">{formatRelationship(response.relationship)}</div>
+                      </div>
+                      <Badge 
+                        className={
+                          response.rating >= 4 ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-100" : 
+                          response.rating >= 3 ? "bg-amber-100 text-amber-800 hover:bg-amber-100" : 
+                          "bg-red-100 text-red-800 hover:bg-red-100"
+                        }
+                      >
                         Rating: {response.rating.toFixed(1)}
                       </Badge>
                     </div>
-                    <p className="text-sm text-gray-700">
-                      {response.comments ? response.comments : "No additional comments provided."}
-                    </p>
+                    
+                    {response.comments ? (
+                      <div className="bg-white p-3 rounded border border-gray-100">
+                        <p className="text-sm text-gray-700 italic">
+                          "{response.comments}"
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500 italic">
+                        No additional comments provided.
+                      </p>
+                    )}
                   </div>
                 ))}
               
               {(!currentQuestion.relationshipRatings || 
                 currentQuestion.relationshipRatings.length === 0 ||
                 !currentQuestion.relationshipRatings.some(r => r.relationship !== 'self')) && (
-                <div className="text-center py-4 text-gray-500">
-                  No feedback provided for this question.
+                <div className="text-center py-6 text-gray-500 bg-gray-50 rounded-lg">
+                  <MessageSquareOff className="h-10 w-10 mx-auto mb-2 text-gray-400" />
+                  <p>No feedback provided for this question.</p>
                 </div>
               )}
             </div>

@@ -416,6 +416,43 @@ assessment360Router.get("/question-text/:assessmentId/:questionId", requireAuth,
       }
     }
     
+    // Fallback to direct database query as a last resort
+    if (!questionText) {
+      console.log(`[360 Router] Still no question text found, trying direct SQL query`);
+      try {
+        // Get assignmentId by checking if the user has an assignment for this assessment
+        let assignmentId: number | null = null;
+        if (req.user?.id) {
+          const assignments = await storage.getUserAssessmentAssignments(req.user.id);
+          const assignment = assignments.find(a => a.assessmentId === assessmentId);
+          if (assignment) {
+            assignmentId = assignment.id;
+            console.log(`[360 Router] Found assignment ID ${assignmentId} for assessment ${assessmentId}`);
+          }
+        }
+        
+        if (assignmentId) {
+          const result = await db.execute(
+            sql`SELECT ar.question_text 
+                FROM assessment_responses ar
+                JOIN assessment_respondents resp ON ar.respondent_id = resp.id
+                WHERE resp.assessment_assignment_id = ${assignmentId}
+                AND ar.question_id = ${questionId}
+                LIMIT 1`
+          );
+          
+          if (result[0] && result[0].question_text) {
+            questionText = result[0].question_text;
+            console.log(`[360 Router] Found question text via SQL: "${questionText}"`);
+          }
+        } else {
+          console.log(`[360 Router] No assignment found for assessment ${assessmentId} and user ${req.user?.id}`);
+        }
+      } catch (error) {
+        console.error(`[360 Router] Error executing SQL query:`, error);
+      }
+    }
+    
     if (!questionText) {
       console.log(`[360 Router] No question text found for question ${questionId}`);
       return res.status(404).json({ 
