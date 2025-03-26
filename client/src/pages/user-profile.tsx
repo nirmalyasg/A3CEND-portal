@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HrmsProfile, TmsProfile } from "@shared/schema";
 import { 
@@ -39,6 +39,9 @@ type Document = {
       strengths?: string[];
       developmentAreas?: string[];
       summary?: string;
+      recommendations?: string[];
+      blindSpots?: string[];
+      hiddenStrengths?: string[];
     };
   };
 };
@@ -66,7 +69,7 @@ export default function UserProfilePage() {
   });
   
   // Get the most recent completed assessment assignment
-  const mostRecentAssignment = assessmentAssignmentsData?.data?.length > 0 
+  const mostRecentAssignment = assessmentAssignmentsData?.data && assessmentAssignmentsData.data.length > 0 
     ? [...assessmentAssignmentsData.data]
       .filter(assignment => assignment.status === "completed" && assignment.report)
       .sort((a, b) => {
