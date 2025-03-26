@@ -1566,6 +1566,11 @@ export const insertAssessmentReportSchema = createInsertSchema(assessmentReports
       selfRating: z.number().optional(),
       averageRating: z.number(),
       responseCounts: z.record(z.number()),
+      relationshipRatings: z.array(z.object({
+        respondentId: z.number(),
+        relationship: z.string(),
+        rating: z.number()
+      })).optional(),
     })),
     relationshipBreakdown: z.array(z.object({
       relationship: z.string(),
