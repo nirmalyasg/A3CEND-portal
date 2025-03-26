@@ -1380,6 +1380,7 @@ export class DatabaseStorage implements IStorage {
           respondentId: number;
           relationship: string;
           rating: number;
+          comments?: string;
         }[];
       }[] = [];
       
@@ -1398,6 +1399,7 @@ export class DatabaseStorage implements IStorage {
             respondentId: number;
             relationship: string;
             rating: number;
+            comments?: string;
           }[];
         }>;
       }> = {};

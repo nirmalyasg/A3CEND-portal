@@ -170,9 +170,8 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     <div className="space-y-8">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold mb-2">{currentQuestion.question}</h2>
+          <h2 className="text-2xl font-bold mb-2">{currentQuestion.category || "Competency"}</h2>
           <div className="flex items-center space-x-2">
-            <Badge className="text-md px-2 py-1 mt-1">{currentQuestion.category}</Badge>
             <p className="text-sm text-muted-foreground mt-1">
               Question {currentQuestionIndex + 1} of {questions.length}
             </p>
@@ -190,6 +189,10 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
             </>
           )}
         </Button>
+      </div>
+      
+      <div className="bg-muted p-4 rounded-lg mb-6">
+        <p className="text-lg">{currentQuestion.question || "Question text unavailable"}</p>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
