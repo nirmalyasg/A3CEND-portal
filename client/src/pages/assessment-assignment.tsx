@@ -23,6 +23,7 @@ import SelfAssessmentForm from "@/components/assessments/SelfAssessmentForm";
 import PaginatedSelfAssessmentForm from "@/components/assessments/PaginatedSelfAssessmentForm";
 import { RespondentForm } from "@/components/assessments/RespondentForm";
 import { RespondentList } from "@/components/assessments/RespondentList";
+import { AssessmentReportVisual } from "@/components/assessments/AssessmentReportVisual";
 
 // Assessment assignment page
 
@@ -94,6 +95,49 @@ export default function AssessmentAssignmentPage() {
   const { data: selfAssessmentResponse } = useQuery<{ success: boolean, data: any }>({
     queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`],
     enabled: !isNaN(assignmentId),
+  });
+  
+  // Query for report data when in report tab or when report is available
+  const { data: reportResponse, isLoading: loadingReportDetails } = useQuery<{ 
+    success: boolean, 
+    data: {
+      id: number;
+      assessmentAssignmentId: number;
+      reportData: {
+        summary: {
+          overallScore: number;
+          responseRate: number;
+          completedResponses: number;
+          pendingResponses: number;
+          topStrengths: string[];
+          topDevelopmentAreas: string[];
+        };
+        categoryScores: {
+          category: string;
+          selfScore: number;
+          othersScore: number;
+          gap: number;
+        }[];
+        questionDetails: {
+          questionId: number;
+          question: string;
+          category: string;
+          selfRating?: number;
+          averageRating: number;
+          responseCounts: { [rating: number]: number };
+        }[];
+        relationshipBreakdown?: {
+          relationship: string;
+          count: number;
+          averageScore: number;
+        }[];
+        comments?: string[];
+      };
+      generatedAt: string;
+    }
+  }>({
+    queryKey: [`/api/assessments-360/assignments/${assignmentId}/report`],
+    enabled: !isNaN(assignmentId) && (activeTab === "report" || !!assignmentResponse?.data?.report),
   });
   
   const assignment = assignmentResponse?.data;
@@ -489,46 +533,40 @@ export default function AssessmentAssignmentPage() {
               )}
             </TabsContent>
             <TabsContent value="report" className="space-y-4">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Assessment Report</CardTitle>
-                  <CardDescription>
-                    Summary of feedback and assessment results
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {isReportAvailable ? (
-                    <div className="space-y-4">
+              {isReportAvailable && reportResponse?.success && reportResponse?.data ? (
+                <>
+                  <Card className="mb-2">
+                    <CardHeader className="pb-2">
                       <div className="flex justify-between items-center">
                         <div>
-                          <h3 className="text-lg font-medium">Report Status: {assignment.report && getStatusBadge(assignment.report.status)}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            {assignment.report && assignment.report.generatedAt && 
-                              `Generated on ${format(new Date(assignment.report.generatedAt), "PPP")}`
-                            }
-                          </p>
+                          <CardTitle>Assessment Report</CardTitle>
+                          <CardDescription>
+                            Generated on {format(new Date(reportResponse.data.generatedAt), "PPP")}
+                          </CardDescription>
                         </div>
-                        <Button
-                          onClick={handleDownloadReport}
-                          disabled={downloadReportMutation.isPending}
-                        >
-                          {downloadReportMutation.isPending && (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          )}
-                          <Download className="mr-2 h-4 w-4" />
-                          Download Report
-                        </Button>
+                        <Badge>{getStatusBadge("completed")}</Badge>
                       </div>
-                      <Separator />
-                      <div className="pt-4">
-                        <h3 className="text-lg font-medium mb-2">Report Summary</h3>
-                        <div className="p-4 bg-muted rounded-lg">
-                          <p>This report includes feedback from {completedRespondents.length} respondents, covering assessment competencies.</p>
-                          <p className="mt-2">Download the full report to see detailed feedback, competency scores, and improvement recommendations.</p>
-                        </div>
-                      </div>
+                    </CardHeader>
+                  </Card>
+                  
+                  <AssessmentReportVisual 
+                    report={reportResponse.data.reportData} 
+                    onDownload={handleDownloadReport}
+                    isDownloading={downloadReportMutation.isPending}
+                  />
+                </>
+              ) : isReportAvailable ? (
+                <Card>
+                  <CardContent className="py-8">
+                    <div className="flex justify-center">
+                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                     </div>
-                  ) : isAssessmentCompleted ? (
+                    <p className="text-center mt-4 text-muted-foreground">Loading report data...</p>
+                  </CardContent>
+                </Card>
+              ) : isAssessmentCompleted ? (
+                <Card>
+                  <CardContent>
                     <div className="text-center py-8">
                       <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                       <h3 className="text-lg font-medium">No Report Available</h3>
@@ -547,7 +585,11 @@ export default function AssessmentAssignmentPage() {
                         Generate Report
                       </Button>
                     </div>
-                  ) : (
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card>
+                  <CardContent>
                     <div className="text-center py-8">
                       <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                       <h3 className="text-lg font-medium">Assessment In Progress</h3>
@@ -555,9 +597,9 @@ export default function AssessmentAssignmentPage() {
                         The assessment is still in progress. Reports can be generated when more respondents complete the assessment.
                       </p>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              )}
             </TabsContent>
           </Tabs>
         </div>
