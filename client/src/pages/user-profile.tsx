@@ -326,6 +326,7 @@ export default function UserProfilePage() {
       const response = await fetch('/api/debug-assessment-improved/test-pdf-processing', {
         method: 'POST',
         body: formData,
+        credentials: 'include', // Add credentials for authentication
       });
 
       const data = await response.json();
@@ -359,6 +360,7 @@ export default function UserProfilePage() {
       const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
         method: 'POST',
         body: formData,
+        credentials: 'include', // Add credentials for authentication
       });
 
       const data = await response.json();
