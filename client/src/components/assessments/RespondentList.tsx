@@ -16,6 +16,7 @@ interface Respondent {
   status: 'invited' | 'reminded' | 'in_progress' | 'completed' | 'expired';
   invitedAt: string;
   lastReminderSentAt: string | null;
+  reminderCount: number;
   completedAt: string | null;
 }
 
@@ -152,6 +153,7 @@ export function RespondentList({ assessmentAssignmentId }: RespondentListProps) 
               <TableHead>Relationship</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Last Updated</TableHead>
+              <TableHead>Reminders</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -169,6 +171,15 @@ export function RespondentList({ assessmentAssignmentId }: RespondentListProps) 
                       ? formatTimestamp(respondent.lastReminderSentAt)
                       : formatTimestamp(respondent.invitedAt)
                   }
+                </TableCell>
+                <TableCell>
+                  {respondent.reminderCount > 0 ? (
+                    <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+                      {respondent.reminderCount} {respondent.reminderCount === 1 ? 'reminder' : 'reminders'}
+                    </Badge>
+                  ) : (
+                    <span className="text-gray-400">No reminders</span>
+                  )}
                 </TableCell>
                 <TableCell>
                   {['invited', 'reminded'].includes(respondent.status) && (
