@@ -78,7 +78,7 @@ export default function AssessmentAssignmentPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("respondents");
+  const [activeTab, setActiveTab] = useState("self-assessment");
   
   // Use assignment ID directly from URL
   const assignmentId = params.id ? parseInt(params.id) : NaN;
@@ -261,23 +261,38 @@ export default function AssessmentAssignmentPage() {
   const pendingRespondents = assignment.respondents?.filter(r => r.status !== "completed") || [];
   const completedRespondents = assignment.respondents?.filter(r => r.status === "completed") || [];
   
+  // Query for self-assessment response
+  const { data: selfAssessmentResponse } = useQuery<{ success: boolean, data: any }>({
+    queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`],
+    enabled: !!assignmentId,
+  });
+  
+  // Check if there's a self-assessment response
+  const hasSelfAssessmentResponse = !!(selfAssessmentResponse?.success && selfAssessmentResponse?.data);
+  
   // Calculate completion percentage including self-assessment status
   let completionPercentage = 0;
   const totalItems = (assignment.respondents?.length || 0) + 1; // +1 for self-assessment
   
-  // Check if there's a self-assessment response
-  const hasSelfAssessmentResponse = true; // We'll assume self-assessment has been filled if status is in_progress
+  // For self-assessment, it's considered completed if we have a response OR status is completed
+  const selfAssessmentCompleted = hasSelfAssessmentResponse || assignment.status === "completed";
   
   // Count number of completed items
-  // For self-assessment, it's considered completed if the status is in_progress or completed
-  const selfAssessmentCompleted = hasSelfAssessmentResponse && (assignment.status === "in_progress" || assignment.status === "completed");
-  
   const completedItems = completedRespondents.length + (selfAssessmentCompleted ? 1 : 0);
   
   // Calculate percentage
   if (totalItems > 0) {
     completionPercentage = Math.round((completedItems / totalItems) * 100);
   }
+  
+  console.log("Assessment completion status:", {
+    totalItems,
+    selfAssessmentCompleted,
+    hasSelfAssessmentResponse,
+    completedRespondents: completedRespondents.length,
+    completedItems,
+    completionPercentage
+  });
 
   return (
     <DashboardLayout>
@@ -425,7 +440,23 @@ export default function AssessmentAssignmentPage() {
               </Card>
             </TabsContent>
             <TabsContent value="respondents" className="space-y-4">
-              {!isAssessmentCompleted && (
+              {!selfAssessmentCompleted ? (
+                <Alert className="bg-yellow-50 border-yellow-200 mb-4">
+                  <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                  <AlertTitle>Self Assessment Required</AlertTitle>
+                  <AlertDescription>
+                    You need to complete your self assessment before adding respondents.
+                    <Button 
+                      onClick={() => setActiveTab("self-assessment")} 
+                      variant="outline"
+                      size="sm"
+                      className="ml-2"
+                    >
+                      Go to Self Assessment
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              ) : !isAssessmentCompleted && (
                 <RespondentForm 
                   assessmentAssignmentId={assignment.id} 
                   onSuccess={() => refetch()} 
