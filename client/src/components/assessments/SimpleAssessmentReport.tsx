@@ -106,6 +106,31 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     );
   };
   
+  // Get and debug the question text
+  const getQuestionText = () => {
+    if (currentQuestion?.question && currentQuestion.question.trim() !== '') {
+      console.log("Found valid question text:", currentQuestion.question);
+      return currentQuestion.question;
+    }
+    
+    // Try to extract question text from relationships if question is missing
+    if (currentQuestion?.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
+      // Look for any relationship rating that might have the question embedded
+      for (const rating of currentQuestion.relationshipRatings) {
+        if (rating.question && rating.question.trim() !== '') {
+          console.log("Recovered question text from relationship ratings:", rating.question);
+          return rating.question;
+        }
+      }
+    }
+    
+    console.error("Question text unavailable for question ID:", currentQuestion?.questionId);
+    return "Question text unavailable";
+  };
+
+  // Store the question text in a variable for consistent use
+  const questionText = getQuestionText();
+  
   // Process relationship ratings for the current question
   const getQuestionChartData = () => {
     const selfRating = currentQuestion.selfRating || 0;
@@ -192,7 +217,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
       </div>
       
       <div className="bg-muted p-4 rounded-lg mb-6">
-        <p className="text-lg">{currentQuestion.question || "Question text unavailable"}</p>
+        <p className="text-lg">{questionText}</p>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
