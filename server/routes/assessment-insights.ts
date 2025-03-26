@@ -223,17 +223,39 @@ async function processUploadedPdfAssessment(assignment: any): Promise<any> {
       };
     }
     
-    // Process the content using our document chunking and analysis system
+    // Process the content using our improved document chunking and analysis system
     console.log(`Analyzing assessment report content (${pdfContent.length} chars) extracted via ${extractionMethod}`);
     
-    // Run the analysis and include extraction method in the result
-    const analysisResult = await analyzeAssessmentReport(pdfContent);
+    // For large documents, use our chunking mechanism to avoid token limits
+    let analysisResult;
+    
+    if (pdfContent.length > 10000) {
+      console.log("Document is large, using chunking mechanism for processing");
+      
+      // Divide document into semantically meaningful chunks
+      const chunks = chunkDocument(pdfContent);
+      console.log(`Document divided into ${chunks.length} chunks for processing`);
+      
+      // Log chunk info for debugging
+      chunks.forEach((chunk, index) => {
+        console.log(`Chunk ${index + 1}: ${chunk.text.length} chars, importance: ${chunk.importance}, section: ${chunk.sectionTitle || 'N/A'}`);
+      });
+      
+      // Process chunks and combine results
+      analysisResult = await analyzeDocumentChunks(chunks);
+      console.log("Successfully analyzed document using chunking mechanism");
+    } else {
+      // For smaller documents, use the standard approach
+      console.log("Document is small enough for standard processing");
+      analysisResult = await analyzeAssessmentReport(pdfContent);
+    }
     
     // Add metadata about the extraction process
     return {
       ...analysisResult,
       extractionMethod,
-      textLength: pdfContent.length
+      textLength: pdfContent.length,
+      processingMethod: pdfContent.length > 10000 ? "chunked" : "standard"
     };
     
   } catch (error) {
