@@ -53,7 +53,9 @@ export default function AssessmentRespondPage() {
     const fetchAssessmentData = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`/api/assessments-360/respond/${token}`);
+        // Get the current host URL (including port)
+        const host = window.location.origin;
+        const response = await fetch(`${host}/api/assessments-360/respond/${token}`);
         const data = await response.json();
         
         if (!data.success) {
@@ -89,7 +91,9 @@ export default function AssessmentRespondPage() {
   const onSubmit = async (values: ResponseFormValues) => {
     try {
       setSubmitting(true);
-      const response = await fetch(`/api/assessments-360/respond/${token}`, {
+      // Get the current host URL (including port)
+      const host = window.location.origin;
+      const response = await fetch(`${host}/api/assessments-360/respond/${token}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
