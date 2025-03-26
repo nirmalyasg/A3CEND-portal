@@ -594,11 +594,11 @@ router.get("/:id/extract-assessment", async (req, res) => {
             } catch (rawError) {
               console.error("All PDF extraction methods failed:", rawError);
               // Fall back to metadata as a last resort
-              if (document.metadata?.description) {
-                textContent = `Assessment title: ${document.title}\nDescription: ${document.metadata.description}`;
+              if (userDocument.metadata?.description) {
+                textContent = `Assessment title: ${userDocument.title}\nDescription: ${userDocument.metadata.description}`;
                 extractionMethod = "metadata-fallback";
               } else {
-                textContent = `Assessment document titled: ${document.title}. Unable to extract PDF content.`;
+                textContent = `Assessment document titled: ${userDocument.title}. Unable to extract PDF content.`;
                 extractionMethod = "title-only-fallback";
               }
               console.log(`Using ${extractionMethod} because all extraction methods failed`);
@@ -614,9 +614,9 @@ router.get("/:id/extract-assessment", async (req, res) => {
       
       // Ensure minimum viable content
       if (!textContent || textContent.length < 50) {
-        if (document.metadata?.description) {
+        if (userDocument.metadata?.description) {
           console.log("Extracted text is too short, using description as fallback");
-          textContent = `${textContent || ''}\n\nAssessment title: ${document.title}\nDescription: ${document.metadata.description}`;
+          textContent = `${textContent || ''}\n\nAssessment title: ${userDocument.title}\nDescription: ${userDocument.metadata.description}`;
           extractionMethod += "+metadata-supplement";
         }
       }
