@@ -173,10 +173,10 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
           // Full object format with nested answers
           existingAnswers = existingResponseData.data.responseData.answers;
           console.log("Found answers in responseData.answers:", existingAnswers.length);
-        } else if (existingResponseData.data.responses) {
-          // Direct responses array
-          existingAnswers = existingResponseData.data.responses;
-          console.log("Found answers in responses array:", existingAnswers.length);
+        } else if (existingResponseData.data.responseData && 'responses' in existingResponseData.data.responseData) {
+          // Direct responses array in responseData
+          existingAnswers = (existingResponseData.data.responseData as any).responses;
+          console.log("Found answers in responseData.responses:", existingAnswers.length);
         } else if (Array.isArray(existingResponseData.data)) {
           // Direct array format
           existingAnswers = existingResponseData.data;
