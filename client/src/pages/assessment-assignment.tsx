@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Separator } from "@/components/ui/separator";
 import SelfAssessmentForm from "@/components/assessments/SelfAssessmentForm";
+import PaginatedSelfAssessmentForm from "@/components/assessments/PaginatedSelfAssessmentForm";
 import { RespondentForm } from "@/components/assessments/RespondentForm";
 import { RespondentList } from "@/components/assessments/RespondentList";
 
@@ -404,7 +405,7 @@ export default function AssessmentAssignmentPage() {
                             </Alert>
                           )}
                           
-                          <SelfAssessmentForm 
+                          <PaginatedSelfAssessmentForm 
                             assessmentId={assignment.assessmentId} 
                             assignmentId={assignment.id}
                             status={assignment.status}

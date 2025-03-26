@@ -66,8 +66,9 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
   const [isSaved, setIsSaved] = useState(false);
   const [existingResponse, setExistingResponse] = useState<any>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  // Use explicit state management for form status
   const [formState, setFormState] = useState<"not_started" | "in_progress" | "completed">(
-    status === "completed" ? "completed" : "not_started"
+    status === "completed" ? "completed" : status === "in_progress" ? "in_progress" : "not_started"
   );
 
   // Define interfaces for the API responses
@@ -288,7 +289,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
       toast({
         title: "Assessment completed",
         description: "Your assessment has been submitted successfully and is now locked.",
-        variant: "success",
+        variant: "default",
       });
       setIsSaved(true);
       setFormState("completed");
@@ -462,7 +463,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
                             onValueChange={(val) => {
                               field.onChange(val);
                               // Auto-save after rating selection (optional)
-                              if (formState !== "completed") {
+                              if (formState === "not_started" || formState === "in_progress") {
                                 setFormState("in_progress");
                               }
                             }}
@@ -530,7 +531,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
                             {...field}
                             onChange={(e) => {
                               field.onChange(e);
-                              if (formState !== "completed") {
+                              if (formState === "not_started" || formState === "in_progress") {
                                 setFormState("in_progress");
                               }
                             }}
