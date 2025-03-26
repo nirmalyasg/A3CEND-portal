@@ -90,6 +90,8 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   console.log("Report Question Details:", JSON.stringify(questions, null, 2));
   const currentQuestion = questions[currentQuestionIndex];
   console.log("Current Question:", JSON.stringify(currentQuestion, null, 2));
+  console.log("Current Question text:", currentQuestion?.question || "No question text available");
+  console.log("Current Question object keys:", Object.keys(currentQuestion || {}));
   
   // Navigate to previous/next question
   const goToPrevious = () => {
