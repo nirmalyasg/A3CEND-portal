@@ -459,12 +459,7 @@ function preprocessPdfText(text: string): string {
  * @param maxChunkSize Maximum size of each chunk in characters
  * @returns Array of text chunks with metadata
  */
-interface TextChunk {
-  text: string;
-  sectionTitle?: string;
-  importance: number;
-  position: number;
-}
+// Using the exported TextChunk interface defined at the bottom of the file
 
 function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk[] {
   console.log(`Starting document chunking (total length: ${fullText.length} chars)`);
