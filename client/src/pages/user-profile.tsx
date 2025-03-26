@@ -65,7 +65,7 @@ export default function UserProfilePage() {
     enabled: !!user?.id,
   });
 
-  const { data: documents, isLoading: isLoadingDocuments } = useQuery<Document[]>({
+  const { data: documents, isLoading: isLoadingDocuments, refetch: refetchDocuments } = useQuery<Document[]>({
     queryKey: ['/api/documents'],
     enabled: !!user?.id,
   });
@@ -376,6 +376,57 @@ export default function UserProfilePage() {
       setIsAnalyzing(false);
     }
   };
+  
+  // Function to save analysis results for the most recent assessment document
+  const saveAnalysisResults = async (results: any) => {
+    try {
+      if (!mostRecentAssessment) {
+        toast({
+          title: "Error",
+          description: "No assessment document found to save insights to.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Save the analysis results to the most recent assessment document
+      const response = await fetch(`/api/documents/${mostRecentAssessment.id}/update-insights`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          assessmentInsights: results
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Error saving assessment insights: ${response.statusText}`);
+      }
+      
+      // Refetch documents to get the updated assessment document
+      refetchDocuments();
+      
+      // Show success message
+      toast({
+        title: "Insights Saved",
+        description: "Your assessment insights have been saved successfully.",
+        variant: "default",
+      });
+      
+      // Move to step 2
+      setActiveStep(2);
+      
+    } catch (error) {
+      console.error('Error saving analysis results:', error);
+      toast({
+        title: "Save Failed",
+        description: `${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      });
+    }
+  };
 
   const resetForm = () => {
     setFile(null);
@@ -540,41 +591,214 @@ export default function UserProfilePage() {
                       </div>
                     </div>
                     
-                    <form onSubmit={handleDocumentUpload} className="space-y-4">
-                      <div className="grid gap-4">
-                        <div>
-                          <Label htmlFor="title">Assessment Title</Label>
-                          <Input id="title" name="title" required placeholder="e.g., Leadership Assessment 2025" />
+                    <Tabs defaultValue="standard" className="w-full mb-4">
+                      <TabsList className="mb-4 grid grid-cols-2">
+                        <TabsTrigger value="standard">Standard Upload</TabsTrigger>
+                        <TabsTrigger value="advanced">Advanced PDF Processing</TabsTrigger>
+                      </TabsList>
+                                
+                      <TabsContent value="standard">
+                        <form onSubmit={handleDocumentUpload} className="space-y-4">
+                          <div className="grid gap-4">
+                            <div>
+                              <Label htmlFor="title">Assessment Title</Label>
+                              <Input id="title" name="title" required placeholder="e.g., Leadership Assessment 2025" />
+                            </div>
+                            <div>
+                              <Label htmlFor="documentType">Document Type</Label>
+                              <Select name="documentType" defaultValue="assessment">
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select document type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="assessment">Assessment Report</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label htmlFor="description">Description</Label>
+                              <Textarea id="description" name="description" placeholder="Brief description of the assessment" />
+                            </div>
+                            <div>
+                              <Label htmlFor="document">Upload Assessment Report (PDF)</Label>
+                              <Input id="document" name="document" type="file" accept=".pdf" />
+                            </div>
+                            <Button type="submit" disabled={uploadDocumentMutation.isPending}>
+                              {uploadDocumentMutation.isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                              ) : (
+                                <Upload className="h-4 w-4 mr-2" />
+                              )}
+                              Upload Assessment Report
+                            </Button>
+                          </div>
+                        </form>
+                      </TabsContent>
+                      
+                      <TabsContent value="advanced">
+                        <div className="space-y-4">
+                          <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
+                            <h5 className="font-medium mb-2">Advanced PDF Processing</h5>
+                            <p className="text-sm text-gray-600 mb-4">
+                              For longer or complex assessment reports (15+ pages), our advanced 
+                              processing divides the document into meaningful sections and analyzes
+                              each separately for more accurate insights.
+                            </p>
+                            <div className="bg-blue-50 border border-blue-100 rounded-md p-3 text-sm text-blue-700 mb-3">
+                              <div className="flex items-start gap-2">
+                                <InfoIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                                <div>
+                                  <p className="font-medium">How to use:</p>
+                                  <ol className="list-decimal list-inside space-y-1 mt-1">
+                                    <li>Upload a PDF assessment report</li>
+                                    <li>Click "Process PDF" to extract and divide text</li>
+                                    <li>Review chunks and click "Analyze PDF"</li>
+                                    <li>Review insights and save results</li>
+                                  </ol>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="space-y-6">
+                              {/* Visual Step Progress */}
+                              <div className="flex items-center mb-2">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center 
+                                  ${!file ? 'bg-primary text-white' : 'bg-green-500 text-white'}`}>
+                                  {!file ? '1' : <Check className="h-4 w-4" />}
+                                </div>
+                                <div className={`h-0.5 flex-grow mx-1 ${processingResults ? 'bg-green-500' : 'bg-gray-200'}`}></div>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center 
+                                  ${!processingResults ? (file ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500') : 'bg-green-500 text-white'}`}>
+                                  {!processingResults ? '2' : <Check className="h-4 w-4" />}
+                                </div>
+                                <div className={`h-0.5 flex-grow mx-1 ${analysisResults ? 'bg-green-500' : 'bg-gray-200'}`}></div>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center 
+                                  ${!analysisResults ? (processingResults ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500') : 'bg-green-500 text-white'}`}>
+                                  {!analysisResults ? '3' : <Check className="h-4 w-4" />}
+                                </div>
+                              </div>
+                              
+                              <div className="flex text-xs text-gray-500 justify-between px-1">
+                                <span>Upload</span>
+                                <span>Process</span>
+                                <span>Analyze</span>
+                              </div>
+                              
+                              <div>
+                                <Label htmlFor="advanced-pdf-upload">Upload Assessment PDF</Label>
+                                <Input 
+                                  id="advanced-pdf-upload" 
+                                  type="file" 
+                                  accept=".pdf" 
+                                  ref={fileInputRef}
+                                  onChange={handleFileChange}
+                                  className="mb-2"
+                                />
+                                {file && (
+                                  <div className="text-xs text-gray-500 mb-2">
+                                    Selected file: {file.name} ({Math.round(file.size / 1024)} KB)
+                                  </div>
+                                )}
+                              </div>
+                              
+                              <div className="grid grid-cols-2 gap-2">
+                                <Button 
+                                  onClick={handleProcessFile} 
+                                  disabled={!file || isProcessing}
+                                  variant="outline"
+                                >
+                                  {isProcessing ? (
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                  ) : (
+                                    <FileText className="h-4 w-4 mr-2" />
+                                  )}
+                                  Process PDF
+                                </Button>
+                                
+                                <Button 
+                                  onClick={handleAnalyzeFile} 
+                                  disabled={!processingResults || isAnalyzing}
+                                  variant={processingResults ? "default" : "outline"}
+                                >
+                                  {isAnalyzing ? (
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                  ) : (
+                                    <Award className="h-4 w-4 mr-2" />
+                                  )}
+                                  Analyze PDF
+                                </Button>
+                              </div>
+                              
+                              {processingError && (
+                                <div className="text-sm p-3 bg-red-50 border border-red-200 rounded text-red-700">
+                                  <AlertTriangle className="h-4 w-4 inline mr-1" /> {processingError}
+                                </div>
+                              )}
+                              
+                              {/* Display Processing Results */}
+                              {processingResults && (
+                                <div className="mt-4 space-y-4">
+                                  <div className="p-3 bg-green-50 border border-green-100 rounded-md text-green-700 text-sm">
+                                    <CheckCircle className="h-4 w-4 inline mr-1" /> 
+                                    PDF processed successfully! {processingResults.chunks?.length || 0} chunks identified.
+                                  </div>
+                                  
+                                  <div className="border rounded-md">
+                                    <div className="bg-muted p-2 flex justify-between items-center">
+                                      <h5 className="text-sm font-medium">Document Chunks</h5>
+                                      <Badge variant="outline">{processingResults.chunks?.length || 0} chunks</Badge>
+                                    </div>
+                                    <ScrollArea className="h-52 rounded-b-md">
+                                      <div className="p-3 space-y-3">
+                                        {processingResults.chunks?.map((chunk: any, index: number) => (
+                                          <div key={index} className="text-xs border rounded p-2 bg-muted/30">
+                                            <div className="flex justify-between items-center mb-1">
+                                              <span className="font-semibold">
+                                                {chunk.sectionTitle ? 
+                                                  chunk.sectionTitle : 
+                                                  `Chunk ${index + 1}`}
+                                              </span>
+                                              <Badge variant="outline" className="text-xs">
+                                                {Math.round(chunk.text.length / 10) / 100}k chars
+                                              </Badge>
+                                            </div>
+                                            <p className="truncate">{chunk.text}</p>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </ScrollArea>
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {/* Display Analysis Results */}
+                              {analysisResults && (
+                                <div className="mt-4 space-y-4">
+                                  <div className="p-3 bg-blue-50 border border-blue-100 rounded-md text-blue-700 text-sm">
+                                    <CheckCircle className="h-4 w-4 inline mr-1" /> 
+                                    Analysis complete! Your assessment has been processed successfully.
+                                  </div>
+                                  
+                                  <Button 
+                                    onClick={() => {
+                                      // Save analysis results and move to step 2
+                                      if (analysisResults) {
+                                        // Update assessment insights
+                                        saveAnalysisResults(analysisResults);
+                                      }
+                                    }}
+                                    className="w-full"
+                                  >
+                                    <Save className="h-4 w-4 mr-2" />
+                                    Save Analysis Results
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <Label htmlFor="documentType">Document Type</Label>
-                          <Select name="documentType" defaultValue="assessment">
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select document type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="assessment">Assessment Report</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label htmlFor="description">Description</Label>
-                          <Textarea id="description" name="description" placeholder="Brief description of the assessment" />
-                        </div>
-                        <div>
-                          <Label htmlFor="document">Upload Assessment Report (PDF)</Label>
-                          <Input id="document" name="document" type="file" accept=".pdf" />
-                        </div>
-                        <Button type="submit" disabled={uploadDocumentMutation.isPending}>
-                          {uploadDocumentMutation.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                          ) : (
-                            <Upload className="h-4 w-4 mr-2" />
-                          )}
-                          Upload Assessment Report
-                        </Button>
-                      </div>
-                    </form>
+                      </TabsContent>
+                    </Tabs>
                   </div>
                   
                   {/* Step 2: Review Insights - Disabled */}

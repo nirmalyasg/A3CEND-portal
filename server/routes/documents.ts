@@ -1056,4 +1056,82 @@ router.get("/:id/extract-text", async (req, res) => {
   }
 });
 
+// Update assessment insights
+router.post("/:id/update-insights", async (req, res) => {
+  try {
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid document ID"
+      });
+    }
+
+    // Get document details
+    const document = await storage.getUserDocument(documentId);
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found"
+      });
+    }
+    
+    // Check if document belongs to the user
+    if (document.userId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to update this document"
+      });
+    }
+
+    // Check if document type is assessment
+    if (document.documentType !== 'assessment') {
+      return res.status(400).json({
+        success: false,
+        message: "Document is not an assessment report"
+      });
+    }
+
+    const { assessmentInsights } = req.body;
+    if (!assessmentInsights) {
+      return res.status(400).json({
+        success: false,
+        message: "No assessment insights provided"
+      });
+    }
+
+    // Update document metadata with assessment insights
+    const updatedMetadata = {
+      ...document.metadata,
+      assessmentInsights,
+      insightsUpdatedAt: new Date().toISOString()
+    };
+
+    // Update the document in the database
+    await db
+      .update(userDocuments)
+      .set({
+        metadata: updatedMetadata,
+        updatedAt: new Date()
+      })
+      .where(eq(userDocuments.id, documentId));
+
+    console.log("Updated document with assessment insights:", {
+      documentId,
+      insightsSize: JSON.stringify(assessmentInsights).length
+    });
+
+    res.json({
+      success: true,
+      message: "Assessment insights updated successfully"
+    });
+  } catch (error) {
+    console.error("Error updating assessment insights:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update assessment insights"
+    });
+  }
+});
+
 export const documentsRouter = router;
