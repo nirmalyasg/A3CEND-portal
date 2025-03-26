@@ -512,7 +512,23 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
         </TabsContent>
         
         <TabsContent value="table" className="space-y-4">
-          <h3 className="text-lg font-medium">Rating Details by Relationship</h3>
+          <div className="flex items-center">
+            <h3 className="text-lg font-medium">Rating Details by Relationship</h3>
+            <TooltipProvider>
+              <UITooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="ml-2">
+                    <Info className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="max-w-xs">
+                    This table shows a detailed breakdown of ratings across different relationship types for each competency and question.
+                  </p>
+                </TooltipContent>
+              </UITooltip>
+            </TooltipProvider>
+          </div>
           
           <Card>
             <CardContent className="p-6">
@@ -521,12 +537,12 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[400px]">Competency / Question</TableHead>
-                      <TableHead className="text-center">Self</TableHead>
-                      <TableHead className="text-center">Manager</TableHead>
-                      <TableHead className="text-center">Peer</TableHead>
-                      <TableHead className="text-center">Direct Report</TableHead>
-                      <TableHead className="text-center">Others</TableHead>
-                      <TableHead className="text-center">Gap</TableHead>
+                      <TableHead className="text-center bg-purple-50">Self</TableHead>
+                      <TableHead className="text-center bg-blue-50">Manager</TableHead>
+                      <TableHead className="text-center bg-green-50">Peer</TableHead>
+                      <TableHead className="text-center bg-amber-50">Direct Report</TableHead>
+                      <TableHead className="text-center bg-slate-50">Others</TableHead>
+                      <TableHead className="text-center bg-gray-50">Gap</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -550,43 +566,86 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                         const categoryOthersAvg = questionsInCategory.reduce((sum, q) => sum + q.averageRating, 0) / questionsInCategory.length;
                         const categoryGap = categorySelfAvg - categoryOthersAvg;
                         
+                        // Functions to determine cell styling based on rating value
+                        const getSelfCellStyle = (rating: number) => {
+                          if (rating >= 4.5) return "bg-purple-200 font-semibold";
+                          if (rating >= 4) return "bg-purple-100 font-medium";
+                          if (rating <= 2) return "bg-purple-50 text-gray-500";
+                          return "bg-purple-50";
+                        };
+                        
+                        const getManagerCellStyle = (rating: number) => {
+                          if (rating >= 4.5) return "bg-blue-200 font-semibold";
+                          if (rating >= 4) return "bg-blue-100 font-medium";
+                          if (rating <= 2) return "bg-blue-50 text-gray-500";
+                          return "bg-blue-50";
+                        };
+                        
+                        const getPeerCellStyle = (rating: number) => {
+                          if (rating >= 4.5) return "bg-green-200 font-semibold";
+                          if (rating >= 4) return "bg-green-100 font-medium";
+                          if (rating <= 2) return "bg-green-50 text-gray-500";
+                          return "bg-green-50";
+                        };
+                        
+                        const getDirectReportCellStyle = (rating: number) => {
+                          if (rating >= 4.5) return "bg-amber-200 font-semibold";
+                          if (rating >= 4) return "bg-amber-100 font-medium";
+                          if (rating <= 2) return "bg-amber-50 text-gray-500";
+                          return "bg-amber-50";
+                        };
+                        
+                        const getOthersCellStyle = (rating: number) => {
+                          if (rating >= 4.5) return "bg-slate-200 font-semibold";
+                          if (rating >= 4) return "bg-slate-100 font-medium";
+                          if (rating <= 2) return "bg-slate-50 text-gray-500";
+                          return "bg-slate-50";
+                        };
+                        
+                        // Function to style the gap cell
+                        const getGapCellStyle = (gap: number) => {
+                          if (gap > 1.5) return "bg-yellow-200 font-semibold text-yellow-800";
+                          if (gap > 0.5) return "bg-yellow-100 font-medium text-yellow-700";
+                          if (gap < -1.5) return "bg-blue-200 font-semibold text-blue-800";
+                          if (gap < -0.5) return "bg-blue-100 font-medium text-blue-700";
+                          return "bg-gray-50";
+                        };
+                        
                         return (
                           <React.Fragment key={category}>
                             {/* Category header row */}
-                            <TableRow className="bg-muted/50">
-                              <TableCell className="font-medium">{category}</TableCell>
-                              <TableCell className="text-center font-medium">{categorySelfAvg.toFixed(1)}</TableCell>
-                              <TableCell className="text-center font-medium">{relationshipAverages.manager.toFixed(1)}</TableCell>
-                              <TableCell className="text-center font-medium">{relationshipAverages.peer.toFixed(1)}</TableCell>
-                              <TableCell className="text-center font-medium">{relationshipAverages.direct_report.toFixed(1)}</TableCell>
-                              <TableCell className="text-center font-medium">{categoryOthersAvg.toFixed(1)}</TableCell>
-                              <TableCell className="text-center font-medium">
-                                <span className={categoryGap > 0 ? 'text-yellow-600' : 'text-blue-600'}>
-                                  {categoryGap > 0 ? '+' : ''}{categoryGap.toFixed(1)}
-                                </span>
+                            <TableRow className="bg-gray-100 hover:bg-gray-200">
+                              <TableCell className="font-semibold">{category}</TableCell>
+                              <TableCell className={`text-center font-medium ${getSelfCellStyle(categorySelfAvg)}`}>{categorySelfAvg.toFixed(1)}</TableCell>
+                              <TableCell className={`text-center font-medium ${getManagerCellStyle(relationshipAverages.manager)}`}>{relationshipAverages.manager.toFixed(1)}</TableCell>
+                              <TableCell className={`text-center font-medium ${getPeerCellStyle(relationshipAverages.peer)}`}>{relationshipAverages.peer.toFixed(1)}</TableCell>
+                              <TableCell className={`text-center font-medium ${getDirectReportCellStyle(relationshipAverages.direct_report)}`}>{relationshipAverages.direct_report.toFixed(1)}</TableCell>
+                              <TableCell className={`text-center font-medium ${getOthersCellStyle(categoryOthersAvg)}`}>{categoryOthersAvg.toFixed(1)}</TableCell>
+                              <TableCell className={`text-center font-medium ${getGapCellStyle(categoryGap)}`}>
+                                {categoryGap > 0 ? '+' : ''}{categoryGap.toFixed(1)}
                               </TableCell>
                             </TableRow>
                             
                             {/* Question rows for this category */}
                             {questionsInCategory.map(question => {
+                              const selfRating = question.selfRating || 0;
                               const managerRating = calculateRelationshipRating(question, 'manager');
                               const peerRating = calculateRelationshipRating(question, 'peer');
                               const directReportRating = calculateRelationshipRating(question, 'direct_report');
                               const otherRating = calculateRelationshipRating(question, 'other');
-                              const gap = (question.selfRating || 0) - question.averageRating;
+                              const othersRating = question.averageRating;
+                              const gap = selfRating - othersRating;
                               
                               return (
-                                <TableRow key={question.questionId}>
+                                <TableRow key={question.questionId} className="hover:bg-gray-50">
                                   <TableCell className="text-sm">{question.question}</TableCell>
-                                  <TableCell className="text-center">{question.selfRating?.toFixed(1) || '-'}</TableCell>
-                                  <TableCell className="text-center">{managerRating > 0 ? managerRating.toFixed(1) : '-'}</TableCell>
-                                  <TableCell className="text-center">{peerRating > 0 ? peerRating.toFixed(1) : '-'}</TableCell>
-                                  <TableCell className="text-center">{directReportRating > 0 ? directReportRating.toFixed(1) : '-'}</TableCell>
-                                  <TableCell className="text-center">{question.averageRating.toFixed(1)}</TableCell>
-                                  <TableCell className="text-center">
-                                    <span className={gap > 0 ? 'text-yellow-600' : 'text-blue-600'}>
-                                      {gap > 0 ? '+' : ''}{gap.toFixed(1)}
-                                    </span>
+                                  <TableCell className={`text-center ${getSelfCellStyle(selfRating)}`}>{selfRating > 0 ? selfRating.toFixed(1) : '-'}</TableCell>
+                                  <TableCell className={`text-center ${getManagerCellStyle(managerRating)}`}>{managerRating > 0 ? managerRating.toFixed(1) : '-'}</TableCell>
+                                  <TableCell className={`text-center ${getPeerCellStyle(peerRating)}`}>{peerRating > 0 ? peerRating.toFixed(1) : '-'}</TableCell>
+                                  <TableCell className={`text-center ${getDirectReportCellStyle(directReportRating)}`}>{directReportRating > 0 ? directReportRating.toFixed(1) : '-'}</TableCell>
+                                  <TableCell className={`text-center ${getOthersCellStyle(othersRating)}`}>{othersRating.toFixed(1)}</TableCell>
+                                  <TableCell className={`text-center ${getGapCellStyle(gap)}`}>
+                                    {gap > 0 ? '+' : ''}{gap.toFixed(1)}
                                   </TableCell>
                                 </TableRow>
                               );
@@ -600,6 +659,35 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
               </div>
             </CardContent>
           </Card>
+          
+          {/* Legend for the table */}
+          <div className="flex flex-wrap gap-3 items-center mt-4 text-sm">
+            <span className="font-medium">Legend:</span>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-purple-100 mr-1 rounded-sm"></div>
+              <span>Self</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-blue-100 mr-1 rounded-sm"></div>
+              <span>Manager</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-green-100 mr-1 rounded-sm"></div>
+              <span>Peer</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-amber-100 mr-1 rounded-sm"></div>
+              <span>Direct Report</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-yellow-100 mr-1 rounded-sm"></div>
+              <span>Positive Gap</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-blue-100 mr-1 rounded-sm"></div>
+              <span>Negative Gap</span>
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
       
