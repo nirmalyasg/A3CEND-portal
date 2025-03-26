@@ -393,7 +393,7 @@ export default function AssessmentsPage() {
                     <Card
                       key={`assessment-${assessment.id}`}
                       className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
-                      onClick={() => navigate(`/assessment-details/${assessment.id}`)}
+                      onClick={() => navigate(`/assessments/${assessment.id}`)}
                     >
                       <CardHeader>
                         <CardTitle>{assessment.title || "Untitled Assessment"}</CardTitle>
@@ -443,7 +443,7 @@ export default function AssessmentsPage() {
                     <Card
                       key={`360-assessment-${assessment.id}`}
                       className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow border-blue-200"
-                      onClick={() => navigate(`/assessment-details/${assessment.id}`)}
+                      onClick={() => navigate(`/assessments/${assessment.id}`)}
                     >
                       <CardHeader className="bg-blue-50 rounded-t-lg">
                         <div className="flex items-center justify-between">

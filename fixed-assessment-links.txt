@@ -1,0 +1,19 @@
+Navigate paths to fix in assessments-page.tsx:
+
+Original: 
+onClick={() => navigate(`/assessment-details/${assessment.id}`)}
+
+Should be:
+onClick={() => navigate(`/assessments/${assessment.id}`)}
+
+Original (inside onClick handler):
+navigate(`/assessment-details/${assessment.id}`);
+
+Should be:
+navigate(`/assessments/${assessment.id}`);
+
+Second instance:
+navigate(`/assessment-assignments-list/${assessment.id}`);
+
+Should be:
+navigate(`/assessments/${assessment.id}/assign`);
