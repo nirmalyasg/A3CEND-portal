@@ -1467,7 +1467,7 @@ export class DatabaseStorage implements IStorage {
                   respondentId: response.respondentId,
                   relationship: respondent.relationship,
                   rating: answer.answer,
-                  comments: answer.comments || "" // Include comments for each rating
+                  comments: response.responseData?.comments || "" // Include comments from the response, not individual answers
                 });
               }
               
