@@ -997,25 +997,36 @@ export class DatabaseStorage implements IStorage {
   ): Promise<AssessmentAssignment> {
     console.log(`[Storage] Updating assessment assignment ${id} status to ${status}`);
     
-    // Only set completedAt when transitioning to "completed" status
-    const updateData = { 
-      status, 
-      updatedAt: new Date(),
-    };
-    
-    if (status === "completed") {
-      console.log(`[Storage] Assignment ${id} is complete, setting completedAt timestamp`);
-      updateData.completedAt = new Date();
-    }
-    
-    const [updated] = await db
-      .update(assessmentAssignments)
-      .set(updateData)
-      .where(eq(assessmentAssignments.id, id))
-      .returning();
+    try {
+      // Check if assignment exists first
+      const existingAssignment = await this.getAssessmentAssignment(id);
+      if (!existingAssignment) {
+        throw new Error(`Assignment with ID ${id} not found`);
+      }
       
-    console.log(`[Storage] Assignment ${id} updated successfully, status: ${updated.status}, completedAt: ${updated.completedAt}`);
-    return updated;
+      // Only set completedAt when transitioning to "completed" status
+      const updateData: Record<string, any> = { 
+        status, 
+        updatedAt: new Date(),
+      };
+      
+      if (status === "completed") {
+        console.log(`[Storage] Assignment ${id} is complete, setting completedAt timestamp`);
+        updateData.completedAt = new Date();
+      }
+      
+      const [updated] = await db
+        .update(assessmentAssignments)
+        .set(updateData)
+        .where(eq(assessmentAssignments.id, id))
+        .returning();
+        
+      console.log(`[Storage] Assignment ${id} updated successfully, status: ${updated.status}, completedAt: ${updated.completedAt}`);
+      return updated;
+    } catch (error) {
+      console.error(`[Storage] Error updating assessment assignment ${id} to status ${status}:`, error);
+      throw error;
+    }
   }
   
   // 360 Assessment Respondents
@@ -1170,66 +1181,111 @@ export class DatabaseStorage implements IStorage {
   async submitAssessmentResponse(
     response: Omit<AssessmentResponse, "id" | "submittedAt">
   ): Promise<AssessmentResponse> {
-    const [created] = await db.insert(assessmentResponses).values({
-      ...response,
-      submittedAt: new Date(),
-      createdAt: new Date(),
-    }).returning();
+    let createdResponse;
     
-    // If this is a respondent completing their assessment, update their status
-    if (response.respondentId) {
-      await this.updateRespondentStatus(response.respondentId, "completed");
-    }
-    
-    // Check if all respondents have completed their assessments
-    const respondents = await this.getAssessmentRespondents(response.assessmentAssignmentId);
-    
-    // Get the assessment assignment to check if self-assessment has been submitted
-    const assignment = await this.getAssessmentAssignment(response.assessmentAssignmentId);
-    
-    // Check if self-assessment exists
-    const selfAssessment = await this.getSelfAssessmentResponse(response.assessmentAssignmentId);
-    const hasSelfAssessment = !!selfAssessment;
-    
-    if (response.isSelfAssessment) {
-      console.log(`[Storage] Self-assessment submitted for assignment ${response.assessmentAssignmentId}. Has ${respondents.length} respondents.`);
+    try {
+      console.log(`[Storage] Submitting assessment response, assignment ID: ${response.assessmentAssignmentId}, is self-assessment: ${response.isSelfAssessment}, response data length: ${JSON.stringify(response.responseData).length}`);
+      
+      // Check for an existing response with the same criteria 
+      // (same assignment + respondent or same assignment + self-assessment)
+      const existingResponses = await db.select()
+        .from(assessmentResponses)
+        .where(
+          and(
+            eq(assessmentResponses.assessmentAssignmentId, response.assessmentAssignmentId),
+            response.respondentId 
+              ? eq(assessmentResponses.respondentId, response.respondentId)
+              : eq(assessmentResponses.isSelfAssessment, true)
+          )
+        );
+      
+      // If we have an existing response, update it instead of creating a new one
+      if (existingResponses.length > 0) {
+        console.log(`[Storage] Found existing response for assignment ${response.assessmentAssignmentId}, updating instead of creating new`);
+        const [updated] = await db.update(assessmentResponses)
+          .set({
+            responseData: response.responseData,
+            submittedAt: new Date(),
+            updatedAt: new Date()
+          })
+          .where(eq(assessmentResponses.id, existingResponses[0].id))
+          .returning();
+          
+        createdResponse = updated;
+      } else {
+        // No existing response, create a new one
+        const [created] = await db.insert(assessmentResponses).values({
+          ...response,
+          submittedAt: new Date(),
+          createdAt: new Date(),
+        }).returning();
+        
+        createdResponse = created;
+      }
+
+      // If this is a respondent completing their assessment, update their status
+      if (response.respondentId) {
+        await this.updateRespondentStatus(response.respondentId, "completed");
+      }
       
       // Check if all respondents have completed their assessments
-      if (respondents.length > 0) {
+      const respondents = await this.getAssessmentRespondents(response.assessmentAssignmentId);
+      
+      // Get the assessment assignment to check if self-assessment has been submitted
+      const assignment = await this.getAssessmentAssignment(response.assessmentAssignmentId);
+      if (!assignment) {
+        console.error(`[Storage] Assessment assignment ${response.assessmentAssignmentId} not found when submitting response`);
+        return createdResponse;
+      }
+      
+      // Check if self-assessment exists
+      const selfAssessment = await this.getSelfAssessmentResponse(response.assessmentAssignmentId);
+      const hasSelfAssessment = !!selfAssessment;
+      
+      if (response.isSelfAssessment) {
+        console.log(`[Storage] Self-assessment submitted for assignment ${response.assessmentAssignmentId}. Has ${respondents.length} respondents.`);
+        
+        // Check if all respondents have completed their assessments
+        if (respondents.length > 0) {
+          const allRespondentsCompleted = respondents.every(r => r.status === "completed");
+          
+          if (allRespondentsCompleted) {
+            console.log(`[Storage] All respondents have completed assessments for ${response.assessmentAssignmentId}. Marking as completed.`);
+            await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
+            // Generate the assessment report
+            await this.generateAssessmentReport(response.assessmentAssignmentId);
+          } else {
+            console.log(`[Storage] Not all respondents have completed assessment for ${response.assessmentAssignmentId}. Marking as in_progress.`);
+            await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "in_progress");
+          }
+        } else {
+          // Mark as completed if there are no respondents (self-assessment only)
+          console.log(`[Storage] No respondents for assignment ${response.assessmentAssignmentId}. Marking as completed.`);
+          await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
+        }
+      } else {
+        // This is a respondent submission
+        console.log(`[Storage] Respondent assessment submitted for assignment ${response.assessmentAssignmentId}`);
+        
+        // Check if all respondents have completed AND self-assessment exists
         const allRespondentsCompleted = respondents.every(r => r.status === "completed");
         
-        if (allRespondentsCompleted) {
-          console.log(`[Storage] All respondents have completed assessments for ${response.assessmentAssignmentId}. Marking as completed.`);
+        if (allRespondentsCompleted && hasSelfAssessment) {
+          console.log(`[Storage] All respondents completed and self-assessment exists for ${response.assessmentAssignmentId}. Marking as completed.`);
           await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
           // Generate the assessment report
           await this.generateAssessmentReport(response.assessmentAssignmentId);
         } else {
-          console.log(`[Storage] Not all respondents have completed assessment for ${response.assessmentAssignmentId}. Marking as in_progress.`);
+          console.log(`[Storage] Assessment ${response.assessmentAssignmentId} still in progress. Self-assessment status: ${hasSelfAssessment ? 'completed' : 'pending'}, All respondents completed: ${allRespondentsCompleted}`);
           await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "in_progress");
         }
-      } else {
-        // Mark as completed if there are no respondents (self-assessment only)
-        console.log(`[Storage] No respondents for assignment ${response.assessmentAssignmentId}. Marking as completed.`);
-        await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
       }
-    } else {
-      // This is a respondent submission
-      console.log(`[Storage] Respondent assessment submitted for assignment ${response.assessmentAssignmentId}`);
       
-      // Check if all respondents have completed AND self-assessment exists
-      const allRespondentsCompleted = respondents.every(r => r.status === "completed");
-      
-      if (allRespondentsCompleted && hasSelfAssessment) {
-        console.log(`[Storage] All respondents completed and self-assessment exists for ${response.assessmentAssignmentId}. Marking as completed.`);
-        await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
-        // Generate the assessment report
-        await this.generateAssessmentReport(response.assessmentAssignmentId);
-      } else {
-        console.log(`[Storage] Assessment ${response.assessmentAssignmentId} still in progress. Self-assessment status: ${hasSelfAssessment ? 'completed' : 'pending'}, All respondents completed: ${allRespondentsCompleted}`);
-      }
+      return createdResponse;
+    } catch (error) {
+      console.error(`[Storage] Error processing assessment response for assignment ${response.assessmentAssignmentId}:`, error);
+      throw error;
     }
-    
-    return created;
   }
 
   async getAssessmentResponses(assessmentAssignmentId: number): Promise<AssessmentResponse[]> {

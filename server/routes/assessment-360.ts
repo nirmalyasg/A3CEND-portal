@@ -689,19 +689,38 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
     
     // Validate response data
     // Frontend sends data as "responses" array, format it for storage
-    const answers = req.body.responses?.map(response => ({
-      questionId: response.questionId,
-      question: "", // Will be populated with the actual question text from DB
-      answer: parseInt(response.rating) || 0,
-      category: "",
-      comments: response.comments || ""
-    })) || [];
+    const answers = req.body.responses?.map(response => {
+      // Log each response to verify data
+      console.log(`Processing response for question ${response.questionId}:`, {
+        rating: response.rating,
+        parsedRating: parseInt(response.rating) || 0,
+        hasComments: !!response.comments
+      });
+      
+      return {
+        questionId: response.questionId,
+        question: "", // Will be populated with the actual question text from DB
+        answer: parseInt(response.rating) || 0,
+        category: "",
+        comments: response.comments || ""
+      };
+    }) || [];
     
     console.log("Processing self-assessment submission:", {
       assignmentId,
       responsesLength: answers.length,
       sampleResponse: answers.length > 0 ? answers[0] : null
     });
+    
+    // Check if there are valid ratings (greater than 0)
+    const hasValidRatings = answers.some(a => a.answer > 0);
+    
+    if (!hasValidRatings) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Please provide at least one rating before submitting the assessment" 
+      });
+    }
     
     const responseData = {
       assessmentAssignmentId: assignmentId,
@@ -752,13 +771,32 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
     
     // Validate response data
     // Format the responses consistently with the self-assessment endpoint
-    const answers = req.body.responses?.map((response: any) => ({
-      questionId: response.questionId,
-      question: "", // Will be populated with the actual question text from DB
-      answer: parseInt(response.rating) || 0,
-      category: "",
-      comments: response.comments || ""
-    })) || [];
+    const answers = req.body.responses?.map((response: any) => {
+      // Log each response to verify data
+      console.log(`Processing respondent response for question ${response.questionId}:`, {
+        rating: response.rating,
+        parsedRating: parseInt(response.rating) || 0,
+        hasComments: !!response.comments
+      });
+      
+      return {
+        questionId: response.questionId,
+        question: "", // Will be populated with the actual question text from DB
+        answer: parseInt(response.rating) || 0,
+        category: "",
+        comments: response.comments || ""
+      };
+    }) || [];
+    
+    // Check if there are valid ratings (greater than 0)
+    const hasValidRatings = answers.some(a => a.answer > 0);
+    
+    if (!hasValidRatings) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Please provide at least one rating before submitting the assessment" 
+      });
+    }
     
     console.log("Processing respondent submission:", {
       assignmentId: respondent.assessmentAssignment.id,
