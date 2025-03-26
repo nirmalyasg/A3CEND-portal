@@ -2,8 +2,10 @@ import { Router, Request, Response } from "express";
 import { z } from "zod";
 import { storage } from "../storage";
 import { requireAuth, requireAdmin } from "../middleware/auth";
-import { insertAssessmentAssignmentSchema } from "../../shared/schema";
+import { insertAssessmentAssignmentSchema, assessments } from "../../shared/schema";
 import { create360AssessmentTemplate, getLomingerCompetencies } from "../utils/lominger-assessment-import";
+import { db } from "../db";
+import { eq, sql } from "drizzle-orm";
 
 export const assessment360Router = Router();
 
@@ -313,6 +315,94 @@ assessment360Router.get("/assignments/:id/report/download", requireAuth, async (
   } catch (error) {
     console.error("Error downloading assessment report:", error);
     res.status(500).json({ success: false, error: "Failed to download assessment report" });
+  }
+});
+
+// Get question text for a specific question ID in an assessment
+assessment360Router.get("/question-text/:assessmentId/:questionId", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const assessmentId = parseInt(req.params.assessmentId);
+    const questionId = parseInt(req.params.questionId);
+    
+    if (isNaN(assessmentId) || isNaN(questionId)) {
+      return res.status(400).json({ success: false, error: "Invalid assessment ID or question ID" });
+    }
+    
+    // Get the assessment
+    const assessment = await storage.getAssessment(assessmentId);
+    
+    if (!assessment) {
+      return res.status(404).json({ success: false, error: "Assessment not found" });
+    }
+    
+    // Get the question text from the assessment's questions array
+    let questionText = "";
+    let competency = "";
+    
+    if (assessment.questions && Array.isArray(assessment.questions)) {
+      const questionObj = assessment.questions.find((q: any) => q.id === questionId);
+      if (questionObj) {
+        questionText = questionObj.question || "";
+        competency = questionObj.competency || "";
+      }
+    }
+    
+    // If question text is still empty, try a direct SQL query
+    if (!questionText) {
+      try {
+        // Import needed dependencies
+        const { db } = require("../db");
+        const { sql } = require("drizzle-orm");
+        
+        const result = await db.execute(
+          sql`SELECT jsonb_path_query(questions, '$[*] ? (@.id == ${questionId})')::text as question_obj 
+              FROM assessments 
+              WHERE id = ${assessmentId} 
+              LIMIT 1`
+        );
+        
+        if (result.rows && result.rows.length > 0 && result.rows[0].question_obj) {
+          try {
+            const questionObj = JSON.parse(result.rows[0].question_obj);
+            if (questionObj) {
+              questionText = questionObj.question || "";
+              competency = questionObj.competency || "";
+            }
+          } catch (parseErr) {
+            console.error(`[Assessment360Router] Error parsing question JSON:`, parseErr);
+          }
+        }
+      } catch (sqlErr) {
+        console.error("Error executing direct SQL query:", sqlErr);
+      }
+    }
+    
+    if (!questionText) {
+      return res.status(404).json({ 
+        success: false, 
+        error: "Question text not found",
+        fallbackText: competency ? 
+          `Question ${questionId} (Competency: ${competency})` : 
+          `Question ${questionId} for assessment ${assessmentId}`
+      });
+    }
+    
+    res.json({ 
+      success: true, 
+      data: { 
+        questionId, 
+        assessmentId, 
+        questionText,
+        competency
+      } 
+    });
+  } catch (error) {
+    console.error("Error retrieving question text:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: "Failed to retrieve question text",
+      fallbackText: `Question ${req.params.questionId}`
+    });
   }
 });
 

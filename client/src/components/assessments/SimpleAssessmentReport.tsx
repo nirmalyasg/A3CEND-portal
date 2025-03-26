@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, RefreshCw } from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -18,6 +18,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
+import axios from 'axios';
 
 type ReportData = {
   summary: {
@@ -80,6 +81,8 @@ const formatRelationship = (relationship: string) => {
 
 export function SimpleAssessmentReport({ report, onDownload, isDownloading }: SimpleAssessmentReportProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [loadingQuestionText, setLoadingQuestionText] = useState(false);
+  const [fetchedQuestionText, setFetchedQuestionText] = useState<string | null>(null);
   
   // Make sure we have question details
   if (!report.questionDetails || report.questionDetails.length === 0) {
@@ -87,11 +90,48 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   }
   
   const questions = report.questionDetails;
-  console.log("Report Question Details:", JSON.stringify(questions, null, 2));
   const currentQuestion = questions[currentQuestionIndex];
-  console.log("Current Question:", JSON.stringify(currentQuestion, null, 2));
-  console.log("Current Question text:", currentQuestion?.question || "No question text available");
-  console.log("Current Question object keys:", Object.keys(currentQuestion || {}));
+  
+  // Fetch question text directly from the API
+  useEffect(() => {
+    const fetchQuestionText = async () => {
+      if (!currentQuestion?.questionId) return;
+      
+      setLoadingQuestionText(true);
+      setFetchedQuestionText(null);
+      
+      try {
+        // Get the assessment ID from the current report data
+        // This is a placeholder - you'll need to extract the assessmentId from your report data
+        const assessmentId = report.categoryScores?.[0]?.category ? 
+          parseInt(report.categoryScores[0].category.split('-')[0]) : null;
+        
+        if (!assessmentId) {
+          console.error("Could not determine assessment ID");
+          setLoadingQuestionText(false);
+          return;
+        }
+        
+        console.log(`Fetching question text for assessmentID: ${assessmentId}, questionID: ${currentQuestion.questionId}`);
+        const response = await axios.get(`/api/assessments-360/question-text/${assessmentId}/${currentQuestion.questionId}`);
+        
+        if (response.data.success && response.data.data.questionText) {
+          console.log("Successfully fetched question text:", response.data.data.questionText);
+          setFetchedQuestionText(response.data.data.questionText);
+        } else {
+          console.warn("API call succeeded but no question text was returned:", response.data);
+          // If the API fails, we'll fall back to our existing question text mechanism
+        }
+      } catch (error) {
+        console.error("Error fetching question text:", error);
+        // We'll fall back to the existing question text on error
+      } finally {
+        setLoadingQuestionText(false);
+      }
+    };
+    
+    fetchQuestionText();
+  }, [currentQuestionIndex, currentQuestion?.questionId]);
   
   // Navigate to previous/next question
   const goToPrevious = () => {
@@ -106,22 +146,51 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     );
   };
   
-  // Get and debug the question text
+  // Manually refresh question text
+  const refreshQuestionText = async () => {
+    setFetchedQuestionText(null);
+    setLoadingQuestionText(true);
+    
+    try {
+      // This should be replaced with your actual assessment ID logic
+      const assessmentId = report.categoryScores?.[0]?.category ? 
+        parseInt(report.categoryScores[0].category.split('-')[0]) : null;
+      
+      if (!assessmentId || !currentQuestion?.questionId) {
+        console.error("Missing assessment ID or question ID");
+        setLoadingQuestionText(false);
+        return;
+      }
+      
+      const response = await axios.get(`/api/assessments-360/question-text/${assessmentId}/${currentQuestion.questionId}`);
+      
+      if (response.data.success && response.data.data.questionText) {
+        setFetchedQuestionText(response.data.data.questionText);
+      }
+    } catch (error) {
+      console.error("Error refreshing question text:", error);
+    } finally {
+      setLoadingQuestionText(false);
+    }
+  };
+  
+  // Get question text - using fetched text first, then falling back to the original methods
   const getQuestionText = () => {
-    // Enhanced question text retrieval with multiple checks
+    // First priority: Use the text we fetched from the API
+    if (fetchedQuestionText) {
+      return fetchedQuestionText;
+    }
+    
+    // Second priority: Use the text from the report data
     if (currentQuestion?.question && typeof currentQuestion.question === 'string' && currentQuestion.question.trim() !== '') {
-      console.log("Found valid question text:", currentQuestion.question);
       return currentQuestion.question;
     }
     
-    // Try to extract from category if question text is missing
+    // Last resort: Use the category as a fallback
     if (currentQuestion?.category) {
-      // If the category is a Lominger competency, we can make a more user-friendly message
-      console.log(`Falling back to category for question ID: ${currentQuestion?.questionId}`);
       return `This question assesses your "${currentQuestion.category}" competency`;
     }
     
-    console.error("Question text unavailable for question ID:", currentQuestion?.questionId);
     return "Question text unavailable";
   };
 
