@@ -457,53 +457,177 @@ router.get("/:id/extract-assessment", async (req, res) => {
     }
 
     // Extract text from PDF if needed
-    let textContent: string;
-    if (document.metadata?.mimeType === 'application/pdf' || 
-        (typeof fileContent === 'string' && fileContent.startsWith('%PDF')) ||
-        Buffer.isBuffer(fileContent)) {
+    let textContent: string = "";
+    let extractionMethod = "unknown";
+    
+    try {
+      // For PDF files, try pdf-parse first
+      if (document.metadata?.mimeType === 'application/pdf' || 
+          (typeof fileContent === 'string' && fileContent.substr(0, 4).includes('%PDF')) ||
+          (Buffer.isBuffer(fileContent) && fileContent.slice(0, 4).toString().includes('%PDF'))) {
+        
+        console.log("Attempting text extraction using pdf-parse...");
+        try {
+          // Handle buffer conversion properly
+          let buffer: Buffer;
+          if (typeof fileContent === 'string') {
+            buffer = Buffer.from(fileContent, 'binary');
+          } else if (Buffer.isBuffer(fileContent)) {
+            buffer = fileContent;
+          } else {
+            throw new Error("Unsupported file content type");
+          }
+          
+          // Use more robust PDF extraction with options for large documents
+          const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+          
+          // Choose parsing options based on file size
+          const isLargeFile = buffer.length > 5 * 1024 * 1024; // 5MB threshold
+          const parseOptions: any = isLargeFile ? {
+            // For large files, use options to improve reliability
+            max: 0, // process all pages
+            version: 'v1.10.100',
+            pagerender: (pageData: any) => {
+              // Extract text content with improved whitespace handling
+              return pageData.getTextContent({ normalizeWhitespace: true })
+                .then((textContent: any) => {
+                  let lastY, text = '';
+                  for (const item of textContent.items) {
+                    if (lastY !== item.transform[5] && text.length > 0) {
+                      text += '\n'; // Add newline for new vertical position
+                    }
+                    text += item.str + ' ';
+                    lastY = item.transform[5];
+                  }
+                  return text;
+                });
+            }
+          } : {};
+          
+          console.log(`Parsing PDF with${isLargeFile ? ' special handling for large file' : ' standard options'}`);
+          const parsed = await pdfParse.default(buffer, parseOptions);
+          
+          if (!parsed || !parsed.text) {
+            throw new Error("Failed to extract text from PDF - empty result");
+          }
+          
+          textContent = parsed.text;
+          extractionMethod = "pdf-parse" + (isLargeFile ? "-large" : "");
+          console.log(`Extracted ${textContent.length} characters from PDF using ${extractionMethod}`);
+          
+          // Detect and warn about potential OCR issues
+          if (textContent.length < buffer.length / 1000) {
+            console.warn("Very low text-to-file-size ratio detected. PDF might need OCR processing.");
+          }
+        } catch (pdfError) {
+          console.error("Primary PDF extraction failed:", pdfError);
+          
+          // Try an alternative extraction approach if the first one fails
+          console.log("Attempting alternative PDF text extraction...");
+          try {
+            // Fall back to simpler extraction for corrupt/troublesome PDFs
+            let buffer: Buffer = (typeof fileContent === 'string') 
+              ? Buffer.from(fileContent, 'binary') 
+              : fileContent as Buffer;
+            
+            // Use a more lenient approach - extract by page with reduced options
+            const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+            
+            // Try extracting pages individually and concatenate
+            let combinedText = '';
+            const maxPages = 30; // Limit to first 30 pages to avoid timeouts
+            
+            for (let i = 1; i <= maxPages; i++) {
+              try {
+                const pageResult = await pdfParse.default(buffer, { 
+                  max: 1, 
+                  page: i
+                });
+                
+                if (pageResult && pageResult.text) {
+                  combinedText += pageResult.text + '\n\n';
+                  console.log(`Successfully extracted page ${i} with ${pageResult.text.length} chars`);
+                }
+              } catch (pageError) {
+                console.log(`Skipping problematic page ${i}`);
+                // Continue with other pages
+              }
+              
+              // Stop if we've gathered a reasonable amount of text
+              if (combinedText.length > 10000) break;
+            }
+            
+            if (combinedText.length > 100) {
+              textContent = combinedText;
+              extractionMethod = "pdf-parse-page-by-page";
+              console.log(`Extracted ${textContent.length} characters using alternative page-by-page method`);
+            } else {
+              throw new Error("Page-by-page extraction yielded insufficient text");
+            }
+          } catch (fallbackError) {
+            console.error("Alternative PDF extraction also failed:", fallbackError);
+            
+            // Last resort - try to extract anything that looks like text
+            console.log("Using raw text extraction as last resort");
+            try {
+              let rawText: string;
+              if (Buffer.isBuffer(fileContent)) {
+                // Try to extract text from raw buffer
+                rawText = fileContent.toString('utf-8');
+              } else {
+                rawText = fileContent as string;
+              }
+              
+              // Use regex to extract anything that looks like text (at least 3 words)
+              const textMatches = rawText.match(/[A-Za-z0-9\s.,;:'"!?()[\]{}\/\\<>@#$%^&*=+_-]{20,}/g);
+              
+              if (textMatches && textMatches.length > 0) {
+                textContent = textMatches.join(' ');
+                extractionMethod = "raw-regex";
+                console.log(`Extracted ${textContent.length} chars using raw regex pattern matching`);
+              } else {
+                throw new Error("Raw text extraction failed to find meaningful content");
+              }
+            } catch (rawError) {
+              console.error("All PDF extraction methods failed:", rawError);
+              // Fall back to metadata as a last resort
+              if (document.metadata?.description) {
+                textContent = `Assessment title: ${document.title}\nDescription: ${document.metadata.description}`;
+                extractionMethod = "metadata-fallback";
+              } else {
+                textContent = `Assessment document titled: ${document.title}. Unable to extract PDF content.`;
+                extractionMethod = "title-only-fallback";
+              }
+              console.log(`Using ${extractionMethod} because all extraction methods failed`);
+            }
+          }
+        }
+      } else {
+        // For non-PDF content, use the content as is
+        textContent = typeof fileContent === 'string' ? fileContent : (fileContent as Buffer).toString('utf-8');
+        extractionMethod = "direct-content";
+        console.log(`Using direct content conversion for non-PDF (${textContent.length} chars)`);
+      }
       
-      console.log("Extracting text from PDF...");
-      try {
-        // Handle buffer conversion properly
-        let buffer: Buffer;
-        if (typeof fileContent === 'string') {
-          buffer = Buffer.from(fileContent, 'binary');
-        } else if (Buffer.isBuffer(fileContent)) {
-          buffer = fileContent;
-        } else {
-          throw new Error("Unsupported file content type");
-        }
-        
-        // Import dynamically to avoid issues
-        // @ts-ignore - No declaration file for pdf-parse
-        const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-        const parsed = await pdfParse.default(buffer);
-        
-        if (!parsed || !parsed.text) {
-          throw new Error("Failed to extract text from PDF - empty result");
-        }
-        
-        textContent = parsed.text;
-        console.log(`Extracted ${textContent.length} characters from PDF`);
-        
-        // If extracted text is very short, it might indicate a parsing problem
-        if (textContent.length < 50) {
-          console.warn("Very short text extracted from PDF - possible parsing issue");
-        }
-      } catch (pdfError) {
-        console.error("Error extracting text from PDF:", pdfError);
-        // If PDF parsing fails, attempt to use a different approach or metadata
+      // Ensure minimum viable content
+      if (!textContent || textContent.length < 50) {
         if (document.metadata?.description) {
-          console.log("Using document description as fallback");
-          textContent = `Assessment title: ${document.title}\nDescription: ${document.metadata.description}`;
-        } else {
-          console.log("Using basic metadata as fallback");
-          textContent = `Assessment document titled: ${document.title}. Unable to extract PDF content.`;
+          console.log("Extracted text is too short, using description as fallback");
+          textContent = `${textContent || ''}\n\nAssessment title: ${document.title}\nDescription: ${document.metadata.description}`;
+          extractionMethod += "+metadata-supplement";
         }
       }
-    } else {
-      // For non-PDF content, use the content as is
-      textContent = typeof fileContent === 'string' ? fileContent : (fileContent as Buffer).toString('utf-8');
+      
+      // Calculate extraction quality metrics
+      const textQualityScore = Math.min(100, Math.max(0, textContent.length / 200)); // 0-100 scale
+      console.log(`Text extraction completed with method: ${extractionMethod}, quality score: ${textQualityScore.toFixed(1)}/100`);
+    } catch (extractionError) {
+      console.error("Unhandled error during text extraction:", extractionError);
+      if (document.metadata?.description) {
+        textContent = `Assessment title: ${document.title}\nDescription: ${document.metadata.description}`;
+      } else {
+        textContent = `Assessment document titled: ${document.title}. Error extracting content: ${extractionError instanceof Error ? extractionError.message : 'Unknown error'}`;
+      }
     }
 
     // Ensure textContent is defined
