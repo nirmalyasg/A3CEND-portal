@@ -3,6 +3,12 @@ import { db } from "../db";
 import { storage } from "../storage";
 import { requireAuth } from "../middleware/auth";
 import { openai } from "../utils/openai-client";
+import { 
+  analyzeAssessmentReport, 
+  TextChunk, 
+  chunkDocument, 
+  analyzeDocumentChunks 
+} from "../utils/openai";
 
 export const assessmentInsightsRouter = Router();
 

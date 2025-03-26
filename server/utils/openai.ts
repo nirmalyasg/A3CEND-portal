@@ -831,5 +831,9 @@ export {
   extractSkillsFromResume,
   summarizeCourseContent,
   analyzeCourseContentRelevance,
-  analyzeAssessmentReport
+  analyzeAssessmentReport,
+  TextChunk,
+  chunkDocument,
+  analyzeDocumentChunks,
+  analyzeAssessmentChunk
 };
