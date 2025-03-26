@@ -240,12 +240,17 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
         </CardHeader>
         
         <CardContent className="pt-6">
-          {/* Main Title for the chart */}
+          {/* Question and competency prominently displayed above chart */}
+          <div className="mb-6">
+            <h3 className="text-xl font-semibold text-center mb-2">{currentQuestion.question}</h3>
+            <div className="flex justify-center">
+              <Badge className="px-3 py-1 text-md">{currentQuestion.category}</Badge>
+            </div>
+          </div>
+          
+          {/* Rating comparison subtitle */}
           <div className="text-center mb-4">
-            <h3 className="text-xl font-medium">Rating Comparison</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Competency: <span className="font-medium">{currentQuestion.category}</span>
-            </p>
+            <h4 className="text-lg font-medium">Rating Comparison</h4>
           </div>
           
           {/* Bar chart comparing ratings by relationship */}
