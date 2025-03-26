@@ -7,7 +7,8 @@ import {
   analyzeAssessmentReport, 
   TextChunk, 
   chunkDocument, 
-  analyzeDocumentChunks 
+  analyzeDocumentChunks,
+  preprocessPdfText
 } from "../utils/openai";
 
 export const assessmentInsightsRouter = Router();
@@ -133,12 +134,14 @@ async function processUploadedPdfAssessment(assignment: any): Promise<any> {
     
     // Download the report content from S3 or fetch from database
     let pdfContent: string;
+    let extractionMethod: string = "unknown";
     
     try {
       // Try to get the report from the assessment report table
       if (assignment.report.reportContent) {
         console.log("Using report content from database");
         pdfContent = assignment.report.reportContent;
+        extractionMethod = "database";
       } else {
         // Get the file content from S3
         console.log("Fetching report content from S3");
@@ -151,13 +154,46 @@ async function processUploadedPdfAssessment(assignment: any): Promise<any> {
         
         const pdfBuffer = await getFileContentFromS3(fileKey) as Buffer;
         
-        // Extract text from PDF
-        const { default: pdfParse } = await import('pdf-parse');
-        const pdfData = await pdfParse(pdfBuffer);
-        pdfContent = pdfData.text;
-        
-        console.log(`Successfully extracted ${pdfContent.length} characters from PDF`);
+        // Extract text from PDF using multiple methods if needed
+        try {
+          // Primary extraction method
+          const { default: pdfParse } = await import('pdf-parse');
+          const pdfData = await pdfParse(pdfBuffer, {
+            // Set PDF.js rendering options for better text extraction
+            pagerender: function(pageData: any) {
+              // Return text using the built-in text extraction
+              return pageData.getTextContent({
+                normalizeWhitespace: true,
+                disableCombineTextItems: false
+              });
+            }
+          });
+          
+          pdfContent = pdfData.text;
+          extractionMethod = "pdf-parse";
+          
+          console.log(`Successfully extracted ${pdfContent.length} characters from PDF using pdf-parse`);
+          
+          // If primary extraction returned very little text, try alternate method
+          if (pdfContent.length < 500 && pdfBuffer.length > 10000) {
+            console.log("Primary extraction yielded limited text. Trying backup method...");
+            
+            // Here we would implement a fallback extraction method if needed
+            // For now, we'll use what we have but log the issue
+            console.log("No backup extraction method available - using primary result");
+          }
+        } catch (pdfParseError) {
+          console.error("Error in PDF parsing:", pdfParseError);
+          throw new Error(`PDF parsing failed: ${pdfParseError instanceof Error ? pdfParseError.message : "Unknown error"}`);
+        }
       }
+      
+      // Preprocess the extracted text to clean up common PDF extraction issues
+      console.log("Preprocessing PDF text to clean up extraction artifacts...");
+      const originalLength = pdfContent.length;
+      pdfContent = preprocessPdfText(pdfContent);
+      console.log(`Text preprocessing complete. Length before: ${originalLength}, after: ${pdfContent.length}`);
+      
     } catch (downloadError) {
       console.error("Error downloading or parsing PDF report:", downloadError);
       throw new Error(`Failed to process PDF: ${downloadError instanceof Error ? downloadError.message : "Unknown error"}`);
@@ -169,20 +205,39 @@ async function processUploadedPdfAssessment(assignment: any): Promise<any> {
         summary: "The assessment report appears to be empty or could not be processed correctly.",
         strengths: ["PDF extraction failed"],
         developmentAreas: ["Unable to analyze report due to extraction issues"],
-        recommendations: ["Please ensure the PDF is not password protected and contains actual text (not just images)"]
+        recommendations: [
+          "Please ensure the PDF is not password protected",
+          "Check that the PDF contains actual text (not just images)",
+          "Try converting the document to a different PDF format and re-upload"
+        ],
+        extractionMethod
       };
     }
     
     // Process the content using our document chunking and analysis system
-    console.log(`Analyzing assessment report content (${pdfContent.length} chars)`);
-    return await analyzeAssessmentReport(pdfContent);
+    console.log(`Analyzing assessment report content (${pdfContent.length} chars) extracted via ${extractionMethod}`);
+    
+    // Run the analysis and include extraction method in the result
+    const analysisResult = await analyzeAssessmentReport(pdfContent);
+    
+    // Add metadata about the extraction process
+    return {
+      ...analysisResult,
+      extractionMethod,
+      textLength: pdfContent.length
+    };
+    
   } catch (error) {
     console.error("Error processing PDF assessment:", error);
     return {
       summary: "An error occurred while processing the assessment report.",
       strengths: [],
       developmentAreas: [],
-      recommendations: [`Technical error: ${error instanceof Error ? error.message : "Unknown error"}`]
+      recommendations: [
+        `Technical error: ${error instanceof Error ? error.message : "Unknown error"}`,
+        "Please try uploading the document again in a different format",
+        "If the problem persists, contact support for assistance"
+      ]
     };
   }
 }

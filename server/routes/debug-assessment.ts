@@ -1,7 +1,14 @@
 import { Router, Request, Response } from "express";
 import { requireAuth, requireAdmin } from "../middleware/auth";
-import { analyzeAssessmentReport } from "../utils/openai";
+import { 
+  analyzeAssessmentReport, 
+  chunkDocument, 
+  TextChunk,
+  analyzeDocumentChunks,
+  preprocessPdfText
+} from "../utils/openai";
 import { isOpenAIConfigured, testOpenAIAccess } from "../utils/openai-client";
+import * as fileUpload from "express-fileupload";
 
 const router = Router();
 
@@ -74,6 +81,150 @@ router.post("/test-analysis", requireAuth, requireAdmin, async (req: Request, re
   } catch (error) {
     console.error("Error in test analysis:", error);
     res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Test endpoint for PDF processing and chunking
+router.post("/test-pdf-processing", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    // Check for file upload
+    if (!req.files || !req.files.pdfFile) {
+      return res.status(400).json({
+        success: false,
+        error: "No PDF file uploaded. Please upload a file with the key 'pdfFile'"
+      });
+    }
+    
+    const pdfFile = req.files.pdfFile as fileUpload.UploadedFile;
+    
+    // Check file type
+    if (!pdfFile.mimetype.includes('pdf')) {
+      return res.status(400).json({
+        success: false,
+        error: "Uploaded file is not a PDF"
+      });
+    }
+    
+    console.log(`Processing uploaded PDF (${pdfFile.size} bytes)`);
+    
+    // Extract text from PDF
+    let pdfText: string;
+    try {
+      const { default: pdfParse } = await import('pdf-parse');
+      const pdfData = await pdfParse(pdfFile.data);
+      pdfText = pdfData.text;
+      console.log(`Raw PDF text extracted: ${pdfText.length} chars`);
+    } catch (pdfError) {
+      console.error("Error extracting text from PDF:", pdfError);
+      return res.status(500).json({
+        success: false,
+        error: `PDF text extraction failed: ${pdfError instanceof Error ? pdfError.message : "Unknown error"}`
+      });
+    }
+    
+    // Preprocess the text
+    const preprocessedText = preprocessPdfText(pdfText);
+    console.log(`Text after preprocessing: ${preprocessedText.length} chars`);
+    
+    // Create document chunks 
+    const chunks = chunkDocument(preprocessedText);
+    console.log(`Document chunked into ${chunks.length} parts`);
+    
+    // Return detailed information about the chunking process
+    return res.json({
+      success: true,
+      originalTextLength: pdfText.length,
+      preprocessedTextLength: preprocessedText.length,
+      chunkCount: chunks.length,
+      chunks: chunks.map(chunk => ({
+        sectionTitle: chunk.sectionTitle || "Unnamed Section",
+        importance: chunk.importance,
+        position: chunk.position,
+        textLength: chunk.text.length,
+        // Include a preview of the text (first 100 chars)
+        textPreview: chunk.text.substring(0, 100) + "..."
+      })),
+      // Return a sample of the preprocessed text (first 500 chars)
+      textSample: preprocessedText.substring(0, 500) + "..."
+    });
+    
+  } catch (error) {
+    console.error("Error in PDF processing test:", error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Test the entire PDF analysis pipeline 
+router.post("/test-pdf-analysis", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+  try {
+    // Check for file upload
+    if (!req.files || !req.files.pdfFile) {
+      return res.status(400).json({
+        success: false,
+        error: "No PDF file uploaded. Please upload a file with the key 'pdfFile'"
+      });
+    }
+    
+    const pdfFile = req.files.pdfFile as fileUpload.UploadedFile;
+    
+    // Check file type
+    if (!pdfFile.mimetype.includes('pdf')) {
+      return res.status(400).json({
+        success: false,
+        error: "Uploaded file is not a PDF"
+      });
+    }
+    
+    // Check if OpenAI is configured
+    if (!isOpenAIConfigured()) {
+      return res.status(500).json({
+        success: false,
+        error: "OpenAI API key is not configured"
+      });
+    }
+    
+    console.log(`Testing full PDF analysis pipeline (${pdfFile.size} bytes)`);
+    
+    // Extract text from PDF
+    let pdfText: string;
+    try {
+      const { default: pdfParse } = await import('pdf-parse');
+      const pdfData = await pdfParse(pdfFile.data);
+      pdfText = pdfData.text;
+    } catch (pdfError) {
+      console.error("Error extracting text from PDF:", pdfError);
+      return res.status(500).json({
+        success: false,
+        error: `PDF text extraction failed: ${pdfError instanceof Error ? pdfError.message : "Unknown error"}`
+      });
+    }
+    
+    console.log(`Starting assessment analysis for PDF (${pdfText.length} chars)`);
+    
+    // Full pipeline: preprocessing + chunking + analysis
+    const startTime = Date.now();
+    const results = await analyzeAssessmentReport(pdfText);
+    const duration = Date.now() - startTime;
+    
+    return res.json({
+      success: true,
+      data: results,
+      meta: {
+        textLength: pdfText.length,
+        processingTime: `${(duration / 1000).toFixed(2)}s`,
+        timestamp: new Date().toISOString()
+      }
+    });
+    
+  } catch (error) {
+    console.error("Error in full PDF analysis:", error);
+    return res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error"
     });
