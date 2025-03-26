@@ -114,7 +114,7 @@ router.post("/test-pdf-processing", requireAuth, requireAdmin, async (req: Reque
     let pdfText: string;
     try {
       // Configure pdf-parse with proper options to avoid file system access issues
-      const pdfParse = require('pdf-parse');
+      const { default: pdfParse } = await import('pdf-parse');
       const pdfData = await pdfParse(pdfFile.data, {
         // Skip rendering annotations to avoid file system access
         rendererType: 'none', 
@@ -201,7 +201,7 @@ router.post("/test-pdf-analysis", requireAuth, requireAdmin, async (req: Request
     let pdfText: string;
     try {
       // Configure pdf-parse with proper options to avoid file system access issues
-      const pdfParse = require('pdf-parse');
+      const { default: pdfParse } = await import('pdf-parse');
       const pdfData = await pdfParse(pdfFile.data, {
         // Skip rendering annotations to avoid file system access
         rendererType: 'none', 
