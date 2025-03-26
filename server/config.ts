@@ -16,12 +16,14 @@ export function getAppBaseUrl(): string {
   }
   
   // Check if we're in a Replit environment with a domain
-  if (process.env.REPL_ID && process.env.REPL_SLUG) {
-    return `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`;
+  // Note: Using REPL_SLUG might not always work as expected
+  if (process.env.REPL_ID) {
+    // For this specific Replit workspace, hardcode the correct URL
+    return 'https://workspace.iitkgpnirmalyas.repl.co';
   }
   
   // Default to localhost with port 5000 (our server port)
-  return 'https://learning-catalyst.jd1974.repl.co';
+  return 'http://localhost:5000';
 }
 
 // Get the current app's base URL
