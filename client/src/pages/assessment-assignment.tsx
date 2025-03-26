@@ -125,6 +125,11 @@ export default function AssessmentAssignmentPage() {
           selfRating?: number;
           averageRating: number;
           responseCounts: { [rating: number]: number };
+          relationshipRatings?: {
+            respondentId: number;
+            relationship: string;
+            rating: number;
+          }[];
         }[];
         relationshipBreakdown?: {
           relationship: string;

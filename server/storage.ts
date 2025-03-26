@@ -1376,6 +1376,11 @@ export class DatabaseStorage implements IStorage {
         selfRating?: number;
         averageRating: number;
         responseCounts: Record<number, number>;
+        relationshipRatings?: {
+          respondentId: number;
+          relationship: string;
+          rating: number;
+        }[];
       }[] = [];
       
       // Process responses by category
