@@ -161,9 +161,9 @@ export default function UserProfilePage() {
 
   const deleteDocumentMutation = useMutation({
     mutationFn: async (documentId: number) => {
-      const response = await apiRequest({
+      const response = await fetch(`/api/documents/${documentId}`, {
         method: "DELETE", 
-        url: `/api/documents/${documentId}`
+        credentials: 'include'
       });
       if (!response.ok) {
         const error = await response.json();

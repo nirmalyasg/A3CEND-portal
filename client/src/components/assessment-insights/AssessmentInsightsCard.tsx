@@ -133,8 +133,14 @@ export function AssessmentInsightsCard({
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Assessment Insights</CardTitle>
-        <CardDescription>
+        <CardDescription className="flex items-center gap-2">
           AI-powered analysis of your 360-degree assessment results
+          {displayInsights?.processingMethod === 'chunked' && (
+            <Badge variant="outline" className="ml-2 bg-blue-50 text-blue-700 border-blue-200 text-xs">
+              <TrendingUp className="h-3 w-3 mr-1" />
+              Advanced Processing
+            </Badge>
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent>
