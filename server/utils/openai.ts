@@ -407,6 +407,53 @@ Format as JSON:
  * @returns Structured insights including summary, strengths, and development areas
  */
 /**
+ * Preprocesses PDF-extracted text to improve analysis quality
+ * @param text Text extracted from PDF
+ * @returns Cleaned and normalized text
+ */
+function preprocessPdfText(text: string): string {
+  if (!text) return '';
+  
+  // Handle common PDF extraction artifacts
+  let processed = text;
+  
+  // Replace multiple spaces with a single space
+  processed = processed.replace(/[ \t]{2,}/g, ' ');
+  
+  // Fix broken line endings and paragraph breaks
+  processed = processed.replace(/(?<!\n)\n(?!\n)/g, ' ');
+  processed = processed.replace(/\n{3,}/g, '\n\n');
+  
+  // Fix common PDF extraction artifacts
+  processed = processed.replace(/([a-z])-\s*\n\s*([a-z])/gi, '$1$2'); // Fix hyphenated words across lines
+  
+  // Handle bullet points and numbering
+  processed = processed.replace(/•\s*/g, '• '); // Normalize bullet points
+  processed = processed.replace(/(\d+)\.\s*/g, '$1. '); // Normalize numbered lists
+  
+  // Clean up header/footer artifacts (page numbers, etc.)
+  processed = processed.replace(/page\s+\d+\s+of\s+\d+/gi, '');
+  processed = processed.replace(/^\s*\d+\s*$\n/gm, '');
+  
+  // Normalize section headings
+  processed = processed.replace(/([A-Z][A-Z\s]{3,}:)/g, '\n\n$1\n');
+  
+  // Fix common PDF table extraction issues (pattern of spaces, then numbers)
+  processed = processed.replace(/(\d)\s{2,}(\d)/g, '$1, $2');
+  
+  // Fix rating scales that might be misformatted
+  processed = processed.replace(/(\d)\s*\/\s*(\d)/g, '$1/$2');
+  
+  // Normalize whitespace
+  processed = processed.trim()
+                      .replace(/\s+/g, ' ')
+                      .replace(/\n\s+/g, '\n')
+                      .replace(/\n{3,}/g, '\n\n');
+  
+  return processed;
+}
+
+/**
  * Intelligently chunks a large document into meaningful sections
  * @param fullText Full text content of the document
  * @param maxChunkSize Maximum size of each chunk in characters
@@ -422,25 +469,28 @@ interface TextChunk {
 function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk[] {
   console.log(`Starting document chunking (total length: ${fullText.length} chars)`);
   
-  // Define section patterns to look for
+  // Define section patterns to look for - expanded for more document types
   const sectionPatterns = [
-    { pattern: /(?:executive\s+summary|summary\s+of\s+findings|assessment\s+summary|overview)/i, title: "Summary", importance: 5 },
-    { pattern: /(?:strengths|areas\s+of\s+strength|strong\s+competencies|key\s+strengths|positive\s+attributes)/i, title: "Strengths", importance: 5 },
-    { pattern: /(?:development\s+areas|areas\s+for\s+improvement|improvement\s+opportunities|weaknesses|areas\s+to\s+develop|growth\s+opportunities)/i, title: "Development Areas", importance: 5 },
-    { pattern: /(?:competencies|skills\s+assessment|competency\s+evaluation|skill\s+profile|capabilities|abilities)/i, title: "Competencies", importance: 4 },
-    { pattern: /(?:recommendations|suggested\s+actions|development\s+plan|action\s+items|next\s+steps|coaching\s+advice)/i, title: "Recommendations", importance: 4 },
-    { pattern: /(?:performance\s+metrics|ratings|numerical\s+scores|assessment\s+ratings|evaluation\s+scores)/i, title: "Ratings", importance: 3 },
-    { pattern: /(?:conclusion|final\s+thoughts|overall\s+assessment|summary\s+conclusion|closing\s+remarks)/i, title: "Conclusion", importance: 3 },
-    { pattern: /(?:leadership\s+skills|leadership\s+competencies|leadership\s+abilities|management\s+skills)/i, title: "Leadership", importance: 4 },
-    { pattern: /(?:technical\s+skills|technical\s+competencies|technical\s+abilities|technical\s+knowledge)/i, title: "Technical Skills", importance: 4 },
-    { pattern: /(?:interpersonal\s+skills|communication\s+skills|teamwork|collaboration)/i, title: "Interpersonal Skills", importance: 4 }
+    { pattern: /(?:executive\s+summary|summary\s+of\s+findings|assessment\s+summary|overview|profile\s+summary)/i, title: "Summary", importance: 5 },
+    { pattern: /(?:strengths|areas\s+of\s+strength|strong\s+competencies|key\s+strengths|positive\s+attributes|what\s+you\s+do\s+well)/i, title: "Strengths", importance: 5 },
+    { pattern: /(?:development\s+areas|areas\s+for\s+improvement|improvement\s+opportunities|weaknesses|areas\s+to\s+develop|growth\s+opportunities|development\s+needs)/i, title: "Development Areas", importance: 5 },
+    { pattern: /(?:competencies|skills\s+assessment|competency\s+evaluation|skill\s+profile|capabilities|abilities|core\s+competencies)/i, title: "Competencies", importance: 4 },
+    { pattern: /(?:recommendations|suggested\s+actions|development\s+plan|action\s+items|next\s+steps|coaching\s+advice|suggestions|proposed\s+development)/i, title: "Recommendations", importance: 5 },
+    { pattern: /(?:performance\s+metrics|ratings|numerical\s+scores|assessment\s+ratings|evaluation\s+scores|rating\s+summary|score\s+analysis)/i, title: "Ratings", importance: 4 },
+    { pattern: /(?:conclusion|final\s+thoughts|overall\s+assessment|summary\s+conclusion|closing\s+remarks|final\s+assessment|overall\s+evaluation)/i, title: "Conclusion", importance: 4 },
+    { pattern: /(?:leadership\s+skills|leadership\s+competencies|leadership\s+abilities|management\s+skills|leading\s+others|people\s+management)/i, title: "Leadership", importance: 4 },
+    { pattern: /(?:technical\s+skills|technical\s+competencies|technical\s+abilities|technical\s+knowledge|domain\s+expertise|subject\s+matter\s+expertise)/i, title: "Technical Skills", importance: 4 },
+    { pattern: /(?:interpersonal\s+skills|communication\s+skills|teamwork|collaboration|working\s+with\s+others|relationship\s+management)/i, title: "Interpersonal Skills", importance: 4 },
+    { pattern: /(?:blind\s+spots|hidden\s+weaknesses|self-awareness\s+gaps|perception\s+differences|self\s+vs\s+other\s+ratings)/i, title: "Blind Spots", importance: 5 },
+    { pattern: /(?:hidden\s+strengths|undervalued\s+skills|underestimated\s+abilities|untapped\s+potential)/i, title: "Hidden Strengths", importance: 4 },
+    { pattern: /(?:feedback\s+summary|key\s+observations|respondent\s+comments|qualitative\s+feedback|verbatim\s+comments)/i, title: "Feedback", importance: 4 }
   ];
   
   // Create chunks array
   let chunks: TextChunk[] = [];
   
   // Always include introduction (first chunk)
-  const introSize = Math.min(fullText.length, 2000);
+  const introSize = Math.min(fullText.length, 2500);
   chunks.push({
     text: fullText.substring(0, introSize),
     sectionTitle: "Introduction",
@@ -448,19 +498,78 @@ function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk
     position: 0
   });
   
-  // Find sections based on patterns
+  // Find section boundaries
+  // First, identify all potential section headings and their positions
+  type SectionMarker = { title: string; importance: number; position: number; text: string };
+  const sectionMarkers: SectionMarker[] = [];
+  
+  // Find all sections based on patterns
   sectionPatterns.forEach(({ pattern, title, importance }) => {
-    const regex = new RegExp(pattern, 'gi');
+    // Use regex with lookarounds to better identify section headings
+    // Look for patterns that appear at the beginning of a line or after multiple spaces
+    const headingRegex = new RegExp(`(^|\\n|\\r|\\s{2,})${pattern.source}\\s*(?:\\n|\\:|\\-|\\s{2,}|$)`, 'gim');
     let match: RegExpExecArray | null;
     
     // Find all matches of this pattern
-    while ((match = regex.exec(fullText)) !== null) {
+    while ((match = headingRegex.exec(fullText)) !== null) {
       if (match.index === undefined) continue;
       
+      // Get the actual matched text for debugging
+      const matchedText = match[0];
+      
+      // Adjust position to the start of the actual section name (after newline/whitespace)
+      const actualPosition = match.index + (match[1]?.length || 0);
+      
+      sectionMarkers.push({
+        title,
+        importance,
+        position: actualPosition,
+        text: matchedText.trim()
+      });
+      
+      console.log(`Found section "${title}" at position ${actualPosition}: "${matchedText.trim()}"`);
+    }
+  });
+  
+  // Sort section markers by position
+  sectionMarkers.sort((a, b) => a.position - b.position);
+  
+  // Create chunks from identified sections
+  if (sectionMarkers.length > 0) {
+    console.log(`Found ${sectionMarkers.length} distinct sections in document`);
+    
+    // Process each section marker
+    sectionMarkers.forEach((marker, index) => {
       // Determine chunk boundaries
-      const startPos = Math.max(0, match.index - 500); // Include some context before
-      const remainingLength = fullText.length - startPos;
-      const endPos = Math.min(fullText.length, startPos + Math.min(maxChunkSize, remainingLength));
+      const startPos = Math.max(0, marker.position - 200); // Include some context before
+      
+      // End position is either the start of the next section or the end of the document
+      const nextSectionPos = index < sectionMarkers.length - 1 
+        ? sectionMarkers[index + 1].position 
+        : fullText.length;
+      
+      // Ensure we don't exceed max chunk size or document bounds
+      let endPos: number;
+      
+      if (nextSectionPos - startPos <= maxChunkSize) {
+        // If the section fits within max size, include it all
+        endPos = nextSectionPos;
+      } else {
+        // Otherwise, take a chunk up to max size, but try to break at a natural point
+        const maxEnd = startPos + maxChunkSize;
+        const textSegment = fullText.substring(startPos, maxEnd);
+        
+        // Try to find a good breaking point (end of paragraph)
+        const lastParagraphBreak = Math.max(
+          textSegment.lastIndexOf("\n\n"),
+          textSegment.lastIndexOf(". "),
+          textSegment.lastIndexOf(".\n")
+        );
+        
+        endPos = lastParagraphBreak > startPos + 1000 
+          ? startPos + lastParagraphBreak 
+          : maxEnd;
+      }
       
       // Get the chunk text
       const chunkText = fullText.substring(startPos, endPos);
@@ -468,41 +577,131 @@ function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk
       // Add to chunks array with metadata
       chunks.push({
         text: chunkText,
-        sectionTitle: title,
-        importance: importance,
-        position: match.index
+        sectionTitle: marker.title,
+        importance: marker.importance,
+        position: marker.position
       });
+    });
+  }
+  
+  // If we couldn't find enough section markers, fall back to sequential chunking
+  if (chunks.length < 3 && fullText.length > maxChunkSize * 1.5) {
+    console.log("Few section markers found, applying fallback sequential chunking");
+    
+    // Keep the introduction chunk
+    const newChunks = [chunks[0]];
+    
+    // Divide the remaining text into sequential chunks
+    const remainingText = fullText.substring(introSize);
+    let currentPos = 0;
+    
+    while (currentPos < remainingText.length) {
+      // Calculate end position, trying to break at paragraph
+      const proposedEnd = Math.min(remainingText.length, currentPos + maxChunkSize);
+      let actualEnd = proposedEnd;
+      
+      // Try to find paragraph break for cleaner chunking
+      if (proposedEnd < remainingText.length) {
+        const segment = remainingText.substring(currentPos, proposedEnd);
+        const lastBreak = Math.max(
+          segment.lastIndexOf("\n\n"),
+          segment.lastIndexOf(". "),
+          segment.lastIndexOf(".\n")
+        );
+        
+        if (lastBreak > currentPos + 1000) {
+          actualEnd = currentPos + lastBreak + 1; // Include the break character
+        }
+      }
+      
+      newChunks.push({
+        text: remainingText.substring(currentPos, actualEnd),
+        sectionTitle: `Document Part ${newChunks.length}`,
+        importance: 3, // Lower importance for auto-generated chunks
+        position: introSize + currentPos
+      });
+      
+      currentPos = actualEnd;
     }
-  });
+    
+    chunks = newChunks;
+    console.log(`Created ${chunks.length} chunks using sequential fallback method`);
+  }
   
   // Sort chunks by position to maintain document order
   chunks.sort((a, b) => a.position - b.position);
   
-  // Deduplicate heavily overlapping chunks
+  // Deduplicate heavily overlapping chunks with improved overlap detection
   const finalChunks: TextChunk[] = [];
   const overlapThreshold = 0.7; // 70% overlap threshold
   
   chunks.forEach((chunk, index) => {
-    // Skip if this chunk is too similar to the previous one
-    if (index > 0) {
-      const prevChunk = chunks[index - 1];
-      const smallerLength = Math.min(chunk.text.length, prevChunk.text.length);
-      const overlapSize = smallerLength * overlapThreshold;
+    // Skip if this chunk is too similar to any previously added chunk
+    let isDuplicate = false;
+    
+    // Compare with chunks we've already decided to keep
+    for (const existingChunk of finalChunks) {
+      const smallerLength = Math.min(chunk.text.length, existingChunk.text.length);
       
-      // Check if chunk overlaps significantly with previous
-      if (
-        chunk.text.substring(0, overlapSize) === 
-        prevChunk.text.substring(prevChunk.text.length - overlapSize)
-      ) {
-        // Skip this chunk as it heavily overlaps
-        return;
+      // Skip very small chunks
+      if (smallerLength < 200) continue;
+      
+      // Check for substantial content overlap using a more robust method
+      // 1. Check if one text is completely contained within the other
+      const isContained = existingChunk.text.includes(chunk.text) || 
+                          chunk.text.includes(existingChunk.text);
+                          
+      // 2. Check for significant text overlap at the beginning or end
+      const overlapSize = Math.floor(smallerLength * overlapThreshold);
+      const chunkStart = chunk.text.substring(0, overlapSize);
+      const chunkEnd = chunk.text.substring(chunk.text.length - overlapSize);
+      const existingStart = existingChunk.text.substring(0, overlapSize);
+      const existingEnd = existingChunk.text.substring(existingChunk.text.length - overlapSize);
+      
+      const hasSignificantOverlap = existingChunk.text.includes(chunkStart) || 
+                                    existingChunk.text.includes(chunkEnd) ||
+                                    chunk.text.includes(existingStart) ||
+                                    chunk.text.includes(existingEnd);
+                                    
+      if (isContained || hasSignificantOverlap) {
+        // If there's significant overlap or containment, keep the higher importance chunk
+        if (chunk.importance > existingChunk.importance) {
+          // This new chunk is more important, so we'll keep it and filter out the existing one later
+          console.log(`Replacing lower importance chunk "${existingChunk.sectionTitle}" with "${chunk.sectionTitle}"`);
+          isDuplicate = false;
+          // Mark the existing chunk for later filtering
+          existingChunk.importance = -1;
+        } else {
+          // Existing chunk is more important or equal, so skip this new one
+          isDuplicate = true;
+          break;
+        }
       }
     }
     
-    finalChunks.push(chunk);
+    // Filter out chunks marked for removal
+    const filteredChunks = finalChunks.filter(c => c.importance >= 0);
+    if (filteredChunks.length < finalChunks.length) {
+      finalChunks.length = 0;
+      finalChunks.push(...filteredChunks);
+    }
+    
+    // Add this chunk if it's not a duplicate
+    if (!isDuplicate) {
+      finalChunks.push(chunk);
+    }
   });
   
-  console.log(`Created ${finalChunks.length} chunks after deduplication`);
+  // Ensure the final chunks are sorted by position
+  finalChunks.sort((a, b) => a.position - b.position);
+  
+  console.log(`Created ${finalChunks.length} chunks after intelligent deduplication`);
+  
+  // Add diagnostics about each chunk
+  finalChunks.forEach((chunk, i) => {
+    console.log(`Chunk ${i+1}: "${chunk.sectionTitle}" (${chunk.text.length} chars, importance: ${chunk.importance})`);
+  });
+  
   return finalChunks;
 }
 
@@ -687,9 +886,15 @@ async function analyzeAssessmentChunk(
       throw new Error(`Content too short to analyze (${chunkText?.length || 0} chars)`);
     }
     
+    // Pre-process the text to handle common PDF extraction issues
+    const processedText = preprocessPdfText(chunkText);
+    console.log(`Preprocessed text length: ${processedText.length} chars`);
+    
     // Add context to system prompt
     let systemPrompt = `You are an expert assessment analyst specializing in professional development and competency evaluations.
-Analyze the assessment report content and extract key insights about the individual's strengths and development areas.`;
+Analyze the 360-degree assessment report content and extract key insights about the individual's strengths, development areas, and specific competencies.
+
+This text comes from a PDF assessment report and may contain formatting artifacts. Focus on extracting meaningful content while ignoring formatting issues.`;
 
     if (contextHint) {
       systemPrompt += `\n\n${contextHint}`;
@@ -697,24 +902,35 @@ Analyze the assessment report content and extract key insights about the individ
     
     systemPrompt += `\n\nFormat your response EXACTLY as a JSON object with this structure:
 {
-  "summary": "A concise overview of this content (1-2 sentences)",
-  "strengths": ["List specific strength areas identified", "Include 2-4 key strengths"],
-  "developmentAreas": ["List specific development areas identified", "Include 2-4 key development needs"],
-  "recommendations": ["Specific development recommendations", "Include 2-4 actionable suggestions"]
+  "summary": "A concise overview of the assessment (2-3 sentences)",
+  "strengths": ["List specific strength areas identified", "Include 3-5 key strengths with specific competencies when possible"],
+  "developmentAreas": ["List specific development areas identified", "Include 3-5 key development needs with specific competencies when possible"],
+  "recommendations": ["Specific development recommendations", "Include 3-5 actionable suggestions that directly address the development areas"]
 }
 
 Guidelines:
 - Be specific and concrete (avoid vague statements)
-- Use professional development terminology
+- Include competency names and behavioral descriptions when available
+- Extract numerical ratings or scores if present in the text
+- Include specific behavioral examples mentioned in the assessment
 - Base all insights strictly on the content provided
-- Focus on competencies, skills, and behavioral patterns
-- Identify patterns across different sections if present
-- Ensure recommendations directly address development areas`;
+- Focus on leadership competencies, skills, and behavioral patterns
+- Identify patterns across different feedback sources if present (self vs. others)
+- Ensure recommendations directly address development areas
+- Look for blind spots (areas where self-perception differs from others' perception)`;
 
     console.log("Preparing API request to OpenAI...");
     
-    // Timeout handling
-    const timeoutDuration = 90000; // 90 seconds
+    // Timeout handling with longer timeout for large chunks
+    const baseTimeout = 90000; // 90 seconds base timeout
+    const additionalTimePerChar = 0.01; // Additional milliseconds per character
+    const timeoutDuration = Math.min(
+      180000, // Cap at 3 minutes max
+      baseTimeout + (processedText.length * additionalTimePerChar)
+    );
+    
+    console.log(`Setting timeout to ${timeoutDuration/1000} seconds based on content length`);
+    
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => {
         reject(new Error(`OpenAI request timed out after ${timeoutDuration/1000} seconds`));
@@ -729,11 +945,11 @@ Guidelines:
       model: "gpt-4",
       messages: [
         { role: "system", content: systemPrompt },
-        { role: "user", content: chunkText }
+        { role: "user", content: processedText }
       ],
       response_format: { type: "json_object" },
-      temperature: 0.3,
-      max_tokens: 1000
+      temperature: 0.2, // Lower temperature for more consistent results
+      max_tokens: 1200  // Increased token limit for more comprehensive analysis
     });
     
     // Race against timeout
@@ -893,5 +1109,6 @@ export {
   TextChunk,
   chunkDocument,
   analyzeDocumentChunks,
-  analyzeAssessmentChunk
+  analyzeAssessmentChunk,
+  preprocessPdfText
 };
