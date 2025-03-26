@@ -490,6 +490,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
                             defaultValue={field.value}
                             value={field.value}
                             className="flex flex-col space-y-1"
+                            disabled={formState === "completed"} // Disable when assessment is completed
                           >
                             <FormItem className="flex items-center space-x-3 space-y-0">
                               <FormControl>
@@ -549,6 +550,7 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
                             placeholder="Add any specific examples or context for your rating..."
                             className="resize-none h-[120px]"
                             {...field}
+                            disabled={formState === "completed"} // Disable when assessment is completed
                             onChange={(e) => {
                               field.onChange(e);
                               if (formState === "not_started" || formState === "in_progress") {
