@@ -108,9 +108,17 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   
   // Get and debug the question text
   const getQuestionText = () => {
-    if (currentQuestion?.question && currentQuestion.question.trim() !== '') {
+    // Enhanced question text retrieval with multiple checks
+    if (currentQuestion?.question && typeof currentQuestion.question === 'string' && currentQuestion.question.trim() !== '') {
       console.log("Found valid question text:", currentQuestion.question);
       return currentQuestion.question;
+    }
+    
+    // Try to extract from category if question text is missing
+    if (currentQuestion?.category) {
+      // If the category is a Lominger competency, we can make a more user-friendly message
+      console.log(`Falling back to category for question ID: ${currentQuestion?.questionId}`);
+      return `This question assesses your "${currentQuestion.category}" competency`;
     }
     
     console.error("Question text unavailable for question ID:", currentQuestion?.questionId);

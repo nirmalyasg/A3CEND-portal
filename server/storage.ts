@@ -1502,23 +1502,82 @@ export class DatabaseStorage implements IStorage {
           
           // Debug the question data before adding to details
           console.log(`[Storage] Debug - Adding question to report: ID=${id}, Question text="${questionData.question}", Category=${category}`);
-          console.log(`[Storage] Debug - QuestionData object:`, JSON.stringify(questionData));
-          console.log(`[Storage] Debug - QuestionData.question type:`, typeof questionData.question);
           
-          // Try to ensure we always have question text, checking from multiple sources
-          let questionText = questionData.question || "";
+          // More robust question text retrieval with database fallback if needed
+          let questionText = "";
           
-          // If question text is empty, look for it in the assessment questions if available
-          if (!questionText && selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+          // 1. Try to get question text from the question data (primary source)
+          if (questionData.question && typeof questionData.question === 'string' && questionData.question.trim() !== '') {
+            questionText = questionData.question;
+            console.log(`[Storage] Using question text from questionData:`, questionText);
+          }
+          
+          // 2. If not available, try to get from self-assessment responses (first fallback)
+          else if (selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
             const selfAnswers = selfResponse.responseData.answers;
             const matchingAnswer = selfAnswers.find(a => a.questionId === id);
-            if (matchingAnswer) {
-              questionText = matchingAnswer.question || "";
+            if (matchingAnswer && matchingAnswer.question) {
+              questionText = matchingAnswer.question;
               console.log(`[Storage] Recovered question text from self-assessment:`, questionText);
             }
           }
           
-          // Final fallback if we still don't have question text
+          // 3. If still not available, try to get directly from the assessment record (second fallback)
+          if (!questionText && assignment.assessment) {
+            try {
+              // Get the assessment questions from the assessment record
+              const assessmentQuestions = assignment.assessment.questions;
+              if (Array.isArray(assessmentQuestions) && assessmentQuestions.length > 0) {
+                // Find the question by ID in the assessment questions
+                const originalQuestion = assessmentQuestions.find((q: any) => q.id === id);
+                if (originalQuestion && originalQuestion.question) {
+                  questionText = originalQuestion.question;
+                  console.log(`[Storage] Recovered question text from assessment record:`, questionText);
+                }
+              } else if (typeof assessmentQuestions === 'object') {
+                // JSONB object case
+                const parsedQuestions = Array.isArray(assessmentQuestions) 
+                  ? assessmentQuestions 
+                  : JSON.parse(JSON.stringify(assessmentQuestions));
+                
+                const originalQuestion = parsedQuestions.find((q: any) => q.id === id);
+                if (originalQuestion && originalQuestion.question) {
+                  questionText = originalQuestion.question;
+                  console.log(`[Storage] Recovered question text from parsed assessment record:`, questionText);
+                }
+              }
+            } catch (err) {
+              console.error(`[Storage] Error retrieving question text from assessment:`, err);
+            }
+          }
+          
+          // 4. Final fallback - check database directly using SQL
+          if (!questionText) {
+            try {
+              const result = await db.execute(
+                sql`SELECT jsonb_path_query(questions, '$[*] ? (@.id == ${id})')::text as question_obj 
+                    FROM assessments 
+                    WHERE id = ${assignment.assessmentId} 
+                    LIMIT 1`
+              );
+              
+              if (result.length > 0 && result[0].question_obj) {
+                try {
+                  const questionObj = JSON.parse(result[0].question_obj);
+                  if (questionObj && questionObj.question) {
+                    questionText = questionObj.question;
+                    console.log(`[Storage] Recovered question text from direct SQL query:`, questionText);
+                  }
+                } catch (parseErr) {
+                  console.error(`[Storage] Error parsing question JSON from SQL:`, parseErr);
+                }
+              }
+            } catch (sqlErr) {
+              console.error(`[Storage] Error executing SQL query for question text:`, sqlErr);
+            }
+          }
+          
+          // Use fallback text if all methods fail
           questionText = questionText || "Question text missing";
           
           questionDetails.push({
