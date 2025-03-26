@@ -428,7 +428,7 @@ export default function AssessmentsPage() {
                             className="flex-1"
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(`/assessment-assignments-list/${assessment.id}`);
+                              navigate(`/assessments/${assessment.id}/assign`);
                             }}
                           >
                             View Assignments
@@ -487,7 +487,7 @@ export default function AssessmentsPage() {
                             className="flex-1"
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(`/assessment-assignments-list/${assessment.id}`);
+                              navigate(`/assessments/${assessment.id}/assign`);
                             }}
                           >
                             View Assignments
