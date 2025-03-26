@@ -1185,7 +1185,7 @@ export class DatabaseStorage implements IStorage {
     
     try {
       // Check if this is a draft submission
-      const isDraftSubmission = response.responseData?.isDraft === true;
+      const isDraftSubmission = response.responseData?.isDraft !== false;
       console.log(`[Storage] Submitting assessment response, assignment ID: ${response.assessmentAssignmentId}, is self-assessment: ${response.isSelfAssessment}, is draft: ${isDraftSubmission}, response data length: ${JSON.stringify(response.responseData).length}`);
       
       // Check for an existing response with the same criteria 

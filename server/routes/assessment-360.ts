@@ -818,7 +818,7 @@ assessment360Router.post("/respond/:token", async (req: Request, res: Response) 
     }) || [];
     
     // Check if there are valid ratings (greater than 0)
-    const hasValidRatings = answers.some(a => a.answer > 0);
+    const hasValidRatings = answers.some((a: any) => a.answer > 0);
     
     if (!hasValidRatings) {
       return res.status(400).json({ 
