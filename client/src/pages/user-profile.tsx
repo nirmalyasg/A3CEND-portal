@@ -1,19 +1,23 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HrmsProfile, TmsProfile } from "@shared/schema";
 import { 
   Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, 
   FileText, Upload, Trash2, Sparkles, Trophy, Award, Info as InfoIcon,
-  ArrowRight, CheckCircle2, AlertCircle
+  ArrowRight, CheckCircle2, AlertCircle, ChevronDown
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -101,6 +105,15 @@ export default function UserProfilePage() {
   }
   
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(initialStep);
+  
+  // Advanced PDF processing state
+  const [file, setFile] = useState<File | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [processingResults, setProcessingResults] = useState<any>(null);
+  const [analysisResults, setAnalysisResults] = useState<any>(null);
+  const [processingError, setProcessingError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const uploadDocumentMutation = useMutation({
     mutationFn: async (formData: FormData) => {
@@ -240,6 +253,92 @@ export default function UserProfilePage() {
     },
   });
 
+
+  // Advanced PDF processing functions
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setFile(e.target.files[0]);
+      setProcessingResults(null);
+      setAnalysisResults(null);
+      setProcessingError(null);
+    }
+  };
+
+  const handleProcessFile = async () => {
+    if (!file) {
+      setProcessingError('Please select a PDF file first');
+      return;
+    }
+
+    setIsProcessing(true);
+    setProcessingError(null);
+    
+    try {
+      const formData = new FormData();
+      formData.append('pdfFile', file);
+
+      // Use the improved debug assessment route
+      const response = await fetch('/api/debug-assessment-improved/test-pdf-processing', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to process PDF file');
+      }
+
+      setProcessingResults(data);
+    } catch (err) {
+      setProcessingError(err instanceof Error ? err.message : 'An unknown error occurred');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleAnalyzeFile = async () => {
+    if (!file) {
+      setProcessingError('Please select a PDF file first');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setProcessingError(null);
+    
+    try {
+      const formData = new FormData();
+      formData.append('pdfFile', file);
+
+      // Use the improved debug assessment route for full analysis
+      const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to analyze PDF file');
+      }
+
+      setAnalysisResults(data);
+    } catch (err) {
+      setProcessingError(err instanceof Error ? err.message : 'An unknown error occurred');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const resetForm = () => {
+    setFile(null);
+    setProcessingResults(null);
+    setAnalysisResults(null);
+    setProcessingError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const handleDocumentUpload = async (event: React.ChangeEvent<HTMLFormElement>) => {
     event.preventDefault();
