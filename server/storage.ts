@@ -1466,7 +1466,8 @@ export class DatabaseStorage implements IStorage {
                 categories[answer.category].questions[answer.questionId].relationshipRatings.push({
                   respondentId: response.respondentId,
                   relationship: respondent.relationship,
-                  rating: answer.answer
+                  rating: answer.answer,
+                  comments: answer.comments || "" // Include comments for each rating
                 });
               }
               
