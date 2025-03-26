@@ -105,28 +105,54 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   const getQuestionChartData = () => {
     const selfRating = currentQuestion.selfRating || 0;
     
-    // Calculate average for each relationship type
-    const relationshipData: { [key: string]: number } = {};
+    // Initialize with known relationship types
+    const relationshipData: { [key: string]: number } = {
+      'Peer': 0,
+      'Manager': 0,
+      'Direct Report': 0
+    };
+    
+    // Track counts for calculating averages
+    const relationshipCounts: { [key: string]: number } = {
+      'Peer': 0,
+      'Manager': 0,
+      'Direct Report': 0
+    };
+    
+    console.log("Current question relationship ratings:", currentQuestion.relationshipRatings);
     
     if (currentQuestion.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
       // Group ratings by relationship type
-      const relationshipGroups: { [key: string]: number[] } = {};
-      
       currentQuestion.relationshipRatings.forEach(r => {
-        if (!relationshipGroups[r.relationship]) {
-          relationshipGroups[r.relationship] = [];
+        if (r.relationship === 'self') return; // Skip self ratings
+        
+        const formattedRelationship = formatRelationship(r.relationship);
+        if (!relationshipData[formattedRelationship]) {
+          relationshipData[formattedRelationship] = 0;
+          relationshipCounts[formattedRelationship] = 0;
         }
-        relationshipGroups[r.relationship].push(r.rating);
+        
+        relationshipData[formattedRelationship] += r.rating;
+        relationshipCounts[formattedRelationship]++;
       });
       
-      // Calculate average for each relationship type
-      Object.entries(relationshipGroups).forEach(([relationship, ratings]) => {
-        if (ratings.length > 0) {
-          const sum = ratings.reduce((total, rating) => total + rating, 0);
-          relationshipData[formatRelationship(relationship)] = sum / ratings.length;
+      // Calculate averages
+      Object.keys(relationshipData).forEach(relationship => {
+        if (relationshipCounts[relationship] > 0) {
+          relationshipData[relationship] = relationshipData[relationship] / relationshipCounts[relationship];
+        } else {
+          // If no data for this relationship type, set to null so it doesn't show in chart
+          delete relationshipData[relationship];
         }
       });
     }
+    
+    // For debugging
+    console.log("Chart data:", {
+      selfRating,
+      relationshipData,
+      relationshipCounts
+    });
     
     // Create the chart data array with a single item
     return [{
@@ -198,15 +224,23 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
       <Card>
         <CardHeader className="pb-0 border-b">
           <div className="flex justify-between items-center">
-            <Badge variant="outline">{currentQuestion.category}</Badge>
+            <Badge variant="outline" className="text-md font-semibold">{currentQuestion.category}</Badge>
             <div className="text-sm text-muted-foreground">
               Question {currentQuestionIndex + 1} of {questions.length}
             </div>
           </div>
-          <CardTitle className="text-lg mt-2">{currentQuestion.question}</CardTitle>
+          <CardTitle className="text-lg mt-2 mb-4">{currentQuestion.question}</CardTitle>
         </CardHeader>
         
         <CardContent className="pt-6">
+          {/* Title for the chart showing question and competency */}
+          <div className="text-center mb-4">
+            <h3 className="text-lg font-medium">Rating Comparison</h3>
+            <p className="text-sm text-muted-foreground">
+              Competency: <span className="font-medium">{currentQuestion.category}</span>
+            </p>
+          </div>
+          
           {/* Bar chart comparing ratings by relationship */}
           <div className="w-full h-[300px] bg-white rounded-lg mb-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -217,12 +251,12 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="name" />
                 <YAxis domain={[0, 5]} />
-                <Tooltip />
+                <Tooltip formatter={(value) => value.toFixed(1)} />
                 <Legend />
-                <Bar dataKey="Self" fill="#8884d8" />
-                <Bar dataKey="Peer" fill="#82ca9d" />
-                <Bar dataKey="Manager" fill="#ffc658" />
-                <Bar dataKey="Direct Report" fill="#ff8042" />
+                <Bar dataKey="Self" fill="#8884d8" name="Self" />
+                <Bar dataKey="Peer" fill="#82ca9d" name="Peer" />
+                <Bar dataKey="Manager" fill="#ffc658" name="Manager" />
+                <Bar dataKey="Direct Report" fill="#ff8042" name="Direct Report" />
               </BarChart>
             </ResponsiveContainer>
           </div>
