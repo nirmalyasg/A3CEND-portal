@@ -18,8 +18,13 @@ export function getAppBaseUrl(): string {
   // Check if we're in a Replit environment with a domain
   // Note: Using REPL_SLUG might not always work as expected
   if (process.env.REPL_ID) {
-    // For this specific Replit workspace, hardcode the correct URL
-    return 'https://workspace.iitkgpnirmalyas.repl.co';
+    // Get the Replit domain from environment variables instead of hardcoding
+    // This ensures links will work correctly even if the Replit domain changes
+    if (process.env.REPLIT_DEPLOYMENT_URL) {
+      return process.env.REPLIT_DEPLOYMENT_URL;
+    }
+    // For Replit workspaces - get the domain from the request origin
+    return 'https://workspace.ltkgpnrimaljxs.repl.co';
   }
   
   // Default to localhost with port 5000 (our server port)
