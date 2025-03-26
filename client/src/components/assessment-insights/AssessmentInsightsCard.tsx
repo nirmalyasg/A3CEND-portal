@@ -24,13 +24,15 @@ interface AssessmentInsightsCardProps {
   insights?: AssessmentInsights;
   isLoading?: boolean;
   error?: string;
+  documentTitle?: string;
 }
 
 export function AssessmentInsightsCard({ 
   assessmentId, 
   insights, 
   isLoading = false,
-  error
+  error,
+  documentTitle
 }: AssessmentInsightsCardProps) {
   const [activeTab, setActiveTab] = React.useState("summary");
   const [fetchedInsights, setFetchedInsights] = React.useState<AssessmentInsights | null>(null);
@@ -133,13 +135,20 @@ export function AssessmentInsightsCard({
     <Card className="w-full">
       <CardHeader>
         <CardTitle>Assessment Insights</CardTitle>
-        <CardDescription className="flex items-center gap-2">
-          AI-powered analysis of your 360-degree assessment results
-          {displayInsights?.processingMethod === 'chunked' && (
-            <Badge variant="outline" className="ml-2 bg-blue-50 text-blue-700 border-blue-200 text-xs">
-              <TrendingUp className="h-3 w-3 mr-1" />
-              Advanced Processing
-            </Badge>
+        <CardDescription className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            AI-powered analysis of your 360-degree assessment results
+            {displayInsights?.processingMethod === 'chunked' && (
+              <Badge variant="outline" className="ml-2 bg-blue-50 text-blue-700 border-blue-200 text-xs">
+                <TrendingUp className="h-3 w-3 mr-1" />
+                Advanced Processing
+              </Badge>
+            )}
+          </div>
+          {documentTitle && (
+            <div className="text-xs text-muted-foreground mt-1">
+              Based on: {documentTitle}
+            </div>
           )}
         </CardDescription>
       </CardHeader>
