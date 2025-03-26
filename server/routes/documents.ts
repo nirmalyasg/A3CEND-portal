@@ -626,8 +626,25 @@ router.get("/:id/extract-assessment", async (req, res) => {
     
     // Analyze assessment report using OpenAI
     console.log("Calling OpenAI assessmentInsights analysis...");
+    
+    // Use the improved chunking mechanism for large documents
+    console.log(`Assessment text size: ${textContent.length} characters`);
+    if (textContent.length > 20000) {
+      console.log("Document is large, using advanced chunking mechanism");
+      // Log the beginning of text chunking
+      console.log("Initiating document chunking through analyzeAssessmentReport...");
+    }
+    
+    // Process time tracking
+    const analysisStartTime = Date.now();
+    
+    // Call the analysis function (which has built-in chunking for large documents)
     const assessmentInsights = await analyzeAssessmentReport(textContent);
-    console.log("Successfully received OpenAI analysis");
+    
+    // Log processing time
+    const processingTime = Date.now() - analysisStartTime;
+    console.log(`Successfully received OpenAI analysis in ${processingTime/1000} seconds`);
+    console.log(`Analysis results contain: ${assessmentInsights.strengths.length} strengths, ${assessmentInsights.developmentAreas.length} development areas, ${assessmentInsights.recommendations.length} recommendations`);
     
     console.log("Assessment insights extracted:", JSON.stringify(assessmentInsights, null, 2));
 
