@@ -39,13 +39,16 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Loader2, 
   CheckCircle2, 
   XCircle, 
   AlertCircle, 
   Mail, 
-  LucideServer 
+  LucideServer,
+  ClipboardCheck,
+  BellRing
 } from "lucide-react";
 
 // Define schema for email test form
@@ -53,7 +56,28 @@ const testEmailSchema = z.object({
   recipient: z.string().email({ message: "Please enter a valid email address" }),
 });
 
+// Define schema for 360 assessment invitation test
+const assessmentInvitationSchema = z.object({
+  name: z.string().min(1, { message: "Name is required" }),
+  email: z.string().email({ message: "Please enter a valid email address" }),
+  relationship: z.string().min(1, { message: "Relationship is required" }),
+  assessmentTitle: z.string().min(1, { message: "Assessment title is required" }),
+  assesseeName: z.string().min(1, { message: "Assessee name is required" }),
+  invitationToken: z.string().optional(),
+});
+
+// Define schema for 360 assessment reminder test
+const assessmentReminderSchema = z.object({
+  name: z.string().min(1, { message: "Name is required" }),
+  email: z.string().email({ message: "Please enter a valid email address" }),
+  assessmentTitle: z.string().min(1, { message: "Assessment title is required" }),
+  assesseeName: z.string().min(1, { message: "Assessee name is required" }),
+  invitationToken: z.string().optional(),
+});
+
 type TestEmailFormValues = z.infer<typeof testEmailSchema>;
+type AssessmentInvitationFormValues = z.infer<typeof assessmentInvitationSchema>;
+type AssessmentReminderFormValues = z.infer<typeof assessmentReminderSchema>;
 
 export default function EmailTestPage() {
   const { user } = useAuth();
@@ -65,6 +89,31 @@ export default function EmailTestPage() {
     resolver: zodResolver(testEmailSchema),
     defaultValues: {
       recipient: "",
+    },
+  });
+
+  // Form for assessment invitation test
+  const invitationForm = useForm<AssessmentInvitationFormValues>({
+    resolver: zodResolver(assessmentInvitationSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      relationship: "",
+      assessmentTitle: "360° Leadership Assessment",
+      assesseeName: "",
+      invitationToken: "test-token-" + Math.random().toString(36).substring(2, 10),
+    },
+  });
+
+  // Form for assessment reminder test
+  const reminderForm = useForm<AssessmentReminderFormValues>({
+    resolver: zodResolver(assessmentReminderSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      assessmentTitle: "360° Leadership Assessment",
+      assesseeName: "",
+      invitationToken: "test-token-" + Math.random().toString(36).substring(2, 10),
     },
   });
 
@@ -110,6 +159,66 @@ export default function EmailTestPage() {
     },
   });
 
+  // Mutation for sending assessment invitation email
+  const { mutate: sendInvitationEmail, isPending: isSendingInvitation } = useMutation({
+    mutationFn: async (data: AssessmentInvitationFormValues) => {
+      const response = await fetch('/api/email/test-assessment-invitation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to send invitation email');
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: data.success ? "Invitation sent successfully" : "Failed to send invitation",
+        description: data.message,
+        variant: data.success ? "default" : "destructive",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to send invitation email",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Mutation for sending assessment reminder email
+  const { mutate: sendReminderEmail, isPending: isSendingReminder } = useMutation({
+    mutationFn: async (data: AssessmentReminderFormValues) => {
+      const response = await fetch('/api/email/test-assessment-reminder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to send reminder email');
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: data.success ? "Reminder sent successfully" : "Failed to send reminder",
+        description: data.message,
+        variant: data.success ? "default" : "destructive",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to send reminder email",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Handle connection test
   const handleTestConnection = async () => {
     setIsTesting(true);
@@ -133,6 +242,16 @@ export default function EmailTestPage() {
   // Handle form submission to send test email
   const onSubmit = (data: TestEmailFormValues) => {
     sendTestEmail(data);
+  };
+
+  // Handle form submission to send assessment invitation email
+  const onSubmitInvitation = (data: AssessmentInvitationFormValues) => {
+    sendInvitationEmail(data);
+  };
+
+  // Handle form submission to send assessment reminder email
+  const onSubmitReminder = (data: AssessmentReminderFormValues) => {
+    sendReminderEmail(data);
   };
 
   // Check if user is admin
@@ -275,59 +394,305 @@ export default function EmailTestPage() {
           <div>
             <Card>
               <CardHeader>
-                <CardTitle>Send Test Email</CardTitle>
+                <CardTitle>Email Testing Tools</CardTitle>
                 <CardDescription>
-                  Send a test email to verify email delivery
+                  Send various test emails to verify email functionality
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="recipient"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Recipient Email</FormLabel>
-                          <FormControl>
-                            <Input placeholder="email@example.com" {...field} />
-                          </FormControl>
-                          <FormDescription>
-                            Enter the email address to receive the test message
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <Button 
-                      type="submit" 
-                      disabled={isSendingEmail || !connectionStatus?.success}
-                      className="w-full"
-                    >
-                      {isSendingEmail ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Sending...
-                        </>
-                      ) : (
-                        <>
-                          <Mail className="mr-2 h-4 w-4" />
-                          Send Test Email
-                        </>
-                      )}
-                    </Button>
-                    
-                    {!connectionStatus?.success && (
-                      <Alert className="mt-4">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>SMTP Connection Required</AlertTitle>
-                        <AlertDescription>
-                          You need a successful SMTP connection before sending test emails
-                        </AlertDescription>
-                      </Alert>
-                    )}
-                  </form>
-                </Form>
+                <Tabs defaultValue="general">
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="general">
+                      <Mail className="h-4 w-4 mr-2" />
+                      General
+                    </TabsTrigger>
+                    <TabsTrigger value="invitation">
+                      <ClipboardCheck className="h-4 w-4 mr-2" />
+                      Invitation
+                    </TabsTrigger>
+                    <TabsTrigger value="reminder">
+                      <BellRing className="h-4 w-4 mr-2" />
+                      Reminder
+                    </TabsTrigger>
+                  </TabsList>
+                  
+                  {/* General Test Email Tab */}
+                  <TabsContent value="general">
+                    <div className="space-y-4 pt-4">
+                      <h3 className="text-sm font-medium">General Test Email</h3>
+                      <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="recipient"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Recipient Email</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="email@example.com" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                  Enter the email address to receive the test message
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <Button 
+                            type="submit" 
+                            disabled={isSendingEmail || !connectionStatus?.success}
+                            className="w-full"
+                          >
+                            {isSendingEmail ? (
+                              <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Sending...
+                              </>
+                            ) : (
+                              <>
+                                <Mail className="mr-2 h-4 w-4" />
+                                Send Test Email
+                              </>
+                            )}
+                          </Button>
+                        </form>
+                      </Form>
+                    </div>
+                  </TabsContent>
+                  
+                  {/* Assessment Invitation Email Tab */}
+                  <TabsContent value="invitation">
+                    <div className="space-y-4 pt-4">
+                      <h3 className="text-sm font-medium">360° Assessment Invitation Email</h3>
+                      <Form {...invitationForm}>
+                        <form onSubmit={invitationForm.handleSubmit(onSubmitInvitation)} className="space-y-4">
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={invitationForm.control}
+                              name="name"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Respondent Name</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="John Doe" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={invitationForm.control}
+                              name="email"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Respondent Email</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="email@example.com" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          
+                          <FormField
+                            control={invitationForm.control}
+                            name="relationship"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Relationship to Assessee</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Manager / Peer / Direct Report" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                  The relationship type between the respondent and the assessee
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={invitationForm.control}
+                              name="assessmentTitle"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Assessment Title</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="360° Leadership Assessment" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={invitationForm.control}
+                              name="assesseeName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Assessee Name</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="Jane Smith" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          
+                          <FormField
+                            control={invitationForm.control}
+                            name="invitationToken"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Invitation Token</FormLabel>
+                                <FormControl>
+                                  <Input {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                  A unique token for testing the invitation link
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <Button 
+                            type="submit" 
+                            disabled={isSendingInvitation || !connectionStatus?.success}
+                            className="w-full"
+                          >
+                            {isSendingInvitation ? (
+                              <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Sending Invitation...
+                              </>
+                            ) : (
+                              <>
+                                <ClipboardCheck className="mr-2 h-4 w-4" />
+                                Send Invitation Email
+                              </>
+                            )}
+                          </Button>
+                        </form>
+                      </Form>
+                    </div>
+                  </TabsContent>
+                  
+                  {/* Assessment Reminder Email Tab */}
+                  <TabsContent value="reminder">
+                    <div className="space-y-4 pt-4">
+                      <h3 className="text-sm font-medium">360° Assessment Reminder Email</h3>
+                      <Form {...reminderForm}>
+                        <form onSubmit={reminderForm.handleSubmit(onSubmitReminder)} className="space-y-4">
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={reminderForm.control}
+                              name="name"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Respondent Name</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="John Doe" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={reminderForm.control}
+                              name="email"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Respondent Email</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="email@example.com" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                              control={reminderForm.control}
+                              name="assessmentTitle"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Assessment Title</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="360° Leadership Assessment" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={reminderForm.control}
+                              name="assesseeName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Assessee Name</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="Jane Smith" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          
+                          <FormField
+                            control={reminderForm.control}
+                            name="invitationToken"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Invitation Token</FormLabel>
+                                <FormControl>
+                                  <Input {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                  A unique token for testing the reminder link
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <Button 
+                            type="submit" 
+                            disabled={isSendingReminder || !connectionStatus?.success}
+                            className="w-full"
+                          >
+                            {isSendingReminder ? (
+                              <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Sending Reminder...
+                              </>
+                            ) : (
+                              <>
+                                <BellRing className="mr-2 h-4 w-4" />
+                                Send Reminder Email
+                              </>
+                            )}
+                          </Button>
+                        </form>
+                      </Form>
+                    </div>
+                  </TabsContent>
+                  
+                  {!connectionStatus?.success && (
+                    <Alert className="mt-4">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertTitle>SMTP Connection Required</AlertTitle>
+                      <AlertDescription>
+                        You need a successful SMTP connection before sending test emails
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </Tabs>
               </CardContent>
             </Card>
           </div>
