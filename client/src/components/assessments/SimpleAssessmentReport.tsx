@@ -89,8 +89,14 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     return <div className="p-8 text-center">No question data available for this report.</div>;
   }
   
+  // Log the entire report data to debug
+  console.log("[Report Debug] Full report data:", report);
+  
   const questions = report.questionDetails;
   const currentQuestion = questions[currentQuestionIndex];
+  
+  // Log the current question data
+  console.log("[Report Debug] Current question data:", currentQuestion);
   
   // Extract assessmentId from the report data
   const getAssessmentId = () => {
