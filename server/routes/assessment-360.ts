@@ -324,14 +324,56 @@ assessment360Router.get("/question-text/:assessmentId/:questionId", requireAuth,
     const assessmentId = parseInt(req.params.assessmentId);
     const questionId = parseInt(req.params.questionId);
     
+    console.log(`[360 Router] Fetching question text for assessment ID ${assessmentId}, question ID ${questionId}`);
+    
     if (isNaN(assessmentId) || isNaN(questionId)) {
       return res.status(400).json({ success: false, error: "Invalid assessment ID or question ID" });
     }
     
-    // Get the assessment
+    // First approach: Try direct SQL query for better performance
+    try {
+      console.log(`[360 Router] Trying direct SQL query for question text`);
+      
+      const result = await db.execute(
+        sql`SELECT jsonb_path_query(questions, '$[*] ? (@.id == ${questionId})')::text as question_obj 
+            FROM assessments 
+            WHERE id = ${assessmentId} 
+            LIMIT 1`
+      );
+      
+      console.log(`[360 Router] SQL result:`, result.rows);
+      
+      if (result.rows && result.rows.length > 0 && result.rows[0].question_obj) {
+        try {
+          const questionObj = JSON.parse(result.rows[0].question_obj);
+          console.log(`[360 Router] Parsed question object:`, questionObj);
+          
+          if (questionObj && questionObj.question) {
+            console.log(`[360 Router] Found question text via SQL: "${questionObj.question}"`);
+            return res.json({ 
+              success: true, 
+              data: { 
+                questionId, 
+                assessmentId,
+                questionText: questionObj.question,
+                competency: questionObj.competency || questionObj.category || ""
+              }
+            });
+          }
+        } catch (parseErr) {
+          console.error(`[360 Router] Error parsing question JSON:`, parseErr);
+        }
+      }
+    } catch (sqlErr) {
+      console.error("[360 Router] Error executing direct SQL query:", sqlErr);
+    }
+    
+    // Second approach: Use the storage interface (fallback)
+    console.log(`[360 Router] Falling back to storage interface for question text`);
     const assessment = await storage.getAssessment(assessmentId);
     
     if (!assessment) {
+      console.log(`[360 Router] Assessment ${assessmentId} not found`);
       return res.status(404).json({ success: false, error: "Assessment not found" });
     }
     
@@ -339,59 +381,58 @@ assessment360Router.get("/question-text/:assessmentId/:questionId", requireAuth,
     let questionText = "";
     let competency = "";
     
+    console.log(`[360 Router] Assessment questions:`, assessment.questions);
+    
     if (assessment.questions && Array.isArray(assessment.questions)) {
       const questionObj = assessment.questions.find((q: any) => q.id === questionId);
+      
+      console.log(`[360 Router] Found question object:`, questionObj);
+      
       if (questionObj) {
         questionText = questionObj.question || "";
-        competency = questionObj.competency || "";
+        competency = questionObj.competency || questionObj.category || "";
+        console.log(`[360 Router] Found question text via storage: "${questionText}"`);
       }
     }
     
-    // If question text is still empty, try a direct SQL query
-    if (!questionText) {
-      try {
-        // Import needed dependencies
-        const { db } = require("../db");
-        const { sql } = require("drizzle-orm");
-        
-        const result = await db.execute(
-          sql`SELECT jsonb_path_query(questions, '$[*] ? (@.id == ${questionId})')::text as question_obj 
-              FROM assessments 
-              WHERE id = ${assessmentId} 
-              LIMIT 1`
-        );
-        
-        if (result.rows && result.rows.length > 0 && result.rows[0].question_obj) {
-          try {
-            const questionObj = JSON.parse(result.rows[0].question_obj);
-            if (questionObj) {
-              questionText = questionObj.question || "";
-              competency = questionObj.competency || "";
-            }
-          } catch (parseErr) {
-            console.error(`[Assessment360Router] Error parsing question JSON:`, parseErr);
+    // If we still have no question text, look for it in any field that might contain it
+    if (!questionText && assessment.questions && Array.isArray(assessment.questions)) {
+      console.log(`[360 Router] Searching for question text in any field`);
+      const questionObj = assessment.questions.find((q: any) => q.id === questionId);
+      
+      if (questionObj) {
+        // Try to find the question text in any field
+        for (const key in questionObj) {
+          if (typeof questionObj[key] === 'string' && 
+              key !== 'id' && 
+              key !== 'competency' && 
+              key !== 'category' &&
+              questionObj[key].length > 10) {
+            questionText = questionObj[key];
+            console.log(`[360 Router] Found possible question text in field "${key}": "${questionText}"`);
+            break;
           }
         }
-      } catch (sqlErr) {
-        console.error("Error executing direct SQL query:", sqlErr);
       }
     }
     
     if (!questionText) {
+      console.log(`[360 Router] No question text found for question ${questionId}`);
       return res.status(404).json({ 
         success: false, 
         error: "Question text not found",
         fallbackText: competency ? 
-          `Question ${questionId} (Competency: ${competency})` : 
+          `Question ${questionId} (${competency})` : 
           `Question ${questionId} for assessment ${assessmentId}`
       });
     }
     
+    console.log(`[360 Router] Returning question text: "${questionText}"`);
     res.json({ 
       success: true, 
       data: { 
         questionId, 
-        assessmentId, 
+        assessmentId,
         questionText,
         competency
       } 

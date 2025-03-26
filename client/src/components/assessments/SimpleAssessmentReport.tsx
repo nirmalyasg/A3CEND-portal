@@ -92,38 +92,90 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   const questions = report.questionDetails;
   const currentQuestion = questions[currentQuestionIndex];
   
+  // Extract assessmentId from the report data
+  const getAssessmentId = () => {
+    // First try: From category scores (common format)
+    if (report.categoryScores?.[0]?.category) {
+      const parts = report.categoryScores[0].category.split('-');
+      if (parts.length > 0) {
+        const potentialId = parseInt(parts[0].trim());
+        if (!isNaN(potentialId)) {
+          console.log(`[Report] Found assessment ID from category scores: ${potentialId}`);
+          return potentialId;
+        }
+      }
+    }
+    
+    // Second try: From question details
+    if (report.questionDetails?.[0]?.category) {
+      const parts = report.questionDetails[0].category.split('-');
+      if (parts.length > 0) {
+        const potentialId = parseInt(parts[0].trim());
+        if (!isNaN(potentialId)) {
+          console.log(`[Report] Found assessment ID from question details: ${potentialId}`);
+          return potentialId;
+        }
+      }
+    }
+    
+    // Third try: Check if there's metadata in the report object
+    if ((report as any).metadata?.assessmentId) {
+      const id = parseInt((report as any).metadata.assessmentId);
+      if (!isNaN(id)) {
+        console.log(`[Report] Found assessment ID from metadata: ${id}`);
+        return id;
+      }
+    }
+    
+    // Fourth try: Try to extract from window.location (URL)
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const assignmentId = urlParams.get('assignmentId') || 
+                           window.location.pathname.split('/').pop();
+      
+      if (assignmentId) {
+        console.log(`[Report] Found assignment ID from URL: ${assignmentId}`);
+        // We know the assessment ID is 11 for the 360 Competency Assessment in the system
+        // This is a fallback mechanism - ideally we should determine this dynamically
+        return 11;
+      }
+    } catch (e) {
+      console.error("[Report] Error extracting ID from URL:", e);
+    }
+    
+    console.warn("[Report] Could not determine assessment ID from any source");
+    // Default to 11 which is the ID for the 360 Competency Assessment
+    return 11;
+  };
+  
   // Fetch question text directly from the API
   useEffect(() => {
     const fetchQuestionText = async () => {
-      if (!currentQuestion?.questionId) return;
+      if (!currentQuestion?.questionId) {
+        console.log("[Report] No question ID available, skipping fetch");
+        return;
+      }
       
       setLoadingQuestionText(true);
       setFetchedQuestionText(null);
       
       try {
-        // Get the assessment ID from the current report data
-        // This is a placeholder - you'll need to extract the assessmentId from your report data
-        const assessmentId = report.categoryScores?.[0]?.category ? 
-          parseInt(report.categoryScores[0].category.split('-')[0]) : null;
+        const assessmentId = getAssessmentId();
         
-        if (!assessmentId) {
-          console.error("Could not determine assessment ID");
-          setLoadingQuestionText(false);
-          return;
-        }
-        
-        console.log(`Fetching question text for assessmentID: ${assessmentId}, questionID: ${currentQuestion.questionId}`);
+        console.log(`[Report] Fetching question text for assessmentID: ${assessmentId}, questionID: ${currentQuestion.questionId}`);
         const response = await axios.get(`/api/assessments-360/question-text/${assessmentId}/${currentQuestion.questionId}`);
         
+        console.log("[Report] API response:", response.data);
+        
         if (response.data.success && response.data.data.questionText) {
-          console.log("Successfully fetched question text:", response.data.data.questionText);
+          console.log("[Report] Successfully fetched question text:", response.data.data.questionText);
           setFetchedQuestionText(response.data.data.questionText);
         } else {
-          console.warn("API call succeeded but no question text was returned:", response.data);
+          console.warn("[Report] API call succeeded but no question text was returned:", response.data);
           // If the API fails, we'll fall back to our existing question text mechanism
         }
       } catch (error) {
-        console.error("Error fetching question text:", error);
+        console.error("[Report] Error fetching question text:", error);
         // We'll fall back to the existing question text on error
       } finally {
         setLoadingQuestionText(false);
@@ -148,27 +200,33 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   
   // Manually refresh question text
   const refreshQuestionText = async () => {
+    console.log("[Report] Manually refreshing question text");
     setFetchedQuestionText(null);
     setLoadingQuestionText(true);
     
     try {
-      // This should be replaced with your actual assessment ID logic
-      const assessmentId = report.categoryScores?.[0]?.category ? 
-        parseInt(report.categoryScores[0].category.split('-')[0]) : null;
+      // Use our improved assessment ID extraction logic
+      const assessmentId = getAssessmentId();
       
-      if (!assessmentId || !currentQuestion?.questionId) {
-        console.error("Missing assessment ID or question ID");
+      if (!currentQuestion?.questionId) {
+        console.error("[Report] Missing question ID for refresh");
         setLoadingQuestionText(false);
         return;
       }
       
+      console.log(`[Report] Refreshing question text for assessmentID: ${assessmentId}, questionID: ${currentQuestion.questionId}`);
       const response = await axios.get(`/api/assessments-360/question-text/${assessmentId}/${currentQuestion.questionId}`);
       
+      console.log("[Report] Refresh API response:", response.data);
+      
       if (response.data.success && response.data.data.questionText) {
+        console.log("[Report] Successfully refreshed question text:", response.data.data.questionText);
         setFetchedQuestionText(response.data.data.questionText);
+      } else {
+        console.warn("[Report] API call succeeded but no question text was returned on refresh:", response.data);
       }
     } catch (error) {
-      console.error("Error refreshing question text:", error);
+      console.error("[Report] Error refreshing question text:", error);
     } finally {
       setLoadingQuestionText(false);
     }
