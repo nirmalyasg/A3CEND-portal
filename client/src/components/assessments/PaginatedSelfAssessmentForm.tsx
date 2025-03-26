@@ -237,7 +237,8 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
         }),
       });
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Draft save success response:", data);
       toast({
         title: "Draft saved",
         description: "Your progress has been saved. You can return to this assessment later.",
