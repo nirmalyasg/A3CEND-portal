@@ -410,16 +410,19 @@ router.get("/:id/extract-assessment", async (req, res) => {
     }
 
     // Get document details
-    const document: UserDocument = await storage.getUserDocument(documentId);
+    const document = await storage.getUserDocument(documentId);
     if (!document) {
       return res.status(404).json({
         success: false,
         message: "Document not found"
       });
     }
+    
+    // Now document is guaranteed to be non-null
+    const userDocument: UserDocument = document;
 
     // Check if document belongs to the user
-    if (document.userId !== req.user?.id) {
+    if (userDocument.userId !== req.user?.id) {
       return res.status(403).json({
         success: false,
         message: "Not authorized to access this document"
@@ -427,7 +430,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
     }
 
     // Check if document type is assessment
-    if (document.documentType !== 'assessment') {
+    if (userDocument.documentType !== 'assessment') {
       return res.status(400).json({
         success: false,
         message: "Document is not an assessment report"
@@ -435,16 +438,16 @@ router.get("/:id/extract-assessment", async (req, res) => {
     }
 
     console.log("Starting assessment analysis for document:", {
-      id: document!.id,
-      fileKey: document.fileKey,
-      mimeType: document.metadata?.mimeType
+      id: userDocument.id,
+      fileKey: userDocument.fileKey,
+      mimeType: userDocument.metadata?.mimeType
     });
 
     // Get file content from S3
     console.log("Fetching file content from S3...");
     let fileContent: string | Buffer;
-    if (document.fileKey) {
-      fileContent = await getFileContentFromS3(document.fileKey);
+    if (userDocument.fileKey) {
+      fileContent = await getFileContentFromS3(userDocument.fileKey);
       console.log("Received file content type:", typeof fileContent,
         Buffer.isBuffer(fileContent) ? `Buffer of length ${fileContent.length}` : `String of length ${fileContent.toString().length}`);
     } else {
@@ -646,13 +649,15 @@ router.get("/:id/extract-assessment", async (req, res) => {
     
     console.log("Assessment insights extracted:", JSON.stringify(assessmentInsights, null, 2));
 
-    // Update the document metadata with insights
+    // Update the document metadata with insights and extraction details
     const updatedMetadata = {
-      ...(document.metadata || {}),
+      ...(userDocument.metadata || {}),
       assessmentInsights: assessmentInsights,
       analyzedAt: new Date().toISOString(),
+      extractionMethod: extractionMethod,
+      textLength: textContent.length,
       // Ensure required fields have proper values
-      uploadedAt: document.metadata?.uploadedAt || new Date().toISOString()
+      uploadedAt: userDocument.metadata?.uploadedAt || new Date().toISOString()
     };
 
     // Update document with assessment insights
@@ -662,13 +667,20 @@ router.get("/:id/extract-assessment", async (req, res) => {
         metadata: updatedMetadata,
         updatedAt: new Date()
       })
-      .where(eq(userDocuments.id, document!.id));
+      .where(eq(userDocuments.id, userDocument.id));
     
-    console.log("Updated document with assessment insights:", document!.id);
+    console.log("Updated document with assessment insights:", userDocument.id);
 
     res.json({
       success: true,
-      data: { assessmentInsights: assessmentInsights }
+      data: { 
+        assessmentInsights: assessmentInsights,
+        extractionDetails: {
+          method: extractionMethod,
+          textLength: textContent.length,
+          analyzedAt: new Date().toISOString()
+        }
+      }
     });
   } catch (error) {
     console.error("Error extracting assessment insights:", error);
@@ -680,7 +692,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
       const existingDoc = await db
         .select()
         .from(userDocuments)
-        .where(eq(userDocuments.id, document!.id))
+        .where(eq(userDocuments.id, userDocument.id))
         .limit(1);
       
       if (existingDoc && existingDoc[0]) {
@@ -702,9 +714,9 @@ router.get("/:id/extract-assessment", async (req, res) => {
             metadata: errorMetadata,
             updatedAt: new Date()
           })
-          .where(eq(userDocuments.id, document!.id));
+          .where(eq(userDocuments.id, userDocument.id));
         
-        console.log("Updated document with error information:", document!.id);
+        console.log("Updated document with error information:", userDocument.id);
       }
     } catch (metadataError) {
       console.error("Failed to update document with error information:", metadataError);
@@ -719,7 +731,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
       success: false,
       message: errorMessage,
       details: {
-        documentId: document!.id,
+        documentId: userDocument.id,
         documentSaved: true,
         errorType: error instanceof Error ? error.constructor.name : 'Unknown',
         canRetry: true
