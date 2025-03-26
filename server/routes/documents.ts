@@ -776,6 +776,106 @@ router.get("/check-resume", async (req, res) => {
   }
 });
 
+// Endpoint to save assessment insights from advanced PDF processing
+router.post("/:id/save-insights", async (req, res) => {
+  try {
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid document ID"
+      });
+    }
+
+    // Get document details
+    const document = await storage.getUserDocument(documentId);
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: "Document not found"
+      });
+    }
+    
+    // Now document is guaranteed to be non-null
+    const userDocument: UserDocument = document;
+
+    // Check if document belongs to the user
+    if (userDocument.userId !== req.user?.id) {
+      return res.status(403).json({
+        success: false,
+        message: "Not authorized to access this document"
+      });
+    }
+
+    // Check if document type is assessment
+    if (userDocument.documentType !== 'assessment') {
+      return res.status(400).json({
+        success: false,
+        message: "Document is not an assessment report"
+      });
+    }
+
+    // Get the insights from the request body
+    const { insights } = req.body;
+    if (!insights) {
+      return res.status(400).json({
+        success: false,
+        message: "No insights provided"
+      });
+    }
+
+    console.log("Saving assessment insights for document:", {
+      id: userDocument.id,
+      insights: {
+        summary: insights.summary?.substring(0, 100) + "...",
+        strengthsCount: insights.strengths?.length,
+        developmentAreasCount: insights.developmentAreas?.length,
+        recommendationsCount: insights.recommendations?.length,
+        processingMethod: insights.processingMethod,
+        textLength: insights.textLength,
+        chunkCount: insights.chunkCount
+      }
+    });
+
+    // Update the document metadata with insights
+    const updatedMetadata = {
+      ...(userDocument.metadata || {}),
+      assessmentInsights: insights,
+      analyzedAt: new Date().toISOString(),
+      // Ensure required fields have proper values
+      uploadedAt: userDocument.metadata?.uploadedAt || new Date().toISOString()
+    };
+
+    // Update document with assessment insights
+    await db
+      .update(userDocuments)
+      .set({
+        metadata: updatedMetadata,
+        updatedAt: new Date()
+      })
+      .where(eq(userDocuments.id, userDocument.id));
+    
+    console.log("Updated document with assessment insights:", userDocument.id);
+
+    res.json({
+      success: true,
+      message: "Assessment insights saved successfully",
+      data: { 
+        documentId: userDocument.id,
+        title: userDocument.title,
+        processingMethod: insights.processingMethod,
+        analyzedAt: new Date().toISOString()
+      }
+    });
+  } catch (error) {
+    console.error("Error saving assessment insights:", error);
+    res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to save assessment insights"
+    });
+  }
+});
+
 // Debug endpoint to test PDF text extraction
 router.get("/:id/extract-text", async (req, res) => {
   try {

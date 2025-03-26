@@ -842,15 +842,64 @@ export default function UserProfilePage() {
                                             </div>
                                             <Button 
                                               className="mt-3 w-full" 
-                                              onClick={() => {
-                                                // Here we'd normally save the analysis results
-                                                // For now we'll simulate that by showing a success message
-                                                toast({
-                                                  title: "Assessment Analysis Saved",
-                                                  description: "Your assessment insights have been processed and saved.",
-                                                });
-                                                setActiveStep(3);
+                                              onClick={async () => {
+                                                // Save the analysis results to the document
+                                                if (mostRecentAssessment && analysisResults) {
+                                                  try {
+                                                    // Format the analysis results to match the expected format
+                                                    const formattedInsights = {
+                                                      summary: analysisResults.summary || "Assessment analysis completed using advanced processing.",
+                                                      strengths: analysisResults.strengths || [],
+                                                      developmentAreas: analysisResults.developmentAreas || [],
+                                                      recommendations: analysisResults.recommendations || [],
+                                                      blindSpots: analysisResults.blindSpots || [],
+                                                      hiddenStrengths: analysisResults.hiddenStrengths || [],
+                                                      processingMethod: 'chunked',
+                                                      extractionMethod: 'advanced-openai-chunking',
+                                                      textLength: processingResults?.textLength,
+                                                      chunkCount: processingResults?.chunks?.length
+                                                    };
+                                                    
+                                                    // Save the insights using the API
+                                                    const response = await fetch(`/api/documents/${mostRecentAssessment.id}/save-insights`, {
+                                                      method: 'POST',
+                                                      headers: {
+                                                        'Content-Type': 'application/json',
+                                                      },
+                                                      body: JSON.stringify({ insights: formattedInsights }),
+                                                    });
+                                                    
+                                                    if (!response.ok) {
+                                                      throw new Error('Failed to save analysis results');
+                                                    }
+                                                    
+                                                    // Refresh the document list
+                                                    queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+                                                    
+                                                    toast({
+                                                      title: "Assessment Analysis Saved",
+                                                      description: "Your assessment insights have been processed and saved using advanced chunking.",
+                                                    });
+                                                    
+                                                    // Move to the goal-setting step
+                                                    setActiveStep(3);
+                                                  } catch (error) {
+                                                    toast({
+                                                      title: "Save Failed",
+                                                      description: error instanceof Error ? error.message : "Failed to save analysis results",
+                                                      variant: "destructive",
+                                                    });
+                                                  }
+                                                } else {
+                                                  // Fallback if no document or analysis results
+                                                  toast({
+                                                    title: "Cannot Save Analysis",
+                                                    description: "No assessment document or analysis results found.",
+                                                    variant: "destructive",
+                                                  });
+                                                }
                                               }}
+                                              disabled={!analysisResults || !mostRecentAssessment}
                                             >
                                               <Save className="h-4 w-4 mr-2" /> Save Analysis & Continue
                                             </Button>
