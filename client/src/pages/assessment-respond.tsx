@@ -156,18 +156,43 @@ export default function AssessmentRespondPage() {
   }
   
   if (error) {
+    // Display specific error messages with more detail
+    const isExpired = error.includes('expired');
+    const isCompleted = error.includes('already completed');
+    const isInvalid = error.includes('invalid token') || error.includes('not found');
+
     return (
       <div className="container mx-auto max-w-3xl px-4 py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-red-600">Error</CardTitle>
+            <CardTitle className={isExpired || isCompleted ? "text-amber-600" : "text-red-600"}>
+              {isExpired ? "Assessment Expired" : 
+               isCompleted ? "Assessment Already Completed" :
+               isInvalid ? "Invalid Assessment Link" : "Error"}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p>{error}</p>
+            <div className="mb-4">
+              <p className="mb-4 font-medium">{error}</p>
+              
+              {isExpired && (
+                <p className="text-gray-600">The deadline for this assessment has passed. Please contact the assessment administrator for assistance.</p>
+              )}
+              
+              {isCompleted && (
+                <p className="text-gray-600">Your feedback has already been submitted for this assessment. Thank you for your participation.</p>
+              )}
+              
+              {isInvalid && (
+                <p className="text-gray-600">The assessment link appears to be invalid or has been removed. Please check that you have the correct URL.</p>
+              )}
+            </div>
           </CardContent>
-          <CardFooter>
-            <Button onClick={() => window.location.reload()}>Try Again</Button>
-          </CardFooter>
+          {!isCompleted && !isExpired && (
+            <CardFooter>
+              <Button onClick={() => window.location.reload()}>Try Again</Button>
+            </CardFooter>
+          )}
         </Card>
       </div>
     );

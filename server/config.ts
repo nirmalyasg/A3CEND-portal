@@ -18,12 +18,17 @@ export function getAppBaseUrl(): string {
   // Check if we're in a Replit environment with a domain
   // Note: Using REPL_SLUG might not always work as expected
   if (process.env.REPL_ID) {
-    // Get the Replit domain from environment variables instead of hardcoding
-    // This ensures links will work correctly even if the Replit domain changes
+    // Get the Replit domain from environment variables
     if (process.env.REPLIT_DEPLOYMENT_URL) {
       return process.env.REPLIT_DEPLOYMENT_URL;
     }
-    // For Replit workspaces - get the domain from the request origin
+    
+    // Try to get the REPLIT_SLUG for workspace URL
+    if (process.env.REPLIT_SLUG) {
+      return `https://${process.env.REPLIT_SLUG}.repl.co`;
+    }
+    
+    // Fallback to current workspace domain (this may need updating if workspace changes)
     return 'https://workspace.ltkgpnrimaljxs.repl.co';
   }
   
