@@ -670,9 +670,14 @@ assessment360Router.post("/assignments/:id/report", requireAuth, async (req: Req
 assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async (req: Request, res: Response) => {
   try {
     const assignmentId = parseInt(req.params.id);
+    
+    console.log(`[360 Router] Received self-assessment submission for assignment: ${assignmentId}`);
+    console.log(`[360 Router] Request body:`, JSON.stringify(req.body, null, 2));
+    
     const assignment = await storage.getAssessmentAssignment(assignmentId);
     
     if (!assignment) {
+      console.log(`[360 Router] Assessment assignment not found: ${assignmentId}`);
       return res.status(404).json({ success: false, error: "Assessment assignment not found" });
     }
     
@@ -680,42 +685,52 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
     const userId = req.user?.id;
     const isAssignedUser = assignment.assignedToUserId === userId;
     
+    console.log(`[360 Router] Auth check: UserID=${userId}, AssignedUserId=${assignment.assignedToUserId}, isAssignedUser=${isAssignedUser}`);
+    
     if (!isAssignedUser) {
+      console.log(`[360 Router] Authorization failed: User ${userId} is not authorized for assignment ${assignmentId}`);
       return res.status(403).json({ success: false, error: "Not authorized to submit self-assessment for this assignment" });
     }
     
     // Check if self-assessment already exists - if it does, we'll update it
     const existingSelfAssessment = await storage.getSelfAssessmentResponse(assignmentId);
+    console.log(`[360 Router] Existing self-assessment: ${existingSelfAssessment ? 'Found' : 'Not found'}`);
     
     // Validate response data
     // Frontend sends data as "responses" array, format it for storage
     const answers = req.body.responses?.map(response => {
-      // Log each response to verify data
-      console.log(`Processing response for question ${response.questionId}:`, {
-        rating: response.rating,
-        parsedRating: parseInt(response.rating) || 0,
-        hasComments: !!response.comments
+      const questionId = Number(response.questionId);
+      const rating = String(response.rating || "");
+      const parsedRating = parseInt(rating) || 0;
+      const comments = String(response.comments || "");
+      
+      // Log detailed information about each response
+      console.log(`[360 Router] Processing response for question ${questionId}:`, {
+        rating: rating,
+        parsedRating: parsedRating,
+        hasComments: comments.length > 0,
+        commentLength: comments.length
       });
       
       return {
-        questionId: response.questionId,
+        questionId: questionId,
         question: "", // Will be populated with the actual question text from DB
-        answer: parseInt(response.rating) || 0,
+        answer: parsedRating,
         category: "",
-        comments: response.comments || ""
+        comments: comments
       };
     }) || [];
     
-    console.log("Processing self-assessment submission:", {
-      assignmentId,
-      responsesLength: answers.length,
-      sampleResponse: answers.length > 0 ? answers[0] : null
-    });
+    console.log(`[360 Router] Processed ${answers.length} responses for self-assessment submission`);
+    if (answers.length > 0) {
+      console.log(`[360 Router] First few responses:`, answers.slice(0, 3));
+    }
     
     // Check if there are valid ratings (greater than 0)
     const hasValidRatings = answers.some(a => a.answer > 0);
     
     if (!hasValidRatings) {
+      console.log(`[360 Router] Validation failed: No valid ratings provided`);
       return res.status(400).json({ 
         success: false, 
         error: "Please provide at least one rating before submitting the assessment" 
@@ -736,13 +751,19 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
       },
     };
     
+    console.log(`[360 Router] Submitting self-assessment response for assignment ${assignmentId}`);
+    
     // Submit the response
     const response = await storage.submitAssessmentResponse(responseData);
     
+    console.log(`[360 Router] Self-assessment submitted successfully for assignment ${assignmentId}`);
     res.status(201).json({ success: true, data: response });
   } catch (error) {
-    console.error("Error submitting self-assessment:", error);
-    res.status(400).json({ success: false, error: "Failed to submit self-assessment" });
+    console.error("[360 Router] Error submitting self-assessment:", error);
+    res.status(400).json({ 
+      success: false, 
+      error: error instanceof Error ? error.message : "Failed to submit self-assessment" 
+    });
   }
 });
 

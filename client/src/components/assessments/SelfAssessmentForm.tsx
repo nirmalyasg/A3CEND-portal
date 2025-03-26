@@ -29,6 +29,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  error?: string;
+}
+
 interface Question {
   id: number;
   question: string;
@@ -60,8 +66,38 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   const [existingResponse, setExistingResponse] = useState<any>(null);
   const isCompleted = status === "completed";
 
+  // Define interfaces for the API responses
+  interface AssessmentQuestionData {
+    id: number;
+    title: string;
+    description?: string;
+    type: string;
+    questions: Question[];
+  }
+
+  interface AssessmentResponseData {
+    id: number;
+    assessmentAssignmentId: number;
+    respondentId: number | null;
+    isSelfAssessment: boolean;
+    responseData: {
+      answers: Array<{
+        questionId: number;
+        answer: number;
+        comments: string;
+        question?: string;
+        category?: string;
+      }>;
+      comments?: string;
+      timestamp: string;
+    };
+    submittedAt: string;
+    createdAt: string;
+    updatedAt: string;
+  }
+
   // Fetch assessment questions
-  const { data: assessmentData, isLoading: isLoadingQuestions, error: questionsError } = useQuery({
+  const { data: assessmentData, isLoading: isLoadingQuestions, error: questionsError } = useQuery<ApiResponse<AssessmentQuestionData>>({
     queryKey: [`/api/assessments-360/assignments/${assignmentId}/assessment`],
     enabled: !!assignmentId,
   });
@@ -89,7 +125,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   }, [assignmentId]);
 
   // Fetch any existing self assessment response
-  const { data: existingResponseData, isLoading: isLoadingExistingResponse, error: existingResponseError } = useQuery({
+  const { data: existingResponseData, isLoading: isLoadingExistingResponse, error: existingResponseError } = useQuery<ApiResponse<AssessmentResponseData>>({
     queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`],
     enabled: !!assignmentId,
   });
@@ -205,10 +241,25 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
 
   const submitMutation = useMutation({
     mutationFn: async (data: ResponseFormValues) => {
+      // Log the complete form data before submitting
+      console.log("Form data to be submitted:", JSON.stringify(data, null, 2));
+      
+      // Validate that we have at least one answered question
+      const hasRatings = data.responses.some(r => r.rating && r.rating !== "");
+      if (!hasRatings) {
+        throw new Error("Please provide at least one rating before submitting.");
+      }
+      
       return apiRequest('/api/assessments-360/assignments/' + assignmentId + '/self-assessment', {
         method: 'POST',
         body: JSON.stringify({
-          responses: data.responses,
+          responses: data.responses.map(response => ({
+            ...response,
+            // Ensure questionId is a number and rating is a string
+            questionId: Number(response.questionId),
+            rating: response.rating?.toString() || "",
+            comments: response.comments || ""
+          })),
         }),
       });
     },
@@ -232,6 +283,16 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   });
 
   const onSubmit = (data: ResponseFormValues) => {
+    console.log("Form submitted with values:", data);
+    // Add validation to check if at least one question has a rating
+    if (!data.responses.some(response => response.rating && response.rating !== "")) {
+      toast({
+        title: "Validation Error",
+        description: "Please provide at least one rating before submitting.",
+        variant: "destructive",
+      });
+      return;
+    }
     submitMutation.mutate(data);
   };
 
@@ -329,48 +390,51 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
                           ) : (
                             // Interactive radio buttons when not completed
                             <RadioGroup
-                              onValueChange={field.onChange}
+                              onValueChange={(val) => {
+                                console.log(`Question ${index + 1} (ID: ${question.id}): Setting value to ${val}`);
+                                field.onChange(val);
+                              }}
                               defaultValue={field.value}
                               value={field.value}
                               className="flex flex-col space-y-1"
                             >
                               <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl>
-                                  <RadioGroupItem value="1" />
+                                  <RadioGroupItem value="1" id={`q${question.id}-rating-1`} />
                                 </FormControl>
-                                <FormLabel className="font-normal">
+                                <FormLabel className="font-normal" htmlFor={`q${question.id}-rating-1`}>
                                   1 - Not a strength
                                 </FormLabel>
                               </FormItem>
                               <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl>
-                                  <RadioGroupItem value="2" />
+                                  <RadioGroupItem value="2" id={`q${question.id}-rating-2`} />
                                 </FormControl>
-                                <FormLabel className="font-normal">
+                                <FormLabel className="font-normal" htmlFor={`q${question.id}-rating-2`}>
                                   2 - Somewhat effective
                                 </FormLabel>
                               </FormItem>
                               <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl>
-                                  <RadioGroupItem value="3" />
+                                  <RadioGroupItem value="3" id={`q${question.id}-rating-3`} />
                                 </FormControl>
-                                <FormLabel className="font-normal">
+                                <FormLabel className="font-normal" htmlFor={`q${question.id}-rating-3`}>
                                   3 - Effective
                                 </FormLabel>
                               </FormItem>
                               <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl>
-                                  <RadioGroupItem value="4" />
+                                  <RadioGroupItem value="4" id={`q${question.id}-rating-4`} />
                                 </FormControl>
-                                <FormLabel className="font-normal">
+                                <FormLabel className="font-normal" htmlFor={`q${question.id}-rating-4`}>
                                   4 - Very effective
                                 </FormLabel>
                               </FormItem>
                               <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl>
-                                  <RadioGroupItem value="5" />
+                                  <RadioGroupItem value="5" id={`q${question.id}-rating-5`} />
                                 </FormControl>
-                                <FormLabel className="font-normal">
+                                <FormLabel className="font-normal" htmlFor={`q${question.id}-rating-5`}>
                                   5 - Exceptional strength
                                 </FormLabel>
                               </FormItem>
