@@ -83,7 +83,7 @@ export default function AssessmentsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("all");
+  // Removed active tab state as we're only showing assigned assessments
 
   // Query for all assessments (admin only)
   const { data: allAssessments, isLoading: isLoadingAllAssessments } = useQuery<Assessment[]>({
