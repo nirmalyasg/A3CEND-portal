@@ -109,6 +109,7 @@ function AppRoutes() {
       <Route path="/teams-config" element={<ProtectedRoute><TeamsConfigPage /></ProtectedRoute>} />
       <Route path="/email-test" element={<ProtectedRoute><EmailTestPage /></ProtectedRoute>} />
       <Route path="/lominger-import" element={<ProtectedRoute><LomingerImportPage /></ProtectedRoute>} />
+      <Route path="/assessment-insights-test" element={<ProtectedRoute><AssessmentInsightsTest /></ProtectedRoute>} />
       
       {/* Assessment Respondent Route (Not Protected) */}
       <Route path="/respond/:token" element={<AssessmentRespondPage />} />
