@@ -58,6 +58,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   const { toast } = useToast();
   const [isSaved, setIsSaved] = useState(false);
   const [existingResponse, setExistingResponse] = useState<any>(null);
+  const isCompleted = status === "completed";
 
   // Fetch assessment questions
   const { data: assessmentData, isLoading: isLoadingQuestions, error: questionsError } = useQuery({
@@ -127,6 +128,7 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
     if (existingResponseData?.success && existingResponseData?.data) {
       // Pre-fill the form with existing responses
       console.log("Existing response data:", existingResponseData.data);
+      setIsSaved(true); // Mark as saved if we have any existing response
       
       // Handle different response formats from backend
       let existingAnswers: any[] = [];
@@ -165,10 +167,9 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
         });
         
         form.reset({ responses: formattedResponses });
-        setIsSaved(status === "completed");
       }
     }
-  }, [existingResponseData, form, status]);
+  }, [existingResponseData, form]);
 
   const submitMutation = useMutation({
     mutationFn: async (data: ResponseFormValues) => {
@@ -237,20 +238,28 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
 
   return (
     <div className="space-y-6">
-      {isSaved && (
+      {isCompleted ? (
         <Alert className="bg-green-50 border-green-200">
           <CheckCircle className="h-4 w-4 text-green-600" />
           <AlertTitle>Assessment Completed</AlertTitle>
           <AlertDescription>
+            Your self assessment has been completed successfully. The assessment is now locked.
+          </AlertDescription>
+        </Alert>
+      ) : isSaved ? (
+        <Alert className="bg-green-50 border-green-200">
+          <CheckCircle className="h-4 w-4 text-green-600" />
+          <AlertTitle>Assessment Saved</AlertTitle>
+          <AlertDescription>
             Your self assessment has been saved successfully. You can still make changes if needed.
           </AlertDescription>
         </Alert>
-      )}
+      ) : null}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           {questions.map((question: Question, index: number) => (
-            <Card key={question.id} className="border-muted-foreground/20">
+            <Card key={question.id} className={`border-muted-foreground/20 ${isCompleted ? 'opacity-90' : ''}`}>
               <CardHeader className="pb-2 bg-muted/30">
                 <CardTitle className="text-md">
                   {index + 1}. {question.competency}
@@ -272,52 +281,69 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
                       <FormItem className="space-y-3">
                         <FormLabel>Your Rating</FormLabel>
                         <FormControl>
-                          <RadioGroup
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                            className="flex flex-col space-y-1"
-                          >
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="1" />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                1 - Not a strength
-                              </FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="2" />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                2 - Somewhat effective
-                              </FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="3" />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                3 - Effective
-                              </FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="4" />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                4 - Very effective
-                              </FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="5" />
-                              </FormControl>
-                              <FormLabel className="font-normal">
-                                5 - Exceptional strength
-                              </FormLabel>
-                            </FormItem>
-                          </RadioGroup>
+                          {isCompleted ? (
+                            // Display selected rating as text when completed
+                            <div className="pl-2 text-md font-medium">
+                              {field.value ? 
+                                `${field.value} - ${
+                                  field.value === "1" ? "Not a strength" :
+                                  field.value === "2" ? "Somewhat effective" : 
+                                  field.value === "3" ? "Effective" :
+                                  field.value === "4" ? "Very effective" :
+                                  "Exceptional strength"
+                                }` 
+                                : "Not rated"}
+                            </div>
+                          ) : (
+                            // Interactive radio buttons when not completed
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              value={field.value}
+                              className="flex flex-col space-y-1"
+                            >
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="1" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                  1 - Not a strength
+                                </FormLabel>
+                              </FormItem>
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="2" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                  2 - Somewhat effective
+                                </FormLabel>
+                              </FormItem>
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="3" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                  3 - Effective
+                                </FormLabel>
+                              </FormItem>
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="4" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                  4 - Very effective
+                                </FormLabel>
+                              </FormItem>
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="5" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                  5 - Exceptional strength
+                                </FormLabel>
+                              </FormItem>
+                            </RadioGroup>
+                          )}
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -329,17 +355,27 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
                     name={`responses.${index}.comments`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Your Comments (Optional)</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Add any specific examples or context for your rating..."
-                            className="resize-none h-[120px]"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          Provide examples that support your rating
-                        </FormDescription>
+                        <FormLabel>Your Comments</FormLabel>
+                        {isCompleted ? (
+                          // Display comments as text when completed
+                          <div className="p-3 border rounded-md bg-muted/20 min-h-[80px]">
+                            {field.value ? field.value : <span className="text-muted-foreground italic">No comments provided</span>}
+                          </div>
+                        ) : (
+                          // Interactive textarea when not completed
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Add any specific examples or context for your rating..."
+                              className="resize-none h-[120px]"
+                              {...field}
+                            />
+                          </FormControl>
+                        )}
+                        {!isCompleted && (
+                          <FormDescription>
+                            Provide examples that support your rating
+                          </FormDescription>
+                        )}
                         <FormMessage />
                       </FormItem>
                     )}
@@ -349,18 +385,20 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
             </Card>
           ))}
 
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              className="w-full md:w-auto"
-              disabled={submitMutation.isPending}
-            >
-              {submitMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              {isSaved ? "Update Assessment" : "Save Assessment"}
-            </Button>
-          </div>
+          {!isCompleted && (
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                className="w-full md:w-auto"
+                disabled={submitMutation.isPending}
+              >
+                {submitMutation.isPending && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {isSaved ? "Update Assessment" : "Save Assessment"}
+              </Button>
+            </div>
+          )}
         </form>
       </Form>
     </div>

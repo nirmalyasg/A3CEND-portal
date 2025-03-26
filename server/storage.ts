@@ -995,15 +995,26 @@ export class DatabaseStorage implements IStorage {
     id: number, 
     status: "pending" | "in_progress" | "completed" | "expired"
   ): Promise<AssessmentAssignment> {
+    console.log(`[Storage] Updating assessment assignment ${id} status to ${status}`);
+    
+    // Only set completedAt when transitioning to "completed" status
+    const updateData = { 
+      status, 
+      updatedAt: new Date(),
+    };
+    
+    if (status === "completed") {
+      console.log(`[Storage] Assignment ${id} is complete, setting completedAt timestamp`);
+      updateData.completedAt = new Date();
+    }
+    
     const [updated] = await db
       .update(assessmentAssignments)
-      .set({ 
-        status, 
-        updatedAt: new Date(),
-        completedAt: status === "completed" ? new Date() : undefined,
-      })
+      .set(updateData)
       .where(eq(assessmentAssignments.id, id))
       .returning();
+      
+    console.log(`[Storage] Assignment ${id} updated successfully, status: ${updated.status}, completedAt: ${updated.completedAt}`);
     return updated;
   }
   
@@ -1173,29 +1184,48 @@ export class DatabaseStorage implements IStorage {
     // Check if all respondents have completed their assessments
     const respondents = await this.getAssessmentRespondents(response.assessmentAssignmentId);
     
+    // Get the assessment assignment to check if self-assessment has been submitted
+    const assignment = await this.getAssessmentAssignment(response.assessmentAssignmentId);
+    
+    // Check if self-assessment exists
+    const selfAssessment = await this.getSelfAssessmentResponse(response.assessmentAssignmentId);
+    const hasSelfAssessment = !!selfAssessment;
+    
     if (response.isSelfAssessment) {
-      // Previously always setting to "in_progress" regardless of completion status
-      // Now check if respondents exist and if they've all completed their assessments
+      console.log(`[Storage] Self-assessment submitted for assignment ${response.assessmentAssignmentId}. Has ${respondents.length} respondents.`);
+      
+      // Check if all respondents have completed their assessments
       if (respondents.length > 0) {
-        const allCompleted = respondents.every(r => r.status === "completed");
-        if (allCompleted) {
+        const allRespondentsCompleted = respondents.every(r => r.status === "completed");
+        
+        if (allRespondentsCompleted) {
+          console.log(`[Storage] All respondents have completed assessments for ${response.assessmentAssignmentId}. Marking as completed.`);
           await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
           // Generate the assessment report
           await this.generateAssessmentReport(response.assessmentAssignmentId);
         } else {
+          console.log(`[Storage] Not all respondents have completed assessment for ${response.assessmentAssignmentId}. Marking as in_progress.`);
           await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "in_progress");
         }
       } else {
         // Mark as completed if there are no respondents (self-assessment only)
+        console.log(`[Storage] No respondents for assignment ${response.assessmentAssignmentId}. Marking as completed.`);
         await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
       }
     } else {
-      const allCompleted = respondents.every(r => r.status === "completed");
+      // This is a respondent submission
+      console.log(`[Storage] Respondent assessment submitted for assignment ${response.assessmentAssignmentId}`);
       
-      if (allCompleted) {
+      // Check if all respondents have completed AND self-assessment exists
+      const allRespondentsCompleted = respondents.every(r => r.status === "completed");
+      
+      if (allRespondentsCompleted && hasSelfAssessment) {
+        console.log(`[Storage] All respondents completed and self-assessment exists for ${response.assessmentAssignmentId}. Marking as completed.`);
         await this.updateAssessmentAssignmentStatus(response.assessmentAssignmentId, "completed");
         // Generate the assessment report
         await this.generateAssessmentReport(response.assessmentAssignmentId);
+      } else {
+        console.log(`[Storage] Assessment ${response.assessmentAssignmentId} still in progress. Self-assessment status: ${hasSelfAssessment ? 'completed' : 'pending'}, All respondents completed: ${allRespondentsCompleted}`);
       }
     }
     
