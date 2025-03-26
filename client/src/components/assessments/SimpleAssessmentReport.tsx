@@ -232,25 +232,15 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
               <ChevronRight className="h-5 w-5 cursor-pointer" onClick={goToNext} />
             </div>
           </div>
-          {/* Question prominently displayed */}
-          <CardTitle className="text-xl mt-4 mb-2">{currentQuestion.question}</CardTitle>
-          <div className="mb-2">
-            <Badge variant="outline" className="text-md font-semibold">{currentQuestion.category}</Badge>
-          </div>
         </CardHeader>
         
         <CardContent className="pt-6">
           {/* Question and competency prominently displayed above chart */}
-          <div className="mb-6">
-            <h3 className="text-xl font-semibold text-center mb-2">{currentQuestion.question}</h3>
+          <div className="mb-6 border-b pb-4">
+            <h3 className="text-xl font-semibold mb-2 text-center">{currentQuestion.question}</h3>
             <div className="flex justify-center">
-              <Badge className="px-3 py-1 text-md">{currentQuestion.category}</Badge>
+              <Badge className="px-3 py-1 text-md bg-indigo-100 text-indigo-900 hover:bg-indigo-100">{currentQuestion.category}</Badge>
             </div>
-          </div>
-          
-          {/* Rating comparison subtitle */}
-          <div className="text-center mb-4">
-            <h4 className="text-lg font-medium">Rating Comparison</h4>
           </div>
           
           {/* Bar chart comparing ratings by relationship */}
