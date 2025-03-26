@@ -197,11 +197,14 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                 <SelectValue placeholder="Select a competency" />
               </SelectTrigger>
               <SelectContent>
-                {Array.from(new Set(report.questionDetails.map(q => q.category))).map(category => (
-                  <SelectItem key={category} value={category}>
-                    {category}
-                  </SelectItem>
-                ))}
+                {Array.from(new Set(report.questionDetails.map(q => q.category)))
+                  .filter(category => category && category.trim() !== '') // Filter out empty categories
+                  .map(category => (
+                    <SelectItem key={category} value={category || 'uncategorized'}>
+                      {category || 'Uncategorized'}
+                    </SelectItem>
+                  ))
+                }
               </SelectContent>
             </Select>
           </div>
