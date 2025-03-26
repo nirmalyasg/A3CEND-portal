@@ -30,7 +30,8 @@ import {
   Database,
   UserCog,
   PanelRight,
-  User
+  User,
+  Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -65,17 +66,18 @@ interface NavSection {
 const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
   // Define all possible navigation sections
   
-  // Dashboard section
+  // Dashboard section - Home dashboard and analytics overview
   const dashboardSection: NavSection = {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
     items: [
-      { to: "/", label: "Home", icon: Home }
+      { to: "/", label: "My Dashboard", icon: Home },
+      { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
   
-  // Learning section with all learning-related items
+  // Learning section - All learning content and activities
   const learningSection: NavSection = {
     id: "learning",
     label: "Learning",
@@ -110,32 +112,23 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Coaching section with all coaching-related items
-  const coachingSection: NavSection = {
-    id: "coaching",
-    label: "Coaching",
-    icon: Headphones,
+  // Development section - Group coaching and skill development
+  const developmentSection: NavSection = {
+    id: "development",
+    label: "Development",
+    icon: Trophy,
     items: [
       { to: "/coaching", label: "Find Coaches", icon: LifeBuoy },
-      { to: "/coaching/sessions", label: "My Sessions", icon: Calendar },
+      { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
+      { to: "/skills", label: "My Skills", icon: Award }
     ]
   };
   
-  // Profile section with user's profile and goals
-  const profileSection: NavSection = {
-    id: "profile",
-    label: "Profile & Goals",
-    icon: User,
-    items: [
-      { to: "/user-profile", label: "My Profile & Goals", icon: User }
-    ]
-  };
-  
-  // Skills section for admin only
+  // Skills management section - Admin tools for skills framework
   const skillsSection: NavSection = {
     id: "skills",
-    label: "Skills Management",
-    icon: Award,
+    label: "Skills Framework",
+    icon: Network,
     adminOnly: true,
     items: [
       { to: "/skill-framework", label: "Skill Framework", icon: Network, adminOnly: true },
@@ -144,45 +137,40 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Admin section with all administration items
-  const adminSection: NavSection = {
-    id: "admin",
-    label: "Administration",
+  // People management section - User and employee management
+  const peopleSection: NavSection = {
+    id: "people",
+    label: "People",
+    icon: Users2,
+    adminOnly: true,
+    items: [
+      { to: "/admin/employees", label: "Employees", icon: UserCog, adminOnly: true },
+      { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users, adminOnly: true }, 
+      { to: "/admin/roles", label: "Roles", icon: Briefcase, adminOnly: true },
+      { to: "/coaching-admin", label: "Coaches", icon: Headphones, adminOnly: true },
+      { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users, adminOnly: true }
+    ]
+  };
+  
+  // Profile section with user's profile and goals
+  const profileSection: NavSection = {
+    id: "profile",
+    label: "My Profile",
+    icon: User,
+    items: [
+      { to: "/user-profile", label: "Profile & Goals", icon: User }
+    ]
+  };
+  
+  // System configuration section for admins only
+  const configSection: NavSection = {
+    id: "configuration",
+    label: "Configuration",
     icon: Settings,
     adminOnly: true,
     items: [
-      { 
-        to: "/admin", 
-        label: "Employee Administration", 
-        icon: Users2,
-        items: [
-          { to: "/admin/employees", label: "Manage Employees", icon: UserCog },
-          { to: "/employee-cohorts", label: "Employee Cohorts", icon: Users }
-        ]
-      },
-      { 
-        to: "/admin/roles", 
-        label: "Role Management", 
-        icon: Briefcase 
-      },
-      { 
-        to: "/coaching-admin", 
-        label: "Coach Administration", 
-        icon: Headphones,
-        items: [
-          { to: "/coaching-admin", label: "Manage Coaches", icon: UserCog },
-          { to: "/coaching/cohorts", label: "Coach Cohorts", icon: Users }
-        ]
-      },
-      {
-        to: "/configuration",
-        label: "System Configuration",
-        icon: Settings,
-        items: [
-          { to: "/teams-config", label: "Teams Config", icon: Settings },
-          { to: "/email-test", label: "Email Config", icon: Settings }
-        ]
-      }
+      { to: "/teams-config", label: "Teams Integration", icon: Calendar },
+      { to: "/email-test", label: "Email Configuration", icon: Mail }
     ]
   };
   
@@ -190,14 +178,13 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
   const navSections = [
     dashboardSection,
     learningSection,
-    coachingSection,
-    profileSection,
-    skillsSection
+    developmentSection,
+    profileSection
   ];
   
-  // Add admin section for admin users
+  // Add admin sections for admin users
   if (isAdmin) {
-    navSections.push(adminSection);
+    navSections.push(skillsSection, peopleSection, configSection);
   }
   
   // Filter out admin-only items for non-admin users
