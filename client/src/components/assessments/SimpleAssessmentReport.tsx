@@ -105,49 +105,54 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   const getQuestionChartData = () => {
     const selfRating = currentQuestion.selfRating || 0;
     
-    // Use hardcoded sample data if no relationship ratings exist
-    if (!currentQuestion.relationshipRatings || currentQuestion.relationshipRatings.length === 0) {
-      console.log("No relationship ratings found, using sample data");
-      
-      // This is just for demonstration - we'll show some sample data when no real data is present
-      return [{
-        name: "Rating",
-        Self: selfRating || 3.0,
-        Peer: selfRating ? Math.min(selfRating + 0.5, 5) : 3.5,
-        Manager: selfRating ? Math.max(selfRating - 0.3, 1) : 2.7,
-        "Direct Report": selfRating ? Math.min(selfRating + 0.2, 5) : 3.2
-      }];
-    }
+    // Initialize with self rating
+    const chartData = {
+      name: "Rating",
+      Self: selfRating
+    };
     
-    // Initialize with known relationship types
+    // Track relationship data and counts for calculating averages
     const relationshipData: { [key: string]: number } = {};
-    
-    // Track counts for calculating averages
     const relationshipCounts: { [key: string]: number } = {};
     
-    console.log("Current question relationship ratings:", currentQuestion.relationshipRatings);
-    
-    // Group ratings by relationship type
-    currentQuestion.relationshipRatings.forEach(r => {
-      if (r.relationship === 'self') return; // Skip self ratings
+    // Process relationships if available
+    if (currentQuestion.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
+      console.log("Processing relationship ratings:", currentQuestion.relationshipRatings);
       
-      const formattedRelationship = formatRelationship(r.relationship);
-      if (!relationshipData[formattedRelationship]) {
-        relationshipData[formattedRelationship] = 0;
-        relationshipCounts[formattedRelationship] = 0;
-      }
+      // Group ratings by relationship type
+      currentQuestion.relationshipRatings.forEach(r => {
+        if (r.relationship === 'self') return; // Skip self ratings
+        
+        const formattedRelationship = formatRelationship(r.relationship);
+        if (!relationshipData[formattedRelationship]) {
+          relationshipData[formattedRelationship] = 0;
+          relationshipCounts[formattedRelationship] = 0;
+        }
+        
+        relationshipData[formattedRelationship] += r.rating;
+        relationshipCounts[formattedRelationship]++;
+      });
       
-      relationshipData[formattedRelationship] += r.rating;
-      relationshipCounts[formattedRelationship]++;
-    });
+      // Calculate averages
+      Object.keys(relationshipData).forEach(relationship => {
+        if (relationshipCounts[relationship] > 0) {
+          relationshipData[relationship] = parseFloat((relationshipData[relationship] / relationshipCounts[relationship]).toFixed(1));
+        } else {
+          // If no data for this relationship type, remove it so it doesn't show in chart
+          delete relationshipData[relationship];
+        }
+      });
+    } else {
+      console.log("No relationship ratings found for question:", currentQuestion.questionId);
+    }
     
-    // Calculate averages
-    Object.keys(relationshipData).forEach(relationship => {
-      if (relationshipCounts[relationship] > 0) {
-        relationshipData[relationship] = relationshipData[relationship] / relationshipCounts[relationship];
-      } else {
-        // If no data for this relationship type, remove it so it doesn't show in chart
-        delete relationshipData[relationship];
+    // Ensure common relationship types are included for consistency in the chart
+    const commonRelationships = ['Peer', 'Manager', 'Direct Report'];
+    commonRelationships.forEach(rel => {
+      if (!relationshipData[rel] && currentQuestion.averageRating > 0) {
+        // If we're missing data for a common relationship but have other ratings,
+        // we'll mark these as null so they appear as empty in the chart
+        relationshipData[rel] = null;
       }
     });
     
