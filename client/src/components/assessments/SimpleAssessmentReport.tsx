@@ -118,8 +118,6 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     
     // Process relationships if available
     if (currentQuestion.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
-      console.log("Processing relationship ratings:", currentQuestion.relationshipRatings);
-      
       // Group ratings by relationship type
       currentQuestion.relationshipRatings.forEach(r => {
         if (r.relationship === 'self') return; // Skip self ratings
@@ -139,29 +137,19 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
         if (relationshipCounts[relationship] > 0) {
           relationshipData[relationship] = parseFloat((relationshipData[relationship] / relationshipCounts[relationship]).toFixed(1));
         } else {
-          // If no data for this relationship type, remove it so it doesn't show in chart
+          // If no data for this relationship type, don't display it in the chart
           delete relationshipData[relationship];
         }
       });
-    } else {
-      console.log("No relationship ratings found for question:", currentQuestion.questionId);
     }
     
-    // Ensure common relationship types are included for consistency in the chart
+    // Always include these common relationship types in the chart for consistency
     const commonRelationships = ['Peer', 'Manager', 'Direct Report'];
     commonRelationships.forEach(rel => {
-      if (!relationshipData[rel] && currentQuestion.averageRating > 0) {
-        // If we're missing data for a common relationship but have other ratings,
-        // mark it as 0 so it appears in the chart but shows no rating
+      // Only add it as 0 if we have at least some other data to compare with
+      if (relationshipData[rel] === undefined && Object.keys(relationshipData).length > 0) {
         relationshipData[rel] = 0;
       }
-    });
-    
-    // For debugging
-    console.log("Chart data:", {
-      selfRating,
-      relationshipData,
-      relationshipCounts
     });
     
     // Create the chart data array with a single item
@@ -272,10 +260,10 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                 <YAxis domain={[0, 5]} />
                 <Tooltip formatter={(value) => typeof value === 'number' ? value.toFixed(1) : value} />
                 <Legend />
-                <Bar dataKey="Self" fill="#8884d8" name="Self" />
-                <Bar dataKey="Peer" fill="#82ca9d" name="Peer" />
-                <Bar dataKey="Manager" fill="#ffc658" name="Manager" />
-                <Bar dataKey="Direct Report" fill="#ff8042" name="Direct Report" />
+                <Bar dataKey="Self" fill="#6366f1" name="Self" />
+                <Bar dataKey="Peer" fill="#10b981" name="Peer" />
+                <Bar dataKey="Manager" fill="#f59e0b" name="Manager" />
+                <Bar dataKey="Direct Report" fill="#8b5cf6" name="Direct Report" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -285,7 +273,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
             <h4 className="text-lg font-semibold mb-3">Feedback from Respondents</h4>
             <div className="space-y-4">
               {currentQuestion.relationshipRatings && currentQuestion.relationshipRatings
-                .filter(r => r.relationship !== 'self' && r.comments)
+                .filter(r => r.relationship !== 'self')
                 .map((response, index) => (
                   <div key={index} className="bg-gray-50 p-4 rounded-lg">
                     <div className="flex justify-between items-center mb-2">
@@ -294,14 +282,17 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                         Rating: {response.rating.toFixed(1)}
                       </Badge>
                     </div>
-                    <p className="text-sm text-gray-700">{response.comments || "No additional comments provided."}</p>
+                    <p className="text-sm text-gray-700">
+                      {response.comments ? response.comments : "No additional comments provided."}
+                    </p>
                   </div>
                 ))}
               
               {(!currentQuestion.relationshipRatings || 
-                !currentQuestion.relationshipRatings.some(r => r.relationship !== 'self' && r.comments)) && (
+                currentQuestion.relationshipRatings.length === 0 ||
+                !currentQuestion.relationshipRatings.some(r => r.relationship !== 'self')) && (
                 <div className="text-center py-4 text-gray-500">
-                  No written feedback provided for this question.
+                  No feedback provided for this question.
                 </div>
               )}
             </div>
@@ -336,7 +327,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                 <div className="flex items-center">
                   <div className="w-32 text-sm">Self Rating:</div>
                   <div className="flex items-center">
-                    <div className="bg-purple-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                    <div className="bg-indigo-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
                       {currentQuestion.selfRating?.toFixed(1) || 'N/A'}
                     </div>
                     <div className="text-sm text-muted-foreground">
@@ -348,7 +339,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                 <div className="flex items-center">
                   <div className="w-32 text-sm">Others' Average:</div>
                   <div className="flex items-center">
-                    <div className="bg-green-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                    <div className="bg-emerald-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
                       {currentQuestion.averageRating.toFixed(1)}
                     </div>
                     <div className="text-sm text-muted-foreground">
@@ -362,9 +353,9 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                   <div className="flex items-center">
                     <div className={`${
                       (currentQuestion.selfRating || 0) > currentQuestion.averageRating
-                        ? "bg-yellow-200" 
+                        ? "bg-amber-200" 
                         : (currentQuestion.selfRating || 0) < currentQuestion.averageRating
-                          ? "bg-blue-200"
+                          ? "bg-sky-200"
                           : "bg-gray-200"
                       } h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2`}>
                       {currentQuestion.selfRating 
@@ -404,9 +395,9 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                         className={`w-full ${
                           rating === 1 ? 'bg-red-200' :
                           rating === 2 ? 'bg-orange-200' :
-                          rating === 3 ? 'bg-yellow-200' :
+                          rating === 3 ? 'bg-amber-200' :
                           rating === 4 ? 'bg-lime-200' :
-                          'bg-green-200'
+                          'bg-emerald-200'
                         } rounded-t relative`}
                         style={{ 
                           height: `${Math.max(percentage, 5)}%`,
