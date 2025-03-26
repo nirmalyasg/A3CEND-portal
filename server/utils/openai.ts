@@ -1008,6 +1008,8 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
   strengths: string[];
   developmentAreas: string[];
   recommendations: string[];
+  processingMethod?: 'standard' | 'chunked';
+  textLength?: number;
 }> {
   console.log("==== ASSESSMENT REPORT ANALYSIS START ====");
   try {
@@ -1045,14 +1047,23 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
       console.log(`Processing small document directly (${assessmentContent.length} chars)`);
       console.log("Calling analyzeAssessmentChunk...");
       const result = await analyzeAssessmentChunk(assessmentContent);
+      
+      // Add processing metadata for tracking in the UI
+      const resultWithMetadata = {
+        ...result,
+        processingMethod: 'standard' as const,
+        textLength: assessmentContent.length
+      };
+      
       console.log("Successfully completed small document analysis with result:", 
         JSON.stringify({
           summary: result.summary.substring(0, 50) + "...",
           strengthsCount: result.strengths.length,
           developmentAreasCount: result.developmentAreas.length,
-          recommendationsCount: result.recommendations.length
+          recommendationsCount: result.recommendations.length,
+          processingMethod: resultWithMetadata.processingMethod
         }));
-      return result;
+      return resultWithMetadata;
     }
     
     // For large documents, use the chunking approach
@@ -1063,15 +1074,25 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
     
     console.log("Calling analyzeDocumentChunks...");
     const result = await analyzeDocumentChunks(chunks);
+    
+    // Add processing metadata for tracking and UI display
+    const resultWithMetadata = {
+      ...result,
+      processingMethod: 'chunked' as const,
+      textLength: assessmentContent.length
+    };
+    
     console.log("Successfully completed large document analysis with result:", 
       JSON.stringify({
         summary: result.summary.substring(0, 50) + "...",
         strengthsCount: result.strengths.length,
         developmentAreasCount: result.developmentAreas.length,
-        recommendationsCount: result.recommendations.length
+        recommendationsCount: result.recommendations.length,
+        processingMethod: resultWithMetadata.processingMethod,
+        chunksProcessed: chunks.length
       }));
     console.log("==== ASSESSMENT REPORT ANALYSIS COMPLETE ====");
-    return result;
+    return resultWithMetadata;
     
   } catch (error) {
     console.error("Error analyzing assessment report:", error);
@@ -1086,7 +1107,10 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
         "Try again later", 
         "Ensure your document is a proper assessment report", 
         `Error details: ${error instanceof Error ? error.message : "Unknown error"}`
-      ]
+      ],
+      // Include processing metadata even in fallback for UI consistency
+      processingMethod: 'standard' as const,
+      textLength: assessmentContent?.length || 0
     };
     console.log("==== ASSESSMENT REPORT ANALYSIS ERROR - USING FALLBACK ====");
     return fallbackResult;
