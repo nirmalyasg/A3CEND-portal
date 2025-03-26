@@ -20,19 +20,30 @@ export function createEmailTransporter() {
   const port = parseInt(process.env.SMTP_PORT || "587");
   const secure = port === 465;
   
+  // Log SMTP configuration details
+  console.log("SMTP Configuration:");
+  console.log(`- Host: ${process.env.SMTP_HOST}`);
+  console.log(`- Port: ${port}`);
+  console.log(`- Secure: ${secure}`);
+  console.log(`- User: ${process.env.SMTP_USER}`);
+  
   try {
+    // For Office 365, it's important to specify the correct security settings
     return nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: port,
-      secure: secure,
+      secure: secure, // true for 465, false for other ports
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS
       },
       tls: {
         // Do not fail on invalid certificates
-        rejectUnauthorized: false
-      }
+        rejectUnauthorized: false,
+        ciphers: 'SSLv3'
+      },
+      debug: true, // Enable debug output
+      logger: true // Log information to console
     });
   } catch (error) {
     console.error("Error creating email transporter:", error);
