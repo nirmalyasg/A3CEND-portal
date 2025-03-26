@@ -1502,10 +1502,28 @@ export class DatabaseStorage implements IStorage {
           
           // Debug the question data before adding to details
           console.log(`[Storage] Debug - Adding question to report: ID=${id}, Question text="${questionData.question}", Category=${category}`);
+          console.log(`[Storage] Debug - QuestionData object:`, JSON.stringify(questionData));
+          console.log(`[Storage] Debug - QuestionData.question type:`, typeof questionData.question);
+          
+          // Try to ensure we always have question text, checking from multiple sources
+          let questionText = questionData.question || "";
+          
+          // If question text is empty, look for it in the assessment questions if available
+          if (!questionText && selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+            const selfAnswers = selfResponse.responseData.answers;
+            const matchingAnswer = selfAnswers.find(a => a.questionId === id);
+            if (matchingAnswer) {
+              questionText = matchingAnswer.question || "";
+              console.log(`[Storage] Recovered question text from self-assessment:`, questionText);
+            }
+          }
+          
+          // Final fallback if we still don't have question text
+          questionText = questionText || "Question text missing";
           
           questionDetails.push({
             questionId: id,
-            question: questionData.question || "Question text missing", // Add fallback text for debugging
+            question: questionText,
             category,
             selfRating: questionData.selfRating,
             averageRating,
