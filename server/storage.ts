@@ -1184,7 +1184,12 @@ export class DatabaseStorage implements IStorage {
     let createdResponse;
     
     try {
-      // Check if this is a draft submission
+      // Check if this is a draft submission - treat it as a draft unless explicitly false
+      // Add logging to debug what we're receiving
+      console.log("[Storage DEBUG] Response data:", JSON.stringify(response.responseData, null, 2));
+      console.log("[Storage DEBUG] isDraft value from response:", response.responseData?.isDraft);
+      
+      // Explicitly check for false to handle undefined/null case
       const isDraftSubmission = response.responseData?.isDraft !== false;
       console.log(`[Storage] Submitting assessment response, assignment ID: ${response.assessmentAssignmentId}, is self-assessment: ${response.isSelfAssessment}, is draft: ${isDraftSubmission}, response data length: ${JSON.stringify(response.responseData).length}`);
       

@@ -272,18 +272,22 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
         throw new Error(`Please answer at least ${requiredResponses} out of ${totalQuestions} questions before final submission.`);
       }
       
+      const payload = {
+        responses: data.responses.map(response => ({
+          ...response,
+          // Ensure questionId is a number and rating is a string
+          questionId: Number(response.questionId),
+          rating: response.rating?.toString() || "",
+          comments: response.comments || ""
+        })),
+        isDraft: false // Explicitly set isDraft to false for final submission
+      };
+      
+      console.log("Final submission payload with isDraft=false:", JSON.stringify(payload, null, 2));
+      
       return apiRequest('/api/assessments-360/assignments/' + assignmentId + '/self-assessment', {
         method: 'POST',
-        body: JSON.stringify({
-          responses: data.responses.map(response => ({
-            ...response,
-            // Ensure questionId is a number and rating is a string
-            questionId: Number(response.questionId),
-            rating: response.rating?.toString() || "",
-            comments: response.comments || ""
-          })),
-          isDraft: false // Explicitly set isDraft to false for final submission
-        }),
+        body: JSON.stringify(payload),
       });
     },
     onSuccess: (data) => {

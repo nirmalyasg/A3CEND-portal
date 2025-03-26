@@ -764,6 +764,7 @@ export const assessmentResponses = pgTable("assessment_responses", {
     }[];
     comments?: string;
     timestamp: string;
+    isDraft?: boolean;
   }>(),
   submittedAt: timestamp("submitted_at").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -1536,6 +1537,7 @@ export const insertAssessmentResponseSchema = createInsertSchema(assessmentRespo
     })),
     comments: z.string().optional(),
     timestamp: z.string(),
+    isDraft: z.boolean().optional().default(true),
   }),
 });
 
