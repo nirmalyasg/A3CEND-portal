@@ -101,7 +101,7 @@ export default function UserProfilePage() {
   // Determine active step without useEffect
   let initialStep: 1 | 2 | 3 = 1;
   
-  if (documents?.length) {
+  if (Array.isArray(documents) && documents.length > 0) {
     const hasAssessment = documents.some(doc => doc.documentType === 'assessment');
     if (hasAssessment) {
       const assessmentWithInsights = documents.find(
@@ -416,9 +416,9 @@ export default function UserProfilePage() {
   const { hrms, tms } = profile;
   
   // Find assessment document with insights for the insight card
-  const assessmentWithInsights = documents?.find(
-    doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights
-  );
+  const assessmentWithInsights = Array.isArray(documents) 
+    ? documents.find(doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights)
+    : undefined;
 
   return (
     <DashboardLayout>
@@ -518,7 +518,7 @@ export default function UserProfilePage() {
                 <CardDescription>Manage your uploaded documents</CardDescription>
               </CardHeader>
               <CardContent>
-                {documents && documents.length > 0 ? (
+                {Array.isArray(documents) && documents.length > 0 ? (
                   <div className="space-y-3">
                     {documents.map((doc) => (
                       <div key={doc.id} className="flex justify-between items-center p-2 border rounded-md hover:bg-gray-50">
@@ -595,7 +595,7 @@ export default function UserProfilePage() {
                       
                       {activeStep === 1 && (
                         <div className="ml-11">
-                          {documents?.some(doc => doc.documentType === 'assessment') ? (
+                          {Array.isArray(documents) && documents.some(doc => doc.documentType === 'assessment') ? (
                             <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
                               <div className="flex items-start gap-3">
                                 <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
