@@ -1498,9 +1498,12 @@ export class DatabaseStorage implements IStorage {
             ? questionData.othersRatings.reduce((sum, rating) => sum + rating, 0) / questionData.othersRatings.length
             : 0;
           
+          // Debug the question data before adding to details
+          console.log(`[Storage] Debug - Adding question to report: ID=${id}, Question text="${questionData.question}", Category=${category}`);
+          
           questionDetails.push({
             questionId: id,
-            question: questionData.question,
+            question: questionData.question || "Question text missing", // Add fallback text for debugging
             category,
             selfRating: questionData.selfRating,
             averageRating,

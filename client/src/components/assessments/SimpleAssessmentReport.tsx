@@ -269,8 +269,13 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
           {/* Question text displayed below chart in box */}
           <div className="mt-2 mb-6 p-4 border border-gray-200 rounded-md bg-gray-50">
             <p className="text-md font-medium text-center" style={{ wordBreak: 'break-word' }}>
-              "{currentQuestion?.question || "Loading question..."}"
+              "{currentQuestion?.question || "Question text unavailable"}"
             </p>
+            {!currentQuestion?.question && (
+              <p className="text-xs text-center text-red-500 mt-1">
+                Debug: Question text missing. Object keys: {Object.keys(currentQuestion || {}).join(', ')}
+              </p>
+            )}
           </div>
           
           {/* Feedback Section */}
