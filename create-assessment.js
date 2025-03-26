@@ -1,37 +1,28 @@
 import fs from 'fs';
 import path from 'path';
-import https from 'https';
-import http from 'http';
+import { parse } from 'csv-parse/sync';
 import { fileURLToPath } from 'url';
+import fetch from 'node-fetch';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Function to read and parse the CSV file
+// Function to parse CSV file
 function parseCSV(filePath) {
   try {
-    const fileContent = fs.readFileSync(filePath, 'utf8');
-    // Simple CSV parser without external dependencies
-    const lines = fileContent.split('\n');
-    const headers = lines[0].split(',').map(h => h.trim());
+    // Read CSV file
+    const fileContent = fs.readFileSync(filePath, 'utf-8');
     
-    const results = [];
-    for (let i = 1; i < lines.length; i++) {
-      if (lines[i].trim() === '') continue;
-      
-      const values = lines[i].split(',').map(v => v.trim());
-      const row = {};
-      
-      headers.forEach((header, index) => {
-        row[header] = values[index] || '';
-      });
-      
-      results.push(row);
-    }
+    // Parse CSV content
+    const records = parse(fileContent, {
+      columns: true,
+      skip_empty_lines: true,
+      trim: true
+    });
     
-    return results;
+    return records;
   } catch (error) {
-    console.error(`Error reading or parsing CSV file: ${error.message}`);
+    console.error('Error parsing CSV file:', error);
     return [];
   }
 }
@@ -78,70 +69,40 @@ async function createAssessment() {
     uniqueCompetencies.forEach(competency => {
       competencyGroups[competency].forEach(question => {
         assessmentData.questions.push({
-          competency,
-          question,
+          question: question,
           type: "likert-scale",
-          options: ["1", "2", "3", "4", "5"],
-          points: 5
+          options: ["1", "2", "3", "4", "5", "6", "7"],
+          competency: competency,
+          category: "Leadership",
+          points: 7
         });
       });
     });
     
-    console.log('Created assessment data with the following structure:');
-    console.log(`Title: ${assessmentData.title}`);
-    console.log(`Description: ${assessmentData.description}`);
-    console.log(`Number of questions: ${assessmentData.questions.length}`);
+    console.log(`Created assessment with ${assessmentData.questions.length} questions`);
     
-    // Make an API request to create the assessment
-    const postData = JSON.stringify(assessmentData);
-    
-    const options = {
-      hostname: 'localhost',
-      port: 5000,
-      path: '/api/assessments-360',
+    // Post the assessment data to the API
+    const response = await fetch('https://a3-cend-learning-management-system-5f75de0aecfb.edgecompute.app/api/assessments-360', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(postData)
-      }
-    };
-    
-    const req = http.request(options, (res) => {
-      console.log(`STATUS: ${res.statusCode}`);
-      
-      let responseData = '';
-      
-      res.on('data', (chunk) => {
-        responseData += chunk;
-      });
-      
-      res.on('end', () => {
-        try {
-          const response = JSON.parse(responseData);
-          
-          if (response.success) {
-            console.log('Assessment created successfully!');
-            console.log('Assessment ID:', response.data.id);
-          } else {
-            console.error('Failed to create assessment:', response.message || 'Unknown error');
-          }
-        } catch (error) {
-          console.error('Error parsing response:', error.message);
-        }
-      });
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(assessmentData),
+      credentials: 'include'
     });
     
-    req.on('error', (error) => {
-      console.error('API request failed:', error.message);
-    });
+    const result = await response.json();
     
-    // Write data to request body
-    req.write(postData);
-    req.end();
+    if (result.success) {
+      console.log('Successfully created 360 assessment:', result.data);
+    } else {
+      console.error('Failed to create assessment:', result.error);
+    }
+    
+    return result;
   } catch (error) {
-    console.error('Error creating assessment:', error.message);
+    console.error('Error creating assessment:', error);
   }
 }
 
-// Execute the function
 createAssessment();

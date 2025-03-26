@@ -1,4 +1,4 @@
-const axios = require('axios');
+import { default as axios } from 'axios';
 
 /**
  * This script initializes a 360-degree assessment template
@@ -8,7 +8,7 @@ async function initialize360Template() {
   try {
     console.log('Initializing 360-degree assessment template...');
     
-    const response = await axios.post('http://localhost:3000/api/assessments-360/init-template', {}, {
+    const response = await axios.post('https://a3-cend-learning-management-system.amithvittalraj.repl.co/api/assessments-360/init-template', {}, {
       withCredentials: true
     });
     
