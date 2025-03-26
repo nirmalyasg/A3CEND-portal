@@ -5,10 +5,12 @@ import { insertUserDocumentSchema, UserDocument } from "../../shared/schema";
 import { ZodError } from "zod";
 import fileUpload from "express-fileupload";
 import fs from "fs/promises";
+import fsSync from "fs";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3Client } from "../utils/s3";
-import { extractSkillsFromResume, analyzeAssessmentReport } from "../utils/openai";
+import { extractSkillsFromResume, analyzeAssessmentReport, preprocessPdfText } from "../utils/openai";
+import { parsePdf } from "../utils/pdf-parser";
 import { eq } from 'drizzle-orm';
 import { db } from "../db"; 
 import { hrmsProfiles, userDocuments } from '../../shared/schema'; 
@@ -464,12 +466,12 @@ router.get("/:id/extract-assessment", async (req, res) => {
     let extractionMethod = "unknown";
     
     try {
-      // For PDF files, try pdf-parse first
+      // For PDF files, use our improved PDF parser
       if (document.metadata?.mimeType === 'application/pdf' || 
           (typeof fileContent === 'string' && fileContent.substr(0, 4).includes('%PDF')) ||
           (Buffer.isBuffer(fileContent) && fileContent.slice(0, 4).toString().includes('%PDF'))) {
         
-        console.log("Attempting text extraction using pdf-parse...");
+        console.log("Attempting text extraction using improved PDF parser...");
         try {
           // Handle buffer conversion properly
           let buffer: Buffer;
@@ -481,41 +483,21 @@ router.get("/:id/extract-assessment", async (req, res) => {
             throw new Error("Unsupported file content type");
           }
           
-          // Use more robust PDF extraction with options for large documents
-          const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+          // Log buffer details for debugging
+          console.log(`PDF buffer validated: ${buffer.length} bytes, starts with: ${buffer.slice(0, 20).toString('hex')}`);
           
-          // Choose parsing options based on file size
-          const isLargeFile = buffer.length > 5 * 1024 * 1024; // 5MB threshold
-          const parseOptions: any = isLargeFile ? {
-            // For large files, use options to improve reliability
-            max: 0, // process all pages
-            version: 'v1.10.100',
-            pagerender: (pageData: any) => {
-              // Extract text content with improved whitespace handling
-              return pageData.getTextContent({ normalizeWhitespace: true })
-                .then((textContent: any) => {
-                  let lastY, text = '';
-                  for (const item of textContent.items) {
-                    if (lastY !== item.transform[5] && text.length > 0) {
-                      text += '\n'; // Add newline for new vertical position
-                    }
-                    text += item.str + ' ';
-                    lastY = item.transform[5];
-                  }
-                  return text;
-                });
-            }
-          } : {};
+          // Use our custom PDF parser that handles the debug mode issues and validation
+          const result = await parsePdf(buffer);
+          console.log("PDF parsing completed successfully. Pages:", result.numpages);
           
-          console.log(`Parsing PDF with${isLargeFile ? ' special handling for large file' : ' standard options'}`);
-          const parsed = await pdfParse.default(buffer, parseOptions);
-          
-          if (!parsed || !parsed.text) {
+          if (!result || !result.text) {
             throw new Error("Failed to extract text from PDF - empty result");
           }
           
-          textContent = parsed.text;
-          extractionMethod = "pdf-parse" + (isLargeFile ? "-large" : "");
+          // Use the preprocessing function to clean up the text
+          textContent = preprocessPdfText(result.text);
+          console.log(`Extracted and preprocessed ${textContent.length} characters from PDF`);
+          extractionMethod = "custom-pdf-parser";
           console.log(`Extracted ${textContent.length} characters from PDF using ${extractionMethod}`);
           
           // Detect and warn about potential OCR issues
@@ -832,12 +814,12 @@ router.get("/:id/extract-text", async (req, res) => {
     let extractionMethod = "unknown";
     
     try {
-      // For PDF files, try pdf-parse first
+      // For PDF files, use our improved PDF parser
       if (document.metadata?.mimeType === 'application/pdf' || 
           (typeof fileContent === 'string' && fileContent.substr(0, 4).includes('%PDF')) ||
           (Buffer.isBuffer(fileContent) && fileContent.slice(0, 4).toString().includes('%PDF'))) {
         
-        console.log("Attempting text extraction using pdf-parse...");
+        console.log("Attempting text extraction using improved PDF parser...");
         try {
           // Handle buffer conversion properly
           let buffer: Buffer;
@@ -849,20 +831,67 @@ router.get("/:id/extract-text", async (req, res) => {
             throw new Error("Unsupported file content type");
           }
           
-          // Import dynamically to avoid issues
-          // @ts-ignore - No declaration file for pdf-parse
-          const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-          const parsed = await pdfParse.default(buffer);
+          // Log buffer details for debugging
+          console.log(`PDF buffer validated: ${buffer.length} bytes, starts with: ${buffer.slice(0, 20).toString('hex')}`);
           
-          if (parsed && parsed.text && parsed.text.length > 0) {
-            textContent = parsed.text;
-            extractionMethod = "pdf-parse";
-            console.log(`Successfully extracted ${textContent.length} characters from PDF using pdf-parse`);
+          // Use our custom PDF parser that handles the debug mode issues and validation
+          const result = await parsePdf(buffer);
+          console.log("PDF parsing completed successfully. Pages:", result.numpages);
+          
+          if (result && result.text && result.text.length > 0) {
+            // Use the preprocessing function to clean up the text
+            textContent = preprocessPdfText(result.text);
+            extractionMethod = "custom-pdf-parser";
+            console.log(`Successfully extracted and preprocessed ${textContent.length} characters from PDF`);
           } else {
-            console.log("pdf-parse returned empty or invalid result");
+            console.log("PDF parser returned empty or invalid result");
+            throw new Error("Empty result from PDF parser");
           }
         } catch (pdfError) {
-          console.error("Error extracting text with pdf-parse:", pdfError);
+          console.error("Error extracting text with custom PDF parser:", pdfError);
+          
+          // Try fallback method
+          try {
+            console.log("Attempting fallback PDF extraction method...");
+            let buffer: Buffer = (typeof fileContent === 'string') 
+              ? Buffer.from(fileContent, 'binary') 
+              : fileContent as Buffer;
+            
+            // Try extracting pages individually and concatenate
+            let combinedText = '';
+            const maxPages = 30; // Limit to first 30 pages to avoid timeouts
+            
+            // Import dynamically to avoid issues
+            const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
+            
+            for (let i = 1; i <= maxPages; i++) {
+              try {
+                const pageResult = await pdfParse.default(buffer, { 
+                  max: 1, 
+                  page: i
+                });
+                
+                if (pageResult && pageResult.text) {
+                  combinedText += pageResult.text + '\n\n';
+                  console.log(`Successfully extracted page ${i} with ${pageResult.text.length} chars`);
+                }
+              } catch (pageError) {
+                console.log(`Skipping problematic page ${i}`);
+                // Continue with other pages
+              }
+              
+              // Stop if we've gathered a reasonable amount of text
+              if (combinedText.length > 10000) break;
+            }
+            
+            if (combinedText.length > 100) {
+              textContent = combinedText;
+              extractionMethod = "pdf-parse-page-by-page";
+              console.log(`Extracted ${textContent.length} characters using alternative page-by-page method`);
+            }
+          } catch (fallbackError) {
+            console.error("Fallback PDF extraction also failed:", fallbackError);
+          }
         }
       }
       
