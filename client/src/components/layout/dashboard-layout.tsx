@@ -170,7 +170,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     adminOnly: true,
     items: [
       { to: "/teams-config", label: "Teams Integration", icon: Calendar },
-      { to: "/email-test", label: "Email Configuration", icon: Mail }
+      { to: "/email-test", label: "Email Configuration", icon: FileText }
     ]
   };
   
