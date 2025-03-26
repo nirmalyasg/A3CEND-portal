@@ -1,301 +1,503 @@
 import { Router, Request, Response } from "express";
 import { requireAuth, requireAdmin } from "../middleware/auth";
-import { 
-  analyzeAssessmentReport, 
-  chunkDocument, 
-  TextChunk,
-  analyzeDocumentChunks,
-  preprocessPdfText
-} from "../utils/openai";
-import { isOpenAIConfigured, testOpenAIAccess } from "../utils/openai-client";
-import * as fileUpload from "express-fileupload";
+import { openai } from "../utils/openai-client";
+import { parsePdf } from "../utils/pdf-parser";
+import type { TextChunk } from "../utils/openai";
+import { log } from "../vite";
+import fs from "fs";
+import path from "path";
+import util from "util";
 
+/**
+ * Debug Routes for testing assessment PDF processing with improved error handling and diagnostics
+ */
 const router = Router();
 
-// Debugging endpoint to test OpenAI configuration
-router.get("/test-openai", requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    console.log("Testing OpenAI API access...");
-    
-    // Check if OpenAI is configured
-    if (!isOpenAIConfigured()) {
-      console.warn("OpenAI API key is not configured");
-      return res.json({
-        success: false,
-        configured: false,
-        message: "OpenAI API key is not configured"
-      });
-    }
-    
-    // Test direct API access
-    const testResult = await testOpenAIAccess();
-    console.log("OpenAI test result:", testResult);
-    
-    return res.json({
-      success: testResult.success,
-      configured: true,
-      message: testResult.message
-    });
-  } catch (error) {
-    console.error("Error testing OpenAI:", error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error"
-    });
-  }
-});
+/**
+ * Preprocessing of PDF text to improve quality for analysis
+ */
+function preprocessPdfText(text: string): string {
+  // Remove page headers/footers and unnecessary whitespace
+  let cleaned = text.replace(/^.*\d+\s*$|^\s*(\d+)\s*$|\n\s*\d+\s*\n/gm, "\n");
 
-// Debugging endpoint to directly test assessment analysis
-router.post("/test-analysis", requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { text } = req.body;
-    
-    if (!text || typeof text !== 'string' || text.length < 10) {
-      return res.status(400).json({
-        success: false,
-        error: "Please provide valid text content (minimum 10 characters)"
-      });
-    }
-    
-    console.log(`Starting test analysis with text length: ${text.length} chars`);
-    
-    // Check if OpenAI is configured first
-    if (!isOpenAIConfigured()) {
-      return res.status(500).json({
-        success: false,
-        error: "OpenAI API key is not configured"
-      });
-    }
-    
-    // Call the OpenAI analysis directly
-    const result = await analyzeAssessmentReport(text);
-    
-    res.json({
-      success: true,
-      data: result,
-      meta: {
-        textLength: text.length,
-        timestamp: new Date().toISOString()
-      }
-    });
-  } catch (error) {
-    console.error("Error in test analysis:", error);
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error"
-    });
-  }
-});
+  // Clean up excess newlines
+  cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
+  
+  // Remove common PDF extraction artifacts
+  cleaned = cleaned.replace(/\f/g, ""); // Form feed characters
+  cleaned = cleaned.replace(/\u000C/g, ""); // Another form of form feed
+  cleaned = cleaned.replace(/\r/g, ""); // Carriage returns
 
-// Test endpoint for PDF processing and chunking
-router.post("/test-pdf-processing", requireAuth, requireAdmin, async (req: Request, res: Response) => {
-  try {
-    // Check for file upload
-    if (!req.files || !req.files.pdfFile) {
-      return res.status(400).json({
-        success: false,
-        error: "No PDF file uploaded. Please upload a file with the key 'pdfFile'"
-      });
-    }
-    
-    const pdfFile = req.files.pdfFile as fileUpload.UploadedFile;
-    
-    // Check file type
-    if (!pdfFile.mimetype.includes('pdf')) {
-      return res.status(400).json({
-        success: false,
-        error: "Uploaded file is not a PDF"
-      });
-    }
-    
-    console.log(`Processing uploaded PDF (${pdfFile.size} bytes)`);
-    
-    // Extract text from PDF
-    let pdfText: string;
-    try {
-      // First check if the buffer is valid
-      if (!pdfFile.data || !Buffer.isBuffer(pdfFile.data)) {
-        console.error("Invalid PDF buffer - not a Buffer object");
-        return res.status(400).json({
-          success: false,
-          error: "Invalid PDF file format - could not read file data"
+  // Fix broken sentences (when possible)
+  cleaned = cleaned.replace(/(\w)-\n(\w)/g, "$1$2");
+  
+  // Remove excess whitespace
+  cleaned = cleaned.replace(/[ \t]+/g, " ");
+  cleaned = cleaned.replace(/\n[ \t]+/g, "\n");
+  
+  return cleaned.trim();
+}
+
+/**
+ * Identify sections and divide text into meaningful chunks
+ */
+function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk[] {
+  // Detect common section patterns in assessment documents
+  const sectionPatterns = [
+    // Major section headers
+    { pattern: /^([A-Z][A-Z\s]{3,}:?)$/m, importance: 0.9 },
+    { pattern: /^(SECTION \d+:[\s\w]+)$/mi, importance: 0.9 },
+    // Numbered section headers
+    { pattern: /^(\d+\.\d*)\s+([A-Z][\w\s]+)$/m, importance: 0.8 },
+    { pattern: /^(\d+)\.\s+([A-Z][\w\s]+)$/m, importance: 0.7 },
+    // Named sections
+    { pattern: /^(STRENGTHS|WEAKNESSES|DEVELOPMENT AREAS|RECOMMENDATIONS|SUMMARY|CONCLUSION|INTRODUCTION|OVERVIEW|BACKGROUND|ASSESSMENT RESULTS)$/mi, importance: 0.9 },
+    { pattern: /^([A-Z][\w\s]+:)$/m, importance: 0.5 },
+    // Common assessment sections
+    { pattern: /^(Competency (?:Analysis|Assessment|Evaluation|Rating|Score):?\s*[\w\s]+)$/mi, importance: 0.8 },
+    { pattern: /^([\w\s]+ (?:Assessment|Analysis|Profile|Score|Rating):?)$/m, importance: 0.7 }
+  ];
+
+  // Find all possible section breaks with their importance
+  type SectionMarker = { 
+    title: string; 
+    importance: number; 
+    position: number;
+    text: string;
+  };
+  
+  const sections: SectionMarker[] = [];
+  
+  // Always include the beginning of the document as a section
+  sections.push({
+    title: "Introduction",
+    importance: 0.8,
+    position: 0,
+    text: ""
+  });
+
+  // Find all sections based on the patterns
+  for (const {pattern, importance} of sectionPatterns) {
+    // Use regex.exec in a loop instead of matchAll for better compatibility
+    const regex = new RegExp(pattern, 'gm');
+    let match;
+    while ((match = regex.exec(fullText)) !== null) {
+      if (match.index !== undefined) {
+        const title = match[0].replace(/^\d+\.\d*\s*/, '').replace(/\s+$/, '');
+        sections.push({
+          title,
+          importance,
+          position: match.index,
+          text: match[0]
         });
       }
-      
-      console.log(`PDF buffer size: ${pdfFile.data.length} bytes`);
-      
-      // Log first few bytes for debugging
-      if (pdfFile.data.length > 20) {
-        const header = pdfFile.data.slice(0, 20).toString('hex');
-        console.log(`PDF header hex: ${header}`);
-        console.log(`PDF header ASCII: ${pdfFile.data.slice(0, 20).toString().replace(/[^\x20-\x7E]/g, '.')}`);
+    }
+  }
+
+  // Sort sections by position
+  sections.sort((a, b) => a.position - b.position);
+
+  // Create chunks from sections (merging small sections if necessary)
+  const chunks: TextChunk[] = [];
+  let currentChunk: TextChunk | null = null;
+  let currentSize = 0;
+
+  // If no sections are detected, use fallback chunking strategy
+  if (sections.length <= 1) {
+    // Fallback to simple paragraph-based chunking
+    const paragraphs = fullText.split(/\n\s*\n/);
+    let currentText = "";
+    let chunkImportance = 0.5; // Default importance
+    
+    for (const paragraph of paragraphs) {
+      if (currentText.length + paragraph.length > maxChunkSize && currentText.length > 0) {
+        chunks.push({
+          text: currentText,
+          importance: chunkImportance,
+          position: chunks.length,
+          sectionTitle: `Chunk ${chunks.length + 1}`
+        });
+        currentText = paragraph;
+      } else {
+        if (currentText.length > 0) currentText += "\n\n";
+        currentText += paragraph;
       }
-      
-      // Use our custom wrapper to avoid debug mode issues
-      const { parsePdf } = await import('../utils/pdf-parser');
-      const pdfData = await parsePdf(pdfFile.data, {
-        // Parse up to 10 pages max
-        max: 10
-      });
-      
-      if (!pdfData || !pdfData.text) {
-        throw new Error("PDF parsing succeeded but no text was extracted");
-      }
-      
-      pdfText = pdfData.text;
-      console.log(`Raw PDF text extracted: ${pdfText.length} chars, ${pdfData.numpages} pages`);
-    } catch (pdfError) {
-      console.error("Error extracting text from PDF:", pdfError);
-      return res.status(500).json({
-        success: false,
-        error: `PDF text extraction failed: ${pdfError instanceof Error ? pdfError.message : "Unknown error"}`,
-        details: {
-          fileSize: pdfFile.size,
-          mimetype: pdfFile.mimetype,
-          errorName: pdfError.name,
-          errorStack: process.env.NODE_ENV === 'development' ? pdfError.stack : undefined
-        }
+    }
+    
+    if (currentText.length > 0) {
+      chunks.push({
+        text: currentText,
+        importance: chunkImportance,
+        position: chunks.length,
+        sectionTitle: `Chunk ${chunks.length + 1}`
       });
     }
+    
+    return chunks;
+  }
+
+  // Process identified sections
+  for (let i = 0; i < sections.length; i++) {
+    const section = sections[i];
+    const nextPosition = i < sections.length - 1 ? sections[i + 1].position : fullText.length;
+    const sectionText = fullText.substring(section.position, nextPosition);
+    const sectionSize = sectionText.length;
+
+    // If this section alone is too big, split it further
+    if (sectionSize > maxChunkSize) {
+      // Split large section into paragraphs
+      const paragraphs = sectionText.split(/\n\s*\n/);
+      let paragraphChunk = "";
+      
+      for (const paragraph of paragraphs) {
+        // If adding this paragraph exceeds max size, create a new chunk
+        if (paragraphChunk.length + paragraph.length > maxChunkSize && paragraphChunk.length > 0) {
+          chunks.push({
+            text: paragraphChunk,
+            importance: section.importance,
+            position: chunks.length,
+            sectionTitle: `${section.title} (part ${chunks.length + 1})`
+          });
+          paragraphChunk = paragraph;
+        } else {
+          if (paragraphChunk.length > 0) paragraphChunk += "\n\n";
+          paragraphChunk += paragraph;
+        }
+      }
+      
+      // Add the final paragraph chunk if it's not empty
+      if (paragraphChunk.length > 0) {
+        chunks.push({
+          text: paragraphChunk,
+          importance: section.importance,
+          position: chunks.length,
+          sectionTitle: `${section.title} (part ${chunks.length + 1})`
+        });
+      }
+    } 
+    // Can we add this section to the current chunk?
+    else if (currentChunk && currentSize + sectionSize <= maxChunkSize) {
+      currentChunk.text += sectionText;
+      currentSize += sectionSize;
+      // If this section is more important, update the chunk title
+      if (section.importance > currentChunk.importance) {
+        currentChunk.sectionTitle = section.title;
+        currentChunk.importance = section.importance;
+      }
+    } 
+    // Start a new chunk with this section
+    else {
+      if (currentChunk) {
+        chunks.push(currentChunk);
+      }
+      currentChunk = {
+        text: sectionText,
+        importance: section.importance,
+        position: chunks.length,
+        sectionTitle: section.title
+      };
+      currentSize = sectionSize;
+    }
+  }
+
+  // Add the last chunk if it exists
+  if (currentChunk) {
+    chunks.push(currentChunk);
+  }
+
+  return chunks;
+}
+
+/**
+ * Test the PDF processing pipeline
+ * Returns detailed information about the processing steps and chunk analysis
+ */
+router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Response) => {
+  console.log("Processing PDF for analysis test");
+  if (!req.files || !req.files.pdfFile) {
+    return res.status(400).json({ success: false, error: "No PDF file uploaded" });
+  }
+
+  const startTime = Date.now();
+  try {
+    // Get the uploaded file
+    const pdfFile = Array.isArray(req.files.pdfFile) 
+      ? req.files.pdfFile[0] 
+      : req.files.pdfFile;
+    
+    // Convert to Buffer for pdf-parse
+    let pdfBuffer: Buffer;
+    if (Buffer.isBuffer(pdfFile.data)) {
+      pdfBuffer = pdfFile.data;
+    } else if (typeof pdfFile.data === 'string') {
+      pdfBuffer = Buffer.from(pdfFile.data);
+    } else {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid file data format"
+      });
+    }
+
+    // Extract text from PDF
+    console.log(`Parsing PDF file: ${pdfFile.name}, size: ${pdfBuffer.length} bytes`);
+    
+    let pdfData;
+    try {
+      pdfData = await parsePdf(pdfBuffer);
+    } catch (pdfError: unknown) {
+      console.error("PDF parsing error:", pdfError);
+      return res.status(400).json({ 
+        success: false, 
+        error: `Failed to parse PDF: ${pdfError instanceof Error ? pdfError.message : 'Unknown PDF parsing error'}`
+      });
+    }
+    
+    const originalText = pdfData.text;
+    console.log(`Extracted ${originalText.length} characters of text from PDF`);
     
     // Preprocess the text
-    const preprocessedText = preprocessPdfText(pdfText);
-    console.log(`Text after preprocessing: ${preprocessedText.length} chars`);
+    const preprocessedText = preprocessPdfText(originalText);
+    console.log(`Preprocessed text is ${preprocessedText.length} characters`);
     
-    // Create document chunks 
+    // Chunk the document
     const chunks = chunkDocument(preprocessedText);
-    console.log(`Document chunked into ${chunks.length} parts`);
+    console.log(`Document split into ${chunks.length} chunks`);
+
+    // Add character counts to chunks for display
+    const displayChunks = chunks.map(chunk => ({
+      ...chunk,
+      textLength: chunk.text.length,
+      textPreview: chunk.text.substring(0, 200) + (chunk.text.length > 200 ? '...' : '')
+    }));
     
-    // Return detailed information about the chunking process
+    // Return detailed processing results
+    const processingTime = Date.now() - startTime;
     return res.json({
       success: true,
-      originalTextLength: pdfText.length,
+      originalTextLength: originalText.length,
       preprocessedTextLength: preprocessedText.length,
       chunkCount: chunks.length,
-      chunks: chunks.map((chunk: TextChunk) => ({
-        sectionTitle: chunk.sectionTitle || "Unnamed Section",
-        importance: chunk.importance,
-        position: chunk.position,
-        textLength: chunk.text.length,
-        // Include a preview of the text (first 100 chars)
-        textPreview: chunk.text.substring(0, 100) + "..."
-      })),
-      // Return a sample of the preprocessed text (first 500 chars)
-      textSample: preprocessedText.substring(0, 500) + "..."
+      processingTime: `${processingTime}ms`,
+      textSample: preprocessedText.substring(0, 1000) + (preprocessedText.length > 1000 ? '...' : ''),
+      chunks: displayChunks
     });
     
-  } catch (error) {
-    console.error("Error in PDF processing test:", error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error"
+  } catch (error: unknown) {
+    console.error("Error in PDF processing:", error);
+    return res.status(500).json({ 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error during PDF processing' 
     });
   }
 });
 
-// Test the entire PDF analysis pipeline 
-router.post("/test-pdf-analysis", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+/**
+ * Analyzes each chunk of an assessment document
+ */
+async function analyzeDocumentChunks(chunks: TextChunk[]): Promise<{
+  success: boolean;
+  data?: any;
+  meta?: any;
+  error?: string;
+}> {
   try {
-    // Check for file upload
-    if (!req.files || !req.files.pdfFile) {
-      return res.status(400).json({
-        success: false,
-        error: "No PDF file uploaded. Please upload a file with the key 'pdfFile'"
-      });
-    }
+    const startTime = Date.now();
     
-    const pdfFile = req.files.pdfFile as fileUpload.UploadedFile;
-    
-    // Check file type
-    if (!pdfFile.mimetype.includes('pdf')) {
-      return res.status(400).json({
-        success: false,
-        error: "Uploaded file is not a PDF"
-      });
-    }
-    
-    // Check if OpenAI is configured
-    if (!isOpenAIConfigured()) {
-      return res.status(500).json({
-        success: false,
-        error: "OpenAI API key is not configured"
-      });
-    }
-    
-    console.log(`Testing full PDF analysis pipeline (${pdfFile.size} bytes)`);
-    
-    // Extract text from PDF
-    let pdfText: string;
-    try {
-      // First check if the buffer is valid
-      if (!pdfFile.data || !Buffer.isBuffer(pdfFile.data)) {
-        console.error("Invalid PDF buffer - not a Buffer object");
-        return res.status(400).json({
-          success: false,
-          error: "Invalid PDF file format - could not read file data"
+    // Analysis prompt with detailed instructions for assessment reports
+    const baseSystemPrompt = `
+You are an expert in analyzing 360-degree feedback and performance assessment reports.
+Your task is to carefully analyze assessment content and extract key insights.
+
+Analyze the provided assessment report segment and extract:
+1. Key strengths and specific competencies the person excels in
+2. Development areas or competencies that need improvement
+3. Pertinent scores, ratings, or metrics mentioned (if any)
+4. Notable feedback from raters/reviewers
+5. Any recommendations for development
+
+Format all extracted data in a structured way that can be easily combined with analysis of other report segments.
+`;
+
+    // Process each chunk individually
+    const chunkResults = [];
+    for (const chunk of chunks) {
+      // Weight prompts by section importance
+      let systemPrompt = baseSystemPrompt;
+      if (chunk.sectionTitle?.toLowerCase().includes('strengths')) {
+        systemPrompt += "\nThis segment focuses on strengths. Pay particular attention to competencies highlighted as strengths and supporting evidence.";
+      } else if (chunk.sectionTitle?.toLowerCase().includes('development') || chunk.sectionTitle?.toLowerCase().includes('weakness')) {
+        systemPrompt += "\nThis segment focuses on development areas. Pay particular attention to competencies requiring development and recommended actions.";
+      }
+      
+      // Process chunk with OpenAI
+      try {
+        const response = await openai.chat.completions.create({
+          model: "gpt-4-turbo",
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: `Assessment report segment (${chunk.sectionTitle || 'Untitled Section'}):\n\n${chunk.text}` }
+          ],
+          temperature: 0.2,
+        });
+        
+        const analysis = response.choices[0]?.message?.content || "";
+        chunkResults.push({
+          sectionTitle: chunk.sectionTitle,
+          importance: chunk.importance,
+          length: chunk.text.length,
+          analysis
+        });
+      } catch (chunkError: unknown) {
+        console.error(`Error analyzing chunk "${chunk.sectionTitle}":`, chunkError);
+        chunkResults.push({
+          sectionTitle: chunk.sectionTitle,
+          importance: chunk.importance,
+          length: chunk.text.length,
+          error: chunkError instanceof Error ? chunkError.message : 'Unknown error',
+          analysis: null
         });
       }
-      
-      console.log(`PDF buffer size: ${pdfFile.data.length} bytes`);
-      
-      // Log first few bytes for debugging
-      if (pdfFile.data.length > 20) {
-        const header = pdfFile.data.slice(0, 20).toString('hex');
-        console.log(`PDF header hex: ${header}`);
-        console.log(`PDF header ASCII: ${pdfFile.data.slice(0, 20).toString().replace(/[^\x20-\x7E]/g, '.')}`);
+    }
+    
+    // Meta-analysis to combine results
+    const summaryPrompt = `
+You are an expert assessment analyst. Review and synthesize these analysis segments from different parts of a 360-degree assessment report.
+
+Create a comprehensive, unified assessment summary with these components:
+1. Overall Summary (2-3 paragraphs)
+2. Personality Profile (if enough information is available)
+3. Key Strengths (list with descriptions)
+4. Development Areas (list with descriptions)
+5. Recommendations for Development (actionable next steps)
+
+Present this information in a structured JSON format with these keys:
+- summary
+- personality (optional)
+- strengths (array of objects with competency/name and description)
+- developmentAreas (array of objects with competency/name, description, and advice)
+- recommendations
+
+Only include sections where you have sufficient information to provide value.
+`;
+
+    // Combine all successful analyses
+    const combinedAnalyses = chunkResults
+      .filter(r => r.analysis)
+      .map(r => `=== ${r.sectionTitle} ===\n${r.analysis}`)
+      .join("\n\n");
+    
+    // Final meta-analysis
+    const finalResponse = await openai.chat.completions.create({
+      model: "gpt-4-turbo",
+      messages: [
+        { role: "system", content: summaryPrompt },
+        { role: "user", content: combinedAnalyses }
+      ],
+      temperature: 0.2,
+      response_format: { type: "json_object" }
+    });
+    
+    // Parse the JSON response
+    let parsedResult = {};
+    try {
+      parsedResult = JSON.parse(finalResponse.choices[0]?.message?.content || "{}");
+    } catch (parseError: unknown) {
+      console.error("Error parsing JSON from OpenAI:", parseError);
+      console.log("Raw content:", finalResponse.choices[0]?.message?.content);
+      parsedResult = { 
+        summary: "Error parsing results into structured format. Please see raw analysis.",
+        raw: finalResponse.choices[0]?.message?.content 
+      };
+    }
+    
+    // Return combined results
+    const processingTime = Date.now() - startTime;
+    return {
+      success: true,
+      data: parsedResult,
+      meta: {
+        processingTime: `${processingTime}ms`,
+        chunkCount: chunks.length,
+        textLength: chunks.reduce((acc, chunk) => acc + chunk.text.length, 0),
+        analysisSegments: chunkResults.length
       }
-      
-      // Use our custom wrapper to avoid debug mode issues
-      const { parsePdf } = await import('../utils/pdf-parser');
-      const pdfData = await parsePdf(pdfFile.data, {
-        // Parse up to 10 pages max
-        max: 10
+    };
+  } catch (error: unknown) {
+    console.error("Error in assessment analysis:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error during analysis'
+    };
+  }
+}
+
+/**
+ * Test the full PDF analysis pipeline
+ * Extracts text, chunks the document, analyzes with AI, and returns insights
+ */
+router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Response) => {
+  console.log("Starting full PDF analysis test");
+  if (!req.files || !req.files.pdfFile) {
+    return res.status(400).json({ success: false, error: "No PDF file uploaded" });
+  }
+
+  try {
+    // Get the uploaded file
+    const pdfFile = Array.isArray(req.files.pdfFile) 
+      ? req.files.pdfFile[0] 
+      : req.files.pdfFile;
+    
+    // Convert to Buffer for pdf-parse
+    let pdfBuffer: Buffer;
+    if (Buffer.isBuffer(pdfFile.data)) {
+      pdfBuffer = pdfFile.data;
+    } else if (typeof pdfFile.data === 'string') {
+      pdfBuffer = Buffer.from(pdfFile.data);
+    } else {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Invalid file data format"
       });
-      
-      if (!pdfData || !pdfData.text) {
-        throw new Error("PDF parsing succeeded but no text was extracted");
-      }
-      
-      pdfText = pdfData.text;
-      console.log(`Raw PDF text extracted: ${pdfText.length} chars, ${pdfData.numpages} pages`);
-    } catch (pdfError) {
-      console.error("Error extracting text from PDF:", pdfError);
-      return res.status(500).json({
-        success: false,
-        error: `PDF text extraction failed: ${pdfError instanceof Error ? pdfError.message : "Unknown error"}`,
-        details: {
-          fileSize: pdfFile.size,
-          mimetype: pdfFile.mimetype,
-          errorName: pdfError.name,
-          errorStack: process.env.NODE_ENV === 'development' ? pdfError.stack : undefined
-        }
+    }
+
+    // Extract text from PDF
+    console.log(`Parsing PDF for full analysis: ${pdfFile.name}, size: ${pdfBuffer.length} bytes`);
+    
+    let pdfData;
+    try {
+      pdfData = await parsePdf(pdfBuffer);
+    } catch (pdfError: unknown) {
+      console.error("PDF parsing error:", pdfError);
+      return res.status(400).json({ 
+        success: false, 
+        error: `Failed to parse PDF: ${pdfError instanceof Error ? pdfError.message : 'Unknown PDF parsing error'}`
       });
     }
     
-    console.log(`Starting assessment analysis for PDF (${pdfText.length} chars)`);
+    const originalText = pdfData.text;
+    console.log(`Extracted ${originalText.length} characters from PDF`);
     
-    // Full pipeline: preprocessing + chunking + analysis
-    const startTime = Date.now();
-    const results = await analyzeAssessmentReport(pdfText);
-    const duration = Date.now() - startTime;
+    // Preprocess the text
+    const preprocessedText = preprocessPdfText(originalText);
+    console.log(`Preprocessed ${preprocessedText.length} characters for analysis`);
     
-    return res.json({
-      success: true,
-      data: results,
-      meta: {
-        textLength: pdfText.length,
-        processingTime: `${(duration / 1000).toFixed(2)}s`,
-        timestamp: new Date().toISOString()
-      }
-    });
+    // Chunk the document
+    const chunks = chunkDocument(preprocessedText);
+    console.log(`Split document into ${chunks.length} chunks for analysis`);
+
+    // Analyze the chunks
+    const analysisResults = await analyzeDocumentChunks(chunks);
     
-  } catch (error) {
-    console.error("Error in full PDF analysis:", error);
-    return res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error"
+    // Return the analysis results
+    return res.json(analysisResults);
+    
+  } catch (error: unknown) {
+    console.error("Error in PDF analysis:", error);
+    return res.status(500).json({ 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error during PDF analysis' 
     });
   }
 });
 
-export const debugAssessmentRouter = router;
+export { router as debugAssessmentImprovedRouter };

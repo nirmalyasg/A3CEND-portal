@@ -25,7 +25,7 @@ import { lomingerRouter } from "./routes/lominger-competencies"; // Lominger com
 import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
 import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Assessment insights for profiles
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
-import { debugAssessmentRouter as debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
+import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
