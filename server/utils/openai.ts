@@ -1098,6 +1098,14 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
   }
 }
 
+// Interface for text chunks
+export interface TextChunk {
+  text: string;
+  sectionTitle?: string;
+  importance: number;
+  position: number;
+}
+
 export {
   openai,
   analyzeTextForSkills,
@@ -1106,9 +1114,7 @@ export {
   summarizeCourseContent,
   analyzeCourseContentRelevance,
   analyzeAssessmentReport,
-  TextChunk,
-  chunkDocument,
   analyzeDocumentChunks,
-  analyzeAssessmentChunk,
+  chunkDocument,
   preprocessPdfText
 };
