@@ -12,7 +12,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { LoadingSpinner } from "../../src/components/ui/loading-spinner";
 
 interface Question {
   id: number;
@@ -53,10 +53,14 @@ export default function AssessmentRespondPage() {
     const fetchAssessmentData = async () => {
       try {
         setLoading(true);
+        console.log("Fetching assessment data for token:", token);
+        
         // Get the current host URL (including port)
         const host = window.location.origin;
         const response = await fetch(`${host}/api/assessments-360/respond/${token}`);
         const data = await response.json();
+        
+        console.log("Response from server:", data);
         
         if (!data.success) {
           setError(data.error || "Failed to load assessment");
@@ -66,7 +70,7 @@ export default function AssessmentRespondPage() {
         setAssessmentData(data.data);
         
         // Initialize form with assessment questions
-        if (data.data.assessment.questions) {
+        if (data.data.assessment && data.data.assessment.questions) {
           const initialResponses = data.data.assessment.questions.map((question: Question) => ({
             questionId: question.id,
             rating: "",
@@ -74,6 +78,9 @@ export default function AssessmentRespondPage() {
           }));
           
           form.reset({ responses: initialResponses });
+        } else {
+          console.error("Assessment questions not found in response data:", data.data);
+          setError("Could not load assessment questions. Please contact support.");
         }
       } catch (err) {
         setError("Failed to load assessment. Please try again later.");

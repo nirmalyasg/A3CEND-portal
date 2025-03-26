@@ -97,13 +97,6 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
   console.log(`Loading existing self assessment for assignment: ${assignmentId}`, 
     { success: existingResponseData?.success, hasData: !!existingResponseData?.data, error: existingResponseError });
   
-  // Handle success response in useEffect
-  useEffect(() => {
-    if (existingResponseData?.success && existingResponseData?.data) {
-      setExistingResponse(existingResponseData.data);
-    }
-  }, [existingResponseData]);
-
   const form = useForm<ResponseFormValues>({
     resolver: zodResolver(responseSchema),
     defaultValues: {
@@ -111,8 +104,10 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
     },
   });
 
+  // First, set up initial form with questions
   useEffect(() => {
     if (assessmentData?.success && assessmentData?.data?.questions) {
+      console.log("Setting up initial questions form");
       // Initialize form with assessment questions
       const initialResponses = assessmentData.data.questions.map((question: Question) => ({
         questionId: question.id,
@@ -124,49 +119,75 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
     }
   }, [assessmentData, form]);
 
+  // Then, handle the existing response data if available
   useEffect(() => {
+    console.log("Processing existing response data:", existingResponseData);
+    
     if (existingResponseData?.success && existingResponseData?.data) {
-      // Pre-fill the form with existing responses
-      console.log("Existing response data:", existingResponseData.data);
-      setIsSaved(true); // Mark as saved if we have any existing response
+      // We have an existing response, so the form has been saved before
+      setIsSaved(true);
+      setExistingResponse(existingResponseData.data);
       
       // Handle different response formats from backend
       let existingAnswers: any[] = [];
       
-      // Try to extract answers from different possible formats
-      if (existingResponseData.data.responseData?.answers) {
-        // Normal format from database
-        existingAnswers = existingResponseData.data.responseData.answers;
-      } else if (existingResponseData.data.responses) {
-        // Direct responses format
-        existingAnswers = existingResponseData.data.responses;
-      } else if (Array.isArray(existingResponseData.data)) {
-        // Direct array format
-        existingAnswers = existingResponseData.data;
-      }
-      
-      console.log("Parsed existing answers:", existingAnswers);
-      
-      // Only proceed if we have something to work with
-      if (existingAnswers && existingAnswers.length > 0) {
-        // Map the existing responses to the form structure
-        const formattedResponses = form.getValues().responses.map(response => {
-          const existingAnswer = existingAnswers.find(
-            (answer: any) => answer.questionId === response.questionId
-          );
-          
-          if (existingAnswer) {
-            return {
-              questionId: response.questionId,
-              rating: (existingAnswer.rating || existingAnswer.answer || "").toString(),
-              comments: existingAnswer.comments || "",
-            };
-          }
-          
-          return response;
-        });
+      try {
+        // Extract answers from the response data
+        if (existingResponseData.data.responseData?.answers) {
+          // Full object format with nested answers
+          existingAnswers = existingResponseData.data.responseData.answers;
+          console.log("Found answers in responseData.answers:", existingAnswers.length);
+        } else if (existingResponseData.data.responses) {
+          // Direct responses array
+          existingAnswers = existingResponseData.data.responses;
+          console.log("Found answers in responses array:", existingAnswers.length);
+        } else if (Array.isArray(existingResponseData.data)) {
+          // Direct array format
+          existingAnswers = existingResponseData.data;
+          console.log("Found answers in direct array:", existingAnswers.length);
+        }
         
-        form.reset({ responses: formattedResponses });
+        // Only proceed if we have something to work with
+        if (existingAnswers && existingAnswers.length > 0) {
+          console.log("Processing", existingAnswers.length, "existing answers");
+          
+          // Get current form values which should have the questions structure
+          const currentResponses = form.getValues().responses;
+          
+          if (currentResponses && currentResponses.length > 0) {
+            // Map the existing responses to the form structure
+            const formattedResponses = currentResponses.map(response => {
+              // Find the matching answer for this question
+              const existingAnswer = existingAnswers.find(
+                (answer: any) => Number(answer.questionId) === Number(response.questionId)
+              );
+              
+              if (existingAnswer) {
+                // Get the rating, which could be stored in different properties
+                const rating = existingAnswer.rating || 
+                               existingAnswer.answer || 
+                               "";
+                
+                return {
+                  questionId: response.questionId,
+                  rating: rating.toString(),
+                  comments: existingAnswer.comments || "",
+                };
+              }
+              
+              return response;
+            });
+            
+            console.log("Updating form with", formattedResponses.length, "formatted responses");
+            form.reset({ responses: formattedResponses });
+          } else {
+            console.warn("Cannot update form - no current response structure available");
+          }
+        } else {
+          console.log("No existing answers found to prefill the form");
+        }
+      } catch (error) {
+        console.error("Error processing existing response data:", error);
       }
     }
   }, [existingResponseData, form]);
