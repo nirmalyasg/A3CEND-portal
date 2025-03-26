@@ -643,6 +643,7 @@ Guidelines:
 }
 
 export {
+  openai,
   analyzeTextForSkills,
   analyzeSkillGaps,
   extractSkillsFromResume,

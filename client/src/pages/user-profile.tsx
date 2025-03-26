@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { UserGoals } from "@/components/user-goals";
+import { AssessmentInsightsCard } from "@/components/assessment-insights";
 
 type CombinedProfile = {
   hrms: HrmsProfile;
@@ -535,43 +536,17 @@ export default function UserProfilePage() {
                     {activeStep >= 2 && (
                       <div className="ml-11">
                         {mostRecentAssessment?.metadata?.assessmentInsights ? (
-                          <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
-                            <div className="space-y-4">
-                              <div>
-                                <h4 className="font-medium text-primary mb-2">Summary</h4>
-                                <p className="text-sm">{mostRecentAssessment.metadata.assessmentInsights.summary}</p>
+                          <div className="space-y-4">
+                            {/* New Assessment Insights Card component */}
+                            <AssessmentInsightsCard userId={user?.id || 0} />
+                            
+                            {activeStep === 2 && (
+                              <div className="pt-4 flex justify-end">
+                                <Button onClick={() => setActiveStep(3)}>
+                                  Continue to Step 3 <ArrowRight className="ml-2 h-4 w-4" />
+                                </Button>
                               </div>
-                              
-                              {mostRecentAssessment.metadata.assessmentInsights.strengths && (
-                                <div>
-                                  <h4 className="font-medium text-green-700 mb-2">Key Strengths</h4>
-                                  <ul className="list-disc pl-5 space-y-1 text-sm">
-                                    {mostRecentAssessment.metadata.assessmentInsights.strengths.map((strength, index) => (
-                                      <li key={index}>{strength}</li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-                              
-                              {mostRecentAssessment.metadata.assessmentInsights.developmentAreas && (
-                                <div>
-                                  <h4 className="font-medium text-amber-700 mb-2">Development Areas</h4>
-                                  <ul className="list-disc pl-5 space-y-1 text-sm">
-                                    {mostRecentAssessment.metadata.assessmentInsights.developmentAreas.map((area, index) => (
-                                      <li key={index}>{area}</li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-                              
-                              {activeStep === 2 && (
-                                <div className="pt-4 flex justify-end">
-                                  <Button onClick={() => setActiveStep(3)}>
-                                    Continue to Step 3 <ArrowRight className="ml-2 h-4 w-4" />
-                                  </Button>
-                                </div>
-                              )}
-                            </div>
+                            )}
                           </div>
                         ) : (
                           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">

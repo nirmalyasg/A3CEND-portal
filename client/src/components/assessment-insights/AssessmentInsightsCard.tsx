@@ -1,28 +1,12 @@
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import React from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/hooks/use-toast";
-import { FileText, BarChart2, CheckCircle2, AlertTriangle, Brain, Sigma, ArrowUpRight, Lightbulb, Award, ChevronDown, ChevronUp } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
+import { Badge } from "@/components/ui/badge";
+import { ChevronRight, Check, AlertTriangle, Star, TrendingUp, TrendingDown, EyeOff, Target } from "lucide-react";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
-interface AssessmentInsight {
+interface AssessmentInsights {
   summary: string;
   strengths: string[];
   developmentAreas: string[];
@@ -32,302 +16,305 @@ interface AssessmentInsight {
 }
 
 interface AssessmentInsightsCardProps {
-  userId: number;
-  assignmentId?: number; // Optional, will try to find the most recent assignment if not provided
+  assessmentId?: number;
+  insights?: AssessmentInsights;
+  isLoading?: boolean;
+  error?: string;
 }
 
-export function AssessmentInsightsCard({ userId, assignmentId }: AssessmentInsightsCardProps) {
-  const { toast } = useToast();
-  const [isExpanded, setIsExpanded] = useState(false);
-  
-  // Fetch the user's assessment assignments if no assignmentId is provided
-  const { data: assignmentsData, isLoading: isLoadingAssignments } = useQuery({
-    queryKey: ["/api/assessments-360/user/assignments"],
-    enabled: !assignmentId, // Only run this query if no assignmentId was provided
-  });
-  
-  // Determine the assignmentId to use (either provided or most recent)
-  const effectiveAssignmentId = assignmentId || (
-    assignmentsData?.data && assignmentsData.data.length > 0
-      ? assignmentsData.data
-          .filter((a: any) => a.status === "completed")
-          .sort((a: any, b: any) => {
-            const dateA = a.completedAt ? new Date(a.completedAt) : new Date(0);
-            const dateB = b.completedAt ? new Date(b.completedAt) : new Date(0);
-            return dateB.getTime() - dateA.getTime();
-          })[0]?.id
-      : undefined
-  );
-  
-  // Fetch assessment insights for the determined assignmentId
-  const {
-    data: insightsData,
-    isLoading: isLoadingInsights,
-    isError,
-    error,
-  } = useQuery({
-    queryKey: ["/api/assessment-insights", effectiveAssignmentId],
-    enabled: !!effectiveAssignmentId,
-  });
+export function AssessmentInsightsCard({ 
+  assessmentId, 
+  insights, 
+  isLoading = false,
+  error
+}: AssessmentInsightsCardProps) {
+  const [activeTab, setActiveTab] = React.useState("summary");
+  const [fetchedInsights, setFetchedInsights] = React.useState<AssessmentInsights | null>(null);
+  const [isFetching, setIsFetching] = React.useState(false);
+  const [fetchError, setFetchError] = React.useState<string | null>(null);
 
-  // Generate insights on demand
-  const generateInsightsMutation = useMutation({
-    mutationFn: async () => {
-      if (!effectiveAssignmentId) {
-        throw new Error("No assessment assignment selected");
-      }
-      const response = await fetch(`/api/assessment-insights/${effectiveAssignmentId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+  // Use passed insights if available, otherwise fetch them when assessmentId changes
+  React.useEffect(() => {
+    if (insights) {
+      setFetchedInsights(insights);
+      return;
+    }
+
+    if (assessmentId) {
+      fetchAssessmentInsights(assessmentId);
+    }
+  }, [assessmentId, insights]);
+
+  async function fetchAssessmentInsights(id: number) {
+    try {
+      setIsFetching(true);
+      setFetchError(null);
+      
+      const response = await fetch(`/api/assessment-insights/${id}`);
+      const result = await response.json();
+      
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to generate insights");
+        throw new Error(result.error || "Failed to fetch assessment insights");
       }
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "Insights generated",
-        description: "Your assessment insights have been updated",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/assessment-insights", effectiveAssignmentId] });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to generate insights",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const insights: AssessmentInsight | undefined = insightsData?.data;
-
-  if (isLoadingAssignments || (!assignmentId && !assignmentsData)) {
-    return <AssessmentInsightsCardSkeleton />;
+      
+      if (result.success && result.data) {
+        setFetchedInsights(result.data);
+      } else {
+        throw new Error("No insights data available");
+      }
+    } catch (err) {
+      console.error("Error fetching assessment insights:", err);
+      setFetchError(err instanceof Error ? err.message : "Unknown error occurred");
+    } finally {
+      setIsFetching(false);
+    }
   }
 
-  if ((!effectiveAssignmentId || (!assignmentId && assignmentsData?.data?.length === 0))) {
+  // Use either provided insights or fetched insights
+  const displayInsights = insights || fetchedInsights;
+  const showLoading = isLoading || isFetching;
+  const showError = error || fetchError;
+
+  if (showLoading) {
     return (
-      <Card>
+      <Card className="w-full">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
-            Assessment Insights
-          </CardTitle>
-          <CardDescription>
-            No completed assessments found
-          </CardDescription>
+          <CardTitle>Assessment Insights</CardTitle>
+          <CardDescription>Analyzing your assessment results...</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            <Brain className="h-12 w-12 mx-auto text-muted-foreground/60 mb-3" />
-            <p>Complete a 360-degree assessment to see insights about your strengths and areas for growth.</p>
-          </div>
+        <CardContent className="flex justify-center items-center py-12">
+          <LoadingSpinner size="lg" />
         </CardContent>
       </Card>
     );
   }
 
-  if (isLoadingInsights) {
-    return <AssessmentInsightsCardSkeleton />;
-  }
-
-  if (isError) {
+  if (showError) {
     return (
-      <Card>
+      <Card className="w-full">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-destructive" />
-            Error Loading Insights
-          </CardTitle>
-          <CardDescription>
-            There was a problem loading your assessment insights
-          </CardDescription>
+          <CardTitle>Assessment Insights</CardTitle>
+          <CardDescription>Unable to load insights</CardDescription>
         </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {error instanceof Error ? error.message : "An unknown error occurred"}
-          </p>
-          <Button 
-            variant="outline" 
-            className="mt-4"
-            onClick={() => generateInsightsMutation.mutate()}
-            disabled={generateInsightsMutation.isPending}
-          >
-            {generateInsightsMutation.isPending ? "Generating..." : "Generate Insights"}
-          </Button>
+        <CardContent className="text-center py-8">
+          <AlertTriangle className="mx-auto h-12 w-12 text-amber-500 mb-4" />
+          <p className="text-muted-foreground">{showError}</p>
         </CardContent>
       </Card>
     );
   }
 
-  if (!insights) {
+  if (!displayInsights) {
     return (
-      <Card>
+      <Card className="w-full">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
-            Assessment Insights
-          </CardTitle>
-          <CardDescription>
-            No insights available yet
-          </CardDescription>
+          <CardTitle>Assessment Insights</CardTitle>
+          <CardDescription>No assessment insights available</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            <Brain className="h-12 w-12 mx-auto text-muted-foreground/60 mb-3" />
-            <p>Generate insights from your completed assessment</p>
-            <Button 
-              className="mt-4"
-              onClick={() => generateInsightsMutation.mutate()}
-              disabled={generateInsightsMutation.isPending}
-            >
-              {generateInsightsMutation.isPending ? "Generating..." : "Generate Insights"}
-            </Button>
-          </div>
+        <CardContent className="text-center py-8">
+          <p className="text-muted-foreground">Complete a 360-degree assessment to see insights here</p>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="shadow-sm hover:shadow-md transition-shadow duration-200">
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-start">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Brain className="h-5 w-5 text-primary" />
-              Assessment Insights
-            </CardTitle>
-            <CardDescription>
-              Key findings from your 360-degree assessment
-            </CardDescription>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => setIsExpanded(!isExpanded)}>
-            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {/* Summary */}
-          <div className="rounded-lg bg-primary/5 p-4">
-            <p className="text-sm font-medium text-primary">{insights.summary}</p>
-          </div>
-
-          {/* Main content - conditional on expanded state */}
-          {isExpanded && (
-            <Tabs defaultValue="strengths" className="w-full">
-              <TabsList className="grid grid-cols-3 mb-4">
-                <TabsTrigger value="strengths">Strengths</TabsTrigger>
-                <TabsTrigger value="development">Development Areas</TabsTrigger>
-                <TabsTrigger value="recommendations">Recommendations</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="strengths" className="space-y-4">
-                <div className="space-y-2">
-                  {insights.strengths.map((strength, index) => (
-                    <div key={index} className="flex items-start gap-2">
-                      <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
-                      <p className="text-sm">{strength}</p>
-                    </div>
-                  ))}
-                </div>
-                
-                {insights.hiddenStrengths && insights.hiddenStrengths.length > 0 && (
-                  <div className="mt-4">
-                    <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
-                      <Award className="h-4 w-4 text-amber-500" />
-                      Hidden Strengths
-                    </h4>
-                    <div className="space-y-2 pl-6">
-                      {insights.hiddenStrengths.map((strength, index) => (
-                        <p key={index} className="text-sm">{strength}</p>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </TabsContent>
-              
-              <TabsContent value="development" className="space-y-4">
-                <div className="space-y-2">
-                  {insights.developmentAreas.map((area, index) => (
-                    <div key={index} className="flex items-start gap-2">
-                      <ArrowUpRight className="h-5 w-5 text-amber-500 mt-0.5 flex-shrink-0" />
-                      <p className="text-sm">{area}</p>
-                    </div>
-                  ))}
-                </div>
-                
-                {insights.blindSpots && insights.blindSpots.length > 0 && (
-                  <div className="mt-4">
-                    <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 text-amber-500" />
-                      Blind Spots
-                    </h4>
-                    <div className="space-y-2 pl-6">
-                      {insights.blindSpots.map((blindSpot, index) => (
-                        <p key={index} className="text-sm">{blindSpot}</p>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </TabsContent>
-              
-              <TabsContent value="recommendations" className="space-y-4">
-                <div className="space-y-3">
-                  {insights.recommendations.map((recommendation, index) => (
-                    <div key={index} className="flex items-start gap-2">
-                      <Lightbulb className="h-5 w-5 text-blue-500 mt-0.5 flex-shrink-0" />
-                      <p className="text-sm">{recommendation}</p>
-                    </div>
-                  ))}
-                </div>
-              </TabsContent>
-            </Tabs>
-          )}
-          
-          {/* Show expand/collapse hint when collapsed */}
-          {!isExpanded && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="w-full text-muted-foreground text-sm"
-              onClick={() => setIsExpanded(true)}
-            >
-              Show details
-              <ChevronDown className="ml-2 h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function AssessmentInsightsCardSkeleton() {
-  return (
-    <Card>
+    <Card className="w-full">
       <CardHeader>
-        <div className="flex justify-between items-start">
-          <div>
-            <Skeleton className="h-6 w-48 mb-2" />
-            <Skeleton className="h-4 w-64" />
-          </div>
-        </div>
+        <CardTitle>Assessment Insights</CardTitle>
+        <CardDescription>
+          AI-powered analysis of your 360-degree assessment results
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        <Skeleton className="h-16 w-full mb-4" />
-        <div className="space-y-3">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-5/6" />
-        </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid grid-cols-5 mb-4">
+            <TabsTrigger value="summary">Summary</TabsTrigger>
+            <TabsTrigger value="strengths">Strengths</TabsTrigger>
+            <TabsTrigger value="development">Development</TabsTrigger>
+            <TabsTrigger value="blind-spots">Blind Spots</TabsTrigger>
+            <TabsTrigger value="recommendations">Recommendations</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="summary" className="space-y-4">
+            <div className="prose">
+              <h3 className="text-xl font-medium flex items-center gap-2">
+                <Star className="h-5 w-5 text-amber-500" /> 
+                Overview
+              </h3>
+              <p>{displayInsights.summary}</p>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4 mt-6">
+              <div className="space-y-2">
+                <h4 className="text-lg font-medium flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-emerald-500" /> 
+                  Key Strengths
+                </h4>
+                <ul className="space-y-1">
+                  {displayInsights.strengths.slice(0, 3).map((strength, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <Check className="h-4 w-4 text-emerald-500 mt-1 flex-shrink-0" />
+                      <span>{strength}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              
+              <div className="space-y-2">
+                <h4 className="text-lg font-medium flex items-center gap-2">
+                  <Target className="h-4 w-4 text-blue-500" /> 
+                  Development Areas
+                </h4>
+                <ul className="space-y-1">
+                  {displayInsights.developmentAreas.slice(0, 3).map((area, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <ChevronRight className="h-4 w-4 text-blue-500 mt-1 flex-shrink-0" />
+                      <span>{area}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="strengths" className="space-y-4">
+            <h3 className="text-xl font-medium flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-emerald-500" /> 
+              Your Strengths
+            </h3>
+            <p className="text-muted-foreground mb-4">
+              Areas where both you and others rated your competencies highly
+            </p>
+            
+            <ul className="space-y-4">
+              {displayInsights.strengths.map((strength, index) => (
+                <li key={index} className="flex items-start gap-3 border-b pb-3 last:border-0">
+                  <div className="bg-emerald-100 dark:bg-emerald-950 rounded-full p-2 flex-shrink-0 mt-1">
+                    <Check className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  <div>
+                    <p className="font-medium">{strength}</p>
+                    <Progress 
+                      value={90 - (index * 5)} 
+                      className="h-2 mt-2 bg-muted"
+                      aria-label={`Strength level: ${90 - (index * 5)}%`}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            
+            {displayInsights.hiddenStrengths && displayInsights.hiddenStrengths.length > 0 && (
+              <div className="mt-8">
+                <h4 className="text-lg font-medium flex items-center gap-2 mb-3">
+                  <Star className="h-4 w-4 text-amber-500" /> 
+                  Hidden Strengths
+                </h4>
+                <p className="text-muted-foreground mb-4">
+                  Areas where others rated you higher than you rated yourself
+                </p>
+                
+                <ul className="space-y-3">
+                  {displayInsights.hiddenStrengths.map((strength, index) => (
+                    <li key={index} className="flex items-start gap-3">
+                      <div className="bg-amber-100 dark:bg-amber-950 rounded-full p-1.5 flex-shrink-0 mt-1">
+                        <Star className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                      </div>
+                      <p>{strength}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="development" className="space-y-4">
+            <h3 className="text-xl font-medium flex items-center gap-2">
+              <Target className="h-5 w-5 text-blue-500" /> 
+              Development Areas
+            </h3>
+            <p className="text-muted-foreground mb-4">
+              Areas where there's an opportunity for professional growth
+            </p>
+            
+            <ul className="space-y-4">
+              {displayInsights.developmentAreas.map((area, index) => (
+                <li key={index} className="flex items-start gap-3 border-b pb-3 last:border-0">
+                  <div className="bg-blue-100 dark:bg-blue-950 rounded-full p-2 flex-shrink-0 mt-1">
+                    <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="font-medium">{area}</p>
+                    <Progress 
+                      value={40 + (index * 5)} 
+                      className="h-2 mt-2 bg-muted"
+                      aria-label={`Development opportunity: ${40 + (index * 5)}%`}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </TabsContent>
+
+          <TabsContent value="blind-spots" className="space-y-4">
+            <h3 className="text-xl font-medium flex items-center gap-2">
+              <EyeOff className="h-5 w-5 text-purple-500" /> 
+              Blind Spots
+            </h3>
+            <p className="text-muted-foreground mb-4">
+              Areas where you rated yourself higher than others did
+            </p>
+            
+            {displayInsights.blindSpots && displayInsights.blindSpots.length > 0 ? (
+              <ul className="space-y-4">
+                {displayInsights.blindSpots.map((blindSpot, index) => (
+                  <li key={index} className="flex items-start gap-3 border-b pb-3 last:border-0">
+                    <div className="bg-purple-100 dark:bg-purple-950 rounded-full p-2 flex-shrink-0 mt-1">
+                      <EyeOff className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{blindSpot}</p>
+                      <div className="flex items-center gap-3 mt-2">
+                        <Badge variant="outline" className="bg-purple-50 dark:bg-purple-950 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300">
+                          Self: High
+                        </Badge>
+                        <Badge variant="outline" className="bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
+                          Others: Lower
+                        </Badge>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="text-center py-6">
+                <p className="text-muted-foreground">No significant blind spots detected in your assessment</p>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="recommendations" className="space-y-4">
+            <h3 className="text-xl font-medium flex items-center gap-2">
+              <Target className="h-5 w-5 text-rose-500" /> 
+              Recommended Actions
+            </h3>
+            <p className="text-muted-foreground mb-4">
+              Personalized suggestions for your professional development
+            </p>
+            
+            <ul className="space-y-4">
+              {displayInsights.recommendations.map((recommendation, index) => (
+                <li key={index} className="flex items-start gap-3 border-b pb-3 last:border-0">
+                  <div className="bg-rose-100 dark:bg-rose-950 rounded-full p-2 flex-shrink-0 mt-1">
+                    <Target className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+                  </div>
+                  <p>{recommendation}</p>
+                </li>
+              ))}
+            </ul>
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );

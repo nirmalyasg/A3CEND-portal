@@ -1,1 +1,1 @@
-export { AssessmentInsightsCard } from './AssessmentInsightsCard';
+export { AssessmentInsightsCard } from "./AssessmentInsightsCard";
