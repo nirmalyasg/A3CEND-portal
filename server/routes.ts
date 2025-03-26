@@ -23,6 +23,7 @@ import { sendCalendarInvite } from "./utils/calendar";
 import { emailTestRouter } from "./routes/email-test"; // New email testing routes
 import { lomingerRouter } from "./routes/lominger-competencies"; // Lominger competencies import
 import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
+import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Assessment insights for profiles
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -135,6 +136,9 @@ export function registerRoutes(app: Express): Server {
     console.log(`[360 Assessment Router] Path: ${req.path}, Method: ${req.method}, User: ${req.user?.id}`);
     next();
   }, assessment360Router); // 360 assessment routes
+  
+  // Mount assessment insights router for profile integration
+  app.use("/api/assessment-insights", assessmentInsightsRouter);
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
