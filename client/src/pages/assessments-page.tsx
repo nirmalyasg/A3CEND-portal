@@ -18,16 +18,7 @@ import { Loader2, Plus, ClipboardList, Clock, Target, Lightbulb, AlertCircle, Ch
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
-
-// Interface for learning path components response
-interface LearningPathComponents {
-  courses: any[];
-  assessments: Assessment[];
-  webinars: any[];
-  coachingTopics: any[];
-}
 
 // Interface for assessment assignments
 interface AssessmentAssignment {
@@ -83,19 +74,6 @@ export default function AssessmentsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  // Removed active tab state as we're only showing assigned assessments
-
-  // Query for all assessments (admin only)
-  const { data: allAssessments, isLoading: isLoadingAllAssessments } = useQuery<Assessment[]>({
-    queryKey: ["/api/assessments"],
-    enabled: user?.isAdmin,
-  });
-
-  // For regular users, get only assigned assessments from their learning paths
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
-    queryKey: [`/api/users/${user?.id}/learning-path-components`],
-    enabled: !user?.isAdmin && !!user?.id,
-  });
 
   // Get user's direct assessment assignments (both admin and regular users)
   const { data: assessmentAssignments, isLoading: isLoadingAssignments } = useQuery<{success: boolean, data: AssessmentAssignment[]}>({
@@ -103,12 +81,12 @@ export default function AssessmentsPage() {
     enabled: !!user?.id,
   });
 
-  // Add query for skills
+  // Add query for skills and learning paths (for admin only)
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skills'],
+    enabled: user?.isAdmin,
   });
 
-  // Add query for learning paths
   const { data: learningPaths } = useQuery<LearningPath[]>({
     queryKey: ['/api/learning-paths'],
     enabled: user?.isAdmin,
@@ -123,10 +101,6 @@ export default function AssessmentsPage() {
     value: path.id.toString(),
     label: path.title
   })) || [];
-
-  // Use the appropriate assessments based on user type
-  const assessments = user?.isAdmin ? allAssessments : learningPathComponents?.assessments || [];
-  const isLoading = user?.isAdmin ? isLoadingAllAssessments : isLoadingComponents;
 
   // State to conditionally show fields based on assessment type
   const [showExternalLinkField, setShowExternalLinkField] = useState(false);
