@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { HrmsProfile, TmsProfile } from "@shared/schema";
 import { 
   Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, 
-  FileText, Upload, Trash2, Sparkles, Trophy, Award, Info,
+  FileText, Upload, Trash2, Sparkles, Trophy, Award, Info as InfoIcon,
   ArrowRight, CheckCircle2, AlertCircle
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -36,12 +36,15 @@ type Document = {
     mimeType?: string;
     uploadDate?: string;
     assessmentInsights?: {
-      strengths?: string[];
-      developmentAreas?: string[];
-      summary?: string;
-      recommendations?: string[];
+      strengths: string[];
+      developmentAreas: string[];
+      summary: string;
+      recommendations: string[];
       blindSpots?: string[];
       hiddenStrengths?: string[];
+      processingMethod?: 'standard' | 'chunked';
+      extractionMethod?: string;
+      textLength?: number;
     };
   };
 };
@@ -158,7 +161,10 @@ export default function UserProfilePage() {
 
   const deleteDocumentMutation = useMutation({
     mutationFn: async (documentId: number) => {
-      const response = await apiRequest("DELETE", `/api/documents/${documentId}`);
+      const response = await apiRequest({
+        method: "DELETE", 
+        url: `/api/documents/${documentId}`
+      });
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || 'Failed to delete document');
@@ -377,7 +383,7 @@ export default function UserProfilePage() {
                     
                     <div className="p-4 bg-amber-50 border border-amber-200 rounded-md text-amber-800 mb-4">
                       <div className="flex items-start gap-3">
-                        <Info className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                        <InfoIcon className="h-5 w-5 mt-0.5 flex-shrink-0" />
                         <div>
                           <p className="font-medium">Why upload assessment reports?</p>
                           <p className="text-sm mt-1">
