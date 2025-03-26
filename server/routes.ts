@@ -24,7 +24,8 @@ import { emailTestRouter } from "./routes/email-test"; // New email testing rout
 import { lomingerRouter } from "./routes/lominger-competencies"; // Lominger competencies import
 import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
 import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Assessment insights for profiles
-import { debugAssessmentRouter } from "./routes/debug-assessment"; // Debugging tools for assessment
+import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
+import { debugAssessmentRouter as debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -143,6 +144,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount debug assessment tools (admin only)
   app.use("/api/debug-assessment", debugAssessmentRouter);
+  
+  // Mount improved debug assessment tools (admin only)
+  app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {

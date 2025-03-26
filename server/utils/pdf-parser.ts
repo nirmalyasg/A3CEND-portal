@@ -73,12 +73,14 @@ async function parsePdf(pdfBuffer: Buffer, options: any = {}): Promise<PDFParseR
     console.error('PDF parsing error:', error);
     
     // Handle common errors and provide more meaningful messages
-    if (error.message?.includes('stream must have data')) {
-      throw new Error('PDF document stream is empty or corrupted');
-    }
-    
-    if (error.message?.includes('not a PDF file')) {
-      throw new Error('The uploaded file is not a valid PDF document');
+    if (error instanceof Error) {
+      if (error.message?.includes('stream must have data')) {
+        throw new Error('PDF document stream is empty or corrupted');
+      }
+      
+      if (error.message?.includes('not a PDF file')) {
+        throw new Error('The uploaded file is not a valid PDF document');
+      }
     }
     
     // Re-throw with original error details
