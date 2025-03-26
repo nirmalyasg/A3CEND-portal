@@ -609,6 +609,10 @@ export default function UserProfilePage() {
                                   You've uploaded an assessment, but it hasn't been analyzed yet. Click "Analyze Assessment" 
                                   to extract personalized insights.
                                 </p>
+                                <div className="mb-2 text-xs text-amber-600">
+                                  <InfoIcon className="h-3 w-3 inline-block mr-1" />
+                                  For larger assessment reports, our system will use advanced chunking to process the document in segments.
+                                </div>
                                 {mostRecentAssessment && (
                                   <Button
                                     onClick={() => extractAssessmentInsightsMutation.mutate(mostRecentAssessment.id)}

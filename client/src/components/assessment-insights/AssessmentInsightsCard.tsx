@@ -13,6 +13,10 @@ interface AssessmentInsights {
   blindSpots?: string[];
   hiddenStrengths?: string[];
   recommendations: string[];
+  // Processing metadata fields (added to support chunked document processing)
+  processingMethod?: 'standard' | 'chunked';
+  extractionMethod?: string;
+  textLength?: number;
 }
 
 interface AssessmentInsightsCardProps {
@@ -33,10 +37,17 @@ export function AssessmentInsightsCard({
   const [isFetching, setIsFetching] = React.useState(false);
   const [fetchError, setFetchError] = React.useState<string | null>(null);
 
+  // Track processing method for advanced UI feedback
+  const [processingMethod, setProcessingMethod] = React.useState<string | null>(null);
+
   // Use passed insights if available, otherwise fetch them when assessmentId changes
   React.useEffect(() => {
     if (insights) {
       setFetchedInsights(insights);
+      // Check if insights contain processing method info (from chunked processing)
+      if (insights.processingMethod) {
+        setProcessingMethod(insights.processingMethod);
+      }
       return;
     }
 
