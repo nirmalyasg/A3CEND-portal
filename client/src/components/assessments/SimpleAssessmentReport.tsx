@@ -235,20 +235,19 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
         </CardHeader>
         
         <CardContent className="pt-6">
-          {/* Question and competency prominently displayed above chart */}
-          <div className="mb-6 border-b pb-4">
-            <h3 className="text-xl font-semibold mb-2 text-center">{currentQuestion.question}</h3>
-            <div className="flex justify-center">
+          {/* Competency displayed as chart title */}
+          <div className="mb-4 text-center">
+            <h3 className="text-lg font-medium mb-2">
               <Badge className="px-3 py-1 text-md bg-indigo-100 text-indigo-900 hover:bg-indigo-100">{currentQuestion.category}</Badge>
-            </div>
+            </h3>
           </div>
           
           {/* Bar chart comparing ratings by relationship */}
-          <div className="w-full h-[300px] bg-white rounded-lg mb-6">
+          <div className="w-full h-[300px] bg-white rounded-lg">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
-                margin={{ top: 20, right: 30, left: 20, bottom: 20 }}
+                margin={{ top: 10, right: 30, left: 20, bottom: 20 }}
               >
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="name" />
@@ -261,6 +260,11 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                 <Bar dataKey="Direct Report" fill="#8b5cf6" name="Direct Report" />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+          
+          {/* Question text displayed below chart in box */}
+          <div className="mt-2 mb-6 p-4 border border-gray-200 rounded-md bg-gray-50">
+            <p className="text-md font-medium text-center">{currentQuestion.question}</p>
           </div>
           
           {/* Feedback Section */}
