@@ -116,10 +116,8 @@ router.post("/test-pdf-processing", requireAuth, requireAdmin, async (req: Reque
       // Configure pdf-parse with proper options to avoid file system access issues
       const { default: pdfParse } = await import('pdf-parse');
       const pdfData = await pdfParse(pdfFile.data, {
-        // Skip rendering annotations to avoid file system access
-        rendererType: 'none', 
-        // Skip loading external files
-        disableMD5: true
+        // Use minimal parsing options to avoid file system access
+        max: 0
       });
       pdfText = pdfData.text;
       console.log(`Raw PDF text extracted: ${pdfText.length} chars`);
@@ -203,10 +201,8 @@ router.post("/test-pdf-analysis", requireAuth, requireAdmin, async (req: Request
       // Configure pdf-parse with proper options to avoid file system access issues
       const { default: pdfParse } = await import('pdf-parse');
       const pdfData = await pdfParse(pdfFile.data, {
-        // Skip rendering annotations to avoid file system access
-        rendererType: 'none', 
-        // Skip loading external files
-        disableMD5: true
+        // Use minimal parsing options to avoid file system access
+        max: 0
       });
       pdfText = pdfData.text;
       console.log(`Raw PDF text extracted: ${pdfText.length} chars`);
