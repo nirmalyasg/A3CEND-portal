@@ -16,20 +16,30 @@ export function getAppBaseUrl(): string {
   }
   
   // Check if we're in a Replit environment with a domain
-  // Note: Using REPL_SLUG might not always work as expected
   if (process.env.REPL_ID) {
     // Get the Replit domain from environment variables
     if (process.env.REPLIT_DEPLOYMENT_URL) {
       return process.env.REPLIT_DEPLOYMENT_URL;
     }
     
-    // Try to get the REPLIT_SLUG for workspace URL
+    // Use REPLIT_DOMAINS as the primary source of truth for Replit domains
+    if (process.env.REPLIT_DOMAINS) {
+      return `https://${process.env.REPLIT_DOMAINS}`;
+    }
+    
+    // Use REPLIT_DEV_DOMAIN as backup
+    if (process.env.REPLIT_DEV_DOMAIN) {
+      return `https://${process.env.REPLIT_DEV_DOMAIN}`;
+    }
+    
+    // Legacy: Try to use REPLIT_SLUG for workspace URL
     if (process.env.REPLIT_SLUG) {
       return `https://${process.env.REPLIT_SLUG}.repl.co`;
     }
     
-    // Fallback to current workspace domain (this may need updating if workspace changes)
-    return 'https://workspace.ltkgpnrimaljxs.repl.co';
+    // If we reach here, we're in a Replit environment but can't determine the URL
+    console.warn("Warning: Unable to determine Replit URL from environment variables. Using fallback URL.");
+    return 'https://3265b15b-df70-4dd6-a0ce-cce6fb815856-00-22s2f8wa687oz.kirk.replit.dev';
   }
   
   // Default to localhost with port 5000 (our server port)
