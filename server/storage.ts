@@ -1415,6 +1415,7 @@ export class DatabaseStorage implements IStorage {
               question: answer.question,
               othersRatings: [],
               responseCounts: {},
+              relationshipRatings: [],
             };
           }
           
@@ -1445,6 +1446,7 @@ export class DatabaseStorage implements IStorage {
                 question: answer.question,
                 othersRatings: [],
                 responseCounts: {},
+                relationshipRatings: [],
               };
             }
             
@@ -1452,6 +1454,16 @@ export class DatabaseStorage implements IStorage {
               categories[answer.category].othersTotal += answer.answer;
               categories[answer.category].othersCount++;
               categories[answer.category].questions[answer.questionId].othersRatings.push(answer.answer);
+              
+              // Add relationship rating data
+              const respondent = respondents.find(r => r.id === response.respondentId);
+              if (respondent) {
+                categories[answer.category].questions[answer.questionId].relationshipRatings.push({
+                  respondentId: response.respondentId,
+                  relationship: respondent.relationship,
+                  rating: answer.answer
+                });
+              }
               
               // Track response counts for this rating
               const currentCount = categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] || 0;
@@ -1487,6 +1499,7 @@ export class DatabaseStorage implements IStorage {
             selfRating: questionData.selfRating,
             averageRating,
             responseCounts: questionData.responseCounts,
+            relationshipRatings: questionData.relationshipRatings || [],
           });
         }
       }

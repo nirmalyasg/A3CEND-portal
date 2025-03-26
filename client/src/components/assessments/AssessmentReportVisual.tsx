@@ -30,6 +30,11 @@ type ReportData = {
     selfRating?: number;
     averageRating: number;
     responseCounts: { [rating: number]: number };
+    relationshipRatings?: {
+      respondentId: number;
+      relationship: string;
+      rating: number;
+    }[];
   }[];
   relationshipBreakdown?: {
     relationship: string;
@@ -184,6 +189,7 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
           <TabsTrigger value="competency">Competency Breakdown</TabsTrigger>
           <TabsTrigger value="relationship">Relationship View</TabsTrigger>
           <TabsTrigger value="radar">Radar Analysis</TabsTrigger>
+          <TabsTrigger value="detailed">Question Details</TabsTrigger>
         </TabsList>
         
         <TabsContent value="competency" className="space-y-4">
@@ -308,6 +314,150 @@ export function AssessmentReportVisual({ report, onDownload, isDownloading }: As
                 <Tooltip />
               </RadarChart>
             </ResponsiveContainer>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="detailed" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">Question-by-Question Breakdown</h3>
+            <Select 
+              value={selectedCategory || ''} 
+              onValueChange={(value) => setSelectedCategory(value)}
+            >
+              <SelectTrigger className="w-[240px]">
+                <SelectValue placeholder="Select a competency" />
+              </SelectTrigger>
+              <SelectContent>
+                {Array.from(new Set(report.questionDetails.map(q => q.category)))
+                  .filter(category => category && category.trim() !== '')
+                  .map(category => (
+                    <SelectItem key={category} value={category}>
+                      {category}
+                    </SelectItem>
+                  ))
+                }
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="space-y-6">
+            {selectedCategory && report.questionDetails
+              .filter(q => q.category === selectedCategory)
+              .map((question) => (
+                <Card key={question.questionId} className="overflow-hidden">
+                  <CardHeader className="bg-gray-50 pb-3">
+                    <CardTitle className="text-base font-medium">
+                      {question.question}
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Category: {question.category}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-4">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {/* Left column: Self vs. Others comparison */}
+                      <div>
+                        <h4 className="text-sm font-semibold mb-3">Rating Comparison</h4>
+                        <div className="flex items-center mb-4">
+                          <div className="w-28 text-sm">Self Rating:</div>
+                          <div className="flex items-center">
+                            <div className="bg-purple-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                              {question.selfRating?.toFixed(0) || 'N/A'}
+                            </div>
+                            <div className="w-full max-w-[200px] bg-gray-200 h-4 rounded">
+                              <div 
+                                className="bg-purple-500 h-4 rounded" 
+                                style={{ width: `${((question.selfRating || 0) / 5) * 100}%` }} 
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center">
+                          <div className="w-28 text-sm">Others Rating:</div>
+                          <div className="flex items-center">
+                            <div className="bg-green-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                              {question.averageRating.toFixed(1)}
+                            </div>
+                            <div className="w-full max-w-[200px] bg-gray-200 h-4 rounded">
+                              <div 
+                                className="bg-green-500 h-4 rounded" 
+                                style={{ width: `${(question.averageRating / 5) * 100}%` }} 
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Right column: Relationship breakdown */}
+                      <div>
+                        <h4 className="text-sm font-semibold mb-3">Relationship Breakdown</h4>
+                        {question.relationshipRatings && question.relationshipRatings.length > 0 ? (
+                          <div className="space-y-2">
+                            {/* Group ratings by relationship type */}
+                            {Array.from(new Set(question.relationshipRatings.map(r => r.relationship)))
+                              .map(relationship => {
+                                // Calculate average for this relationship type
+                                const ratingsForRelationship = question.relationshipRatings?.filter(r => r.relationship === relationship) || [];
+                                const avgRating = ratingsForRelationship.length > 0 
+                                  ? ratingsForRelationship.reduce((sum, r) => sum + r.rating, 0) / ratingsForRelationship.length
+                                  : 0;
+                                
+                                return (
+                                  <div key={relationship} className="flex items-center mb-1">
+                                    <div className="w-32 text-sm">{formatRelationship(relationship)}:</div>
+                                    <div className="flex items-center">
+                                      <div 
+                                        className="h-7 rounded-md flex items-center justify-center font-semibold w-7 mr-2"
+                                        style={{ backgroundColor: relationship === 'manager' ? '#FECACA' : 
+                                                               relationship === 'peer' ? '#BFDBFE' : 
+                                                               relationship === 'direct_report' ? '#C7D2FE' : '#D1FAE5' }}
+                                      >
+                                        {avgRating.toFixed(1)}
+                                      </div>
+                                      <div className="text-xs text-gray-500">
+                                        {ratingsForRelationship.length} respondent{ratingsForRelationship.length !== 1 ? 's' : ''}
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            }
+                          </div>
+                        ) : (
+                          <div className="text-sm text-gray-500">No relationship data available</div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* Response distribution */}
+                    <div className="mt-6">
+                      <h4 className="text-sm font-semibold mb-3">Response Distribution</h4>
+                      <div className="flex justify-between space-x-1">
+                        {[1, 2, 3, 4, 5].map(rating => {
+                          const count = question.responseCounts[rating] || 0;
+                          const total = Object.values(question.responseCounts).reduce((sum, c) => sum + c, 0);
+                          const percentage = total > 0 ? (count / total) * 100 : 0;
+                          
+                          return (
+                            <div key={rating} className="flex flex-col items-center">
+                              <div className="w-10 h-20 bg-gray-100 relative rounded mb-1">
+                                <div 
+                                  className="absolute bottom-0 w-full bg-blue-400 rounded-b"
+                                  style={{ height: `${percentage}%` }}
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center text-xs font-medium">
+                                  {count}
+                                </div>
+                              </div>
+                              <div className="text-xs">{rating}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
           </div>
         </TabsContent>
       </Tabs>
