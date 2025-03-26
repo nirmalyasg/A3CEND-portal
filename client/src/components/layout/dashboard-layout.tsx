@@ -77,7 +77,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Learning section - All learning content and activities
+  // Learning section - All learning content and courses
   const learningSection: NavSection = {
     id: "learning",
     label: "Learning",
@@ -103,6 +103,16 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
         label: "Webinars", 
         icon: Video,
       },
+      { 
+        to: "/coaching", 
+        label: "Coaching", 
+        icon: Headphones 
+      },
+      { 
+        to: "/coaching/sessions", 
+        label: "Coaching Sessions", 
+        icon: Calendar 
+      },
       {
         to: "/elearning",
         label: "E-Learning",
@@ -112,15 +122,14 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Development section - Group coaching and skill development
+  // Development section - Profile and personal/career development
   const developmentSection: NavSection = {
     id: "development",
     label: "Development",
     icon: Trophy,
     items: [
-      { to: "/coaching", label: "Find Coaches", icon: LifeBuoy },
-      { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
-      { to: "/skills", label: "My Skills", icon: Award }
+      { to: "/user-profile", label: "My Profile", icon: User },
+      { to: "/skills", label: "My Skills & Objectives", icon: Award }
     ]
   };
   
@@ -152,16 +161,6 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Profile section with user's profile and goals
-  const profileSection: NavSection = {
-    id: "profile",
-    label: "My Profile",
-    icon: User,
-    items: [
-      { to: "/user-profile", label: "Profile & Goals", icon: User }
-    ]
-  };
-  
   // System configuration section for admins only
   const configSection: NavSection = {
     id: "configuration",
@@ -178,8 +177,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
   const navSections = [
     dashboardSection,
     learningSection,
-    developmentSection,
-    profileSection
+    developmentSection
   ];
   
   // Add admin sections for admin users
