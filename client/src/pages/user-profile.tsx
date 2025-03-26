@@ -253,6 +253,50 @@ export default function UserProfilePage() {
       });
     },
   });
+  
+  // Save insights from advanced PDF processing
+  const saveInsightsMutation = useMutation({
+    mutationFn: async ({ documentId, insights }: { documentId: number, insights: any }) => {
+      const response = await fetch(`/api/documents/${documentId}/save-insights`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ insights }),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to save assessment insights');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success) {
+        toast({
+          title: "Insights Saved",
+          description: "The assessment insights have been successfully saved.",
+        });
+        
+        // Refetch documents to update with new metadata
+        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+        
+        // Reset the advanced PDF processing UI
+        resetForm();
+        
+        // Move to goal-setting step
+        setActiveStep(3);
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to Save Insights",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
 
   // Advanced PDF processing functions
@@ -842,54 +886,28 @@ export default function UserProfilePage() {
                                             </div>
                                             <Button 
                                               className="mt-3 w-full" 
-                                              onClick={async () => {
+                                              onClick={() => {
                                                 // Save the analysis results to the document
                                                 if (mostRecentAssessment && analysisResults) {
-                                                  try {
-                                                    // Format the analysis results to match the expected format
-                                                    const formattedInsights = {
-                                                      summary: analysisResults.summary || "Assessment analysis completed using advanced processing.",
-                                                      strengths: analysisResults.strengths || [],
-                                                      developmentAreas: analysisResults.developmentAreas || [],
-                                                      recommendations: analysisResults.recommendations || [],
-                                                      blindSpots: analysisResults.blindSpots || [],
-                                                      hiddenStrengths: analysisResults.hiddenStrengths || [],
-                                                      processingMethod: 'chunked',
-                                                      extractionMethod: 'advanced-openai-chunking',
-                                                      textLength: processingResults?.textLength,
-                                                      chunkCount: processingResults?.chunks?.length
-                                                    };
-                                                    
-                                                    // Save the insights using the API
-                                                    const response = await fetch(`/api/documents/${mostRecentAssessment.id}/save-insights`, {
-                                                      method: 'POST',
-                                                      headers: {
-                                                        'Content-Type': 'application/json',
-                                                      },
-                                                      body: JSON.stringify({ insights: formattedInsights }),
-                                                    });
-                                                    
-                                                    if (!response.ok) {
-                                                      throw new Error('Failed to save analysis results');
-                                                    }
-                                                    
-                                                    // Refresh the document list
-                                                    queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
-                                                    
-                                                    toast({
-                                                      title: "Assessment Analysis Saved",
-                                                      description: "Your assessment insights have been processed and saved using advanced chunking.",
-                                                    });
-                                                    
-                                                    // Move to the goal-setting step
-                                                    setActiveStep(3);
-                                                  } catch (error) {
-                                                    toast({
-                                                      title: "Save Failed",
-                                                      description: error instanceof Error ? error.message : "Failed to save analysis results",
-                                                      variant: "destructive",
-                                                    });
-                                                  }
+                                                  // Format the analysis results to match the expected format
+                                                  const formattedInsights = {
+                                                    summary: analysisResults.summary || "Assessment analysis completed using advanced processing.",
+                                                    strengths: analysisResults.strengths || [],
+                                                    developmentAreas: analysisResults.developmentAreas || [],
+                                                    recommendations: analysisResults.recommendations || [],
+                                                    blindSpots: analysisResults.blindSpots || [],
+                                                    hiddenStrengths: analysisResults.hiddenStrengths || [],
+                                                    processingMethod: 'chunked',
+                                                    extractionMethod: 'advanced-openai-chunking',
+                                                    textLength: processingResults?.textLength,
+                                                    chunkCount: processingResults?.chunks?.length
+                                                  };
+                                                  
+                                                  // Use the saveInsightsMutation
+                                                  saveInsightsMutation.mutate({
+                                                    documentId: mostRecentAssessment.id,
+                                                    insights: formattedInsights
+                                                  });
                                                 } else {
                                                   // Fallback if no document or analysis results
                                                   toast({
@@ -899,9 +917,14 @@ export default function UserProfilePage() {
                                                   });
                                                 }
                                               }}
-                                              disabled={!analysisResults || !mostRecentAssessment}
+                                              disabled={!analysisResults || !mostRecentAssessment || saveInsightsMutation.isPending}
                                             >
-                                              <Save className="h-4 w-4 mr-2" /> Save Analysis & Continue
+                                              {saveInsightsMutation.isPending ? (
+                                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                              ) : (
+                                                <Save className="h-4 w-4 mr-2" />
+                                              )}
+                                              Save Analysis & Continue
                                             </Button>
                                           </div>
                                         )}
