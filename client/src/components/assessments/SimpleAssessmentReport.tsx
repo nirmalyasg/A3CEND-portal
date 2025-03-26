@@ -87,7 +87,9 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   }
   
   const questions = report.questionDetails;
+  console.log("Report Question Details:", questions);
   const currentQuestion = questions[currentQuestionIndex];
+  console.log("Current Question:", currentQuestion);
   
   // Navigate to previous/next question
   const goToPrevious = () => {
