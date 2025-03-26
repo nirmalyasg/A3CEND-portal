@@ -178,11 +178,13 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     <div className="space-y-8">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold mb-2">Assessment Report</h2>
-          <p className="text-muted-foreground">
-            Response Rate: {report.summary.responseRate.toFixed(0)}% 
-            ({report.summary.completedResponses} of {report.summary.completedResponses + report.summary.pendingResponses} responses)
-          </p>
+          <h2 className="text-2xl font-bold mb-2">{currentQuestion.question}</h2>
+          <div className="flex items-center space-x-2">
+            <Badge className="text-md px-2 py-1 mt-1">{currentQuestion.category}</Badge>
+            <p className="text-sm text-muted-foreground mt-1">
+              Question {currentQuestionIndex + 1} of {questions.length}
+            </p>
+          </div>
         </div>
         <Button 
           onClick={onDownload} 
