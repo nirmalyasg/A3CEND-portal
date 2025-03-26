@@ -20,13 +20,10 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Separator } from "@/components/ui/separator";
 import SelfAssessmentForm from "@/components/assessments/SelfAssessmentForm";
+import { RespondentForm } from "@/components/assessments/RespondentForm";
+import { RespondentList } from "@/components/assessments/RespondentList";
 
-// Schemas for form validation
-const addRespondentSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  name: z.string().min(2, "Please enter a name"),
-  relationship: z.string().min(1, "Please select a relationship type"),
-});
+// Assessment assignment page
 
 type AssessmentAssignment = {
   id: number;
@@ -94,46 +91,7 @@ export default function AssessmentAssignmentPage() {
   
   const assignment = assignmentResponse?.data;
 
-  const form = useForm({
-    resolver: zodResolver(addRespondentSchema),
-    defaultValues: {
-      email: "",
-      name: "",
-      relationship: "",
-    },
-  });
-
-  const addRespondentMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof addRespondentSchema>) => {
-      // For the new URL structure, we should use the assignment ID directly
-      return apiRequest(
-        `/api/assessments-360/assignments/${assignmentId}/respondents`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            respondentEmail: data.email,
-            respondentName: data.name,
-            relationship: data.relationship,
-          })
-        });
-    },
-    onSuccess: () => {
-      toast({ title: "Respondent added successfully" });
-      form.reset({
-        email: "",
-        name: "",
-        relationship: "",
-      });
-      refetch();
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to add respondent",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
+  // Mutations for respondent management and report generation
 
   const sendReminderMutation = useMutation({
     mutationFn: async (respondentId: number) => {
@@ -232,9 +190,7 @@ export default function AssessmentAssignmentPage() {
     },
   });
 
-  const onSubmit = (data: z.infer<typeof addRespondentSchema>) => {
-    addRespondentMutation.mutate(data);
-  };
+  // Handle actions for respondent management
 
   const handleSendReminder = (respondentId: number) => {
     sendReminderMutation.mutate(respondentId);
@@ -463,149 +419,19 @@ export default function AssessmentAssignmentPage() {
             </TabsContent>
             <TabsContent value="respondents" className="space-y-4">
               {!isAssessmentCompleted && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Add Respondent</CardTitle>
-                    <CardDescription>
-                      Invite colleagues to provide feedback for this assessment
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <Form {...form}>
-                      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          <FormField
-                            control={form.control}
-                            name="name"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Name</FormLabel>
-                                <FormControl>
-                                  <Input placeholder="John Doe" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name="email"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Email</FormLabel>
-                                <FormControl>
-                                  <Input placeholder="john.doe@example.com" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name="relationship"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Relationship</FormLabel>
-                                <FormControl>
-                                  <select
-                                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                                    {...field}
-                                  >
-                                    <option value="">Select relationship</option>
-                                    <option value="manager">Manager</option>
-                                    <option value="peer">Peer/Colleague</option>
-                                    <option value="direct_report">Direct Report</option>
-                                    <option value="other">Other</option>
-                                  </select>
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                        <Button
-                          type="submit"
-                          disabled={
-                            addRespondentMutation.isPending ||
-                            (assignment.assessment?.maxRespondents !== null &&
-                              (assignment.respondents?.length || 0) >= (assignment.assessment?.maxRespondents || 0))
-                          }
-                        >
-                          {addRespondentMutation.isPending && (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          )}
-                          Add Respondent
-                        </Button>
-                      </form>
-                    </Form>
-                  </CardContent>
-                </Card>
+                <RespondentForm 
+                  assessmentAssignmentId={assignment.id} 
+                  onSuccess={() => refetch()} 
+                />
               )}
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Respondents</CardTitle>
-                  <CardDescription>
-                    People who have been invited to provide feedback
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {assignment.respondents && assignment.respondents.length > 0 ? (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Name</TableHead>
-                          <TableHead>Email</TableHead>
-                          <TableHead>Relationship</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Last Updated</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {assignment.respondents.map((respondent) => (
-                          <TableRow key={respondent.id}>
-                            <TableCell className="font-medium">{respondent.name}</TableCell>
-                            <TableCell>{respondent.email}</TableCell>
-                            <TableCell>
-                              {respondent.relationship.charAt(0).toUpperCase() + respondent.relationship.slice(1).replace('_', ' ')}
-                            </TableCell>
-                            <TableCell>{getStatusBadge(respondent.status)}</TableCell>
-                            <TableCell>
-                              {respondent.completedAt
-                                ? format(new Date(respondent.completedAt), "PPP")
-                                : respondent.lastReminderSent
-                                ? format(new Date(respondent.lastReminderSent), "PPP")
-                                : "N/A"}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {respondent.status !== "completed" && !isAssessmentCompleted && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleSendReminder(respondent.id)}
-                                  disabled={sendReminderMutation.isPending}
-                                >
-                                  {sendReminderMutation.isPending && (
-                                    <Loader2 className="mr-2 h-3 w-3 animate-spin" />
-                                  )}
-                                  <Send className="h-3 w-3 mr-1" />
-                                  Remind
-                                </Button>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  ) : (
-                    <div className="text-center py-4">
-                      <p className="text-muted-foreground">No respondents added yet</p>
-                    </div>
-                  )}
-                </CardContent>
-                {!isAssessmentCompleted && assignment.respondents && assignment.respondents.length > 0 && (
-                  <CardFooter className="flex justify-between">
+              <RespondentList 
+                assessmentAssignmentId={assignment.id} 
+              />
+              
+              {!isAssessmentCompleted && assignment.respondents && assignment.respondents.length > 0 && (
+                <Card>
+                  <CardFooter className="flex justify-between py-4">
                     <div className="text-sm text-muted-foreground">
                       {completedRespondents.length} of {assignment.respondents.length} responded ({completionPercentage}%)
                     </div>
@@ -623,8 +449,8 @@ export default function AssessmentAssignmentPage() {
                       </Button>
                     )}
                   </CardFooter>
-                )}
-              </Card>
+                </Card>
+              )}
             </TabsContent>
             <TabsContent value="report" className="space-y-4">
               <Card>
