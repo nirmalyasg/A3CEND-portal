@@ -696,9 +696,13 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
     const existingSelfAssessment = await storage.getSelfAssessmentResponse(assignmentId);
     console.log(`[360 Router] Existing self-assessment: ${existingSelfAssessment ? 'Found' : 'Not found'}`);
     
+    // Check if this is a draft save or final submission
+    const isDraft = req.body.isDraft === true;
+    console.log(`[360 Router] Request type: ${isDraft ? 'Draft save' : 'Final submission'}`);
+    
     // Validate response data
     // Frontend sends data as "responses" array, format it for storage
-    const answers = req.body.responses?.map(response => {
+    const answers = req.body.responses?.map((response: any) => {
       const questionId = Number(response.questionId);
       const rating = String(response.rating || "");
       const parsedRating = parseInt(rating) || 0;
@@ -726,11 +730,12 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
       console.log(`[360 Router] First few responses:`, answers.slice(0, 3));
     }
     
-    // Check if there are valid ratings (greater than 0)
-    const hasValidRatings = answers.some(a => a.answer > 0);
+    // For draft saves, don't require valid ratings
+    // For final submissions, check if there are valid ratings (greater than 0)
+    const hasValidRatings = answers.some((a: any) => a.answer > 0);
     
-    if (!hasValidRatings) {
-      console.log(`[360 Router] Validation failed: No valid ratings provided`);
+    if (!isDraft && !hasValidRatings) {
+      console.log(`[360 Router] Validation failed: No valid ratings provided in final submission`);
       return res.status(400).json({ 
         success: false, 
         error: "Please provide at least one rating before submitting the assessment" 
@@ -741,13 +746,14 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
       assessmentAssignmentId: assignmentId,
       respondentId: null, // Self-assessment may not have a respondent ID
       isSelfAssessment: true,
-      submittedAt: new Date(),
+      submittedAt: isDraft ? null : new Date(), // Only set submission date for final submissions
       createdAt: new Date(),
       updatedAt: new Date(),
       responseData: {
         answers: answers,
         comments: req.body.comments || "",
         timestamp: new Date().toISOString(),
+        isDraft: isDraft, // Save draft status in the response data
       },
     };
     
