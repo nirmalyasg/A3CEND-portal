@@ -1098,7 +1098,7 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
   }
 }
 
-// Interface for text chunks
+// Define exported interface for text chunks
 export interface TextChunk {
   text: string;
   sectionTitle?: string;

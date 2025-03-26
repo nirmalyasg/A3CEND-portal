@@ -113,10 +113,10 @@ router.post("/test-pdf-processing", requireAuth, requireAdmin, async (req: Reque
     // Extract text from PDF
     let pdfText: string;
     try {
-      // Configure pdf-parse with proper options to avoid file system access issues
-      const { default: pdfParse } = await import('pdf-parse');
-      const pdfData = await pdfParse(pdfFile.data, {
-        // Use minimal parsing options to avoid file system access
+      // Use our custom wrapper to avoid debug mode issues
+      const { parsePdf } = await import('../utils/pdf-parser');
+      const pdfData = await parsePdf(pdfFile.data, {
+        // Use minimal parsing options
         max: 0
       });
       pdfText = pdfData.text;
@@ -143,7 +143,7 @@ router.post("/test-pdf-processing", requireAuth, requireAdmin, async (req: Reque
       originalTextLength: pdfText.length,
       preprocessedTextLength: preprocessedText.length,
       chunkCount: chunks.length,
-      chunks: chunks.map(chunk => ({
+      chunks: chunks.map((chunk: TextChunk) => ({
         sectionTitle: chunk.sectionTitle || "Unnamed Section",
         importance: chunk.importance,
         position: chunk.position,
@@ -198,10 +198,10 @@ router.post("/test-pdf-analysis", requireAuth, requireAdmin, async (req: Request
     // Extract text from PDF
     let pdfText: string;
     try {
-      // Configure pdf-parse with proper options to avoid file system access issues
-      const { default: pdfParse } = await import('pdf-parse');
-      const pdfData = await pdfParse(pdfFile.data, {
-        // Use minimal parsing options to avoid file system access
+      // Use our custom wrapper to avoid debug mode issues
+      const { parsePdf } = await import('../utils/pdf-parser');
+      const pdfData = await parsePdf(pdfFile.data, {
+        // Use minimal parsing options
         max: 0
       });
       pdfText = pdfData.text;
