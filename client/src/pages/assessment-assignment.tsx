@@ -23,7 +23,7 @@ import SelfAssessmentForm from "@/components/assessments/SelfAssessmentForm";
 import PaginatedSelfAssessmentForm from "@/components/assessments/PaginatedSelfAssessmentForm";
 import { RespondentForm } from "@/components/assessments/RespondentForm";
 import { RespondentList } from "@/components/assessments/RespondentList";
-import { AssessmentReportVisual } from "@/components/assessments/AssessmentReportVisual";
+import { SimpleAssessmentReport } from "@/components/assessments/SimpleAssessmentReport";
 
 // Assessment assignment page
 
@@ -549,7 +549,7 @@ export default function AssessmentAssignmentPage() {
                     </CardHeader>
                   </Card>
                   
-                  <AssessmentReportVisual 
+                  <SimpleAssessmentReport 
                     report={reportResponse.data.reportData} 
                     onDownload={handleDownloadReport}
                     isDownloading={downloadReportMutation.isPending}
