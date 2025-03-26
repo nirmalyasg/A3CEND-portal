@@ -9,7 +9,7 @@ import {
   Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, 
   FileText, Upload, Trash2, Sparkles, Trophy, Award, Info as InfoIcon,
   ArrowRight, CheckCircle2, AlertCircle, ChevronDown, AlertTriangle,
-  CheckCircle, Save, FileSearch, FilePlus
+  CheckCircle, Save, FileSearch, FilePlus, Check
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -805,12 +805,50 @@ export default function UserProfilePage() {
                                     <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
                                       <h5 className="font-medium mb-2">Advanced PDF Processing</h5>
                                       <p className="text-sm text-gray-600 mb-4">
-                                        For longer or more complex assessment reports, our advanced 
-                                        processing divides the document into meaningful sections and processes 
+                                        For longer or complex assessment reports (15+ pages), our advanced 
+                                        processing divides the document into meaningful sections and analyzes
                                         each separately for more accurate insights.
                                       </p>
+                                      <div className="bg-blue-50 border border-blue-100 rounded-md p-3 text-sm text-blue-700 mb-3">
+                                        <div className="flex items-start gap-2">
+                                          <InfoIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                                          <div>
+                                            <p className="font-medium">How to use:</p>
+                                            <ol className="list-decimal list-inside space-y-1 mt-1">
+                                              <li>Upload a PDF assessment report</li>
+                                              <li>Click "Process PDF" to extract and divide text</li>
+                                              <li>Review chunks and click "Analyze PDF"</li>
+                                              <li>Review insights and save results</li>
+                                            </ol>
+                                          </div>
+                                        </div>
+                                      </div>
                                       
-                                      <div className="space-y-4">
+                                      <div className="space-y-6">
+                                        {/* Visual Step Progress */}
+                                        <div className="flex items-center mb-2">
+                                          <div className={`w-8 h-8 rounded-full flex items-center justify-center 
+                                            ${!file ? 'bg-primary text-white' : 'bg-green-500 text-white'}`}>
+                                            {!file ? '1' : <Check className="h-4 w-4" />}
+                                          </div>
+                                          <div className={`h-0.5 flex-grow mx-1 ${processingResults ? 'bg-green-500' : 'bg-gray-200'}`}></div>
+                                          <div className={`w-8 h-8 rounded-full flex items-center justify-center 
+                                            ${!processingResults ? (file ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500') : 'bg-green-500 text-white'}`}>
+                                            {!processingResults ? '2' : <Check className="h-4 w-4" />}
+                                          </div>
+                                          <div className={`h-0.5 flex-grow mx-1 ${analysisResults ? 'bg-green-500' : 'bg-gray-200'}`}></div>
+                                          <div className={`w-8 h-8 rounded-full flex items-center justify-center 
+                                            ${!analysisResults ? (processingResults ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500') : 'bg-green-500 text-white'}`}>
+                                            {!analysisResults ? '3' : <Check className="h-4 w-4" />}
+                                          </div>
+                                        </div>
+                                        
+                                        <div className="flex text-xs text-gray-500 justify-between px-1">
+                                          <span>Upload</span>
+                                          <span>Process</span>
+                                          <span>Analyze</span>
+                                        </div>
+                                        
                                         <div>
                                           <Label htmlFor="advanced-pdf-upload">Upload Assessment PDF</Label>
                                           <Input 
@@ -844,8 +882,8 @@ export default function UserProfilePage() {
                                           
                                           <Button 
                                             onClick={handleAnalyzeFile} 
-                                            disabled={!file || isAnalyzing}
-                                            variant="default"
+                                            disabled={!processingResults || isAnalyzing}
+                                            variant={processingResults ? "default" : "outline"}
                                           >
                                             {isAnalyzing ? (
                                               <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -871,6 +909,34 @@ export default function UserProfilePage() {
                                               <p>Successfully processed {file?.name}</p>
                                               <p className="mt-1">Found {processingResults.chunks?.length || 0} document sections</p>
                                               <p className="mt-1">Document contains {processingResults.textLength} characters</p>
+                                            </div>
+                                            
+                                            <div className="mt-3">
+                                              <Collapsible>
+                                                <CollapsibleTrigger asChild>
+                                                  <Button variant="ghost" size="sm" className="w-full flex justify-between text-xs">
+                                                    <span>View Document Sections</span>
+                                                    <ChevronDown className="h-4 w-4" />
+                                                  </Button>
+                                                </CollapsibleTrigger>
+                                                <CollapsibleContent>
+                                                  <div className="mt-2 max-h-64 overflow-y-auto border border-green-100 rounded-md bg-green-50 p-2">
+                                                    <ul className="space-y-2 text-xs">
+                                                      {processingResults.chunks?.map((chunk: any, index: number) => (
+                                                        <li key={index} className="border-b border-green-100 pb-2 last:border-0">
+                                                          <div className="font-medium">Section {index + 1}</div>
+                                                          {chunk.sectionTitle && (
+                                                            <div className="text-green-800">{chunk.sectionTitle}</div>
+                                                          )}
+                                                          <div className="text-green-700 mt-1 line-clamp-2">
+                                                            {chunk.text.substring(0, 100)}...
+                                                          </div>
+                                                        </li>
+                                                      ))}
+                                                    </ul>
+                                                  </div>
+                                                </CollapsibleContent>
+                                              </Collapsible>
                                             </div>
                                           </div>
                                         )}
