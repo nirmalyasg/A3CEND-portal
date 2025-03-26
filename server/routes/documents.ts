@@ -626,10 +626,10 @@ router.get("/:id/extract-assessment", async (req, res) => {
       console.log(`Text extraction completed with method: ${extractionMethod}, quality score: ${textQualityScore.toFixed(1)}/100`);
     } catch (extractionError) {
       console.error("Unhandled error during text extraction:", extractionError);
-      if (document.metadata?.description) {
-        textContent = `Assessment title: ${document.title}\nDescription: ${document.metadata.description}`;
+      if (userDocument.metadata?.description) {
+        textContent = `Assessment title: ${userDocument.title}\nDescription: ${userDocument.metadata.description}`;
       } else {
-        textContent = `Assessment document titled: ${document.title}. Error extracting content: ${extractionError instanceof Error ? extractionError.message : 'Unknown error'}`;
+        textContent = `Assessment document titled: ${userDocument.title}. Error extracting content: ${extractionError instanceof Error ? extractionError.message : 'Unknown error'}`;
       }
     }
 
@@ -688,11 +688,13 @@ router.get("/:id/extract-assessment", async (req, res) => {
     // Even if analysis fails, we'll save some error details to the document metadata
     // so the user can see what happened and try again without losing the upload
     try {
+      // Get the document ID from the route params since userDocument might be out of scope in catch block
+      const documentId = parseInt(req.params.id);
       // Get the existing document data
       const existingDoc = await db
         .select()
         .from(userDocuments)
-        .where(eq(userDocuments.id, userDocument.id))
+        .where(eq(userDocuments.id, documentId))
         .limit(1);
       
       if (existingDoc && existingDoc[0]) {
@@ -714,9 +716,9 @@ router.get("/:id/extract-assessment", async (req, res) => {
             metadata: errorMetadata,
             updatedAt: new Date()
           })
-          .where(eq(userDocuments.id, userDocument.id));
+          .where(eq(userDocuments.id, documentId));
         
-        console.log("Updated document with error information:", userDocument.id);
+        console.log("Updated document with error information:", documentId);
       }
     } catch (metadataError) {
       console.error("Failed to update document with error information:", metadataError);
@@ -731,7 +733,7 @@ router.get("/:id/extract-assessment", async (req, res) => {
       success: false,
       message: errorMessage,
       details: {
-        documentId: userDocument.id,
+        documentId: documentId,
         documentSaved: true,
         errorType: error instanceof Error ? error.constructor.name : 'Unknown',
         canRetry: true
