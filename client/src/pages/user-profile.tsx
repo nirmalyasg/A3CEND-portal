@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -7,9 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { HrmsProfile, TmsProfile } from "@shared/schema";
 import { 
   Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, 
-  FileText, Upload, Trash2, Sparkles, Trophy, Award, Info as InfoIcon,
-  ArrowRight, CheckCircle2, AlertCircle, ChevronDown, AlertTriangle,
-  CheckCircle, Save, FileSearch, FilePlus, Check
+  FileText, Upload, Trash2, Award, ArrowRight, 
+  CheckCircle, Save, FileSearch, Check, AlertCircle,
+  AlertTriangle, ChevronDown, Info as InfoIcon, Trophy
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,7 +21,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import { UserGoals } from "@/components/user-goals";
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
 
@@ -104,6 +103,9 @@ export default function UserProfilePage() {
       }
     }
   }
+  
+  // Determine if we just uploaded a document (to show success message)
+  const justUploaded = !!uploadedDocumentId;
   
   const [activeStep, setActiveStep] = useState<1 | 2 | 3>(initialStep);
   
@@ -521,9 +523,32 @@ export default function UserProfilePage() {
         return dateB.getTime() - dateA.getTime();
       })[0]
     : undefined;
-    
-  // Determine if we just uploaded a document (to show success message)
-  const justUploaded = !!uploadedDocumentId;
+  
+  // Render loading state
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-96">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  // Render error state if profile not found
+  if (!profile) {
+    return (
+      <DashboardLayout>
+        <div className="text-center py-8">
+          <AlertCircle className="mx-auto h-12 w-12 text-destructive mb-4" />
+          <h2 className="text-xl font-semibold mb-2">Profile Not Found</h2>
+          <p className="text-muted-foreground">
+            We couldn't load your profile information. Please try again later.
+          </p>
+        </div>
+      </DashboardLayout>
+    );
+  }
   
   return (
     <DashboardLayout>
@@ -827,7 +852,7 @@ export default function UserProfilePage() {
                     <div className="flex items-center gap-3 mb-4">
                       <div className={`rounded-full w-8 h-8 flex items-center justify-center 
                         ${activeStep > 1 ? 'bg-green-500 text-white' : 'bg-primary text-white'}`}>
-                        {activeStep > 1 ? <CheckCircle2 className="h-5 w-5" /> : "1"}
+                        {activeStep > 1 ? <CheckCircle className="h-5 w-5" /> : "1"}
                       </div>
                       <h3 className="text-lg font-semibold">
                         Step 1: Upload Assessment Report
@@ -844,7 +869,7 @@ export default function UserProfilePage() {
                           <div className="flex items-center gap-2 mb-4">
                             {hasAssessmentReports ? (
                               <div className="flex items-center gap-2 text-green-600">
-                                <CheckCircle2 className="h-5 w-5" />
+                                <CheckCircle className="h-5 w-5" />
                                 <span>Assessment report uploaded</span>
                               </div>
                             ) : (
@@ -898,7 +923,7 @@ export default function UserProfilePage() {
                               {justUploaded && (
                                 <div className="p-4 bg-green-50 border border-green-200 rounded-md text-green-800 mb-4">
                                   <div className="flex items-start gap-3">
-                                    <CheckCircle2 className="h-5 w-5 mt-0.5 flex-shrink-0 text-green-600" />
+                                    <CheckCircle className="h-5 w-5 mt-0.5 flex-shrink-0 text-green-600" />
                                     <div>
                                       <p className="font-medium">Assessment Report Uploaded Successfully!</p>
                                       <p className="text-sm mt-1">
@@ -951,7 +976,7 @@ export default function UserProfilePage() {
                           : activeStep === 2 
                             ? 'bg-primary text-white' 
                             : 'bg-gray-200 text-gray-500'}`}>
-                        {activeStep > 2 ? <CheckCircle2 className="h-5 w-5" /> : "2"}
+                        {activeStep > 2 ? <CheckCircle className="h-5 w-5" /> : "2"}
                       </div>
                       <h3 className={`text-lg font-semibold ${activeStep < 2 ? 'text-gray-400' : ''}`}>
                         Step 2: Review Assessment Insights
