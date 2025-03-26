@@ -145,7 +145,7 @@ export function registerRoutes(app: Express): Server {
   // Mount debug assessment tools (admin only)
   app.use("/api/debug-assessment", debugAssessmentRouter);
   
-  // Mount improved debug assessment tools (admin only)
+  // Mount improved debug assessment tools (authentication required)
   app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);
 
   // Courses endpoints
