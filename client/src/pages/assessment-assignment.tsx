@@ -89,10 +89,17 @@ export default function AssessmentAssignmentPage() {
     enabled: !isNaN(assignmentId),
   });
   
+  // Query for self-assessment response - must be unconditional to avoid React hooks error
+  const { data: selfAssessmentResponse } = useQuery<{ success: boolean, data: any }>({
+    queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`],
+    enabled: !isNaN(assignmentId),
+  });
+  
   const assignment = assignmentResponse?.data;
+  // Check if there's a self-assessment response (also must be unconditional)
+  const hasSelfAssessmentResponse = !!(selfAssessmentResponse?.success && selfAssessmentResponse?.data);
 
   // Mutations for respondent management and report generation
-
   const sendReminderMutation = useMutation({
     mutationFn: async (respondentId: number) => {
       return apiRequest(
@@ -191,7 +198,6 @@ export default function AssessmentAssignmentPage() {
   });
 
   // Handle actions for respondent management
-
   const handleSendReminder = (respondentId: number) => {
     sendReminderMutation.mutate(respondentId);
   };
@@ -255,15 +261,6 @@ export default function AssessmentAssignmentPage() {
       </DashboardLayout>
     );
   }
-
-  // Query for self-assessment response - needs to be before any conditional returns
-  const { data: selfAssessmentResponse } = useQuery<{ success: boolean, data: any }>({
-    queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`],
-    enabled: !!assignmentId,
-  });
-  
-  // Check if there's a self-assessment response
-  const hasSelfAssessmentResponse = !!(selfAssessmentResponse?.success && selfAssessmentResponse?.data);
   
   const isAssessmentCompleted = assignment.status === "completed";
   const isReportAvailable = !!assignment.report;
