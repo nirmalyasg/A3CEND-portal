@@ -45,6 +45,7 @@ type ReportData = {
       respondentId: number;
       relationship: string;
       rating: number;
+      comments?: string;
     }[];
   }[];
   relationshipBreakdown?: {
@@ -151,8 +152,8 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     commonRelationships.forEach(rel => {
       if (!relationshipData[rel] && currentQuestion.averageRating > 0) {
         // If we're missing data for a common relationship but have other ratings,
-        // we'll mark these as null so they appear as empty in the chart
-        relationshipData[rel] = null;
+        // mark it as 0 so it appears in the chart but shows no rating
+        relationshipData[rel] = 0;
       }
     });
     
@@ -233,25 +234,32 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
       <Card>
         <CardHeader className="pb-0 border-b">
           <div className="flex justify-between items-center">
-            <Badge variant="outline" className="text-md font-semibold">{currentQuestion.category}</Badge>
-            <div className="text-sm text-muted-foreground">
-              Question {currentQuestionIndex + 1} of {questions.length}
+            <div className="flex items-center space-x-2">
+              <ChevronLeft className="h-5 w-5 cursor-pointer" onClick={goToPrevious} />
+              <div className="text-sm font-medium">
+                Question {currentQuestionIndex + 1} of {questions.length}
+              </div>
+              <ChevronRight className="h-5 w-5 cursor-pointer" onClick={goToNext} />
             </div>
           </div>
-          <CardTitle className="text-lg mt-2 mb-4">{currentQuestion.question}</CardTitle>
+          {/* Question prominently displayed */}
+          <CardTitle className="text-xl mt-4 mb-2">{currentQuestion.question}</CardTitle>
+          <div className="mb-2">
+            <Badge variant="outline" className="text-md font-semibold">{currentQuestion.category}</Badge>
+          </div>
         </CardHeader>
         
         <CardContent className="pt-6">
-          {/* Title for the chart showing question and competency */}
+          {/* Main Title for the chart */}
           <div className="text-center mb-4">
-            <h3 className="text-lg font-medium">Rating Comparison</h3>
-            <p className="text-sm text-muted-foreground">
+            <h3 className="text-xl font-medium">Rating Comparison</h3>
+            <p className="text-sm text-muted-foreground mt-1">
               Competency: <span className="font-medium">{currentQuestion.category}</span>
             </p>
           </div>
           
           {/* Bar chart comparing ratings by relationship */}
-          <div className="w-full h-[300px] bg-white rounded-lg mb-4">
+          <div className="w-full h-[300px] bg-white rounded-lg mb-6">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
@@ -268,6 +276,33 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                 <Bar dataKey="Direct Report" fill="#ff8042" name="Direct Report" />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+          
+          {/* Feedback Section */}
+          <div className="mt-6 border-t pt-4">
+            <h4 className="text-lg font-semibold mb-3">Feedback from Respondents</h4>
+            <div className="space-y-4">
+              {currentQuestion.relationshipRatings && currentQuestion.relationshipRatings
+                .filter(r => r.relationship !== 'self' && r.comments)
+                .map((response, index) => (
+                  <div key={index} className="bg-gray-50 p-4 rounded-lg">
+                    <div className="flex justify-between items-center mb-2">
+                      <div className="font-medium">{formatRelationship(response.relationship)}</div>
+                      <Badge variant={response.rating >= 4 ? "default" : response.rating >= 3 ? "outline" : "destructive"}>
+                        Rating: {response.rating.toFixed(1)}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-gray-700">{response.comments || "No additional comments provided."}</p>
+                  </div>
+                ))}
+              
+              {(!currentQuestion.relationshipRatings || 
+                !currentQuestion.relationshipRatings.some(r => r.relationship !== 'self' && r.comments)) && (
+                <div className="text-center py-4 text-gray-500">
+                  No written feedback provided for this question.
+                </div>
+              )}
+            </div>
           </div>
           
           {/* Navigation buttons */}
