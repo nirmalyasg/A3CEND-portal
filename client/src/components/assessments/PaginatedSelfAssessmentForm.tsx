@@ -282,11 +282,12 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
             rating: response.rating?.toString() || "",
             comments: response.comments || ""
           })),
-          isFinalSubmission: true // Flag to mark this as a final submission
+          isDraft: false // Explicitly set isDraft to false for final submission
         }),
       });
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Final submission success response:", data);
       toast({
         title: "Assessment completed",
         description: "Your assessment has been submitted successfully and is now locked.",
@@ -297,6 +298,11 @@ export default function PaginatedSelfAssessmentForm({ assessmentId, assignmentId
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}/self-assessment`] });
+      
+      // Force refetch the assignment to update status
+      setTimeout(() => {
+        queryClient.refetchQueries({ queryKey: [`/api/assessments-360/assignments/${assignmentId}`] });
+      }, 500);
     },
     onError: (error: Error) => {
       toast({

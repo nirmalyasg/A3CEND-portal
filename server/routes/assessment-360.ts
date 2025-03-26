@@ -697,8 +697,10 @@ assessment360Router.post("/assignments/:id/self-assessment", requireAuth, async 
     console.log(`[360 Router] Existing self-assessment: ${existingSelfAssessment ? 'Found' : 'Not found'}`);
     
     // Check if this is a draft save or final submission
-    const isDraft = req.body.isDraft === true;
-    console.log(`[360 Router] Request type: ${isDraft ? 'Draft save' : 'Final submission'}`);
+    // Check if this is a draft submission - look for explicit isDraft=true OR isDraft=false
+    // If nothing is specified, default to draft mode
+    const isDraft = req.body.isDraft !== false; // Default to draft mode unless explicitly set to false
+    console.log(`[360 Router] Request type: ${isDraft ? 'Draft save' : 'Final submission'}, isDraft value:`, req.body.isDraft);
     
     // Validate response data
     // Frontend sends data as "responses" array, format it for storage
