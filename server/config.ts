@@ -7,6 +7,26 @@ if (!AWS_ROLE_ARN) {
   console.warn("Warning: AWS_ROLE_ARN is not set. Knowledge base creation will fail.");
 }
 
+// Application URL configuration
+// This determines the base URL for links in emails and other external communications
+export function getAppBaseUrl(): string {
+  // First check if BASE_URL is explicitly configured
+  if (process.env.BASE_URL) {
+    return process.env.BASE_URL;
+  }
+  
+  // Check if we're in a Replit environment with a domain
+  if (process.env.REPL_ID && process.env.REPL_SLUG) {
+    return `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`;
+  }
+  
+  // Default to localhost with port 5000 (our server port)
+  return 'https://learning-catalyst.jd1974.repl.co';
+}
+
+// Get the current app's base URL
+export const APP_BASE_URL = getAppBaseUrl();
+
 // AWS Bedrock Models
 export const BEDROCK_MODELS = [
   "anthropic.claude-v2",

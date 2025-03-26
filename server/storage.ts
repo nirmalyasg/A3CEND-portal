@@ -1051,11 +1051,11 @@ export class DatabaseStorage implements IStorage {
       
       if (assignment && assignment.assignedToUser && assignment.assessment) {
         const { sendAssessmentInvitation } = await import('./utils/email');
+        const { APP_BASE_URL } = await import('./config');
         
         // Build the invitation link
         // Don't include the /api/ path in the link since it's a direct frontend route
-        const baseUrl = process.env.BASE_URL || `http://localhost:5000`;
-        const invitationLink = `${baseUrl}/respond/${token}`;
+        const invitationLink = `${APP_BASE_URL}/respond/${token}`;
         
         // Send the invitation email
         await sendAssessmentInvitation(
@@ -1144,11 +1144,11 @@ export class DatabaseStorage implements IStorage {
       
       if (assignment && assignment.assignedToUser && assignment.assessment) {
         const { sendAssessmentReminder } = await import('./utils/email');
+        const { APP_BASE_URL } = await import('./config');
         
         // Build the invitation link
         // Don't include the /api/ path in the link since it's a direct frontend route
-        const baseUrl = process.env.BASE_URL || `http://localhost:5000`;
-        const invitationLink = `${baseUrl}/respond/${respondent.invitationToken}`;
+        const invitationLink = `${APP_BASE_URL}/respond/${respondent.invitationToken}`;
         
         // Send the reminder email
         await sendAssessmentReminder(
