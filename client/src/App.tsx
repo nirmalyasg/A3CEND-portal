@@ -45,6 +45,7 @@ import ElearningPage from "@/pages/elearning-page";
 import TeamsConfigPage from "@/pages/teams-config";
 import EmailTestPage from "@/pages/email-test";
 import LomingerImportPage from "@/pages/lominger-import";
+import AssessmentInsightsTest from "@/pages/assessment-insights-test";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
