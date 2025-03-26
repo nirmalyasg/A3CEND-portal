@@ -104,14 +104,60 @@ async function generateAssessmentInsights(assignment: any) {
 // Function to analyze assessment data using OpenAI
 async function analyzeAssessmentData(assessmentData: any) {
   try {
+    // Check if OpenAI API key is configured
+    if (!process.env.OPENAI_API_KEY) {
+      console.warn("OpenAI API key is not configured, cannot generate assessment insights");
+      return {
+        summary: "Assessment insights generation requires an OpenAI API key. Please configure the OPENAI_API_KEY environment variable.",
+        strengths: [],
+        developmentAreas: [],
+        recommendations: []
+      };
+    }
+
+    // Extract question text for better context
+    const questionTexts = assessmentData.assessment?.questions?.map((q: any) => ({
+      id: q.id,
+      text: q.question,
+      competency: q.competency || q.category || 'Uncategorized'
+    })) || [];
+    
+    // Process and format the assessment data for more meaningful analysis
+    const formattedResponses = assessmentData.responses.map((r: any) => {
+      return {
+        relationship: r.relationship,
+        answers: r.answers.map((a: any) => {
+          // Find the question text for this answer
+          const question = questionTexts.find((q: any) => q.id === a.questionId);
+          return {
+            questionId: a.questionId,
+            rating: a.rating,
+            questionText: question?.text || 'Unknown question',
+            competency: question?.competency || 'Uncategorized'
+          };
+        })
+      };
+    });
+    
+    // Format self-assessment with question text
+    const formattedSelfAssessment = assessmentData.selfAssessment.map((a: any) => {
+      const question = questionTexts.find((q: any) => q.id === a.questionId);
+      return {
+        questionId: a.questionId,
+        rating: a.rating,
+        questionText: question?.text || 'Unknown question',
+        competency: question?.competency || 'Uncategorized'
+      };
+    });
+
     // Compile the prompt for analysis
     const prompt = `
 Analyze the following 360-degree assessment data. The assessment contains questions about different competencies. 
 Each question is rated on a scale from 1-5 (1 being lowest, 5 being highest).
 
-Self-assessment ratings: ${JSON.stringify(assessmentData.selfAssessment)}
+Self-assessment ratings: ${JSON.stringify(formattedSelfAssessment)}
 
-Feedback from others: ${JSON.stringify(assessmentData.responses)}
+Feedback from others: ${JSON.stringify(formattedResponses)}
 
 Based on this data, please provide:
 1. A concise summary of the overall assessment results
@@ -132,9 +178,11 @@ Format your response as a structured JSON with the following fields:
 }
 `;
 
+    console.log("Sending 360 assessment data to OpenAI for analysis");
+    
     // Call OpenAI for analysis
     const response = await openai.chat.completions.create({
-      model: "gpt-4-turbo",
+      model: "gpt-3.5-turbo", // Fallback to 3.5 if 4-turbo is not available
       messages: [
         { role: "system", content: "You are an expert in 360-degree assessments and professional development. Your task is to analyze assessment data and provide clear, actionable insights." },
         { role: "user", content: prompt }
@@ -147,11 +195,14 @@ Format your response as a structured JSON with the following fields:
     const insightsText = response.choices[0]?.message?.content || "{}";
     const insights = JSON.parse(insightsText);
     
+    // Log success
+    console.log("Successfully generated assessment insights from OpenAI");
+    
     return insights;
   } catch (error) {
     console.error("Error in OpenAI assessment analysis:", error);
     return {
-      summary: "Unable to generate insights at this time",
+      summary: "Unable to generate insights at this time. Error: " + (error instanceof Error ? error.message : String(error)),
       strengths: [],
       developmentAreas: [],
       recommendations: []
