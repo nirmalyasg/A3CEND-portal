@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import fs from 'fs';
 import { db } from "../db";
 import { storage } from "../storage";
 import { requireAuth } from "../middleware/auth";
@@ -10,6 +11,7 @@ import {
   analyzeDocumentChunks,
   preprocessPdfText
 } from "../utils/openai";
+import { parsePdf } from "../utils/pdf-parser";
 
 export const assessmentInsightsRouter = Router();
 
@@ -154,11 +156,18 @@ async function processUploadedPdfAssessment(assignment: any): Promise<any> {
         
         const pdfBuffer = await getFileContentFromS3(fileKey) as Buffer;
         
-        // Extract text from PDF using multiple methods if needed
+        // Check if buffer exists and has content
+        if (!pdfBuffer || pdfBuffer.length === 0) {
+          console.error("PDF buffer is empty after loading from S3");
+          throw new Error("Received empty PDF file or failed to load from S3");
+        }
+        
+        console.log(`Parsing PDF buffer from S3 with size: ${pdfBuffer.length} bytes`);
+          
+        // Extract text from PDF using our custom parser wrapper
         try {
-          // Primary extraction method
-          const { default: pdfParse } = await import('pdf-parse');
-          const pdfData = await pdfParse(pdfBuffer, {
+          // Use our improved PDF parser that handles debug mode issues
+          const pdfData = await parsePdf(pdfBuffer, {
             // Set PDF.js rendering options for better text extraction
             pagerender: function(pageData: any) {
               // Return text using the built-in text extraction
@@ -170,17 +179,17 @@ async function processUploadedPdfAssessment(assignment: any): Promise<any> {
           });
           
           pdfContent = pdfData.text;
-          extractionMethod = "pdf-parse";
+          extractionMethod = "pdf-parser";
           
-          console.log(`Successfully extracted ${pdfContent.length} characters from PDF using pdf-parse`);
+          console.log(`Successfully extracted ${pdfContent.length} characters from PDF using improved parser`);
           
           // If primary extraction returned very little text, try alternate method
           if (pdfContent.length < 500 && pdfBuffer.length > 10000) {
-            console.log("Primary extraction yielded limited text. Trying backup method...");
+            console.log("Primary extraction yielded limited text. Checking if PDF might be scanned/image-based...");
             
-            // Here we would implement a fallback extraction method if needed
-            // For now, we'll use what we have but log the issue
-            console.log("No backup extraction method available - using primary result");
+            // Log detailed buffer information for debugging
+            console.log(`PDF buffer info: size=${pdfBuffer.length}, starts with ${pdfBuffer.slice(0, 20).toString('hex')}`);
+            console.log(`PDF metadata: ${JSON.stringify(pdfData.info || {})}, pages: ${pdfData.numpages}`);
           }
         } catch (pdfParseError) {
           console.error("Error in PDF parsing:", pdfParseError);
