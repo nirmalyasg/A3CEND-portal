@@ -29,6 +29,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { z } from "zod";
 import React from 'react';
+import { AssessmentInsightsCard } from "@/components/assessment-insights";
 
 const ASSESSMENT_TYPES = ["quiz", "project", "peer-review", "360-assessment", "external"] as const;
 
@@ -72,11 +73,37 @@ export default function AssessmentDetailsPage() {
   const [isImporting, setIsImporting] = useState(false);
   const [showAllQuestions, setShowAllQuestions] = useState(false);
   const assessmentId = params.id ? parseInt(params.id) : NaN;
+  const [is360Assessment, setIs360Assessment] = useState(false);
 
-  const { data: assessment, isLoading } = useQuery<Assessment>({
+  // First try to fetch standard assessment
+  const { 
+    data: standardAssessment, 
+    isLoading: isLoadingStandard,
+    isError: isErrorStandard 
+  } = useQuery({
     queryKey: [`/api/assessments/${assessmentId}`],
     enabled: !isNaN(assessmentId),
+    retry: 1,
+    onError: () => {
+      console.log("Standard assessment not found, will try 360 assessment endpoint");
+      setIs360Assessment(true);
+    }
   });
+
+  // If standard assessment not found, try 360 assessment
+  const { 
+    data: assessment360Response,
+    isLoading: isLoading360
+  } = useQuery({
+    queryKey: [`/api/assessments-360/${assessmentId}`],
+    enabled: !isNaN(assessmentId) && is360Assessment,
+  });
+  
+  // Combine data from both queries
+  const assessment = is360Assessment 
+    ? assessment360Response?.success ? assessment360Response.data : undefined 
+    : standardAssessment;
+  const isLoading = is360Assessment ? isLoading360 : isLoadingStandard;
 
   // Update skills query to use the framework endpoint
   const { data: skills } = useQuery<Skill[]>({
@@ -151,8 +178,12 @@ export default function AssessmentDetailsPage() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: AssessmentFormValues) => {
+      const endpoint = is360Assessment 
+        ? `/api/assessments-360/${assessmentId}` 
+        : `/api/assessments/${assessmentId}`;
+      
       return apiRequest(
-        `/api/assessments/${assessmentId}`,
+        endpoint,
         {
           method: "PATCH", 
           body: JSON.stringify(data)
@@ -160,7 +191,9 @@ export default function AssessmentDetailsPage() {
       );
     },
     onSuccess: () => {
+      // Invalidate both regular and 360 assessment endpoints
       queryClient.invalidateQueries({ queryKey: [`/api/assessments/${assessmentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/${assessmentId}`] });
       setEditDialogOpen(false);
       toast({ title: "Assessment updated successfully" });
     },
@@ -193,8 +226,12 @@ export default function AssessmentDetailsPage() {
         }
       }
 
+      const endpoint = is360Assessment 
+        ? `/api/assessments-360/${assessmentId}` 
+        : `/api/assessments/${assessmentId}`;
+        
       return apiRequest(
-        `/api/assessments/${assessmentId}`,
+        endpoint,
         {
           method: "PATCH", 
           body: JSON.stringify({
@@ -209,7 +246,9 @@ export default function AssessmentDetailsPage() {
       );
     },
     onSuccess: () => {
+      // Invalidate both regular and 360 assessment endpoints
       queryClient.invalidateQueries({ queryKey: [`/api/assessments/${assessmentId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/assessments-360/${assessmentId}`] });
       setCsvImportDialogOpen(false);
       setIsImporting(false);
       toast({ 
@@ -543,6 +582,13 @@ export default function AssessmentDetailsPage() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Show 360 Assessment Insights Card if this is a 360 assessment */}
+          {is360Assessment && (
+            <div className="mb-6">
+              <AssessmentInsightsCard assessmentId={assessmentId} />
+            </div>
+          )}
 
           {assessmentSkills.length > 0 && (
             <Card>
