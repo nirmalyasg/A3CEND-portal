@@ -113,8 +113,14 @@ router.post("/test-pdf-processing", requireAuth, requireAdmin, async (req: Reque
     // Extract text from PDF
     let pdfText: string;
     try {
-      const { default: pdfParse } = await import('pdf-parse');
-      const pdfData = await pdfParse(pdfFile.data);
+      // Configure pdf-parse with proper options to avoid file system access issues
+      const pdfParse = require('pdf-parse');
+      const pdfData = await pdfParse(pdfFile.data, {
+        // Skip rendering annotations to avoid file system access
+        rendererType: 'none', 
+        // Skip loading external files
+        disableMD5: true
+      });
       pdfText = pdfData.text;
       console.log(`Raw PDF text extracted: ${pdfText.length} chars`);
     } catch (pdfError) {
