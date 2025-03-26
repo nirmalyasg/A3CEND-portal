@@ -59,6 +59,23 @@ export default function UserProfilePage() {
     enabled: !!user?.id,
   });
   
+  // Fetch user's 360 assessment assignments
+  const { data: assessmentAssignmentsData, isLoading: isLoadingAssessments } = useQuery<{ success: boolean, data: any[] }>({
+    queryKey: ['/api/assessments-360/user/assignments'],
+    enabled: !!user?.id,
+  });
+  
+  // Get the most recent completed assessment assignment
+  const mostRecentAssignment = assessmentAssignmentsData?.data?.length > 0 
+    ? [...assessmentAssignmentsData.data]
+      .filter(assignment => assignment.status === "completed" && assignment.report)
+      .sort((a, b) => {
+        const dateA = a.completedAt ? new Date(a.completedAt) : new Date(0);
+        const dateB = b.completedAt ? new Date(b.completedAt) : new Date(0);
+        return dateB.getTime() - dateA.getTime();
+      })[0]
+    : undefined;
+  
   // Determine active step without useEffect
   let initialStep: 1 | 2 | 3 = 1;
   
@@ -306,6 +323,35 @@ export default function UserProfilePage() {
     <DashboardLayout>
       <div className="container mx-auto py-8">
         <h1 className="text-2xl font-bold mb-6">Profile & Goals</h1>
+
+        {/* 360-Degree Assessment Results at the top */}
+        {mostRecentAssignment && (
+          <div className="mb-8">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Award className="h-5 w-5 text-primary" />
+                  Your 360-Degree Assessment Results
+                </CardTitle>
+                <CardDescription>
+                  Analysis of your most recent 360-degree assessment completed on {' '}
+                  {mostRecentAssignment.completedAt 
+                    ? new Date(mostRecentAssignment.completedAt).toLocaleDateString() 
+                    : 'N/A'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isLoadingAssessments ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <AssessmentInsightsCard assessmentId={mostRecentAssignment.id} />
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         <div className="grid gap-6">
           {/* Development Journey Card */}
