@@ -674,10 +674,17 @@ async function analyzeAssessmentChunk(
   developmentAreas: string[];
   recommendations: string[];
 }> {
+  console.log("==== CHUNK ANALYSIS START ====");
+  console.log(`Analyzing chunk of length: ${chunkText.length} chars`);
+  if (contextHint) {
+    console.log(`Context hint: ${contextHint}`);
+  }
+  
   try {
     // Validate content
     if (!chunkText || chunkText.length < 100) {
-      throw new Error(`Content too short to analyze (${chunkText.length} chars)`);
+      console.warn(`Content too short to analyze (${chunkText?.length || 0} chars)`);
+      throw new Error(`Content too short to analyze (${chunkText?.length || 0} chars)`);
     }
     
     // Add context to system prompt
@@ -704,8 +711,10 @@ Guidelines:
 - Identify patterns across different sections if present
 - Ensure recommendations directly address development areas`;
 
+    console.log("Preparing API request to OpenAI...");
+    
     // Timeout handling
-    const timeoutDuration = 60000; // 60 seconds
+    const timeoutDuration = 90000; // 90 seconds
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => {
         reject(new Error(`OpenAI request timed out after ${timeoutDuration/1000} seconds`));
@@ -713,6 +722,9 @@ Guidelines:
     });
     
     // Make API request
+    console.log("Making OpenAI API request using model: gpt-4...");
+    const startTime = Date.now();
+    
     const apiPromise = openai.chat.completions.create({
       model: "gpt-4",
       messages: [
@@ -725,21 +737,36 @@ Guidelines:
     });
     
     // Race against timeout
+    console.log("Waiting for OpenAI response (with timeout)...");
     const response = await Promise.race([apiPromise, timeoutPromise]);
+    const responseTime = Date.now() - startTime;
+    console.log(`Received OpenAI response in ${responseTime}ms`);
     
     const content = response.choices[0]?.message?.content;
     if (!content) {
+      console.error("Empty content in OpenAI response");
       throw new Error("Empty response from OpenAI");
     }
     
+    console.log(`Response content length: ${content.length} chars`);
+    console.log(`Response content preview: ${content.substring(0, 100)}...`);
+    
     try {
+      console.log("Parsing JSON response...");
       const result = JSON.parse(content);
       
       // Validate structure
       if (!result.summary || !Array.isArray(result.strengths) || 
           !Array.isArray(result.developmentAreas) || !Array.isArray(result.recommendations)) {
+        console.error("Invalid response structure:", result);
         throw new Error("Invalid response structure");
       }
+      
+      console.log("Successfully parsed and validated response");
+      console.log("Strengths found:", result.strengths.length);
+      console.log("Development areas found:", result.developmentAreas.length);
+      console.log("Recommendations found:", result.recommendations.length);
+      console.log("==== CHUNK ANALYSIS COMPLETE ====");
       
       return {
         summary: result.summary,
@@ -749,10 +776,13 @@ Guidelines:
       };
     } catch (parseError) {
       console.error("Failed to parse OpenAI response:", parseError);
+      console.error("Raw response content:", content);
       throw new Error("Failed to parse analysis results");
     }
   } catch (error) {
     console.error("Error in chunk analysis:", error);
+    console.error("Stack trace:", error instanceof Error ? error.stack : "No stack trace available");
+    console.log("==== CHUNK ANALYSIS ERROR ====");
     throw error;
   }
 }
@@ -768,20 +798,23 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
   developmentAreas: string[];
   recommendations: string[];
 }> {
+  console.log("==== ASSESSMENT REPORT ANALYSIS START ====");
   try {
     // Validate incoming content
     if (!assessmentContent || assessmentContent.length < 10) {
-      throw new Error(`Invalid assessment content: Too short (${assessmentContent.length} chars)`);
+      console.warn(`Invalid assessment content: Too short (${assessmentContent?.length || 0} chars)`);
+      throw new Error(`Invalid assessment content: Too short (${assessmentContent?.length || 0} chars)`);
     }
 
-    console.log("Starting assessment report analysis with text length:", assessmentContent.length);
+    console.log(`Starting assessment report analysis with text length: ${assessmentContent.length} chars`);
+    console.log(`First 100 chars of content: "${assessmentContent.substring(0, 100).replace(/\n/g, ' ')}..."`);
     
     // Document size thresholds
     const LARGE_DOC_THRESHOLD = 20000; // 20K chars - reduced from previous to enable more chunking
     
     // For very short content, analyze directly
     if (assessmentContent.length < 100) {
-      console.log("Assessment content is very short, using simple analysis");
+      console.log("Assessment content is very short, using simple placeholder analysis");
       return {
         summary: "The provided assessment document appears to be incomplete or contains minimal text. A proper analysis couldn't be performed.",
         strengths: ["Document requires review", "Unable to extract meaningful strengths from limited content"],
@@ -799,19 +832,42 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
     // For small documents, process directly
     if (assessmentContent.length < LARGE_DOC_THRESHOLD) {
       console.log(`Processing small document directly (${assessmentContent.length} chars)`);
-      return await analyzeAssessmentChunk(assessmentContent);
+      console.log("Calling analyzeAssessmentChunk...");
+      const result = await analyzeAssessmentChunk(assessmentContent);
+      console.log("Successfully completed small document analysis with result:", 
+        JSON.stringify({
+          summary: result.summary.substring(0, 50) + "...",
+          strengthsCount: result.strengths.length,
+          developmentAreasCount: result.developmentAreas.length,
+          recommendationsCount: result.recommendations.length
+        }));
+      return result;
     }
     
     // For large documents, use the chunking approach
     console.log(`Using advanced chunking for large document (${assessmentContent.length} chars)`);
+    console.log("Calling chunkDocument...");
     const chunks = chunkDocument(assessmentContent);
-    return await analyzeDocumentChunks(chunks);
+    console.log(`Generated ${chunks.length} chunks for processing`);
+    
+    console.log("Calling analyzeDocumentChunks...");
+    const result = await analyzeDocumentChunks(chunks);
+    console.log("Successfully completed large document analysis with result:", 
+      JSON.stringify({
+        summary: result.summary.substring(0, 50) + "...",
+        strengthsCount: result.strengths.length,
+        developmentAreasCount: result.developmentAreas.length,
+        recommendationsCount: result.recommendations.length
+      }));
+    console.log("==== ASSESSMENT REPORT ANALYSIS COMPLETE ====");
+    return result;
     
   } catch (error) {
     console.error("Error analyzing assessment report:", error);
+    console.error("Stack trace:", error instanceof Error ? error.stack : "No stack trace available");
     
     // For any errors, provide a graceful fallback
-    return {
+    const fallbackResult = {
       summary: "The system encountered an issue while analyzing your assessment document.",
       strengths: ["Document was processed but analysis failed to complete"],
       developmentAreas: ["System error during document analysis"],
@@ -821,6 +877,8 @@ async function analyzeAssessmentReport(assessmentContent: string): Promise<{
         `Error details: ${error instanceof Error ? error.message : "Unknown error"}`
       ]
     };
+    console.log("==== ASSESSMENT REPORT ANALYSIS ERROR - USING FALLBACK ====");
+    return fallbackResult;
   }
 }
 
