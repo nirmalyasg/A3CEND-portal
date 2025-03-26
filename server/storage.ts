@@ -1580,6 +1580,17 @@ export class DatabaseStorage implements IStorage {
           // Use fallback text if all methods fail
           questionText = questionText || "Question text missing";
           
+          // Debug relationship ratings before adding to question details
+          console.log(`[Storage] Debug - relationshipRatings for question ${id}:`, 
+                     questionData.relationshipRatings ? 
+                     `Found ${questionData.relationshipRatings.length} ratings` : 
+                     'undefined or empty');
+          
+          // Ensure we have a proper relationshipRatings array
+          const safeRelationshipRatings = Array.isArray(questionData.relationshipRatings) 
+            ? questionData.relationshipRatings 
+            : [];
+          
           questionDetails.push({
             questionId: id,
             question: questionText,
@@ -1587,7 +1598,7 @@ export class DatabaseStorage implements IStorage {
             selfRating: questionData.selfRating,
             averageRating,
             responseCounts: questionData.responseCounts,
-            relationshipRatings: questionData.relationshipRatings || [],
+            relationshipRatings: safeRelationshipRatings,
           });
         }
       }
