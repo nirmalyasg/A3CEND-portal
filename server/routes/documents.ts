@@ -685,11 +685,13 @@ router.get("/:id/extract-assessment", async (req, res) => {
   } catch (error) {
     console.error("Error extracting assessment insights:", error);
     
+    // Get the document ID from the route params at the outer scope
+    // so it's available throughout the catch block
+    const documentId = parseInt(req.params.id);
+    
     // Even if analysis fails, we'll save some error details to the document metadata
     // so the user can see what happened and try again without losing the upload
     try {
-      // Get the document ID from the route params since userDocument might be out of scope in catch block
-      const documentId = parseInt(req.params.id);
       // Get the existing document data
       const existingDoc = await db
         .select()

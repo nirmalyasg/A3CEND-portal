@@ -67,6 +67,19 @@ async function generateAssessmentInsights(assignment: any) {
   }
   
   try {
+    // Check if this is a PDF upload based assessment
+    const isPdfBasedAssessment = 
+      assignment.assessment?.type === "pdf-upload" || 
+      (assignment.report && assignment.report.reportUrl?.toLowerCase().endsWith('.pdf'));
+
+    if (isPdfBasedAssessment) {
+      console.log("Processing PDF-based assessment report");
+      return await processUploadedPdfAssessment(assignment);
+    }
+    
+    // Standard 360 assessment processing
+    console.log("Processing standard 360 assessment with responses");
+    
     // Fetch all responses for this assessment
     const responses = await storage.getAssessmentResponses(assignment.id);
     if (!responses || responses.length === 0) {
@@ -104,6 +117,73 @@ async function generateAssessmentInsights(assignment: any) {
   } catch (error) {
     console.error("Error generating assessment insights:", error);
     throw error;
+  }
+}
+
+// Process a PDF-based assessment report
+async function processUploadedPdfAssessment(assignment: any): Promise<any> {
+  try {
+    if (!assignment.report?.reportUrl) {
+      throw new Error("Assessment report URL not found");
+    }
+
+    // Get the report download URL
+    const reportUrl = assignment.report.reportUrl;
+    console.log(`Processing PDF assessment report from: ${reportUrl}`);
+    
+    // Download the report content from S3 or fetch from database
+    let pdfContent: string;
+    
+    try {
+      // Try to get the report from the assessment report table
+      if (assignment.report.reportContent) {
+        console.log("Using report content from database");
+        pdfContent = assignment.report.reportContent;
+      } else {
+        // Get the file content from S3
+        console.log("Fetching report content from S3");
+        const { getFileContentFromS3 } = await import("../utils/s3");
+        const fileKey = reportUrl.split('/').pop();
+        
+        if (!fileKey) {
+          throw new Error("Invalid report URL format");
+        }
+        
+        const pdfBuffer = await getFileContentFromS3(fileKey) as Buffer;
+        
+        // Extract text from PDF
+        const { default: pdfParse } = await import('pdf-parse');
+        const pdfData = await pdfParse(pdfBuffer);
+        pdfContent = pdfData.text;
+        
+        console.log(`Successfully extracted ${pdfContent.length} characters from PDF`);
+      }
+    } catch (downloadError) {
+      console.error("Error downloading or parsing PDF report:", downloadError);
+      throw new Error(`Failed to process PDF: ${downloadError instanceof Error ? downloadError.message : "Unknown error"}`);
+    }
+    
+    // If PDF content is too short, return error
+    if (!pdfContent || pdfContent.length < 100) {
+      return {
+        summary: "The assessment report appears to be empty or could not be processed correctly.",
+        strengths: ["PDF extraction failed"],
+        developmentAreas: ["Unable to analyze report due to extraction issues"],
+        recommendations: ["Please ensure the PDF is not password protected and contains actual text (not just images)"]
+      };
+    }
+    
+    // Process the content using our document chunking and analysis system
+    console.log(`Analyzing assessment report content (${pdfContent.length} chars)`);
+    return await analyzeAssessmentReport(pdfContent);
+  } catch (error) {
+    console.error("Error processing PDF assessment:", error);
+    return {
+      summary: "An error occurred while processing the assessment report.",
+      strengths: [],
+      developmentAreas: [],
+      recommendations: [`Technical error: ${error instanceof Error ? error.message : "Unknown error"}`]
+    };
   }
 }
 
