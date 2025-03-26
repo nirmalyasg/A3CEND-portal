@@ -46,6 +46,7 @@ import TeamsConfigPage from "@/pages/teams-config";
 import EmailTestPage from "@/pages/email-test";
 import LomingerImportPage from "@/pages/lominger-import";
 import AssessmentInsightsTest from "@/pages/assessment-insights-test";
+import AssessmentPdfTestPage from "@/pages/assessment-pdf-test";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -110,6 +111,7 @@ function AppRoutes() {
       <Route path="/email-test" element={<ProtectedRoute><EmailTestPage /></ProtectedRoute>} />
       <Route path="/lominger-import" element={<ProtectedRoute><LomingerImportPage /></ProtectedRoute>} />
       <Route path="/assessment-insights-test" element={<ProtectedRoute><AssessmentInsightsTest /></ProtectedRoute>} />
+      <Route path="/assessment-pdf-test" element={<ProtectedRoute><AssessmentPdfTestPage /></ProtectedRoute>} />
       
       {/* Assessment Respondent Route (Not Protected) */}
       <Route path="/respond/:token" element={<AssessmentRespondPage />} />

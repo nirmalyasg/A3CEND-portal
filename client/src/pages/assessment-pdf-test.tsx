@@ -196,7 +196,7 @@ export default function AssessmentPdfTestPage() {
           >
             {isProcessing ? (
               <>
-                <LoadingSpinner size="xs" className="mr-2" />
+                <LoadingSpinner size="sm" className="mr-2" />
                 Processing...
               </>
             ) : 'Process PDF (Chunking)'}
@@ -209,7 +209,7 @@ export default function AssessmentPdfTestPage() {
           >
             {isAnalyzing ? (
               <>
-                <LoadingSpinner size="xs" className="mr-2" />
+                <LoadingSpinner size="sm" className="mr-2" />
                 Analyzing...
               </>
             ) : 'Full PDF Analysis'}
