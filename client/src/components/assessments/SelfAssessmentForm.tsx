@@ -284,6 +284,17 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
 
   const onSubmit = (data: ResponseFormValues) => {
     console.log("Form submitted with values:", data);
+    
+    // Prevent submission if the form is completed
+    if (isCompleted) {
+      toast({
+        title: "Form is locked",
+        description: "This assessment has been completed and cannot be modified.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     // Add validation to check if at least one question has a rating
     if (!data.responses.some(response => response.rating && response.rating !== "")) {
       toast({
