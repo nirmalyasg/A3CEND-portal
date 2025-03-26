@@ -1,22 +1,46 @@
-// Simple script to test OpenAI API connectivity
-import { openai, testOpenAIAccess } from './server/utils/openai-client.js';
+// Direct test script to check OpenAI API connectivity
+import OpenAI from 'openai';
 
-async function testOpenAIConnection() {
-  console.log('Testing OpenAI API connection...');
+async function testOpenAIDirectly() {
+  console.log('Testing OpenAI API connection directly...');
   
   try {
-    const result = await testOpenAIAccess();
-    console.log('Test result:', result);
+    const openai = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY
+    });
     
-    if (result.success) {
-      console.log('✅ OpenAI API connection successful!');
-    } else {
-      console.log('❌ OpenAI API connection failed:', result.message);
+    console.log('API Key length:', process.env.OPENAI_API_KEY?.length);
+    console.log('API Key prefix:', process.env.OPENAI_API_KEY?.substring(0, 5) + '...');
+    
+    if (!process.env.OPENAI_API_KEY) {
+      console.log('❌ OPENAI_API_KEY is not set or is empty');
+      return;
     }
+    
+    console.log('Attempting API call to OpenAI...');
+    
+    const response = await openai.chat.completions.create({
+      model: "gpt-3.5-turbo",
+      messages: [
+        { role: "system", content: "You are a helpful assistant." },
+        { role: "user", content: "Hello, this is a test message. Please respond with 'OpenAI API is working correctly.'" }
+      ],
+      max_tokens: 20
+    });
+    
+    const content = response.choices[0]?.message?.content || "";
+    console.log('OpenAI Response:', content);
+    console.log('✅ OpenAI API connection successful!');
   } catch (error) {
-    console.error('Error testing OpenAI API:', error);
+    console.error('❌ OpenAI API Error:', error);
+    console.error('Error details:', error.message);
+    if (error.response) {
+      console.error('Status:', error.response.status);
+      console.error('Headers:', error.response.headers);
+      console.error('Body:', error.response.data);
+    }
   }
 }
 
 // Run the test
-testOpenAIConnection();
+testOpenAIDirectly();
