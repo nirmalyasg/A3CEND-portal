@@ -538,7 +538,9 @@ export default function UserProfilePage() {
                         {mostRecentAssessment?.metadata?.assessmentInsights ? (
                           <div className="space-y-4">
                             {/* New Assessment Insights Card component */}
-                            <AssessmentInsightsCard userId={user?.id || 0} />
+                            <AssessmentInsightsCard 
+                              insights={mostRecentAssessment?.metadata?.assessmentInsights} 
+                            />
                             
                             {activeStep === 2 && (
                               <div className="pt-4 flex justify-end">
