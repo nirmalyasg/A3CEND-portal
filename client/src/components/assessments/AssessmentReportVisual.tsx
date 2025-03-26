@@ -48,12 +48,15 @@ type AssessmentReportVisualProps = {
 export function AssessmentReportVisual({ report, onDownload, isDownloading }: AssessmentReportVisualProps) {
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   
-  // Process data for comparison chart
-  const getComparisonData = () => {
+  // Set initial category on first render using useEffect
+  React.useEffect(() => {
     if (!selectedCategory && report.categoryScores.length > 0) {
       setSelectedCategory(report.categoryScores[0].category);
     }
-    
+  }, [report.categoryScores, selectedCategory]);
+  
+  // Process data for comparison chart
+  const getComparisonData = () => {
     // Filter questions for selected category
     let filteredQuestions = selectedCategory 
       ? report.questionDetails.filter(q => q.category === selectedCategory)
