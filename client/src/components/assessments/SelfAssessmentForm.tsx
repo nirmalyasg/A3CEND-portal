@@ -147,50 +147,61 @@ export default function SelfAssessmentForm({ assessmentId, assignmentId, status 
           console.log("Found answers in direct array:", existingAnswers.length);
         }
         
-        // Only proceed if we have something to work with
-        if (existingAnswers && existingAnswers.length > 0) {
-          console.log("Processing", existingAnswers.length, "existing answers");
+        // Debug the actual structure
+        console.log("Existing response structure:", JSON.stringify(existingResponseData.data, null, 2));
+        
+        // Only proceed if we have the assessment data and questions
+        if (assessmentData?.success && assessmentData?.data?.questions) {
+          const questions = assessmentData.data.questions;
+          console.log("Have questions, preparing to fill form with existing data");
           
-          // Get current form values which should have the questions structure
-          const currentResponses = form.getValues().responses;
-          
-          if (currentResponses && currentResponses.length > 0) {
-            // Map the existing responses to the form structure
-            const formattedResponses = currentResponses.map(response => {
-              // Find the matching answer for this question
-              const existingAnswer = existingAnswers.find(
-                (answer: any) => Number(answer.questionId) === Number(response.questionId)
-              );
-              
-              if (existingAnswer) {
-                // Get the rating, which could be stored in different properties
-                const rating = existingAnswer.rating || 
-                               existingAnswer.answer || 
-                               "";
-                
-                return {
-                  questionId: response.questionId,
-                  rating: rating.toString(),
-                  comments: existingAnswer.comments || "",
-                };
-              }
-              
-              return response;
-            });
+          // Create responses array from scratch based on questions
+          const formattedResponses = questions.map((question: Question) => {
+            // Find matching answer in the existing response
+            let matchedAnswer: any = null;
             
-            console.log("Updating form with", formattedResponses.length, "formatted responses");
-            form.reset({ responses: formattedResponses });
-          } else {
-            console.warn("Cannot update form - no current response structure available");
-          }
+            // Check for answers in responseData
+            if (existingResponseData.data.responseData?.answers) {
+              matchedAnswer = existingResponseData.data.responseData.answers.find(
+                (a: any) => Number(a.questionId) === Number(question.id)
+              );
+            }
+            
+            // If no match in responseData, look elsewhere
+            if (!matchedAnswer) {
+              // This could be different formats based on how responses are stored
+              matchedAnswer = existingAnswers.find(
+                (a: any) => Number(a.questionId) === Number(question.id)
+              );
+            }
+            
+            if (matchedAnswer) {
+              console.log(`Found existing answer for question ID ${question.id}:`, matchedAnswer);
+              return {
+                questionId: question.id,
+                rating: (matchedAnswer.answer || matchedAnswer.rating || "").toString(),
+                comments: matchedAnswer.comments || "",
+              };
+            }
+            
+            // No existing answer, return empty response for this question
+            return {
+              questionId: question.id,
+              rating: "",
+              comments: "",
+            };
+          });
+          
+          console.log("Updating form with", formattedResponses.length, "formatted responses");
+          form.reset({ responses: formattedResponses });
         } else {
-          console.log("No existing answers found to prefill the form");
+          console.warn("Cannot update form - no questions data available");
         }
       } catch (error) {
         console.error("Error processing existing response data:", error);
       }
     }
-  }, [existingResponseData, form]);
+  }, [existingResponseData, assessmentData, form]);
 
   const submitMutation = useMutation({
     mutationFn: async (data: ResponseFormValues) => {
