@@ -265,21 +265,20 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   const getQuestionChartData = () => {
     const selfRating = currentQuestion.selfRating || 0;
     
-    console.log('[Report] Processing question data for chart:', { 
-      questionId: currentQuestion.questionId,
-      category: currentQuestion.category,
-      selfRating
-    });
+    console.log('[Report Debug] Processing question data for chart. Current question:', currentQuestion);
     
-    // Calculate the average rating from all other respondents (excluding self)
-    let othersRatingTotal = 0;
+    // If the report doesn't have relationshipRatings data, use the averageRating instead
+    let othersAverage = 0;
     let othersRatingCount = 0;
-    
-    // Collect all individual responses for the feedback section
     const allResponses: { relationship: string; rating: number; comments?: string; }[] = [];
     
-    // Process all relationship ratings
+    // Check if we have relationship ratings data
     if (currentQuestion.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
+      console.log('[Report Debug] Found relationship ratings:', currentQuestion.relationshipRatings);
+      
+      // Calculate total from relationship ratings
+      let othersRatingTotal = 0;
+      
       currentQuestion.relationshipRatings.forEach(r => {
         // Skip self ratings for the "Others" calculation
         if (r.relationship !== 'self') {
@@ -294,14 +293,23 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
           });
         }
       });
+      
+      // Calculate the others average rating from relationship ratings
+      othersAverage = othersRatingCount > 0 
+        ? parseFloat((othersRatingTotal / othersRatingCount).toFixed(1)) 
+        : 0;
+        
+      console.log('[Report Debug] Calculated othersAverage from relationship ratings:', othersAverage);
+    } else {
+      // If no relationship ratings, use the averageRating directly
+      othersAverage = currentQuestion.averageRating || 0;
+      othersRatingCount = Object.values(currentQuestion.responseCounts || {}).reduce((sum, count) => sum + count, 0);
+      
+      console.log('[Report Debug] Using averageRating as fallback:', othersAverage);
+      console.log('[Report Debug] Response counts:', currentQuestion.responseCounts);
     }
     
-    // Calculate the others average rating
-    const othersAverage = othersRatingCount > 0 
-      ? parseFloat((othersRatingTotal / othersRatingCount).toFixed(1)) 
-      : 0;
-    
-    console.log('[Report] Ratings calculation:', {
+    console.log('[Report Debug] Final ratings calculation:', {
       selfRating,
       othersAverage,
       othersRatingCount
