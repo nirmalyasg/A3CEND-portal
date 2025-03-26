@@ -113,17 +113,6 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
       return currentQuestion.question;
     }
     
-    // Try to extract question text from relationships if question is missing
-    if (currentQuestion?.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
-      // Look for any relationship rating that might have the question embedded
-      for (const rating of currentQuestion.relationshipRatings) {
-        if (rating.question && rating.question.trim() !== '') {
-          console.log("Recovered question text from relationship ratings:", rating.question);
-          return rating.question;
-        }
-      }
-    }
-    
     console.error("Question text unavailable for question ID:", currentQuestion?.questionId);
     return "Question text unavailable";
   };
@@ -297,13 +286,8 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
           {/* Question text displayed below chart in box */}
           <div className="mt-2 mb-6 p-4 border border-gray-200 rounded-md bg-gray-50">
             <p className="text-md font-medium text-center" style={{ wordBreak: 'break-word' }}>
-              "{currentQuestion?.question || "Question text unavailable"}"
+              "{questionText}"
             </p>
-            {!currentQuestion?.question && (
-              <p className="text-xs text-center text-red-500 mt-1">
-                Debug: Question text missing. Object keys: {Object.keys(currentQuestion || {}).join(', ')}
-              </p>
-            )}
           </div>
           
           {/* Feedback Section */}
