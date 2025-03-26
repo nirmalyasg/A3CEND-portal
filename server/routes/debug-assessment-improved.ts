@@ -225,16 +225,35 @@ router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Respo
       ? req.files.pdfFile[0] 
       : req.files.pdfFile;
     
+    console.log(`Processing file upload: ${pdfFile.name}, size: ${pdfFile.size} bytes, temp path: ${pdfFile.tempFilePath || 'none'}`);
+    
     // Convert to Buffer for pdf-parse
     let pdfBuffer: Buffer;
-    if (Buffer.isBuffer(pdfFile.data)) {
+    
+    // Handle both tempFile path and in-memory data options
+    if (pdfFile.tempFilePath && fs.existsSync(pdfFile.tempFilePath)) {
+      // If using temp files (recommended for large files)
+      console.log(`Reading PDF from temp file: ${pdfFile.tempFilePath}`);
+      pdfBuffer = fs.readFileSync(pdfFile.tempFilePath);
+    } else if (Buffer.isBuffer(pdfFile.data)) {
+      // If data is already a Buffer
       pdfBuffer = pdfFile.data;
     } else if (typeof pdfFile.data === 'string') {
+      // If data is a string
       pdfBuffer = Buffer.from(pdfFile.data);
     } else {
       return res.status(400).json({ 
         success: false, 
         error: "Invalid file data format"
+      });
+    }
+    
+    // Double-check buffer exists and has content
+    if (!pdfBuffer || pdfBuffer.length === 0) {
+      console.error("PDF buffer is empty after processing upload");
+      return res.status(400).json({
+        success: false,
+        error: "Received empty PDF file or failed to process upload"
       });
     }
 
