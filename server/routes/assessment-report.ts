@@ -20,14 +20,24 @@ assessmentReportRouter.get("/realtime/:assignmentId", async (req, res) => {
 
     console.log(`[Assessment Report] Generating real-time report for assignment ID: ${assignmentId} for user ID: ${req.user?.id}`);
     
-    // Check if the user has permission to view this assignment's report
-    const hasPermission = await storage.canAccessAssessmentReport(req.user?.id, assignmentId);
-    if (!hasPermission && !req.user?.isAdmin) {
+    // For real-time reports, check if the user has permission to view this assignment
+    // This is different from stored reports - use the assignment permission check instead
+    const assignment = await storage.getAssessmentAssignment(assignmentId);
+    
+    // If user is the assignee, the assigner, or an admin, they can access it
+    const isAssignedUser = assignment && assignment.assignedToUserId === req.user?.id;
+    const isAssignedBy = assignment && assignment.assignedByUserId === req.user?.id;
+    
+    if (!isAssignedUser && !isAssignedBy && !req.user?.isAdmin) {
+      console.log(`[Assessment Report] Permission denied for user ${req.user?.id} to access assignment ${assignmentId}`);
       return res.status(403).json({
         success: false,
         message: "You don't have permission to access this report"
       });
     }
+    
+    console.log(`[Assessment Report] Permission granted for user ${req.user?.id} to access assignment ${assignmentId}`);
+    
 
     // Generate the report in real-time from response data
     const report = await storage.generateRealTimeAssessmentReport(assignmentId);
