@@ -40,14 +40,54 @@ export default function TestAssessmentReportPage() {
       const reportData = response.data.report_data;
       
       // Parse the report data if it's a string
-      const parsedReportData = typeof reportData === 'string' 
-        ? JSON.parse(reportData) 
-        : reportData;
+      let parsedReportData;
+      
+      try {
+        // Handle different data structures from the API
+        if (typeof reportData === 'string') {
+          console.log('Report data is a string, parsing JSON');
+          parsedReportData = JSON.parse(reportData);
+        } else {
+          console.log('Report data is already an object');
+          parsedReportData = reportData;
+        }
         
-      console.log('Parsed report data:', parsedReportData);
+        // Add additional validation to ensure we have all the required fields
+        if (!parsedReportData.summary || !parsedReportData.questionDetails || !parsedReportData.categoryScores) {
+          console.error('Invalid report data structure:', parsedReportData);
+          throw new Error('The report data is missing required fields');
+        }
         
-      // Set the report data in state
-      setReportData(parsedReportData);
+        // Make sure questionDetails has proper question text for Q1
+        if (parsedReportData.questionDetails && parsedReportData.questionDetails.length > 0) {
+          const q1 = parsedReportData.questionDetails[0];
+          
+          console.log('First question in report:', q1);
+          
+          // Ensure the first question has text
+          if (!q1.questionText && q1.question) {
+            q1.questionText = q1.question;
+          } else if (!q1.questionText && !q1.question) {
+            // If neither exists, set a default based on competency
+            q1.questionText = q1.competency 
+              ? `Question about ${q1.competency}` 
+              : "Question text will be loaded dynamically";
+          }
+        }
+        
+        console.log('Parsed and validated report data:', parsedReportData);
+        
+        // Set the report data in state
+        setReportData(parsedReportData);
+      } catch (err) {
+        console.error('Error parsing or validating report data:', err);
+        // Handle error safely regardless of type
+        if (err instanceof Error) {
+          setError(`Error with report data: ${err.message}`);
+        } else {
+          setError('Unknown error while processing report data');
+        }
+      }
       
     } catch (error) {
       console.error('Error fetching assessment report:', error);

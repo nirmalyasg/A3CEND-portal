@@ -9,7 +9,7 @@ async function fixAssessmentReport() {
   try {
     console.log('Running assessment report fix...');
     
-    // Create a simple test report data with proper structure
+    // Create a complete assessment report data with proper structure
     const sampleReport = {
       summary: {
         overallScore: 4.2,
@@ -31,25 +31,86 @@ async function fixAssessmentReport() {
           selfScore: 4.5,
           othersScore: 4.3,
           gap: 0.2
+        },
+        {
+          category: "Ensures Accountability",
+          selfScore: 5.0,
+          othersScore: 4.5,
+          gap: 0.5
         }
       ],
       questionDetails: [
         {
           questionId: 1,
-          questionText: "Takes ownership of responsibilities",
-          competency: "Accountability",
+          questionText: "I take ownership of my responsibilities and follow through on commitments.",
+          competency: "Ensures Accountability",
+          category: "Ensures Accountability",
           selfRating: 5,
           othersRating: 4.5,
-          gap: 0.5
+          gap: 0.5,
+          relationshipRatings: [
+            {
+              respondentId: 1, 
+              relationship: "self",
+              rating: 5,
+              comments: "I believe I always follow through on my commitments"
+            },
+            {
+              respondentId: 2,
+              relationship: "peer",
+              rating: 4.5,
+              comments: "Takes ownership well but occasionally overcommits"
+            },
+            {
+              respondentId: 3,
+              relationship: "manager",
+              rating: 4.5,
+              comments: "Strong sense of accountability and responsibility"
+            }
+          ]
+        },
+        {
+          questionId: 2,
+          questionText: "I communicate clearly and adjust my style for different audiences.",
+          competency: "Communicates Effectively",
+          category: "Communication",
+          selfRating: 4.5,
+          othersRating: 4.3,
+          gap: 0.2,
+          relationshipRatings: [
+            {
+              respondentId: 1,
+              relationship: "self",
+              rating: 4.5,
+              comments: "I work hard to communicate clearly"
+            },
+            {
+              respondentId: 2,
+              relationship: "peer",
+              rating: 4.0,
+              comments: "Communicates well most of the time"
+            },
+            {
+              respondentId: 3,
+              relationship: "manager",
+              rating: 4.5,
+              comments: "Very effective communicator"
+            }
+          ]
         }
       ],
-      relationshipBreakdown: {
-        peer: { 
-          averageScore: 4.3, 
-          topStrength: "Communication", 
-          topDevelopmentArea: "Time Management" 
+      relationshipBreakdown: [
+        {
+          relationship: "peer",
+          count: 1,
+          averageScore: 4.3
+        },
+        {
+          relationship: "manager",
+          count: 1,
+          averageScore: 4.5
         }
-      },
+      ],
       insights: {
         strengths: ["Leadership", "Communication", "Strategic Thinking"],
         developmentAreas: ["Delegation", "Time Management"],
@@ -58,7 +119,8 @@ async function fixAssessmentReport() {
       },
       recommendations: [
         "Practice delegation by identifying tasks that could be handled by team members",
-        "Consider implementing a structured time management system"
+        "Consider implementing a structured time management system",
+        "Continue building on your strong communication skills by seeking specific feedback"
       ]
     };
     

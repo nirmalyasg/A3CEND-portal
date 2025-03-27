@@ -250,31 +250,42 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   
   // Get question text - using fetched text first, then falling back to the original methods
   const getQuestionText = () => {
+    // Log current question state for debugging
+    console.log('[Report Debug] Getting question text. Current question:', currentQuestion);
+    
     // First priority: Use the text we fetched from the API
     if (fetchedQuestionText) {
+      console.log('[Report Debug] Using fetched question text:', fetchedQuestionText);
       return fetchedQuestionText;
     }
     
     // Second priority: Use questionText (from OpenAI format)
     if (currentQuestion?.questionText && typeof currentQuestion.questionText === 'string' && currentQuestion.questionText.trim() !== '') {
+      console.log('[Report Debug] Using questionText property:', currentQuestion.questionText);
       return currentQuestion.questionText;
     }
     
     // Third priority: Use the question property (from legacy format)
     if (currentQuestion?.question && typeof currentQuestion.question === 'string' && currentQuestion.question.trim() !== '') {
+      console.log('[Report Debug] Using question property:', currentQuestion.question);
       return currentQuestion.question;
     }
     
     // Fourth resort: Try to use competency if available
     if (currentQuestion?.competency) {
-      return `This question assesses your "${currentQuestion.competency}" competency`;
+      const text = `This question assesses your "${currentQuestion.competency}" competency`;
+      console.log('[Report Debug] Using competency fallback:', text);
+      return text;
     }
     
     // Last resort: Use the category as a fallback
     if (currentQuestion?.category) {
-      return `This question assesses your "${currentQuestion.category}" competency`;
+      const text = `This question assesses your "${currentQuestion.category}" competency`;
+      console.log('[Report Debug] Using category fallback:', text);
+      return text;
     }
     
+    console.log('[Report Debug] No question text found, using default fallback');
     return "Question text unavailable";
   };
 
