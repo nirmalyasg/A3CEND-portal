@@ -568,7 +568,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                   <div className="w-32 text-sm">Others' Average:</div>
                   <div className="flex items-center">
                     <div className="bg-emerald-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
-                      {currentQuestion.averageRating.toFixed(1)}
+                      {currentQuestion.averageRating?.toFixed(1) || 'N/A'}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Average from all respondents
@@ -580,24 +580,28 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                   <div className="w-32 text-sm">Gap:</div>
                   <div className="flex items-center">
                     <div className={`${
-                      (currentQuestion.selfRating || 0) > currentQuestion.averageRating
-                        ? "bg-amber-200" 
-                        : (currentQuestion.selfRating || 0) < currentQuestion.averageRating
-                          ? "bg-sky-200"
-                          : "bg-gray-200"
+                      currentQuestion.selfRating && currentQuestion.averageRating
+                        ? (currentQuestion.selfRating > currentQuestion.averageRating
+                            ? "bg-amber-200" 
+                            : currentQuestion.selfRating < currentQuestion.averageRating
+                              ? "bg-sky-200"
+                              : "bg-gray-200")
+                        : "bg-gray-200"
                       } h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2`}>
-                      {currentQuestion.selfRating 
+                      {currentQuestion.selfRating && currentQuestion.averageRating
                         ? ((currentQuestion.selfRating - currentQuestion.averageRating) > 0 ? '+' : '') + 
                           (currentQuestion.selfRating - currentQuestion.averageRating).toFixed(1)
                         : 'N/A'
                       }
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {(currentQuestion.selfRating || 0) > currentQuestion.averageRating
-                        ? "You rated higher than others"
-                        : (currentQuestion.selfRating || 0) < currentQuestion.averageRating
-                          ? "Others rated higher than you"
-                          : "Ratings match"
+                      {currentQuestion.selfRating && currentQuestion.averageRating
+                        ? (currentQuestion.selfRating > currentQuestion.averageRating
+                            ? "You rated higher than others"
+                            : currentQuestion.selfRating < currentQuestion.averageRating
+                              ? "Others rated higher than you"
+                              : "Ratings match")
+                        : "Comparison unavailable"
                       }
                     </div>
                   </div>
