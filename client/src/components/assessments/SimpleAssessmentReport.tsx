@@ -613,8 +613,8 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
               <h4 className="text-sm font-semibold mb-2">Response Distribution</h4>
               <div className="flex items-end space-x-1 h-24">
                 {[1, 2, 3, 4, 5].map(rating => {
-                  const count = currentQuestion.responseCounts[rating] || 0;
-                  const total = Object.values(currentQuestion.responseCounts).reduce((sum, c) => sum + c, 0);
+                  const count = currentQuestion.responseCounts && currentQuestion.responseCounts[rating] ? currentQuestion.responseCounts[rating] : 0;
+                  const total = currentQuestion.responseCounts ? Object.values(currentQuestion.responseCounts).reduce((sum, c) => sum + c, 0) : 0;
                   const percentage = total > 0 ? (count / total) * 100 : 0;
                   
                   return (
