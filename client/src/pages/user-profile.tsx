@@ -9,7 +9,8 @@ import {
   Loader2, Building2, GraduationCap, Briefcase, Mail, Phone, 
   FileText, Upload, Trash2, Award, ArrowRight, 
   CheckCircle, Save, FileSearch, Check, AlertCircle,
-  AlertTriangle, ChevronDown, Info as InfoIcon, Trophy
+  AlertTriangle, ChevronDown, Info as InfoIcon, Trophy,
+  Target, BarChart3, ArrowUpRight, ExternalLink, Star
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -425,86 +426,101 @@ export default function UserProfilePage() {
       <div className="container mx-auto p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Profile Column - 1/3 width on medium+ screens */}
+          {/* Professional Growth Column - 1/3 width on medium+ screens */}
           <div className="md:col-span-1">
             <Card className="shadow-md mb-6">
               <CardHeader className="pb-2">
-                <CardTitle>Profile Information</CardTitle>
+                <CardTitle className="flex items-center">
+                  <BarChart3 className="h-5 w-5 mr-2 text-primary" />
+                  Professional Growth
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-col space-y-4">
-                  <div className="flex items-start space-x-2">
-                    <Building2 className="h-4 w-4 text-gray-500 mt-1" />
-                    <div>
-                      <p className="text-sm font-medium">Department</p>
-                      <p className="text-sm text-gray-600">{hrms.department || "Not specified"}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-start space-x-2">
-                    <Briefcase className="h-4 w-4 text-gray-500 mt-1" />
-                    <div>
-                      <p className="text-sm font-medium">Job Title</p>
-                      <p className="text-sm text-gray-600">{hrms.jobTitle || "Not specified"}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-start space-x-2">
-                    <Mail className="h-4 w-4 text-gray-500 mt-1" />
-                    <div>
-                      <p className="text-sm font-medium">Email Address</p>
-                      <p className="text-sm text-gray-600">{hrms.email || "Not specified"}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-start space-x-2">
-                    <Phone className="h-4 w-4 text-gray-500 mt-1" />
-                    <div>
-                      <p className="text-sm font-medium">Phone</p>
-                      <p className="text-sm text-gray-600">{hrms.phone || "Not specified"}</p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-start space-x-2">
-                    <Trophy className="h-4 w-4 text-gray-500 mt-1" />
-                    <div>
-                      <p className="text-sm font-medium">Career Aspirations</p>
-                      <p className="text-sm text-gray-600">{tms.careerAspirations || "Not specified"}</p>
-                    </div>
-                  </div>
-                </div>
-                
-                {/* TMS Skills */}
-                <div className="mt-4 border-t pt-4">
-                  <h4 className="text-sm font-medium mb-2">Skills</h4>
-                  <div className="flex flex-wrap gap-1">
+                {/* Skills Section */}
+                <div className="mb-6">
+                  <h4 className="text-sm font-medium mb-3 flex items-center">
+                    <Star className="h-4 w-4 text-amber-500 mr-2" />
+                    Skills
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
                     {Array.isArray(tms.skills) && tms.skills.length > 0 ? (
                       tms.skills.map((skill, index) => (
-                        <Badge key={index} variant="outline" className="border-gray-200">
+                        <Badge key={index} variant="secondary" className="bg-secondary/50 text-sm py-1">
                           {skill}
                         </Badge>
                       ))
                     ) : (
-                      <p className="text-sm text-gray-500">No skills have been added to your profile yet.</p>
+                      <p className="text-sm text-gray-600">No skills listed</p>
                     )}
                   </div>
                 </div>
                 
-                {/* TMS Certifications */}
-                {Array.isArray(tms.certifications) && tms.certifications.length > 0 && (
-                  <div className="mt-4 border-t pt-4">
-                    <h4 className="text-sm font-medium mb-2">Certifications</h4>
-                    <div className="space-y-2">
-                      {tms.certifications.map((cert: any, index: number) => (
-                        <div key={index} className="flex justify-between text-sm border-b pb-1">
-                          <span>{cert.name}</span>
-                          <span className="text-gray-500">
-                            {cert.issueDate} {cert.expiryDate ? `- ${cert.expiryDate}` : ''}
-                          </span>
-                        </div>
-                      ))}
+                {/* Assessment Insights */}
+                <div className="mt-8">
+                  <h4 className="text-sm font-medium mb-3 flex items-center">
+                    <Target className="h-4 w-4 text-blue-500 mr-2" />
+                    360° Assessment Insights
+                  </h4>
+                  
+                  {/* If we have a document with assessment insights, show them */}
+                  {assessmentWithInsights ? (
+                    <div className="space-y-6">
+                      {/* Strengths */}
+                      <div className="space-y-2">
+                        <h5 className="text-xs font-medium text-green-600 flex items-center">
+                          <CheckCircle className="h-3.5 w-3.5 mr-1.5" />
+                          Top Strengths
+                        </h5>
+                        <ul className="space-y-1.5">
+                          {assessmentWithInsights.metadata?.assessmentInsights?.strengths.slice(0, 3).map((strength, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <Check className="h-3.5 w-3.5 text-green-500 mt-0.5 flex-shrink-0" />
+                              <span className="text-sm">{strength}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      
+                      {/* Development Areas */}
+                      <div className="space-y-2">
+                        <h5 className="text-xs font-medium text-amber-600 flex items-center">
+                          <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
+                          Development Areas
+                        </h5>
+                        <ul className="space-y-1.5">
+                          {assessmentWithInsights.metadata?.assessmentInsights?.developmentAreas.slice(0, 3).map((area, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <ArrowUpRight className="h-3.5 w-3.5 text-amber-500 mt-0.5 flex-shrink-0" />
+                              <span className="text-sm">{area}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      
+                      {/* View Full Report button */}
+                      <div className="pt-2">
+                        <Button variant="outline" size="sm" className="w-full flex items-center justify-center" 
+                          onClick={() => window.open(`/documents/${assessmentWithInsights.id}`, '_blank')}>
+                          <ExternalLink className="h-3.5 w-3.5 mr-2" />
+                          View Full Assessment Report
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <div className="text-sm text-muted-foreground p-3 border border-dashed rounded-md">
+                      No assessment insights available. Complete a 360° assessment to see your strengths and growth opportunities.
+                    </div>
+                  )}
+                </div>
+                
+                {/* Career Aspirations */}
+                <div className="mt-8">
+                  <h4 className="text-sm font-medium mb-2 flex items-center">
+                    <Trophy className="h-4 w-4 text-amber-500 mr-2" />
+                    Career Aspirations
+                  </h4>
+                  <p className="text-sm text-gray-600 py-1">{tms.careerAspirations || "Not specified"}</p>
+                </div>
               </CardContent>
             </Card>
             
