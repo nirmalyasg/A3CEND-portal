@@ -71,11 +71,17 @@ export default function UserProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [uploadedDocumentId, setUploadedDocumentId] = useState<number | null>(null);
+  
+  // Get the profile ID from the URL if provided, otherwise use the logged-in user's ID
+  const location = window.location.pathname;
+  const profileId = location.startsWith('/profile/') 
+    ? location.split('/profile/')[1]
+    : user?.id;
 
   // Use enhanced profile endpoint which includes assessment data
   const { data: profile, isLoading } = useQuery<CombinedProfile & { assessmentData?: any }>({
-    queryKey: [`/api/enhanced-profile/${user?.id}`],
-    enabled: !!user?.id,
+    queryKey: [`/api/enhanced-profile/${profileId}`],
+    enabled: !!profileId,
   });
 
   const { data: documents, isLoading: isLoadingDocuments, refetch: refetchDocuments } = useQuery<Document[]>({

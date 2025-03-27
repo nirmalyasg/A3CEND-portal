@@ -90,6 +90,7 @@ function AppRoutes() {
       <Route path="/skill-management" element={<ProtectedRoute><SkillManagementPage /></ProtectedRoute>} />
       <Route path="/skill-analytics" element={<ProtectedRoute><SkillAnalyticsPage /></ProtectedRoute>} />
       <Route path="/user-profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
+      <Route path="/profile/:id" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
       <Route path="/elearning" element={<ProtectedRoute><ElearningPage /></ProtectedRoute>} />
 
       {/* Admin Routes */}
