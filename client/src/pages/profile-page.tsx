@@ -20,6 +20,7 @@ import { UserGoals } from "@/components/user-goals";
 import { AssignedLearningPaths } from "@/components/assigned-learning-paths";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { AssessmentInsightsCard } from "@/components/assessment-insights";
 
 interface DocumentResponse {
   id: number;
@@ -69,15 +70,32 @@ export default function ProfilePage() {
   const [showTextExtractionDialog, setShowTextExtractionDialog] = useState(false);
   const { toast } = useToast();
 
-  const { data: profile, isLoading } = useQuery<HrmsProfile & {
-    skills: string[];
-    careerAspirations: string;
-    performanceRating: number;
-    tmsProfile?: TmsProfile;
-  }>({
-    queryKey: [`/api/employee-profile/${user?.id}`],
+  interface EnhancedProfile {
+    hrms: HrmsProfile;
+    tms: TmsProfile;
+    assessmentData?: {
+      hasAssessmentReports: boolean;
+      topStrengths: string[];
+      topDevelopmentAreas: string[];
+      reportsCount: number;
+    };
+  }
+
+  const { data: enhancedProfile, isLoading: isLoadingEnhancedProfile } = useQuery<EnhancedProfile>({
+    queryKey: [`/api/enhanced-profile/${user?.id}`],
     enabled: !!user?.id,
   });
+  
+  // Compatibility with existing code - extract the profile from the enhanced response
+  const profile = enhancedProfile ? {
+    ...enhancedProfile.hrms,
+    skills: enhancedProfile.tms?.skills || [],
+    careerAspirations: enhancedProfile.tms?.careerAspirations || '',
+    performanceRating: enhancedProfile.tms?.performanceRating || 0,
+    tmsProfile: enhancedProfile.tms
+  } : undefined;
+  
+  const isLoading = isLoadingEnhancedProfile;
 
   const { data: documents, isLoading: isLoadingDocuments } = useQuery<DocumentResponse[]>({
     queryKey: ['/api/documents'],
@@ -482,26 +500,74 @@ export default function ProfilePage() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Personal Information</CardTitle>
+            <CardTitle>Skills &amp; Strengths</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <div className="space-y-6">
+              {/* Skills Section */}
               <div>
-                <Label>Full Name</Label>
-                <div className="text-lg">{profile.firstName} {profile.lastName}</div>
+                <h3 className="text-lg font-semibold mb-2">Skills</h3>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {profile.skills?.length > 0 ? (
+                    profile.skills.map((skill, index) => (
+                      <span
+                        key={index}
+                        className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm"
+                      >
+                        {skill}
+                      </span>
+                    ))
+                  ) : (
+                    <div className="text-muted-foreground">
+                      <p>No skills listed yet.</p>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div>
-                <Label>Employee ID</Label>
-                <div className="text-lg">{profile.employeeId}</div>
-              </div>
-              <div>
-                <Label>Email</Label>
-                <div className="text-lg">{profile.email}</div>
-              </div>
-              <div>
-                <Label>Phone</Label>
-                <div className="text-lg">{profile.phone || 'Not provided'}</div>
-              </div>
+              
+              {/* Assessment Strengths and Development Areas */}
+              {enhancedProfile?.assessmentData?.hasAssessmentReports ? (
+                <>
+                  <div>
+                    <h3 className="text-lg font-semibold mb-2 flex items-center">
+                      <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
+                      Key Strengths
+                    </h3>
+                    <ul className="list-disc list-inside text-sm space-y-1 pl-1">
+                      {enhancedProfile.assessmentData.topStrengths.map((strength, idx) => (
+                        <li key={idx}>{strength}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  
+                  <div>
+                    <h3 className="text-lg font-semibold mb-2 flex items-center">
+                      <AlertTriangle className="h-5 w-5 text-amber-500 mr-2" />
+                      Development Areas
+                    </h3>
+                    <ul className="list-disc list-inside text-sm space-y-1 pl-1">
+                      {enhancedProfile.assessmentData.topDevelopmentAreas.map((area, idx) => (
+                        <li key={idx}>{area}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  
+                  <div className="pt-2">
+                    <Badge variant="outline" className="flex items-center gap-1 w-fit">
+                      <Info className="h-3.5 w-3.5" />
+                      Based on {enhancedProfile.assessmentData.reportsCount} assessment report(s)
+                    </Badge>
+                  </div>
+                </>
+              ) : (
+                <div className="bg-muted/50 rounded-lg p-4 text-sm text-muted-foreground">
+                  <div className="flex items-center mb-2">
+                    <Info className="h-5 w-5 mr-2 text-blue-500" />
+                    <h3 className="font-medium">No Assessment Data</h3>
+                  </div>
+                  <p>Complete a 360-degree assessment to see your strengths and development areas here.</p>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -31,6 +31,15 @@ const PostgresSessionStore = connectPg(session);
 export interface IStorage {
   // Session store
   sessionStore: session.Store;
+  
+  // Enhanced Profile
+  getUserAssessmentInsights(userId: number): Promise<{ 
+    hasAssessmentReports: boolean;
+    topStrengths: string[];
+    topDevelopmentAreas: string[];
+    reportsCount: number;
+  } | null>;
+
 
   // User management
   getUser(id: number): Promise<User | undefined>;
@@ -174,6 +183,7 @@ export interface IStorage {
   // 360 Assessment Reports
   generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport>;
   getAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport | undefined>;
+  getUserAssessmentReports(userId: number): Promise<AssessmentReport[]>;
   downloadAssessmentReport(assessmentAssignmentId: number): Promise<{
     success: boolean;
     url?: string;
@@ -1732,6 +1742,102 @@ export class DatabaseStorage implements IStorage {
       .where(eq(assessmentReports.assessmentAssignmentId, assessmentAssignmentId));
     
     return report;
+  }
+  
+  async getUserAssessmentReports(userId: number): Promise<AssessmentReport[]> {
+    try {
+      // First, get all assessment assignments for this user
+      const userAssignments = await db.query.assessmentAssignments.findMany({
+        where: eq(assessmentAssignments.assignedToUserId, userId),
+        orderBy: desc(assessmentAssignments.completedAt)
+      });
+      
+      if (!userAssignments || userAssignments.length === 0) {
+        console.log(`No assessment assignments found for user ${userId}`);
+        return [];
+      }
+      
+      // Get the IDs of the assignments
+      const assignmentIds = userAssignments
+        .filter(assignment => assignment.status === 'completed')
+        .map(assignment => assignment.id);
+      
+      if (assignmentIds.length === 0) {
+        console.log(`No completed assessment assignments found for user ${userId}`);
+        return [];
+      }
+      
+      // Get all reports for these assignments
+      const reports = await db
+        .select()
+        .from(assessmentReports)
+        .where(inArray(assessmentReports.assessmentAssignmentId, assignmentIds))
+        .orderBy(desc(assessmentReports.generatedAt));
+      
+      console.log(`Found ${reports.length} assessment reports for user ${userId}`);
+      return reports;
+    } catch (error) {
+      console.error("Error in getUserAssessmentReports:", error);
+      return [];
+    }
+  }
+  
+  async getUserAssessmentInsights(userId: number): Promise<{ 
+    hasAssessmentReports: boolean;
+    topStrengths: string[];
+    topDevelopmentAreas: string[];
+    reportsCount: number;
+  } | null> {
+    try {
+      // Get all reports for this user
+      const reports = await this.getUserAssessmentReports(userId);
+      
+      if (!reports || reports.length === 0) {
+        return {
+          hasAssessmentReports: false,
+          topStrengths: [],
+          topDevelopmentAreas: [],
+          reportsCount: 0
+        };
+      }
+      
+      // Get the most recent report
+      const mostRecentReport = reports[0];
+      
+      // Extract strengths and development areas from report data
+      let topStrengths: string[] = [];
+      let topDevelopmentAreas: string[] = [];
+      
+      if (mostRecentReport.reportData) {
+        // Parse the report data if it's a string
+        const reportData = typeof mostRecentReport.reportData === 'string' 
+          ? JSON.parse(mostRecentReport.reportData) 
+          : mostRecentReport.reportData;
+          
+        // Extract strengths and development areas if they exist
+        if (reportData.topStrengths && Array.isArray(reportData.topStrengths)) {
+          topStrengths = reportData.topStrengths;
+        } else if (reportData.summary?.topStrengths && Array.isArray(reportData.summary.topStrengths)) {
+          topStrengths = reportData.summary.topStrengths;
+        }
+        
+        if (reportData.topDevelopmentAreas && Array.isArray(reportData.topDevelopmentAreas)) {
+          topDevelopmentAreas = reportData.topDevelopmentAreas;
+        } else if (reportData.summary?.topDevelopmentAreas && Array.isArray(reportData.summary.topDevelopmentAreas)) {
+          topDevelopmentAreas = reportData.summary.topDevelopmentAreas;
+        }
+      }
+      
+      return {
+        hasAssessmentReports: true,
+        topStrengths,
+        topDevelopmentAreas,
+        reportsCount: reports.length
+      };
+    } catch (error) {
+      console.error("Error in getUserAssessmentInsights:", error);
+      return null;
+    }
   }
 
   async downloadAssessmentReport(assessmentAssignmentId: number): Promise<{

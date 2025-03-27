@@ -1222,6 +1222,41 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({ message: "Failed to fetch profile" });
     }
   });
+  
+  // Enhanced profile with assessment insights
+  app.get("/api/enhanced-profile/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (!req.user || req.user.id !== userId) {
+        return res.status(403).json({ message: "Unauthorized access to enhanced profile" });
+      }
+
+      // Get the base profile data
+      const profile = await storage.getUserProfile(userId);
+      if (!profile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+      
+      // Get assessment insights
+      const assessmentInsights = await storage.getUserAssessmentInsights(userId);
+      
+      // Combine data
+      const enhancedProfile = {
+        ...profile,
+        assessmentInsights: assessmentInsights || {
+          hasAssessmentReports: false,
+          topStrengths: [],
+          topDevelopmentAreas: [],
+          reportsCount: 0
+        }
+      };
+
+      res.json(enhancedProfile);
+    } catch (error) {
+      console.error("Error fetching enhanced user profile:", error);
+      res.status(500).json({ message: "Failed to fetch enhanced profile" });
+    }
+  });
 
   // Add employee profile endpoint
   app.get("/api/employee-profile/:userId", async (req, res) => {
@@ -1245,6 +1280,8 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  
+
 
   // Add S3 connection test endpoint
   app.get("/api/test-s3-connection", async (_req, res) => {
