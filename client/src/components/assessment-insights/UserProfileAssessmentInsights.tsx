@@ -64,6 +64,12 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
   const { data, isLoading, isError } = useQuery<{ success: boolean, data: AssessmentData }>({
     queryKey: [`/api/user-assessment-insights/${userId}`],
     enabled: !!userId,
+    onSuccess: (response) => {
+      console.log("Assessment insights API response:", response);
+    },
+    onError: (error) => {
+      console.error("Error fetching assessment insights:", error);
+    }
   });
 
   if (isLoading) {
