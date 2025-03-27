@@ -90,8 +90,43 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
       </Card>
     );
   }
+  
+  // Check if we have any real assessment data to display
+  const hasNoData = !data.data.topGaps.length && 
+                    !data.data.insights.strengths.length && 
+                    !data.data.insights.developmentAreas.length && 
+                    !data.data.insights.blindSpots?.length && 
+                    !data.data.insights.hiddenStrengths?.length;
 
   const { topGaps, insights, aiAnalysis } = data.data;
+
+  if (hasNoData) {
+    return (
+      <Card className="mt-4">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg font-medium flex items-center">
+            <BarChart2 className="h-5 w-5 mr-2 text-primary" />
+            Assessment Analysis
+          </CardTitle>
+          <CardDescription>
+            Comparing self-assessment with feedback from others
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pb-4">
+          <div className="flex flex-col items-center justify-center py-6 text-center">
+            <AlertTriangle className="h-8 w-8 text-amber-500 mb-3" />
+            <h3 className="text-lg font-medium mb-2">No Assessment Data Available</h3>
+            <p className="text-sm text-muted-foreground max-w-md mb-4">
+              Complete a 360° assessment or have others provide feedback to see your strengths, development areas, and personalized insights.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Assessment data helps you understand how others perceive your skills and competencies compared to your self-evaluation.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="mt-4">
