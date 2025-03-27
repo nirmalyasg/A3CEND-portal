@@ -72,8 +72,9 @@ export default function UserProfilePage() {
   const queryClient = useQueryClient();
   const [uploadedDocumentId, setUploadedDocumentId] = useState<number | null>(null);
 
-  const { data: profile, isLoading } = useQuery<CombinedProfile>({
-    queryKey: [`/api/users/${user?.id}/profile`],
+  // Use enhanced profile endpoint which includes assessment data
+  const { data: profile, isLoading } = useQuery<CombinedProfile & { assessmentData?: any }>({
+    queryKey: [`/api/enhanced-profile/${user?.id}`],
     enabled: !!user?.id,
   });
 
@@ -462,8 +463,49 @@ export default function UserProfilePage() {
                     360° Assessment Insights
                   </h4>
                   
-                  {/* If we have a document with assessment insights, show them */}
-                  {assessmentWithInsights ? (
+                  {/* First check for assessment insights from enhanced profile endpoint */}
+                  {profile.assessmentData?.hasAssessmentReports ? (
+                    <div className="space-y-6">
+                      {/* Strengths */}
+                      <div className="space-y-2">
+                        <h5 className="text-xs font-medium text-green-600 flex items-center">
+                          <CheckCircle className="h-3.5 w-3.5 mr-1.5" />
+                          Top Strengths
+                        </h5>
+                        <ul className="space-y-1.5">
+                          {profile.assessmentData.topStrengths?.slice(0, 3).map((strength, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <Check className="h-3.5 w-3.5 text-green-500 mt-0.5 flex-shrink-0" />
+                              <span className="text-sm">{strength}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      
+                      {/* Development Areas */}
+                      <div className="space-y-2">
+                        <h5 className="text-xs font-medium text-amber-600 flex items-center">
+                          <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
+                          Development Areas
+                        </h5>
+                        <ul className="space-y-1.5">
+                          {profile.assessmentData.topDevelopmentAreas?.slice(0, 3).map((area, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <ArrowUpRight className="h-3.5 w-3.5 text-amber-500 mt-0.5 flex-shrink-0" />
+                              <span className="text-sm">{area}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      
+                      {/* Reports count indicator */}
+                      <div className="text-xs text-center text-muted-foreground mt-2">
+                        Based on {profile.assessmentData.reportsCount || 1} assessment report{profile.assessmentData.reportsCount !== 1 ? 's' : ''}
+                      </div>
+                    </div>
+                  ) : 
+                  /* Fallback to using assessment documents if available */
+                  assessmentWithInsights ? (
                     <div className="space-y-6">
                       {/* Strengths */}
                       <div className="space-y-2">
