@@ -21,6 +21,7 @@ interface AssessmentData {
   hiddenStrengths?: string[];
   recommendations?: string[];
   reportsCount: number;
+  reportId?: number;
 }
 
 interface AssessmentInsightsDashboardProps {
@@ -149,7 +150,7 @@ export function AssessmentInsightsDashboard({
         
         {/* View Full Report Button */}
         <Button variant="link" className="p-0 h-auto text-primary text-sm mt-2" asChild>
-          <Link to="/assessments?tab=assigned">
+          <Link to={assessmentData.reportId ? `/assessments/report/${assessmentData.reportId}` : "/assessments?tab=assigned"}>
             View Full Assessment Report
           </Link>
         </Button>

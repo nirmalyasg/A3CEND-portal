@@ -24,6 +24,7 @@ import { emailTestRouter } from "./routes/email-test"; // New email testing rout
 import { lomingerRouter } from "./routes/lominger-competencies"; // Lominger competencies import
 import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
 import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Assessment insights for profiles
+import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes 
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
@@ -141,6 +142,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount assessment insights router for profile integration
   app.use("/api/assessment-insights", assessmentInsightsRouter);
+  
+  // Mount assessment report router
+  app.use("/api/assessment-reports", assessmentReportRouter);
   
   // Mount debug assessment tools (admin only)
   app.use("/api/debug-assessment", debugAssessmentRouter);

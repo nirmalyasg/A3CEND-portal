@@ -186,7 +186,9 @@ export interface IStorage {
   // 360 Assessment Reports
   generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport>;
   getAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport | undefined>;
+  getAssessmentReportById(reportId: number): Promise<AssessmentReport | undefined>;
   getUserAssessmentReports(userId: number): Promise<AssessmentReport[]>;
+  canAccessAssessmentReport(userId: number | undefined, reportId: number): Promise<boolean>;
   downloadAssessmentReport(assessmentAssignmentId: number): Promise<{
     success: boolean;
     url?: string;
@@ -1747,6 +1749,21 @@ export class DatabaseStorage implements IStorage {
     return report;
   }
   
+  async getAssessmentReportById(reportId: number): Promise<AssessmentReport | undefined> {
+    try {
+      const [report] = await db
+        .select()
+        .from(assessmentReports)
+        .where(eq(assessmentReports.id, reportId));
+      
+      console.log(`[DEBUG] Found assessment report with ID ${reportId}: ${report ? 'found' : 'not found'}`);
+      return report;
+    } catch (error) {
+      console.error(`[DEBUG] Error fetching assessment report with ID ${reportId}:`, error);
+      return undefined;
+    }
+  }
+  
   async getUserAssessmentReports(userId: number): Promise<AssessmentReport[]> {
     try {
       console.log(`[DEBUG] Fetching assessment assignments for user ${userId}`);
@@ -2083,6 +2100,7 @@ Format your response as a structured JSON with the following fields:
     hiddenStrengths?: string[];
     recommendations?: string[];
     reportsCount: number;
+    reportId?: number;
   } | null> {
     try {
       // Get all reports for this user
@@ -2100,6 +2118,7 @@ Format your response as a structured JSON with the following fields:
       
       // Get the most recent report
       const mostRecentReport = reports[0];
+      const reportId = mostRecentReport.id;
       
       // Extract insights from report data
       let topStrengths: string[] = [];
@@ -2115,45 +2134,109 @@ Format your response as a structured JSON with the following fields:
           : mostRecentReport.reportData;
           
         console.log(`[DEBUG] Processing report data: ${typeof reportData}, keys: ${Object.keys(reportData).join(', ')}`);
+        console.log(`[DEBUG] Full report data: ${JSON.stringify(reportData, null, 2)}`);
           
         // Extract strengths (follow the JSON structure hierarchy)
         if (reportData.insights?.strengths && Array.isArray(reportData.insights.strengths)) {
+          console.log(`[DEBUG] Found ${reportData.insights.strengths.length} strengths in insights.strengths`);
           topStrengths = reportData.insights.strengths;
         } else if (reportData.summary?.topStrengths && Array.isArray(reportData.summary.topStrengths)) {
+          console.log(`[DEBUG] Found ${reportData.summary.topStrengths.length} strengths in summary.topStrengths`);
           topStrengths = reportData.summary.topStrengths;
         } else if (reportData.strengths && Array.isArray(reportData.strengths)) {
+          console.log(`[DEBUG] Found ${reportData.strengths.length} strengths in strengths`);
           topStrengths = reportData.strengths;
         }
         
         // Extract development areas
         if (reportData.insights?.developmentAreas && Array.isArray(reportData.insights.developmentAreas)) {
+          console.log(`[DEBUG] Found ${reportData.insights.developmentAreas.length} development areas in insights.developmentAreas`);
           topDevelopmentAreas = reportData.insights.developmentAreas;
         } else if (reportData.summary?.topDevelopmentAreas && Array.isArray(reportData.summary.topDevelopmentAreas)) {
+          console.log(`[DEBUG] Found ${reportData.summary.topDevelopmentAreas.length} development areas in summary.topDevelopmentAreas`);
           topDevelopmentAreas = reportData.summary.topDevelopmentAreas;
         } else if (reportData.developmentAreas && Array.isArray(reportData.developmentAreas)) {
+          console.log(`[DEBUG] Found ${reportData.developmentAreas.length} development areas in developmentAreas`);
           topDevelopmentAreas = reportData.developmentAreas;
         }
         
         // Extract blind spots
         if (reportData.insights?.blindSpots && Array.isArray(reportData.insights.blindSpots)) {
+          console.log(`[DEBUG] Found ${reportData.insights.blindSpots.length} blind spots in insights.blindSpots`);
           blindSpots = reportData.insights.blindSpots;
         } else if (reportData.blindSpots && Array.isArray(reportData.blindSpots)) {
+          console.log(`[DEBUG] Found ${reportData.blindSpots.length} blind spots in blindSpots`);
           blindSpots = reportData.blindSpots;
         }
         
         // Extract hidden strengths
         if (reportData.insights?.hiddenStrengths && Array.isArray(reportData.insights.hiddenStrengths)) {
+          console.log(`[DEBUG] Found ${reportData.insights.hiddenStrengths.length} hidden strengths in insights.hiddenStrengths`);
           hiddenStrengths = reportData.insights.hiddenStrengths;
         } else if (reportData.hiddenStrengths && Array.isArray(reportData.hiddenStrengths)) {
+          console.log(`[DEBUG] Found ${reportData.hiddenStrengths.length} hidden strengths in hiddenStrengths`);
           hiddenStrengths = reportData.hiddenStrengths;
         }
         
         // Extract recommendations
         if (reportData.recommendations && Array.isArray(reportData.recommendations)) {
+          console.log(`[DEBUG] Found ${reportData.recommendations.length} recommendations`);
           recommendations = reportData.recommendations;
         }
         
-        console.log(`[DEBUG] Extracted insights for user ${userId}: ${topStrengths.length} strengths, ${topDevelopmentAreas.length} development areas`);
+        // Filter out any empty strings that might be in the arrays
+        topStrengths = topStrengths.filter(item => item && item.trim() !== '');
+        topDevelopmentAreas = topDevelopmentAreas.filter(item => item && item.trim() !== '');
+        blindSpots = blindSpots.filter(item => item && item.trim() !== '');
+        hiddenStrengths = hiddenStrengths.filter(item => item && item.trim() !== '');
+        recommendations = recommendations.filter(item => item && item.trim() !== '');
+        
+        // If we still don't have any strengths or development areas, try to look for them in category scores
+        if (topStrengths.length === 0 && reportData.categoryScores && Array.isArray(reportData.categoryScores)) {
+          // Sort categories by othersScore in descending order to find strengths
+          const sortedCategories = [...reportData.categoryScores].sort((a, b) => b.othersScore - a.othersScore);
+          if (sortedCategories.length >= 3) {
+            // Take top 3 categories as strengths
+            topStrengths = sortedCategories.slice(0, 3).map(cat => cat.category);
+            console.log(`[DEBUG] Extracted ${topStrengths.length} strengths from categoryScores`);
+            
+            // Take bottom 3 categories as development areas if we have enough
+            if (sortedCategories.length >= 6) {
+              topDevelopmentAreas = sortedCategories.slice(-3).map(cat => cat.category);
+              console.log(`[DEBUG] Extracted ${topDevelopmentAreas.length} development areas from categoryScores`);
+            }
+          }
+        }
+        
+        // If we still don't have blind spots, check for gap between self and others
+        if (blindSpots.length === 0 && reportData.categoryScores && Array.isArray(reportData.categoryScores)) {
+          // Find categories where self score is significantly higher than others score
+          blindSpots = reportData.categoryScores
+            .filter(cat => cat.gap > 0.5) // Positive gap means self rates higher
+            .map(cat => cat.category);
+          
+          console.log(`[DEBUG] Extracted ${blindSpots.length} blind spots from category gaps`);
+        }
+        
+        // Similarly for hidden strengths
+        if (hiddenStrengths.length === 0 && reportData.categoryScores && Array.isArray(reportData.categoryScores)) {
+          // Find categories where others score is significantly higher than self score
+          hiddenStrengths = reportData.categoryScores
+            .filter(cat => cat.gap < -0.5) // Negative gap means others rate higher
+            .map(cat => cat.category);
+          
+          console.log(`[DEBUG] Extracted ${hiddenStrengths.length} hidden strengths from category gaps`);
+        }
+        
+        // Generate basic recommendations if none exist
+        if (recommendations.length === 0 && topDevelopmentAreas.length > 0) {
+          recommendations = topDevelopmentAreas.map(area => 
+            `Focus on improving your ${area.toLowerCase()} skills through targeted training and practice.`
+          );
+          console.log(`[DEBUG] Generated ${recommendations.length} basic recommendations`);
+        }
+        
+        console.log(`[DEBUG] Extracted insights for user ${userId}: ${topStrengths.length} strengths, ${topDevelopmentAreas.length} development areas, ${blindSpots.length} blind spots, ${hiddenStrengths.length} hidden strengths, ${recommendations.length} recommendations`);
       }
       
       return {
@@ -2163,11 +2246,42 @@ Format your response as a structured JSON with the following fields:
         blindSpots,
         hiddenStrengths,
         recommendations,
-        reportsCount: reports.length
+        reportsCount: reports.length,
+        reportId
       };
     } catch (error) {
       console.error("Error in getUserAssessmentInsights:", error);
       return null;
+    }
+  }
+
+  async canAccessAssessmentReport(userId: number | undefined, reportId: number): Promise<boolean> {
+    try {
+      if (!userId) return false;
+      
+      // Admins can access all reports
+      const user = await this.getUser(userId);
+      if (user?.isAdmin) return true;
+      
+      // Get the report to find the related assessmentAssignmentId
+      const report = await this.getAssessmentReportById(reportId);
+      if (!report) return false;
+      
+      // Find the assessment assignment to check if it belongs to this user
+      const [assignment] = await db
+        .select()
+        .from(assessmentAssignments)
+        .where(eq(assessmentAssignments.id, report.assessmentAssignmentId));
+        
+      if (!assignment) return false;
+      
+      // Check if the user is the one who was assigned the assessment
+      if (assignment.assignedToUserId === userId) return true;
+      
+      return false;
+    } catch (error) {
+      console.error("[Storage] Error checking assessment report access:", error);
+      return false;
     }
   }
 
