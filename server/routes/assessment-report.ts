@@ -7,6 +7,45 @@ export const assessmentReportRouter = Router();
 // Apply authentication middleware to all routes
 assessmentReportRouter.use(requireAuth);
 
+// Get a real-time assessment report by assignment ID (generate on-the-fly, no database storage)
+assessmentReportRouter.get("/realtime/:assignmentId", async (req, res) => {
+  try {
+    const assignmentId = parseInt(req.params.assignmentId);
+    if (isNaN(assignmentId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid assignment ID"
+      });
+    }
+
+    console.log(`[Assessment Report] Generating real-time report for assignment ID: ${assignmentId} for user ID: ${req.user?.id}`);
+    
+    // Check if the user has permission to view this assignment's report
+    const hasPermission = await storage.canAccessAssessmentReport(req.user?.id, assignmentId);
+    if (!hasPermission && !req.user?.isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "You don't have permission to access this report"
+      });
+    }
+
+    // Generate the report in real-time from response data
+    const report = await storage.generateRealTimeAssessmentReport(assignmentId);
+    
+    return res.status(200).json({
+      success: true,
+      data: report
+    });
+  } catch (error) {
+    console.error("[Assessment Report] Error generating real-time report:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to generate assessment report",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
 // Get a specific assessment report by ID
 assessmentReportRouter.get("/:id", async (req, res) => {
   try {

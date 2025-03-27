@@ -49,6 +49,7 @@ import LomingerImportPage from "@/pages/lominger-import";
 import AssessmentInsightsTest from "@/pages/assessment-insights-test";
 import AssessmentPdfTest from "@/pages/assessment-pdf-test";
 import TestAssessmentReportPage from "@/pages/test-assessment-report";
+import RealTimeAssessmentReportPage from "@/pages/realtime-assessment-report";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -79,6 +80,7 @@ function AppRoutes() {
       <Route path="/assessments/:id" element={<ProtectedRoute><AssessmentDetailsPage /></ProtectedRoute>} />
       <Route path="/assessments/:id/assign" element={<ProtectedRoute><AssessmentAssignmentsListPage /></ProtectedRoute>} />
       <Route path="/assessments/report/:reportId" element={<ProtectedRoute><AssessmentReportPage /></ProtectedRoute>} />
+      <Route path="/assessments/realtime-report/:assignmentId" element={<ProtectedRoute><RealTimeAssessmentReportPage /></ProtectedRoute>} />
       <Route path="/assessment-assignments/:id" element={<ProtectedRoute><AssessmentAssignmentPage /></ProtectedRoute>} />
       <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/profile/:id" element={<ProtectedRoute><CoachingProfilePage /></ProtectedRoute>} />

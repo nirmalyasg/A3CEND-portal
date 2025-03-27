@@ -550,7 +550,17 @@ export default function AssessmentAssignmentPage() {
                             Generated on {format(new Date(reportResponse.data.generatedAt), "PPP")}
                           </CardDescription>
                         </div>
-                        <Badge>{getStatusBadge("completed")}</Badge>
+                        <div className="flex space-x-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => window.open(`/assessments/realtime-report/${assignmentId}`, '_blank')}
+                          >
+                            <FileText className="h-4 w-4 mr-2" />
+                            View Real-Time Report
+                          </Button>
+                          <Badge>{getStatusBadge("completed")}</Badge>
+                        </div>
                       </div>
                     </CardHeader>
                   </Card>
@@ -579,17 +589,25 @@ export default function AssessmentAssignmentPage() {
                       <p className="text-muted-foreground max-w-md mx-auto mt-2">
                         The assessment is complete, but a report hasn't been generated yet.
                       </p>
-                      <Button
-                        className="mt-4"
-                        onClick={handleGenerateReport}
-                        disabled={generateReportMutation.isPending}
-                      >
-                        {generateReportMutation.isPending && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        <BarChart className="mr-2 h-4 w-4" />
-                        Generate Report
-                      </Button>
+                      <div className="flex flex-col space-y-3 items-center mt-4">
+                        <Button
+                          onClick={handleGenerateReport}
+                          disabled={generateReportMutation.isPending}
+                        >
+                          {generateReportMutation.isPending && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          <BarChart className="mr-2 h-4 w-4" />
+                          Generate Report
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => window.open(`/assessments/realtime-report/${assignmentId}`, '_blank')}
+                        >
+                          <FileText className="h-4 w-4 mr-2" />
+                          View Real-Time Report
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -602,6 +620,15 @@ export default function AssessmentAssignmentPage() {
                       <p className="text-muted-foreground max-w-md mx-auto mt-2">
                         The assessment is still in progress. Reports can be generated when more respondents complete the assessment.
                       </p>
+                      <div className="mt-4">
+                        <Button
+                          variant="outline"
+                          onClick={() => window.open(`/assessments/realtime-report/${assignmentId}`, '_blank')}
+                        >
+                          <FileText className="h-4 w-4 mr-2" />
+                          View Real-Time Report
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>

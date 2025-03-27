@@ -187,6 +187,7 @@ export interface IStorage {
   generateAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport>;
   getAssessmentReport(assessmentAssignmentId: number): Promise<AssessmentReport | undefined>;
   getAssessmentReportById(reportId: number): Promise<AssessmentReport | undefined>;
+  generateRealTimeAssessmentReport(assessmentAssignmentId: number): Promise<any>;
   getUserAssessmentReports(userId: number): Promise<AssessmentReport[]>;
   canAccessAssessmentReport(userId: number | undefined, reportId: number): Promise<boolean>;
   downloadAssessmentReport(assessmentAssignmentId: number): Promise<{
@@ -1761,6 +1762,387 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error(`[DEBUG] Error fetching assessment report with ID ${reportId}:`, error);
       return undefined;
+    }
+  }
+  
+  async generateRealTimeAssessmentReport(assessmentAssignmentId: number): Promise<any> {
+    try {
+      console.log("[Storage] Generating real-time assessment report for assignment ID:", assessmentAssignmentId);
+      
+      // Get all responses for this assessment
+      const responses = await this.getAssessmentResponses(assessmentAssignmentId);
+      
+      // Get the assignment details
+      const assignment = await this.getAssessmentAssignment(assessmentAssignmentId);
+      
+      if (!assignment || !assignment.assessment) {
+        throw new Error("Assessment assignment not found");
+      }
+      
+      // Find the self-assessment response
+      const selfResponse = responses.find(r => r.isSelfAssessment);
+      
+      // Find all other responses (from peers, managers, etc.)
+      const otherResponses = responses.filter(r => !r.isSelfAssessment);
+      
+      // Get respondent information
+      const respondents = assignment.respondents || [];
+      
+      // Calculate the response rate
+      const responseRate = respondents.length > 0 
+        ? (otherResponses.length / respondents.length) * 100 
+        : 0;
+      
+      // Initialize category scores and question details
+      const categoryScores: {
+        category: string;
+        selfScore: number;
+        othersScore: number;
+        gap: number;
+      }[] = [];
+      
+      const questionDetails: {
+        questionId: number;
+        question: string;
+        category: string;
+        selfRating?: number;
+        averageRating: number;
+        responseCounts: Record<number, number>;
+        relationshipRatings?: {
+          respondentId: number;
+          relationship: string;
+          rating: number;
+          comments?: string;
+        }[];
+      }[] = [];
+      
+      // Process responses by category
+      const categories: Record<string, {
+        selfTotal: number;
+        selfCount: number;
+        othersTotal: number;
+        othersCount: number;
+        questions: Record<number, {
+          question: string;
+          selfRating?: number;
+          othersRatings: number[];
+          responseCounts: Record<number, number>;
+          relationshipRatings: {
+            respondentId: number;
+            relationship: string;
+            rating: number;
+            comments?: string;
+          }[];
+        }>;
+      }> = {};
+      
+      // Process self-assessment responses
+      if (selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+        for (const answer of selfResponse.responseData.answers) {
+          if (!categories[answer.category]) {
+            categories[answer.category] = {
+              selfTotal: 0,
+              selfCount: 0,
+              othersTotal: 0,
+              othersCount: 0,
+              questions: {},
+            };
+          }
+          
+          if (!categories[answer.category].questions[answer.questionId]) {
+            categories[answer.category].questions[answer.questionId] = {
+              question: answer.question,
+              othersRatings: [],
+              responseCounts: {},
+              relationshipRatings: [],
+            };
+          }
+          
+          if (typeof answer.answer === 'number') {
+            categories[answer.category].selfTotal += answer.answer;
+            categories[answer.category].selfCount++;
+            categories[answer.category].questions[answer.questionId].selfRating = answer.answer;
+          }
+        }
+      }
+      
+      // Process other responses
+      for (const response of otherResponses) {
+        if (response.responseData && response.responseData.answers) {
+          for (const answer of response.responseData.answers) {
+            if (!categories[answer.category]) {
+              categories[answer.category] = {
+                selfTotal: 0,
+                selfCount: 0,
+                othersTotal: 0,
+                othersCount: 0,
+                questions: {},
+              };
+            }
+            
+            if (!categories[answer.category].questions[answer.questionId]) {
+              categories[answer.category].questions[answer.questionId] = {
+                question: answer.question,
+                othersRatings: [],
+                responseCounts: {},
+                relationshipRatings: [],
+              };
+            }
+            
+            if (typeof answer.answer === 'number') {
+              categories[answer.category].othersTotal += answer.answer;
+              categories[answer.category].othersCount++;
+              categories[answer.category].questions[answer.questionId].othersRatings.push(answer.answer);
+              
+              // Add relationship rating data
+              const respondent = respondents.find(r => r.id === response.respondentId);
+              if (respondent) {
+                categories[answer.category].questions[answer.questionId].relationshipRatings.push({
+                  respondentId: response.respondentId,
+                  relationship: respondent.relationship,
+                  rating: answer.answer,
+                  comments: answer.comments || response.responseData?.comments || "" 
+                });
+              }
+              
+              // Track response counts for this rating
+              const currentCount = categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] || 0;
+              categories[answer.category].questions[answer.questionId].responseCounts[answer.answer] = currentCount + 1;
+            }
+          }
+        }
+      }
+      
+      // Calculate category scores and gather question details
+      for (const [category, data] of Object.entries(categories)) {
+        const selfScore = data.selfCount > 0 ? data.selfTotal / data.selfCount : 0;
+        const othersScore = data.othersCount > 0 ? data.othersTotal / data.othersCount : 0;
+        
+        categoryScores.push({
+          category,
+          selfScore,
+          othersScore,
+          gap: selfScore - othersScore,
+        });
+        
+        // Process question details
+        for (const [questionId, questionData] of Object.entries(data.questions)) {
+          const id = parseInt(questionId);
+          const averageRating = questionData.othersRatings.length > 0
+            ? questionData.othersRatings.reduce((sum, rating) => sum + rating, 0) / questionData.othersRatings.length
+            : 0;
+          
+          // Debug the question data before adding to details
+          console.log(`[Storage] Debug - Adding question to report: ID=${id}, Question text="${questionData.question}", Category=${category}`);
+          
+          // More robust question text retrieval with database fallback if needed
+          let questionText = "";
+          
+          // 1. Try to get question text from the question data (primary source)
+          if (questionData.question && typeof questionData.question === 'string' && questionData.question.trim() !== '') {
+            questionText = questionData.question;
+            console.log(`[Storage] Using question text from questionData:`, questionText);
+          }
+          
+          // 2. If not available, try to get from self-assessment responses (first fallback)
+          else if (selfResponse && selfResponse.responseData && selfResponse.responseData.answers) {
+            const selfAnswers = selfResponse.responseData.answers;
+            const matchingAnswer = selfAnswers.find(a => a.questionId === id);
+            if (matchingAnswer && matchingAnswer.question) {
+              questionText = matchingAnswer.question;
+              console.log(`[Storage] Recovered question text from self-assessment:`, questionText);
+            }
+          }
+          
+          // 3. If still not available, try to get directly from the assessment record (second fallback)
+          if (!questionText && assignment.assessment) {
+            try {
+              // Get the assessment questions from the assessment record
+              const assessmentQuestions = assignment.assessment.questions;
+              if (Array.isArray(assessmentQuestions) && assessmentQuestions.length > 0) {
+                // Find the question by ID in the assessment questions
+                const originalQuestion = assessmentQuestions.find((q: any) => q.id === id);
+                if (originalQuestion && originalQuestion.question) {
+                  questionText = originalQuestion.question;
+                  console.log(`[Storage] Recovered question text from assessment record:`, questionText);
+                }
+              } else if (typeof assessmentQuestions === 'object') {
+                // JSONB object case
+                const parsedQuestions = Array.isArray(assessmentQuestions) 
+                  ? assessmentQuestions 
+                  : JSON.parse(JSON.stringify(assessmentQuestions));
+                
+                const originalQuestion = parsedQuestions.find((q: any) => q.id === id);
+                if (originalQuestion && originalQuestion.question) {
+                  questionText = originalQuestion.question;
+                  console.log(`[Storage] Recovered question text from parsed assessment record:`, questionText);
+                }
+              }
+            } catch (err) {
+              console.error(`[Storage] Error retrieving question text from assessment:`, err);
+            }
+          }
+          
+          // 4. Final fallback - check database directly using SQL
+          if (!questionText) {
+            try {
+              const result = await db.execute(
+                sql`SELECT jsonb_path_query(questions, '$[*] ? (@.id == ${id})')::text as question_obj 
+                    FROM assessments 
+                    WHERE id = ${assignment.assessmentId} 
+                    LIMIT 1`
+              );
+              
+              if (result.length > 0 && result[0].question_obj) {
+                try {
+                  const questionObj = JSON.parse(result[0].question_obj);
+                  if (questionObj && questionObj.question) {
+                    questionText = questionObj.question;
+                    console.log(`[Storage] Recovered question text from direct SQL query:`, questionText);
+                  }
+                } catch (parseErr) {
+                  console.error(`[Storage] Error parsing question JSON from SQL:`, parseErr);
+                }
+              }
+            } catch (sqlErr) {
+              console.error(`[Storage] Error executing SQL query for question text:`, sqlErr);
+            }
+          }
+          
+          // Use fallback text if all methods fail
+          questionText = questionText || "Question text missing";
+          
+          // Debug relationship ratings before adding to question details
+          console.log(`[Storage] Debug - relationshipRatings for question ${id}:`, 
+                     questionData.relationshipRatings ? 
+                     `Found ${questionData.relationshipRatings.length} ratings` : 
+                     'undefined or empty');
+          
+          // Ensure we have a proper relationshipRatings array
+          const safeRelationshipRatings = Array.isArray(questionData.relationshipRatings) 
+            ? questionData.relationshipRatings 
+            : [];
+          
+          questionDetails.push({
+            questionId: id,
+            question: questionText,
+            category,
+            selfRating: questionData.selfRating,
+            averageRating,
+            responseCounts: questionData.responseCounts,
+            relationshipRatings: safeRelationshipRatings,
+          });
+        }
+      }
+      
+      // Find strengths and development areas based on ratings
+      const sortedQuestions = [...questionDetails].sort((a, b) => b.averageRating - a.averageRating);
+      
+      const topStrengths = sortedQuestions
+        .slice(0, Math.min(3, sortedQuestions.length))
+        .map(q => q.question);
+      
+      const topDevelopmentAreas = sortedQuestions
+        .slice(-Math.min(3, sortedQuestions.length))
+        .map(q => q.question);
+      
+      // Create relationship breakdown
+      const relationshipBreakdown: {
+        relationship: string;
+        count: number;
+        averageScore: number;
+      }[] = [];
+      
+      // Group respondents by relationship
+      const relationshipGroups: Record<string, {
+        count: number;
+        totalScore: number;
+      }> = {};
+      
+      // Find responses and calculate scores by relationship
+      for (const respondent of respondents) {
+        const response = otherResponses.find(r => r.respondentId === respondent.id);
+        
+        if (response && response.responseData && response.responseData.answers) {
+          if (!relationshipGroups[respondent.relationship]) {
+            relationshipGroups[respondent.relationship] = {
+              count: 0,
+              totalScore: 0,
+            };
+          }
+          
+          let total = 0;
+          let count = 0;
+          
+          for (const answer of response.responseData.answers) {
+            if (typeof answer.answer === 'number') {
+              total += answer.answer;
+              count++;
+            }
+          }
+          
+          if (count > 0) {
+            relationshipGroups[respondent.relationship].count++;
+            relationshipGroups[respondent.relationship].totalScore += (total / count);
+          }
+        }
+      }
+      
+      // Calculate average scores for each relationship type
+      for (const [relationship, data] of Object.entries(relationshipGroups)) {
+        if (data.count > 0) {
+          relationshipBreakdown.push({
+            relationship,
+            count: data.count,
+            averageScore: data.totalScore / data.count,
+          });
+        }
+      }
+      
+      // Gather any comments
+      const comments: string[] = [];
+      
+      for (const response of responses) {
+        if (response.responseData && response.responseData.comments) {
+          comments.push(response.responseData.comments);
+        }
+      }
+      
+      // Create the report data
+      const reportData = {
+        summary: {
+          overallScore: categoryScores.length > 0 ? 
+            categoryScores.reduce((sum, cat) => sum + cat.othersScore, 0) / categoryScores.length : 0,
+          responseRate,
+          completedResponses: otherResponses.length,
+          pendingResponses: respondents.length - otherResponses.length,
+          topStrengths,
+          topDevelopmentAreas,
+        },
+        insights: {
+          strengths: topStrengths,
+          developmentAreas: topDevelopmentAreas,
+          recommendations: [
+            "Focus on developing skills in areas with lowest scores",
+            "Leverage your strengths in areas with highest scores",
+            "Seek feedback regularly to track your progress"
+          ]
+        },
+        categoryScores,
+        questionDetails,
+        relationshipBreakdown,
+        comments,
+      };
+      
+      // Return the real-time report data without storing it in the database
+      return {
+        assessmentAssignmentId,
+        reportData,
+        generatedAt: new Date(),
+      };
+    } catch (error) {
+      console.error("[Storage] Error generating real-time assessment report:", error);
+      throw error;
     }
   }
   
