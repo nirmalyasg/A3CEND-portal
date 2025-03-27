@@ -12,6 +12,7 @@ assessmentReportRouter.get("/realtime/:assignmentId", async (req, res) => {
   try {
     const assignmentId = parseInt(req.params.assignmentId);
     if (isNaN(assignmentId)) {
+      console.log(`[Assessment Report] Invalid assignment ID: ${req.params.assignmentId}`);
       return res.status(400).json({
         success: false,
         message: "Invalid assignment ID"
@@ -24,9 +25,17 @@ assessmentReportRouter.get("/realtime/:assignmentId", async (req, res) => {
     // This is different from stored reports - use the assignment permission check instead
     const assignment = await storage.getAssessmentAssignment(assignmentId);
     
+    if (!assignment) {
+      console.log(`[Assessment Report] Assignment not found: ${assignmentId}`);
+      return res.status(404).json({
+        success: false,
+        message: "Assessment assignment not found"
+      });
+    }
+    
     // If user is the assignee, the assigner, or an admin, they can access it
-    const isAssignedUser = assignment && assignment.assignedToUserId === req.user?.id;
-    const isAssignedBy = assignment && assignment.assignedByUserId === req.user?.id;
+    const isAssignedUser = assignment.assignedToUserId === req.user?.id;
+    const isAssignedBy = assignment.assignedByUserId === req.user?.id;
     
     if (!isAssignedUser && !isAssignedBy && !req.user?.isAdmin) {
       console.log(`[Assessment Report] Permission denied for user ${req.user?.id} to access assignment ${assignmentId}`);
@@ -38,16 +47,34 @@ assessmentReportRouter.get("/realtime/:assignmentId", async (req, res) => {
     
     console.log(`[Assessment Report] Permission granted for user ${req.user?.id} to access assignment ${assignmentId}`);
     
-
-    // Generate the report in real-time from response data
-    const report = await storage.generateRealTimeAssessmentReport(assignmentId);
-    
-    return res.status(200).json({
-      success: true,
-      data: report
-    });
+    try {
+      // Generate the report in real-time from response data
+      const report = await storage.generateRealTimeAssessmentReport(assignmentId);
+      
+      if (!report) {
+        console.log(`[Assessment Report] No report data generated for assignment: ${assignmentId}`);
+        return res.status(404).json({
+          success: false,
+          message: "Could not generate report - no assessment data found"
+        });
+      }
+      
+      console.log(`[Assessment Report] Successfully generated real-time report for assignment: ${assignmentId}`);
+      
+      return res.status(200).json({
+        success: true,
+        data: report
+      });
+    } catch (reportError) {
+      console.error("[Assessment Report] Error in report generation:", reportError);
+      return res.status(500).json({
+        success: false,
+        message: "Error generating assessment report",
+        error: reportError instanceof Error ? reportError.message : "Unknown error"
+      });
+    }
   } catch (error) {
-    console.error("[Assessment Report] Error generating real-time report:", error);
+    console.error("[Assessment Report] Error handling realtime report request:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to generate assessment report",

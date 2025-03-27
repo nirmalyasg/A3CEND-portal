@@ -555,7 +555,10 @@ export default function AssessmentAssignmentPage() {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => window.open(`/assessments/realtime-report/${assignmentId}`, '_blank')}
+                            onClick={() => {
+                              console.log(`Opening real-time report for assignment ID: ${assignmentId}`);
+                              window.open(`/assessments/realtime-report/${assignmentId}`, '_blank');
+                            }}
                           >
                             <FileText className="h-4 w-4 mr-2" />
                             View in Full Page
