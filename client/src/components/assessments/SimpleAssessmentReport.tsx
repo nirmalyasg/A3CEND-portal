@@ -263,6 +263,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   
   // Process relationship ratings for the current question - simplified to focus on Self vs Others comparison
   const getQuestionChartData = () => {
+    // Add safe default for selfRating
     const selfRating = currentQuestion.selfRating || 0;
     
     console.log('[Report Debug] Processing question data for chart. Current question:', currentQuestion);
@@ -273,7 +274,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     const allResponses: { relationship: string; rating: number; comments?: string; }[] = [];
     
     // Check if we have relationship ratings data
-    if (currentQuestion.relationshipRatings && currentQuestion.relationshipRatings.length > 0) {
+    if (currentQuestion.relationshipRatings && Array.isArray(currentQuestion.relationshipRatings) && currentQuestion.relationshipRatings.length > 0) {
       console.log('[Report Debug] Found relationship ratings:', currentQuestion.relationshipRatings);
       
       // Calculate total from relationship ratings
@@ -302,8 +303,15 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
       console.log('[Report Debug] Calculated othersAverage from relationship ratings:', othersAverage);
     } else {
       // If no relationship ratings, use the averageRating directly
-      othersAverage = currentQuestion.averageRating || 0;
-      othersRatingCount = Object.values(currentQuestion.responseCounts || {}).reduce((sum, count) => sum + count, 0);
+      othersAverage = currentQuestion.averageRating !== undefined && currentQuestion.averageRating !== null 
+        ? currentQuestion.averageRating 
+        : 0;
+        
+      // Safely handle responseCounts by ensuring it exists and is an object
+      const responseCounts = currentQuestion.responseCounts || {};
+      othersRatingCount = Object.keys(responseCounts).length > 0 
+        ? Object.values(responseCounts).reduce((sum, count) => sum + (typeof count === 'number' ? count : 0), 0)
+        : 0;
       
       console.log('[Report Debug] Using averageRating as fallback:', othersAverage);
       console.log('[Report Debug] Response counts:', currentQuestion.responseCounts);
@@ -318,8 +326,8 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     // Create simple chart data with just Self and Others comparison
     const chartData = [{
       name: "Rating Comparison",
-      Self: selfRating,
-      Others: othersAverage
+      Self: selfRating || 0, // Ensure we have a numeric value for the chart
+      Others: othersAverage || 0 // Ensure we have a numeric value for the chart
     }];
     
     return {
@@ -473,51 +481,53 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
             </div>
             
             <div className="space-y-4">
-              {currentQuestion.relationshipRatings && currentQuestion.relationshipRatings
-                .filter(r => r.relationship !== 'self')
-                .map((response, index) => (
-                  <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                    <div className="flex justify-between items-center mb-2">
-                      <div className="flex items-center">
-                        <div className={`h-8 w-8 rounded-full flex items-center justify-center mr-2 
-                          ${response.relationship === 'manager' ? 'bg-amber-100 text-amber-800' : 
-                             response.relationship === 'peer' ? 'bg-emerald-100 text-emerald-800' : 
-                             response.relationship === 'direct_report' ? 'bg-violet-100 text-violet-800' : 
-                             'bg-gray-100 text-gray-800'}`}>
-                          {response.relationship === 'manager' ? 'M' : 
-                            response.relationship === 'peer' ? 'P' : 
-                            response.relationship === 'direct_report' ? 'D' : 'O'}
+              {Array.isArray(currentQuestion.relationshipRatings) && currentQuestion.relationshipRatings.length > 0 && 
+                currentQuestion.relationshipRatings
+                  .filter(r => r?.relationship !== 'self')
+                  .map((response, index) => (
+                    <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      <div className="flex justify-between items-center mb-2">
+                        <div className="flex items-center">
+                          <div className={`h-8 w-8 rounded-full flex items-center justify-center mr-2 
+                            ${response.relationship === 'manager' ? 'bg-amber-100 text-amber-800' : 
+                              response.relationship === 'peer' ? 'bg-emerald-100 text-emerald-800' : 
+                              response.relationship === 'direct_report' ? 'bg-violet-100 text-violet-800' : 
+                              'bg-gray-100 text-gray-800'}`}>
+                            {response.relationship === 'manager' ? 'M' : 
+                              response.relationship === 'peer' ? 'P' : 
+                              response.relationship === 'direct_report' ? 'D' : 'O'}
+                          </div>
+                          <div className="font-medium">{formatRelationship(response.relationship)}</div>
                         </div>
-                        <div className="font-medium">{formatRelationship(response.relationship)}</div>
+                        <Badge 
+                          className={
+                            response.rating >= 4 ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-100" : 
+                            response.rating >= 3 ? "bg-amber-100 text-amber-800 hover:bg-amber-100" : 
+                            "bg-red-100 text-red-800 hover:bg-red-100"
+                          }
+                        >
+                          Rating: {response.rating.toFixed(1)}
+                        </Badge>
                       </div>
-                      <Badge 
-                        className={
-                          response.rating >= 4 ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-100" : 
-                          response.rating >= 3 ? "bg-amber-100 text-amber-800 hover:bg-amber-100" : 
-                          "bg-red-100 text-red-800 hover:bg-red-100"
-                        }
-                      >
-                        Rating: {response.rating.toFixed(1)}
-                      </Badge>
-                    </div>
-                    
-                    {response.comments ? (
-                      <div className="bg-white p-3 rounded border border-gray-100">
-                        <p className="text-sm text-gray-700 italic">
-                          "{response.comments}"
+                      
+                      {response.comments ? (
+                        <div className="bg-white p-3 rounded border border-gray-100">
+                          <p className="text-sm text-gray-700 italic">
+                            "{response.comments}"
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-gray-500 italic">
+                          No additional comments provided.
                         </p>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-500 italic">
-                        No additional comments provided.
-                      </p>
-                    )}
-                  </div>
-                ))}
+                      )}
+                    </div>
+                  ))
+              }
               
-              {(!currentQuestion.relationshipRatings || 
+              {(!Array.isArray(currentQuestion.relationshipRatings) || 
                 currentQuestion.relationshipRatings.length === 0 ||
-                !currentQuestion.relationshipRatings.some(r => r.relationship !== 'self')) && (
+                !currentQuestion.relationshipRatings.some(r => r?.relationship !== 'self')) && (
                 <div className="text-center py-6 text-gray-500 bg-gray-50 rounded-lg">
                   <MessageSquareOff className="h-10 w-10 mx-auto mb-2 text-gray-400" />
                   <p>No feedback provided for this question.</p>
@@ -613,8 +623,19 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
               <h4 className="text-sm font-semibold mb-2">Response Distribution</h4>
               <div className="flex items-end space-x-1 h-24">
                 {[1, 2, 3, 4, 5].map(rating => {
-                  const count = currentQuestion.responseCounts && currentQuestion.responseCounts[rating] ? currentQuestion.responseCounts[rating] : 0;
-                  const total = currentQuestion.responseCounts ? Object.values(currentQuestion.responseCounts).reduce((sum, c) => sum + c, 0) : 0;
+                  // Safely check if responseCounts exists and is an object
+                  const responseCounts = currentQuestion.responseCounts || {};
+                  const hasValidResponseCounts = typeof responseCounts === 'object' && responseCounts !== null;
+                  
+                  // Get count for this rating safely
+                  const count = hasValidResponseCounts && rating in responseCounts ? 
+                    (typeof responseCounts[rating] === 'number' ? responseCounts[rating] : 0) : 0;
+                  
+                  // Calculate total safely
+                  const total = hasValidResponseCounts ? 
+                    Object.values(responseCounts).reduce((sum, c) => sum + (typeof c === 'number' ? c : 0), 0) : 0;
+                  
+                  // Calculate percentage
                   const percentage = total > 0 ? (count / total) * 100 : 0;
                   
                   return (
