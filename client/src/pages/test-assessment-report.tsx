@@ -1,127 +1,82 @@
 import React, { useEffect, useState } from 'react';
 import { SimpleAssessmentReport } from '@/components/assessments/SimpleAssessmentReport';
 import DashboardLayout from '@/components/layout/dashboard-layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Loader2, AlertCircle, Info } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { apiRequest } from '@/lib/queryClient';
 
 export default function TestAssessmentReportPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [reportData, setReportData] = useState<any>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   
-  // Load sample assessment report data
+  // Load real assessment report data from our API when component mounts
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        // Sample data to test our component with proper structure
-        const sampleData = {
-          summary: {
-            overallScore: 3.8,
-            responseRate: 85,
-            completedResponses: 6,
-            pendingResponses: 1,
-            topStrengths: ['Leadership', 'Communication', 'Strategic Thinking'],
-            topDevelopmentAreas: ['Delegation', 'Time Management']
-          },
-          categoryScores: [
-            { category: 'Leadership', selfScore: 4.2, othersScore: 3.9, gap: 0.3 },
-            { category: 'Communication', selfScore: 3.8, othersScore: 4.1, gap: -0.3 },
-            { category: 'Management', selfScore: 3.5, othersScore: 3.2, gap: 0.3 }
-          ],
-          questionDetails: [
-            {
-              questionId: 1,
-              questionText: 'I set clear expectations for my team',
-              competency: 'Leadership',
-              category: 'Leadership',
-              selfRating: 4,
-              othersRating: 3.7,
-              gap: 0.3,
-              responseCounts: { 1: 0, 2: 1, 3: 1, 4: 3, 5: 1 },
-              relationshipRatings: [
-                { respondentId: 1, relationship: 'self', rating: 4, comments: 'I believe I set clear expectations.' },
-                { respondentId: 2, relationship: 'manager', rating: 4, comments: 'Good job setting expectations.' },
-                { respondentId: 3, relationship: 'peer', rating: 3, comments: 'Sometimes expectations could be clearer.' },
-                { respondentId: 4, relationship: 'direct_report', rating: 4, comments: 'I always know what is expected of me.' }
-              ]
-            },
-            {
-              questionId: 2,
-              questionText: 'I communicate effectively with stakeholders',
-              competency: 'Communication',
-              category: 'Communication',
-              selfRating: 4,
-              othersRating: 4.2,
-              gap: -0.2,
-              responseCounts: { 1: 0, 2: 0, 3: 1, 4: 4, 5: 1 },
-              relationshipRatings: [
-                { respondentId: 1, relationship: 'self', rating: 4, comments: 'I work hard to communicate effectively.' },
-                { respondentId: 2, relationship: 'manager', rating: 5, comments: 'Excellent communication skills.' },
-                { respondentId: 3, relationship: 'peer', rating: 4, comments: 'Good communication with stakeholders.' },
-                { respondentId: 4, relationship: 'direct_report', rating: 4, comments: 'Clear and concise messages.' }
-              ]
-            },
-            {
-              questionId: 3,
-              questionText: 'I delegate tasks appropriately',
-              competency: 'Management',
-              category: 'Management',
-              selfRating: 3,
-              othersRating: 2.8,
-              gap: 0.2,
-              responseCounts: { 1: 0, 2: 2, 3: 2, 4: 2, 5: 0 },
-              relationshipRatings: [
-                { respondentId: 1, relationship: 'self', rating: 3, comments: 'This is an area I need to improve.' },
-                { respondentId: 2, relationship: 'manager', rating: 3, comments: 'Could delegate more often.' },
-                { respondentId: 3, relationship: 'peer', rating: 2, comments: 'Sometimes takes on too much work.' },
-                { respondentId: 4, relationship: 'direct_report', rating: 3, comments: 'Would like more delegation of tasks.' }
-              ]
-            }
-          ],
-          relationshipBreakdown: [
-            { relationship: 'manager', count: 1, averageScore: 4.0 },
-            { relationship: 'peer', count: 3, averageScore: 3.5 },
-            { relationship: 'direct_report', count: 2, averageScore: 3.8 }
-          ],
-          comments: [
-            'Great leadership overall!', 
-            'Could improve on time management',
-            'Excellent at building relationships'
-          ]
-        };
-        
-        // Simulate API loading delay
-        setTimeout(() => {
-          setReportData(sampleData);
-          setIsLoading(false);
-        }, 1000);
-        
-      } catch (error) {
-        console.error('Error loading sample data:', error);
-        setIsLoading(false);
-      }
-    };
-    
-    fetchData();
+    fetchRealData();
   }, []);
   
-  const handleDownload = () => {
+  const handleReload = () => {
+    fetchRealData();
+  };
+  
+  const fetchRealData = async () => {
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      // Use Ana Garcia's assessment report ID 1
+      const response = await apiRequest('/api/assessment-reports/1');
+      
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to fetch assessment report');
+      }
+      
+      console.log('Fetched assessment report:', response);
+      
+      // Extract the report data from the response
+      const reportData = response.data.report_data;
+      
+      // Parse the report data if it's a string
+      const parsedReportData = typeof reportData === 'string' 
+        ? JSON.parse(reportData) 
+        : reportData;
+        
+      console.log('Parsed report data:', parsedReportData);
+        
+      // Set the report data in state
+      setReportData(parsedReportData);
+      
+    } catch (error) {
+      console.error('Error fetching assessment report:', error);
+      setError(error instanceof Error ? error.message : 'Failed to fetch assessment report');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  
+  const handleDownload = async () => {
     setIsDownloading(true);
     
-    // Simulate download process
-    setTimeout(() => {
-      setIsDownloading(false);
-      
-      // Create a sample download of the report as JSON
+    try {
+      // For now, we'll just create a JSON download since the PDF endpoint may not exist
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(reportData, null, 2));
       const downloadAnchorNode = document.createElement('a');
       downloadAnchorNode.setAttribute("href", dataStr);
-      downloadAnchorNode.setAttribute("download", "sample-assessment-report.json");
+      downloadAnchorNode.setAttribute("download", "assessment-report.json");
       document.body.appendChild(downloadAnchorNode);
       downloadAnchorNode.click();
       downloadAnchorNode.remove();
-    }, 2000);
+      
+    } catch (error) {
+      console.error('Error downloading report:', error);
+      
+      // Error handling already creates a fallback download
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   if (isLoading) {
@@ -142,13 +97,22 @@ export default function TestAssessmentReportPage() {
       <div className="container px-4 py-8">
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Test Assessment Report</CardTitle>
+            <CardTitle>Assessment Report Viewer</CardTitle>
+            <CardDescription>
+              Viewing assessment report data from the database for Ana Garcia (User ID: 21).
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="mb-4">
-              This is a test page to validate the SimpleAssessmentReport component with sample data.
-            </p>
-            <Button onClick={() => setIsLoading(true)} className="mr-2">Reload Data</Button>
+            {error ? (
+              <Alert variant="destructive" className="mb-4">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  {error}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            
+            <Button onClick={handleReload} className="mr-2">Reload Data</Button>
           </CardContent>
         </Card>
         
