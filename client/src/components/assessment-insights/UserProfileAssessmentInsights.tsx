@@ -62,44 +62,98 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
   const [assessmentData, setAssessmentData] = useState<AssessmentData | null>(null);
   const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
   const [isErrorData, setIsErrorData] = useState<boolean>(false);
+  
+  // Debug counter for component renders
+  const [renderCount, setRenderCount] = useState(0);
+  
+  // Component render counter
+  useEffect(() => {
+    setRenderCount(prev => prev + 1);
+    console.log(`UserProfileAssessmentInsights rendered ${renderCount + 1} times`);
+  }, []);
 
   // Directly fetch from the API rather than using useQuery hook
   useEffect(() => {
     const fetchAssessmentInsights = async () => {
-      if (!userId) return;
+      if (!userId) {
+        console.log("No userId provided, skipping API call");
+        return;
+      }
       
+      console.log(`Fetching assessment insights for user ${userId}...`);
       setIsLoadingData(true);
       setIsErrorData(false);
+      setAssessmentData(null); // Reset data on new fetch
       
       try {
+        // Using direct fetch to bypass any potential caching issues
+        console.time('assessment-api-call');
         const response = await fetch(`/api/user-assessment-insights/${userId}`, {
-          credentials: "include"
+          credentials: "include",
+          headers: {
+            "Cache-Control": "no-cache",
+            "Pragma": "no-cache"
+          }
         });
+        console.timeEnd('assessment-api-call');
         
         if (!response.ok) {
           throw new Error(`API error: ${response.status}`);
         }
         
         const jsonData = await response.json();
-        console.log("Raw assessment insights API response:", jsonData);
+        console.log("🔍 Raw assessment insights API response:", jsonData);
         
         if (jsonData.success && jsonData.data) {
-          // Log the data for debugging
-          console.log("Top Gaps:", jsonData.data.topGaps);
-          console.log("Strengths:", jsonData.data.insights.strengths);
-          console.log("Development Areas:", jsonData.data.insights.developmentAreas);
-          console.log("Blind Spots:", jsonData.data.insights.blindSpots);
-          console.log("Hidden Strengths:", jsonData.data.insights.hiddenStrengths);
-          console.log("AI Analysis:", jsonData.data.aiAnalysis);
+          // Log the data structure for debugging
+          console.log("✅ Received assessment data structure:");
+          console.log("- Top Gaps:", Array.isArray(jsonData.data.topGaps) ? jsonData.data.topGaps.length : "not an array");
+          console.log("- Insights:", jsonData.data.insights ? "present" : "missing");
+          if (jsonData.data.insights) {
+            console.log("  - Strengths:", Array.isArray(jsonData.data.insights.strengths) ? jsonData.data.insights.strengths.length : "not an array");
+            console.log("  - Development Areas:", Array.isArray(jsonData.data.insights.developmentAreas) ? jsonData.data.insights.developmentAreas.length : "not an array");
+            console.log("  - Blind Spots:", Array.isArray(jsonData.data.insights.blindSpots) ? jsonData.data.insights.blindSpots.length : "not an array");
+            console.log("  - Hidden Strengths:", Array.isArray(jsonData.data.insights.hiddenStrengths) ? jsonData.data.insights.hiddenStrengths.length : "not an array");
+          }
+          console.log("- AI Analysis:", jsonData.data.aiAnalysis ? "present" : "missing");
           
-          // Set the assessment data in state
-          setAssessmentData(jsonData.data);
+          // Type guard to ensure data structure is complete
+          const validData = jsonData.data as AssessmentData;
+          if (
+            !validData.insights || 
+            !Array.isArray(validData.insights.strengths) || 
+            !Array.isArray(validData.insights.developmentAreas) ||
+            !validData.aiAnalysis
+          ) {
+            console.error("⚠️ API returned incomplete data structure:", validData);
+            // Set default values for missing data to prevent rendering errors
+            const normalizedData: AssessmentData = {
+              topGaps: Array.isArray(validData.topGaps) ? validData.topGaps : [],
+              insights: {
+                strengths: Array.isArray(validData.insights?.strengths) ? validData.insights.strengths : [],
+                developmentAreas: Array.isArray(validData.insights?.developmentAreas) ? validData.insights.developmentAreas : [],
+                blindSpots: Array.isArray(validData.insights?.blindSpots) ? validData.insights.blindSpots : [],
+                hiddenStrengths: Array.isArray(validData.insights?.hiddenStrengths) ? validData.insights.hiddenStrengths : []
+              },
+              aiAnalysis: validData.aiAnalysis || {
+                summary: "Analysis not available",
+                strengthAnalysis: "",
+                developmentAnalysis: "",
+                gapAnalysis: "",
+                recommendations: []
+              }
+            };
+            setAssessmentData(normalizedData);
+          } else {
+            console.log("📊 Setting assessment data in state with real data");
+            setAssessmentData(validData);
+          }
         } else {
-          console.error("API returned success=false:", jsonData);
+          console.error("❌ API returned success=false:", jsonData);
           setIsErrorData(true);
         }
       } catch (error) {
-        console.error("Error fetching assessment insights:", error);
+        console.error("❌ Error fetching assessment insights:", error);
         setIsErrorData(true);
       } finally {
         setIsLoadingData(false);

@@ -436,9 +436,9 @@ export default function UserProfilePage() {
           {/* Profile Column - 1/3 width on medium+ screens */}
           {/* Professional Growth Column - 1/3 width on medium+ screens */}
           <div className="md:col-span-1">
-            {/* Assessment Insights Component */}
-            {user?.id && (
-              <UserProfileAssessmentInsights userId={user.id} />
+            {/* Assessment Insights Component - Always use profileId to ensure we show data for the viewed profile */}
+            {profileId && (
+              <UserProfileAssessmentInsights userId={Number(profileId)} />
             )}
             
             <Card className="shadow-md mb-6 mt-6">
