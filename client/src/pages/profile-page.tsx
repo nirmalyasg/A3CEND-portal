@@ -10,7 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkles, 
          CheckCircle, AlertCircle, ArrowRight, FileType, AlertTriangle, 
-         Lightbulb, Info, PlusCircle, FileSearch } from "lucide-react";
+         Lightbulb, Info, PlusCircle, FileSearch, BarChart3, ArrowUpRight, Check,
+         Target, ExternalLink } from "lucide-react";
+import { Link } from "wouter";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useState, useEffect } from "react";
@@ -500,162 +502,132 @@ export default function ProfilePage() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Skills &amp; Strengths</CardTitle>
+            <CardTitle className="flex items-center">
+              <Lightbulb className="h-5 w-5 mr-2 text-primary" />
+              Professional Growth Profile
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
               {/* Skills Section */}
               <div>
-                <h3 className="text-lg font-semibold mb-2">Skills</h3>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {Array.isArray(profile.skills) && profile.skills.length > 0 ? (
-                    profile.skills.map((skill: string, index: number) => (
-                      <span
-                        key={index}
-                        className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm"
-                      >
-                        {skill}
-                      </span>
-                    ))
-                  ) : (
-                    <div className="text-muted-foreground">
-                      <p>No skills listed yet.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-              
-              {/* Assessment Insights Card */}
-              {enhancedProfile?.assessmentData?.hasAssessmentReports ? (
-                <AssessmentInsightsCard 
-                  insights={{
-                    summary: "Based on your 360-degree assessment, you show significant strengths in key areas while having clear opportunities for professional development.",
-                    strengths: enhancedProfile.assessmentData.topStrengths,
-                    developmentAreas: enhancedProfile.assessmentData.topDevelopmentAreas,
-                    recommendations: [
-                      "Focus on developing skills in your identified growth areas",
-                      "Leverage your strengths in team collaboration settings",
-                      "Seek mentorship opportunities in areas for development"
-                    ]
-                  }}
-                  documentTitle={`360-Degree Assessment (${enhancedProfile.assessmentData.reportsCount} report${enhancedProfile.assessmentData.reportsCount !== 1 ? 's' : ''})`}
-                />
-              ) : (
-                <div className="bg-muted/50 rounded-lg p-4 text-sm text-muted-foreground">
-                  <div className="flex items-center mb-2">
-                    <Info className="h-5 w-5 mr-2 text-blue-500" />
-                    <h3 className="font-medium">No Assessment Data</h3>
-                  </div>
-                  <p>Complete a 360-degree assessment to see your strengths and development areas here.</p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Employment Details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div>
-                <Label>Job Title</Label>
-                <div className="text-lg">{profile.jobTitle}</div>
-              </div>
-              <div>
-                <Label>Department</Label>
-                <div className="text-lg">{profile.department}</div>
-              </div>
-              <div>
-                <Label>Employment Status</Label>
-                <div className="text-lg">{profile.employmentStatus}</div>
-              </div>
-              <div>
-                <Label>Hire Date</Label>
-                <div className="text-lg">
-                  {profile.hireDate ? new Date(profile.hireDate).toLocaleDateString() : 'Not specified'}
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="md:col-span-2">
-          <CardHeader>
-            <CardTitle>Skills & Career</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div>
-                <Label>Skills</Label>
+                <h3 className="text-lg font-semibold mb-2 flex items-center">
+                  <Sparkles className="h-5 w-5 mr-2 text-amber-500" />
+                  Technical Skills
+                </h3>
                 {isEditing ? (
-                  <Input
-                    value={formData.skills}
-                    onChange={(e) => setFormData(prev => ({ ...prev, skills: e.target.value }))}
-                    placeholder="Enter skills separated by commas"
-                  />
+                  <div className="mb-3">
+                    <Input
+                      value={formData.skills}
+                      onChange={(e) => setFormData(prev => ({ ...prev, skills: e.target.value }))}
+                      placeholder="Enter skills separated by commas"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Enter skills separated by commas (e.g., Data Analysis, Python, Project Management)
+                    </p>
+                  </div>
                 ) : (
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {Array.isArray(profile.skills) && profile.skills.length > 0 ? (
-                        profile.skills.map((skill: string, index: number) => (
-                          <span
-                            key={index}
-                            className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm"
-                          >
-                            {skill}
-                          </span>
-                        ))
-                      ) : (
-                        <div className="text-muted-foreground">
-                          <p>No skills listed yet.</p>
-                          {(!documents || documents.length === 0) && (
-                            <p className="mt-2 flex items-center gap-2">
-                              <Sparkles className="h-4 w-4" />
-                              Upload your resume to automatically extract your skills
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {Array.isArray(profile.skills) && profile.skills.length > 0 ? (
+                      profile.skills.map((skill: string, index: number) => (
+                        <span
+                          key={index}
+                          className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm"
+                        >
+                          {skill}
+                        </span>
+                      ))
+                    ) : (
+                      <div className="text-muted-foreground">
+                        <p>No skills listed yet. Click the "Edit Profile" button to add your technical skills.</p>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-              <div>
-                <Label>Career Aspirations</Label>
-                {isEditing ? (
+              
+              {/* Career Aspirations - Just in edit mode */}
+              {isEditing && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-2 flex items-center">
+                    <Target className="h-5 w-5 mr-2 text-blue-500" />
+                    Career Aspirations
+                  </h3>
                   <Textarea
                     value={formData.careerAspirations}
                     onChange={(e) => setFormData(prev => ({ ...prev, careerAspirations: e.target.value }))}
                     placeholder="Describe your career goals and aspirations"
                     className="mt-2"
                   />
-                ) : (
-                  <div className="mt-2">{profile.careerAspirations || 'Not specified'}</div>
-                )}
-              </div>
-              {profile.performanceRating && (
-                <div>
-                  <Label>Performance Rating</Label>
-                  <div className="text-lg">{profile.performanceRating}</div>
                 </div>
               )}
+              
+              {/* Assessment Insights Card */}
+              <div>
+                <h3 className="text-lg font-semibold mb-2 flex items-center">
+                  <BarChart3 className="h-5 w-5 mr-2 text-emerald-500" />
+                  360° Assessment Insights
+                </h3>
+                
+                {enhancedProfile?.assessmentData?.hasAssessmentReports ? (
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="text-sm font-medium mb-2 text-muted-foreground">Top Strengths</h4>
+                      <ul className="space-y-1">
+                        {enhancedProfile.assessmentData.topStrengths.map((strength, index) => (
+                          <li key={index} className="flex items-start gap-2">
+                            <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
+                              <Check className="h-3 w-3 mr-1" /> {strength}
+                            </Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    
+                    <div>
+                      <h4 className="text-sm font-medium mb-2 text-muted-foreground">Development Areas</h4>
+                      <ul className="space-y-1">
+                        {enhancedProfile.assessmentData.topDevelopmentAreas.map((area, index) => (
+                          <li key={index} className="flex items-start gap-2">
+                            <Badge variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-50">
+                              <ArrowUpRight className="h-3 w-3 mr-1" /> {area}
+                            </Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    
+                    <Button variant="link" className="p-0 h-auto text-primary text-sm" asChild>
+                      <Link to="/assessments/insights">
+                        View Full Assessment Report
+                        <ExternalLink className="h-3 w-3 ml-1" />
+                      </Link>
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="bg-muted/50 rounded-lg p-4 text-sm text-muted-foreground">
+                    <div className="flex items-center mb-2">
+                      <Info className="h-5 w-5 mr-2 text-blue-500" />
+                      <h3 className="font-medium">No Assessment Data</h3>
+                    </div>
+                    <p>Complete a 360-degree assessment to see your strengths and development areas here.</p>
+                  </div>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Development Journey */}
-        <Card className="md:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center">
-              <Lightbulb className="h-5 w-5 mr-2 text-primary" />
-              Your Development Journey
+              <BarChart3 className="h-5 w-5 mr-2 text-primary" />
+              Development Journey
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-6">
-              {/* Step indicator */}
+            <div className="space-y-4">
+              {/* Progress indicators and journey steps remain here */}
               <div className="w-full">
                 <Progress value={(activeStep / 3) * 100} className="h-2" />
                 <div className="flex justify-between mt-2 text-xs text-muted-foreground">
@@ -664,90 +636,43 @@ export default function ProfilePage() {
                   <span>Set Goals</span>
                 </div>
               </div>
-
-              {/* Step 1: Upload Assessment */}
+              
+              {/* Step 1 */}
               <div className={`rounded-lg border p-4 ${activeStep === 1 ? 'border-primary bg-secondary/20' : 'border-border'}`}>
                 <h3 className="text-base font-medium flex items-center">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs mr-2">
                     1
                   </span>
-                  Step 1: Upload Your Assessment Report
+                  Upload Your Assessment Report
                 </h3>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Before setting your goals, please upload your assessment report to get personalized insights and suggestions.
+                  Start by uploading your assessment report to get personalized insights
                 </p>
-
-                <div className="mt-4">
-                  <Collapsible>
-                    <CollapsibleTrigger asChild>
-                      <Button variant="ghost" size="sm" className="gap-1 h-auto p-0">
-                        <Info className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground underline">Why upload assessment reports?</span>
-                      </Button>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="mt-2 text-sm text-muted-foreground bg-muted/30 p-3 rounded-md">
-                      Assessment reports help us understand your strengths and development areas, which allows us to provide personalized goal recommendations and targeted learning paths.
-                    </CollapsibleContent>
-                  </Collapsible>
-                </div>
-
-                {(initialCheckDone && !hasAssessmentReports) && (
-                  <div className="mt-4">
-                    <Badge variant="outline" className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">
-                      <AlertTriangle className="h-3 w-3 mr-1" />
-                      No assessment reports found
-                    </Badge>
-                    <p className="text-sm mt-2">
-                      Please upload your latest assessment report in the documents section below.
-                    </p>
-                  </div>
-                )}
-
-                {uploadDocumentMutation.isSuccess && uploadDocumentMutation.data?.data.document?.documentType === 'assessment' && (
-                  <div className="mt-4 bg-green-50 p-3 rounded-md border border-green-200">
-                    <p className="text-sm text-green-700 flex items-center">
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Document Uploaded! Starting analysis...
-                    </p>
-                  </div>
-                )}
               </div>
-
-              {/* Step 2: Review Assessment Insights */}
+              
+              {/* Step 2 */}
               <div className={`rounded-lg border p-4 ${activeStep === 2 ? 'border-primary bg-secondary/20' : 'border-border'}`}>
                 <h3 className="text-base font-medium flex items-center">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-primary text-xs mr-2">
                     2
                   </span>
-                  Step 2: Review Your Assessment Insights
+                  Review Your Assessment Insights
                 </h3>
                 <p className="text-sm text-muted-foreground mt-2">
-                  After uploading your assessment, we'll analyze it to identify your strengths and areas for development.
+                  Explore your strengths and development areas to guide your growth
                 </p>
-                
-                {activeStep >= 2 && (
-                  <div className="mt-4">
-                    <Badge variant="outline" className="bg-green-100 text-green-800 hover:bg-green-100">
-                      <CheckCircle className="h-3 w-3 mr-1" />
-                      Assessment analyzed
-                    </Badge>
-                    <p className="text-sm mt-2">
-                      You can see the detailed analysis in the Assessment Insights tab of your document.
-                    </p>
-                  </div>
-                )}
               </div>
-
-              {/* Step 3: Set Development Goals */}
+              
+              {/* Step 3 */}
               <div className={`rounded-lg border p-4 ${activeStep === 3 ? 'border-primary bg-secondary/20' : 'border-border'}`}>
                 <h3 className="text-base font-medium flex items-center">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/20 text-primary text-xs mr-2">
                     3
                   </span>
-                  Step 3: Set Your Development Goals
+                  Set Your Development Goals
                 </h3>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Based on your assessment insights, set specific development goals aligned with your learning paths.
+                  Create achievable goals based on your assessment results
                 </p>
                 
                 {activeStep >= 3 && (
@@ -758,6 +683,60 @@ export default function ProfilePage() {
                 )}
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Document Upload Section */}
+        <Card className="md:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Upload className="h-5 w-5 mr-2 text-primary" />
+              Upload Assessment Report
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleDocumentUpload} className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <Label htmlFor="title">Document Title</Label>
+                  <Input id="title" name="title" required placeholder="Enter document title" />
+                </div>
+                <div>
+                  <Label htmlFor="documentType">Document Type</Label>
+                  <Select name="documentType" required defaultValue="assessment">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select document type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="assessment">Assessment Report</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="md:col-span-2">
+                  <Label htmlFor="document">Upload File</Label>
+                  <Input id="document" name="document" type="file" required />
+                </div>
+                <div className="md:col-span-2">
+                  <Button type="submit" disabled={uploadDocumentMutation.isPending} className="w-full">
+                    {uploadDocumentMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Upload className="h-4 w-4 mr-2" />
+                    )}
+                    Upload Assessment Report
+                  </Button>
+                </div>
+              </div>
+            </form>
+            
+            {uploadDocumentMutation.isSuccess && uploadDocumentMutation.data?.data.document?.documentType === 'assessment' && (
+              <div className="mt-4 bg-green-50 p-3 rounded-md border border-green-200">
+                <p className="text-sm text-green-700 flex items-center">
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Document Uploaded! Analysis will start automatically...
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
