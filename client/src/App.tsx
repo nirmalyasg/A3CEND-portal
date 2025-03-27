@@ -48,6 +48,7 @@ import EmailTestPage from "@/pages/email-test";
 import LomingerImportPage from "@/pages/lominger-import";
 import AssessmentInsightsTest from "@/pages/assessment-insights-test";
 import AssessmentPdfTest from "@/pages/assessment-pdf-test";
+import TestAssessmentReportPage from "@/pages/test-assessment-report";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -115,6 +116,7 @@ function AppRoutes() {
       <Route path="/lominger-import" element={<ProtectedRoute><LomingerImportPage /></ProtectedRoute>} />
       <Route path="/assessment-insights-test" element={<ProtectedRoute><AssessmentInsightsTest /></ProtectedRoute>} />
       <Route path="/assessment-pdf-test" element={<ProtectedRoute><AssessmentPdfTest /></ProtectedRoute>} />
+      <Route path="/test-assessment-report" element={<ProtectedRoute><TestAssessmentReportPage /></ProtectedRoute>} />
       
       {/* Assessment Respondent Route (Not Protected) */}
       <Route path="/respond/:token" element={<AssessmentRespondPage />} />
