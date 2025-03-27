@@ -1125,6 +1125,208 @@ export interface TextChunk {
   position: number;
 }
 
+/**
+ * Directly analyzes assessment response data from the database
+ * @param assessmentResponses The array of assessment response objects from the database
+ * @returns Structured insights including strengths, development areas, and recommendations
+ */
+async function analyzeAssessmentResponses(assessmentResponses: any[]): Promise<{
+  summary: string;
+  strengths: string[];
+  developmentAreas: string[];
+  blindSpots: string[];
+  hiddenStrengths: string[];
+  recommendations: string[];
+}> {
+  try {
+    // Validate input
+    if (!assessmentResponses || !Array.isArray(assessmentResponses) || assessmentResponses.length === 0) {
+      console.warn("No valid assessment responses provided for analysis");
+      throw new Error("No valid assessment responses provided for analysis");
+    }
+    
+    console.log(`Analyzing ${assessmentResponses.length} assessment responses`);
+    
+    // Separate self-assessment from others' responses
+    const selfAssessment = assessmentResponses.find(r => r.isSelfAssessment);
+    const othersAssessments = assessmentResponses.filter(r => !r.isSelfAssessment);
+    
+    // Check if we have valid data to analyze
+    if (!selfAssessment?.responseData?.answers) {
+      console.warn("Self-assessment data is missing or incomplete");
+    }
+    
+    if (othersAssessments.length === 0) {
+      console.warn("No responses from others to analyze");
+    }
+    
+    // Prepare data for analysis by OpenAI
+    // Group answers by category and calculate averages
+    const categoriesData: Record<string, {
+      selfRating?: number;
+      selfAnswers: number;
+      othersRating: number;
+      othersAnswers: number;
+      questions: string[];
+    }> = {};
+    
+    // Process self-assessment answers
+    if (selfAssessment?.responseData?.answers) {
+      selfAssessment.responseData.answers.forEach((answer: any) => {
+        if (typeof answer.answer === 'number' && answer.category) {
+          const category = answer.category.trim();
+          
+          if (!categoriesData[category]) {
+            categoriesData[category] = {
+              selfRating: 0,
+              selfAnswers: 0,
+              othersRating: 0,
+              othersAnswers: 0,
+              questions: []
+            };
+          }
+          
+          categoriesData[category].selfRating = (categoriesData[category].selfRating || 0) + answer.answer;
+          categoriesData[category].selfAnswers += 1;
+          
+          if (!categoriesData[category].questions.includes(answer.question)) {
+            categoriesData[category].questions.push(answer.question);
+          }
+        }
+      });
+    }
+    
+    // Process others' assessment answers
+    othersAssessments.forEach(response => {
+      if (response.responseData?.answers) {
+        response.responseData.answers.forEach((answer: any) => {
+          if (typeof answer.answer === 'number' && answer.category) {
+            const category = answer.category.trim();
+            
+            if (!categoriesData[category]) {
+              categoriesData[category] = {
+                selfRating: 0,
+                selfAnswers: 0,
+                othersRating: 0,
+                othersAnswers: 0,
+                questions: []
+              };
+            }
+            
+            categoriesData[category].othersRating += answer.answer;
+            categoriesData[category].othersAnswers += 1;
+            
+            if (!categoriesData[category].questions.includes(answer.question)) {
+              categoriesData[category].questions.push(answer.question);
+            }
+          }
+        });
+      }
+    });
+    
+    // Calculate averages and prepare the analysis data
+    const analysisData: any[] = [];
+    
+    Object.entries(categoriesData).forEach(([category, data]) => {
+      const selfAvg = data.selfAnswers > 0 && data.selfRating !== undefined ? data.selfRating / data.selfAnswers : null;
+      const othersAvg = data.othersAnswers > 0 ? data.othersRating / data.othersAnswers : null;
+      
+      analysisData.push({
+        category,
+        selfRating: selfAvg,
+        othersRating: othersAvg,
+        gap: selfAvg !== null && othersAvg !== null ? selfAvg - othersAvg : null,
+        questions: data.questions
+      });
+    });
+    
+    // Generate prompt for OpenAI analysis
+    const prompt = `
+    You are an executive coach analyzing 360-degree assessment data. 
+    
+    Analyze this assessment data to identify strengths, development areas, blind spots, and hidden strengths:
+    
+    Assessment Data: ${JSON.stringify(analysisData, null, 2)}
+    
+    Guidelines:
+    - Strengths: Categories with highest ratings (typically above 4 on a 5-point scale)
+    - Development Areas: Categories with lowest ratings (typically below 3.5 on a 5-point scale)
+    - Blind Spots: Areas where self-rating exceeds others' rating by 0.5+ points
+    - Hidden Strengths: Areas where others' rating exceeds self-rating by 0.5+ points
+    - Provide specific, actionable recommendations based on the development areas
+    
+    Format your response EXACTLY as a JSON object with this structure:
+    {
+      "summary": "Brief overall summary of the assessment results",
+      "strengths": ["List 3-5 specific strengths"],
+      "developmentAreas": ["List 3-5 specific development areas"],
+      "blindSpots": ["List any blind spots identified"],
+      "hiddenStrengths": ["List any hidden strengths identified"],
+      "recommendations": ["List 3-5 specific development recommendations"]
+    }
+    
+    Keep each entry in the arrays concise but specific. Focus on competencies, not just category names.
+    `;
+    
+    // Call OpenAI for analysis
+    console.log("Calling OpenAI to analyze assessment responses...");
+    
+    const response = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: "system",
+          content: prompt
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 1500,
+      response_format: { type: "json_object" }
+    });
+    
+    const content = response.choices[0].message.content;
+    if (!content) {
+      throw new Error("Empty response from OpenAI");
+    }
+    
+    try {
+      // Parse and validate the response
+      const result = JSON.parse(content);
+      
+      // Ensure all required fields are present
+      const defaultResponse = {
+        summary: "Analysis completed based on the assessment data.",
+        strengths: [],
+        developmentAreas: [],
+        blindSpots: [],
+        hiddenStrengths: [],
+        recommendations: []
+      };
+      
+      // Merge default values with actual response
+      const validatedResult = {
+        ...defaultResponse,
+        ...result,
+        strengths: result.strengths || defaultResponse.strengths,
+        developmentAreas: result.developmentAreas || defaultResponse.developmentAreas,
+        blindSpots: result.blindSpots || defaultResponse.blindSpots,
+        hiddenStrengths: result.hiddenStrengths || defaultResponse.hiddenStrengths,
+        recommendations: result.recommendations || defaultResponse.recommendations
+      };
+      
+      console.log("Successfully analyzed assessment responses");
+      return validatedResult;
+      
+    } catch (parseError) {
+      console.error("Failed to parse OpenAI response:", parseError);
+      throw new Error("Failed to parse assessment analysis response");
+    }
+  } catch (error) {
+    console.error("Error in assessment response analysis:", error);
+    throw error;
+  }
+}
+
 export {
   openai,
   analyzeTextForSkills,
@@ -1135,5 +1337,6 @@ export {
   analyzeAssessmentReport,
   analyzeDocumentChunks,
   chunkDocument,
-  preprocessPdfText
+  preprocessPdfText,
+  analyzeAssessmentResponses
 };
