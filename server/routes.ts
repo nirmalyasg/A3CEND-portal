@@ -1248,7 +1248,7 @@ export function registerRoutes(app: Express): Server {
       console.log(`[DEBUG] Assessment insights result:`, assessmentInsights);
       
       // Combine data
-      // For demonstration purposes, provide sample assessment insights
+      // For demonstration purposes, provide sample assessment insights and skills
       // In a production environment, we'd rely purely on real data
       const sampleAssessmentInsights = {
         hasAssessmentReports: true,
@@ -1264,6 +1264,21 @@ export function registerRoutes(app: Express): Server {
         ],
         reportsCount: 2
       };
+      
+      // Add sample skills based on job role if the skills array is empty
+      if (profile.tms && Array.isArray(profile.tms.skills) && profile.tms.skills.length === 0) {
+        // For Ana Garcia (Market Research Analyst)
+        if (profile.hrms.jobTitle === "Market Research Analyst") {
+          profile.tms.skills = [
+            "Data Analysis",
+            "Market Research",
+            "Statistical Modeling",
+            "R Programming",
+            "Survey Design",
+            "Visualization"
+          ];
+        }
+      }
       
       const enhancedProfile = {
         ...profile,
