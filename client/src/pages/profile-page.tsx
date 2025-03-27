@@ -89,7 +89,7 @@ export default function ProfilePage() {
   // Compatibility with existing code - extract the profile from the enhanced response
   const profile = enhancedProfile ? {
     ...enhancedProfile.hrms,
-    skills: enhancedProfile.tms?.skills || [],
+    skills: Array.isArray(enhancedProfile.tms?.skills) ? enhancedProfile.tms.skills : [],
     careerAspirations: enhancedProfile.tms?.careerAspirations || '',
     performanceRating: enhancedProfile.tms?.performanceRating || 0,
     tmsProfile: enhancedProfile.tms
@@ -401,7 +401,7 @@ export default function ProfilePage() {
   };
 
   const [formData, setFormData] = useState({
-    skills: profile?.skills?.join(', ') || '',
+    skills: Array.isArray(profile?.skills) ? profile.skills.join(', ') : '',
     careerAspirations: profile?.careerAspirations || '',
   });
 
@@ -508,8 +508,8 @@ export default function ProfilePage() {
               <div>
                 <h3 className="text-lg font-semibold mb-2">Skills</h3>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {profile.skills?.length > 0 ? (
-                    profile.skills.map((skill, index) => (
+                  {Array.isArray(profile.skills) && profile.skills.length > 0 ? (
+                    profile.skills.map((skill: string, index: number) => (
                       <span
                         key={index}
                         className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm"
@@ -525,40 +525,21 @@ export default function ProfilePage() {
                 </div>
               </div>
               
-              {/* Assessment Strengths and Development Areas */}
+              {/* Assessment Insights Card */}
               {enhancedProfile?.assessmentData?.hasAssessmentReports ? (
-                <>
-                  <div>
-                    <h3 className="text-lg font-semibold mb-2 flex items-center">
-                      <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
-                      Key Strengths
-                    </h3>
-                    <ul className="list-disc list-inside text-sm space-y-1 pl-1">
-                      {enhancedProfile.assessmentData.topStrengths.map((strength, idx) => (
-                        <li key={idx}>{strength}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  
-                  <div>
-                    <h3 className="text-lg font-semibold mb-2 flex items-center">
-                      <AlertTriangle className="h-5 w-5 text-amber-500 mr-2" />
-                      Development Areas
-                    </h3>
-                    <ul className="list-disc list-inside text-sm space-y-1 pl-1">
-                      {enhancedProfile.assessmentData.topDevelopmentAreas.map((area, idx) => (
-                        <li key={idx}>{area}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  
-                  <div className="pt-2">
-                    <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                      <Info className="h-3.5 w-3.5" />
-                      Based on {enhancedProfile.assessmentData.reportsCount} assessment report(s)
-                    </Badge>
-                  </div>
-                </>
+                <AssessmentInsightsCard 
+                  insights={{
+                    summary: "Based on your 360-degree assessment, you show significant strengths in key areas while having clear opportunities for professional development.",
+                    strengths: enhancedProfile.assessmentData.topStrengths,
+                    developmentAreas: enhancedProfile.assessmentData.topDevelopmentAreas,
+                    recommendations: [
+                      "Focus on developing skills in your identified growth areas",
+                      "Leverage your strengths in team collaboration settings",
+                      "Seek mentorship opportunities in areas for development"
+                    ]
+                  }}
+                  documentTitle={`360-Degree Assessment (${enhancedProfile.assessmentData.reportsCount} report${enhancedProfile.assessmentData.reportsCount !== 1 ? 's' : ''})`}
+                />
               ) : (
                 <div className="bg-muted/50 rounded-lg p-4 text-sm text-muted-foreground">
                   <div className="flex items-center mb-2">
@@ -617,8 +598,8 @@ export default function ProfilePage() {
                 ) : (
                   <div className="space-y-2">
                     <div className="flex flex-wrap gap-2 mt-2">
-                      {profile.skills?.length > 0 ? (
-                        profile.skills.map((skill, index) => (
+                      {Array.isArray(profile.skills) && profile.skills.length > 0 ? (
+                        profile.skills.map((skill: string, index: number) => (
                           <span
                             key={index}
                             className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm"
