@@ -27,6 +27,7 @@ import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Asse
 import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes 
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
+import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"; // User profile assessment insights
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -145,6 +146,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount assessment report router
   app.use("/api/assessment-reports", assessmentReportRouter);
+  
+  // Mount user-specific assessment insights for profile page
+  app.use("/api/user-assessment-insights", userAssessmentInsightsRouter);
   
   // Mount debug assessment tools (admin only)
   app.use("/api/debug-assessment", debugAssessmentRouter);

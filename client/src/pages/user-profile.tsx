@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
 import { AssessmentInsightsCard, AssessmentInsightsDashboard } from "@/components/assessment-insights";
+import { UserProfileAssessmentInsights } from "@/components/assessment-insights/UserProfileAssessmentInsights";
 
 type CombinedProfile = {
   hrms: HrmsProfile & {
@@ -435,7 +436,12 @@ export default function UserProfilePage() {
           {/* Profile Column - 1/3 width on medium+ screens */}
           {/* Professional Growth Column - 1/3 width on medium+ screens */}
           <div className="md:col-span-1">
-            <Card className="shadow-md mb-6">
+            {/* Assessment Insights Component */}
+            {user?.id && (
+              <UserProfileAssessmentInsights userId={user.id} />
+            )}
+            
+            <Card className="shadow-md mb-6 mt-6">
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center">
                   <BarChart3 className="h-5 w-5 mr-2 text-primary" />

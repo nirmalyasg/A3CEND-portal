@@ -1,0 +1,284 @@
+import { useState, useEffect } from 'react';
+import { 
+  Card, 
+  CardContent, 
+  CardHeader, 
+  CardTitle, 
+  CardDescription 
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  BarChart2, 
+  AlertTriangle, 
+  TrendingUp, 
+  TrendingDown, 
+  Loader2, 
+  ChevronRight, 
+  LightbulbIcon, 
+  ArrowRight, 
+  ArrowUpRight, 
+  ArrowDownRight
+} from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+
+// Define TypeScript interfaces for our data structure
+interface AssessmentAnalysisProps {
+  userId: number;
+}
+
+interface CompetencyGap {
+  category: string;
+  competency: string;
+  selfRating: number;
+  othersRating: number;
+  gap: number;
+}
+
+interface AssessmentInsights {
+  strengths: string[];
+  developmentAreas: string[];
+  blindSpots?: string[];
+  hiddenStrengths?: string[];
+}
+
+interface AIAnalysis {
+  summary: string;
+  strengthAnalysis: string;
+  developmentAnalysis: string;
+  gapAnalysis: string;
+  recommendations: string[];
+}
+
+interface AssessmentData {
+  topGaps: CompetencyGap[];
+  insights: AssessmentInsights;
+  aiAnalysis: AIAnalysis;
+}
+
+export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProps) {
+  const [activeTab, setActiveTab] = useState<string>('overview');
+
+  // Fetch assessment insights data from our API endpoint
+  const { data, isLoading, isError } = useQuery<{ success: boolean, data: AssessmentData }>({
+    queryKey: [`/api/user-assessment-insights/${userId}`],
+    enabled: !!userId,
+  });
+
+  if (isLoading) {
+    return (
+      <Card className="mt-6">
+        <CardContent className="pt-6">
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin text-primary/70" />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (isError || !data?.success) {
+    return (
+      <Card className="mt-6">
+        <CardContent className="pt-6">
+          <div className="flex items-center gap-2 text-amber-600 py-4">
+            <AlertTriangle className="h-5 w-5" />
+            <span>Unable to load assessment insights at this time.</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const { topGaps, insights, aiAnalysis } = data.data;
+
+  return (
+    <Card className="mt-4">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg font-medium flex items-center">
+          <BarChart2 className="h-5 w-5 mr-2 text-primary" />
+          Assessment Analysis
+        </CardTitle>
+        <CardDescription>
+          Comparing self-assessment with feedback from others
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="pb-4">
+        <Tabs defaultValue="overview" className="w-full" value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid w-full grid-cols-3 mb-4">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="gaps">Top Gaps</TabsTrigger>
+            <TabsTrigger value="analysis">AI Analysis</TabsTrigger>
+          </TabsList>
+          
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-4">
+            <div className="space-y-4">
+              {/* Strengths Section */}
+              <div>
+                <h4 className="text-sm font-semibold mb-2 flex items-center">
+                  <TrendingUp className="h-4 w-4 mr-2 text-green-500" />
+                  Top Strengths
+                </h4>
+                <div className="space-y-2">
+                  {insights.strengths.map((strength, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                      <ChevronRight className="h-4 w-4 mt-0.5 text-green-500 flex-shrink-0" />
+                      <p className="text-sm">{strength}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Development Areas Section */}
+              <div>
+                <h4 className="text-sm font-semibold mb-2 flex items-center">
+                  <TrendingDown className="h-4 w-4 mr-2 text-amber-500" />
+                  Development Areas
+                </h4>
+                <div className="space-y-2">
+                  {insights.developmentAreas.map((area, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                      <ChevronRight className="h-4 w-4 mt-0.5 text-amber-500 flex-shrink-0" />
+                      <p className="text-sm">{area}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Hidden Strengths Section (if available) */}
+              {insights.hiddenStrengths && insights.hiddenStrengths.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold mb-2 flex items-center">
+                    <ArrowUpRight className="h-4 w-4 mr-2 text-blue-500" />
+                    Hidden Strengths
+                  </h4>
+                  <p className="text-xs text-gray-500 mb-2">Areas where others rate you higher than you rate yourself</p>
+                  <div className="space-y-2">
+                    {insights.hiddenStrengths.map((strength, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <ChevronRight className="h-4 w-4 mt-0.5 text-blue-500 flex-shrink-0" />
+                        <p className="text-sm">{strength}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {/* Blind Spots Section (if available) */}
+              {insights.blindSpots && insights.blindSpots.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold mb-2 flex items-center">
+                    <ArrowDownRight className="h-4 w-4 mr-2 text-purple-500" />
+                    Blind Spots
+                  </h4>
+                  <p className="text-xs text-gray-500 mb-2">Areas where you rate yourself higher than others rate you</p>
+                  <div className="space-y-2">
+                    {insights.blindSpots.map((blindSpot, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <ChevronRight className="h-4 w-4 mt-0.5 text-purple-500 flex-shrink-0" />
+                        <p className="text-sm">{blindSpot}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </TabsContent>
+          
+          {/* Gaps Tab */}
+          <TabsContent value="gaps" className="space-y-4">
+            <div>
+              <p className="text-sm text-gray-600 mb-4">
+                These are the areas with the biggest differences between how you see yourself and how others see you.
+              </p>
+              
+              {topGaps.map((gap: CompetencyGap, index: number) => (
+                <div key={index} className="mb-6">
+                  <div className="flex justify-between mb-1">
+                    <div>
+                      <h4 className="text-sm font-medium">{gap.competency}</h4>
+                      <p className="text-xs text-gray-500">{gap.category}</p>
+                    </div>
+                    <Badge 
+                      variant={gap.gap > 0 ? "destructive" : "default"}
+                      className="ml-2"
+                    >
+                      {gap.gap > 0 ? '+' : ''}{gap.gap.toFixed(1)}
+                    </Badge>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4 mt-2">
+                    <div>
+                      <p className="text-xs text-gray-500 mb-1">Self Rating: {gap.selfRating.toFixed(1)}</p>
+                      <Progress value={(gap.selfRating / 5) * 100} className="h-2" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 mb-1">Others Rating: {gap.othersRating.toFixed(1)}</p>
+                      <Progress value={(gap.othersRating / 5) * 100} className="h-2" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </TabsContent>
+          
+          {/* AI Analysis Tab */}
+          <TabsContent value="analysis" className="space-y-4">
+            <div className="space-y-6">
+              {/* Summary Section */}
+              <div>
+                <h4 className="text-sm font-semibold mb-2">Summary</h4>
+                <p className="text-sm text-gray-700">{aiAnalysis.summary}</p>
+              </div>
+              
+              {/* Strength Analysis */}
+              <div>
+                <h4 className="text-sm font-semibold mb-2 flex items-center">
+                  <TrendingUp className="h-4 w-4 mr-2 text-green-500" />
+                  Strength Analysis
+                </h4>
+                <p className="text-sm text-gray-700">{aiAnalysis.strengthAnalysis}</p>
+              </div>
+              
+              {/* Development Analysis */}
+              <div>
+                <h4 className="text-sm font-semibold mb-2 flex items-center">
+                  <TrendingDown className="h-4 w-4 mr-2 text-amber-500" />
+                  Development Analysis
+                </h4>
+                <p className="text-sm text-gray-700">{aiAnalysis.developmentAnalysis}</p>
+              </div>
+              
+              {/* Gap Analysis */}
+              <div>
+                <h4 className="text-sm font-semibold mb-2 flex items-center">
+                  <BarChart2 className="h-4 w-4 mr-2 text-blue-500" />
+                  Gap Analysis
+                </h4>
+                <p className="text-sm text-gray-700">{aiAnalysis.gapAnalysis}</p>
+              </div>
+              
+              {/* Recommendations */}
+              <div>
+                <h4 className="text-sm font-semibold mb-2 flex items-center">
+                  <LightbulbIcon className="h-4 w-4 mr-2 text-yellow-500" />
+                  Recommendations
+                </h4>
+                <div className="space-y-2">
+                  {aiAnalysis.recommendations.map((recommendation, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                      <ArrowRight className="h-4 w-4 mt-0.5 text-primary flex-shrink-0" />
+                      <p className="text-sm">{recommendation}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
+  );
+}
