@@ -22,7 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
-import { AssessmentInsightsCard, AssessmentInsightsDashboard } from "@/components/assessment-insights";
+import { AssessmentInsightsCard } from "@/components/assessment-insights";
 import { UserProfileAssessmentInsights } from "@/components/assessment-insights/UserProfileAssessmentInsights";
 
 type CombinedProfile = {
@@ -468,14 +468,6 @@ export default function UserProfilePage() {
                   </div>
                 </div>
                 
-                {/* Assessment Insights Dashboard */}
-                <div className="mt-8">
-                  <AssessmentInsightsDashboard 
-                    assessmentData={profile.assessmentData} 
-                    isLoading={isLoading} 
-                  />
-                </div>
-                
                 {/* Career Aspirations */}
                 <div className="mt-8">
                   <h4 className="text-sm font-medium mb-2 flex items-center">
@@ -500,16 +492,6 @@ export default function UserProfilePage() {
               <CardContent>
                 {assessmentWithInsights ? (
                   <div className="space-y-6">
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                      <h3 className="text-lg font-medium text-blue-800 flex items-center">
-                        <Award className="h-5 w-5 mr-2 text-blue-600" />
-                        Assessment Insights
-                      </h3>
-                      <AssessmentInsightsCard
-                        insights={assessmentWithInsights.metadata?.assessmentInsights}
-                        documentTitle={assessmentWithInsights.title}
-                      />
-                    </div>
                     
                     <UserGoals />
                   </div>
