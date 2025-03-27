@@ -196,6 +196,24 @@ userAssessmentInsightsRouter.get('/:userId', requireAuth, async (req: Request, r
 // Generate partial insights for in-progress assessments
 async function generatePartialInsightsFromResponses(assessmentAssignmentId: number, userId: number, res: Response) {
   try {
+    // First, get the assessment assignment to fetch the assessment details
+    const assignmentData = await db.query.assessmentAssignments.findFirst({
+      where: eq(assessmentAssignments.id, assessmentAssignmentId),
+      with: {
+        assessment: true
+      }
+    });
+    
+    if (!assignmentData || !assignmentData.assessment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Assessment not found'
+      });
+    }
+    
+    const assessmentData = assignmentData.assessment;
+    console.log(`[DEBUG] Assessment data retrieved: ${assessmentData.title}`);
+    
     // Fetch all existing responses for this assessment assignment
     const responses = await db.query.assessmentResponses.findMany({
       where: eq(assessmentResponses.assessmentAssignmentId, assessmentAssignmentId)
@@ -232,6 +250,8 @@ async function generatePartialInsightsFromResponses(assessmentAssignmentId: numb
     const selfResponse = responses.find(response => response.isSelfAssessment);
     const otherResponses = responses.filter(response => !response.isSelfAssessment);
     
+    console.log(`[DEBUG] Found ${responses.length} total responses, ${otherResponses.length} from others`);
+    
     // Calculate insights based on available data
     let topGaps: any[] = [];
     let insights = {
@@ -240,6 +260,22 @@ async function generatePartialInsightsFromResponses(assessmentAssignmentId: numb
       blindSpots: [] as string[],
       hiddenStrengths: [] as string[]
     };
+    
+    // Get the assessment questions to extract categories
+    const questions = assessmentData.questions as any[] || [];
+    
+    // Create a map of question ID to question data for easier lookup
+    const questionMap = new Map();
+    questions.forEach(q => {
+      questionMap.set(q.id, {
+        id: q.id,
+        question: q.question,
+        category: q.category,
+        competency: q.competency
+      });
+    });
+    
+    console.log(`[DEBUG] Mapped ${questionMap.size} questions from assessment`);
     
     // If we have both self and others' responses, calculate gaps
     if (selfResponse?.responseData?.answers && otherResponses.length > 0) {
@@ -253,14 +289,21 @@ async function generatePartialInsightsFromResponses(assessmentAssignmentId: numb
         if (response.responseData?.answers) {
           response.responseData.answers.forEach(answer => {
             if (typeof answer.answer === 'number') {
-              const key = `${answer.category}-${answer.questionId}-${answer.question}`;
+              const questionId = answer.questionId;
+              const questionData = questionMap.get(questionId);
+              
+              // Skip if we don't have the question data
+              if (!questionData) return;
+              
+              const key = `${questionData.category}-${questionId}-${questionData.question}`;
               if (!otherAnswersMap.has(key)) {
                 otherAnswersMap.set(key, {
                   count: 0,
                   total: 0,
-                  category: answer.category,
-                  questionId: answer.questionId,
-                  question: answer.question
+                  category: questionData.category,
+                  competency: questionData.competency,
+                  questionId: questionId,
+                  question: questionData.question
                 });
               }
               const item = otherAnswersMap.get(key);
@@ -271,20 +314,48 @@ async function generatePartialInsightsFromResponses(assessmentAssignmentId: numb
         }
       });
       
+      console.log(`[DEBUG] Aggregated responses for ${otherAnswersMap.size} questions`);
+      
       // Calculate gaps
       const competencyGaps: any[] = [];
+      const categoryScores: {[key: string]: {selfTotal: number, selfCount: number, othersTotal: number, othersCount: number}} = {};
       
       selfAnswers.forEach(selfAnswer => {
         if (typeof selfAnswer.answer === 'number') {
-          const key = `${selfAnswer.category}-${selfAnswer.questionId}-${selfAnswer.question}`;
+          const questionId = selfAnswer.questionId;
+          const questionData = questionMap.get(questionId);
+          
+          // Skip if we don't have the question data
+          if (!questionData) return;
+          
+          const category = questionData.category;
+          
+          // Track category scores
+          if (!categoryScores[category]) {
+            categoryScores[category] = {
+              selfTotal: 0,
+              selfCount: 0,
+              othersTotal: 0,
+              othersCount: 0
+            };
+          }
+          
+          categoryScores[category].selfTotal += selfAnswer.answer;
+          categoryScores[category].selfCount += 1;
+          
+          const key = `${category}-${questionId}-${questionData.question}`;
           if (otherAnswersMap.has(key)) {
             const otherData = otherAnswersMap.get(key);
             const othersAvg = otherData.total / otherData.count;
             const gap = selfAnswer.answer - othersAvg;
             
+            // Also track others' scores by category
+            categoryScores[category].othersTotal += otherData.total;
+            categoryScores[category].othersCount += otherData.count;
+            
             competencyGaps.push({
-              category: selfAnswer.category,
-              competency: selfAnswer.question,
+              category: category,
+              competency: questionData.question,
               selfRating: selfAnswer.answer,
               othersRating: othersAvg,
               gap: gap
@@ -299,73 +370,109 @@ async function generatePartialInsightsFromResponses(assessmentAssignmentId: numb
       // Take the top gaps
       topGaps = competencyGaps.slice(0, 5);
       
-      // Find preliminary strengths and development areas based on highest/lowest self-ratings
-      // and other-ratings
-      const selfRatings = selfAnswers
-        .filter(answer => typeof answer.answer === 'number')
-        .sort((a: any, b: any) => b.answer - a.answer);
+      console.log(`[DEBUG] Found ${competencyGaps.length} gaps, took top ${topGaps.length}`);
       
-      // Extract top strengths from self-assessment (highest self-ratings)
-      if (selfRatings.length > 0) {
-        insights.strengths = selfRatings
-          .slice(0, 3)
-          .map((answer: any) => answer.category);
+      // Convert category scores into averages
+      const categoryAverages: {category: string, selfScore: number, othersScore: number, gap: number}[] = [];
+      
+      for (const [category, scores] of Object.entries(categoryScores)) {
+        if (scores.selfCount > 0 && scores.othersCount > 0) {
+          const selfAvg = scores.selfTotal / scores.selfCount;
+          const othersAvg = scores.othersTotal / scores.othersCount;
+          categoryAverages.push({
+            category,
+            selfScore: selfAvg,
+            othersScore: othersAvg,
+            gap: selfAvg - othersAvg
+          });
+        }
       }
       
-      // Find development areas (lowest self-ratings)
-      if (selfRatings.length > 0) {
-        insights.developmentAreas = selfRatings
-          .slice(-3)
-          .map((answer: any) => answer.category)
-          .reverse(); // Reverse to show lowest first
-      }
+      // Sort categories by self-score (highest first) for strengths
+      const sortedByStrength = [...categoryAverages].sort((a, b) => b.selfScore - a.selfScore);
+      insights.strengths = sortedByStrength.slice(0, 3).map(item => item.category);
+      
+      // Sort categories by self-score (lowest first) for development areas
+      const sortedByDevelopment = [...categoryAverages].sort((a, b) => a.selfScore - b.selfScore);
+      insights.developmentAreas = sortedByDevelopment.slice(0, 3).map(item => item.category);
       
       // Find blind spots (areas where self-rating is higher than others)
-      insights.blindSpots = competencyGaps
-        .filter(gap => gap.gap > 0.5)
+      const sortedByBlindSpots = [...categoryAverages].sort((a, b) => b.gap - a.gap);
+      insights.blindSpots = sortedByBlindSpots
+        .filter(item => item.gap > 0.5)
         .slice(0, 3)
-        .map(gap => gap.competency);
+        .map(item => item.category);
       
       // Find hidden strengths (areas where others rate higher than self)
-      insights.hiddenStrengths = competencyGaps
-        .filter(gap => gap.gap < -0.5)
+      const sortedByHiddenStrengths = [...categoryAverages].sort((a, b) => a.gap - b.gap);
+      insights.hiddenStrengths = sortedByHiddenStrengths
+        .filter(item => item.gap < -0.5)
         .slice(0, 3)
-        .map(gap => gap.competency);
+        .map(item => item.category);
     } else if (selfResponse?.responseData?.answers) {
       // If we only have self-assessment data
       const selfAnswers = selfResponse.responseData.answers;
       
-      // Sort answers by rating
-      const sortedAnswers = selfAnswers
-        .filter(answer => typeof answer.answer === 'number')
-        .sort((a: any, b: any) => b.answer - a.answer);
+      // Track category averages
+      const categoryScores: {[key: string]: {total: number, count: number}} = {};
+      
+      selfAnswers.forEach(answer => {
+        if (typeof answer.answer === 'number') {
+          const questionId = answer.questionId;
+          const questionData = questionMap.get(questionId);
+          
+          // Skip if we don't have the question data
+          if (!questionData) return;
+          
+          const category = questionData.category;
+          
+          if (!categoryScores[category]) {
+            categoryScores[category] = { total: 0, count: 0 };
+          }
+          
+          categoryScores[category].total += answer.answer;
+          categoryScores[category].count += 1;
+        }
+      });
+      
+      // Convert to average scores
+      const categoryAverages: {category: string, score: number}[] = [];
+      
+      for (const [category, scores] of Object.entries(categoryScores)) {
+        if (scores.count > 0) {
+          categoryAverages.push({
+            category,
+            score: scores.total / scores.count
+          });
+        }
+      }
+      
+      console.log(`[DEBUG] Calculated averages for ${categoryAverages.length} categories`);
       
       // Extract top strengths from self-assessment (highest self-ratings)
-      if (sortedAnswers.length > 0) {
-        insights.strengths = sortedAnswers
-          .slice(0, 3)
-          .map((answer: any) => answer.category);
-      }
+      const sortedByStrength = [...categoryAverages].sort((a, b) => b.score - a.score);
+      insights.strengths = sortedByStrength.slice(0, 3).map(item => item.category);
       
       // Find development areas (lowest self-ratings)
-      if (sortedAnswers.length > 0) {
-        insights.developmentAreas = sortedAnswers
-          .slice(-3)
-          .map((answer: any) => answer.category)
-          .reverse(); // Reverse to show lowest first
-      }
+      const sortedByDevelopment = [...categoryAverages].sort((a, b) => a.score - b.score);
+      insights.developmentAreas = sortedByDevelopment.slice(0, 3).map(item => item.category);
     }
+    
+    console.log(`[DEBUG] Final insights: Strengths=${insights.strengths.length}, Dev=${insights.developmentAreas.length}, Blind=${insights.blindSpots.length}, Hidden=${insights.hiddenStrengths.length}`);
     
     // Generate a preliminary AI analysis based on available data
     let aiAnalysis = {
       summary: "Your assessment is still in progress. The insights shown here are preliminary based on the responses collected so far.",
-      strengthAnalysis: "These preliminary strengths are based on your self-assessment and any responses received so far.",
-      developmentAnalysis: "These preliminary development areas are based on the current responses and may change as more feedback is collected.",
-      gapAnalysis: "The gaps shown represent differences between your self-assessment and the responses received so far.",
+      strengthAnalysis: `Based on your self-assessment, your top strengths are in ${insights.strengths.join(', ')}. These areas demonstrate your current capabilities and what others recognize in your performance.`,
+      developmentAnalysis: `Areas that may benefit from additional focus include ${insights.developmentAreas.join(', ')}. Developing these competencies could enhance your overall effectiveness.`,
+      gapAnalysis: insights.blindSpots.length > 0 
+        ? `There may be perception gaps in how you view yourself versus how others see you, particularly in ${insights.blindSpots.join(', ')}.` 
+        : "As you gather more responses, we'll identify any gaps between your self-perception and others' views.",
       recommendations: [
         "Continue to invite colleagues to provide feedback",
-        "Check back regularly as more responses are collected",
-        "Review your self-assessment to ensure it reflects your true perspective"
+        "Reflect on the preliminary insights and consider how they align with your self-perception",
+        "Focus on leveraging your strengths while addressing development areas",
+        "Check back regularly as more responses are collected"
       ]
     };
     
@@ -393,23 +500,38 @@ async function generatePartialInsightsFromResponses(assessmentAssignmentId: numb
 // Generate AI analysis of the assessment data using OpenAI
 async function generateAIAnalysis(reportData: any) {
   try {
+    // Log what data we're sending to OpenAI
+    console.log(`[DEBUG] Generating AI analysis with data:
+      - Strengths: ${reportData?.insights?.strengths?.length || 0} items
+      - Development Areas: ${reportData?.insights?.developmentAreas?.length || 0} items
+      - Blind Spots: ${reportData?.insights?.blindSpots?.length || 0} items
+      - Hidden Strengths: ${reportData?.insights?.hiddenStrengths?.length || 0} items
+      - Top Gaps: ${reportData?.topGaps?.length || 0} items`);
+    
+    // Prepare the data for analysis
+    const strengths = reportData?.insights?.strengths || [];
+    const developmentAreas = reportData?.insights?.developmentAreas || [];
+    const blindSpots = reportData?.insights?.blindSpots || [];
+    const hiddenStrengths = reportData?.insights?.hiddenStrengths || [];
+    const topGaps = reportData?.topGaps || [];
+    
     // Extract the necessary data from the report
     const prompt = `
     You are an expert executive coach analyzing 360-degree feedback data. 
     Provide detailed, personalized analysis based on this 360 assessment report data:
     
-    Overall Score: ${reportData.summary?.overallScore || 'Not available'}
-    Response Rate: ${reportData.summary?.responseRate || 'Not available'}
-    Top Strengths: ${JSON.stringify(reportData.summary?.topStrengths || [])}
-    Top Development Areas: ${JSON.stringify(reportData.summary?.topDevelopmentAreas || [])}
+    Strengths: ${JSON.stringify(strengths)}
+    Development Areas: ${JSON.stringify(developmentAreas)}
+    Blind Spots (areas where self-rating exceeds others' rating): ${JSON.stringify(blindSpots)}
+    Hidden Strengths (areas where others' rating exceeds self-rating): ${JSON.stringify(hiddenStrengths)}
     
-    Category Scores: ${JSON.stringify(reportData.categoryScores || [])}
+    Top Perception Gaps: ${JSON.stringify(topGaps)}
     
     For the analysis, provide:
-    1. A brief summary of the overall assessment results
-    2. Analysis of strengths and what they indicate about the person's leadership style
-    3. Analysis of development opportunities and how they might impact effectiveness
-    4. Analysis of any significant gaps between self-perception and others' perception
+    1. A brief summary of the overall assessment results, including patterns across strengths and development areas
+    2. Analysis of strengths and what they indicate about the person's leadership style and effectiveness
+    3. Analysis of development opportunities and how focusing on these areas could enhance effectiveness
+    4. Analysis of blind spots and hidden strengths, and what these perception gaps reveal
     5. 3-5 specific, actionable recommendations for development
     
     Format your response as a JSON object with the following structure:
@@ -417,11 +539,12 @@ async function generateAIAnalysis(reportData: any) {
       "summary": "Overall assessment analysis",
       "strengthAnalysis": "Analysis of strengths",
       "developmentAnalysis": "Analysis of development areas",
-      "gapAnalysis": "Analysis of perception gaps",
+      "gapAnalysis": "Analysis of perception gaps (blind spots and hidden strengths)",
       "recommendations": ["Recommendation 1", "Recommendation 2", "Recommendation 3"]
     }
     
     Be specific, insightful, and constructive in your analysis. Focus on patterns and themes.
+    If any sections of the data are empty or incomplete, acknowledge this and provide general guidance.
     `;
     
     const response = await openai.chat.completions.create({
@@ -442,18 +565,28 @@ async function generateAIAnalysis(reportData: any) {
     try {
       // Attempt to parse the JSON response
       parsedResponse = JSON.parse(aiResponse);
+      console.log(`[DEBUG] Successfully parsed OpenAI response`);
     } catch (err) {
       console.error('Error parsing OpenAI response:', err);
+      console.log(`[DEBUG] Raw OpenAI response: ${aiResponse.substring(0, 200)}...`);
+      
       // Fallback to a structured default if parsing fails
       parsedResponse = {
-        summary: "Based on the assessment data, we've identified key strengths and development areas for your professional growth.",
-        strengthAnalysis: "Your strengths indicate strong capabilities in the areas highlighted in your assessment report.",
-        developmentAnalysis: "The development areas indicate opportunities for growth that can enhance your overall effectiveness.",
-        gapAnalysis: "There are some differences between your self-perception and how others perceive you in certain areas.",
+        summary: "Based on your assessment data, we've identified patterns in your strengths and development areas that can guide your professional growth.",
+        strengthAnalysis: strengths.length 
+          ? `Your top strengths are in ${strengths.join(', ')}. These areas demonstrate your current capabilities and should be leveraged in your role.` 
+          : "Your strengths will be analyzed once more assessment data is available.",
+        developmentAnalysis: developmentAreas.length 
+          ? `Areas that may benefit from additional focus include ${developmentAreas.join(', ')}. Developing these competencies could enhance your overall effectiveness.` 
+          : "Development areas will be identified once more assessment data is collected.",
+        gapAnalysis: blindSpots.length || hiddenStrengths.length 
+          ? `There are perception gaps between your self-assessment and others' feedback. ${blindSpots.length ? `You may overestimate your abilities in ${blindSpots.join(', ')}.` : ''} ${hiddenStrengths.length ? `Others see strengths in ${hiddenStrengths.join(', ')} that you may not fully recognize.` : ''}` 
+          : "Perception gaps will be analyzed once more responses are collected.",
         recommendations: [
-          "Focus on leveraging your strengths while addressing development areas",
-          "Consider seeking feedback more regularly to bridge perception gaps",
-          "Develop a specific action plan for each development area"
+          "Continue to gather more feedback to get a comprehensive view",
+          "Focus on leveraging your identified strengths",
+          "Create development plans for your growth areas",
+          "Reflect on any perception gaps and seek to understand different perspectives"
         ]
       };
     }
@@ -461,15 +594,25 @@ async function generateAIAnalysis(reportData: any) {
     return parsedResponse;
   } catch (error) {
     console.error('Error generating AI analysis:', error);
+    
+    // Prepare fallback response based on available data
+    const strengths = reportData?.insights?.strengths || [];
+    const developmentAreas = reportData?.insights?.developmentAreas || [];
+    
     return {
-      summary: "We encountered an issue analyzing your assessment data.",
-      strengthAnalysis: "Your assessment shows several key strengths that you can leverage.",
-      developmentAnalysis: "Your assessment also indicates some development opportunities to focus on.",
-      gapAnalysis: "There may be some differences between your self-perception and others' perception in certain areas.",
+      summary: "We encountered an issue analyzing your assessment data, but we can still provide some insights based on the available information.",
+      strengthAnalysis: strengths.length 
+        ? `Your assessment indicates strengths in ${strengths.join(', ')}. Continue to leverage these capabilities.` 
+        : "Strengths will be identified as more assessment data becomes available.",
+      developmentAnalysis: developmentAreas.length 
+        ? `Consider focusing on developing your capabilities in ${developmentAreas.join(', ')}.` 
+        : "Development areas will be identified as more assessment data is collected.",
+      gapAnalysis: "To identify gaps between self-perception and others' views, ensure both you and others complete the assessment.",
       recommendations: [
         "Review your assessment results in detail",
-        "Discuss results with your manager or a coach",
-        "Create a development plan focusing on key areas"
+        "Focus on developing one area at a time",
+        "Continue to collect feedback from peers, managers, and direct reports",
+        "Consider working with a coach for more personalized guidance"
       ]
     };
   }
