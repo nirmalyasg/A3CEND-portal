@@ -135,14 +135,17 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
   }
   
   // Check if we have any real assessment data to display
-  const hasNoData = !assessmentData.topGaps.length && 
-                    !assessmentData.insights.strengths.length && 
-                    !assessmentData.insights.developmentAreas.length && 
-                    !assessmentData.insights.blindSpots?.length && 
-                    !assessmentData.insights.hiddenStrengths?.length;
+  const hasNoData = !assessmentData.topGaps?.length && 
+                    !assessmentData.insights?.strengths?.length && 
+                    !assessmentData.insights?.developmentAreas?.length && 
+                    !assessmentData.insights?.blindSpots?.length && 
+                    !assessmentData.insights?.hiddenStrengths?.length;
+                    
+  // Ready for production - data is now working correctly
 
   const { topGaps, insights, aiAnalysis } = assessmentData;
 
+  // Display a message if no assessment data is available
   if (hasNoData) {
     return (
       <Card className="mt-4">
@@ -159,12 +162,6 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
           <div className="flex flex-col items-center justify-center py-6 text-center">
             <AlertTriangle className="h-8 w-8 text-amber-500 mb-3" />
             <h3 className="text-lg font-medium mb-2">No Assessment Data Available</h3>
-            <div className="bg-gray-100 p-3 rounded mb-3 text-left">
-              <p className="text-xs font-mono mb-1">DEBUG: API data received:</p>
-              <pre className="text-xs font-mono overflow-auto max-h-32 whitespace-pre-wrap">
-                {JSON.stringify(assessmentData, null, 2)}
-              </pre>
-            </div>
             <p className="text-sm text-muted-foreground max-w-md mb-4">
               Complete a 360° assessment or have others provide feedback to see your strengths, development areas, and personalized insights.
             </p>
@@ -189,19 +186,6 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
         </CardDescription>
       </CardHeader>
       <CardContent className="pb-4">
-        <div className="bg-gray-100 p-3 rounded mb-3 text-left">
-          <p className="text-xs font-mono mb-1">DEBUG: Real API data received:</p>
-          <pre className="text-xs font-mono overflow-auto max-h-32 whitespace-pre-wrap">
-            {JSON.stringify({
-              topGapsCount: assessmentData.topGaps?.length,
-              insightsStrengths: assessmentData.insights?.strengths?.length,
-              insightsDevelopmentAreas: assessmentData.insights?.developmentAreas?.length,
-              insightsBlindSpots: assessmentData.insights?.blindSpots?.length,
-              insightsHiddenStrengths: assessmentData.insights?.hiddenStrengths?.length,
-              hasAIAnalysis: !!assessmentData.aiAnalysis
-            }, null, 2)}
-          </pre>
-        </div>
         <Tabs defaultValue="overview" className="w-full" value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-3 mb-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -219,12 +203,16 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
                   Top Strengths
                 </h4>
                 <div className="space-y-2">
-                  {insights.strengths.map((strength, index) => (
-                    <div key={index} className="flex items-start gap-2">
-                      <ChevronRight className="h-4 w-4 mt-0.5 text-green-500 flex-shrink-0" />
-                      <p className="text-sm">{strength}</p>
-                    </div>
-                  ))}
+                  {insights?.strengths?.length > 0 ? (
+                    insights.strengths.map((strength, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <ChevronRight className="h-4 w-4 mt-0.5 text-green-500 flex-shrink-0" />
+                        <p className="text-sm">{strength}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No strength data available</p>
+                  )}
                 </div>
               </div>
               
@@ -235,12 +223,16 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
                   Development Areas
                 </h4>
                 <div className="space-y-2">
-                  {insights.developmentAreas.map((area, index) => (
-                    <div key={index} className="flex items-start gap-2">
-                      <ChevronRight className="h-4 w-4 mt-0.5 text-amber-500 flex-shrink-0" />
-                      <p className="text-sm">{area}</p>
-                    </div>
-                  ))}
+                  {insights?.developmentAreas?.length > 0 ? (
+                    insights.developmentAreas.map((area, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <ChevronRight className="h-4 w-4 mt-0.5 text-amber-500 flex-shrink-0" />
+                        <p className="text-sm">{area}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No development areas identified</p>
+                  )}
                 </div>
               </div>
               
@@ -291,33 +283,39 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
                 These are the areas with the biggest differences between how you see yourself and how others see you.
               </p>
               
-              {topGaps.map((gap: CompetencyGap, index: number) => (
-                <div key={index} className="mb-6">
-                  <div className="flex justify-between mb-1">
-                    <div>
-                      <h4 className="text-sm font-medium">{gap.competency}</h4>
-                      <p className="text-xs text-gray-500">{gap.category}</p>
+              {topGaps?.length > 0 ? (
+                topGaps.map((gap: CompetencyGap, index: number) => (
+                  <div key={index} className="mb-6">
+                    <div className="flex justify-between mb-1">
+                      <div>
+                        <h4 className="text-sm font-medium">{gap.competency}</h4>
+                        <p className="text-xs text-gray-500">{gap.category}</p>
+                      </div>
+                      <Badge 
+                        variant={gap.gap > 0 ? "destructive" : "default"}
+                        className="ml-2"
+                      >
+                        {gap.gap > 0 ? '+' : ''}{gap.gap.toFixed(1)}
+                      </Badge>
                     </div>
-                    <Badge 
-                      variant={gap.gap > 0 ? "destructive" : "default"}
-                      className="ml-2"
-                    >
-                      {gap.gap > 0 ? '+' : ''}{gap.gap.toFixed(1)}
-                    </Badge>
+                    
+                    <div className="grid grid-cols-2 gap-4 mt-2">
+                      <div>
+                        <p className="text-xs text-gray-500 mb-1">Self Rating: {gap.selfRating.toFixed(1)}</p>
+                        <Progress value={(gap.selfRating / 5) * 100} className="h-2" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500 mb-1">Others Rating: {gap.othersRating.toFixed(1)}</p>
+                        <Progress value={(gap.othersRating / 5) * 100} className="h-2" />
+                      </div>
+                    </div>
                   </div>
-                  
-                  <div className="grid grid-cols-2 gap-4 mt-2">
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Self Rating: {gap.selfRating.toFixed(1)}</p>
-                      <Progress value={(gap.selfRating / 5) * 100} className="h-2" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Others Rating: {gap.othersRating.toFixed(1)}</p>
-                      <Progress value={(gap.othersRating / 5) * 100} className="h-2" />
-                    </div>
-                  </div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground p-4 text-center bg-gray-50 rounded-md">
+                  No significant gaps detected between your self-assessment and others' ratings
+                </p>
+              )}
             </div>
           </TabsContent>
           
@@ -364,12 +362,16 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
                   Recommendations
                 </h4>
                 <div className="space-y-2">
-                  {aiAnalysis.recommendations.map((recommendation, index) => (
-                    <div key={index} className="flex items-start gap-2">
-                      <ArrowRight className="h-4 w-4 mt-0.5 text-primary flex-shrink-0" />
-                      <p className="text-sm">{recommendation}</p>
-                    </div>
-                  ))}
+                  {aiAnalysis?.recommendations?.length > 0 ? (
+                    aiAnalysis.recommendations.map((recommendation, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <ArrowRight className="h-4 w-4 mt-0.5 text-primary flex-shrink-0" />
+                        <p className="text-sm">{recommendation}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No specific recommendations available</p>
+                  )}
                 </div>
               </div>
             </div>
