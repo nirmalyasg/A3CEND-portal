@@ -1,24 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import {
+  ResponsiveContainer,
+  BarChart,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+  Bar
+} from 'recharts';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  MessageSquare,
+  MessageSquareOff
+} from 'lucide-react';
 import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Download, MessageSquare, MessageSquareOff, RefreshCw } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-} from 'recharts';
-import axios from 'axios';
+  CardTitle
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 type ReportData = {
   summary: {
@@ -37,11 +43,15 @@ type ReportData = {
   }[];
   questionDetails: {
     questionId: number;
-    question: string;
-    category: string;
+    questionText?: string;
+    question?: string;
+    competency?: string;
+    category?: string;
     selfRating?: number;
-    averageRating: number;
-    responseCounts: { [rating: number]: number };
+    othersRating?: number;
+    averageRating?: number;
+    gap?: number;
+    responseCounts?: { [rating: number]: number };
     relationshipRatings?: {
       respondentId: number;
       relationship: string;
@@ -137,7 +147,7 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const assignmentId = urlParams.get('assignmentId') || 
-                           window.location.pathname.split('/').pop();
+                         window.location.pathname.split('/').pop();
       
       if (assignmentId) {
         console.log(`[Report] Found assignment ID from URL: ${assignmentId}`);
@@ -245,9 +255,19 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
       return fetchedQuestionText;
     }
     
-    // Second priority: Use the text from the report data
+    // Second priority: Use questionText (from OpenAI format)
+    if (currentQuestion?.questionText && typeof currentQuestion.questionText === 'string' && currentQuestion.questionText.trim() !== '') {
+      return currentQuestion.questionText;
+    }
+    
+    // Third priority: Use the question property (from legacy format)
     if (currentQuestion?.question && typeof currentQuestion.question === 'string' && currentQuestion.question.trim() !== '') {
       return currentQuestion.question;
+    }
+    
+    // Fourth resort: Try to use competency if available
+    if (currentQuestion?.competency) {
+      return `This question assesses your "${currentQuestion.competency}" competency`;
     }
     
     // Last resort: Use the category as a fallback
@@ -263,12 +283,12 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   
   // Process relationship ratings for the current question - simplified to focus on Self vs Others comparison
   const getQuestionChartData = () => {
-    // Add safe default for selfRating
+    // Add safe default for selfRating, handling both property naming formats
     const selfRating = currentQuestion.selfRating || 0;
     
     console.log('[Report Debug] Processing question data for chart. Current question:', currentQuestion);
     
-    // If the report doesn't have relationshipRatings data, use the averageRating instead
+    // If the report doesn't have relationshipRatings data, use other rating data sources
     let othersAverage = 0;
     let othersRatingCount = 0;
     const allResponses: { relationship: string; rating: number; comments?: string; }[] = [];
@@ -302,19 +322,27 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
         
       console.log('[Report Debug] Calculated othersAverage from relationship ratings:', othersAverage);
     } else {
-      // If no relationship ratings, use the averageRating directly
-      othersAverage = currentQuestion.averageRating !== undefined && currentQuestion.averageRating !== null 
-        ? currentQuestion.averageRating 
-        : 0;
+      // Try othersRating first (from OpenAI format)
+      if (currentQuestion.othersRating !== undefined && currentQuestion.othersRating !== null) {
+        othersAverage = currentQuestion.othersRating;
+        othersRatingCount = 1; // We don't know the exact count, but we know it's at least 1
+        console.log('[Report Debug] Using othersRating:', othersAverage);
+      }
+      // If no othersRating, fall back to averageRating (from legacy format)
+      else if (currentQuestion.averageRating !== undefined && currentQuestion.averageRating !== null) {
+        othersAverage = currentQuestion.averageRating;
+        console.log('[Report Debug] Using averageRating as fallback:', othersAverage);
+      }
         
       // Safely handle responseCounts by ensuring it exists and is an object
-      const responseCounts = currentQuestion.responseCounts || {};
-      othersRatingCount = Object.keys(responseCounts).length > 0 
-        ? Object.values(responseCounts).reduce((sum, count) => sum + (typeof count === 'number' ? count : 0), 0)
-        : 0;
-      
-      console.log('[Report Debug] Using averageRating as fallback:', othersAverage);
-      console.log('[Report Debug] Response counts:', currentQuestion.responseCounts);
+      if (currentQuestion.responseCounts) {
+        const responseCounts = currentQuestion.responseCounts || {};
+        othersRatingCount = Object.keys(responseCounts).length > 0 
+          ? Object.values(responseCounts).reduce((sum, count) => sum + (typeof count === 'number' ? count : 0), 0)
+          : othersRatingCount;
+        
+        console.log('[Report Debug] Response counts:', currentQuestion.responseCounts);
+      }
     }
     
     console.log('[Report Debug] Final ratings calculation:', {
@@ -578,7 +606,9 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                   <div className="w-32 text-sm">Others' Average:</div>
                   <div className="flex items-center">
                     <div className="bg-emerald-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
-                      {currentQuestion.averageRating?.toFixed(1) || 'N/A'}
+                      {(currentQuestion.othersRating !== undefined 
+                        ? currentQuestion.othersRating?.toFixed(1) 
+                        : currentQuestion.averageRating?.toFixed(1)) || 'N/A'}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Average from all respondents
@@ -589,31 +619,57 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
                 <div className="flex items-center">
                   <div className="w-32 text-sm">Gap:</div>
                   <div className="flex items-center">
-                    <div className={`${
-                      currentQuestion.selfRating && currentQuestion.averageRating
-                        ? (currentQuestion.selfRating > currentQuestion.averageRating
-                            ? "bg-amber-200" 
-                            : currentQuestion.selfRating < currentQuestion.averageRating
-                              ? "bg-sky-200"
-                              : "bg-gray-200")
-                        : "bg-gray-200"
-                      } h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2`}>
-                      {currentQuestion.selfRating && currentQuestion.averageRating
-                        ? ((currentQuestion.selfRating - currentQuestion.averageRating) > 0 ? '+' : '') + 
-                          (currentQuestion.selfRating - currentQuestion.averageRating).toFixed(1)
-                        : 'N/A'
+                    {/* Get the other rating value, prioritizing othersRating property first */}
+                    {(() => {
+                      // Determine which property to use for others' rating
+                      const othersRating = currentQuestion.othersRating !== undefined 
+                        ? currentQuestion.othersRating 
+                        : currentQuestion.averageRating;
+                      
+                      // If we have both self rating and some form of others' rating
+                      if (currentQuestion.selfRating !== undefined && othersRating !== undefined) {
+                        // Calculate the gap
+                        const gap = currentQuestion.selfRating - othersRating;
+                        const gapFormatted = (gap > 0 ? '+' : '') + gap.toFixed(1);
+                        
+                        // Determine background color based on gap
+                        const bgColor = gap > 0 
+                          ? "bg-amber-200" 
+                          : gap < 0 
+                            ? "bg-sky-200" 
+                            : "bg-gray-200";
+                        
+                        // Determine message based on gap
+                        const message = gap > 0 
+                          ? "You rated higher than others" 
+                          : gap < 0 
+                            ? "Others rated higher than you" 
+                            : "Ratings match";
+                            
+                        return (
+                          <>
+                            <div className={`${bgColor} h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2`}>
+                              {gapFormatted}
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              {message}
+                            </div>
+                          </>
+                        );
+                      } else {
+                        // No gap available
+                        return (
+                          <>
+                            <div className="bg-gray-200 h-8 rounded-md flex items-center justify-center font-semibold w-8 mr-2">
+                              N/A
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              Comparison unavailable
+                            </div>
+                          </>
+                        );
                       }
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {currentQuestion.selfRating && currentQuestion.averageRating
-                        ? (currentQuestion.selfRating > currentQuestion.averageRating
-                            ? "You rated higher than others"
-                            : currentQuestion.selfRating < currentQuestion.averageRating
-                              ? "Others rated higher than you"
-                              : "Ratings match")
-                        : "Comparison unavailable"
-                      }
-                    </div>
+                    })()}
                   </div>
                 </div>
               </div>
