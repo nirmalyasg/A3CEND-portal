@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Loader2, PencilIcon, CheckIcon, XIcon, FileText, Upload, Trash2, Sparkles, 
          CheckCircle, AlertCircle, ArrowRight, FileType, AlertTriangle, 
          Lightbulb, Info, PlusCircle, FileSearch, BarChart3, ArrowUpRight, Check,
-         Target, ExternalLink } from "lucide-react";
+         Target, ExternalLink, EyeOff, Gem } from "lucide-react";
 import { Link } from "wouter";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -22,7 +22,7 @@ import { UserGoals } from "@/components/user-goals";
 import { AssignedLearningPaths } from "@/components/assigned-learning-paths";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { AssessmentInsightsCard } from "@/components/assessment-insights";
+import { AssessmentInsightsCard, AssessmentInsightsDashboard } from "@/components/assessment-insights";
 
 interface DocumentResponse {
   id: number;
@@ -79,6 +79,9 @@ export default function ProfilePage() {
       hasAssessmentReports: boolean;
       topStrengths: string[];
       topDevelopmentAreas: string[];
+      blindSpots?: string[];
+      hiddenStrengths?: string[];
+      recommendations?: string[];
       reportsCount: number;
     };
   }
@@ -596,6 +599,51 @@ export default function ProfilePage() {
                         ))}
                       </ul>
                     </div>
+                    
+                    {enhancedProfile.assessmentData.blindSpots && enhancedProfile.assessmentData.blindSpots.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-2 text-muted-foreground">Blind Spots</h4>
+                        <ul className="space-y-1">
+                          {enhancedProfile.assessmentData.blindSpots.map((spot, index) => (
+                            <li key={index} className="flex items-start gap-2">
+                              <Badge variant="outline" className="border-blue-300 text-blue-800 hover:bg-blue-50">
+                                <EyeOff className="h-3 w-3 mr-1" /> {spot}
+                              </Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {enhancedProfile.assessmentData.hiddenStrengths && enhancedProfile.assessmentData.hiddenStrengths.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-2 text-muted-foreground">Hidden Strengths</h4>
+                        <ul className="space-y-1">
+                          {enhancedProfile.assessmentData.hiddenStrengths.map((strength, index) => (
+                            <li key={index} className="flex items-start gap-2">
+                              <Badge variant="outline" className="border-purple-300 text-purple-800 hover:bg-purple-50">
+                                <Gem className="h-3 w-3 mr-1" /> {strength}
+                              </Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {enhancedProfile.assessmentData.recommendations && enhancedProfile.assessmentData.recommendations.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-2 text-muted-foreground">Recommendations</h4>
+                        <ul className="space-y-1">
+                          {enhancedProfile.assessmentData.recommendations.map((rec, index) => (
+                            <li key={index} className="flex items-start gap-2">
+                              <Badge variant="outline" className="border-green-300 text-green-800 hover:bg-green-50">
+                                <Lightbulb className="h-3 w-3 mr-1" /> {rec}
+                              </Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     
                     <Button variant="link" className="p-0 h-auto text-primary text-sm" asChild>
                       <Link to="/assessments/insights">

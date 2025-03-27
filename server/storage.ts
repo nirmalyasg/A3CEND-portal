@@ -37,6 +37,9 @@ export interface IStorage {
     hasAssessmentReports: boolean;
     topStrengths: string[];
     topDevelopmentAreas: string[];
+    blindSpots?: string[];
+    hiddenStrengths?: string[];
+    recommendations?: string[];
     reportsCount: number;
   } | null>;
 
@@ -1760,15 +1763,14 @@ export class DatabaseStorage implements IStorage {
         return [];
       }
       
-      // Get the IDs of the assignments
-      const assignmentIds = userAssignments
-        .filter(assignment => assignment.status === 'completed')
-        .map(assignment => assignment.id);
+      // Get the IDs of the assignments - including in-progress assignments as well
+      // We'll process them to see if we have enough data to generate insights
+      const assignmentIds = userAssignments.map(assignment => assignment.id);
       
-      console.log(`[DEBUG] Found ${assignmentIds.length} completed assessment assignments for user ${userId}: ${JSON.stringify(assignmentIds)}`);
+      console.log(`[DEBUG] Fetching assessment assignments for user ${userId}: ${JSON.stringify(assignmentIds)}`);
       
       if (assignmentIds.length === 0) {
-        console.log(`[DEBUG] No completed assessment assignments found for user ${userId}`);
+        console.log(`[DEBUG] No assessment assignments found for user ${userId}`);
         return [];
       }
       
@@ -1781,6 +1783,49 @@ export class DatabaseStorage implements IStorage {
         .orderBy(desc(assessmentReports.generatedAt));
       
       console.log(`[DEBUG] Found ${reports.length} assessment reports for user ${userId}`);
+      
+      // If there are no reports yet, try to generate them for 360 assessments
+      if (reports.length === 0) {
+        console.log(`[DEBUG] No reports found for user ${userId}, trying to generate new report...`);
+        
+        // Check each assignment to see if we can generate a report
+        for (const assignment of userAssignments) {
+          // Skip if the assignment has no assessment
+          if (!assignment.assessmentId) continue;
+          
+          // Get the assessment to check if it's a 360 assessment
+          const assessment = await db.query.assessments.findFirst({
+            where: eq(assessments.id, assignment.assessmentId)
+          });
+          
+          // Skip if it's not a 360 assessment
+          if (!assessment?.is360Assessment) continue;
+          
+          // Check if we have enough responses to generate a report
+          const responses = await this.getAssessmentResponses(assignment.id);
+          const selfResponse = responses.find(r => r.isSelfAssessment);
+          const otherResponses = responses.filter(r => !r.isSelfAssessment);
+          
+          // We need at least self-assessment and one other response to generate a report
+          if (selfResponse && otherResponses.length > 0) {
+            console.log(`[DEBUG] Found assessment ${assignment.id} with self and ${otherResponses.length} other responses, generating report...`);
+            
+            try {
+              // Generate a report and add it to the list
+              const newReport = await this.generateOpenAIAssessmentReport(assignment.id);
+              if (newReport) {
+                console.log(`[DEBUG] Successfully generated new report for assignment ${assignment.id}`);
+                reports.push(newReport);
+              }
+            } catch (genError) {
+              console.error(`[DEBUG] Error generating report for assignment ${assignment.id}:`, genError);
+            }
+          } else {
+            console.log(`[DEBUG] Assignment ${assignment.id} doesn't have enough responses to generate a report (Self: ${!!selfResponse}, Others: ${otherResponses.length})`);
+          }
+        }
+      }
+      
       if (reports.length > 0) {
         // Log a sample of the first report (excluding large text fields)
         const sampleReport = { ...reports[0] };
@@ -1799,10 +1844,244 @@ export class DatabaseStorage implements IStorage {
     }
   }
   
+  // Helper method to generate a 360 assessment report using OpenAI
+  async generateOpenAIAssessmentReport(assignmentId: number): Promise<AssessmentReport> {
+    try {
+      console.log(`[DEBUG] Generating 360 assessment report for assignment ${assignmentId}`);
+      
+      // Get the assessment assignment
+      const assignment = await db.query.assessmentAssignments.findFirst({
+        where: eq(assessmentAssignments.id, assignmentId),
+        with: {
+          assessment: true
+        }
+      });
+      
+      if (!assignment) {
+        console.log(`[DEBUG] Assignment ${assignmentId} not found`);
+        throw new Error(`Assignment ${assignmentId} not found`);
+      }
+      
+      // Get all assessment responses
+      const responses = await this.getAssessmentResponses(assignmentId);
+      console.log(`[DEBUG] Found ${responses.length} responses for assignment ${assignmentId}`);
+      
+      if (responses.length === 0) {
+        console.log(`[DEBUG] No responses found for assignment ${assignmentId}`);
+        throw new Error(`No responses found for assignment ${assignmentId}`);
+      }
+      
+      // Get self assessment response
+      const selfResponse = responses.find(r => r.isSelfAssessment);
+      if (!selfResponse) {
+        console.log(`[DEBUG] No self-assessment response found for assignment ${assignmentId}`);
+        throw new Error(`No self-assessment response found for assignment ${assignmentId}`);
+      }
+      
+      // Get other responses
+      const otherResponses = responses.filter(r => !r.isSelfAssessment);
+      if (otherResponses.length === 0) {
+        console.log(`[DEBUG] No other responses found for assignment ${assignmentId}`);
+        throw new Error(`No other responses found for assignment ${assignmentId}`);
+      }
+      
+      // Process the responses to get comparison data
+      console.log(`[DEBUG] Processing responses for assignment ${assignmentId}`);
+      
+      // Get question metadata from the assessment
+      const questionMap = new Map();
+      if (assignment.assessment?.questions) {
+        const questions = Array.isArray(assignment.assessment.questions) 
+          ? assignment.assessment.questions
+          : typeof assignment.assessment.questions === 'string'
+            ? JSON.parse(assignment.assessment.questions)
+            : [];
+            
+        questions.forEach((q: any) => {
+          if (q.id) {
+            questionMap.set(q.id.toString(), {
+              question: q.question || '',
+              competency: q.competency || q.category || '',
+              category: q.category || ''
+            });
+          }
+        });
+      }
+      
+      // Format self-assessment answers with competency data
+      const selfAnswers = selfResponse.responseData?.answers || [];
+      const formattedSelfAnswers = selfAnswers.map((a: any) => {
+        const qId = a.questionId?.toString();
+        const questionData = questionMap.get(qId) || {};
+        
+        return {
+          questionId: a.questionId,
+          rating: a.rating || a.answer,
+          questionText: questionData.question || a.question || '',
+          competency: questionData.competency || a.competency || '',
+          category: questionData.category || a.category || ''
+        };
+      });
+      
+      // Format other responses with relationship information
+      const formattedOtherResponses = otherResponses.map((response) => {
+        // Get respondent relationship if available
+        let relationship = 'other';
+        if (response.respondentId) {
+          const respondent = response.respondent;
+          if (respondent && respondent.relationship) {
+            relationship = respondent.relationship;
+          }
+        }
+        
+        // Process answers
+        const answers = response.responseData?.answers || [];
+        const formattedAnswers = answers.map((a: any) => {
+          const qId = a.questionId?.toString();
+          const questionData = questionMap.get(qId) || {};
+          
+          return {
+            questionId: a.questionId,
+            rating: a.rating || a.answer,
+            questionText: questionData.question || a.question || '',
+            competency: questionData.competency || a.competency || '',
+            category: questionData.category || a.category || ''
+          };
+        });
+        
+        return {
+          relationship,
+          answers: formattedAnswers
+        };
+      });
+      
+      // Call OpenAI for analysis
+      console.log(`[DEBUG] Sending data to OpenAI for analysis (self answers: ${formattedSelfAnswers.length}, others: ${formattedOtherResponses.length})`);
+      
+      // Check if we have OpenAI API key
+      if (!process.env.OPENAI_API_KEY) {
+        console.error("[DEBUG] OpenAI API key not found, cannot generate report");
+        throw new Error("OpenAI API key not configured");
+      }
+      
+      // Import OpenAI client
+      const { openai } = await import("./utils/openai-client");
+      
+      // Compile the prompt for analysis
+      const prompt = `
+Analyze the following 360-degree assessment data. The assessment contains questions about different competencies. 
+Each question is rated on a scale from 1-5 (1 being lowest, 5 being highest).
+
+Self-assessment ratings: ${JSON.stringify(formattedSelfAnswers)}
+
+Feedback from others: ${JSON.stringify(formattedOtherResponses)}
+
+Based on this data, please provide:
+1. A concise summary of the overall assessment results
+2. Key strengths (areas where self and others rate highly)
+3. Development areas (areas where ratings are lower)
+4. Blind spots (areas the person rates themselves higher than others do)
+5. Hidden strengths (areas the person rates themselves lower than others do)
+6. Specific, actionable recommendations for professional development
+
+Format your response as a structured JSON with the following fields:
+{
+  "summary": {
+    "overallScore": 4.2,
+    "responseRate": 80,
+    "completedResponses": 4,
+    "pendingResponses": 1,
+    "topStrengths": ["Strategic Thinking", "Communication", "Problem Solving"],
+    "topDevelopmentAreas": ["Delegation", "Time Management", "Conflict Resolution"]
+  },
+  "categoryScores": [
+    {
+      "category": "Leadership",
+      "selfScore": 4.1,
+      "othersScore": 3.8,
+      "gap": 0.3
+    }
+  ],
+  "questionDetails": [
+    {
+      "questionId": 1,
+      "questionText": "Takes ownership of responsibilities",
+      "competency": "Accountability",
+      "selfRating": 5,
+      "othersRating": 4.5,
+      "gap": 0.5
+    }
+  ],
+  "relationshipBreakdown": {
+    "manager": { "averageScore": 4.3, "topStrength": "Strategic Thinking", "topDevelopmentArea": "Delegation" },
+    "peer": { "averageScore": 3.9, "topStrength": "Communication", "topDevelopmentArea": "Time Management" },
+    "direct_report": { "averageScore": 4.6, "topStrength": "Coaching", "topDevelopmentArea": "Work-Life Balance" }
+  },
+  "insights": {
+    "strengths": ["Strategic Thinking", "Communication", "Problem Solving"],
+    "developmentAreas": ["Delegation", "Time Management", "Conflict Resolution"],
+    "blindSpots": ["Listening Skills", "Attention to Detail"],
+    "hiddenStrengths": ["Creativity", "Adaptability"]
+  },
+  "recommendations": [
+    "Delegate more routine tasks to develop team members and free up time for strategic work",
+    "Implement a structured time management system to prioritize effectively",
+    "Practice active listening techniques during meetings and one-on-ones"
+  ]
+}
+`;
+
+      // Call OpenAI
+      const response = await openai.chat.completions.create({
+        model: "gpt-3.5-turbo-0125", // Use 3.5 turbo which has enough context window for this
+        messages: [
+          { 
+            role: "system", 
+            content: "You are an expert in 360-degree assessments and professional development. Your task is to analyze assessment data and provide clear, actionable insights." 
+          },
+          { role: "user", content: prompt }
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0.5
+      });
+      
+      // Parse the AI response
+      const analysisResult = response.choices[0]?.message?.content || "{}";
+      const analysisData = JSON.parse(analysisResult);
+      console.log(`[DEBUG] Analysis complete, got ${Object.keys(analysisData).length} keys in result`);
+      
+      // Create a new report record
+      const reportData = {
+        assessmentAssignmentId: assignmentId,
+        reportTitle: `${assignment.assessment?.title || 'Assessment'} Report`,
+        reportType: '360-feedback',
+        reportData: analysisData,
+        generatedAt: new Date(),
+        isSelfAssessment: false
+      };
+      
+      // Insert the report into the database
+      const [insertedReport] = await db
+        .insert(assessmentReports)
+        .values(reportData)
+        .returning();
+      
+      console.log(`[DEBUG] Inserted new report with ID ${insertedReport.id}`);
+      return insertedReport;
+      
+    } catch (error) {
+      console.error(`[DEBUG] Error generating assessment report for assignment ${assignmentId}:`, error);
+      throw error;
+    }
+  }
+  
   async getUserAssessmentInsights(userId: number): Promise<{ 
     hasAssessmentReports: boolean;
     topStrengths: string[];
     topDevelopmentAreas: string[];
+    blindSpots?: string[];
+    hiddenStrengths?: string[];
+    recommendations?: string[];
     reportsCount: number;
   } | null> {
     try {
@@ -1810,6 +2089,7 @@ export class DatabaseStorage implements IStorage {
       const reports = await this.getUserAssessmentReports(userId);
       
       if (!reports || reports.length === 0) {
+        console.log(`[DEBUG] No assessment reports found for user ${userId}`);
         return {
           hasAssessmentReports: false,
           topStrengths: [],
@@ -1821,9 +2101,12 @@ export class DatabaseStorage implements IStorage {
       // Get the most recent report
       const mostRecentReport = reports[0];
       
-      // Extract strengths and development areas from report data
+      // Extract insights from report data
       let topStrengths: string[] = [];
       let topDevelopmentAreas: string[] = [];
+      let blindSpots: string[] = [];
+      let hiddenStrengths: string[] = [];
+      let recommendations: string[] = [];
       
       if (mostRecentReport.reportData) {
         // Parse the report data if it's a string
@@ -1831,24 +2114,55 @@ export class DatabaseStorage implements IStorage {
           ? JSON.parse(mostRecentReport.reportData) 
           : mostRecentReport.reportData;
           
-        // Extract strengths and development areas if they exist
-        if (reportData.topStrengths && Array.isArray(reportData.topStrengths)) {
-          topStrengths = reportData.topStrengths;
+        console.log(`[DEBUG] Processing report data: ${typeof reportData}, keys: ${Object.keys(reportData).join(', ')}`);
+          
+        // Extract strengths (follow the JSON structure hierarchy)
+        if (reportData.insights?.strengths && Array.isArray(reportData.insights.strengths)) {
+          topStrengths = reportData.insights.strengths;
         } else if (reportData.summary?.topStrengths && Array.isArray(reportData.summary.topStrengths)) {
           topStrengths = reportData.summary.topStrengths;
+        } else if (reportData.strengths && Array.isArray(reportData.strengths)) {
+          topStrengths = reportData.strengths;
         }
         
-        if (reportData.topDevelopmentAreas && Array.isArray(reportData.topDevelopmentAreas)) {
-          topDevelopmentAreas = reportData.topDevelopmentAreas;
+        // Extract development areas
+        if (reportData.insights?.developmentAreas && Array.isArray(reportData.insights.developmentAreas)) {
+          topDevelopmentAreas = reportData.insights.developmentAreas;
         } else if (reportData.summary?.topDevelopmentAreas && Array.isArray(reportData.summary.topDevelopmentAreas)) {
           topDevelopmentAreas = reportData.summary.topDevelopmentAreas;
+        } else if (reportData.developmentAreas && Array.isArray(reportData.developmentAreas)) {
+          topDevelopmentAreas = reportData.developmentAreas;
         }
+        
+        // Extract blind spots
+        if (reportData.insights?.blindSpots && Array.isArray(reportData.insights.blindSpots)) {
+          blindSpots = reportData.insights.blindSpots;
+        } else if (reportData.blindSpots && Array.isArray(reportData.blindSpots)) {
+          blindSpots = reportData.blindSpots;
+        }
+        
+        // Extract hidden strengths
+        if (reportData.insights?.hiddenStrengths && Array.isArray(reportData.insights.hiddenStrengths)) {
+          hiddenStrengths = reportData.insights.hiddenStrengths;
+        } else if (reportData.hiddenStrengths && Array.isArray(reportData.hiddenStrengths)) {
+          hiddenStrengths = reportData.hiddenStrengths;
+        }
+        
+        // Extract recommendations
+        if (reportData.recommendations && Array.isArray(reportData.recommendations)) {
+          recommendations = reportData.recommendations;
+        }
+        
+        console.log(`[DEBUG] Extracted insights for user ${userId}: ${topStrengths.length} strengths, ${topDevelopmentAreas.length} development areas`);
       }
       
       return {
         hasAssessmentReports: true,
         topStrengths,
         topDevelopmentAreas,
+        blindSpots,
+        hiddenStrengths,
+        recommendations,
         reportsCount: reports.length
       };
     } catch (error) {
