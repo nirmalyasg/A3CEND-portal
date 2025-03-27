@@ -100,13 +100,30 @@ export function SimpleAssessmentReport({ report, onDownload, isDownloading }: Si
   }
   
   // Log the entire report data to debug
-  console.log("[Report Debug] Full report data:", report);
+  console.log("[Report Debug] Full report data keys:", Object.keys(report));
+  console.log("[Report Debug] Report summary:", report.summary);
+  console.log("[Report Debug] Report categoryScores:", report.categoryScores);
+  console.log("[Report Debug] Report questionDetails count:", report.questionDetails?.length);
   
   const questions = report.questionDetails;
   const currentQuestion = questions[currentQuestionIndex];
   
   // Log the current question data
   console.log("[Report Debug] Current question data:", currentQuestion);
+  
+  // Ensure first question displays properly
+  if (currentQuestionIndex === 0) {
+    console.log("[Report Debug] First question details:", {
+      id: currentQuestion.questionId,
+      text: currentQuestion.questionText,
+      altText: currentQuestion.question,
+      competency: currentQuestion.competency,
+      category: currentQuestion.category,
+      selfRating: currentQuestion.selfRating,
+      othersRating: currentQuestion.othersRating,
+      relationshipRatings: currentQuestion.relationshipRatings?.length
+    });
+  }
   
   // Extract assessmentId from the report data
   const getAssessmentId = () => {

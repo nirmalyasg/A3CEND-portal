@@ -36,8 +36,29 @@ export default function TestAssessmentReportPage() {
       
       console.log('Fetched assessment report:', response);
       
+      // Log the full response to see its structure
+      console.log('Full API response structure:', Object.keys(response.data));
+      
       // Extract the report data from the response
-      const reportData = response.data.report_data;
+      // The API might return different structures, so we need to handle all cases
+      let reportData;
+      
+      if (response.data.report_data) {
+        reportData = response.data.report_data;
+        console.log('Found report_data property in response');
+      } else if (response.data.reportData) {
+        reportData = response.data.reportData;
+        console.log('Found reportData property in response');
+      } else {
+        // Check if the response itself has the expected structure
+        if (response.data.summary && response.data.questionDetails) {
+          reportData = response.data;
+          console.log('Using response.data directly as report data');
+        } else {
+          console.error('Could not find report data in response:', response.data);
+          throw new Error('Report data not found in API response');
+        }
+      }
       
       // Parse the report data if it's a string
       let parsedReportData;
@@ -47,15 +68,43 @@ export default function TestAssessmentReportPage() {
         if (typeof reportData === 'string') {
           console.log('Report data is a string, parsing JSON');
           parsedReportData = JSON.parse(reportData);
+        } else if (reportData?.reportData) {
+          console.log('Found reportData property in the object');
+          parsedReportData = reportData.reportData;
         } else {
-          console.log('Report data is already an object');
+          console.log('Using report data directly');
           parsedReportData = reportData;
         }
         
+        console.log('Report data structure:', parsedReportData ? Object.keys(parsedReportData) : 'null');
+        
         // Add additional validation to ensure we have all the required fields
-        if (!parsedReportData.summary || !parsedReportData.questionDetails || !parsedReportData.categoryScores) {
-          console.error('Invalid report data structure:', parsedReportData);
-          throw new Error('The report data is missing required fields');
+        if (!parsedReportData) {
+          console.error('Report data is null');
+          throw new Error('The report data is missing or null');
+        }
+        
+        // Initialize required structures if they don't exist
+        if (!parsedReportData.summary) {
+          console.log('Creating default summary structure');
+          parsedReportData.summary = {
+            overallScore: 0,
+            responseRate: 0,
+            completedResponses: 0,
+            pendingResponses: 0,
+            topStrengths: [],
+            topDevelopmentAreas: []
+          };
+        }
+        
+        if (!parsedReportData.questionDetails) {
+          console.log('No question details found, initializing empty array');
+          parsedReportData.questionDetails = [];
+        }
+        
+        if (!parsedReportData.categoryScores) {
+          console.log('No category scores found, initializing empty array');
+          parsedReportData.categoryScores = [];
         }
         
         // Make sure questionDetails has proper question text for Q1
