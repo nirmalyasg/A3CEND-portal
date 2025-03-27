@@ -59,30 +59,57 @@ interface AssessmentData {
 
 export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProps) {
   const [activeTab, setActiveTab] = useState<string>('overview');
+  const [assessmentData, setAssessmentData] = useState<AssessmentData | null>(null);
+  const [isLoadingData, setIsLoadingData] = useState<boolean>(true);
+  const [isErrorData, setIsErrorData] = useState<boolean>(false);
 
-  // Fetch assessment insights data from our API endpoint
-  const { data, isLoading, isError } = useQuery<{ success: boolean, data: AssessmentData }>({
-    queryKey: [`/api/user-assessment-insights/${userId}`],
-    enabled: !!userId,
-    onSuccess: (response) => {
-      console.log("Assessment insights API response:", response);
+  // Directly fetch from the API rather than using useQuery hook
+  useEffect(() => {
+    const fetchAssessmentInsights = async () => {
+      if (!userId) return;
       
-      // Debug the actual data content
-      if (response?.success && response?.data) {
-        console.log("Top Gaps:", response.data.topGaps);
-        console.log("Strengths:", response.data.insights.strengths);
-        console.log("Development Areas:", response.data.insights.developmentAreas);
-        console.log("Blind Spots:", response.data.insights.blindSpots);
-        console.log("Hidden Strengths:", response.data.insights.hiddenStrengths);
-        console.log("AI Analysis:", response.data.aiAnalysis);
+      setIsLoadingData(true);
+      setIsErrorData(false);
+      
+      try {
+        const response = await fetch(`/api/user-assessment-insights/${userId}`, {
+          credentials: "include"
+        });
+        
+        if (!response.ok) {
+          throw new Error(`API error: ${response.status}`);
+        }
+        
+        const jsonData = await response.json();
+        console.log("Raw assessment insights API response:", jsonData);
+        
+        if (jsonData.success && jsonData.data) {
+          // Log the data for debugging
+          console.log("Top Gaps:", jsonData.data.topGaps);
+          console.log("Strengths:", jsonData.data.insights.strengths);
+          console.log("Development Areas:", jsonData.data.insights.developmentAreas);
+          console.log("Blind Spots:", jsonData.data.insights.blindSpots);
+          console.log("Hidden Strengths:", jsonData.data.insights.hiddenStrengths);
+          console.log("AI Analysis:", jsonData.data.aiAnalysis);
+          
+          // Set the assessment data in state
+          setAssessmentData(jsonData.data);
+        } else {
+          console.error("API returned success=false:", jsonData);
+          setIsErrorData(true);
+        }
+      } catch (error) {
+        console.error("Error fetching assessment insights:", error);
+        setIsErrorData(true);
+      } finally {
+        setIsLoadingData(false);
       }
-    },
-    onError: (error) => {
-      console.error("Error fetching assessment insights:", error);
-    }
-  });
+    };
+    
+    fetchAssessmentInsights();
+  }, [userId]);
 
-  if (isLoading) {
+  if (isLoadingData) {
     return (
       <Card className="mt-6">
         <CardContent className="pt-6">
@@ -94,7 +121,7 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
     );
   }
 
-  if (isError || !data?.success) {
+  if (isErrorData || !assessmentData) {
     return (
       <Card className="mt-6">
         <CardContent className="pt-6">
@@ -108,13 +135,13 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
   }
   
   // Check if we have any real assessment data to display
-  const hasNoData = !data.data.topGaps.length && 
-                    !data.data.insights.strengths.length && 
-                    !data.data.insights.developmentAreas.length && 
-                    !data.data.insights.blindSpots?.length && 
-                    !data.data.insights.hiddenStrengths?.length;
+  const hasNoData = !assessmentData.topGaps.length && 
+                    !assessmentData.insights.strengths.length && 
+                    !assessmentData.insights.developmentAreas.length && 
+                    !assessmentData.insights.blindSpots?.length && 
+                    !assessmentData.insights.hiddenStrengths?.length;
 
-  const { topGaps, insights, aiAnalysis } = data.data;
+  const { topGaps, insights, aiAnalysis } = assessmentData;
 
   if (hasNoData) {
     return (
