@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../db';
 import { assessmentReports, assessmentResponses, assessmentAssignments } from '@shared/schema';
-import { desc, eq, and, or, sql } from 'drizzle-orm';
+import { desc, eq, and, or, sql, asc } from 'drizzle-orm';
 import { requireAuth } from '../middleware/auth';
 import { openai } from '../utils/openai';
 
@@ -27,13 +27,23 @@ userAssessmentInsightsRouter.get('/:userId', requireAuth, async (req: Request, r
       });
     }
 
-    // Find the most recent assessment completed by the user
+    // Find the most recent assessment for the user (completed or in-progress)
     const recentAssessments = await db.query.assessmentAssignments.findMany({
       where: and(
         eq(assessmentAssignments.assignedToUserId, userId),
-        eq(assessmentAssignments.status, 'completed')
+        or(
+          eq(assessmentAssignments.status, 'completed'),
+          eq(assessmentAssignments.status, 'in_progress')
+        )
       ),
-      orderBy: [desc(assessmentAssignments.completedAt)],
+      orderBy: [
+        // Order by status to prioritize completed assessments first
+        asc(assessmentAssignments.status),
+        // Then by completedAt date (for completed assessments)
+        desc(assessmentAssignments.completedAt),
+        // And finally by updatedAt for in-progress ones
+        desc(assessmentAssignments.updatedAt)
+      ],
       limit: 1,
       with: {
         assessment: true,
@@ -41,11 +51,26 @@ userAssessmentInsightsRouter.get('/:userId', requireAuth, async (req: Request, r
       }
     });
 
-    if (!recentAssessments.length || !recentAssessments[0].report?.reportData) {
+    // Check if we have any assessments
+    if (!recentAssessments.length) {
       return res.status(404).json({
         success: false,
         message: 'No assessment data found for this user'
       });
+    }
+    
+    // For in-progress assessments without a report, provide partial insights
+    if (!recentAssessments[0].report?.reportData) {
+      // If it's in-progress, return partial insights using the responses collected so far
+      if (recentAssessments[0].status === 'in_progress') {
+        // Fetch any existing responses for this assessment assignment
+        return await generatePartialInsightsFromResponses(recentAssessments[0].id, userId, res);
+      } else {
+        return res.status(404).json({
+          success: false,
+          message: 'No assessment report data found for this user'
+        });
+      }
     }
 
     const mostRecentAssessment = recentAssessments[0];
@@ -167,6 +192,203 @@ userAssessmentInsightsRouter.get('/:userId', requireAuth, async (req: Request, r
     });
   }
 });
+
+// Generate partial insights for in-progress assessments
+async function generatePartialInsightsFromResponses(assessmentAssignmentId: number, userId: number, res: Response) {
+  try {
+    // Fetch all existing responses for this assessment assignment
+    const responses = await db.query.assessmentResponses.findMany({
+      where: eq(assessmentResponses.assessmentAssignmentId, assessmentAssignmentId)
+    });
+    
+    // If there are no responses yet, return a more specific message
+    if (!responses.length) {
+      return res.status(200).json({
+        success: true,
+        data: {
+          topGaps: [],
+          insights: {
+            strengths: [],
+            developmentAreas: [],
+            blindSpots: [],
+            hiddenStrengths: []
+          },
+          aiAnalysis: {
+            summary: "Your assessment is in progress. No responses have been collected yet.",
+            strengthAnalysis: "Complete your self-assessment and invite others to respond to start seeing insights.",
+            developmentAnalysis: "Development areas will be identified once responses are received.",
+            gapAnalysis: "Gaps between self and others' perceptions will be analyzed once more responses are collected.",
+            recommendations: [
+              "Complete your self-assessment if you haven't already",
+              "Invite colleagues, managers, and direct reports to provide feedback",
+              "Check back once more responses have been collected"
+            ]
+          }
+        }
+      });
+    }
+    
+    // Check if the user has completed their self-assessment
+    const selfResponse = responses.find(response => response.isSelfAssessment);
+    const otherResponses = responses.filter(response => !response.isSelfAssessment);
+    
+    // Calculate insights based on available data
+    let topGaps: any[] = [];
+    let insights = {
+      strengths: [] as string[],
+      developmentAreas: [] as string[],
+      blindSpots: [] as string[],
+      hiddenStrengths: [] as string[]
+    };
+    
+    // If we have both self and others' responses, calculate gaps
+    if (selfResponse?.responseData?.answers && otherResponses.length > 0) {
+      // Format the data for analysis (similar logic to the complete assessment analysis)
+      const selfAnswers = selfResponse.responseData.answers;
+      
+      // Aggregate responses from others
+      const otherAnswersMap = new Map();
+      
+      otherResponses.forEach(response => {
+        if (response.responseData?.answers) {
+          response.responseData.answers.forEach(answer => {
+            if (typeof answer.answer === 'number') {
+              const key = `${answer.category}-${answer.questionId}-${answer.question}`;
+              if (!otherAnswersMap.has(key)) {
+                otherAnswersMap.set(key, {
+                  count: 0,
+                  total: 0,
+                  category: answer.category,
+                  questionId: answer.questionId,
+                  question: answer.question
+                });
+              }
+              const item = otherAnswersMap.get(key);
+              item.total += answer.answer;
+              item.count += 1;
+            }
+          });
+        }
+      });
+      
+      // Calculate gaps
+      const competencyGaps: any[] = [];
+      
+      selfAnswers.forEach(selfAnswer => {
+        if (typeof selfAnswer.answer === 'number') {
+          const key = `${selfAnswer.category}-${selfAnswer.questionId}-${selfAnswer.question}`;
+          if (otherAnswersMap.has(key)) {
+            const otherData = otherAnswersMap.get(key);
+            const othersAvg = otherData.total / otherData.count;
+            const gap = selfAnswer.answer - othersAvg;
+            
+            competencyGaps.push({
+              category: selfAnswer.category,
+              competency: selfAnswer.question,
+              selfRating: selfAnswer.answer,
+              othersRating: othersAvg,
+              gap: gap
+            });
+          }
+        }
+      });
+      
+      // Sort by absolute gap value (largest gaps first)
+      competencyGaps.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
+      
+      // Take the top gaps
+      topGaps = competencyGaps.slice(0, 5);
+      
+      // Find preliminary strengths and development areas based on highest/lowest self-ratings
+      // and other-ratings
+      const selfRatings = selfAnswers
+        .filter(answer => typeof answer.answer === 'number')
+        .sort((a: any, b: any) => b.answer - a.answer);
+      
+      // Extract top strengths from self-assessment (highest self-ratings)
+      if (selfRatings.length > 0) {
+        insights.strengths = selfRatings
+          .slice(0, 3)
+          .map((answer: any) => answer.category);
+      }
+      
+      // Find development areas (lowest self-ratings)
+      if (selfRatings.length > 0) {
+        insights.developmentAreas = selfRatings
+          .slice(-3)
+          .map((answer: any) => answer.category)
+          .reverse(); // Reverse to show lowest first
+      }
+      
+      // Find blind spots (areas where self-rating is higher than others)
+      insights.blindSpots = competencyGaps
+        .filter(gap => gap.gap > 0.5)
+        .slice(0, 3)
+        .map(gap => gap.competency);
+      
+      // Find hidden strengths (areas where others rate higher than self)
+      insights.hiddenStrengths = competencyGaps
+        .filter(gap => gap.gap < -0.5)
+        .slice(0, 3)
+        .map(gap => gap.competency);
+    } else if (selfResponse?.responseData?.answers) {
+      // If we only have self-assessment data
+      const selfAnswers = selfResponse.responseData.answers;
+      
+      // Sort answers by rating
+      const sortedAnswers = selfAnswers
+        .filter(answer => typeof answer.answer === 'number')
+        .sort((a: any, b: any) => b.answer - a.answer);
+      
+      // Extract top strengths from self-assessment (highest self-ratings)
+      if (sortedAnswers.length > 0) {
+        insights.strengths = sortedAnswers
+          .slice(0, 3)
+          .map((answer: any) => answer.category);
+      }
+      
+      // Find development areas (lowest self-ratings)
+      if (sortedAnswers.length > 0) {
+        insights.developmentAreas = sortedAnswers
+          .slice(-3)
+          .map((answer: any) => answer.category)
+          .reverse(); // Reverse to show lowest first
+      }
+    }
+    
+    // Generate a preliminary AI analysis based on available data
+    let aiAnalysis = {
+      summary: "Your assessment is still in progress. The insights shown here are preliminary based on the responses collected so far.",
+      strengthAnalysis: "These preliminary strengths are based on your self-assessment and any responses received so far.",
+      developmentAnalysis: "These preliminary development areas are based on the current responses and may change as more feedback is collected.",
+      gapAnalysis: "The gaps shown represent differences between your self-assessment and the responses received so far.",
+      recommendations: [
+        "Continue to invite colleagues to provide feedback",
+        "Check back regularly as more responses are collected",
+        "Review your self-assessment to ensure it reflects your true perspective"
+      ]
+    };
+    
+    // Return the partial insights
+    return res.json({
+      success: true,
+      data: {
+        topGaps,
+        insights,
+        aiAnalysis,
+        isPartial: true
+      }
+    });
+    
+  } catch (error) {
+    console.error('Error generating partial insights:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Error generating assessment insights',
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+}
 
 // Generate AI analysis of the assessment data using OpenAI
 async function generateAIAnalysis(reportData: any) {
