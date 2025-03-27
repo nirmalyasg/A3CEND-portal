@@ -22,7 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
-import { AssessmentInsightsCard } from "@/components/assessment-insights";
+import { AssessmentInsightsCard, AssessmentInsightsDashboard } from "@/components/assessment-insights";
 
 type CombinedProfile = {
   hrms: HrmsProfile & {
@@ -433,7 +433,7 @@ export default function UserProfilePage() {
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center">
                   <BarChart3 className="h-5 w-5 mr-2 text-primary" />
-                  Professional Growth
+                  Skills & Capabilities
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -456,103 +456,12 @@ export default function UserProfilePage() {
                   </div>
                 </div>
                 
-                {/* Assessment Insights */}
+                {/* Assessment Insights Dashboard */}
                 <div className="mt-8">
-                  <h4 className="text-sm font-medium mb-3 flex items-center">
-                    <Target className="h-4 w-4 text-blue-500 mr-2" />
-                    360° Assessment Insights
-                  </h4>
-                  
-                  {/* First check for assessment insights from enhanced profile endpoint */}
-                  {profile.assessmentData?.hasAssessmentReports ? (
-                    <div className="space-y-6">
-                      {/* Strengths */}
-                      <div className="space-y-2">
-                        <h5 className="text-xs font-medium text-green-600 flex items-center">
-                          <CheckCircle className="h-3.5 w-3.5 mr-1.5" />
-                          Top Strengths
-                        </h5>
-                        <ul className="space-y-1.5">
-                          {profile.assessmentData.topStrengths?.slice(0, 3).map((strength, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <Check className="h-3.5 w-3.5 text-green-500 mt-0.5 flex-shrink-0" />
-                              <span className="text-sm">{strength}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      
-                      {/* Development Areas */}
-                      <div className="space-y-2">
-                        <h5 className="text-xs font-medium text-amber-600 flex items-center">
-                          <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
-                          Development Areas
-                        </h5>
-                        <ul className="space-y-1.5">
-                          {profile.assessmentData.topDevelopmentAreas?.slice(0, 3).map((area, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <ArrowUpRight className="h-3.5 w-3.5 text-amber-500 mt-0.5 flex-shrink-0" />
-                              <span className="text-sm">{area}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      
-                      {/* Reports count indicator */}
-                      <div className="text-xs text-center text-muted-foreground mt-2">
-                        Based on {profile.assessmentData.reportsCount || 1} assessment report{profile.assessmentData.reportsCount !== 1 ? 's' : ''}
-                      </div>
-                    </div>
-                  ) : 
-                  /* Fallback to using assessment documents if available */
-                  assessmentWithInsights ? (
-                    <div className="space-y-6">
-                      {/* Strengths */}
-                      <div className="space-y-2">
-                        <h5 className="text-xs font-medium text-green-600 flex items-center">
-                          <CheckCircle className="h-3.5 w-3.5 mr-1.5" />
-                          Top Strengths
-                        </h5>
-                        <ul className="space-y-1.5">
-                          {assessmentWithInsights.metadata?.assessmentInsights?.strengths.slice(0, 3).map((strength, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <Check className="h-3.5 w-3.5 text-green-500 mt-0.5 flex-shrink-0" />
-                              <span className="text-sm">{strength}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      
-                      {/* Development Areas */}
-                      <div className="space-y-2">
-                        <h5 className="text-xs font-medium text-amber-600 flex items-center">
-                          <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
-                          Development Areas
-                        </h5>
-                        <ul className="space-y-1.5">
-                          {assessmentWithInsights.metadata?.assessmentInsights?.developmentAreas.slice(0, 3).map((area, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <ArrowUpRight className="h-3.5 w-3.5 text-amber-500 mt-0.5 flex-shrink-0" />
-                              <span className="text-sm">{area}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      
-                      {/* View Full Report button */}
-                      <div className="pt-2">
-                        <Button variant="outline" size="sm" className="w-full flex items-center justify-center" 
-                          onClick={() => window.open(`/documents/${assessmentWithInsights.id}`, '_blank')}>
-                          <ExternalLink className="h-3.5 w-3.5 mr-2" />
-                          View Full Assessment Report
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="text-sm text-muted-foreground p-3 border border-dashed rounded-md">
-                      No assessment insights available. Complete a 360° assessment to see your strengths and growth opportunities.
-                    </div>
-                  )}
+                  <AssessmentInsightsDashboard 
+                    assessmentData={profile.assessmentData} 
+                    isLoading={isLoading} 
+                  />
                 </div>
                 
                 {/* Career Aspirations */}
@@ -563,47 +472,6 @@ export default function UserProfilePage() {
                   </h4>
                   <p className="text-sm text-gray-600 py-1">{tms.careerAspirations || "Not specified"}</p>
                 </div>
-              </CardContent>
-            </Card>
-            
-            {/* Documents Card */}
-            <Card className="shadow-md">
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center justify-between">
-                  <span>My Documents</span>
-                  {isLoadingDocuments && <Loader2 className="h-4 w-4 animate-spin" />}
-                </CardTitle>
-                <CardDescription>Manage your uploaded documents</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {Array.isArray(documents) && documents.length > 0 ? (
-                  <div className="space-y-3">
-                    {documents.map((doc) => (
-                      <div key={doc.id} className="flex justify-between items-center p-2 border rounded-md hover:bg-gray-50">
-                        <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-gray-500" />
-                          <div>
-                            <p className="text-sm font-medium">{doc.title}</p>
-                            <p className="text-xs text-gray-500">{doc.documentType}</p>
-                          </div>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => deleteDocumentMutation.mutate(doc.id)}
-                          disabled={deleteDocumentMutation.isPending}
-                        >
-                          <Trash2 className="h-4 w-4 text-gray-400 hover:text-red-500" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-6">
-                    <FileText className="h-10 w-10 text-gray-300 mx-auto mb-2" />
-                    <p className="text-sm text-gray-500">No documents uploaded yet</p>
-                  </div>
-                )}
               </CardContent>
             </Card>
           </div>

@@ -149,7 +149,7 @@ export function AssessmentInsightsDashboard({
         
         {/* View Full Report Button */}
         <Button variant="link" className="p-0 h-auto text-primary text-sm mt-2" asChild>
-          <Link to="/assessments/insights">
+          <Link to="/assessments?tab=assigned">
             View Full Assessment Report
           </Link>
         </Button>
