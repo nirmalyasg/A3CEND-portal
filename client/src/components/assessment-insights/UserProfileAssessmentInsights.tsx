@@ -159,6 +159,12 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
           <div className="flex flex-col items-center justify-center py-6 text-center">
             <AlertTriangle className="h-8 w-8 text-amber-500 mb-3" />
             <h3 className="text-lg font-medium mb-2">No Assessment Data Available</h3>
+            <div className="bg-gray-100 p-3 rounded mb-3 text-left">
+              <p className="text-xs font-mono mb-1">DEBUG: API data received:</p>
+              <pre className="text-xs font-mono overflow-auto max-h-32 whitespace-pre-wrap">
+                {JSON.stringify(assessmentData, null, 2)}
+              </pre>
+            </div>
             <p className="text-sm text-muted-foreground max-w-md mb-4">
               Complete a 360° assessment or have others provide feedback to see your strengths, development areas, and personalized insights.
             </p>
@@ -183,6 +189,19 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
         </CardDescription>
       </CardHeader>
       <CardContent className="pb-4">
+        <div className="bg-gray-100 p-3 rounded mb-3 text-left">
+          <p className="text-xs font-mono mb-1">DEBUG: Real API data received:</p>
+          <pre className="text-xs font-mono overflow-auto max-h-32 whitespace-pre-wrap">
+            {JSON.stringify({
+              topGapsCount: assessmentData.topGaps?.length,
+              insightsStrengths: assessmentData.insights?.strengths?.length,
+              insightsDevelopmentAreas: assessmentData.insights?.developmentAreas?.length,
+              insightsBlindSpots: assessmentData.insights?.blindSpots?.length,
+              insightsHiddenStrengths: assessmentData.insights?.hiddenStrengths?.length,
+              hasAIAnalysis: !!assessmentData.aiAnalysis
+            }, null, 2)}
+          </pre>
+        </div>
         <Tabs defaultValue="overview" className="w-full" value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-3 mb-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
