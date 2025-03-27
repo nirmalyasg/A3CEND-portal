@@ -66,6 +66,16 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
     enabled: !!userId,
     onSuccess: (response) => {
       console.log("Assessment insights API response:", response);
+      
+      // Debug the actual data content
+      if (response?.success && response?.data) {
+        console.log("Top Gaps:", response.data.topGaps);
+        console.log("Strengths:", response.data.insights.strengths);
+        console.log("Development Areas:", response.data.insights.developmentAreas);
+        console.log("Blind Spots:", response.data.insights.blindSpots);
+        console.log("Hidden Strengths:", response.data.insights.hiddenStrengths);
+        console.log("AI Analysis:", response.data.aiAnalysis);
+      }
     },
     onError: (error) => {
       console.error("Error fetching assessment insights:", error);
