@@ -1226,30 +1226,39 @@ export function registerRoutes(app: Express): Server {
   // Enhanced profile with assessment insights
   app.get("/api/enhanced-profile/:userId", async (req, res) => {
     try {
+      console.log(`[DEBUG] Enhanced profile requested for user ID: ${req.params.userId}`);
       const userId = parseInt(req.params.userId);
       if (!req.user || req.user.id !== userId) {
+        console.log(`[DEBUG] Unauthorized access to enhanced profile. Request user: ${req.user?.id}, Requested profile: ${userId}`);
         return res.status(403).json({ message: "Unauthorized access to enhanced profile" });
       }
 
       // Get the base profile data
+      console.log(`[DEBUG] Fetching base profile data for user: ${userId}`);
       const profile = await storage.getUserProfile(userId);
       if (!profile) {
+        console.log(`[DEBUG] Profile not found for user: ${userId}`);
         return res.status(404).json({ message: "Profile not found" });
       }
+      console.log(`[DEBUG] Profile data retrieved successfully for user: ${userId}`);
       
       // Get assessment insights
+      console.log(`[DEBUG] Fetching assessment insights for user: ${userId}`);
       const assessmentInsights = await storage.getUserAssessmentInsights(userId);
+      console.log(`[DEBUG] Assessment insights result:`, assessmentInsights);
       
       // Combine data
       const enhancedProfile = {
         ...profile,
-        assessmentInsights: assessmentInsights || {
+        assessmentData: assessmentInsights || {
           hasAssessmentReports: false,
           topStrengths: [],
           topDevelopmentAreas: [],
           reportsCount: 0
         }
       };
+      
+      console.log(`[DEBUG] Enhanced profile data for user ${userId}:`, enhancedProfile);
 
       res.json(enhancedProfile);
     } catch (error) {

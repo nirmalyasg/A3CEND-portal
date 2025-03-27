@@ -1746,14 +1746,17 @@ export class DatabaseStorage implements IStorage {
   
   async getUserAssessmentReports(userId: number): Promise<AssessmentReport[]> {
     try {
+      console.log(`[DEBUG] Fetching assessment assignments for user ${userId}`);
       // First, get all assessment assignments for this user
       const userAssignments = await db.query.assessmentAssignments.findMany({
         where: eq(assessmentAssignments.assignedToUserId, userId),
         orderBy: desc(assessmentAssignments.completedAt)
       });
       
+      console.log(`[DEBUG] Found ${userAssignments?.length || 0} assessment assignments for user ${userId}`);
+      
       if (!userAssignments || userAssignments.length === 0) {
-        console.log(`No assessment assignments found for user ${userId}`);
+        console.log(`[DEBUG] No assessment assignments found for user ${userId}`);
         return [];
       }
       
@@ -1762,22 +1765,36 @@ export class DatabaseStorage implements IStorage {
         .filter(assignment => assignment.status === 'completed')
         .map(assignment => assignment.id);
       
+      console.log(`[DEBUG] Found ${assignmentIds.length} completed assessment assignments for user ${userId}: ${JSON.stringify(assignmentIds)}`);
+      
       if (assignmentIds.length === 0) {
-        console.log(`No completed assessment assignments found for user ${userId}`);
+        console.log(`[DEBUG] No completed assessment assignments found for user ${userId}`);
         return [];
       }
       
       // Get all reports for these assignments
+      console.log(`[DEBUG] Fetching assessment reports for assignments: ${JSON.stringify(assignmentIds)}`);
       const reports = await db
         .select()
         .from(assessmentReports)
         .where(inArray(assessmentReports.assessmentAssignmentId, assignmentIds))
         .orderBy(desc(assessmentReports.generatedAt));
       
-      console.log(`Found ${reports.length} assessment reports for user ${userId}`);
+      console.log(`[DEBUG] Found ${reports.length} assessment reports for user ${userId}`);
+      if (reports.length > 0) {
+        // Log a sample of the first report (excluding large text fields)
+        const sampleReport = { ...reports[0] };
+        if (sampleReport.reportData && typeof sampleReport.reportData === 'string' && sampleReport.reportData.length > 200) {
+          sampleReport.reportData = sampleReport.reportData.substring(0, 200) + '... (truncated)';
+        } else if (sampleReport.reportData && typeof sampleReport.reportData === 'object') {
+          sampleReport.reportData = '(Object data)';
+        }
+        console.log(`[DEBUG] First report sample: ${JSON.stringify(sampleReport)}`);
+      }
+      
       return reports;
     } catch (error) {
-      console.error("Error in getUserAssessmentReports:", error);
+      console.error("[DEBUG] Error in getUserAssessmentReports:", error);
       return [];
     }
   }
