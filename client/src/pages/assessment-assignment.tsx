@@ -101,7 +101,7 @@ export default function AssessmentAssignmentPage() {
   const { data: reportResponse, isLoading: loadingReportDetails } = useQuery<{ 
     success: boolean, 
     data: {
-      id: number;
+      id?: number;
       assessmentAssignmentId: number;
       reportData: {
         summary: {
@@ -142,7 +142,8 @@ export default function AssessmentAssignmentPage() {
       generatedAt: string;
     }
   }>({
-    queryKey: [`/api/assessments-360/assignments/${assignmentId}/report`],
+    // Use real-time endpoint which generates the report from assessment_responses table
+    queryKey: [`/api/assessment-reports/realtime/${assignmentId}`],
     enabled: !isNaN(assignmentId) && (activeTab === "report" || !!assignmentResponse?.data?.report),
   });
   
@@ -539,13 +540,13 @@ export default function AssessmentAssignmentPage() {
               )}
             </TabsContent>
             <TabsContent value="report" className="space-y-4">
-              {isReportAvailable && reportResponse?.success && reportResponse?.data ? (
+              {reportResponse?.success && reportResponse?.data ? (
                 <>
                   <Card className="mb-2">
                     <CardHeader className="pb-2">
                       <div className="flex justify-between items-center">
                         <div>
-                          <CardTitle>Assessment Report</CardTitle>
+                          <CardTitle>Real-Time Assessment Report</CardTitle>
                           <CardDescription>
                             Generated on {format(new Date(reportResponse.data.generatedAt), "PPP")}
                           </CardDescription>
@@ -557,7 +558,7 @@ export default function AssessmentAssignmentPage() {
                             onClick={() => window.open(`/assessments/realtime-report/${assignmentId}`, '_blank')}
                           >
                             <FileText className="h-4 w-4 mr-2" />
-                            View Real-Time Report
+                            View in Full Page
                           </Button>
                           <Badge>{getStatusBadge("completed")}</Badge>
                         </div>
@@ -571,15 +572,6 @@ export default function AssessmentAssignmentPage() {
                     isDownloading={downloadReportMutation.isPending}
                   />
                 </>
-              ) : isReportAvailable ? (
-                <Card>
-                  <CardContent className="py-8">
-                    <div className="flex justify-center">
-                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                    </div>
-                    <p className="text-center mt-4 text-muted-foreground">Loading report data...</p>
-                  </CardContent>
-                </Card>
               ) : isAssessmentCompleted ? (
                 <Card>
                   <CardContent>

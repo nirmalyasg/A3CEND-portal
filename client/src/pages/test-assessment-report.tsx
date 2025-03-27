@@ -27,14 +27,15 @@ export default function TestAssessmentReportPage() {
     setError(null);
     
     try {
-      // Use Ana Garcia's assessment report ID 1
-      const response = await apiRequest('/api/assessment-reports/1');
+      // Use assignment ID 1 for real-time report generation
+      // This directly uses responses from the assessment_responses table
+      const response = await apiRequest('/api/assessment-reports/realtime/1');
       
       if (!response.success) {
-        throw new Error(response.message || 'Failed to fetch assessment report');
+        throw new Error(response.message || 'Failed to fetch real-time assessment report');
       }
       
-      console.log('Fetched assessment report:', response);
+      console.log('Fetched real-time assessment report:', response);
       
       // Log the full response to see its structure
       console.log('Full API response structure:', Object.keys(response.data));
@@ -43,12 +44,12 @@ export default function TestAssessmentReportPage() {
       // The API might return different structures, so we need to handle all cases
       let reportData;
       
-      if (response.data.report_data) {
-        reportData = response.data.report_data;
-        console.log('Found report_data property in response');
-      } else if (response.data.reportData) {
+      if (response.data.reportData) {
         reportData = response.data.reportData;
         console.log('Found reportData property in response');
+      } else if (response.data.report_data) {
+        reportData = response.data.report_data;
+        console.log('Found report_data property in response');
       } else {
         // Check if the response itself has the expected structure
         if (response.data.summary && response.data.questionDetails) {
