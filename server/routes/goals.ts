@@ -18,6 +18,13 @@ const goalSchema = z.object({
   startDate: z.string().optional().nullable(),
   targetDate: z.string().optional().nullable(),
   learningPathId: z.number().optional().nullable(),
+  skillId: z.number().optional().nullable(),
+  competencyId: z.number().optional().nullable(),
+  specific: z.string().optional().nullable(),
+  measurable: z.string().optional().nullable(),
+  achievable: z.string().optional().nullable(),
+  relevant: z.string().optional().nullable(),
+  timeBound: z.string().optional().nullable(),
   progress: z.number().min(0).max(100).default(0),
   metrics: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
@@ -185,8 +192,14 @@ goalsRouter.post("/", requireAuth, async (req: Request, res: Response) => {
       startDate: goalData.startDate ? new Date(goalData.startDate) : null,
       targetDate: goalData.targetDate ? new Date(goalData.targetDate) : null,
       learningPathId: goalData.learningPathId,
-      metrics: goalData.metrics,
-      notes: goalData.notes,
+      skillId: goalData.skillId,
+      competencyId: goalData.competencyId,
+      // SMART objectives fields
+      specific: goalData.specific,
+      measurable: goalData.measurable,
+      achievable: goalData.achievable,
+      relevant: goalData.relevant,
+      timeBound: goalData.timeBound,
       createdAt: new Date(),
       updatedAt: new Date()
     }).returning();
@@ -279,6 +292,14 @@ goalsRouter.patch("/:id", requireAuth, async (req: Request, res: Response) => {
     if (goalData.startDate !== undefined) updateData.startDate = goalData.startDate ? new Date(goalData.startDate) : null;
     if (goalData.targetDate !== undefined) updateData.targetDate = goalData.targetDate ? new Date(goalData.targetDate) : null;
     if (goalData.learningPathId !== undefined) updateData.learningPathId = goalData.learningPathId;
+    if (goalData.skillId !== undefined) updateData.skillId = goalData.skillId;
+    if (goalData.competencyId !== undefined) updateData.competencyId = goalData.competencyId;
+    // SMART objectives fields
+    if (goalData.specific !== undefined) updateData.specific = goalData.specific;
+    if (goalData.measurable !== undefined) updateData.measurable = goalData.measurable;
+    if (goalData.achievable !== undefined) updateData.achievable = goalData.achievable;
+    if (goalData.relevant !== undefined) updateData.relevant = goalData.relevant;
+    if (goalData.timeBound !== undefined) updateData.timeBound = goalData.timeBound;
     if (goalData.metrics !== undefined) updateData.metrics = goalData.metrics;
     if (goalData.notes !== undefined) updateData.notes = goalData.notes;
     

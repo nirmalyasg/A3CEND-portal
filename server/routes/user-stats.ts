@@ -30,30 +30,30 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
     const assessmentResult = await db.execute(sql`
       SELECT 
         COUNT(*) as total_assessments,
-        COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_assessments
-      FROM assessment_assignments
-      WHERE assigned_to_user_id = ${userId}
+        COUNT(CASE WHEN aa.status = 'completed' THEN 1 END) as completed_assessments
+      FROM assessment_assignments aa
+      WHERE aa.assigned_to_user_id = ${userId}
     `);
 
     // Get development plans
     const plansResult = await db.execute(sql`
       SELECT 
         COUNT(*) as total_plans,
-        COUNT(CASE WHEN status = 'draft' THEN 1 END) as draft_plans,
-        COUNT(CASE WHEN status = 'in_progress' THEN 1 END) as in_progress_plans,
-        COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_plans
-      FROM development_plans
-      WHERE user_id = ${userId}
+        COUNT(CASE WHEN dp.status = 'draft' THEN 1 END) as draft_plans,
+        COUNT(CASE WHEN dp.status = 'in_progress' THEN 1 END) as in_progress_plans,
+        COUNT(CASE WHEN dp.status = 'completed' THEN 1 END) as completed_plans
+      FROM development_plans dp
+      WHERE dp.user_id = ${userId}
     `);
 
     // Get goals progress
     const goalsResult = await db.execute(sql`
       SELECT 
         COUNT(*) as total_goals,
-        COUNT(CASE WHEN status = 'not_started' THEN 1 END) as not_started_goals,
-        COUNT(CASE WHEN status = 'in_progress' THEN 1 END) as in_progress_goals,
-        COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_goals,
-        AVG(progress) as average_progress
+        COUNT(CASE WHEN g.status = 'not_started' THEN 1 END) as not_started_goals,
+        COUNT(CASE WHEN g.status = 'in_progress' THEN 1 END) as in_progress_goals,
+        COUNT(CASE WHEN g.status = 'completed' THEN 1 END) as completed_goals,
+        AVG(g.progress) as average_progress
       FROM development_goals g
       JOIN development_plans p ON g.plan_id = p.id
       WHERE p.user_id = ${userId}
