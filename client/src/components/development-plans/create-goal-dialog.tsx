@@ -95,10 +95,10 @@ export default function CreateGoalDialog({
   });
   
   // Extract data from responses
-  const skills = skillsResponse?.success ? skillsResponse?.skills || [] : [];
-  const learningPaths = learningPathsResponse?.success ? learningPathsResponse?.learningPaths || [] : [];
-  const hasAssignedLearningPath = skillsResponse?.success ? skillsResponse?.hasAssignedLearningPath || false : false;
-  const assignedLearningPathId = skillsResponse?.success ? skillsResponse?.assignedLearningPathId || null : null;
+  const skills = skillsResponse?.skills || [];
+  const learningPaths = learningPathsResponse?.learningPaths || [];
+  const hasAssignedLearningPath = skillsResponse?.hasAssignedLearningPath || false;
+  const assignedLearningPathId = skillsResponse?.assignedLearningPathId || null;
   
   // Debug data in console
   useEffect(() => {

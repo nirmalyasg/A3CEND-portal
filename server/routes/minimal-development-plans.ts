@@ -806,14 +806,33 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     
     console.log('Fetching skills for user:', userId);
     
-    // First, check if the user has any assigned learning paths
-    const assignedLearningPathsResult = await db.execute(sql`
-      SELECT lpa.learning_path_id 
-      FROM learning_path_assignments lpa
-      WHERE lpa.employee_id = ${userId.toString()}
-      AND lpa.status != 'completed'
+    // First, get the employee_id for this user
+    const employeeResult = await db.execute(sql`
+      SELECT employee_id 
+      FROM hrms_profiles
+      WHERE user_id = ${userId}
       LIMIT 1
     `);
+    
+    let employeeId = null;
+    if (employeeResult.rows.length > 0) {
+      employeeId = employeeResult.rows[0].employee_id;
+      console.log('Found employee_id for user:', employeeId);
+    } else {
+      console.log('No employee_id found for user:', userId);
+    }
+    
+    // Check if the user has any assigned learning paths
+    let assignedLearningPathsResult = { rows: [] };
+    if (employeeId) {
+      assignedLearningPathsResult = await db.execute(sql`
+        SELECT lpa.learning_path_id 
+        FROM learning_path_assignments lpa
+        WHERE lpa.employee_id = ${employeeId}
+        AND lpa.status != 'completed'
+        LIMIT 1
+      `);
+    }
     
     let skills = [];
     let assignedLearningPathId = null;
@@ -957,14 +976,33 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
 
     console.log('Fetching learning paths for user:', userId);
     
-    // Check if the user has any assigned learning paths
-    const assignedLearningPathsResult = await db.execute(sql`
-      SELECT lpa.learning_path_id 
-      FROM learning_path_assignments lpa
-      WHERE lpa.employee_id = ${userId.toString()}
-      AND lpa.status != 'completed'
+    // First, get the employee_id for this user
+    const employeeResult = await db.execute(sql`
+      SELECT employee_id 
+      FROM hrms_profiles
+      WHERE user_id = ${userId}
       LIMIT 1
     `);
+    
+    let employeeId = null;
+    if (employeeResult.rows.length > 0) {
+      employeeId = employeeResult.rows[0].employee_id;
+      console.log('Found employee_id for user:', employeeId);
+    } else {
+      console.log('No employee_id found for user:', userId);
+    }
+    
+    // Check if the user has any assigned learning paths
+    let assignedLearningPathsResult = { rows: [] };
+    if (employeeId) {
+      assignedLearningPathsResult = await db.execute(sql`
+        SELECT lpa.learning_path_id 
+        FROM learning_path_assignments lpa
+        WHERE lpa.employee_id = ${employeeId}
+        AND lpa.status != 'completed'
+        LIMIT 1
+      `);
+    }
     
     let learningPaths = [];
     let assignedLearningPathId = null;
