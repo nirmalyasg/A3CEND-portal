@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -26,7 +27,8 @@ import { UserGoals } from "@/components/user-goals";
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
 import { UserProfileAssessmentInsights } from "@/components/assessment-insights/UserProfileAssessmentInsights";
 
-type CombinedProfile = {
+// Define combined profile interface
+interface CombinedProfile {
   hrms: HrmsProfile & {
     department?: string;
     jobTitle?: string;
@@ -42,7 +44,24 @@ type CombinedProfile = {
       expiryDate?: string;
     }>;
   };
-};
+}
+
+// Define assessment data interface
+interface AssessmentData {
+  hasAssessmentReports: boolean;
+  topStrengths: string[];
+  topDevelopmentAreas: string[];
+  blindSpots?: string[];
+  hiddenStrengths?: string[];
+  recommendations?: string[];
+  reportsCount: number;
+  reportId?: number;
+}
+
+// Define combined profile with assessment data
+interface ProfileWithAssessment extends CombinedProfile {
+  assessmentData?: AssessmentData;
+}
 
 type Document = {
   id: number;
@@ -73,27 +92,19 @@ export default function UserProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
+  // Get navigation function from react-router
+  const navigate = useNavigate();
+  const location = useLocation();
+  
   // Get the profile ID from the URL if provided, otherwise use the logged-in user's ID
-  const location = window.location.pathname;
-  const profileId = location.startsWith('/profile/') 
-    ? location.split('/profile/')[1]
+  const profileId = location.pathname.startsWith('/profile/') 
+    ? location.pathname.split('/profile/')[1]
     : user?.id;
 
   // Use enhanced profile endpoint which includes assessment data
-  const { data: profile, isLoading } = useQuery<CombinedProfile & { assessmentData?: any }>({
+  const { data: profile, isLoading } = useQuery<ProfileWithAssessment>({
     queryKey: [`/api/enhanced-profile/${profileId}`],
-    enabled: !!profileId,
-    onSuccess: (data) => {
-      console.log("Enhanced profile data loaded:", data);
-      if (data?.assessmentData) {
-        console.log("Assessment data found:", data.assessmentData);
-      } else {
-        console.log("No assessment data in profile");
-      }
-    },
-    onError: (error) => {
-      console.error("Error loading enhanced profile:", error);
-    }
+    enabled: !!profileId
   });
 
   const { data: documents, isLoading: isLoadingDocuments } = useQuery<Document[]>({
@@ -101,8 +112,22 @@ export default function UserProfilePage() {
     enabled: !!user?.id,
   });
   
+  // Define assessment assignment type
+  interface AssessmentAssignment {
+    id: number;
+    status: string;
+    completedAt?: string;
+    report?: {
+      id: number;
+      [key: string]: any;
+    }
+  }
+  
   // Fetch user's 360 assessment assignments
-  const { data: assessmentAssignmentsData, isLoading: isLoadingAssessments } = useQuery<{ success: boolean, data: any[] }>({
+  const { data: assessmentAssignmentsData, isLoading: isLoadingAssessments } = useQuery<{ 
+    success: boolean, 
+    data: AssessmentAssignment[]
+  }>({
     queryKey: ['/api/assessments-360/user/assignments'],
     enabled: !!user?.id,
   });
@@ -245,7 +270,7 @@ export default function UserProfilePage() {
               <CardContent>
                 <div className="space-y-6">
                   {/* 360 Feedback Insights */}
-                  {profile?.assessmentData && (
+                  {profile?.assessmentData && profile.assessmentData.hasAssessmentReports && (
                     <div className="mb-6">
                       <h3 className="font-semibold text-lg mb-3 flex items-center">
                         <Award className="h-5 w-5 mr-2 text-primary" />
@@ -254,31 +279,83 @@ export default function UserProfilePage() {
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {/* Strengths */}
-                        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                          <h4 className="font-medium text-green-800 mb-2 flex items-center">
-                            <ThumbsUp className="h-4 w-4 mr-1.5 text-green-600" />
-                            Key Strengths
-                          </h4>
-                          <ul className="space-y-1 pl-5 list-disc text-green-800">
-                            {profile.assessmentData.topStrengths?.map((strength: string, i: number) => (
-                              <li key={i}>{strength}</li>
-                            ))}
-                          </ul>
-                        </div>
+                        {profile.assessmentData.topStrengths && profile.assessmentData.topStrengths.length > 0 && (
+                          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                            <h4 className="font-medium text-green-800 mb-2 flex items-center">
+                              <ThumbsUp className="h-4 w-4 mr-1.5 text-green-600" />
+                              Key Strengths
+                            </h4>
+                            <ul className="space-y-1 pl-5 list-disc text-green-800">
+                              {profile.assessmentData.topStrengths.map((strength: string, i: number) => (
+                                <li key={i}>{strength}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                         
                         {/* Development Areas */}
-                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                          <h4 className="font-medium text-amber-800 mb-2 flex items-center">
-                            <Target className="h-4 w-4 mr-1.5 text-amber-600" />
-                            Development Areas
+                        {profile.assessmentData.topDevelopmentAreas && profile.assessmentData.topDevelopmentAreas.length > 0 && (
+                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                            <h4 className="font-medium text-amber-800 mb-2 flex items-center">
+                              <Target className="h-4 w-4 mr-1.5 text-amber-600" />
+                              Development Areas
+                            </h4>
+                            <ul className="space-y-1 pl-5 list-disc text-amber-800">
+                              {profile.assessmentData.topDevelopmentAreas.map((area: string, i: number) => (
+                                <li key={i}>{area}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Additional Insights */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        {/* Blind Spots */}
+                        {profile.assessmentData.blindSpots && profile.assessmentData.blindSpots.length > 0 && (
+                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <h4 className="font-medium text-blue-800 mb-2 flex items-center">
+                              <AlertCircle className="h-4 w-4 mr-1.5 text-blue-600" />
+                              Blind Spots
+                            </h4>
+                            <ul className="space-y-1 pl-5 list-disc text-blue-800">
+                              {profile.assessmentData.blindSpots.map((blindSpot: string, i: number) => (
+                                <li key={i}>{blindSpot}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        
+                        {/* Hidden Strengths */}
+                        {profile.assessmentData.hiddenStrengths && profile.assessmentData.hiddenStrengths.length > 0 && (
+                          <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                            <h4 className="font-medium text-purple-800 mb-2 flex items-center">
+                              <Star className="h-4 w-4 mr-1.5 text-purple-600" />
+                              Hidden Strengths
+                            </h4>
+                            <ul className="space-y-1 pl-5 list-disc text-purple-800">
+                              {profile.assessmentData.hiddenStrengths.map((hiddenStrength: string, i: number) => (
+                                <li key={i}>{hiddenStrength}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Recommendations */}
+                      {profile.assessmentData.recommendations && profile.assessmentData.recommendations.length > 0 && (
+                        <div className="mt-4 bg-gray-50 border border-gray-200 rounded-lg p-4">
+                          <h4 className="font-medium text-gray-800 mb-2 flex items-center">
+                            <Lightbulb className="h-4 w-4 mr-1.5 text-yellow-600" />
+                            Recommendations
                           </h4>
-                          <ul className="space-y-1 pl-5 list-disc text-amber-800">
-                            {profile.assessmentData.topDevelopmentAreas?.map((area: string, i: number) => (
-                              <li key={i}>{area}</li>
+                          <ul className="space-y-1 pl-5 list-disc text-gray-800">
+                            {profile.assessmentData.recommendations.map((recommendation: string, i: number) => (
+                              <li key={i}>{recommendation}</li>
                             ))}
                           </ul>
                         </div>
-                      </div>
+                      )}
                     </div>
                   )}
                   
@@ -338,7 +415,7 @@ export default function UserProfilePage() {
                   
                   {/* Button to view full assessment analysis */}
                   <Button 
-                    onClick={() => window.location.href = '/assessment-analysis'}
+                    onClick={() => navigate('/assessment-analysis')}
                     className="w-full"
                   >
                     <FileSearch className="mr-2 h-4 w-4" />
@@ -373,7 +450,7 @@ export default function UserProfilePage() {
                 <Button 
                   variant="outline" 
                   className="w-full justify-start" 
-                  onClick={() => window.location.href = '/assessment-analysis'}
+                  onClick={() => navigate('/assessment-analysis')}
                 >
                   <FileSearch className="mr-2 h-4 w-4" />
                   Assessment Documents
@@ -382,7 +459,7 @@ export default function UserProfilePage() {
                 <Button 
                   variant="outline" 
                   className="w-full justify-start"
-                  onClick={() => window.location.href = '/coaching-sessions'}
+                  onClick={() => navigate('/coaching-sessions')}
                 >
                   <GraduationCap className="mr-2 h-4 w-4" />
                   Coaching Sessions

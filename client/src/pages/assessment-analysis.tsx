@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useLocation } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
@@ -57,6 +58,10 @@ export default function AssessmentAnalysisPage() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<string>("upload");
+  
+  // Get navigation function from react-router
+  const navigate = useNavigate();
+  const location = useLocation();
   
   // UI State
   const [isExpanded, setIsExpanded] = useState<{[key: string]: boolean}>({
@@ -807,7 +812,7 @@ export default function AssessmentAnalysisPage() {
                           
                           <div className="flex justify-end mt-6">
                             <Button
-                              onClick={() => window.location.href = '/skills-objectives'}
+                              onClick={() => navigate('/skills-objectives')}
                               className="flex items-center"
                             >
                               <ArrowRight className="mr-2 h-4 w-4" />
