@@ -31,6 +31,21 @@ function validateGoalPriority(priority: unknown): GoalPriority {
   return "medium"; // Default value
 }
 
+// Helper function to validate array fields
+function validateNumberArrayOrDefault(value: unknown): number[] {
+  if (Array.isArray(value) && value.every(item => typeof item === 'number')) {
+    return value as number[];
+  }
+  return [];
+}
+
+function validateStringArrayOrDefault(value: unknown): string[] {
+  if (Array.isArray(value) && value.every(item => typeof item === 'string')) {
+    return value as string[];
+  }
+  return [];
+}
+
 export const router = express.Router();
 
 // Helper to check if user is authenticated
@@ -107,14 +122,30 @@ router.post('/', isAuthenticated, async (req: Request, res: Response) => {
     }
 
     // Extract and validate fields
-    let { status, startDate, targetCompletionDate, ...otherBodyFields } = req.body;
+    let { 
+      status, 
+      startDate, 
+      targetCompletionDate, 
+      learningPathIds, 
+      focusAreas, 
+      duration,
+      ...otherBodyFields 
+    } = req.body;
+    
+    // Validate fields with custom validators
+    const validatedStatus = validatePlanStatus(status);
+    const validatedLearningPathIds = validateNumberArrayOrDefault(learningPathIds);
+    const validatedFocusAreas = validateStringArrayOrDefault(focusAreas);
     
     // Convert ISO string dates to Date objects for database
     const validatedData = insertDevelopmentPlanSchema.parse({
       ...otherBodyFields,
-      status: validatePlanStatus(status),
+      status: validatedStatus,
       startDate: startDate ? new Date(startDate) : null,
       targetCompletionDate: targetCompletionDate ? new Date(targetCompletionDate) : null,
+      learningPathIds: validatedLearningPathIds,
+      focusAreas: validatedFocusAreas,
+      duration: duration ? Number(duration) : null,
       userId
     });
 
@@ -157,14 +188,36 @@ router.patch('/:id', isAuthenticated, async (req: Request, res: Response) => {
     }
 
     // Remove any fields that shouldn't be updated
-    const { id, userId: _, createdAt, startDate, targetCompletionDate, ...otherUpdateData } = req.body;
+    const { 
+      id, 
+      userId: _, 
+      createdAt, 
+      startDate, 
+      targetCompletionDate, 
+      learningPathIds,
+      focusAreas,
+      duration,
+      ...otherUpdateData 
+    } = req.body;
     
     // Prepare update data with proper type conversions
     let updateData = { ...otherUpdateData };
     
-    // Validate status field if present
+    // Validate fields
     if (updateData.status) {
       updateData.status = validatePlanStatus(updateData.status);
+    }
+    
+    if (learningPathIds !== undefined) {
+      updateData.learningPathIds = validateNumberArrayOrDefault(learningPathIds);
+    }
+    
+    if (focusAreas !== undefined) {
+      updateData.focusAreas = validateStringArrayOrDefault(focusAreas);
+    }
+    
+    if (duration !== undefined) {
+      updateData.duration = duration ? Number(duration) : null;
     }
     
     // Convert date strings to Date objects
@@ -273,7 +326,22 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
     }
 
     // Extract and validate fields
-    let { status, priority, startDate, targetCompletionDate, completedDate, learningPathId, competencyId, skillId, ...otherBodyFields } = req.body;
+    let { 
+      status, 
+      priority, 
+      startDate, 
+      targetCompletionDate, 
+      completedDate, 
+      learningPathId, 
+      competencyId, 
+      skillId, 
+      specific,
+      measurable,
+      achievable,
+      relevant,
+      timeBound,
+      ...otherBodyFields 
+    } = req.body;
     
     // Handle nullable foreign key references
     const validatedData = insertDevelopmentGoalSchema.parse({
@@ -283,6 +351,12 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       startDate: startDate ? new Date(startDate) : null,
       targetCompletionDate: targetCompletionDate ? new Date(targetCompletionDate) : null,
       completedDate: completedDate ? new Date(completedDate) : null,
+      // SMART objective fields
+      specific: specific || null,
+      measurable: measurable || null,
+      achievable: achievable || null,
+      relevant: relevant || null,
+      timeBound: timeBound || null,
       planId,
       // Only include these foreign keys if they have valid values
       ...(learningPathId ? { learningPathId } : {}),
@@ -329,7 +403,23 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     }
 
     // Remove any fields that shouldn't be updated
-    const { id, planId, createdAt, startDate, targetCompletionDate, completedDate, learningPathId, competencyId, skillId, ...otherUpdateData } = req.body;
+    const { 
+      id, 
+      planId, 
+      createdAt, 
+      startDate, 
+      targetCompletionDate, 
+      completedDate, 
+      learningPathId, 
+      competencyId, 
+      skillId, 
+      specific,
+      measurable,
+      achievable,
+      relevant,
+      timeBound,
+      ...otherUpdateData 
+    } = req.body;
     
     // Prepare update data with proper type conversions
     let updateData = { ...otherUpdateData };
@@ -379,6 +469,27 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
       } else {
         updateData.skillId = null;
       }
+    }
+    
+    // Handle SMART objective fields
+    if (specific !== undefined) {
+      updateData.specific = specific || null;
+    }
+    
+    if (measurable !== undefined) {
+      updateData.measurable = measurable || null;
+    }
+    
+    if (achievable !== undefined) {
+      updateData.achievable = achievable || null;
+    }
+    
+    if (relevant !== undefined) {
+      updateData.relevant = relevant || null;
+    }
+    
+    if (timeBound !== undefined) {
+      updateData.timeBound = timeBound || null;
     }
 
     const validatedData = insertDevelopmentGoalSchema.partial().parse(updateData);

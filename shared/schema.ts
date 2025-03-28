@@ -719,9 +719,13 @@ export const developmentPlans = pgTable("development_plans", {
   userId: integer("user_id").notNull().references(() => users.id),
   title: text("title").notNull(),
   description: text("description"),
+  // Add connection to learning paths
+  learningPathIds: integer("learning_path_ids").array().default([]),
   status: text("status").$type<"draft" | "in_progress" | "completed">().notNull().default("draft"),
   startDate: timestamp("start_date"),
   targetCompletionDate: timestamp("target_completion_date"),
+  duration: integer("duration"), // Duration in days
+  focusAreas: text("focus_areas").array().default([]), // Primary skill/competency focus areas
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -731,8 +735,15 @@ export const developmentGoals = pgTable("development_goals", {
   planId: integer("plan_id").notNull().references(() => developmentPlans.id),
   title: text("title").notNull(),
   description: text("description"),
-  relatedSkill: text("related_skill"),
-  relatedCompetency: text("related_competency"),
+  // Changed from text to foreign key references
+  skillId: integer("skill_id").references(() => skills.id),
+  competencyId: integer("competency_id").references(() => competencyAreas.id),
+  // SMART objectives fields
+  specific: text("specific"), // What exactly will be accomplished
+  measurable: text("measurable"), // How progress will be measured
+  achievable: text("achievable"), // Necessary resources and constraints
+  relevant: text("relevant"), // How this aligns with career goals
+  timeBound: text("time_bound"), // Specific timeframe details
   learningPathId: integer("learning_path_id").references(() => learningPaths.id),
   status: text("status").$type<"not_started" | "in_progress" | "completed">().notNull().default("not_started"),
   priority: text("priority").$type<"low" | "medium" | "high">().notNull().default("medium"),
