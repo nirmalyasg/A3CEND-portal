@@ -1,0 +1,718 @@
+import express, { Request, Response } from 'express';
+import { eq, and, sql } from 'drizzle-orm';
+import { db } from '../db';
+import { developmentPlans, developmentGoals } from '../../shared/schema';
+import { createInsertSchema } from 'drizzle-zod';
+import { z } from 'zod';
+
+// Define insert schemas
+const insertDevelopmentPlanSchema = createInsertSchema(developmentPlans);
+const insertDevelopmentGoalSchema = createInsertSchema(developmentGoals);
+
+// Define the types for status/priority validation
+type PlanStatus = "draft" | "in_progress" | "completed";
+type GoalStatus = "not_started" | "in_progress" | "completed";
+type GoalPriority = "low" | "medium" | "high";
+
+// Validation functions
+function validatePlanStatus(status: unknown): PlanStatus {
+  if (!status || typeof status !== 'string') return 'draft';
+
+  const normalized = status.trim().toLowerCase();
+  if (normalized === 'in_progress' || normalized === 'in-progress') return 'in_progress';
+  if (normalized === 'completed') return 'completed';
+  return 'draft';
+}
+
+function validateGoalStatus(status: unknown): GoalStatus {
+  if (!status || typeof status !== 'string') return 'not_started';
+
+  const normalized = status.trim().toLowerCase();
+  if (normalized === 'in_progress' || normalized === 'in-progress') return 'in_progress';
+  if (normalized === 'completed') return 'completed';
+  return 'not_started';
+}
+
+function validateGoalPriority(priority: unknown): GoalPriority {
+  if (!priority || typeof priority !== 'string') return 'medium';
+
+  const normalized = priority.trim().toLowerCase();
+  if (normalized === 'low') return 'low';
+  if (normalized === 'high') return 'high';
+  return 'medium';
+}
+
+function validateNumberArrayOrDefault(value: unknown): number[] {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value.filter(item => typeof item === 'number' || !isNaN(Number(item)))
+      .map(item => typeof item === 'number' ? item : Number(item));
+  }
+  return [];
+}
+
+function validateStringArrayOrDefault(value: unknown): string[] {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value.filter(item => typeof item === 'string').map(String);
+  }
+  return [];
+}
+
+export const router = express.Router();
+
+// Auth middleware
+const isAuthenticated = (req: Request, res: Response, next: express.NextFunction) => {
+  if (req.isAuthenticated && req.isAuthenticated() && req.user) {
+    return next();
+  }
+  res.status(401).json({ success: false, message: 'Not authenticated' });
+};
+
+// Get all plans
+router.get('/', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    // Get plans with explicit column selection
+    const plans = await db.select({
+      id: developmentPlans.id,
+      title: developmentPlans.title,
+      description: developmentPlans.description,
+      userId: developmentPlans.userId,
+      status: developmentPlans.status,
+      startDate: developmentPlans.startDate,
+      targetCompletionDate: developmentPlans.targetCompletionDate,
+      duration: developmentPlans.duration,
+      learningPathIds: developmentPlans.learningPathIds,
+      focusAreas: developmentPlans.focusAreas,
+      createdAt: developmentPlans.createdAt,
+      updatedAt: developmentPlans.updatedAt
+    })
+    .from(developmentPlans)
+    .where(eq(developmentPlans.userId, userId));
+    
+    // Get goals for each plan with explicit column selection
+    const plansWithGoals = await Promise.all(
+      plans.map(async (plan) => {
+        const goals = await db.select({
+          id: developmentGoals.id,
+          title: developmentGoals.title,
+          description: developmentGoals.description,
+          planId: developmentGoals.planId,
+          status: developmentGoals.status,
+          priority: developmentGoals.priority,
+          progress: developmentGoals.progress,
+          startDate: developmentGoals.startDate,
+          targetCompletionDate: developmentGoals.targetCompletionDate,
+          completedDate: developmentGoals.completedDate,
+          createdAt: developmentGoals.createdAt,
+          updatedAt: developmentGoals.updatedAt
+        })
+        .from(developmentGoals)
+        .where(eq(developmentGoals.planId, plan.id));
+        
+        return {
+          ...plan,
+          goals
+        };
+      })
+    );
+
+    res.json(plansWithGoals);
+  } catch (error) {
+    console.error('Error fetching development plans:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch development plans' });
+  }
+});
+
+// Get one plan
+router.get('/:id', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Get the plan with explicit column selection
+    const plans = await db.select({
+      id: developmentPlans.id,
+      title: developmentPlans.title,
+      description: developmentPlans.description,
+      userId: developmentPlans.userId,
+      status: developmentPlans.status,
+      startDate: developmentPlans.startDate,
+      targetCompletionDate: developmentPlans.targetCompletionDate,
+      duration: developmentPlans.duration,
+      learningPathIds: developmentPlans.learningPathIds,
+      focusAreas: developmentPlans.focusAreas,
+      createdAt: developmentPlans.createdAt,
+      updatedAt: developmentPlans.updatedAt
+    })
+    .from(developmentPlans)
+    .where(and(
+      eq(developmentPlans.id, planId),
+      eq(developmentPlans.userId, userId)
+    ));
+    
+    if (plans.length === 0) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    const plan = plans[0];
+
+    // Get associated goals with explicit column selection
+    const goals = await db.select({
+      id: developmentGoals.id,
+      title: developmentGoals.title,
+      description: developmentGoals.description,
+      planId: developmentGoals.planId,
+      status: developmentGoals.status,
+      priority: developmentGoals.priority,
+      progress: developmentGoals.progress,
+      startDate: developmentGoals.startDate,
+      targetCompletionDate: developmentGoals.targetCompletionDate,
+      completedDate: developmentGoals.completedDate,
+      createdAt: developmentGoals.createdAt,
+      updatedAt: developmentGoals.updatedAt
+    })
+    .from(developmentGoals)
+    .where(eq(developmentGoals.planId, planId));
+
+    // Combine plan with goals
+    const planWithGoals = {
+      ...plan,
+      goals
+    };
+
+    res.json(planWithGoals);
+  } catch (error) {
+    console.error('Error fetching development plan:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch development plan' });
+  }
+});
+
+// Create a plan
+router.post('/', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    // Extract and validate fields
+    let { 
+      status, 
+      startDate, 
+      targetCompletionDate, 
+      learningPathIds, 
+      focusAreas, 
+      duration,
+      ...otherBodyFields 
+    } = req.body;
+    
+    // Validate with custom validators
+    const validatedStatus = validatePlanStatus(status);
+    const validatedLearningPathIds = validateNumberArrayOrDefault(learningPathIds);
+    const validatedFocusAreas = validateStringArrayOrDefault(focusAreas);
+    
+    // Insert the plan with manually constructed data
+    const result = await db.execute(
+      sql`INSERT INTO development_plans 
+          (title, description, user_id, status, start_date, target_completion_date, learning_path_ids, focus_areas, duration, created_at, updated_at) 
+          VALUES 
+          (${otherBodyFields.title || ''}, 
+           ${otherBodyFields.description || null}, 
+           ${userId}, 
+           ${validatedStatus}, 
+           ${startDate ? new Date(startDate) : null}, 
+           ${targetCompletionDate ? new Date(targetCompletionDate) : null}, 
+           ${validatedLearningPathIds.length ? JSON.stringify(validatedLearningPathIds) : null}, 
+           ${validatedFocusAreas.length ? JSON.stringify(validatedFocusAreas) : null}, 
+           ${duration ? Number(duration) : null}, 
+           now(), 
+           now())
+          RETURNING *`
+    );
+    
+    // Extract the inserted record from the result
+    const insertedPlan = result.rows[0];
+    
+    res.status(201).json(insertedPlan);
+  } catch (error) {
+    console.error('Error creating development plan:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ success: false, message: 'Invalid data format', errors: error.errors });
+    }
+    res.status(500).json({ success: false, message: 'Failed to create development plan' });
+  }
+});
+
+// Update a plan
+router.patch('/:id', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Verify the plan exists and belongs to the user
+    const existingPlans = await db.select({
+      id: developmentPlans.id
+    })
+    .from(developmentPlans)
+    .where(and(
+      eq(developmentPlans.id, planId),
+      eq(developmentPlans.userId, userId)
+    ));
+
+    if (existingPlans.length === 0) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    // Extract fields to update
+    const { 
+      title,
+      description,
+      status, 
+      startDate, 
+      targetCompletionDate, 
+      learningPathIds,
+      focusAreas,
+      duration
+    } = req.body;
+    
+    // Build update parts conditionally
+    let updateParts = [];
+    let params = [];
+    
+    if (title !== undefined) {
+      updateParts.push('title = ?');
+      params.push(title);
+    }
+    
+    if (description !== undefined) {
+      updateParts.push('description = ?');
+      params.push(description);
+    }
+    
+    if (status !== undefined) {
+      updateParts.push('status = ?');
+      params.push(validatePlanStatus(status));
+    }
+    
+    if (startDate !== undefined) {
+      updateParts.push('start_date = ?');
+      params.push(startDate ? new Date(startDate) : null);
+    }
+    
+    if (targetCompletionDate !== undefined) {
+      updateParts.push('target_completion_date = ?');
+      params.push(targetCompletionDate ? new Date(targetCompletionDate) : null);
+    }
+    
+    if (learningPathIds !== undefined) {
+      updateParts.push('learning_path_ids = ?');
+      const validatedIds = validateNumberArrayOrDefault(learningPathIds);
+      params.push(validatedIds.length ? JSON.stringify(validatedIds) : null);
+    }
+    
+    if (focusAreas !== undefined) {
+      updateParts.push('focus_areas = ?');
+      const validatedAreas = validateStringArrayOrDefault(focusAreas);
+      params.push(validatedAreas.length ? JSON.stringify(validatedAreas) : null);
+    }
+    
+    if (duration !== undefined) {
+      updateParts.push('duration = ?');
+      params.push(duration ? Number(duration) : null);
+    }
+    
+    // Always update updatedAt
+    updateParts.push('updated_at = now()');
+    
+    if (updateParts.length === 0) {
+      return res.status(400).json({ success: false, message: 'No fields to update' });
+    }
+
+    // Create and execute update SQL
+    const updateSql = `
+      UPDATE development_plans 
+      SET ${updateParts.join(', ')} 
+      WHERE id = ? AND user_id = ?
+      RETURNING *
+    `;
+    
+    // Add the ID and userId to params
+    params.push(planId);
+    params.push(userId);
+    
+    // Build the dynamic SQL query using SQL.raw
+    const dynamicSql = sql`${sql.raw(updateSql)}` as any;
+    
+    // Execute the update
+    const result = await db.execute(dynamicSql);
+    const updatedPlan = result.rows[0];
+    
+    if (!updatedPlan) {
+      return res.status(500).json({ success: false, message: 'Failed to update plan' });
+    }
+    
+    // Get associated goals
+    const goals = await db.select({
+      id: developmentGoals.id,
+      title: developmentGoals.title,
+      description: developmentGoals.description,
+      planId: developmentGoals.planId,
+      status: developmentGoals.status,
+      priority: developmentGoals.priority,
+      progress: developmentGoals.progress,
+      startDate: developmentGoals.startDate,
+      targetCompletionDate: developmentGoals.targetCompletionDate,
+      completedDate: developmentGoals.completedDate,
+      createdAt: developmentGoals.createdAt,
+      updatedAt: developmentGoals.updatedAt
+    })
+    .from(developmentGoals)
+    .where(eq(developmentGoals.planId, planId));
+    
+    // Combine plan with goals
+    const planWithGoals = {
+      ...updatedPlan,
+      goals
+    };
+    
+    res.json(planWithGoals);
+  } catch (error) {
+    console.error('Error updating development plan:', error);
+    res.status(500).json({ success: false, message: 'Failed to update development plan' });
+  }
+});
+
+// Delete a plan
+router.delete('/:id', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Verify the plan belongs to the user
+    const existingPlans = await db.select({
+      id: developmentPlans.id
+    })
+    .from(developmentPlans)
+    .where(and(
+      eq(developmentPlans.id, planId),
+      eq(developmentPlans.userId, userId)
+    ));
+
+    if (existingPlans.length === 0) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    // Delete associated goals first with direct SQL
+    await db.execute(sql`DELETE FROM development_goals WHERE plan_id = ${planId}`);
+
+    // Then delete the plan with direct SQL
+    await db.execute(sql`DELETE FROM development_plans WHERE id = ${planId} AND user_id = ${userId}`);
+
+    res.json({ success: true, message: 'Development plan deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting development plan:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete development plan' });
+  }
+});
+
+// Create a goal for a plan
+router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.planId);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Verify the plan belongs to the user
+    const existingPlans = await db.select({
+      id: developmentPlans.id
+    })
+    .from(developmentPlans)
+    .where(and(
+      eq(developmentPlans.id, planId),
+      eq(developmentPlans.userId, userId)
+    ));
+
+    if (existingPlans.length === 0) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    // Extract fields
+    const { 
+      title,
+      description,
+      status, 
+      priority,
+      progress,
+      startDate, 
+      targetCompletionDate, 
+      completedDate,
+      learningPathId,
+      competencyId,
+      skillId,
+      specific,
+      measurable,
+      achievable,
+      relevant,
+      timeBound
+    } = req.body;
+    
+    // Insert the goal with direct SQL to avoid schema mismatches
+    const insertSql = `
+      INSERT INTO development_goals 
+      (title, description, plan_id, status, priority, progress, 
+       start_date, target_completion_date, completed_date, 
+       specific, measurable, achievable, relevant, time_bound,
+       created_at, updated_at
+      ) 
+      VALUES 
+      ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now(), now())
+      RETURNING *
+    `;
+    
+    const params = [
+      title || '',
+      description || null,
+      planId,
+      validateGoalStatus(status),
+      validateGoalPriority(priority),
+      progress ? Number(progress) : 0,
+      startDate ? new Date(startDate) : null,
+      targetCompletionDate ? new Date(targetCompletionDate) : null,
+      completedDate ? new Date(completedDate) : null,
+      specific || null,
+      measurable || null,
+      achievable || null,
+      relevant || null,
+      timeBound || null
+    ];
+    
+    const result = await db.execute(sql`${sql.raw(insertSql)}` as any);
+    const createdGoal = result.rows[0];
+    
+    res.status(201).json(createdGoal);
+  } catch (error) {
+    console.error('Error creating development goal:', error);
+    res.status(500).json({ success: false, message: 'Failed to create development goal' });
+  }
+});
+
+// Update a goal
+router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const goalId = parseInt(req.params.goalId);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(goalId)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
+
+    // Get the goal
+    const goalResults = await db.execute(sql`
+      SELECT g.* FROM development_goals g
+      JOIN development_plans p ON g.plan_id = p.id
+      WHERE g.id = ${goalId} AND p.user_id = ${userId}
+    `);
+    
+    if (goalResults.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Goal not found' });
+    }
+    
+    const existingGoal = goalResults.rows[0];
+    
+    // Extract fields to update
+    const { 
+      title,
+      description,
+      status, 
+      priority,
+      progress,
+      startDate, 
+      targetCompletionDate, 
+      completedDate,
+      specific,
+      measurable,
+      achievable,
+      relevant,
+      timeBound
+    } = req.body;
+    
+    // Build update parts and params
+    let updateParts = [];
+    let params = [];
+    
+    if (title !== undefined) {
+      updateParts.push('title = ?');
+      params.push(title);
+    }
+    
+    if (description !== undefined) {
+      updateParts.push('description = ?');
+      params.push(description);
+    }
+    
+    if (status !== undefined) {
+      updateParts.push('status = ?');
+      params.push(validateGoalStatus(status));
+    }
+    
+    if (priority !== undefined) {
+      updateParts.push('priority = ?');
+      params.push(validateGoalPriority(priority));
+    }
+    
+    if (progress !== undefined) {
+      updateParts.push('progress = ?');
+      params.push(Number(progress));
+    }
+    
+    if (startDate !== undefined) {
+      updateParts.push('start_date = ?');
+      params.push(startDate ? new Date(startDate) : null);
+    }
+    
+    if (targetCompletionDate !== undefined) {
+      updateParts.push('target_completion_date = ?');
+      params.push(targetCompletionDate ? new Date(targetCompletionDate) : null);
+    }
+    
+    if (completedDate !== undefined) {
+      updateParts.push('completed_date = ?');
+      params.push(completedDate ? new Date(completedDate) : null);
+    }
+    
+    // SMART fields
+    if (specific !== undefined) {
+      updateParts.push('specific = ?');
+      params.push(specific || null);
+    }
+    
+    if (measurable !== undefined) {
+      updateParts.push('measurable = ?');
+      params.push(measurable || null);
+    }
+    
+    if (achievable !== undefined) {
+      updateParts.push('achievable = ?');
+      params.push(achievable || null);
+    }
+    
+    if (relevant !== undefined) {
+      updateParts.push('relevant = ?');
+      params.push(relevant || null);
+    }
+    
+    if (timeBound !== undefined) {
+      updateParts.push('time_bound = ?');
+      params.push(timeBound || null);
+    }
+    
+    // Always update updatedAt
+    updateParts.push('updated_at = now()');
+    
+    if (updateParts.length === 0) {
+      return res.status(400).json({ success: false, message: 'No fields to update' });
+    }
+    
+    // Create SQL for update
+    const updateSql = `
+      UPDATE development_goals 
+      SET ${updateParts.join(', ')} 
+      WHERE id = ?
+      RETURNING *
+    `;
+    
+    // Add the goal ID to params
+    params.push(goalId);
+    
+    // Execute the update using proper template string literals
+    const result = await db.execute(sql`${sql.raw(updateSql)}` as any);
+    
+    if (result.rows.length === 0) {
+      return res.status(500).json({ success: false, message: 'Failed to update goal' });
+    }
+    
+    const updatedGoal = result.rows[0];
+    res.json(updatedGoal);
+  } catch (error) {
+    console.error('Error updating development goal:', error);
+    res.status(500).json({ success: false, message: 'Failed to update development goal' });
+  }
+});
+
+// Delete a goal
+router.delete('/goals/:goalId', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const goalId = parseInt(req.params.goalId);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(goalId)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
+
+    // Delete the goal after verifying ownership
+    const result = await db.execute(sql`
+      DELETE FROM development_goals
+      WHERE id = ${goalId} 
+      AND plan_id IN (
+        SELECT id FROM development_plans WHERE user_id = ${userId}
+      )
+      RETURNING id
+    `);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Goal not found or not authorized' });
+    }
+    
+    res.json({ success: true, message: 'Goal deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting development goal:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete development goal' });
+  }
+});
+
+export default router;

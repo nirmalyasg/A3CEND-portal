@@ -83,12 +83,27 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
       .from(developmentPlans)
       .where(eq(developmentPlans.userId, userId));
     
-    // Then get goals in a separate query
+    // Then get goals in a separate query with explicit column selection to avoid missing columns
     const plansWithGoals = await Promise.all(
       plans.map(async (plan) => {
-        const goals = await db.select()
-          .from(developmentGoals)
-          .where(eq(developmentGoals.planId, plan.id));
+        // Select only the columns we know exist
+        const goals = await db.select({
+          id: developmentGoals.id,
+          title: developmentGoals.title,
+          description: developmentGoals.description,
+          planId: developmentGoals.planId,
+          status: developmentGoals.status,
+          priority: developmentGoals.priority,
+          progress: developmentGoals.progress,
+          startDate: developmentGoals.startDate,
+          targetCompletionDate: developmentGoals.targetCompletionDate,
+          completedDate: developmentGoals.completedDate,
+          createdAt: developmentGoals.createdAt,
+          updatedAt: developmentGoals.updatedAt
+        })
+        .from(developmentGoals)
+        .where(eq(developmentGoals.planId, plan.id));
+        
         return {
           ...plan,
           goals
