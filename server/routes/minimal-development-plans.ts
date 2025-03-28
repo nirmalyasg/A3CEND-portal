@@ -825,6 +825,21 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     // Check if the user has any assigned learning paths
     let assignedLearningPathsResult = { rows: [] };
     if (employeeId) {
+      console.log(`[SKILLS API] Checking learning path assignments for employee_id: ${employeeId}`);
+      
+      // First, check ALL assignments for this employee to see if they exist at all
+      const checkAssignments = await db.execute(sql`
+        SELECT * 
+        FROM learning_path_assignments
+        WHERE employee_id = ${employeeId}
+      `);
+      
+      console.log(`[SKILLS API] Found ${checkAssignments.rows.length} total learning path assignments for employee`);
+      if (checkAssignments.rows.length > 0) {
+        console.log('[SKILLS API] Sample assignment:', JSON.stringify(checkAssignments.rows[0]));
+      }
+      
+      // Now execute the original query
       assignedLearningPathsResult = await db.execute(sql`
         SELECT lpa.learning_path_id 
         FROM learning_path_assignments lpa
@@ -832,6 +847,8 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
         AND lpa.status != 'completed'
         LIMIT 1
       `);
+      
+      console.log(`[SKILLS API] After filtering status, found ${assignedLearningPathsResult.rows.length} active assignments`);
     }
     
     let skills = [];
@@ -995,6 +1012,21 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
     // Check if the user has any assigned learning paths
     let assignedLearningPathsResult = { rows: [] };
     if (employeeId) {
+      console.log(`[LEARNING PATHS API] Checking learning path assignments for employee_id: ${employeeId}`);
+      
+      // First, check ALL assignments for this employee to see if they exist at all
+      const checkAssignments = await db.execute(sql`
+        SELECT * 
+        FROM learning_path_assignments
+        WHERE employee_id = ${employeeId}
+      `);
+      
+      console.log(`[LEARNING PATHS API] Found ${checkAssignments.rows.length} total learning path assignments for employee`);
+      if (checkAssignments.rows.length > 0) {
+        console.log('[LEARNING PATHS API] Sample assignment:', JSON.stringify(checkAssignments.rows[0]));
+      }
+      
+      // Now execute the original query
       assignedLearningPathsResult = await db.execute(sql`
         SELECT lpa.learning_path_id 
         FROM learning_path_assignments lpa
@@ -1002,6 +1034,8 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
         AND lpa.status != 'completed'
         LIMIT 1
       `);
+      
+      console.log(`[LEARNING PATHS API] After filtering status, found ${assignedLearningPathsResult.rows.length} active assignments`);
     }
     
     let learningPaths = [];
