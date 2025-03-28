@@ -12,7 +12,7 @@ import session from "express-session";
 import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s3";
 import { coachCohorts, cohortCoaches, coaches, webinars, coachingSessions } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
@@ -157,11 +157,143 @@ export function registerRoutes(app: Express): Server {
   // Mount improved debug assessment tools (authentication required)
   app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);
   
+  // Create a second router instance for minimal development plans
+  const minimalDevPlansRouter = express.Router();
+  
+  // Add user-relevant endpoints to minimalDevPlansRouter
+  minimalDevPlansRouter.get('/user-relevant-skills', (req, res, next) => {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ success: false, message: 'Not authenticated' });
+    }
+    
+    const userId = req.user.id;
+    console.log(`[Minimal Dev Router] Fetching skills for user: ${userId}`);
+    
+    // Call the appropriate handler directly without going through the main router
+    (async () => {
+      try {
+        const assignedLearningPathsResult = await db.execute(sql`
+          SELECT lpa.learning_path_id 
+          FROM learning_path_assignments lpa
+          WHERE lpa.employee_id = ${userId.toString()}
+          AND lpa.status != 'completed'
+          LIMIT 1
+        `);
+        
+        let skills = [];
+        let assignedLearningPathId = null;
+        
+        // Check if user has an assigned learning path
+        const hasAssignedLearningPath = Array.isArray(assignedLearningPathsResult) && assignedLearningPathsResult.length > 0;
+        
+        if (hasAssignedLearningPath && assignedLearningPathsResult[0]) {
+          // User has an assigned learning path, show only skills from this path
+          assignedLearningPathId = assignedLearningPathsResult[0].learning_path_id;
+          
+          const skillsResult = await db.execute(sql`
+            SELECT s.* 
+            FROM skills s
+            JOIN learning_paths lp ON s.id = ANY(lp.skill_ids)
+            WHERE lp.id = ${assignedLearningPathId}
+            ORDER BY s.name
+          `);
+          
+          skills = Array.isArray(skillsResult) ? skillsResult : [];
+          console.log(`Found ${skills.length} skills for assigned learning path ${assignedLearningPathId}`);
+        } else {
+          // No assigned learning path, show all skills
+          const skillsResult = await db.execute(sql`
+            SELECT * FROM skills ORDER BY name
+          `);
+          
+          skills = Array.isArray(skillsResult) ? skillsResult : [];
+          console.log(`No assigned learning path. Found ${skills.length} total skills`);
+        }
+        
+        return res.status(200).json({
+          success: true,
+          hasAssignedLearningPath,
+          assignedLearningPathId,
+          skills
+        });
+      } catch (error) {
+        console.error('Error fetching user-relevant skills:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Error fetching skills',
+          error: error instanceof Error ? error.message : 'Unknown error'
+        });
+      }
+    })();
+  });
+  
+  minimalDevPlansRouter.get('/user-relevant-learning-paths', (req, res, next) => {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ success: false, message: 'Not authenticated' });
+    }
+    
+    const userId = req.user.id;
+    console.log(`[Minimal Dev Router] Fetching learning paths for user: ${userId}`);
+    
+    // Call the appropriate handler directly without going through the main router
+    (async () => {
+      try {
+        const assignedLearningPathsResult = await db.execute(sql`
+          SELECT lpa.learning_path_id 
+          FROM learning_path_assignments lpa
+          WHERE lpa.employee_id = ${userId.toString()}
+          AND lpa.status != 'completed'
+          LIMIT 1
+        `);
+        
+        let learningPaths = [];
+        let assignedLearningPathId = null;
+        
+        // Check if user has an assigned learning path
+        const hasAssignedLearningPath = Array.isArray(assignedLearningPathsResult) && assignedLearningPathsResult.length > 0;
+        
+        if (hasAssignedLearningPath && assignedLearningPathsResult[0]) {
+          // User has an assigned learning path
+          assignedLearningPathId = assignedLearningPathsResult[0].learning_path_id;
+          
+          const learningPathsResult = await db.execute(sql`
+            SELECT * FROM learning_paths WHERE id = ${assignedLearningPathId}
+          `);
+          
+          learningPaths = Array.isArray(learningPathsResult) ? learningPathsResult : [];
+          console.log(`Found assigned learning path ${assignedLearningPathId}`);
+        } else {
+          // No assigned learning path, show all learning paths
+          const learningPathsResult = await db.execute(sql`
+            SELECT * FROM learning_paths ORDER BY name
+          `);
+          
+          learningPaths = Array.isArray(learningPathsResult) ? learningPathsResult : [];
+          console.log(`No assigned learning path. Found ${learningPaths.length} total learning paths`);
+        }
+        
+        return res.status(200).json({
+          success: true,
+          hasAssignedLearningPath,
+          assignedLearningPathId,
+          learningPaths
+        });
+      } catch (error) {
+        console.error('Error fetching user-relevant learning paths:', error);
+        return res.status(500).json({
+          success: false,
+          message: 'Error fetching learning paths',
+          error: error instanceof Error ? error.message : 'Unknown error'
+        });
+      }
+    })();
+  });
+  
   // Mount development plans router for user development plans and goals
   app.use("/api/development-plans", developmentPlansRouter);
   
   // Mount minimal development plans router for user development plans with learning paths integration
-  app.use("/api/minimal-development-plans", developmentPlansRouter);
+  app.use("/api/minimal-development-plans", minimalDevPlansRouter);
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
