@@ -34,6 +34,7 @@ interface CompetencyGap {
   selfRating: number;
   othersRating: number;
   gap: number;
+  absoluteGap?: number;
 }
 
 interface AssessmentInsights {
@@ -72,90 +73,225 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
     console.log(`UserProfileAssessmentInsights rendered ${renderCount + 1} times`);
   }, []);
 
-  // Directly fetch from the API rather than using useQuery hook
+  // Fetch the detailed assessment responses rather than simple insights
   useEffect(() => {
-    const fetchAssessmentInsights = async () => {
+    const fetchAssessmentData = async () => {
       if (!userId) {
         console.log("No userId provided, skipping API call");
         return;
       }
       
-      console.log(`Fetching assessment insights for user ${userId}...`);
+      console.log(`Fetching detailed assessment data for user ${userId}...`);
       setIsLoadingData(true);
       setIsErrorData(false);
       setAssessmentData(null); // Reset data on new fetch
       
       try {
-        // Using direct fetch to bypass any potential caching issues
-        console.time('assessment-api-call');
-        const response = await fetch(`/api/user-assessment-insights/${userId}/assessment-insights`, {
+        // First try to get detailed response data with gap analysis
+        console.time('assessment-responses-api-call');
+        const responseDataResponse = await fetch(`/api/user-assessment-insights/${userId}/assessment-responses`, {
           credentials: "include",
           headers: {
             "Cache-Control": "no-cache",
             "Pragma": "no-cache"
           }
         });
-        console.timeEnd('assessment-api-call');
+        console.timeEnd('assessment-responses-api-call');
         
-        if (!response.ok) {
-          throw new Error(`API error: ${response.status}`);
+        // If detailed responses not available, fall back to existing insights API
+        if (!responseDataResponse.ok) {
+          console.log("📝 Detailed assessment responses not available, falling back to insights API");
+          
+          const insightsResponse = await fetch(`/api/user-assessment-insights/${userId}/assessment-insights`, {
+            credentials: "include",
+            headers: {
+              "Cache-Control": "no-cache",
+              "Pragma": "no-cache"
+            }
+          });
+          
+          if (!insightsResponse.ok) {
+            throw new Error(`API error: ${insightsResponse.status}`);
+          }
+          
+          const insightsData = await insightsResponse.json();
+          console.log("🔍 Fallback assessment insights API response:", insightsData);
+          
+          if (insightsData.success && insightsData.data) {
+            // Log the data structure for debugging
+            console.log("✅ Received assessment data structure from fallback API");
+            
+            // Create normalized data structure from the fallback API format
+            const normalizedData: AssessmentData = {
+              // Use the topGaps array if available, otherwise provide an empty array
+              topGaps: Array.isArray(insightsData.data.topGaps) ? insightsData.data.topGaps : [],
+              insights: {
+                strengths: Array.isArray(insightsData.data.strengths) ? insightsData.data.strengths : [],
+                developmentAreas: Array.isArray(insightsData.data.developmentAreas) ? insightsData.data.developmentAreas : [],
+                blindSpots: Array.isArray(insightsData.data.blindSpots) ? insightsData.data.blindSpots : [],
+                hiddenStrengths: Array.isArray(insightsData.data.hiddenStrengths) ? insightsData.data.hiddenStrengths : []
+              },
+              aiAnalysis: {
+                summary: insightsData.data.summary || "Analysis not available",
+                strengthAnalysis: "", // These fields aren't provided in the fallback API
+                developmentAnalysis: "",
+                gapAnalysis: "",
+                recommendations: Array.isArray(insightsData.data.recommendations) ? insightsData.data.recommendations : []
+              }
+            };
+            
+            console.log("📊 Setting assessment data in state with fallback data");
+            setAssessmentData(normalizedData);
+            return;
+          } else {
+            console.error("❌ Fallback API returned success=false:", insightsData);
+            setIsErrorData(true);
+            return;
+          }
         }
         
-        const jsonData = await response.json();
-        console.log("🔍 Raw assessment insights API response:", jsonData);
+        // Process the detailed response data if successful
+        const detailedData = await responseDataResponse.json();
+        console.log("🔍 Raw assessment responses API response:", detailedData);
         
-        if (jsonData.success && jsonData.data) {
-          // Log the data structure for debugging
-          console.log("✅ Received assessment data structure from real API:");
-          console.log("- Summary:", jsonData.data.summary ? "present" : "missing");
-          console.log("- Strengths:", Array.isArray(jsonData.data.strengths) ? 
-                     `present (${jsonData.data.strengths.length})` : "not an array");
-          console.log("- Development Areas:", Array.isArray(jsonData.data.developmentAreas) ? 
-                     `present (${jsonData.data.developmentAreas.length})` : "not an array");
-          console.log("- Blind Spots:", Array.isArray(jsonData.data.blindSpots) ? 
-                     `present (${jsonData.data.blindSpots.length})` : "not an array");
-          console.log("- Hidden Strengths:", Array.isArray(jsonData.data.hiddenStrengths) ? 
-                     `present (${jsonData.data.hiddenStrengths.length})` : "not an array");
-          console.log("- Recommendations:", Array.isArray(jsonData.data.recommendations) ? 
-                     `present (${jsonData.data.recommendations.length})` : "not an array");
+        if (detailedData.success && detailedData.data) {
+          console.log("✅ Received detailed assessment data structure");
           
-          // New API returns a different structure - let's map it to our expected format
-          console.log("Transforming new API response to match component's expected format");
+          // Use the response data to analyze with OpenAI
+          console.log("🤖 Sending assessment data to OpenAI for analysis");
           
-          // Create normalized data structure from the new API format
-          const normalizedData: AssessmentData = {
-            // Use the topGaps array if available, otherwise provide an empty array
-            topGaps: Array.isArray(jsonData.data.topGaps) ? jsonData.data.topGaps : [],
-            insights: {
-              strengths: Array.isArray(jsonData.data.strengths) ? jsonData.data.strengths : [],
-              developmentAreas: Array.isArray(jsonData.data.developmentAreas) ? jsonData.data.developmentAreas : [],
-              blindSpots: Array.isArray(jsonData.data.blindSpots) ? jsonData.data.blindSpots : [],
-              hiddenStrengths: Array.isArray(jsonData.data.hiddenStrengths) ? jsonData.data.hiddenStrengths : []
+          // Prepare data for analysis endpoint
+          const analysisResponse = await fetch(`/api/user-assessment-insights/${userId}/analyze-responses`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'no-cache'
             },
-            aiAnalysis: {
-              summary: jsonData.data.summary || "Analysis not available",
-              strengthAnalysis: "", // These fields aren't provided in the new API
-              developmentAnalysis: "",
-              gapAnalysis: "",
-              recommendations: Array.isArray(jsonData.data.recommendations) ? jsonData.data.recommendations : []
-            }
-          };
+            body: JSON.stringify({
+              assessmentData: detailedData.data
+            })
+          });
           
-          console.log("📊 Setting assessment data in state with transformed data");
-          setAssessmentData(normalizedData);
+          if (!analysisResponse.ok) {
+            console.error(`❌ Analysis API error: ${analysisResponse.status}`);
+            
+            // Even if analysis fails, we can still display the raw data
+            const normalizedData: AssessmentData = {
+              topGaps: (detailedData.data.competencyGaps || []) as CompetencyGap[],
+              insights: {
+                strengths: [],
+                developmentAreas: [],
+                blindSpots: [],
+                hiddenStrengths: []
+              },
+              aiAnalysis: {
+                summary: "Unable to generate an analysis at this time.",
+                strengthAnalysis: "",
+                developmentAnalysis: "",
+                gapAnalysis: "",
+                recommendations: []
+              }
+            };
+            
+            setAssessmentData(normalizedData);
+            return;
+          }
+          
+          // Get the analysis results
+          const analysisData = await analysisResponse.json();
+          console.log("🔍 Analysis API response:", analysisData);
+          
+          if (analysisData.success && analysisData.data) {
+            // Format development areas with advice
+            const formattedDevelopmentAreas = Array.isArray(analysisData.data.developmentAreas) ? 
+              analysisData.data.developmentAreas.map((area: any) => {
+                // Handle both string format and object format
+                if (typeof area === 'string') {
+                  return area;
+                } else if (area.competency) {
+                  return `${area.competency}${area.advice ? ` - ${area.advice}` : ''}`;
+                }
+                return area;
+              }) : 
+              [];
+            
+            // Create normalized data structure
+            const normalizedData: AssessmentData = {
+              topGaps: (detailedData.data.competencyGaps || []) as CompetencyGap[],
+              insights: {
+                strengths: Array.isArray(analysisData.data.strengths) ? analysisData.data.strengths : [],
+                developmentAreas: formattedDevelopmentAreas,
+                blindSpots: [], // Will be calculated from the gap data
+                hiddenStrengths: [] // Will be calculated from the gap data
+              },
+              aiAnalysis: {
+                summary: analysisData.data.summary || "Analysis completed. Review the insights below.",
+                strengthAnalysis: "",
+                developmentAnalysis: "",
+                gapAnalysis: "",
+                recommendations: Array.isArray(analysisData.data.recommendations) ? 
+                  analysisData.data.recommendations : []
+              }
+            };
+            
+            // Calculate blind spots and hidden strengths from the gap data
+            if (Array.isArray(detailedData.data.competencyGaps)) {
+              // Cast the data to our CompetencyGap type to ensure TypeScript knows the structure
+              const competencyGaps = detailedData.data.competencyGaps as CompetencyGap[];
+              
+              const blindSpots = competencyGaps
+                .filter(gap => gap.gap > 0.5) // Where self rates higher by at least 0.5
+                .map(gap => 
+                  `${gap.competency} - You rated yourself ${gap.selfRating} but others rated you ${gap.othersRating}`);
+              
+              const hiddenStrengths = competencyGaps
+                .filter(gap => gap.gap < -0.5) // Where others rate higher by at least 0.5
+                .map(gap => 
+                  `${gap.competency} - Others rated you ${gap.othersRating} but you rated yourself ${gap.selfRating}`);
+              
+              normalizedData.insights.blindSpots = blindSpots;
+              normalizedData.insights.hiddenStrengths = hiddenStrengths;
+            }
+            
+            console.log("📊 Setting assessment data in state with analyzed data");
+            setAssessmentData(normalizedData);
+          } else {
+            console.error("❌ Analysis API returned success=false:", analysisData);
+            
+            // Fallback to just displaying the gap data
+            const normalizedData: AssessmentData = {
+              topGaps: (detailedData.data.competencyGaps || []) as CompetencyGap[],
+              insights: {
+                strengths: [],
+                developmentAreas: [],
+                blindSpots: [],
+                hiddenStrengths: []
+              },
+              aiAnalysis: {
+                summary: "Analysis is not available at this time. Review the competency gaps below.",
+                strengthAnalysis: "",
+                developmentAnalysis: "",
+                gapAnalysis: "",
+                recommendations: []
+              }
+            };
+            
+            setAssessmentData(normalizedData);
+          }
         } else {
-          console.error("❌ API returned success=false:", jsonData);
+          console.error("❌ API returned success=false:", detailedData);
           setIsErrorData(true);
         }
       } catch (error) {
-        console.error("❌ Error fetching assessment insights:", error);
+        console.error("❌ Error fetching assessment data:", error);
         setIsErrorData(true);
       } finally {
         setIsLoadingData(false);
       }
     };
     
-    fetchAssessmentInsights();
+    fetchAssessmentData();
   }, [userId]);
 
   if (isLoadingData) {
