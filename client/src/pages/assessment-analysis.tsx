@@ -100,19 +100,38 @@ export default function AssessmentAnalysisPage() {
     console.log("Assessment insights exists?", !!documents[0]?.metadata?.assessmentInsights);
   }
   
-  // Find assessments with insights for the insights tab
+  // Find assessments with insights for the insights tab, avoiding duplicates
   const assessmentsWithInsights = Array.isArray(documents) 
-    ? documents.filter(doc => {
-        // More detailed logging with full metadata
-        console.log(`Document ${doc.id} - Type: ${doc.documentType}`);
-        console.log(`Document ${doc.id} - Has metadata:`, !!doc.metadata);
-        if (doc.metadata) {
-          console.log(`Document ${doc.id} - Metadata:`, doc.metadata);
-          console.log(`Document ${doc.id} - Has assessmentInsights:`, !!doc.metadata.assessmentInsights);
-        }
+    ? (() => {
+        // First filter to just assessment documents with insights
+        const allAssessments = documents.filter(doc => {
+          // More detailed logging with full metadata
+          console.log(`Document ${doc.id} - Type: ${doc.documentType}`);
+          console.log(`Document ${doc.id} - Has metadata:`, !!doc.metadata);
+          if (doc.metadata) {
+            console.log(`Document ${doc.id} - Metadata:`, doc.metadata);
+            console.log(`Document ${doc.id} - Has assessmentInsights:`, !!doc.metadata.assessmentInsights);
+          }
+          
+          return doc.documentType === 'assessment' && !!doc.metadata?.assessmentInsights;
+        });
         
-        return doc.documentType === 'assessment' && !!doc.metadata?.assessmentInsights;
-      })
+        // Then remove duplicates by filename - keep only the most recent version
+        const titleMap = new Map();
+        
+        // Sort by ID descending to get newest documents first (assuming higher IDs are newer)
+        const sortedAssessments = [...allAssessments].sort((a, b) => b.id - a.id);
+        
+        // Keep only the first (most recent) document with each title
+        sortedAssessments.forEach(doc => {
+          if (!titleMap.has(doc.title)) {
+            titleMap.set(doc.title, doc);
+          }
+        });
+        
+        // Convert back to array
+        return Array.from(titleMap.values());
+      })()
     : [];
     
   console.log("Filtered assessments with insights:", assessmentsWithInsights);
