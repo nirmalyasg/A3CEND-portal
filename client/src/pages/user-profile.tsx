@@ -25,7 +25,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
-import { UserProfileAssessmentInsights } from "@/components/assessment-insights/UserProfileAssessmentInsights";
 
 // Define combined profile interface
 interface CombinedProfile {
@@ -269,168 +268,84 @@ export default function UserProfilePage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  {/* 360 Feedback Insights */}
-                  {profile?.assessmentData && profile.assessmentData.hasAssessmentReports && (
-                    <div className="mb-6">
-                      <h3 className="font-semibold text-lg mb-3 flex items-center">
-                        <Award className="h-5 w-5 mr-2 text-primary" />
-                        360-Degree Feedback
-                      </h3>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Strengths */}
-                        {profile.assessmentData.topStrengths && profile.assessmentData.topStrengths.length > 0 && (
-                          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                            <h4 className="font-medium text-green-800 mb-2 flex items-center">
-                              <ThumbsUp className="h-4 w-4 mr-1.5 text-green-600" />
-                              Key Strengths
-                            </h4>
-                            <ul className="space-y-1 pl-5 list-disc text-green-800">
-                              {profile.assessmentData.topStrengths.map((strength: string, i: number) => (
-                                <li key={i}>{strength}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                        
-                        {/* Development Areas */}
-                        {profile.assessmentData.topDevelopmentAreas && profile.assessmentData.topDevelopmentAreas.length > 0 && (
-                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                            <h4 className="font-medium text-amber-800 mb-2 flex items-center">
-                              <Target className="h-4 w-4 mr-1.5 text-amber-600" />
-                              Development Areas
-                            </h4>
-                            <ul className="space-y-1 pl-5 list-disc text-amber-800">
-                              {profile.assessmentData.topDevelopmentAreas.map((area: string, i: number) => (
-                                <li key={i}>{area}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                      
-                      {/* Additional Insights */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                        {/* Blind Spots */}
-                        {profile.assessmentData.blindSpots && profile.assessmentData.blindSpots.length > 0 && (
-                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                            <h4 className="font-medium text-blue-800 mb-2 flex items-center">
-                              <AlertCircle className="h-4 w-4 mr-1.5 text-blue-600" />
-                              Blind Spots
-                            </h4>
-                            <ul className="space-y-1 pl-5 list-disc text-blue-800">
-                              {profile.assessmentData.blindSpots.map((blindSpot: string, i: number) => (
-                                <li key={i}>{blindSpot}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                        
-                        {/* Hidden Strengths */}
-                        {profile.assessmentData.hiddenStrengths && profile.assessmentData.hiddenStrengths.length > 0 && (
-                          <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                            <h4 className="font-medium text-purple-800 mb-2 flex items-center">
-                              <Star className="h-4 w-4 mr-1.5 text-purple-600" />
-                              Hidden Strengths
-                            </h4>
-                            <ul className="space-y-1 pl-5 list-disc text-purple-800">
-                              {profile.assessmentData.hiddenStrengths.map((hiddenStrength: string, i: number) => (
-                                <li key={i}>{hiddenStrength}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                      
-                      {/* Recommendations */}
-                      {profile.assessmentData.recommendations && profile.assessmentData.recommendations.length > 0 && (
-                        <div className="mt-4 bg-gray-50 border border-gray-200 rounded-lg p-4">
-                          <h4 className="font-medium text-gray-800 mb-2 flex items-center">
-                            <Lightbulb className="h-4 w-4 mr-1.5 text-yellow-600" />
-                            Recommendations
-                          </h4>
-                          <ul className="space-y-1 pl-5 list-disc text-gray-800">
-                            {profile.assessmentData.recommendations.map((recommendation: string, i: number) => (
-                              <li key={i}>{recommendation}</li>
-                            ))}
-                          </ul>
+                  {/* Link to Assessment Analysis */}
+                  <div className="mb-6">
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <div className="flex items-start gap-3">
+                        <BarChart3 className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <h4 className="font-medium text-blue-800 mb-1">Assessment Analysis Available</h4>
+                          <p className="text-sm text-blue-700 mb-3">
+                            View your 360-degree feedback analysis and assessment document insights in the Assessment Analysis section.
+                          </p>
+                          <Button 
+                            variant="default"
+                            className="flex items-center"
+                            onClick={() => navigate('/assessment-analysis')}
+                          >
+                            <ArrowRight className="h-4 w-4 mr-2" />
+                            Go to Assessment Analysis
+                          </Button>
                         </div>
-                      )}
+                      </div>
                     </div>
-                  )}
+                  </div>
                   
-                  {/* Document-based Assessment Insights */}
+                  {/* Document Analysis Insights */}
                   {assessmentWithInsights && (
-                    <div className="mb-6">
+                    <div className="pt-6 border-t">
                       <h3 className="font-semibold text-lg mb-3 flex items-center">
                         <FileText className="h-5 w-5 mr-2 text-primary" />
-                        Document Analysis: {assessmentWithInsights.title}
+                        Latest Assessment Document
                       </h3>
                       
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Strengths */}
-                        {assessmentWithInsights.metadata?.assessmentInsights?.strengths && (
-                          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                            <h4 className="font-medium text-green-800 mb-2 flex items-center">
-                              <ThumbsUp className="h-4 w-4 mr-1.5 text-green-600" />
-                              Key Strengths
-                            </h4>
-                            <ul className="space-y-1 pl-5 list-disc text-green-800">
-                              {assessmentWithInsights.metadata.assessmentInsights.strengths.slice(0, 3).map((strength, i) => (
-                                <li key={i}>
-                                  {typeof strength === 'string' 
-                                    ? strength 
-                                    : strength && typeof strength === 'object' && 'competency' in strength 
-                                      ? strength.competency 
-                                      : String(strength)}
-                                </li>
-                              ))}
-                            </ul>
+                      <Card className="border border-gray-200 shadow-sm">
+                        <CardHeader className="pb-2">
+                          <div className="flex justify-between items-center">
+                            <CardTitle className="text-base flex items-center">
+                              <FileText className="h-4 w-4 mr-2 text-primary" />
+                              {assessmentWithInsights.title}
+                            </CardTitle>
                           </div>
-                        )}
-                        
-                        {/* Development Areas */}
-                        {assessmentWithInsights.metadata?.assessmentInsights?.developmentAreas && (
-                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                            <h4 className="font-medium text-amber-800 mb-2 flex items-center">
-                              <Target className="h-4 w-4 mr-1.5 text-amber-600" />
-                              Development Areas
-                            </h4>
-                            <ul className="space-y-1 pl-5 list-disc text-amber-800">
-                              {assessmentWithInsights.metadata.assessmentInsights.developmentAreas.slice(0, 3).map((area, i) => (
-                                <li key={i}>
-                                  {typeof area === 'string' 
-                                    ? area 
-                                    : area && typeof area === 'object' && 'competency' in area 
-                                      ? area.competency 
-                                      : String(area)}
-                                </li>
-                              ))}
-                            </ul>
+                          {assessmentWithInsights.metadata?.uploadDate && (
+                            <CardDescription>
+                              Analyzed on {new Date(assessmentWithInsights.metadata.uploadDate).toLocaleDateString()}
+                            </CardDescription>
+                          )}
+                        </CardHeader>
+                        <CardContent className="text-sm">
+                          {assessmentWithInsights.metadata?.assessmentInsights?.summary && (
+                            <div className="mb-4">
+                              <h4 className="font-medium mb-1">Summary</h4>
+                              <p className="text-gray-600">{assessmentWithInsights.metadata?.assessmentInsights?.summary}</p>
+                            </div>
+                          )}
+                          
+                          <div className="mt-3 flex justify-end">
+                            <Button 
+                              variant="outline"
+                              size="sm"
+                              className="flex items-center"
+                              onClick={() => navigate('/assessment-analysis')}
+                            >
+                              <ExternalLink className="h-3.5 w-3.5 mr-1.5 text-primary/70" />
+                              View Full Analysis
+                            </Button>
                           </div>
-                        )}
-                      </div>
+                        </CardContent>
+                      </Card>
                     </div>
                   )}
-                  
-                  {/* Button to view full assessment analysis */}
-                  <Button 
-                    onClick={() => navigate('/assessment-analysis')}
-                    className="w-full"
-                  >
-                    <FileSearch className="mr-2 h-4 w-4" />
-                    View Full Assessment Analysis
-                  </Button>
                 </div>
               </CardContent>
             </Card>
             
-            {/* Section 3: Goals and Objectives */}
+            {/* Section 3: Goals and Development */}
             <Card className="shadow-md">
               <CardHeader>
                 <CardTitle>Goals and Objectives</CardTitle>
                 <CardDescription>
-                  Track your professional development progress
+                  Track your development goals and progress
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -441,29 +356,77 @@ export default function UserProfilePage() {
           
           {/* Sidebar - 2 columns */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Actions Card */}
+            {/* Personal Stats */}
             <Card className="shadow-md">
               <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
+                <CardTitle className="text-base">Personal Stats</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <Button 
-                  variant="outline" 
-                  className="w-full justify-start" 
-                  onClick={() => navigate('/assessment-analysis')}
-                >
-                  <FileSearch className="mr-2 h-4 w-4" />
-                  Assessment Documents
-                </Button>
-                
-                <Button 
-                  variant="outline" 
-                  className="w-full justify-start"
-                  onClick={() => navigate('/coaching-sessions')}
-                >
-                  <GraduationCap className="mr-2 h-4 w-4" />
-                  Coaching Sessions
-                </Button>
+              <CardContent>
+                <div className="space-y-4">
+                  {/* Assessment Completion */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">360° Assessment</span>
+                      <span className="font-medium">{mostRecentAssignment ? "Completed" : "Not Started"}</span>
+                    </div>
+                    <Progress value={mostRecentAssignment ? 100 : 0} className="h-2" />
+                  </div>
+                  
+                  {/* Goals Progress */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Goals Progress</span>
+                      <span className="font-medium">In Progress</span>
+                    </div>
+                    <Progress value={40} className="h-2" />
+                  </div>
+                  
+                  {/* Development Plans */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Development Plans</span>
+                      <span className="font-medium">2 Active</span>
+                    </div>
+                    <Progress value={60} className="h-2" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* Quick Actions */}
+            <Card className="shadow-md">
+              <CardHeader>
+                <CardTitle className="text-base">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                    onClick={() => navigate('/assessment-analysis')}
+                  >
+                    <BarChart3 className="h-4 w-4 mr-2 text-primary/70" />
+                    View Assessment Analysis
+                  </Button>
+                  
+                  <Button
+                    variant="outline" 
+                    className="w-full justify-start text-left font-normal"
+                    onClick={() => navigate('/skills-objectives')}
+                  >
+                    <Target className="h-4 w-4 mr-2 text-primary/70" />
+                    Set New Goals
+                  </Button>
+                  
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal"
+                    onClick={() => navigate('/learning-paths')}
+                  >
+                    <GraduationCap className="h-4 w-4 mr-2 text-primary/70" />
+                    Explore Learning Paths
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>

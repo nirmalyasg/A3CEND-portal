@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
@@ -17,6 +18,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
+import { UserProfileAssessmentInsights } from "@/components/assessment-insights/UserProfileAssessmentInsights";
 
 // Type definitions for assessment items
 type CompetencyItem = {
@@ -55,6 +57,7 @@ type Document = {
 
 export default function AssessmentAnalysisPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<string>("upload");
@@ -141,15 +144,50 @@ export default function AssessmentAnalysisPage() {
     
   console.log("Filtered assessments with insights:", assessmentsWithInsights);
   
-  // Log more details about the recommendations specifically
-  if (assessmentsWithInsights.length > 0) {
-    assessmentsWithInsights.forEach(doc => {
-      console.log(`Document ${doc.id} recommendations:`, doc.metadata?.assessmentInsights?.recommendations);
-      console.log(`Document ${doc.id} recommendations type:`, typeof doc.metadata?.assessmentInsights?.recommendations);
-      console.log(`Document ${doc.id} recommendations isArray:`, Array.isArray(doc.metadata?.assessmentInsights?.recommendations));
-    });
-  }
+  // Reset form and analysis state
+  const resetForm = () => {
+    setFile(null);
+    setProcessingResults(null);
+    setAnalysisResults(null);
+    setProcessingError(null);
+    setCurrentDocumentId(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+  
+  // Handle saving insights to document
+  const handleSaveAnalysis = () => {
+    if (!currentDocumentId || !analysisResults) {
+      console.error("Cannot save insights: missing document ID or analysis results");
+      toast({
+        title: "Cannot Save Insights",
+        description: "Missing required data to save insights. Try reanalyzing the document.",
+        variant: "destructive",
+      });
+      return;
+    }
     
+    // Format the insights for saving
+    const insights = {
+      strengths: analysisResults.strengths || [],
+      developmentAreas: analysisResults.developmentAreas || [],
+      summary: analysisResults.summary || "Assessment analysis complete.",
+      recommendations: analysisResults.recommendations || [],
+      blindSpots: analysisResults.blindSpots || [],
+      hiddenStrengths: analysisResults.hiddenStrengths || [],
+      processingMethod: 'improved',
+      extractionMethod: 'openai',
+      textLength: processingResults?.text?.length || 0,
+    };
+    
+    // Call the mutation to save insights
+    saveInsightsMutation.mutate({ 
+      documentId: currentDocumentId, 
+      insights 
+    });
+  };
+  
   // Effect to handle tab change to insights
   useEffect(() => {
     // When switching to the insights tab, ensure data is fresh
@@ -162,7 +200,7 @@ export default function AssessmentAnalysisPage() {
     if (activeTab === "insights") {
       console.log("Insights tab active, found", assessmentsWithInsights.length, "documents with insights");
     }
-  }, [activeTab, assessmentsWithInsights.length]);
+  }, [activeTab, assessmentsWithInsights.length, refetchDocuments]);
 
   // Save insights from assessment analysis
   const saveInsightsMutation = useMutation({
@@ -485,7 +523,7 @@ export default function AssessmentAnalysisPage() {
       
       toast({
         title: "Analysis Failed",
-        description: err instanceof Error ? err.message : 'An unknown error occurred during analysis',
+        description: err instanceof Error ? err.message : 'An unknown error occurred',
         variant: "destructive",
       });
     } finally {
@@ -493,57 +531,7 @@ export default function AssessmentAnalysisPage() {
     }
   };
 
-  // Reset the form and processing state
-  const resetForm = () => {
-    setFile(null);
-    setProcessingResults(null);
-    setAnalysisResults(null);
-    setProcessingError(null);
-    setCurrentDocumentId(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  // Handle saving the analysis results
-  const handleSaveAnalysis = () => {
-    if (!currentDocumentId || !analysisResults) {
-      toast({
-        title: "Cannot Save Analysis",
-        description: "No document or analysis results available to save.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    // Prepare the insights data from the analysis results
-    const insights = {
-      summary: analysisResults.summary || "",
-      strengths: analysisResults.strengths || [],
-      developmentAreas: analysisResults.developmentAreas || [],
-      recommendations: analysisResults.recommendations || [],
-      blindSpots: analysisResults.blindSpots || [],
-      hiddenStrengths: analysisResults.hiddenStrengths || [],
-      processingMethod: analysisResults.processingMethod || "standard",
-      textLength: analysisResults.textLength,
-    };
-    
-    // Save the insights
-    saveInsightsMutation.mutate({ 
-      documentId: currentDocumentId, 
-      insights: insights 
-    });
-  };
-
-  // Toggle section expansion
-  const toggleSection = (section: string) => {
-    setIsExpanded(prev => ({
-      ...prev,
-      [section]: !prev[section]
-    }));
-  };
-
-  // Loading state
+  // Show loading state while documents are loading
   if (isLoadingDocuments) {
     return (
       <DashboardLayout>
@@ -557,405 +545,399 @@ export default function AssessmentAnalysisPage() {
   return (
     <DashboardLayout>
       <div className="container mx-auto p-4">
-        <Card className="shadow-md mb-6">
-          <CardHeader>
-            <CardTitle>Assessment Analysis</CardTitle>
-            <CardDescription>
-              Upload and analyze assessment reports to gain insights about strengths and development areas
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="upload">Upload & Analyze</TabsTrigger>
-                <TabsTrigger value="insights">Assessment Insights</TabsTrigger>
-                <TabsTrigger value="history">Report Library</TabsTrigger>
-              </TabsList>
-              
-              {/* Upload & Analyze Tab */}
-              <TabsContent value="upload" className="space-y-6 mt-6">
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                  <div className="flex gap-3">
-                    <FileSearch className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="font-medium text-blue-800 mb-1">Smart Assessment Analysis</h4>
-                      <p className="text-sm text-blue-700 mb-2">
-                        Upload your assessment report to generate insights about your strengths and development areas.
-                      </p>
-                      <div className="text-xs text-blue-600 flex items-start gap-1">
-                        <InfoIcon className="h-3 w-3 flex-shrink-0 mt-0.5" />
-                        <span>For best results, upload a PDF assessment report from a professional assessment provider.</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column: 360-Degree Assessment Analysis - 5 columns */}
+          <div className="lg:col-span-5">
+            <Card className="h-full shadow-md">
+              <CardHeader>
+                <CardTitle>360-Degree Feedback Analysis</CardTitle>
+                <CardDescription>
+                  Compare your self-assessment with feedback from others
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {/* Display UserProfileAssessmentInsights component here */}
+                {user?.id && (
+                  <div className="-mt-4">
+                    <UserProfileAssessmentInsights userId={user.id} />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          
+          {/* Right Column: Document Analysis - 7 columns */}
+          <div className="lg:col-span-7">
+            <Card className="shadow-md mb-6">
+              <CardHeader>
+                <CardTitle>Document Analysis</CardTitle>
+                <CardDescription>
+                  Upload and analyze assessment reports to gain insights about strengths and development areas
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="upload">Upload & Analyze</TabsTrigger>
+                    <TabsTrigger value="insights">Document Insights</TabsTrigger>
+                    <TabsTrigger value="history">Report Library</TabsTrigger>
+                  </TabsList>
+                
+                {/* Upload & Analyze Tab */}
+                <TabsContent value="upload" className="space-y-6 mt-6">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                    <div className="flex gap-3">
+                      <FileSearch className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="font-medium text-blue-800 mb-1">Smart Assessment Analysis</h4>
+                        <p className="text-sm text-blue-700 mb-2">
+                          Upload your assessment report to generate insights about your strengths and development areas.
+                        </p>
+                        <div className="text-xs text-blue-600 flex items-start gap-1">
+                          <InfoIcon className="h-3 w-3 flex-shrink-0 mt-0.5" />
+                          <span>For best results, upload a PDF assessment report from a professional assessment provider.</span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-                
-                <div className="grid gap-6 p-4 border rounded-lg">
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="pdf-file" className="text-base font-medium">
-                        Upload Assessment PDF
-                      </Label>
-                      <div className="mt-2">
-                        <Input
-                          ref={fileInputRef}
-                          id="pdf-file"
-                          type="file"
-                          accept=".pdf"
-                          onChange={handleFileChange}
-                          className="cursor-pointer"
-                        />
+                  
+                  <div className="grid gap-6 p-4 border rounded-lg">
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="pdf-file" className="text-base font-medium">
+                          Upload Assessment PDF
+                        </Label>
+                        <div className="mt-2">
+                          <Input
+                            ref={fileInputRef}
+                            id="pdf-file"
+                            type="file"
+                            accept=".pdf"
+                            onChange={handleFileChange}
+                            className="cursor-pointer"
+                          />
+                        </div>
+                        {file && (
+                          <div className="mt-2 text-sm text-gray-600">
+                            Selected file: {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                          </div>
+                        )}
                       </div>
-                      {file && (
-                        <div className="mt-2 text-sm text-gray-600">
-                          Selected file: {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                      
+                      <div className="flex flex-wrap gap-3">
+                        <Button
+                          onClick={handleProcessFile}
+                          disabled={!file || isProcessing}
+                          className="flex items-center"
+                        >
+                          {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          {isProcessing ? 'Processing...' : 'Process PDF'}
+                        </Button>
+                        
+                        <Button
+                          onClick={handleAnalyzeFile}
+                          disabled={!file || isAnalyzing}
+                          variant="secondary"
+                          className="flex items-center"
+                        >
+                          {isAnalyzing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          {isAnalyzing ? 'Analyzing...' : 'Analyze with AI'}
+                        </Button>
+                        
+                        <Button
+                          onClick={resetForm}
+                          variant="outline"
+                          className="flex items-center"
+                        >
+                          Reset
+                        </Button>
+                      </div>
+                      
+                      {processingError && (
+                        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mt-4">
+                          <div className="flex items-start gap-3">
+                            <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <h4 className="font-medium text-red-800 mb-1">Error</h4>
+                              <p className="text-sm text-red-700">{processingError}</p>
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>
                     
-                    <div className="flex flex-wrap gap-3">
-                      <Button
-                        onClick={handleProcessFile}
-                        disabled={!file || isProcessing}
-                        className="flex items-center"
-                      >
-                        {isProcessing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {isProcessing ? 'Processing...' : 'Process PDF'}
-                      </Button>
-                      
-                      <Button
-                        onClick={handleAnalyzeFile}
-                        disabled={!file || isAnalyzing}
-                        variant="secondary"
-                        className="flex items-center"
-                      >
-                        {isAnalyzing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {isAnalyzing ? 'Analyzing...' : 'Analyze with AI'}
-                      </Button>
-                      
-                      <Button
-                        onClick={resetForm}
-                        variant="outline"
-                        className="flex items-center"
-                      >
-                        Reset
-                      </Button>
-                    </div>
-                    
-                    {processingError && (
-                      <div className="bg-red-50 border border-red-200 rounded-lg p-4 mt-4">
-                        <div className="flex items-start gap-3">
-                          <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <h4 className="font-medium text-red-800 mb-1">Error</h4>
-                            <p className="text-sm text-red-700">{processingError}</p>
-                          </div>
+                    {/* Analysis Results Section - Show Save button when results are available */}
+                    {analysisResults && (
+                      <div className="mt-6 flex justify-center">
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-4 w-full max-w-md text-center">
+                          <CheckCircle className="h-8 w-8 text-green-600 mx-auto mb-2" />
+                          <h3 className="text-lg font-semibold text-green-800 mb-2">Analysis Complete</h3>
+                          <p className="text-sm text-green-700 mb-4">
+                            Your assessment has been successfully analyzed. Click the button below to save and view insights.
+                          </p>
+                          <Button 
+                            onClick={handleSaveAnalysis}
+                            className="flex items-center mx-auto"
+                          >
+                            <Save className="mr-2 h-4 w-4" />
+                            Save Analysis & Continue
+                          </Button>
                         </div>
                       </div>
                     )}
                   </div>
-                  
-                  {/* Analysis Results Section - Show Save button when results are available */}
-                  {analysisResults && (
-                    <div className="mt-6 flex justify-center">
-                      <div className="bg-green-50 border border-green-200 rounded-lg p-4 w-full max-w-md text-center">
-                        <CheckCircle className="h-8 w-8 text-green-600 mx-auto mb-2" />
-                        <h3 className="text-lg font-semibold text-green-800 mb-2">Analysis Complete</h3>
-                        <p className="text-sm text-green-700 mb-4">
-                          Your assessment has been successfully analyzed. Click the button below to save and view insights.
+                </TabsContent>
+                
+                {/* Assessment Insights Tab */}
+                <TabsContent value="insights" className="space-y-6 mt-6" id="insights-tab" data-testid="insights-tab">
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                    <div className="flex items-start gap-3">
+                      <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="font-medium text-green-800 mb-1">Document Insights</h4>
+                        <p className="text-sm text-green-700">
+                          Review your saved assessment insights and use them to plan your development goals.
                         </p>
-                        <Button 
-                          onClick={handleSaveAnalysis}
-                          className="flex items-center mx-auto"
-                        >
-                          <Save className="mr-2 h-4 w-4" />
-                          Save Analysis & Continue
-                        </Button>
                       </div>
                     </div>
-                  )}
-                </div>
-              </TabsContent>
-              
-              {/* Assessment Insights Tab */}
-              <TabsContent value="insights" className="space-y-6 mt-6" id="insights-tab" data-testid="insights-tab">
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-                  <div className="flex items-start gap-3">
-                    <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="font-medium text-green-800 mb-1">Assessment Insights</h4>
-                      <p className="text-sm text-green-700">
-                        Review your saved assessment insights and use them to plan your development goals.
-                      </p>
-                    </div>
                   </div>
-                </div>
-                
-                {assessmentsWithInsights.length > 0 ? (
-                  <div className="space-y-8">
-                    {assessmentsWithInsights.map((doc) => (
-                      <Card 
-                        key={doc.id} 
-                        className={`shadow-sm ${newInsightId === doc.id ? 'animate-pulse border-2 border-green-500 shadow-lg' : ''}`}
-                      >
-                        <CardHeader className="pb-2">
-                          <div className="flex justify-between items-center">
-                            <CardTitle className="text-lg flex items-center">
-                              <FileText className="h-5 w-5 mr-2 text-primary" />
-                              {doc.title}
-                            </CardTitle>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-8"
-                              onClick={() => window.open(doc.url, '_blank')}
-                            >
-                              <Download className="h-4 w-4 mr-1" />
-                              Download
-                            </Button>
-                          </div>
-                          {doc.metadata?.uploadDate && (
-                            <CardDescription>
-                              Analyzed on {new Date(doc.metadata.uploadDate).toLocaleDateString()}
-                            </CardDescription>
-                          )}
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                          {/* Summary */}
-                          {doc.metadata?.assessmentInsights?.summary && (
-                            <div className="mb-4">
-                              <h5 className="text-sm font-semibold text-gray-700 mb-2">Summary</h5>
-                              <p className="text-sm text-gray-600">{doc.metadata.assessmentInsights.summary}</p>
+                  
+                  {assessmentsWithInsights.length > 0 ? (
+                    <div className="space-y-8">
+                      {assessmentsWithInsights.map((doc) => (
+                        <Card 
+                          key={doc.id} 
+                          className={`shadow-sm ${newInsightId === doc.id ? 'animate-pulse border-2 border-green-500 shadow-lg' : ''}`}
+                        >
+                          <CardHeader className="pb-2">
+                            <div className="flex justify-between items-center">
+                              <CardTitle className="text-lg flex items-center">
+                                <FileText className="h-5 w-5 mr-2 text-primary" />
+                                {doc.title}
+                              </CardTitle>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8"
+                                onClick={() => window.open(doc.url, '_blank')}
+                              >
+                                <Download className="h-4 w-4 mr-1" />
+                                Download
+                              </Button>
                             </div>
-                          )}
-                          
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Strengths */}
-                            {doc.metadata?.assessmentInsights?.strengths && doc.metadata.assessmentInsights.strengths.length > 0 && (
-                              <div className="bg-green-50 rounded-lg p-4">
+                            {doc.metadata?.uploadDate && (
+                              <CardDescription>
+                                Analyzed on {new Date(doc.metadata.uploadDate).toLocaleDateString()}
+                              </CardDescription>
+                            )}
+                          </CardHeader>
+                          <CardContent className="space-y-4">
+                            {/* Summary */}
+                            {doc.metadata?.assessmentInsights?.summary && (
+                              <div className="mb-4">
+                                <h5 className="text-sm font-semibold text-gray-700 mb-2">Summary</h5>
+                                <p className="text-sm text-gray-600">{doc.metadata.assessmentInsights.summary}</p>
+                              </div>
+                            )}
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              {/* Strengths */}
+                              {doc.metadata?.assessmentInsights?.strengths && doc.metadata.assessmentInsights.strengths.length > 0 && (
+                                <div className="bg-green-50 rounded-lg p-4">
+                                  <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
+                                    <ThumbsUp className="h-4 w-4 text-green-600 mr-2" />
+                                    Key Strengths
+                                  </h5>
+                                  <ul className="text-sm space-y-1 pl-4 list-disc">
+                                    {Array.isArray(doc.metadata.assessmentInsights.strengths) && 
+                                      doc.metadata.assessmentInsights.strengths.map((strength: string | CompetencyItem, i: number) => (
+                                      <li key={i} className="text-gray-600">
+                                        {typeof strength === 'string'
+                                          ? strength
+                                          : 'competency' in strength 
+                                            ? <><strong>{strength.competency}:</strong> {strength.description}</>
+                                            : JSON.stringify(strength)
+                                        }
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              
+                              {/* Development Areas */}
+                              {doc.metadata?.assessmentInsights?.developmentAreas && doc.metadata.assessmentInsights.developmentAreas.length > 0 && (
+                                <div className="bg-amber-50 rounded-lg p-4">
+                                  <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
+                                    <Target className="h-4 w-4 text-amber-600 mr-2" />
+                                    Development Areas
+                                  </h5>
+                                  <ul className="text-sm space-y-1 pl-4 list-disc">
+                                    {Array.isArray(doc.metadata.assessmentInsights.developmentAreas) && 
+                                      doc.metadata.assessmentInsights.developmentAreas.map((area: string | CompetencyItem, i: number) => (
+                                      <li key={i} className="text-gray-600">
+                                        {typeof area === 'string'
+                                          ? area
+                                          : 'competency' in area
+                                            ? (
+                                              <>
+                                                <strong>{area.competency}:</strong> {area.description}
+                                                {area.advice && <div className="mt-1 text-sm text-blue-600 italic">Advice: {area.advice}</div>}
+                                              </>
+                                            )
+                                            : JSON.stringify(area)
+                                        }
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                            
+                            {/* Recommendations */}
+                            {doc.metadata?.assessmentInsights?.recommendations && (
+                              Array.isArray(doc.metadata.assessmentInsights.recommendations) ? 
+                              doc.metadata.assessmentInsights.recommendations.length > 0 : 
+                              doc.metadata.assessmentInsights.recommendations
+                            ) && (
+                              <div className="bg-purple-50 rounded-lg p-4 mt-4">
                                 <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
-                                  <ThumbsUp className="h-4 w-4 text-green-600 mr-2" />
-                                  Key Strengths
+                                  <Lightbulb className="h-4 w-4 text-purple-600 mr-2" />
+                                  Recommendations
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
-                                  {Array.isArray(doc.metadata.assessmentInsights.strengths) && 
-                                    doc.metadata.assessmentInsights.strengths.map((strength: string | CompetencyItem, i: number) => (
-                                    <li key={i} className="text-gray-600">
-                                      {typeof strength === 'string'
-                                        ? strength
-                                        : 'competency' in strength 
-                                          ? <><strong>{strength.competency}:</strong> {strength.description}</>
-                                          : JSON.stringify(strength)
-                                      }
-                                    </li>
-                                  ))}
+                                  {Array.isArray(doc.metadata.assessmentInsights.recommendations) ? (
+                                    doc.metadata.assessmentInsights.recommendations.map((rec: string | RecommendationItem, i: number) => (
+                                      <li key={i} className="text-gray-600">
+                                        {typeof rec === 'string' 
+                                          ? rec 
+                                          : 'text' in rec ? rec.text : JSON.stringify(rec)
+                                        }
+                                      </li>
+                                    ))
+                                  ) : (
+                                    <li className="text-gray-600">{doc.metadata.assessmentInsights.recommendations}</li>
+                                  )}
                                 </ul>
                               </div>
                             )}
                             
-                            {/* Development Areas */}
-                            {doc.metadata?.assessmentInsights?.developmentAreas && doc.metadata.assessmentInsights.developmentAreas.length > 0 && (
-                              <div className="bg-amber-50 rounded-lg p-4">
-                                <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
-                                  <Target className="h-4 w-4 text-amber-600 mr-2" />
-                                  Development Areas
-                                </h5>
-                                <ul className="text-sm space-y-1 pl-4 list-disc">
-                                  {Array.isArray(doc.metadata.assessmentInsights.developmentAreas) && 
-                                    doc.metadata.assessmentInsights.developmentAreas.map((area: string | CompetencyItem, i: number) => (
-                                    <li key={i} className="text-gray-600">
-                                      {typeof area === 'string'
-                                        ? area
-                                        : 'competency' in area
-                                          ? (
-                                            <>
-                                              <strong>{area.competency}:</strong> {area.description}
-                                              {area.advice && <div className="mt-1 text-sm text-blue-600 italic">Advice: {area.advice}</div>}
-                                            </>
-                                          )
-                                          : JSON.stringify(area)
-                                      }
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                          </div>
-                          
-                          {/* Recommendations */}
-                          {doc.metadata?.assessmentInsights?.recommendations && (
-                            Array.isArray(doc.metadata.assessmentInsights.recommendations) ? 
-                            doc.metadata.assessmentInsights.recommendations.length > 0 : 
-                            doc.metadata.assessmentInsights.recommendations
-                          ) && (
-                            <div className="bg-purple-50 rounded-lg p-4 mt-4">
-                              <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
-                                <Lightbulb className="h-4 w-4 text-purple-600 mr-2" />
-                                Recommendations
-                              </h5>
-                              <ul className="text-sm space-y-1 pl-4 list-disc">
-                                {Array.isArray(doc.metadata.assessmentInsights.recommendations) ? (
-                                  doc.metadata.assessmentInsights.recommendations.map((rec: string | RecommendationItem, i: number) => (
-                                    <li key={i} className="text-gray-600">
-                                      {typeof rec === 'string' 
-                                        ? rec 
-                                        : 'text' in rec ? rec.text : JSON.stringify(rec)
-                                      }
-                                    </li>
-                                  ))
-                                ) : (
-                                  <li className="text-gray-600">{doc.metadata.assessmentInsights.recommendations}</li>
-                                )}
-                              </ul>
+                            <div className="flex justify-end mt-6">
+                              <Button
+                                onClick={() => navigate('/skills-objectives')}
+                                className="flex items-center"
+                              >
+                                <ArrowRight className="mr-2 h-4 w-4" />
+                                Set Development Goals
+                              </Button>
                             </div>
-                          )}
-                          
-                          <div className="flex justify-end mt-6">
-                            <Button
-                              onClick={() => navigate('/skills-objectives')}
-                              className="flex items-center"
-                            >
-                              <ArrowRight className="mr-2 h-4 w-4" />
-                              Set Development Goals
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-10 border rounded-lg">
-                    <Award className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-600 mb-1">No Assessment Insights Yet</h3>
-                    <p className="text-gray-500 mb-6 max-w-md mx-auto">
-                      You haven't analyzed any assessment reports yet. Upload and analyze an assessment to see insights here.
-                    </p>
-                    <Button
-                      onClick={() => setActiveTab("upload")}
-                      variant="outline"
-                    >
-                      Upload an Assessment
-                    </Button>
-                  </div>
-                )}
-              </TabsContent>
-              
-              {/* Report Library Tab */}
-              <TabsContent value="history" className="space-y-6 mt-6">
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                  <div className="flex items-start gap-3">
-                    <LibraryIcon className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="font-medium text-blue-800 mb-1">Assessment Report Library</h4>
-                      <p className="text-sm text-blue-700">
-                        Browse all your assessment reports in one place. Download or analyze reports as needed.
-                      </p>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-10 border rounded-lg bg-gray-50">
+                      <div className="flex flex-col items-center">
+                        <FileSearch className="h-12 w-12 text-gray-400 mb-3" />
+                        <h3 className="text-lg font-semibold text-gray-700 mb-2">No Assessment Reports</h3>
+                        <p className="text-sm text-gray-500 max-w-md mx-auto mb-6">
+                          You haven't analyzed any assessment documents yet. Upload a document in the "Upload & Analyze" tab to get started.
+                        </p>
+                        <Button onClick={() => setActiveTab("upload")} variant="outline">
+                          Go to Upload
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </TabsContent>
+                
+                {/* Report Library Tab */}
+                <TabsContent value="history" className="mt-6">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                    <div className="flex items-start gap-3">
+                      <LibraryIcon className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="font-medium text-blue-800 mb-1">Assessment Report Library</h4>
+                        <p className="text-sm text-blue-700">
+                          Browse and manage all your uploaded assessment documents.
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-                
-                {(() => {
-                  // Prepare filtered list of unique documents for rendering
-                  if (!Array.isArray(documents)) return null;
                   
-                  // Filter assessment documents
-                  const assessmentDocs = documents.filter(doc => doc.documentType === 'assessment');
-                  if (assessmentDocs.length === 0) return null;
-                  
-                  // Remove duplicates by title - keep the most recent version
-                  const titleMap = new Map();
-                  
-                  // Sort by ID descending (assuming higher IDs are newer)
-                  const sortedDocs = [...assessmentDocs].sort((a, b) => b.id - a.id);
-                  
-                  // Keep only the first (most recent) document with each title
-                  sortedDocs.forEach(doc => {
-                    if (!titleMap.has(doc.title)) {
-                      titleMap.set(doc.title, doc);
-                    }
-                  });
-                  
-                  const uniqueDocs = Array.from(titleMap.values());
-                  
-                  return uniqueDocs.length > 0 ? (
+                  {documents.filter(doc => doc.documentType === 'assessment').length > 0 ? (
                     <div className="space-y-4">
-                      {uniqueDocs.map((doc) => (
-                        <div 
-                          key={doc.id} 
-                          className="flex items-center justify-between border p-4 rounded-lg hover:bg-gray-50"
-                        >
-                          <div className="flex items-center">
-                            <FileText className={`h-5 w-5 mr-3 ${doc.metadata?.assessmentInsights ? 'text-green-500' : 'text-gray-400'}`} />
-                            <div>
-                              <h5 className="font-medium">{doc.title}</h5>
-                              <div className="flex items-center space-x-3 text-sm text-gray-500">
+                      {/* All assessment documents */}
+                      {documents
+                        .filter(doc => doc.documentType === 'assessment')
+                        .sort((a, b) => b.id - a.id) // Sort by newest first
+                        .map((doc) => (
+                        <div key={doc.id} className="border rounded-lg p-4 flex flex-col md:flex-row gap-4 items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-start gap-3">
+                              <FileText className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
+                              <div>
+                                <h4 className="font-medium text-gray-800">{doc.title}</h4>
                                 {doc.metadata?.uploadDate && (
-                                  <span>Uploaded: {new Date(doc.metadata.uploadDate).toLocaleDateString()}</span>
+                                  <p className="text-xs text-gray-500">
+                                    Uploaded on {new Date(doc.metadata.uploadDate).toLocaleDateString()}
+                                  </p>
                                 )}
-                                {doc.metadata?.assessmentInsights ? (
-                                  <Badge variant="outline" className="bg-green-50 text-green-700 hover:bg-green-50">
-                                    Analyzed
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                  <Badge variant={doc.metadata?.assessmentInsights ? "default" : "outline"}>
+                                    {doc.metadata?.assessmentInsights ? "Analyzed" : "Not Analyzed"}
                                   </Badge>
-                                ) : (
-                                  <Badge variant="outline" className="bg-amber-50 text-amber-700 hover:bg-amber-50">
-                                    Not Analyzed
-                                  </Badge>
-                                )}
+                                  {doc.metadata?.fileSize && (
+                                    <Badge variant="outline" className="text-xs">
+                                      {(doc.metadata.fileSize / 1024 / 1024).toFixed(2)} MB
+                                    </Badge>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </div>
-                          <div className="flex items-center space-x-2">
+                          
+                          <div className="flex gap-2 self-end md:self-center">
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-8"
                               onClick={() => window.open(doc.url, '_blank')}
                             >
                               <Download className="h-4 w-4 mr-1" />
                               Download
                             </Button>
-                            {!doc.metadata?.assessmentInsights ? (
+                            
+                            {doc.metadata?.assessmentInsights ? (
                               <Button
                                 size="sm"
-                                className="h-8"
                                 onClick={() => {
-                                  // Reset the form first
-                                  resetForm();
-                                  
-                                  // Set active tab to upload
-                                  setActiveTab("upload");
-                                  
-                                  // Show a toast with instructions
-                                  toast({
-                                    title: "Document Selected",
-                                    description: "Please upload this document again for analysis."
-                                  });
+                                  setNewInsightId(doc.id);
+                                  setActiveTab("insights");
+                                  setTimeout(() => setNewInsightId(null), 3000);
                                 }}
                               >
-                                Analyze
+                                <FileSearch className="h-4 w-4 mr-1" />
+                                View Insights
                               </Button>
                             ) : (
                               <Button
                                 size="sm"
-                                className="h-8"
                                 variant="secondary"
                                 onClick={() => {
-                                  // Navigate to insights tab and highlight this document
-                                  setNewInsightId(doc.id);
-                                  setActiveTab("insights");
-                                  
-                                  // Clear highlight after 3 seconds
-                                  setTimeout(() => {
-                                    setNewInsightId(null);
-                                  }, 3000);
-                                  
+                                  // Set this document as the active one for analysis
+                                  if (fileInputRef.current) {
+                                    fileInputRef.current.value = '';
+                                  }
+                                  setFile(null);
+                                  setCurrentDocumentId(doc.id);
+                                  setActiveTab("upload");
                                   toast({
-                                    title: "Document Already Analyzed",
-                                    description: "Viewing existing insights for this document."
+                                    title: "Ready for Analysis",
+                                    description: `Selected "${doc.title}" for analysis. Upload the file again to continue.`
                                   });
                                 }}
                               >
-                                View Insights
+                                <ArrowRight className="h-4 w-4 mr-1" />
+                                Analyze
                               </Button>
                             )}
                           </div>
@@ -963,25 +945,25 @@ export default function AssessmentAnalysisPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-10 border rounded-lg">
-                      <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-600 mb-1">No Assessment Documents</h3>
-                      <p className="text-gray-500 mb-6">
-                        You haven't uploaded any assessment documents yet.
-                      </p>
-                      <Button
-                        onClick={() => setActiveTab("upload")}
-                        variant="outline"
-                      >
-                        Upload an Assessment
-                      </Button>
+                    <div className="text-center py-10 border rounded-lg bg-gray-50">
+                      <div className="flex flex-col items-center">
+                        <FileText className="h-12 w-12 text-gray-400 mb-3" />
+                        <h3 className="text-lg font-semibold text-gray-700 mb-2">No Documents</h3>
+                        <p className="text-sm text-gray-500 max-w-md mx-auto mb-6">
+                          You haven't uploaded any assessment documents yet. Upload a document in the "Upload & Analyze" tab to get started.
+                        </p>
+                        <Button onClick={() => setActiveTab("upload")} variant="outline">
+                          Go to Upload
+                        </Button>
+                      </div>
                     </div>
-                  );
-                })()}
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
+                  )}
+                </TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );
