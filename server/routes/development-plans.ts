@@ -64,14 +64,25 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, message: 'User not authenticated' });
     }
 
-    const plans = await db.query.developmentPlans.findMany({
-      where: eq(developmentPlans.userId, userId),
-      with: {
-        goals: true
-      }
-    });
+    // Simplified query to avoid issues with column mismatch
+    const plans = await db.select()
+      .from(developmentPlans)
+      .where(eq(developmentPlans.userId, userId));
+    
+    // Then get goals in a separate query
+    const plansWithGoals = await Promise.all(
+      plans.map(async (plan) => {
+        const goals = await db.select()
+          .from(developmentGoals)
+          .where(eq(developmentGoals.planId, plan.id));
+        return {
+          ...plan,
+          goals
+        };
+      })
+    );
 
-    res.json(plans);
+    res.json(plansWithGoals);
   } catch (error) {
     console.error('Error fetching development plans:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch development plans' });
@@ -92,21 +103,32 @@ router.get('/:id', isAuthenticated, async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'Invalid plan ID' });
     }
 
-    const plan = await db.query.developmentPlans.findFirst({
-      where: and(
+    // Get plan details
+    const plans = await db.select()
+      .from(developmentPlans)
+      .where(and(
         eq(developmentPlans.id, planId),
         eq(developmentPlans.userId, userId)
-      ),
-      with: {
-        goals: true
-      }
-    });
-
-    if (!plan) {
+      ));
+    
+    if (plans.length === 0) {
       return res.status(404).json({ success: false, message: 'Development plan not found' });
     }
 
-    res.json(plan);
+    const plan = plans[0];
+
+    // Get associated goals
+    const goals = await db.select()
+      .from(developmentGoals)
+      .where(eq(developmentGoals.planId, planId));
+
+    // Combine plan with goals
+    const planWithGoals = {
+      ...plan,
+      goals
+    };
+
+    res.json(planWithGoals);
   } catch (error) {
     console.error('Error fetching development plan:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch development plan' });
@@ -238,14 +260,25 @@ router.patch('/:id', isAuthenticated, async (req: Request, res: Response) => {
         eq(developmentPlans.userId, userId)
       ));
 
-    const updatedPlan = await db.query.developmentPlans.findFirst({
-      where: eq(developmentPlans.id, planId),
-      with: {
-        goals: true
-      }
-    });
+    // Get the updated plan 
+    const plans = await db.select()
+      .from(developmentPlans)
+      .where(eq(developmentPlans.id, planId));
+    
+    const updatedPlan = plans[0];
+    
+    // Get associated goals
+    const goals = await db.select()
+      .from(developmentGoals)
+      .where(eq(developmentGoals.planId, planId));
+    
+    // Combine plan with goals
+    const planWithGoals = {
+      ...updatedPlan,
+      goals
+    };
 
-    res.json(updatedPlan);
+    res.json(planWithGoals);
   } catch (error) {
     console.error('Error updating development plan:', error);
     if (error instanceof z.ZodError) {
