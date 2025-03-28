@@ -436,236 +436,22 @@ export default function AssessmentAnalysisPage() {
                     )}
                   </div>
                   
-                  {/* Analysis Results Section */}
+                  {/* Analysis Results Section - Show Save button when results are available */}
                   {analysisResults && (
-                    <div className="space-y-6 border-t pt-6 mt-6">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold">Analysis Results</h3>
+                    <div className="mt-6 flex justify-center">
+                      <div className="bg-green-50 border border-green-200 rounded-lg p-4 w-full max-w-md text-center">
+                        <CheckCircle className="h-8 w-8 text-green-600 mx-auto mb-2" />
+                        <h3 className="text-lg font-semibold text-green-800 mb-2">Analysis Complete</h3>
+                        <p className="text-sm text-green-700 mb-4">
+                          Your assessment has been successfully analyzed. Click the button below to save and view insights.
+                        </p>
                         <Button 
                           onClick={handleSaveAnalysis}
-                          className="flex items-center"
+                          className="flex items-center mx-auto"
                         >
                           <Save className="mr-2 h-4 w-4" />
                           Save Analysis & Continue
                         </Button>
-                      </div>
-                      
-                      <div className="space-y-4">
-                        {/* Summary Section */}
-                        <Collapsible 
-                          open={isExpanded.summary} 
-                          className="border rounded-lg"
-                        >
-                          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left">
-                            <div className="flex items-center">
-                              <Badge className="mr-2 bg-blue-100 text-blue-800 hover:bg-blue-100">Summary</Badge>
-                              <span className="font-medium">Assessment Overview</span>
-                            </div>
-                            {isExpanded.summary ? 
-                              <ChevronUp className="h-5 w-5" /> : 
-                              <ChevronDown className="h-5 w-5" />
-                            }
-                          </CollapsibleTrigger>
-                          <CollapsibleContent className="p-4 pt-0 border-t">
-                            <p className="text-gray-700">
-                              {analysisResults.summary || "No summary available"}
-                            </p>
-                          </CollapsibleContent>
-                        </Collapsible>
-                        
-                        {/* Strengths Section */}
-                        <Collapsible 
-                          open={isExpanded.strengths} 
-                          className="border rounded-lg"
-                        >
-                          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left">
-                            <div className="flex items-center">
-                              <Badge className="mr-2 bg-green-100 text-green-800 hover:bg-green-100">Strengths</Badge>
-                              <span className="font-medium">Key Strengths Identified</span>
-                            </div>
-                            {isExpanded.strengths ? 
-                              <ChevronUp className="h-5 w-5" /> : 
-                              <ChevronDown className="h-5 w-5" />
-                            }
-                          </CollapsibleTrigger>
-                          <CollapsibleContent className="p-4 pt-0 border-t">
-                            {analysisResults.strengths && analysisResults.strengths.length > 0 ? (
-                              <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.strengths.map((strength: any, index: number) => (
-                                  <li key={index} className="text-gray-700">
-                                    {typeof strength === 'string' 
-                                      ? strength 
-                                      : strength.competency 
-                                        ? <><strong>{strength.competency}:</strong> {strength.description}</>
-                                        : JSON.stringify(strength)
-                                    }
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <p className="text-gray-500 italic">No strengths identified</p>
-                            )}
-                          </CollapsibleContent>
-                        </Collapsible>
-                        
-                        {/* Development Areas Section */}
-                        <Collapsible 
-                          open={isExpanded.developmentAreas} 
-                          className="border rounded-lg"
-                        >
-                          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left">
-                            <div className="flex items-center">
-                              <Badge className="mr-2 bg-amber-100 text-amber-800 hover:bg-amber-100">Development</Badge>
-                              <span className="font-medium">Development Areas</span>
-                            </div>
-                            {isExpanded.developmentAreas ? 
-                              <ChevronUp className="h-5 w-5" /> : 
-                              <ChevronDown className="h-5 w-5" />
-                            }
-                          </CollapsibleTrigger>
-                          <CollapsibleContent className="p-4 pt-0 border-t">
-                            {analysisResults.developmentAreas && analysisResults.developmentAreas.length > 0 ? (
-                              <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.developmentAreas.map((area: any, index: number) => (
-                                  <li key={index} className="text-gray-700">
-                                    {typeof area === 'string'
-                                      ? area
-                                      : area.competency
-                                        ? (
-                                          <>
-                                            <strong>{area.competency}:</strong> {area.description}
-                                            {area.advice && <div className="mt-1 text-sm text-blue-600 italic">Advice: {area.advice}</div>}
-                                          </>
-                                        )
-                                        : JSON.stringify(area)
-                                    }
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <p className="text-gray-500 italic">No development areas identified</p>
-                            )}
-                          </CollapsibleContent>
-                        </Collapsible>
-                        
-                        {/* Recommendations Section */}
-                        <Collapsible 
-                          open={isExpanded.recommendations} 
-                          className="border rounded-lg"
-                        >
-                          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left">
-                            <div className="flex items-center">
-                              <Badge className="mr-2 bg-purple-100 text-purple-800 hover:bg-purple-100">Recommendations</Badge>
-                              <span className="font-medium">Action Recommendations</span>
-                            </div>
-                            {isExpanded.recommendations ? 
-                              <ChevronUp className="h-5 w-5" /> : 
-                              <ChevronDown className="h-5 w-5" />
-                            }
-                          </CollapsibleTrigger>
-                          <CollapsibleContent className="p-4 pt-0 border-t">
-                            {analysisResults.recommendations && analysisResults.recommendations.length > 0 ? (
-                              <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.recommendations.map((rec: any, index: number) => (
-                                  <li key={index} className="text-gray-700">
-                                    {typeof rec === 'string' 
-                                      ? rec 
-                                      : rec.text || JSON.stringify(rec)}
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <p className="text-gray-500 italic">No recommendations identified</p>
-                            )}
-                          </CollapsibleContent>
-                        </Collapsible>
-                        
-                        {/* Blind Spots Section */}
-                        {analysisResults.blindSpots && analysisResults.blindSpots.length > 0 && (
-                          <Collapsible 
-                            open={isExpanded.blindSpots} 
-                            className="border rounded-lg"
-                          >
-                            <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left">
-                              <div className="flex items-center">
-                                <Badge className="mr-2 bg-red-100 text-red-800 hover:bg-red-100">Blind Spots</Badge>
-                                <span className="font-medium">Potential Blind Spots</span>
-                              </div>
-                              {isExpanded.blindSpots ? 
-                                <ChevronUp className="h-5 w-5" /> : 
-                                <ChevronDown className="h-5 w-5" />
-                              }
-                            </CollapsibleTrigger>
-                            <CollapsibleContent className="p-4 pt-0 border-t">
-                              <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.blindSpots.map((spot: any, index: number) => (
-                                  <li key={index} className="text-gray-700">
-                                    {typeof spot === 'string' 
-                                      ? spot 
-                                      : spot.text || JSON.stringify(spot)}
-                                  </li>
-                                ))}
-                              </ul>
-                            </CollapsibleContent>
-                          </Collapsible>
-                        )}
-                        
-                        {/* Hidden Strengths Section */}
-                        {analysisResults.hiddenStrengths && analysisResults.hiddenStrengths.length > 0 && (
-                          <Collapsible 
-                            open={isExpanded.hiddenStrengths} 
-                            className="border rounded-lg"
-                          >
-                            <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left">
-                              <div className="flex items-center">
-                                <Badge className="mr-2 bg-indigo-100 text-indigo-800 hover:bg-indigo-100">Hidden Strengths</Badge>
-                                <span className="font-medium">Underutilized Strengths</span>
-                              </div>
-                              {isExpanded.hiddenStrengths ? 
-                                <ChevronUp className="h-5 w-5" /> : 
-                                <ChevronDown className="h-5 w-5" />
-                              }
-                            </CollapsibleTrigger>
-                            <CollapsibleContent className="p-4 pt-0 border-t">
-                              <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.hiddenStrengths.map((strength: any, index: number) => (
-                                  <li key={index} className="text-gray-700">
-                                    {typeof strength === 'string' 
-                                      ? strength 
-                                      : strength.competency 
-                                        ? <><strong>{strength.competency}:</strong> {strength.description}</>
-                                        : strength.text || JSON.stringify(strength)}
-                                  </li>
-                                ))}
-                              </ul>
-                            </CollapsibleContent>
-                          </Collapsible>
-                        )}
-                        
-                        {/* Processing Debug Info */}
-                        <Collapsible 
-                          open={isExpanded.debug} 
-                          className="border rounded-lg"
-                        >
-                          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left">
-                            <div className="flex items-center">
-                              <Badge className="mr-2 bg-gray-100 text-gray-800 hover:bg-gray-100">Debug</Badge>
-                              <span className="font-medium">Processing Information</span>
-                            </div>
-                            {isExpanded.debug ? 
-                              <ChevronUp className="h-5 w-5" /> : 
-                              <ChevronDown className="h-5 w-5" />
-                            }
-                          </CollapsibleTrigger>
-                          <CollapsibleContent className="p-4 pt-0 border-t">
-                            <div className="space-y-2 text-sm text-gray-600">
-                              <p><strong>Processing Method:</strong> {analysisResults.processingMethod || "Standard"}</p>
-                              {analysisResults.textLength && <p><strong>Text Length:</strong> {analysisResults.textLength} characters</p>}
-                              {analysisResults.chunkCount && <p><strong>Chunk Count:</strong> {analysisResults.chunkCount}</p>}
-                              {analysisResults.model && <p><strong>AI Model:</strong> {analysisResults.model}</p>}
-                            </div>
-                          </CollapsibleContent>
-                        </Collapsible>
                       </div>
                     </div>
                   )}
@@ -731,7 +517,14 @@ export default function AssessmentAnalysisPage() {
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
                                   {doc.metadata.assessmentInsights.strengths.map((strength, i) => (
-                                    <li key={i} className="text-gray-600">{strength}</li>
+                                    <li key={i} className="text-gray-600">
+                                      {typeof strength === 'string'
+                                        ? strength
+                                        : strength.competency 
+                                          ? <><strong>{strength.competency}:</strong> {strength.description}</>
+                                          : JSON.stringify(strength)
+                                      }
+                                    </li>
                                   ))}
                                 </ul>
                               </div>
@@ -746,7 +539,19 @@ export default function AssessmentAnalysisPage() {
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
                                   {doc.metadata.assessmentInsights.developmentAreas.map((area, i) => (
-                                    <li key={i} className="text-gray-600">{area}</li>
+                                    <li key={i} className="text-gray-600">
+                                      {typeof area === 'string'
+                                        ? area
+                                        : area.competency
+                                          ? (
+                                            <>
+                                              <strong>{area.competency}:</strong> {area.description}
+                                              {area.advice && <div className="mt-1 text-sm text-blue-600 italic">Advice: {area.advice}</div>}
+                                            </>
+                                          )
+                                          : JSON.stringify(area)
+                                      }
+                                    </li>
                                   ))}
                                 </ul>
                               </div>
@@ -762,7 +567,12 @@ export default function AssessmentAnalysisPage() {
                               </h5>
                               <ul className="text-sm space-y-1 pl-4 list-disc">
                                 {doc.metadata.assessmentInsights.recommendations.map((rec, i) => (
-                                  <li key={i} className="text-gray-600">{rec}</li>
+                                  <li key={i} className="text-gray-600">
+                                    {typeof rec === 'string' 
+                                      ? rec 
+                                      : rec.text || JSON.stringify(rec)
+                                    }
+                                  </li>
                                 ))}
                               </ul>
                             </div>
