@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 
 import {
   Dialog,
@@ -62,12 +63,60 @@ interface CreateGoalDialogProps {
   onSubmit: (values: FormData) => void;
 }
 
+interface Competency {
+  id: number;
+  name: string;
+  description?: string;
+}
+
+interface Skill {
+  id: number;
+  name: string;
+  description?: string;
+  competency_id?: number;
+}
+
+interface LearningPath {
+  id: number;
+  title: string;
+  description?: string;
+}
+
 export default function CreateGoalDialog({ 
   open, 
   onOpenChange, 
   planId,
   onSubmit 
 }: CreateGoalDialogProps) {
+  const [selectedCompetencyId, setSelectedCompetencyId] = useState<number | null>(null);
+  
+  // Fetch competencies
+  const { data: competencies = [], isLoading: isLoadingCompetencies } = useQuery({
+    queryKey: ['/api/minimal-development-plans/competencies'],
+    enabled: open, // Only fetch when dialog is open
+  });
+  
+  // Fetch all skills
+  const { data: allSkills = [], isLoading: isLoadingAllSkills } = useQuery({
+    queryKey: ['/api/minimal-development-plans/skills'],
+    enabled: open, // Only fetch when dialog is open
+  });
+  
+  // Fetch skills by competency
+  const { data: filteredSkills = [], isLoading: isLoadingFilteredSkills } = useQuery({
+    queryKey: ['/api/minimal-development-plans/skills/by-competency', selectedCompetencyId],
+    enabled: open && !!selectedCompetencyId, // Only fetch when a competency is selected
+  });
+  
+  // Determine which skills to display
+  const skills = selectedCompetencyId ? filteredSkills : allSkills;
+  
+  // Fetch learning paths
+  const { data: learningPaths = [], isLoading: isLoadingLearningPaths } = useQuery({
+    queryKey: ['/api/minimal-development-plans/learning-paths'],
+    enabled: open, // Only fetch when dialog is open
+  });
+  
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -84,6 +133,39 @@ export default function CreateGoalDialog({
       targetCompletionDate: null,
     },
   });
+  
+  // Reset form when dialog is opened/closed
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        title: "",
+        description: "",
+        status: "not_started",
+        planId,
+        competencyId: null,
+        skillId: null,
+        learningPathId: null,
+        progress: 0,
+        priority: "medium",
+        startDate: null,
+        targetCompletionDate: null,
+      });
+      setSelectedCompetencyId(null);
+    }
+  }, [open, planId, form]);
+  
+  // Handle competency selection
+  useEffect(() => {
+    if (selectedCompetencyId !== form.getValues().competencyId) {
+      form.setValue('skillId', null);
+    }
+  }, [selectedCompetencyId, form]);
+  
+  const handleCompetencyChange = (value: string) => {
+    const numValue = value === "0" ? null : Number(value);
+    setSelectedCompetencyId(numValue);
+    form.setValue('competencyId', numValue);
+  };
 
   const handleSubmit = (values: FormData) => {
     onSubmit(values);
@@ -100,6 +182,7 @@ export default function CreateGoalDialog({
       startDate: null,
       targetCompletionDate: null,
     });
+    setSelectedCompetencyId(null);
   };
 
   return (
@@ -315,8 +398,9 @@ export default function CreateGoalDialog({
                   <FormItem>
                     <FormLabel>Competency</FormLabel>
                     <Select 
-                      onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
+                      onValueChange={handleCompetencyChange} 
                       value={field.value?.toString() || "0"}
+                      disabled={isLoadingCompetencies}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -325,10 +409,11 @@ export default function CreateGoalDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="0">None</SelectItem>
-                        {/* This would be populated from actual competencies */}
-                        <SelectItem value="1">Leadership</SelectItem>
-                        <SelectItem value="2">Communication</SelectItem>
-                        <SelectItem value="3">Problem Solving</SelectItem>
+                        {Array.isArray(competencies) && competencies.map((competency: Competency) => (
+                          <SelectItem key={competency.id} value={competency.id.toString()}>
+                            {competency.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -344,6 +429,7 @@ export default function CreateGoalDialog({
                     <Select 
                       onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
                       value={field.value?.toString() || "0"}
+                      disabled={isLoadingAllSkills || isLoadingFilteredSkills}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -352,10 +438,11 @@ export default function CreateGoalDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="0">None</SelectItem>
-                        {/* This would be populated from actual skills */}
-                        <SelectItem value="1">Active Listening</SelectItem>
-                        <SelectItem value="2">Conflict Resolution</SelectItem>
-                        <SelectItem value="3">Strategic Thinking</SelectItem>
+                        {Array.isArray(skills) && skills.map((skill: Skill) => (
+                          <SelectItem key={skill.id} value={skill.id.toString()}>
+                            {skill.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -371,6 +458,7 @@ export default function CreateGoalDialog({
                     <Select 
                       onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
                       value={field.value?.toString() || "0"}
+                      disabled={isLoadingLearningPaths}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -379,10 +467,11 @@ export default function CreateGoalDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="0">None</SelectItem>
-                        {/* This would be populated from actual learning paths */}
-                        <SelectItem value="1">Leadership Essentials</SelectItem>
-                        <SelectItem value="2">Communication Mastery</SelectItem>
-                        <SelectItem value="3">Strategic Management</SelectItem>
+                        {Array.isArray(learningPaths) && learningPaths.map((path: LearningPath) => (
+                          <SelectItem key={path.id} value={path.id.toString()}>
+                            {path.title}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <FormMessage />

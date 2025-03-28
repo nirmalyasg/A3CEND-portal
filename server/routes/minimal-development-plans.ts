@@ -493,19 +493,33 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       timeBound
     } = req.body;
     
-    // Insert the goal with direct SQL to avoid schema mismatches
+    // Insert the goal with direct SQL to avoid schema mismatches - including competencies, skills, and learning paths
     const insertSql = `
       INSERT INTO development_goals 
       (title, description, plan_id, status, priority, progress, 
        start_date, target_completion_date, completed_date, 
        specific, measurable, achievable, relevant, time_bound,
+       learning_path_id, competency_id, skill_id,
        created_at, updated_at
       ) 
       VALUES 
-      ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now(), now())
+      ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, now(), now())
       RETURNING *
     `;
     
+    // Validate IDs - if they're not valid numbers or are 0, convert to null
+    const validatedLearningPathId = learningPathId && !isNaN(Number(learningPathId)) && Number(learningPathId) > 0 
+      ? Number(learningPathId) 
+      : null;
+    
+    const validatedCompetencyId = competencyId && !isNaN(Number(competencyId)) && Number(competencyId) > 0 
+      ? Number(competencyId) 
+      : null;
+    
+    const validatedSkillId = skillId && !isNaN(Number(skillId)) && Number(skillId) > 0 
+      ? Number(skillId) 
+      : null;
+      
     const params = [
       title || '',
       description || null,
@@ -520,7 +534,10 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       measurable || null,
       achievable || null,
       relevant || null,
-      timeBound || null
+      timeBound || null,
+      validatedLearningPathId,
+      validatedCompetencyId,
+      validatedSkillId
     ];
     
     const result = await db.execute(sql`${sql.raw(insertSql)}` as any);
@@ -574,7 +591,10 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
       measurable,
       achievable,
       relevant,
-      timeBound
+      timeBound,
+      learningPathId,
+      competencyId,
+      skillId
     } = req.body;
     
     // Build update parts and params
@@ -647,6 +667,31 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
       params.push(timeBound || null);
     }
     
+    // Handle relationship IDs
+    if (learningPathId !== undefined) {
+      updateParts.push('learning_path_id = ?');
+      const validatedLearningPathId = learningPathId && !isNaN(Number(learningPathId)) && Number(learningPathId) > 0 
+        ? Number(learningPathId) 
+        : null;
+      params.push(validatedLearningPathId);
+    }
+    
+    if (competencyId !== undefined) {
+      updateParts.push('competency_id = ?');
+      const validatedCompetencyId = competencyId && !isNaN(Number(competencyId)) && Number(competencyId) > 0 
+        ? Number(competencyId) 
+        : null;
+      params.push(validatedCompetencyId);
+    }
+    
+    if (skillId !== undefined) {
+      updateParts.push('skill_id = ?');
+      const validatedSkillId = skillId && !isNaN(Number(skillId)) && Number(skillId) > 0 
+        ? Number(skillId) 
+        : null;
+      params.push(validatedSkillId);
+    }
+    
     // Always update updatedAt
     updateParts.push('updated_at = now()');
     
@@ -712,6 +757,84 @@ router.delete('/goals/:goalId', isAuthenticated, async (req: Request, res: Respo
   } catch (error) {
     console.error('Error deleting development goal:', error);
     res.status(500).json({ success: false, message: 'Failed to delete development goal' });
+  }
+});
+
+// Get all competencies for dropdown
+router.get('/competencies', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    // Fetch all active competency areas
+    const results = await db.execute(sql`
+      SELECT id, name, description 
+      FROM competency_areas 
+      WHERE is_active = true
+      ORDER BY name ASC
+    `);
+    
+    res.json(results.rows);
+  } catch (error) {
+    console.error('Error fetching competencies:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch competencies' });
+  }
+});
+
+// Get all skills for dropdown
+router.get('/skills', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    // Fetch all active skills
+    const results = await db.execute(sql`
+      SELECT id, name, description, competency_id 
+      FROM skills 
+      WHERE is_active = true
+      ORDER BY name ASC
+    `);
+    
+    res.json(results.rows);
+  } catch (error) {
+    console.error('Error fetching skills:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch skills' });
+  }
+});
+
+// Get skills filtered by competency
+router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const competencyId = parseInt(req.params.competencyId);
+    
+    if (isNaN(competencyId)) {
+      return res.status(400).json({ success: false, message: 'Invalid competency ID' });
+    }
+    
+    // Fetch skills for the specified competency
+    const results = await db.execute(sql`
+      SELECT id, name, description 
+      FROM skills 
+      WHERE competency_id = ${competencyId} AND is_active = true
+      ORDER BY name ASC
+    `);
+    
+    res.json(results.rows);
+  } catch (error) {
+    console.error('Error fetching skills by competency:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch skills' });
+  }
+});
+
+// Get all learning paths for dropdown
+router.get('/learning-paths', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    // Fetch all active learning paths
+    const results = await db.execute(sql`
+      SELECT id, title, description 
+      FROM learning_paths 
+      WHERE is_active = true
+      ORDER BY title ASC
+    `);
+    
+    res.json(results.rows);
+  } catch (error) {
+    console.error('Error fetching learning paths:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch learning paths' });
   }
 });
 
