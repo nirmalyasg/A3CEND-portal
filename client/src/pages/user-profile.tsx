@@ -586,6 +586,29 @@ export default function UserProfilePage() {
           
           {/* Main Content Column - 2/3 width on medium+ screens */}
           <div className="md:col-span-2">
+            {/* Banner promoting new assessment analysis page */}
+            <Card className="shadow-md mb-6 border-blue-200 bg-blue-50">
+              <CardContent className="pt-6">
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <FileText className="h-5 w-5 text-blue-600 flex-shrink-0 mt-1" />
+                    <div>
+                      <h3 className="font-medium text-blue-800 mb-1">New Assessment Analysis Tool</h3>
+                      <p className="text-sm text-blue-700">
+                        We've improved our assessment analysis tool! Use our new dedicated page for better PDF processing and insights.
+                      </p>
+                    </div>
+                  </div>
+                  <Button 
+                    onClick={() => window.location.href = '/assessment-analysis'}
+                    className="shrink-0"
+                  >
+                    Go to Assessment Analysis
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+            
             <Card className="shadow-md mb-6">
               <CardHeader>
                 <CardTitle>Development Journey</CardTitle>
@@ -962,12 +985,19 @@ export default function UserProfilePage() {
                                   <div>
                                     <h4 className="font-medium text-amber-800 mb-1">Analysis Needed</h4>
                                     <p className="text-sm text-amber-700 mb-2">
-                                      You've uploaded an assessment, but it hasn't been analyzed yet. Choose an analysis option below.
+                                      You've uploaded an assessment, but it hasn't been analyzed yet. Use our new dedicated assessment analysis page for better results.
                                     </p>
-                                    <div className="mb-2 text-xs text-amber-600">
+                                    <div className="mb-4 text-xs text-amber-600">
                                       <InfoIcon className="h-3 w-3 inline-block mr-1" />
-                                      For larger assessment reports, we recommend using the advanced processing option.
+                                      Our new assessment analysis tool provides better insights and a more streamlined experience.
                                     </div>
+                                    <Button
+                                      onClick={() => window.location.href = '/assessment-analysis'}
+                                      className="w-full"
+                                    >
+                                      <ArrowRight className="mr-2 h-4 w-4" />
+                                      Go to Assessment Analysis
+                                    </Button>
                                   </div>
                                 </div>
                               </div>

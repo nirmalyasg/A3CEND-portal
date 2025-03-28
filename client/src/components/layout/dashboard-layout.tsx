@@ -129,6 +129,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     icon: Trophy,
     items: [
       { to: "/user-profile", label: "My Profile", icon: User },
+      { to: "/assessment-analysis", label: "Assessment Analysis", icon: FileText },
       { to: "/skills", label: "My Skills & Objectives", icon: Award }
     ]
   };
