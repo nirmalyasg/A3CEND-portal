@@ -625,7 +625,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       }
 
       const formData = new FormData();
-      formData.append("document", data.file);
+      formData.append("file", data.file);
       formData.append("title", data.title.trim());
       formData.append("description", data.description?.trim() || "");
       formData.append("category", data.category.trim());
