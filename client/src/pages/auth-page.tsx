@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form";
 import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 export default function AuthPage() {
   const [location, navigate] = useLocation();
