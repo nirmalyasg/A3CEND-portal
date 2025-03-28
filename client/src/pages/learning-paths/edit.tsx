@@ -92,11 +92,12 @@ export default function EditLearningPathPage() {
     mutationFn: async (data: FormData) => {
       if (!pathId) throw new Error('Learning path ID is required');
       
-      const result = await apiRequest("PATCH", `/api/learning-paths/${pathId}`, data, {});
-      if (!result.ok) {
-        throw new Error(result.error || "Failed to update learning path");
-      }
-      return result.data;
+      const result = await apiRequest(`/api/learning-paths/${pathId}`, {
+        method: "PATCH",
+        body: JSON.stringify(data)
+      });
+      
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/learning-paths"] });

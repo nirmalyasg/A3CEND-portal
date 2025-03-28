@@ -29,6 +29,7 @@ import CoachingProfilePage from "@/pages/coaching-profile";
 import LearningPathsPage from "@/pages/learning-paths-page";
 import { CreateLearningPath } from "@/pages/learning-paths/CreateLearningPath";
 import LearningPathDetails from "@/pages/learning-paths/LearningPathDetails";
+import EditLearningPathPage from "@/pages/learning-paths/edit";
 import SkillsPage from "@/pages/skills-page";
 import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
@@ -100,6 +101,7 @@ function AppRoutes() {
       <Route path="/coaching/sessions" element={<ProtectedRoute><CoachingSessionsPage /></ProtectedRoute>} />
       <Route path="/learning-paths" element={<ProtectedRoute><LearningPathsPage /></ProtectedRoute>} />
       <Route path="/learning-paths/create" element={<ProtectedRoute><CreateLearningPath /></ProtectedRoute>} />
+      <Route path="/learning-paths/edit/:id" element={<ProtectedRoute>{withRouteParams(EditLearningPathPage)()}</ProtectedRoute>} />
       <Route path="/learning-paths/:id" element={<ProtectedRoute>{withRouteParams(LearningPathDetails)()}</ProtectedRoute>} />
       <Route path="/skills" element={<ProtectedRoute><SkillsPage /></ProtectedRoute>} />
       <Route path="/skill-framework" element={<ProtectedRoute><SkillFrameworkPage /></ProtectedRoute>} />
