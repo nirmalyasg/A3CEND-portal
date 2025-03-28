@@ -221,36 +221,52 @@ export default function HomePage() {
     <DashboardLayout>
       <div className="p-6 space-y-6">
         {/* Welcome Card */}
-        <Card className="bg-gradient-to-br from-primary/10 via-background to-background border-0">
-          <CardContent className="p-6">
-            <div className="grid gap-6 md:grid-cols-2">
+        <Card className="bg-gradient-to-br from-primary/20 via-primary/5 to-background border-0 shadow-md overflow-hidden relative">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full -mr-16 -mt-16 z-0"></div>
+          <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/10 rounded-full -ml-12 -mb-12 z-0"></div>
+          <CardContent className="p-8 relative z-10">
+            <div className="grid gap-8 md:grid-cols-2">
               <div>
-                <h2 className="text-2xl font-bold tracking-tight">{user?.displayName}</h2>
-                <p className="text-muted-foreground">{user?.username}</p>
-                <div className="mt-4 space-y-2">
-                  <div className="text-sm">
-                    <span className="font-medium">Role:</span>{" "}
-                    <Badge variant="outline" className="capitalize">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="bg-white p-2 rounded-full shadow-sm">
+                    <UserIcon className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+                      {user?.displayName}
+                    </h2>
+                    <p className="text-muted-foreground text-sm">{user?.username}</p>
+                  </div>
+                </div>
+                <div className="mt-6 space-y-3 ml-2">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="capitalize border-primary/20 bg-primary/5 text-primary">
                       {user?.isAdmin ? "Admin" : "Learner"}
                     </Badge>
+                    <span className="text-sm text-muted-foreground">
+                      Member since {new Date(user?.createdAt ?? "").toLocaleDateString()}
+                    </span>
                   </div>
-                  <div className="text-sm">
-                    <span className="font-medium">Member Since:</span>{" "}
-                    <span className="text-muted-foreground">
-                      {new Date(user?.createdAt ?? "").toLocaleDateString()}
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle className="h-4 w-4 text-primary/70" />
+                    <span>
+                      {enrollments?.filter((e) => e.progress === 100).length || 0} courses completed
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Progress Overview */}
-              <div>
-                <h3 className="font-semibold mb-4">Learning Progress</h3>
+              <div className="bg-white p-5 rounded-xl shadow-sm">
+                <h3 className="font-semibold mb-4 flex items-center gap-2">
+                  <Target className="h-5 w-5 text-primary" />
+                  <span>Learning Progress</span>
+                </h3>
                 <div className="space-y-4">
                   <div>
                     <div className="flex justify-between text-sm mb-2">
-                      <span>Course Completion</span>
-                      <span className="font-medium">
+                      <span className="text-muted-foreground">Course Completion</span>
+                      <span className="font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
                         {Math.round(
                           (enrollments?.filter((e) => e.progress === 100).length || 0) /
                             (enrollments?.length || 1) *
@@ -264,8 +280,13 @@ export default function HomePage() {
                         (enrollments?.length || 1) *
                         100
                       }
-                      className="h-2"
+                      className="h-2 bg-primary/10"
                     />
+                  </div>
+                  
+                  <div className="mt-4 flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Active Enrollments</span>
+                    <span className="font-medium">{enrollments?.length || 0} courses</span>
                   </div>
                 </div>
               </div>
@@ -274,29 +295,29 @@ export default function HomePage() {
         </Card>
 
         {/* Quick Actions */}
-        <div className="grid gap-4 md:grid-cols-4">
-          <Button asChild variant="outline" className="h-20">
-            <Link to="/courses" className="flex items-center justify-center gap-2">
-              <BookOpen className="h-5 w-5" />
-              <span>Browse Courses</span>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Button asChild variant="outline" className="h-20 card-hover bg-white">
+            <Link to="/courses" className="flex items-center justify-center gap-3">
+              <div className="bg-primary/10 p-2 rounded-full">
+                <BookOpen className="h-5 w-5 text-primary" />
+              </div>
+              <span className="font-medium">Browse Courses</span>
             </Link>
           </Button>
-          <Button asChild variant="outline" className="h-20">
-            <Link to="/skills" className="flex items-center justify-center gap-2">
-              <Award className="h-5 w-5" />
-              <span>View Skills</span>
+          <Button asChild variant="outline" className="h-20 card-hover bg-white">
+            <Link to="/learning-paths" className="flex items-center justify-center gap-3">
+              <div className="bg-primary/10 p-2 rounded-full">
+                <GraduationCap className="h-5 w-5 text-primary" />
+              </div>
+              <span className="font-medium">Learning Paths</span>
             </Link>
           </Button>
-          <Button asChild variant="outline" className="h-20">
-            <Link to="/learning-paths" className="flex items-center justify-center gap-2">
-              <GraduationCap className="h-5 w-5" />
-              <span>Learning Paths</span>
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-20">
-            <Link to="/user-profile" className="flex items-center justify-center gap-2">
-              <UserIcon className="h-5 w-5" />
-              <span>My Profile</span>
+          <Button asChild variant="outline" className="h-20 card-hover bg-white">
+            <Link to="/user-profile" className="flex items-center justify-center gap-3">
+              <div className="bg-primary/10 p-2 rounded-full">
+                <UserIcon className="h-5 w-5 text-primary" />
+              </div>
+              <span className="font-medium">My Profile</span>
             </Link>
           </Button>
         </div>
@@ -304,98 +325,136 @@ export default function HomePage() {
         {/* Learning Components */}
         <div className="grid gap-6 md:grid-cols-2">
           {/* Current Courses */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Timer className="h-5 w-5" />
-                My Courses
+          <Card className="border border-primary/10 shadow-sm">
+            <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent pb-4 border-b border-primary/5">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <div className="bg-white p-1.5 rounded-md shadow-sm">
+                  <BookOpen className="h-5 w-5 text-primary" />
+                </div>
+                <span>My Courses</span>
               </CardTitle>
               <CardDescription>Your active course enrollments</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
+            <CardContent className="p-6">
+              <div className="space-y-5">
                 {userComponents?.courses && userComponents.courses.length > 0 ? (
                   userComponents.courses.map((course) => (
-                    <div key={course.id} className="space-y-1.5">
-                      <div className="flex justify-between text-sm">
+                    <div key={course.id} className="bg-white p-4 rounded-lg border border-primary/5 hover:shadow-md transition-shadow">
+                      <div className="flex justify-between items-start mb-3">
                         <Link
                           to={`/courses/${course.id}`}
-                          className="hover:text-primary transition-colors font-medium"
+                          className="hover:text-primary transition-colors font-medium text-base"
                         >
                           {course.title}
                         </Link>
-                        <Badge variant="secondary">
+                        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">
                           {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
                         </Badge>
                       </div>
-                      <Progress
-                        value={enrollments?.find((e) => e.courseId === course.id)?.progress || 0}
-                        className="h-1.5"
-                      />
+                      <div className="space-y-2">
+                        <Progress
+                          value={enrollments?.find((e) => e.courseId === course.id)?.progress || 0}
+                          className="h-2 bg-primary/10"
+                        />
+                        <div className="flex justify-between text-xs text-muted-foreground">
+                          <span>Progress</span>
+                          <span>{course.difficulty}</span>
+                        </div>
+                      </div>
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted-foreground">No courses currently assigned</p>
+                  <div className="text-center py-8">
+                    <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
+                      <BookOpen className="h-6 w-6 text-primary/70" />
+                    </div>
+                    <p className="text-muted-foreground">No courses currently assigned</p>
+                    <Button asChild variant="link" className="mt-2">
+                      <Link to="/courses">Browse available courses</Link>
+                    </Button>
+                  </div>
                 )}
               </div>
             </CardContent>
           </Card>
 
           {/* Upcoming Activities */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                Upcoming Activities
+          <Card className="border border-primary/10 shadow-sm">
+            <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent pb-4 border-b border-primary/5">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <div className="bg-white p-1.5 rounded-md shadow-sm">
+                  <Calendar className="h-5 w-5 text-primary" />
+                </div>
+                <span>Upcoming Activities</span>
               </CardTitle>
               <CardDescription>Your scheduled assessments and webinars</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
+            <CardContent className="p-6">
+              <div className="space-y-6">
                 {userComponents?.assessments && userComponents.assessments.length > 0 && (
-                  <div className="space-y-3">
-                    <h4 className="font-medium flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4" />
-                      Pending Assessments
-                    </h4>
-                    {userComponents.assessments.map((assessment) => (
-                      <div key={assessment.id} className="flex justify-between items-center">
-                        <div>
-                          <p className="font-medium">{assessment.title}</p>
-                          <p className="text-sm text-muted-foreground">{assessment.description}</p>
-                        </div>
-                        <Link to={`/assessments/${assessment.id}`}>
-                          <Button variant="outline" size="sm">Start</Button>
-                        </Link>
+                  <div className="space-y-4">
+                    <h4 className="font-medium flex items-center gap-2 text-base">
+                      <div className="bg-primary/5 p-1 rounded-md">
+                        <GraduationCap className="h-4 w-4 text-primary" />
                       </div>
-                    ))}
+                      <span>Pending Assessments</span>
+                    </h4>
+                    <div className="grid gap-3">
+                      {userComponents.assessments.map((assessment) => (
+                        <div key={assessment.id} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
+                          <div>
+                            <p className="font-medium">{assessment.title}</p>
+                            <p className="text-sm text-muted-foreground line-clamp-1">{assessment.description}</p>
+                          </div>
+                          <Link to={`/assessments/${assessment.id}`}>
+                            <Button variant="outline" size="sm" className="border-primary/20 hover:bg-primary/5 hover:text-primary">
+                              Start
+                            </Button>
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
                 {userComponents?.webinars && userComponents.webinars.length > 0 && (
-                  <div className="space-y-3">
-                    <h4 className="font-medium flex items-center gap-2">
-                      <Video className="h-4 w-4" />
-                      Upcoming Webinars
-                    </h4>
-                    {userComponents.webinars.map((webinar) => (
-                      <div key={webinar.id} className="flex justify-between items-center">
-                        <div>
-                          <p className="font-medium">{webinar.title}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {new Date(webinar.scheduledAt).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <Link to={`/webinars/${webinar.id}`}>
-                          <Button variant="outline" size="sm">Join</Button>
-                        </Link>
+                  <div className="space-y-4">
+                    <h4 className="font-medium flex items-center gap-2 text-base">
+                      <div className="bg-primary/5 p-1 rounded-md">
+                        <Video className="h-4 w-4 text-primary" />
                       </div>
-                    ))}
+                      <span>Upcoming Webinars</span>
+                    </h4>
+                    <div className="grid gap-3">
+                      {userComponents.webinars.map((webinar) => (
+                        <div key={webinar.id} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
+                          <div>
+                            <p className="font-medium">{webinar.title}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {new Date(webinar.scheduledAt).toLocaleDateString()} - {webinar.format}
+                            </p>
+                          </div>
+                          <Link to={`/webinars/${webinar.id}`}>
+                            <Button variant="outline" size="sm" className="border-primary/20 hover:bg-primary/5 hover:text-primary">
+                              Join
+                            </Button>
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
                 {(!userComponents?.assessments?.length && !userComponents?.webinars?.length) && (
-                  <p className="text-sm text-muted-foreground">No upcoming activities</p>
+                  <div className="text-center py-8">
+                    <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
+                      <Calendar className="h-6 w-6 text-primary/70" />
+                    </div>
+                    <p className="text-muted-foreground">No upcoming activities</p>
+                    <Button asChild variant="link" className="mt-2">
+                      <Link to="/assessments">Browse assessments</Link>
+                    </Button>
+                  </div>
                 )}
               </div>
             </CardContent>
