@@ -1,218 +1,155 @@
-import React, { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { CheckCircle, AlertTriangle, Info } from "lucide-react";
-
-// Helper function to create API requests
-const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
-  const response = await fetch(endpoint, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    }
-  });
-  
-  return await response.json();
-};
+import { useState, useEffect } from 'react';
+import { useParams } from 'wouter';
+import { 
+  Card,
+  CardContent, 
+  CardHeader, 
+  CardTitle
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
 
 export default function AssessmentInsightsTest() {
-  const [documentText, setDocumentText] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [userId, setUserId] = useState<number>(21);
+  const [data, setData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [results, setResults] = useState<any | null>(null);
-  const [openaiStatus, setOpenaiStatus] = useState<"unknown" | "checking" | "available" | "unavailable">("unknown");
 
-  // Test OpenAI configuration
-  const checkOpenAI = async () => {
-    setOpenaiStatus("checking");
-    try {
-      const response = await apiRequest("/api/debug-assessment/test-openai");
-      setOpenaiStatus(response.success ? "available" : "unavailable");
-    } catch (err) {
-      console.error("Error checking OpenAI:", err);
-      setOpenaiStatus("unavailable");
-    }
-  };
-  
-  // Test document analysis
-  const analyzeDocument = async () => {
-    if (!documentText.trim()) {
-      setError("Please enter document text to analyze");
-      return;
-    }
-    
+  const fetchInsights = async () => {
     setIsLoading(true);
     setError(null);
-    setResults(null);
     
     try {
-      const response = await apiRequest("/api/debug-assessment/test-analysis", {
-        method: "POST",
-        body: JSON.stringify({ text: documentText })
-      });
+      const response = await fetch(`/api/user-assessment-insights/${userId}/assessment-insights`);
+      const jsonData = await response.json();
       
-      if (response.success) {
-        setResults(response.data);
+      console.log('API Response:', jsonData);
+      
+      if (jsonData.success) {
+        setData(jsonData.data);
       } else {
-        setError(response.error || "Analysis failed");
+        setError(jsonData.error || 'Unknown error occurred');
       }
     } catch (err) {
-      console.error("Error analyzing document:", err);
-      setError("An error occurred while communicating with the server");
+      console.error('Error fetching insights:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="container max-w-4xl mx-auto py-8">
-      <h1 className="text-3xl font-bold mb-2">Assessment Insights Debug Tool</h1>
-      <p className="text-gray-500 mb-6">Admin tool for testing assessment document analysis</p>
-      
-      <div className="mb-6">
-        <Button 
-          onClick={checkOpenAI} 
-          variant="outline" 
-          className="mb-2"
-          disabled={openaiStatus === "checking"}
-        >
-          {openaiStatus === "checking" ? (
-            <>
-              <LoadingSpinner size="sm" className="mr-2" />
-              Checking OpenAI...
-            </>
-          ) : "Check OpenAI Configuration"}
-        </Button>
-        
-        {openaiStatus === "available" && (
-          <Alert className="bg-green-50 border-green-200">
-            <CheckCircle className="h-4 w-4 text-green-600" />
-            <AlertTitle>OpenAI Connection Available</AlertTitle>
-            <AlertDescription>
-              The system can successfully communicate with OpenAI.
-            </AlertDescription>
-          </Alert>
-        )}
-        
-        {openaiStatus === "unavailable" && (
-          <Alert className="bg-red-50 border-red-200">
-            <AlertTriangle className="h-4 w-4 text-red-600" />
-            <AlertTitle>OpenAI Connection Unavailable</AlertTitle>
-            <AlertDescription>
-              The system cannot communicate with OpenAI. Check API key configuration.
-            </AlertDescription>
-          </Alert>
-        )}
-      </div>
-      
+    <div className="container mx-auto p-4">
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>Test Document Analysis</CardTitle>
-          <CardDescription>Paste assessment text to analyze it directly</CardDescription>
+          <CardTitle>Assessment Insights Test</CardTitle>
         </CardHeader>
         <CardContent>
-          <Textarea
-            placeholder="Paste the assessment document content here..."
-            className="min-h-[200px]"
-            value={documentText}
-            onChange={(e) => setDocumentText(e.target.value)}
-          />
-        </CardContent>
-        <CardFooter className="flex justify-between">
-          <div>
-            <span className="text-xs text-gray-500">
-              {documentText.length} characters ({Math.round(documentText.length / 4)} tokens approx)
-            </span>
+          <div className="flex gap-4 mb-4">
+            <input
+              type="number"
+              value={userId}
+              onChange={(e) => setUserId(parseInt(e.target.value) || 0)}
+              className="border p-2 rounded"
+              placeholder="User ID"
+            />
+            <Button onClick={fetchInsights} disabled={isLoading}>
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Loading...
+                </>
+              ) : (
+                'Fetch Insights'
+              )}
+            </Button>
           </div>
-          <Button 
-            onClick={analyzeDocument} 
-            disabled={isLoading || !documentText.trim()}
-          >
-            {isLoading ? (
-              <>
-                <LoadingSpinner size="sm" className="mr-2" />
-                Analyzing...
-              </>
-            ) : "Analyze Document"}
-          </Button>
-        </CardFooter>
-      </Card>
-      
-      {error && (
-        <Alert className="mb-6 bg-red-50 border-red-200">
-          <AlertTriangle className="h-4 w-4 text-red-600" />
-          <AlertTitle>Analysis Error</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      
-      {results && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Analysis Results</CardTitle>
-            <CardDescription>
-              Insights extracted from the document
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-medium mb-2">Summary</h3>
-                <p className="text-gray-700">{results.summary}</p>
-              </div>
-              
-              <Separator />
-              
-              <div>
-                <h3 className="text-lg font-medium mb-2">Strengths</h3>
-                <div className="space-y-2">
-                  {results.strengths.map((strength: string, index: number) => (
-                    <div key={index} className="flex items-start">
-                      <Badge variant="outline" className="bg-green-50 text-green-700 mr-2">Strength</Badge>
-                      <p>{strength}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              
-              <Separator />
-              
-              <div>
-                <h3 className="text-lg font-medium mb-2">Development Areas</h3>
-                <div className="space-y-2">
-                  {results.developmentAreas.map((area: string, index: number) => (
-                    <div key={index} className="flex items-start">
-                      <Badge variant="outline" className="bg-amber-50 text-amber-700 mr-2">Development</Badge>
-                      <p>{area}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              
-              <Separator />
-              
-              <div>
-                <h3 className="text-lg font-medium mb-2">Recommendations</h3>
-                <div className="space-y-2">
-                  {results.recommendations.map((rec: string, index: number) => (
-                    <div key={index} className="flex items-start">
-                      <Badge variant="outline" className="bg-blue-50 text-blue-700 mr-2">Action</Badge>
-                      <p>{rec}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          
+          {error && (
+            <div className="bg-red-100 border border-red-300 text-red-700 p-4 rounded mb-4">
+              {error}
             </div>
-          </CardContent>
-        </Card>
-      )}
+          )}
+          
+          {data && (
+            <div className="bg-gray-50 p-4 rounded max-h-[600px] overflow-auto">
+              <h3 className="font-bold mb-2">Summary</h3>
+              <p className="mb-4">{data.summary}</p>
+              
+              <h3 className="font-bold mb-2">Strengths</h3>
+              {data.strengths?.length ? (
+                <ul className="list-disc pl-5 mb-4">
+                  {data.strengths.map((s: string, i: number) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mb-4">No strengths found</p>
+              )}
+              
+              <h3 className="font-bold mb-2">Development Areas</h3>
+              {data.developmentAreas?.length ? (
+                <ul className="list-disc pl-5 mb-4">
+                  {data.developmentAreas.map((a: string, i: number) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mb-4">No development areas found</p>
+              )}
+              
+              <h3 className="font-bold mb-2">Blind Spots</h3>
+              {data.blindSpots?.length ? (
+                <ul className="list-disc pl-5 mb-4">
+                  {data.blindSpots.map((s: string, i: number) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mb-4">No blind spots found</p>
+              )}
+              
+              <h3 className="font-bold mb-2">Hidden Strengths</h3>
+              {data.hiddenStrengths?.length ? (
+                <ul className="list-disc pl-5 mb-4">
+                  {data.hiddenStrengths.map((s: string, i: number) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mb-4">No hidden strengths found</p>
+              )}
+              
+              <h3 className="font-bold mb-2">Top Gaps</h3>
+              {data.topGaps?.length ? (
+                <ul className="list-disc pl-5 mb-4">
+                  {data.topGaps.map((gap: any, i: number) => (
+                    <li key={i}>
+                      <strong>{gap.competency}</strong> ({gap.category}): 
+                      Self: {gap.selfRating.toFixed(1)}, 
+                      Others: {gap.othersRating.toFixed(1)}, 
+                      Gap: {gap.gap.toFixed(1)}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mb-4">No significant gaps found</p>
+              )}
+              
+              <h3 className="font-bold mb-2">Recommendations</h3>
+              {data.recommendations?.length ? (
+                <ul className="list-disc pl-5">
+                  {data.recommendations.map((r: string, i: number) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No recommendations found</p>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

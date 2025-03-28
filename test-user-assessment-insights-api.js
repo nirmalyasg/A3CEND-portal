@@ -4,7 +4,7 @@
  */
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:5000';
-const USER_ID = 21; // Using a valid user ID from the current session
+const USER_ID = 21; // User with assessment data
 
 async function testUserAssessmentInsightsAPI() {
   try {

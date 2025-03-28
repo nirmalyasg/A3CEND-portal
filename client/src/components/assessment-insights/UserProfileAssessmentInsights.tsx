@@ -377,31 +377,75 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
                 <p className="text-sm text-gray-700">{aiAnalysis.summary}</p>
               </div>
               
-              {/* Strength Analysis */}
+              {/* Strengths Section */}
               <div>
                 <h4 className="text-sm font-semibold mb-2 flex items-center">
                   <TrendingUp className="h-4 w-4 mr-2 text-green-500" />
-                  Strength Analysis
+                  Strengths
                 </h4>
-                <p className="text-sm text-gray-700">{aiAnalysis.strengthAnalysis}</p>
+                {insights?.strengths?.length > 0 ? (
+                  <div className="space-y-2">
+                    {insights.strengths.map((strength, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <ChevronRight className="h-4 w-4 mt-0.5 text-green-500 flex-shrink-0" />
+                        <p className="text-sm">{strength}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No strength data available</p>
+                )}
               </div>
               
-              {/* Development Analysis */}
+              {/* Development Areas Section */}
               <div>
                 <h4 className="text-sm font-semibold mb-2 flex items-center">
                   <TrendingDown className="h-4 w-4 mr-2 text-amber-500" />
-                  Development Analysis
+                  Development Areas
                 </h4>
-                <p className="text-sm text-gray-700">{aiAnalysis.developmentAnalysis}</p>
+                {insights?.developmentAreas?.length > 0 ? (
+                  <div className="space-y-2">
+                    {insights.developmentAreas.map((area, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <ChevronRight className="h-4 w-4 mt-0.5 text-amber-500 flex-shrink-0" />
+                        <p className="text-sm">{area}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No development areas identified</p>
+                )}
               </div>
               
-              {/* Gap Analysis */}
+              {/* Competency Gaps Section */}
               <div>
                 <h4 className="text-sm font-semibold mb-2 flex items-center">
                   <BarChart2 className="h-4 w-4 mr-2 text-blue-500" />
-                  Gap Analysis
+                  Competency Gaps
                 </h4>
-                <p className="text-sm text-gray-700">{aiAnalysis.gapAnalysis}</p>
+                {topGaps?.length > 0 ? (
+                  <div className="space-y-3">
+                    {topGaps.map((gap, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <Badge 
+                          variant={gap.gap > 0 ? "destructive" : "default"}
+                          className="mt-0.5 flex-shrink-0"
+                        >
+                          {gap.gap > 0 ? '+' : ''}{gap.gap.toFixed(1)}
+                        </Badge>
+                        <div>
+                          <p className="text-sm font-medium">{gap.competency}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Self: {gap.selfRating.toFixed(1)} | Others: {gap.othersRating.toFixed(1)} 
+                            {gap.gap > 0 ? " (Potential blind spot)" : " (Hidden strength)"}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No significant competency gaps identified</p>
+                )}
               </div>
               
               {/* Recommendations */}

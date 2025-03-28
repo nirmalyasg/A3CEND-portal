@@ -147,31 +147,67 @@ function formatAssessmentData(responses: AssessmentResponse[]) {
   const selfResponse = responses.find(r => r.isSelfAssessment);
   const otherResponses = responses.filter(r => !r.isSelfAssessment);
   
-  // Extract self assessment competency scores
+  // Extract self assessment competency scores, keyed by question ID
+  const selfScoresByQuestionId: Record<string, any> = {};
   const selfScores = selfResponse?.responseData?.answers?.reduce((acc, answer) => {
     // Check if it's a numeric rating
     if (typeof answer.answer === 'number') {
-      acc[answer.category || answer.question] = answer.answer;
+      // Save both by category/question name and by question ID for better matching
+      const competencyKey = answer.category || answer.question || `Question ${answer.questionId}`;
+      acc[competencyKey] = answer.answer;
+      
+      // Store detailed answer data by question ID for exact matching
+      if (answer.questionId) {
+        selfScoresByQuestionId[answer.questionId] = {
+          score: answer.answer,
+          category: answer.category || '',
+          question: answer.question || '',
+          questionId: answer.questionId
+        };
+      }
     }
     return acc;
   }, {} as Record<string, number>) || {};
   
-  // Extract others' assessment competency scores and calculate averages
+  // Extract others' assessment competency scores by question ID
+  const otherScoresByQuestionId: Record<string, any> = {};
   const otherScores: Record<string, number> = {};
   const competencyResponseCounts: Record<string, number> = {};
+  
+  // Store individual answers by question ID
+  const allAnswersByQuestionId: Record<string, Array<any>> = {};
   
   otherResponses.forEach(response => {
     response.responseData?.answers?.forEach(answer => {
       if (typeof answer.answer === 'number') {
-        const competencyKey = answer.category || answer.question;
+        const competencyKey = answer.category || answer.question || `Question ${answer.questionId}`;
         
+        // Initialize if first time seeing this competency
         if (!otherScores[competencyKey]) {
           otherScores[competencyKey] = 0;
           competencyResponseCounts[competencyKey] = 0;
         }
         
+        // Add to total for averaging
         otherScores[competencyKey] += answer.answer;
         competencyResponseCounts[competencyKey]++;
+        
+        // Store by question ID for exact matching
+        if (answer.questionId) {
+          // Initialize arrays if needed
+          if (!allAnswersByQuestionId[answer.questionId]) {
+            allAnswersByQuestionId[answer.questionId] = [];
+          }
+          
+          // Add this answer to the collection
+          allAnswersByQuestionId[answer.questionId].push({
+            score: answer.answer,
+            category: answer.category || '',
+            question: answer.question || '',
+            questionId: answer.questionId,
+            respondentId: response.respondentId
+          });
+        }
       }
     });
   });
@@ -183,12 +219,59 @@ function formatAssessmentData(responses: AssessmentResponse[]) {
     }
   });
   
+  // Calculate averages by question ID
+  Object.keys(allAnswersByQuestionId).forEach(questionId => {
+    const answers = allAnswersByQuestionId[questionId];
+    if (answers.length > 0) {
+      const total = answers.reduce((sum, ans) => sum + ans.score, 0);
+      const average = parseFloat((total / answers.length).toFixed(2));
+      
+      otherScoresByQuestionId[questionId] = {
+        score: average,
+        category: answers[0].category,
+        question: answers[0].question,
+        questionId: questionId,
+        answerCount: answers.length
+      };
+    }
+  });
+  
+  // Calculate competency gaps by question ID
+  const competencyGaps: any[] = [];
+  
+  // Process question-specific gaps
+  Object.keys(selfScoresByQuestionId).forEach(questionId => {
+    if (otherScoresByQuestionId[questionId]) {
+      const self = selfScoresByQuestionId[questionId];
+      const others = otherScoresByQuestionId[questionId];
+      
+      const gap = parseFloat((self.score - others.score).toFixed(2));
+      const category = self.category || others.category || 'Uncategorized';
+      const competency = self.question || others.question || `Question ${questionId}`;
+      
+      competencyGaps.push({
+        questionId,
+        competency,
+        category,
+        selfRating: self.score,
+        othersRating: others.score,
+        gap,
+        absoluteGap: Math.abs(gap)
+      });
+    }
+  });
+  
+  // Sort gaps by absolute gap size (largest first)
+  competencyGaps.sort((a, b) => b.absoluteGap - a.absoluteGap);
+  
   // Return formatted data for analysis
   return {
     hasSelfAssessment: Object.keys(selfScores).length > 0,
     hasOtherAssessments: Object.keys(otherScores).length > 0,
     selfScores,
     otherScores,
+    competencyGaps: competencyGaps.slice(0, 5), // Top 5 gaps
+    
     // Include some metadata about the assessment
     metadata: {
       totalResponses: responses.length,
@@ -240,19 +323,27 @@ function buildAnalysisPrompt(
   
   // Add comparison analysis sections conditionally
   if (hasSelfAssessment && hasOtherAssessments) {
-    prompt += 
-      "  \"blindSpots\": [\"Competency where self-rating significantly exceeds others' ratings\", ...],\n" +
-      "  \"hiddenStrengths\": [\"Competency where others' ratings significantly exceed self-rating\", ...],\n" +
-      "  \"topGaps\": [\n" +
-      "    {\n" +
-      "      \"competency\": \"Name of the competency\",\n" +
-      "      \"category\": \"Category or area the competency belongs to\",\n" +
-      "      \"selfRating\": 4.5,\n" +
-      "      \"othersRating\": 3.2,\n" +
-      "      \"gap\": 1.3\n" +
-      "    },\n" +
-      "    ...\n" +
-      "  ],\n";
+    // If we already have competency gaps calculated, use them directly
+    if (formattedData.competencyGaps && formattedData.competencyGaps.length > 0) {
+      prompt += 
+        "  \"blindSpots\": [\"Competency where self-rating significantly exceeds others' ratings\", ...],\n" +
+        "  \"hiddenStrengths\": [\"Competency where others' ratings significantly exceed self-rating\", ...],\n" +
+        "  \"topGaps\": " + JSON.stringify(formattedData.competencyGaps, null, 2) + ",\n";
+    } else {
+      prompt += 
+        "  \"blindSpots\": [\"Competency where self-rating significantly exceeds others' ratings\", ...],\n" +
+        "  \"hiddenStrengths\": [\"Competency where others' ratings significantly exceed self-rating\", ...],\n" +
+        "  \"topGaps\": [\n" +
+        "    {\n" +
+        "      \"competency\": \"Name of the competency\",\n" +
+        "      \"category\": \"Category or area the competency belongs to\",\n" +
+        "      \"selfRating\": 4.5,\n" +
+        "      \"othersRating\": 3.2,\n" +
+        "      \"gap\": 1.3\n" +
+        "    },\n" +
+        "    ...\n" +
+        "  ],\n";
+    }
   } else {
     prompt += 
       "  \"blindSpots\": [],\n" +
@@ -263,8 +354,8 @@ function buildAnalysisPrompt(
   prompt += 
     "  \"recommendations\": [\"Specific development recommendation 1\", \"Recommendation 2\", ...]\n" +
     "}\n\n" +
-    "For the topGaps array, include up to 5 competencies with the largest absolute gap values (both positive and negative). " +
-    "Sort them by the absolute gap size (largest first).\n\n" +
+    "For the topGaps array, use the provided competency gaps which represent significant differences between self and others' ratings. " +
+    "Positive gaps indicate potential blind spots (self rates higher), negative gaps indicate hidden strengths (others rate higher).\n\n" +
     "Limit text arrays to 3-5 items, focusing on the most significant insights. " +
     "Be specific about the competency names and actionable in your recommendations.";
   
