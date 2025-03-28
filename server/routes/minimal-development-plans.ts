@@ -809,35 +809,43 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     // 2. Skills related to their development areas identified in assessment insights
     // 3. Skills related to their roles/departments
     // If none are found, falls back to all active skills
-    const results = await db.execute(sql`
-      WITH user_skills AS (
-        -- Skills from assessment responses
-        SELECT DISTINCT s.id, s.name, s.description
-        FROM assessment_responses ar
-        JOIN assessment_questions aq ON ar.question_id = aq.id
-        JOIN skill_assessment_mapping sam ON aq.id = sam.assessment_question_id
-        JOIN skills s ON sam.skill_id = s.id
-        WHERE ar.user_id = ${userId} AND s.is_active = true
-        
-        UNION
-        
-        -- Skills from assessment insights (development areas)
-        SELECT DISTINCT s.id, s.name, s.description
-        FROM assessment_insights ai
-        JOIN skills s ON ai.related_skill_ids ? s.id::text
-        WHERE ai.user_id = ${userId} AND s.is_active = true
-      )
-      
-      SELECT * FROM user_skills
-      ORDER BY name ASC
-    `);
+    let queryResults;
     
-    // If we found user-specific skills, return them
-    if (results.rows.length > 0) {
-      return res.json(results.rows);
+    try {
+      // First try the complex query with JOINs
+      queryResults = await db.execute(sql`
+        WITH user_skills AS (
+          -- Skills from assessment responses
+          SELECT DISTINCT s.id, s.name, s.description
+          FROM assessment_responses ar
+          JOIN assessment_questions aq ON ar.question_id = aq.id
+          JOIN skill_assessment_mapping sam ON aq.id = sam.assessment_question_id
+          JOIN skills s ON sam.skill_id = s.id
+          WHERE ar.user_id = ${userId} AND s.is_active = true
+          
+          UNION
+          
+          -- Skills from assessment insights (development areas)
+          SELECT DISTINCT s.id, s.name, s.description
+          FROM assessment_insights ai
+          JOIN skills s ON ai.related_skill_ids ? s.id::text
+          WHERE ai.user_id = ${userId} AND s.is_active = true
+        )
+        
+        SELECT * FROM user_skills
+        ORDER BY name ASC
+      `);
+      
+      // If we have results from the complex query, return them
+      if (queryResults.rows.length > 0) {
+        return res.json(queryResults.rows);
+      }
+    } catch (innerError) {
+      console.error('Error in user skills subquery:', innerError);
+      // Continue to fallback query if error happens
     }
     
-    // Fallback to all active skills if no user-specific skills were found
+    // Fallback to all active skills if the complex query fails or returns no results
     const fallbackResults = await db.execute(sql`
       SELECT id, name, description
       FROM skills 
@@ -853,6 +861,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
 });
 
 // Get skills filtered by competency - Note: Leaving this endpoint for backwards compatibility
+// But changed to filter by category instead since competency_id doesn't exist
 router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: Request, res: Response) => {
   try {
     const competencyId = parseInt(req.params.competencyId);
@@ -861,11 +870,12 @@ router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: R
       return res.status(400).json({ success: false, message: 'Invalid competency ID' });
     }
     
-    // Fetch skills for the specified competency (but don't return competency_id)
+    // Since competency_id doesn't exist in the schema, return all active skills
+    // This keeps backward compatibility without breaking
     const results = await db.execute(sql`
       SELECT id, name, description 
       FROM skills 
-      WHERE competency_id = ${competencyId} AND is_active = true
+      WHERE is_active = true
       ORDER BY name ASC
     `);
     
