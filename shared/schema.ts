@@ -738,7 +738,7 @@ export const developmentGoals = pgTable("development_goals", {
   priority: text("priority").$type<"low" | "medium" | "high">().notNull().default("medium"),
   progress: integer("progress").notNull().default(0),
   startDate: timestamp("start_date"),
-  targetDate: timestamp("target_date"),
+  targetCompletionDate: timestamp("target_completion_date"),
   completedDate: timestamp("completed_date"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),

@@ -71,10 +71,12 @@ export default function DevelopmentPlanPage() {
 
   // Create a new plan
   const createPlanMutation = useMutation({
-    mutationFn: (newPlan: Omit<DevelopmentPlan, 'id' | 'createdAt' | 'updatedAt' | 'userId' | 'goals'>) => {
+    mutationFn: (planData: any) => {
+      console.log('Submitting plan data:', planData);
+      
       return apiRequest('/api/development-plans', {
         method: 'POST',
-        data: newPlan,
+        body: JSON.stringify(planData),
       });
     },
     onSuccess: () => {
@@ -86,6 +88,7 @@ export default function DevelopmentPlanPage() {
       });
     },
     onError: (err: any) => {
+      console.error('Plan creation error:', err);
       toast({
         title: 'Error',
         description: err.message || 'Failed to create development plan',
@@ -96,11 +99,14 @@ export default function DevelopmentPlanPage() {
 
   // Update a plan
   const updatePlanMutation = useMutation({
-    mutationFn: (updatedPlan: Partial<DevelopmentPlan> & { id: number }) => {
+    mutationFn: (updatedPlan: any) => {
       const { id, ...planData } = updatedPlan;
+      
+      console.log('Updating plan data:', planData);
+      
       return apiRequest(`/api/development-plans/${id}`, {
         method: 'PATCH',
-        data: planData,
+        body: JSON.stringify(planData),
       });
     },
     onSuccess: () => {
@@ -112,6 +118,7 @@ export default function DevelopmentPlanPage() {
       });
     },
     onError: (err: any) => {
+      console.error('Plan update error:', err);
       toast({
         title: 'Error',
         description: err.message || 'Failed to update development plan',
@@ -147,10 +154,12 @@ export default function DevelopmentPlanPage() {
 
   // Create a new goal
   const createGoalMutation = useMutation({
-    mutationFn: (newGoal: Omit<DevelopmentGoal, 'id' | 'createdAt' | 'updatedAt'>) => {
-      return apiRequest(`/api/development-plans/${newGoal.planId}/goals`, {
+    mutationFn: (goalData: any) => {
+      console.log('Submitting goal data:', goalData);
+      
+      return apiRequest(`/api/development-plans/${goalData.planId}/goals`, {
         method: 'POST',
-        data: newGoal,
+        body: JSON.stringify(goalData),
       });
     },
     onSuccess: () => {
@@ -162,6 +171,7 @@ export default function DevelopmentPlanPage() {
       });
     },
     onError: (err: any) => {
+      console.error('Goal creation error:', err);
       toast({
         title: 'Error',
         description: err.message || 'Failed to create goal',
@@ -172,11 +182,14 @@ export default function DevelopmentPlanPage() {
 
   // Update a goal
   const updateGoalMutation = useMutation({
-    mutationFn: (updatedGoal: Partial<DevelopmentGoal> & { id: number }) => {
+    mutationFn: (updatedGoal: any) => {
       const { id, ...goalData } = updatedGoal;
+      
+      console.log('Updating goal data:', goalData);
+      
       return apiRequest(`/api/development-plans/goals/${id}`, {
         method: 'PATCH',
-        data: goalData,
+        body: JSON.stringify(goalData),
       });
     },
     onSuccess: () => {
@@ -188,6 +201,7 @@ export default function DevelopmentPlanPage() {
       });
     },
     onError: (err: any) => {
+      console.error('Goal update error:', err);
       toast({
         title: 'Error',
         description: err.message || 'Failed to update goal',
@@ -227,12 +241,31 @@ export default function DevelopmentPlanPage() {
     return plan.status === activeTab;
   });
 
-  function handleCreatePlan(plan: Omit<DevelopmentPlan, 'id' | 'createdAt' | 'updatedAt' | 'userId' | 'goals'>) {
-    createPlanMutation.mutate(plan);
+  // Helper function to ensure we properly handle form data from dialog components
+  // The form components use Date objects, but our API expects string | null
+  function formatPlanDates(plan: any) {
+    return {
+      ...plan,
+      startDate: plan.startDate instanceof Date ? plan.startDate.toISOString() : plan.startDate,
+      targetCompletionDate: plan.targetCompletionDate instanceof Date ? plan.targetCompletionDate.toISOString() : plan.targetCompletionDate
+    };
   }
 
-  function handleUpdatePlan(plan: Partial<DevelopmentPlan> & { id: number }) {
-    updatePlanMutation.mutate(plan);
+  function formatGoalDates(goal: any) {
+    return {
+      ...goal,
+      startDate: goal.startDate instanceof Date ? goal.startDate.toISOString() : goal.startDate,
+      targetCompletionDate: goal.targetCompletionDate instanceof Date ? goal.targetCompletionDate.toISOString() : goal.targetCompletionDate,
+      completedDate: goal.completedDate instanceof Date ? goal.completedDate.toISOString() : goal.completedDate
+    };
+  }
+
+  function handleCreatePlan(plan: any) {
+    createPlanMutation.mutate(formatPlanDates(plan));
+  }
+
+  function handleUpdatePlan(plan: any) {
+    updatePlanMutation.mutate(formatPlanDates(plan));
   }
 
   function handleDeletePlan() {
@@ -241,12 +274,12 @@ export default function DevelopmentPlanPage() {
     }
   }
 
-  function handleCreateGoal(goal: Omit<DevelopmentGoal, 'id' | 'createdAt' | 'updatedAt'>) {
-    createGoalMutation.mutate(goal);
+  function handleCreateGoal(goal: any) {
+    createGoalMutation.mutate(formatGoalDates(goal));
   }
 
-  function handleUpdateGoal(goal: Partial<DevelopmentGoal> & { id: number }) {
-    updateGoalMutation.mutate(goal);
+  function handleUpdateGoal(goal: any) {
+    updateGoalMutation.mutate(formatGoalDates(goal));
   }
 
   function handleDeleteGoal() {
