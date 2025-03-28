@@ -111,6 +111,39 @@ export default function UserProfilePage() {
     enabled: !!user?.id,
   });
   
+  // Fetch user statistics
+  const { data: userStatsResponse, isLoading: isLoadingStats } = useQuery<{ 
+    success: boolean, 
+    data: {
+      assessments: {
+        total: number,
+        completed: number,
+        status: string
+      },
+      plans: {
+        total: number,
+        draft: number,
+        inProgress: number,
+        completed: number,
+        active: number
+      },
+      goals: {
+        total: number,
+        notStarted: number,
+        inProgress: number,
+        completed: number,
+        averageProgress: number,
+        status: string
+      }
+    }
+  }>({
+    queryKey: ['/api/user-stats'],
+    enabled: !!user?.id,
+  });
+  
+  // Extract stats for easier usage
+  const userStats = userStatsResponse?.data;
+  
   // Define assessment assignment type
   interface AssessmentAssignment {
     id: number;
@@ -147,7 +180,7 @@ export default function UserProfilePage() {
     ? documents.find(doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights)
     : undefined;
 
-  if (isLoading || isLoadingDocuments || isLoadingAssessments) {
+  if (isLoading || isLoadingDocuments || isLoadingAssessments || isLoadingStats) {
     return (
       <DashboardLayout>
         <div className="container mx-auto py-6">
@@ -376,18 +409,28 @@ export default function UserProfilePage() {
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">Goals Progress</span>
-                      <span className="font-medium">In Progress</span>
+                      <span className="font-medium">{userStats?.goals.status || "None"}</span>
                     </div>
-                    <Progress value={40} className="h-2" />
+                    <Progress 
+                      value={userStats?.goals.averageProgress || 0} 
+                      className="h-2" 
+                    />
                   </div>
                   
                   {/* Development Plans */}
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">Development Plans</span>
-                      <span className="font-medium">2 Active</span>
+                      <span className="font-medium">
+                        {userStats?.plans.active ? `${userStats.plans.active} Active` : "None"}
+                      </span>
                     </div>
-                    <Progress value={60} className="h-2" />
+                    <Progress 
+                      value={userStats?.plans.total ? 
+                        Math.round((userStats.plans.inProgress / userStats.plans.total) * 100) : 0
+                      } 
+                      className="h-2" 
+                    />
                   </div>
                 </div>
               </CardContent>

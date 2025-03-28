@@ -1,8 +1,8 @@
 import { Router, Request, Response } from "express";
 import { db } from "../db";
 import { storage } from "../storage";
-import { userGoals } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { developmentGoals, developmentPlans } from "@shared/schema";
+import { eq, and, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth";
 
@@ -11,8 +11,9 @@ export const goalsRouter = Router();
 // Goal validation schema
 const goalSchema = z.object({
   title: z.string().min(1, "Title is required"),
+  planId: z.number(), // Required - must be linked to a development plan
   description: z.string().optional(),
-  status: z.enum(["not_started", "in_progress", "completed", "deferred"]).default("not_started"),
+  status: z.enum(["not_started", "in_progress", "completed"]).default("not_started"),
   priority: z.enum(["low", "medium", "high"]).default("medium"),
   startDate: z.string().optional().nullable(),
   targetDate: z.string().optional().nullable(),
@@ -34,10 +35,18 @@ goalsRouter.get("/", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    const goals = await db.query.userGoals.findMany({
-      where: eq(userGoals.userId, userId),
-      orderBy: (goals, { desc }) => [desc(goals.createdAt)]
+    // First get all development plans for this user
+    const userPlans = await db.query.developmentPlans.findMany({
+      where: eq(developmentPlans.userId, userId),
+      with: {
+        goals: {
+          orderBy: (goals, { desc }) => [desc(goals.createdAt)]
+        }
+      }
     });
+
+    // Extract all goals from all plans
+    const goals = userPlans.flatMap(plan => plan.goals);
 
     return res.status(200).json({
       success: true,
@@ -73,17 +82,34 @@ goalsRouter.get("/:id", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    const goal = await db.query.userGoals.findFirst({
-      where: (goals, { and, eq }) => and(
-        eq(goals.id, goalId),
-        eq(goals.userId, userId)
-      )
+    // Get the development goal directly
+    const goal = await db.query.developmentGoals.findFirst({
+      where: eq(developmentGoals.id, goalId),
+      with: {
+        plan: true
+      }
     });
 
+    // Check if the goal exists
     if (!goal) {
       return res.status(404).json({
         success: false,
         message: "Goal not found"
+      });
+    }
+    
+    // Now check if this goal belongs to the user through its plan
+    const plan = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, goal.planId),
+        eq(developmentPlans.userId, userId)
+      )
+    });
+    
+    if (!plan) {
+      return res.status(404).json({
+        success: false,
+        message: "Goal not found or unauthorized"
       });
     }
 
@@ -124,16 +150,46 @@ goalsRouter.post("/", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // Convert date strings to Date objects if they exist
-    const goalData = {
-      ...validatedData.data,
-      userId,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
+    // Make sure a plan ID is provided
+    if (!validatedData.data.planId) {
+      return res.status(400).json({
+        success: false,
+        message: "A development plan ID is required"
+      });
+    }
+
+    // Verify the plan belongs to the user
+    const plan = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, validatedData.data.planId),
+        eq(developmentPlans.userId, userId)
+      )
+    });
+
+    if (!plan) {
+      return res.status(404).json({
+        success: false,
+        message: "Development plan not found or unauthorized"
+      });
+    }
 
     // Create the goal
-    const [goal] = await db.insert(userGoals).values(goalData).returning();
+    const goalData = validatedData.data;
+    const [goal] = await db.insert(developmentGoals).values({
+      title: goalData.title,
+      planId: goalData.planId,
+      description: goalData.description,
+      status: goalData.status,
+      priority: goalData.priority,
+      progress: goalData.progress,
+      startDate: goalData.startDate ? new Date(goalData.startDate) : null,
+      targetDate: goalData.targetDate ? new Date(goalData.targetDate) : null,
+      learningPathId: goalData.learningPathId,
+      metrics: goalData.metrics,
+      notes: goalData.notes,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }).returning();
 
     return res.status(201).json({
       success: true,
@@ -169,18 +225,33 @@ goalsRouter.patch("/:id", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // Check if goal exists and belongs to user
-    const existingGoal = await db.query.userGoals.findFirst({
-      where: (goals, { and, eq }) => and(
-        eq(goals.id, goalId),
-        eq(goals.userId, userId)
-      )
+    // Get the goal first
+    const existingGoal = await db.query.developmentGoals.findFirst({
+      where: eq(developmentGoals.id, goalId),
+      with: {
+        plan: true
+      }
     });
 
     if (!existingGoal) {
       return res.status(404).json({
         success: false,
         message: "Goal not found"
+      });
+    }
+
+    // Verify the plan belongs to the user
+    const userOwnsGoal = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, existingGoal.planId),
+        eq(developmentPlans.userId, userId)
+      )
+    });
+
+    if (!userOwnsGoal) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized to modify this goal"
       });
     }
 
@@ -196,13 +267,25 @@ goalsRouter.patch("/:id", requireAuth, async (req: Request, res: Response) => {
     }
 
     // Update the goal
+    const goalData = validatedData.data;
+    const updateData: any = { updatedAt: new Date() };
+    
+    // Only add fields that were provided in the request
+    if (goalData.title !== undefined) updateData.title = goalData.title;
+    if (goalData.description !== undefined) updateData.description = goalData.description;
+    if (goalData.status !== undefined) updateData.status = goalData.status;
+    if (goalData.priority !== undefined) updateData.priority = goalData.priority;
+    if (goalData.progress !== undefined) updateData.progress = goalData.progress;
+    if (goalData.startDate !== undefined) updateData.startDate = goalData.startDate ? new Date(goalData.startDate) : null;
+    if (goalData.targetDate !== undefined) updateData.targetDate = goalData.targetDate ? new Date(goalData.targetDate) : null;
+    if (goalData.learningPathId !== undefined) updateData.learningPathId = goalData.learningPathId;
+    if (goalData.metrics !== undefined) updateData.metrics = goalData.metrics;
+    if (goalData.notes !== undefined) updateData.notes = goalData.notes;
+    
     const [updatedGoal] = await db
-      .update(userGoals)
-      .set({
-        ...validatedData.data,
-        updatedAt: new Date()
-      })
-      .where(eq(userGoals.id, goalId))
+      .update(developmentGoals)
+      .set(updateData)
+      .where(eq(developmentGoals.id, goalId))
       .returning();
 
     return res.status(200).json({
@@ -239,12 +322,12 @@ goalsRouter.delete("/:id", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // Check if goal exists and belongs to user
-    const existingGoal = await db.query.userGoals.findFirst({
-      where: (goals, { and, eq }) => and(
-        eq(goals.id, goalId),
-        eq(goals.userId, userId)
-      )
+    // Get the goal first
+    const existingGoal = await db.query.developmentGoals.findFirst({
+      where: eq(developmentGoals.id, goalId),
+      with: {
+        plan: true
+      }
     });
 
     if (!existingGoal) {
@@ -254,10 +337,25 @@ goalsRouter.delete("/:id", requireAuth, async (req: Request, res: Response) => {
       });
     }
 
+    // Verify the plan belongs to the user
+    const userOwnsGoal = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, existingGoal.planId),
+        eq(developmentPlans.userId, userId)
+      )
+    });
+
+    if (!userOwnsGoal) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized to delete this goal"
+      });
+    }
+
     // Delete the goal
     await db
-      .delete(userGoals)
-      .where(eq(userGoals.id, goalId));
+      .delete(developmentGoals)
+      .where(eq(developmentGoals.id, goalId));
 
     return res.status(200).json({
       success: true,
@@ -293,13 +391,19 @@ goalsRouter.get("/learning-path/:id", requireAuth, async (req: Request, res: Res
       });
     }
 
-    const goals = await db.query.userGoals.findMany({
-      where: (goals, { and, eq }) => and(
-        eq(goals.userId, userId),
-        eq(goals.learningPathId, learningPathId)
-      ),
-      orderBy: (goals, { desc }) => [desc(goals.createdAt)]
+    // First get all development plans for this user
+    const userPlans = await db.query.developmentPlans.findMany({
+      where: eq(developmentPlans.userId, userId),
+      with: {
+        goals: {
+          where: eq(developmentGoals.learningPathId, learningPathId),
+          orderBy: (goals, { desc }) => [desc(goals.createdAt)]
+        }
+      }
     });
+
+    // Extract all goals related to this learning path from all plans
+    const goals = userPlans.flatMap(plan => plan.goals);
 
     return res.status(200).json({
       success: true,
