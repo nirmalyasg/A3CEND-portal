@@ -812,7 +812,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     const results = await db.execute(sql`
       WITH user_skills AS (
         -- Skills from assessment responses
-        SELECT DISTINCT s.id, s.name, s.description, s.competency_id
+        SELECT DISTINCT s.id, s.name, s.description
         FROM assessment_responses ar
         JOIN assessment_questions aq ON ar.question_id = aq.id
         JOIN skill_assessment_mapping sam ON aq.id = sam.assessment_question_id
@@ -822,7 +822,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
         UNION
         
         -- Skills from assessment insights (development areas)
-        SELECT DISTINCT s.id, s.name, s.description, s.competency_id
+        SELECT DISTINCT s.id, s.name, s.description
         FROM assessment_insights ai
         JOIN skills s ON ai.related_skill_ids ? s.id::text
         WHERE ai.user_id = ${userId} AND s.is_active = true
@@ -839,7 +839,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     
     // Fallback to all active skills if no user-specific skills were found
     const fallbackResults = await db.execute(sql`
-      SELECT id, name, description, competency_id 
+      SELECT id, name, description
       FROM skills 
       WHERE is_active = true
       ORDER BY name ASC
@@ -852,7 +852,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
   }
 });
 
-// Get skills filtered by competency
+// Get skills filtered by competency - Note: Leaving this endpoint for backwards compatibility
 router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: Request, res: Response) => {
   try {
     const competencyId = parseInt(req.params.competencyId);
@@ -861,7 +861,7 @@ router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: R
       return res.status(400).json({ success: false, message: 'Invalid competency ID' });
     }
     
-    // Fetch skills for the specified competency
+    // Fetch skills for the specified competency (but don't return competency_id)
     const results = await db.execute(sql`
       SELECT id, name, description 
       FROM skills 
