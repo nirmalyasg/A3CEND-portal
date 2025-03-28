@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { storage } from '../storage';
 import { analyzeAssessmentResponses } from '../utils/openai';
+import { fasterAnalyzeAssessmentResponses } from '../utils/faster-openai-insights';
 import { z } from 'zod';
 import { AssessmentAssignment, AssessmentResponse } from '@shared/schema';
 
@@ -68,8 +69,8 @@ router.get('/:userId/assessment-insights', async (req: Request, res: Response) =
       
       console.log(`Found ${responses.length} responses for non-360 assessment`);
       
-      // Analyze with OpenAI
-      const insights = await analyzeAssessmentResponses(responses);
+      // Analyze with OpenAI using the faster implementation
+      const insights = await fasterAnalyzeAssessmentResponses(responses);
       
       return res.json({
         success: true,
@@ -112,8 +113,8 @@ router.get('/:userId/assessment-insights', async (req: Request, res: Response) =
     
     console.log(`Found ${responses.length} responses for 360 assessment`);
     
-    // Analyze with OpenAI
-    const insights = await analyzeAssessmentResponses(responses);
+    // Analyze with OpenAI using the faster implementation
+    const insights = await fasterAnalyzeAssessmentResponses(responses);
     
     return res.json({
       success: true,
