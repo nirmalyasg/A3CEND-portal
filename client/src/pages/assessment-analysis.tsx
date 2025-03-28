@@ -491,8 +491,15 @@ export default function AssessmentAnalysisPage() {
                           <CollapsibleContent className="p-4 pt-0 border-t">
                             {analysisResults.strengths && analysisResults.strengths.length > 0 ? (
                               <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.strengths.map((strength: string, index: number) => (
-                                  <li key={index} className="text-gray-700">{strength}</li>
+                                {analysisResults.strengths.map((strength: any, index: number) => (
+                                  <li key={index} className="text-gray-700">
+                                    {typeof strength === 'string' 
+                                      ? strength 
+                                      : strength.competency 
+                                        ? <><strong>{strength.competency}:</strong> {strength.description}</>
+                                        : JSON.stringify(strength)
+                                    }
+                                  </li>
                                 ))}
                               </ul>
                             ) : (
@@ -519,8 +526,20 @@ export default function AssessmentAnalysisPage() {
                           <CollapsibleContent className="p-4 pt-0 border-t">
                             {analysisResults.developmentAreas && analysisResults.developmentAreas.length > 0 ? (
                               <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.developmentAreas.map((area: string, index: number) => (
-                                  <li key={index} className="text-gray-700">{area}</li>
+                                {analysisResults.developmentAreas.map((area: any, index: number) => (
+                                  <li key={index} className="text-gray-700">
+                                    {typeof area === 'string'
+                                      ? area
+                                      : area.competency
+                                        ? (
+                                          <>
+                                            <strong>{area.competency}:</strong> {area.description}
+                                            {area.advice && <div className="mt-1 text-sm text-blue-600 italic">Advice: {area.advice}</div>}
+                                          </>
+                                        )
+                                        : JSON.stringify(area)
+                                    }
+                                  </li>
                                 ))}
                               </ul>
                             ) : (
@@ -547,8 +566,12 @@ export default function AssessmentAnalysisPage() {
                           <CollapsibleContent className="p-4 pt-0 border-t">
                             {analysisResults.recommendations && analysisResults.recommendations.length > 0 ? (
                               <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.recommendations.map((rec: string, index: number) => (
-                                  <li key={index} className="text-gray-700">{rec}</li>
+                                {analysisResults.recommendations.map((rec: any, index: number) => (
+                                  <li key={index} className="text-gray-700">
+                                    {typeof rec === 'string' 
+                                      ? rec 
+                                      : rec.text || JSON.stringify(rec)}
+                                  </li>
                                 ))}
                               </ul>
                             ) : (
@@ -575,8 +598,12 @@ export default function AssessmentAnalysisPage() {
                             </CollapsibleTrigger>
                             <CollapsibleContent className="p-4 pt-0 border-t">
                               <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.blindSpots.map((spot: string, index: number) => (
-                                  <li key={index} className="text-gray-700">{spot}</li>
+                                {analysisResults.blindSpots.map((spot: any, index: number) => (
+                                  <li key={index} className="text-gray-700">
+                                    {typeof spot === 'string' 
+                                      ? spot 
+                                      : spot.text || JSON.stringify(spot)}
+                                  </li>
                                 ))}
                               </ul>
                             </CollapsibleContent>
@@ -601,8 +628,14 @@ export default function AssessmentAnalysisPage() {
                             </CollapsibleTrigger>
                             <CollapsibleContent className="p-4 pt-0 border-t">
                               <ul className="space-y-2 list-disc pl-5">
-                                {analysisResults.hiddenStrengths.map((strength: string, index: number) => (
-                                  <li key={index} className="text-gray-700">{strength}</li>
+                                {analysisResults.hiddenStrengths.map((strength: any, index: number) => (
+                                  <li key={index} className="text-gray-700">
+                                    {typeof strength === 'string' 
+                                      ? strength 
+                                      : strength.competency 
+                                        ? <><strong>{strength.competency}:</strong> {strength.description}</>
+                                        : strength.text || JSON.stringify(strength)}
+                                  </li>
                                 ))}
                               </ul>
                             </CollapsibleContent>
