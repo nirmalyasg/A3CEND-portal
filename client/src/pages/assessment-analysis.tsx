@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -79,14 +79,32 @@ export default function AssessmentAnalysisPage() {
   const [currentDocumentId, setCurrentDocumentId] = useState<number | null>(null);
   
   // Query to fetch all documents
-  const { data: documents, isLoading: isLoadingDocuments } = useQuery<Document[]>({
+  const { data: documents, isLoading: isLoadingDocuments, refetch: refetchDocuments } = useQuery<Document[]>({
     queryKey: ['/api/documents'],
+    staleTime: 0, // Ensure the data is always considered stale to force refetch
   });
+  
+  // State to track new insights for highlighting
+  const [newInsightId, setNewInsightId] = useState<number | null>(null);
   
   // Find assessments with insights for the insights tab
   const assessmentsWithInsights = Array.isArray(documents) 
     ? documents.filter(doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights)
     : [];
+    
+  // Effect to handle tab change to insights
+  useEffect(() => {
+    // When switching to the insights tab, ensure data is fresh
+    if (activeTab === "insights" && assessmentsWithInsights.length === 0) {
+      // Refetch documents data when switching to insights tab but no data is available
+      console.log("Insights tab active but no insights found, refetching data");
+      refetchDocuments();
+    }
+    
+    if (activeTab === "insights") {
+      console.log("Insights tab active, found", assessmentsWithInsights.length, "documents with insights");
+    }
+  }, [activeTab, assessmentsWithInsights.length]);
 
   // Save insights from assessment analysis
   const saveInsightsMutation = useMutation({
@@ -108,30 +126,50 @@ export default function AssessmentAnalysisPage() {
     },
     onSuccess: (result) => {
       if (result.success) {
-        toast({
-          title: "Analysis Complete",
-          description: "Analysis saved! Automatically showing your insights now.",
-        });
+        // Log the success event
+        console.log("Analysis saved successfully, beginning navigation process");
         
-        // First set active tab to ensure UI updates
-        setActiveTab("insights");
-        
-        // Then refetch documents to update with new metadata
-        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
-        
-        // Reset the advanced PDF processing UI
+        // First reset forms to clear state
         resetForm();
         
-        // Ensure the tab change has happened
-        setTimeout(() => {
-          // Double-check that we're on the insights tab
-          if (activeTab !== "insights") {
-            setActiveTab("insights");
-          }
+        // Then invalidate queries to refresh data
+        queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
+        
+        // Show loading toast
+        toast({
+          title: "Analysis Complete",
+          description: "Analysis saved! Loading insights now...",
+        });
+        
+        // Execute a series of steps with delays to ensure everything is loaded
+        setTimeout(async () => {
+          // First explicitly refetch the documents
+          console.log("Refetching documents data");
+          await refetchDocuments();
           
-          // Log for debugging
-          console.log("Navigation to insights tab triggered", { activeTab });
-        }, 300);
+          // Set the new document ID for highlighting
+          setNewInsightId(currentDocumentId);
+          
+          // Now navigate to insights tab
+          console.log("Setting active tab to insights");
+          setActiveTab("insights");
+          
+          // After a delay, show success message
+          setTimeout(() => {
+            toast({
+              title: "Insights Ready",
+              description: "Your assessment insights are now available for review.",
+            });
+            
+            // Log for debugging
+            console.log("Navigation complete, insights should be visible");
+            
+            // Clear the highlight effect after 3 seconds
+            setTimeout(() => {
+              setNewInsightId(null);
+            }, 3000);
+          }, 500);
+        }, 500);
       }
     },
     onError: (error: Error) => {
@@ -497,7 +535,10 @@ export default function AssessmentAnalysisPage() {
                 {assessmentsWithInsights.length > 0 ? (
                   <div className="space-y-8">
                     {assessmentsWithInsights.map((doc) => (
-                      <Card key={doc.id} className="shadow-sm">
+                      <Card 
+                        key={doc.id} 
+                        className={`shadow-sm ${newInsightId === doc.id ? 'animate-pulse border-2 border-green-500 shadow-lg' : ''}`}
+                      >
                         <CardHeader className="pb-2">
                           <div className="flex justify-between items-center">
                             <CardTitle className="text-lg flex items-center">
