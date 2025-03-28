@@ -1,0 +1,371 @@
+import express, { Request, Response } from 'express';
+import { db } from '../db';
+import { developmentPlans, developmentGoals, insertDevelopmentPlanSchema, insertDevelopmentGoalSchema } from '../../shared/schema';
+import { eq, and, SQL } from 'drizzle-orm';
+import { z } from 'zod';
+
+// Helper functions to validate and cast enum values
+function validatePlanStatus(status: unknown): "draft" | "in_progress" | "completed" {
+  if (status === "draft" || status === "in_progress" || status === "completed") {
+    return status;
+  }
+  return "draft"; // Default value
+}
+
+function validateGoalStatus(status: unknown): "not_started" | "in_progress" | "completed" {
+  if (status === "not_started" || status === "in_progress" || status === "completed") {
+    return status;
+  }
+  return "not_started"; // Default value
+}
+
+function validateGoalPriority(priority: unknown): "low" | "medium" | "high" {
+  if (priority === "low" || priority === "medium" || priority === "high") {
+    return priority;
+  }
+  return "medium"; // Default value
+}
+
+export const router = express.Router();
+
+// Helper to check if user is authenticated
+const isAuthenticated = (req: Request, res: Response, next: express.NextFunction) => {
+  if (req.isAuthenticated()) {
+    return next();
+  }
+  res.status(401).json({ success: false, message: 'Not authenticated' });
+};
+
+// Get all development plans for the current user
+router.get('/', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    const plans = await db.query.developmentPlans.findMany({
+      where: eq(developmentPlans.userId, userId),
+      with: {
+        goals: true
+      }
+    });
+
+    res.json(plans);
+  } catch (error) {
+    console.error('Error fetching development plans:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch development plans' });
+  }
+});
+
+// Get a specific development plan by ID
+router.get('/:id', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    const plan = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, planId),
+        eq(developmentPlans.userId, userId)
+      ),
+      with: {
+        goals: true
+      }
+    });
+
+    if (!plan) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    res.json(plan);
+  } catch (error) {
+    console.error('Error fetching development plan:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch development plan' });
+  }
+});
+
+// Create a new development plan
+router.post('/', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    // Extract and validate fields
+    let { status, ...otherBodyFields } = req.body;
+    
+    const validatedData = insertDevelopmentPlanSchema.parse({
+      ...otherBodyFields,
+      status: validatePlanStatus(status),
+      userId
+    });
+
+    // Force to use the array format expected by Drizzle
+    const result = await db.insert(developmentPlans).values([validatedData]).returning();
+    res.status(201).json(result[0]);
+  } catch (error) {
+    console.error('Error creating development plan:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ success: false, message: 'Invalid data format', errors: error.errors });
+    }
+    res.status(500).json({ success: false, message: 'Failed to create development plan' });
+  }
+});
+
+// Update a development plan
+router.patch('/:id', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Verify the plan belongs to the user
+    const existingPlan = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, planId),
+        eq(developmentPlans.userId, userId)
+      )
+    });
+
+    if (!existingPlan) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    // Remove any fields that shouldn't be updated
+    const { id, userId: _, createdAt, ...updateData } = req.body;
+    
+    // Validate status field if present
+    if (updateData.status) {
+      updateData.status = validatePlanStatus(updateData.status);
+    }
+
+    const validatedData = insertDevelopmentPlanSchema.partial().parse(updateData);
+
+    await db.update(developmentPlans)
+      .set({ ...validatedData, updatedAt: new Date() })
+      .where(and(
+        eq(developmentPlans.id, planId),
+        eq(developmentPlans.userId, userId)
+      ));
+
+    const updatedPlan = await db.query.developmentPlans.findFirst({
+      where: eq(developmentPlans.id, planId),
+      with: {
+        goals: true
+      }
+    });
+
+    res.json(updatedPlan);
+  } catch (error) {
+    console.error('Error updating development plan:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ success: false, message: 'Invalid data format', errors: error.errors });
+    }
+    res.status(500).json({ success: false, message: 'Failed to update development plan' });
+  }
+});
+
+// Delete a development plan
+router.delete('/:id', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.id);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Verify the plan belongs to the user
+    const existingPlan = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, planId),
+        eq(developmentPlans.userId, userId)
+      )
+    });
+
+    if (!existingPlan) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    // Delete all associated goals first
+    await db.delete(developmentGoals)
+      .where(eq(developmentGoals.planId, planId));
+
+    // Then delete the plan
+    await db.delete(developmentPlans)
+      .where(and(
+        eq(developmentPlans.id, planId),
+        eq(developmentPlans.userId, userId)
+      ));
+
+    res.json({ success: true, message: 'Development plan deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting development plan:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete development plan' });
+  }
+});
+
+// Create a new goal for a development plan
+router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.planId);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Verify the plan belongs to the user
+    const existingPlan = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, planId),
+        eq(developmentPlans.userId, userId)
+      )
+    });
+
+    if (!existingPlan) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    // Extract and validate fields
+    let { status, priority, ...otherBodyFields } = req.body;
+    
+    const validatedData = insertDevelopmentGoalSchema.parse({
+      ...otherBodyFields,
+      status: validateGoalStatus(status),
+      priority: validateGoalPriority(priority),
+      planId
+    });
+
+    // Force to use the array format expected by Drizzle
+    const result = await db.insert(developmentGoals).values([validatedData]).returning();
+    res.status(201).json(result[0]);
+  } catch (error) {
+    console.error('Error creating development goal:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ success: false, message: 'Invalid data format', errors: error.errors });
+    }
+    res.status(500).json({ success: false, message: 'Failed to create development goal' });
+  }
+});
+
+// Update a goal
+router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const goalId = parseInt(req.params.goalId);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(goalId)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
+
+    // Verify the goal belongs to one of the user's plans
+    const existingGoal = await db.query.developmentGoals.findFirst({
+      where: eq(developmentGoals.id, goalId),
+      with: {
+        plan: true
+      }
+    });
+
+    if (!existingGoal || existingGoal.plan.userId !== userId) {
+      return res.status(404).json({ success: false, message: 'Goal not found' });
+    }
+
+    // Remove any fields that shouldn't be updated
+    const { id, planId, createdAt, ...updateData } = req.body;
+    
+    // Validate status and priority fields if present
+    if (updateData.status) {
+      updateData.status = validateGoalStatus(updateData.status);
+    }
+    
+    if (updateData.priority) {
+      updateData.priority = validateGoalPriority(updateData.priority);
+    }
+
+    const validatedData = insertDevelopmentGoalSchema.partial().parse(updateData);
+
+    await db.update(developmentGoals)
+      .set({ ...validatedData, updatedAt: new Date() })
+      .where(eq(developmentGoals.id, goalId));
+
+    const updatedGoal = await db.query.developmentGoals.findFirst({
+      where: eq(developmentGoals.id, goalId)
+    });
+
+    res.json(updatedGoal);
+  } catch (error) {
+    console.error('Error updating development goal:', error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ success: false, message: 'Invalid data format', errors: error.errors });
+    }
+    res.status(500).json({ success: false, message: 'Failed to update development goal' });
+  }
+});
+
+// Delete a goal
+router.delete('/goals/:goalId', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const goalId = parseInt(req.params.goalId);
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(goalId)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
+
+    // Verify the goal belongs to one of the user's plans
+    const existingGoal = await db.query.developmentGoals.findFirst({
+      where: eq(developmentGoals.id, goalId),
+      with: {
+        plan: true
+      }
+    });
+
+    if (!existingGoal || existingGoal.plan.userId !== userId) {
+      return res.status(404).json({ success: false, message: 'Goal not found' });
+    }
+
+    await db.delete(developmentGoals)
+      .where(eq(developmentGoals.id, goalId));
+
+    res.json({ success: true, message: 'Goal deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting development goal:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete development goal' });
+  }
+});
+
+export default router;

@@ -713,7 +713,57 @@ export const cohortLearningPathAssignments = pgTable("cohort_learning_path_assig
   dueDate: timestamp("due_date"),
 });
 
-// User development goals
+// User development plans and goals
+export const developmentPlans = pgTable("development_plans", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: text("status").$type<"draft" | "in_progress" | "completed">().notNull().default("draft"),
+  startDate: timestamp("start_date"),
+  targetCompletionDate: timestamp("target_completion_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const developmentGoals = pgTable("development_goals", {
+  id: serial("id").primaryKey(),
+  planId: integer("plan_id").notNull().references(() => developmentPlans.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  relatedSkill: text("related_skill"),
+  relatedCompetency: text("related_competency"),
+  learningPathId: integer("learning_path_id").references(() => learningPaths.id),
+  status: text("status").$type<"not_started" | "in_progress" | "completed">().notNull().default("not_started"),
+  priority: text("priority").$type<"low" | "medium" | "high">().notNull().default("medium"),
+  progress: integer("progress").notNull().default(0),
+  startDate: timestamp("start_date"),
+  targetDate: timestamp("target_date"),
+  completedDate: timestamp("completed_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const developmentPlansRelations = relations(developmentPlans, ({ one, many }) => ({
+  user: one(users, {
+    fields: [developmentPlans.userId],
+    references: [users.id],
+  }),
+  goals: many(developmentGoals),
+}));
+
+export const developmentGoalsRelations = relations(developmentGoals, ({ one }) => ({
+  plan: one(developmentPlans, {
+    fields: [developmentGoals.planId],
+    references: [developmentPlans.id],
+  }),
+  learningPath: one(learningPaths, {
+    fields: [developmentGoals.learningPathId],
+    references: [learningPaths.id],
+  }),
+}));
+
+// User development goals (legacy)
 // 360 Assessment related tables
 export const assessmentAssignments = pgTable("assessment_assignments", {
   id: serial("id").primaryKey(),
@@ -1120,8 +1170,20 @@ export const learningPathAssignmentsRelations = relations(learningPathAssignment
 
 
 // =====================
+// Insert Schemas
+// =====================
+export const insertDevelopmentPlanSchema = createInsertSchema(developmentPlans)
+  .omit({ id: true, createdAt: true, updatedAt: true });
+export const insertDevelopmentGoalSchema = createInsertSchema(developmentGoals)
+  .omit({ id: true, createdAt: true, updatedAt: true });
+
+// =====================
 // Types
 // =====================
+export type DevelopmentPlan = typeof developmentPlans.$inferSelect;
+export type DevelopmentPlanInsert = z.infer<typeof insertDevelopmentPlanSchema>;
+export type DevelopmentGoal = typeof developmentGoals.$inferSelect;
+export type DevelopmentGoalInsert = z.infer<typeof insertDevelopmentGoalSchema>;
 
 export type User = typeof users.$inferSelect;
 export type Department = typeof departments.$inferSelect;
