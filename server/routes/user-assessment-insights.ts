@@ -3,10 +3,8 @@ import { storage } from '../storage';
 import { analyzeAssessmentResponses } from '../utils/openai';
 import { fasterAnalyzeAssessmentResponses } from '../utils/faster-openai-insights';
 import { z } from 'zod';
-import { AssessmentAssignment, AssessmentResponse, assessmentReports } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import { AssessmentAssignment, AssessmentResponse } from '@shared/schema';
 import OpenAI from 'openai';
-import { db } from '../db';
 
 // Initialize OpenAI with API key from environment variable
 const openai = new OpenAI({
@@ -104,52 +102,8 @@ router.get('/:userId/assessment-insights', async (req: Request, res: Response) =
       
       console.log(`Found ${responses.length} responses for non-360 assessment`);
       
-      // Get the full assignment with report data
-      const fullAssignment = await storage.getAssessmentAssignment(latestAssignment.id);
-      
-      // Check if we already have cached insights
-      // Use 'any' type to access the insights property that might be added dynamically
-      if ((fullAssignment?.report?.reportData as any)?.insights) {
-        console.log('Using cached assessment insights from report');
-        
-        return res.json({
-          success: true,
-          data: (fullAssignment!.report!.reportData as any).insights,
-          metadata: {
-            assessmentType: 'standard',
-            assessmentTitle: latestAssignment.assessment?.title || 'Assessment',
-            responseCount: responses.length,
-            cached: true
-          }
-        });
-      }
-      
-      // No cached insights, analyze with OpenAI using the faster implementation
-      console.log('No cached insights found, generating new analysis');
+      // Analyze with OpenAI using the faster implementation
       const insights = await fasterAnalyzeAssessmentResponses(responses);
-      
-      // Cache the insights in the assessment report if it exists
-      if (fullAssignment?.report) {
-        try {
-          // Update the existing report with the new insights
-          const reportData = {
-            ...fullAssignment.report.reportData,
-            insights: insights
-          };
-          
-          // Use the DB interface to update the report
-          await db.update(assessmentReports)
-            .set({
-              reportData: reportData,
-              updatedAt: new Date()
-            })
-            .where(eq(assessmentReports.id, fullAssignment.report.id));
-            
-          console.log('Updated assessment report with cached insights');
-        } catch (error) {
-          console.error('Error caching assessment insights:', error);
-        }
-      }
       
       return res.json({
         success: true,
@@ -157,8 +111,7 @@ router.get('/:userId/assessment-insights', async (req: Request, res: Response) =
         metadata: {
           assessmentType: 'standard',
           assessmentTitle: latestAssignment.assessment?.title || 'Assessment',
-          responseCount: responses.length,
-          cached: false
+          responseCount: responses.length
         }
       });
     }
@@ -193,55 +146,8 @@ router.get('/:userId/assessment-insights', async (req: Request, res: Response) =
     
     console.log(`Found ${responses.length} responses for 360 assessment`);
     
-    // Get the full assignment with report data
-    const fullAssignment = await storage.getAssessmentAssignment(latest360Assignment.id);
-    
-    // Check if we already have cached insights
-    // Use 'any' type to access the insights property that might be added dynamically
-    if ((fullAssignment?.report?.reportData as any)?.insights) {
-      console.log('Using cached 360 assessment insights from report');
-      
-      return res.json({
-        success: true,
-        data: (fullAssignment!.report!.reportData as any).insights,
-        metadata: {
-          assessmentType: '360',
-          assessmentTitle: latest360Assignment.assessment?.title || 'Assessment',
-          responseCount: responses.length,
-          selfAssessmentIncluded: responses.some((r: AssessmentResponse) => r.isSelfAssessment),
-          respondentCount: responses.filter((r: AssessmentResponse) => !r.isSelfAssessment).length,
-          cached: true
-        }
-      });
-    }
-    
-    // No cached insights, analyze with OpenAI using the faster implementation
-    console.log('No cached 360 insights found, generating new analysis');
+    // Analyze with OpenAI using the faster implementation
     const insights = await fasterAnalyzeAssessmentResponses(responses);
-    
-    // Cache the insights in the assessment report if it exists
-    if (fullAssignment?.report) {
-      try {
-        // Update the existing report with the new insights
-        const reportData = {
-          ...fullAssignment.report.reportData,
-          insights: insights
-        };
-        
-        // Use the DB interface to update the report
-        // Cast to any to avoid TypeScript complaints about the reportData structure
-        await db.update(assessmentReports)
-          .set({
-            reportData: reportData as any,
-            updatedAt: new Date()
-          })
-          .where(eq(assessmentReports.id, fullAssignment.report.id));
-          
-        console.log('Updated 360 assessment report with cached insights');
-      } catch (error) {
-        console.error('Error caching 360 assessment insights:', error);
-      }
-    }
     
     return res.json({
       success: true,
@@ -251,8 +157,7 @@ router.get('/:userId/assessment-insights', async (req: Request, res: Response) =
         assessmentTitle: latest360Assignment.assessment?.title || 'Assessment',
         responseCount: responses.length,
         selfAssessmentIncluded: responses.some((r: AssessmentResponse) => r.isSelfAssessment),
-        respondentCount: responses.filter((r: AssessmentResponse) => !r.isSelfAssessment).length,
-        cached: false
+        respondentCount: responses.filter((r: AssessmentResponse) => !r.isSelfAssessment).length
       }
     });
     
