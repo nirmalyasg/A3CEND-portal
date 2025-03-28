@@ -175,6 +175,10 @@ export default function UserProfilePage() {
       })[0]
     : undefined;
     
+  // Check if there are any in-progress assessment assignments
+  const hasInProgressAssessment = assessmentAssignmentsData?.data && 
+    assessmentAssignmentsData.data.some(assignment => assignment.status === "in_progress");
+    
   // Find assessment documents with insights
   const assessmentWithInsights = Array.isArray(documents) 
     ? documents.find(doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights)
@@ -400,9 +404,24 @@ export default function UserProfilePage() {
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-500">360° Assessment</span>
-                      <span className="font-medium">{mostRecentAssignment ? "Completed" : "Not Started"}</span>
+                      <span className="font-medium">
+                        {mostRecentAssignment 
+                          ? "Completed" 
+                          : hasInProgressAssessment 
+                            ? "In Progress" 
+                            : "Not Started"}
+                      </span>
                     </div>
-                    <Progress value={mostRecentAssignment ? 100 : 0} className="h-2" />
+                    <Progress 
+                      value={
+                        mostRecentAssignment 
+                          ? 100 
+                          : hasInProgressAssessment 
+                            ? 50 
+                            : 0
+                      } 
+                      className="h-2" 
+                    />
                   </div>
                   
                   {/* Goals Progress */}
