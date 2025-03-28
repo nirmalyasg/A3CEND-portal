@@ -4,22 +4,19 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
-import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2, Pencil } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
-import { EditLearningPathDialog } from "@/components/dialogs/edit-learning-path-dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
-import { useState } from "react";
 
 export default function LearningPathDetails() {
   const { user } = useAuth();
   const params = useParams();
   const navigate = useNavigate();
   const pathId = params?.id ? parseInt(params.id) : null;
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   const { data: pathData, isLoading } = useQuery({
     queryKey: [`/api/learning-paths/${pathId}`],
@@ -127,13 +124,6 @@ export default function LearningPathDetails() {
   }
 
 
-  // Debug the user auth status
-  console.log("User auth status:", { 
-    isAuthenticated: !!user, 
-    isAdmin: user?.isAdmin, 
-    userId: user?.id 
-  });
-
   return (
     <DashboardLayout>
       <div className="container mx-auto py-8">
@@ -152,25 +142,7 @@ export default function LearningPathDetails() {
             <Badge variant={path.status === 'published' ? 'default' : 'secondary'}>
               {path.status}
             </Badge>
-            {user?.isAdmin && (
-              <>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="flex items-center gap-1"
-                  onClick={() => setIsEditDialogOpen(true)}
-                >
-                  <Pencil className="h-4 w-4" />
-                  Edit
-                </Button>
-                <EditLearningPathDialog 
-                  open={isEditDialogOpen} 
-                  onOpenChange={setIsEditDialogOpen} 
-                  defaultValues={path} 
-                />
-                <AssignLearningPathDialog pathId={path.id} />
-              </>
-            )}
+            {user?.isAdmin && <AssignLearningPathDialog pathId={path.id} />}
           </div>
         </div>
 
