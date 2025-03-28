@@ -192,8 +192,8 @@ goalsRouter.post("/", requireAuth, async (req: Request, res: Response) => {
       startDate: goalData.startDate ? new Date(goalData.startDate) : null,
       targetDate: goalData.targetDate ? new Date(goalData.targetDate) : null,
       learningPathId: goalData.learningPathId,
-      skillId: goalData.skillId,
-      competencyId: goalData.competencyId,
+      relatedSkill: goalData.skillId?.toString(), // Convert to string since DB stores as text
+      relatedCompetency: goalData.competencyId?.toString(), // Convert to string since DB stores as text
       // SMART objectives fields
       specific: goalData.specific,
       measurable: goalData.measurable,
@@ -292,8 +292,8 @@ goalsRouter.patch("/:id", requireAuth, async (req: Request, res: Response) => {
     if (goalData.startDate !== undefined) updateData.startDate = goalData.startDate ? new Date(goalData.startDate) : null;
     if (goalData.targetDate !== undefined) updateData.targetDate = goalData.targetDate ? new Date(goalData.targetDate) : null;
     if (goalData.learningPathId !== undefined) updateData.learningPathId = goalData.learningPathId;
-    if (goalData.skillId !== undefined) updateData.skillId = goalData.skillId;
-    if (goalData.competencyId !== undefined) updateData.competencyId = goalData.competencyId;
+    if (goalData.skillId !== undefined) updateData.relatedSkill = goalData.skillId?.toString();
+    if (goalData.competencyId !== undefined) updateData.relatedCompetency = goalData.competencyId?.toString();
     // SMART objectives fields
     if (goalData.specific !== undefined) updateData.specific = goalData.specific;
     if (goalData.measurable !== undefined) updateData.measurable = goalData.measurable;

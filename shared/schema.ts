@@ -736,9 +736,9 @@ export const developmentGoals = pgTable("development_goals", {
   planId: integer("plan_id").notNull().references(() => developmentPlans.id),
   title: text("title").notNull(),
   description: text("description"),
-  // Changed from text to foreign key references
-  skillId: integer("skill_id").references(() => skills.id),
-  competencyId: integer("competency_id").references(() => competencyAreas.id),
+  // Using existing text columns in the database
+  relatedSkill: text("related_skill"),
+  relatedCompetency: text("related_competency"),
   // SMART objectives fields
   specific: text("specific"), // What exactly will be accomplished
   measurable: text("measurable"), // How progress will be measured
