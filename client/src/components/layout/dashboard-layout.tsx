@@ -225,7 +225,7 @@ const Logo = () => {
       {!logoError ? (
         <div className="flex items-center">
           <img
-            src="/Logo horizontal.png"
+            src="/logo-horizontal.png"
             alt="A3CEND"
             className="h-8 w-auto"
             style={{ objectFit: 'contain', maxHeight: '32px' }}
