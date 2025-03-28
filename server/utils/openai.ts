@@ -35,6 +35,16 @@ export interface AssessmentAnalysisResult {
   blindSpots: string[];
   hiddenStrengths: string[];
   recommendations: string[];
+  topGaps?: CompetencyGap[];
+}
+
+// Interface for competency gaps between self and others
+export interface CompetencyGap {
+  competency: string;
+  category: string;
+  selfRating: number;
+  othersRating: number;
+  gap: number;
 }
 
 /**
@@ -111,7 +121,8 @@ export async function analyzeAssessmentResponses(
       developmentAreas: result.developmentAreas || [],
       blindSpots: result.blindSpots || [],
       hiddenStrengths: result.hiddenStrengths || [],
-      recommendations: result.recommendations || []
+      recommendations: result.recommendations || [],
+      topGaps: result.topGaps || []
     };
     
   } catch (error) {
@@ -123,7 +134,8 @@ export async function analyzeAssessmentResponses(
       developmentAreas: [],
       blindSpots: [],
       hiddenStrengths: [],
-      recommendations: []
+      recommendations: [],
+      topGaps: []
     };
   }
 }
@@ -204,7 +216,10 @@ function buildAnalysisPrompt(
     prompt += 
       "This is a 360-degree assessment with both self-ratings and ratings from others. " +
       "Compare self-perception with others' perceptions to identify blind spots (where self-rating is higher) " +
-      "and hidden strengths (where others' ratings are higher).\n\n";
+      "and hidden strengths (where others' ratings are higher).\n\n" +
+      "Focus on identifying specific competencies where there are significant differences between self and others' ratings. " +
+      "Calculate the gap value as (self-rating minus others-rating) for each competency. " +
+      "Positive gaps indicate potential blind spots, negative gaps indicate hidden strengths.\n\n";
   } else if (hasSelfAssessment) {
     prompt += 
       "This is a self-assessment only. Focus on identifying clear strengths and development areas " +
@@ -227,18 +242,31 @@ function buildAnalysisPrompt(
   if (hasSelfAssessment && hasOtherAssessments) {
     prompt += 
       "  \"blindSpots\": [\"Competency where self-rating significantly exceeds others' ratings\", ...],\n" +
-      "  \"hiddenStrengths\": [\"Competency where others' ratings significantly exceed self-rating\", ...],\n";
+      "  \"hiddenStrengths\": [\"Competency where others' ratings significantly exceed self-rating\", ...],\n" +
+      "  \"topGaps\": [\n" +
+      "    {\n" +
+      "      \"competency\": \"Name of the competency\",\n" +
+      "      \"category\": \"Category or area the competency belongs to\",\n" +
+      "      \"selfRating\": 4.5,\n" +
+      "      \"othersRating\": 3.2,\n" +
+      "      \"gap\": 1.3\n" +
+      "    },\n" +
+      "    ...\n" +
+      "  ],\n";
   } else {
     prompt += 
       "  \"blindSpots\": [],\n" +
-      "  \"hiddenStrengths\": [],\n";
+      "  \"hiddenStrengths\": [],\n" +
+      "  \"topGaps\": [],\n";
   }
   
   prompt += 
     "  \"recommendations\": [\"Specific development recommendation 1\", \"Recommendation 2\", ...]\n" +
     "}\n\n" +
-    "Limit each array to 3-5 items, focusing on the most significant insights. " +
-    "Be specific and actionable in your recommendations.";
+    "For the topGaps array, include up to 5 competencies with the largest absolute gap values (both positive and negative). " +
+    "Sort them by the absolute gap size (largest first).\n\n" +
+    "Limit text arrays to 3-5 items, focusing on the most significant insights. " +
+    "Be specific about the competency names and actionable in your recommendations.";
   
   return prompt;
 }

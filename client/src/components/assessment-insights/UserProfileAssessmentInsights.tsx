@@ -124,7 +124,8 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
           
           // Create normalized data structure from the new API format
           const normalizedData: AssessmentData = {
-            topGaps: [], // We don't have specific gap data in the new API yet
+            // Use the topGaps array if available, otherwise provide an empty array
+            topGaps: Array.isArray(jsonData.data.topGaps) ? jsonData.data.topGaps : [],
             insights: {
               strengths: Array.isArray(jsonData.data.strengths) ? jsonData.data.strengths : [],
               developmentAreas: Array.isArray(jsonData.data.developmentAreas) ? jsonData.data.developmentAreas : [],
