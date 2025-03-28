@@ -17,6 +17,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
 
+// Type definitions for assessment items
+type CompetencyItem = {
+  competency: string;
+  description: string;
+  advice?: string;
+};
+
+type RecommendationItem = {
+  text: string;
+};
+
 type Document = {
   id: number;
   title: string;
@@ -28,12 +39,12 @@ type Document = {
     mimeType?: string;
     uploadDate?: string;
     assessmentInsights?: {
-      strengths: string[];
-      developmentAreas: string[];
+      strengths: (string | CompetencyItem)[];
+      developmentAreas: (string | CompetencyItem)[];
       summary: string;
-      recommendations: string[];
-      blindSpots?: string[];
-      hiddenStrengths?: string[];
+      recommendations: (string | RecommendationItem)[];
+      blindSpots?: (string | RecommendationItem)[];
+      hiddenStrengths?: (string | CompetencyItem)[];
       processingMethod?: 'standard' | 'chunked';
       extractionMethod?: string;
       textLength?: number;
@@ -98,8 +109,8 @@ export default function AssessmentAnalysisPage() {
     onSuccess: (result) => {
       if (result.success) {
         toast({
-          title: "Insights Saved",
-          description: "The assessment insights have been successfully saved. You can view them in the Insights tab.",
+          title: "Analysis Complete",
+          description: "The assessment has been analyzed and insights are now available.",
         });
         
         // Refetch documents to update with new metadata
@@ -108,7 +119,7 @@ export default function AssessmentAnalysisPage() {
         // Reset the advanced PDF processing UI
         resetForm();
         
-        // Move to insights tab
+        // Automatically navigate to insights tab
         setActiveTab("insights");
       }
     },
@@ -516,11 +527,11 @@ export default function AssessmentAnalysisPage() {
                                   Key Strengths
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
-                                  {doc.metadata.assessmentInsights.strengths.map((strength, i) => (
+                                  {doc.metadata.assessmentInsights.strengths.map((strength: string | CompetencyItem, i) => (
                                     <li key={i} className="text-gray-600">
                                       {typeof strength === 'string'
                                         ? strength
-                                        : strength.competency 
+                                        : 'competency' in strength 
                                           ? <><strong>{strength.competency}:</strong> {strength.description}</>
                                           : JSON.stringify(strength)
                                       }
@@ -538,11 +549,11 @@ export default function AssessmentAnalysisPage() {
                                   Development Areas
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
-                                  {doc.metadata.assessmentInsights.developmentAreas.map((area, i) => (
+                                  {doc.metadata.assessmentInsights.developmentAreas.map((area: string | CompetencyItem, i) => (
                                     <li key={i} className="text-gray-600">
                                       {typeof area === 'string'
                                         ? area
-                                        : area.competency
+                                        : 'competency' in area
                                           ? (
                                             <>
                                               <strong>{area.competency}:</strong> {area.description}
@@ -566,11 +577,11 @@ export default function AssessmentAnalysisPage() {
                                 Recommendations
                               </h5>
                               <ul className="text-sm space-y-1 pl-4 list-disc">
-                                {doc.metadata.assessmentInsights.recommendations.map((rec, i) => (
+                                {doc.metadata.assessmentInsights.recommendations.map((rec: string | RecommendationItem, i) => (
                                   <li key={i} className="text-gray-600">
                                     {typeof rec === 'string' 
                                       ? rec 
-                                      : rec.text || JSON.stringify(rec)
+                                      : 'text' in rec ? rec.text : JSON.stringify(rec)
                                     }
                                   </li>
                                 ))}
