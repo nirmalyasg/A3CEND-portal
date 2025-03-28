@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -17,14 +17,22 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, UserPlus, X, CalendarClock, CalendarDays, Timer } from "lucide-react";
+import { Loader2, Plus, UserPlus, X, CalendarClock, CalendarDays, Timer, Clock } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { format, parse, addDays } from "date-fns";
 import { Label } from "@/components/ui/label";
-import { format } from "date-fns";
 
 const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
 const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
 const LOCATION_PREFERENCES = ["remote", "in-person", "hybrid"] as const;
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+const TIMEZONES = [
+  "UTC", "GMT", "EST", "CST", "MST", "PST", 
+  "Asia/Kolkata", "Asia/Tokyo", "Asia/Shanghai", "Asia/Singapore", 
+  "Europe/London", "Europe/Paris", "Europe/Berlin", 
+  "Australia/Sydney", "Pacific/Auckland"
+] as const;
 
 type Language = typeof LANGUAGES[number];
 type ExpertiseArea = typeof EXPERTISE_AREAS[number];
@@ -496,23 +504,32 @@ export default function CoachingAdmin() {
                           name="availability.availabilitySlots"
                           render={({ field }) => {
                             const availabilitySlots = field.value || [];
+                            const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+                            const [startTime, setStartTime] = useState<string>("09:00");
+                            const [endTime, setEndTime] = useState<string>("17:00");
+                            
                             return (
                               <FormItem>
                                 <FormLabel>Calendar-Based Availability Slots</FormLabel>
                                 <div className="space-y-3">
                                   {availabilitySlots.map((slot, index) => (
-                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md">
+                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md bg-card">
                                       <div className="flex-1">
-                                        <p className="font-medium">Date: {slot.date}</p>
-                                        <div className="text-sm">
-                                          <p>Time: {slot.startTime} - {slot.endTime}</p>
-                                          <p>Status: {slot.status}</p>
+                                        <p className="font-medium">{format(new Date(slot.date), "MMMM dd, yyyy")}</p>
+                                        <div className="text-sm mt-1">
+                                          <div className="flex items-center">
+                                            <Clock className="h-3 w-3 mr-1" />
+                                            <span>{slot.startTime} - {slot.endTime}</span>
+                                          </div>
+                                          <Badge className="mt-2" variant={slot.status === "available" ? "default" : "secondary"}>
+                                            {slot.status === "available" ? "Available" : "Booked"}
+                                          </Badge>
                                         </div>
                                       </div>
                                       <Button
-                                        type="button"
                                         variant="ghost"
                                         size="sm"
+                                        type="button"
                                         onClick={() => {
                                           const newValue = [...availabilitySlots];
                                           newValue.splice(index, 1);
@@ -523,29 +540,138 @@ export default function CoachingAdmin() {
                                       </Button>
                                     </div>
                                   ))}
+                                </div>
+                                
+                                <div className="mt-6 p-4 border rounded-lg">
+                                  <h4 className="font-medium mb-4 flex items-center">
+                                    <CalendarDays className="h-4 w-4 mr-2" />
+                                    Add New Availability
+                                  </h4>
+                                  
+                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="space-y-2">
+                                      <Label>Select Date</Label>
+                                      <Popover>
+                                        <PopoverTrigger asChild>
+                                          <Button
+                                            variant="outline"
+                                            className="w-full justify-start text-left"
+                                          >
+                                            {selectedDate ? (
+                                              format(selectedDate, "MMMM dd, yyyy")
+                                            ) : (
+                                              <span className="text-muted-foreground">Select a date</span>
+                                            )}
+                                          </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0">
+                                          <Calendar
+                                            mode="single"
+                                            selected={selectedDate}
+                                            onSelect={setSelectedDate}
+                                            initialFocus
+                                          />
+                                        </PopoverContent>
+                                      </Popover>
+                                    </div>
+                                    
+                                    <div className="space-y-2">
+                                      <Label>Start Time</Label>
+                                      <Select
+                                        value={startTime}
+                                        onValueChange={setStartTime}
+                                      >
+                                        <SelectTrigger>
+                                          <SelectValue placeholder="Start Time" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {Array.from({ length: 24 }).map((_, hour) => (
+                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
+                                              {`${hour.toString().padStart(2, '0')}:00`}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    
+                                    <div className="space-y-2">
+                                      <Label>End Time</Label>
+                                      <Select
+                                        value={endTime}
+                                        onValueChange={setEndTime}
+                                      >
+                                        <SelectTrigger>
+                                          <SelectValue placeholder="End Time" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {Array.from({ length: 24 }).map((_, hour) => (
+                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
+                                              {`${hour.toString().padStart(2, '0')}:00`}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                  </div>
+                                  
                                   <Button
                                     type="button"
-                                    variant="outline"
+                                    variant="default"
                                     size="sm"
+                                    className="mt-4 w-full"
+                                    disabled={!selectedDate}
                                     onClick={() => {
-                                      // Get current date in YYYY-MM-DD format
-                                      const today = new Date();
-                                      const year = today.getFullYear();
-                                      const month = String(today.getMonth() + 1).padStart(2, '0');
-                                      const day = String(today.getDate()).padStart(2, '0');
-                                      const formattedDate = `${year}-${month}-${day}`;
+                                      if (!selectedDate) return;
                                       
-                                      const newValue = [...availabilitySlots];
-                                      newValue.push({
+                                      const formattedDate = format(selectedDate, "yyyy-MM-dd");
+                                      const newSlot = {
                                         date: formattedDate,
-                                        startTime: "09:00",
-                                        endTime: "17:00",
+                                        startTime,
+                                        endTime,
                                         status: "available"
-                                      });
+                                      };
+                                      
+                                      // Check if there's already a slot for this date and time
+                                      const existingSlotIndex = availabilitySlots.findIndex(
+                                        slot => slot.date === formattedDate && 
+                                               slot.startTime === startTime && 
+                                               slot.endTime === endTime
+                                      );
+                                      
+                                      if (existingSlotIndex >= 0) {
+                                        toast({
+                                          title: "Slot already exists",
+                                          description: "This date and time slot already exists.",
+                                          variant: "destructive"
+                                        });
+                                        return;
+                                      }
+                                      
+                                      // Validate that end time is after start time
+                                      if (startTime >= endTime) {
+                                        toast({
+                                          title: "Invalid time range",
+                                          description: "End time must be after start time.",
+                                          variant: "destructive"
+                                        });
+                                        return;
+                                      }
+                                      
+                                      const newValue = [...availabilitySlots, newSlot];
                                       field.onChange(newValue);
+                                      
+                                      // Reset the form after adding
+                                      setSelectedDate(undefined);
+                                      setStartTime("09:00");
+                                      setEndTime("17:00");
+                                      
+                                      toast({
+                                        title: "Availability slot added",
+                                        description: `Added ${format(selectedDate, "MMMM dd")} from ${startTime} to ${endTime}`,
+                                      });
                                     }}
                                   >
-                                    <CalendarDays className="h-4 w-4 mr-2" />
+                                    <Plus className="mr-1 h-4 w-4" />
                                     Add Availability Slot
                                   </Button>
                                 </div>
@@ -573,17 +699,29 @@ export default function CoachingAdmin() {
                           name="availability.recurringAvailability"
                           render={({ field }) => {
                             const recurringAvailability = field.value || [];
+                            const [selectedDay, setSelectedDay] = useState<string>(DAYS_OF_WEEK[0]);
+                            const [startTime, setStartTime] = useState<string>("09:00");
+                            const [endTime, setEndTime] = useState<string>("17:00");
+                            const [repeatWeekly, setRepeatWeekly] = useState<boolean>(true);
+                            
                             return (
                               <FormItem>
-                                <FormLabel>Recurring Availability</FormLabel>
+                                <FormLabel>Weekly Recurring Availability</FormLabel>
                                 <div className="space-y-3">
                                   {recurringAvailability.map((item, index) => (
-                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md">
+                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md bg-card">
                                       <div className="flex-1">
-                                        <p className="font-medium">{item.day}</p>
-                                        <div className="text-sm">
+                                        <div className="flex items-center gap-2">
+                                          <CalendarClock className="h-4 w-4 text-primary" />
+                                          <p className="font-medium">{item.day}</p>
+                                          {item.repeatWeekly && (
+                                            <Badge variant="outline" className="ml-2">Weekly</Badge>
+                                          )}
+                                        </div>
+                                        <div className="text-sm mt-2">
                                           {item.slots.map((slot, slotIndex) => (
-                                            <div key={slotIndex} className="flex items-center space-x-1">
+                                            <div key={slotIndex} className="flex items-center mt-1 text-muted-foreground">
+                                              <Clock className="h-3 w-3 mr-1" />
                                               <span>{slot.startTime} - {slot.endTime}</span>
                                             </div>
                                           ))}
@@ -603,22 +741,164 @@ export default function CoachingAdmin() {
                                       </Button>
                                     </div>
                                   ))}
+                                </div>
+                                
+                                <div className="mt-6 p-4 border rounded-lg">
+                                  <h4 className="font-medium mb-4 flex items-center">
+                                    <CalendarClock className="h-4 w-4 mr-2" />
+                                    Add Weekly Availability
+                                  </h4>
+                                  
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                      <Label>Day of Week</Label>
+                                      <Select
+                                        value={selectedDay}
+                                        onValueChange={setSelectedDay}
+                                      >
+                                        <SelectTrigger>
+                                          <SelectValue placeholder="Select day" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {DAYS_OF_WEEK.map((day) => (
+                                            <SelectItem key={day} value={day}>
+                                              {day}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    
+                                    <div className="flex items-center space-x-4">
+                                      <div className="flex items-center space-x-2">
+                                        <input
+                                          type="checkbox" 
+                                          id="repeatWeekly"
+                                          checked={repeatWeekly}
+                                          onChange={(e) => setRepeatWeekly(e.target.checked)}
+                                          className="h-4 w-4"
+                                        />
+                                        <Label htmlFor="repeatWeekly" className="cursor-pointer">
+                                          Repeat Weekly
+                                        </Label>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                    <div className="space-y-2">
+                                      <Label>Start Time</Label>
+                                      <Select
+                                        value={startTime}
+                                        onValueChange={setStartTime}
+                                      >
+                                        <SelectTrigger>
+                                          <SelectValue placeholder="Start Time" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {Array.from({ length: 24 }).map((_, hour) => (
+                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
+                                              {`${hour.toString().padStart(2, '0')}:00`}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    
+                                    <div className="space-y-2">
+                                      <Label>End Time</Label>
+                                      <Select
+                                        value={endTime}
+                                        onValueChange={setEndTime}
+                                      >
+                                        <SelectTrigger>
+                                          <SelectValue placeholder="End Time" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {Array.from({ length: 24 }).map((_, hour) => (
+                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
+                                              {`${hour.toString().padStart(2, '0')}:00`}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                  </div>
+                                  
                                   <Button
                                     type="button"
-                                    variant="outline"
+                                    variant="default"
                                     size="sm"
+                                    className="mt-4 w-full"
                                     onClick={() => {
-                                      const newValue = [...recurringAvailability];
-                                      newValue.push({
-                                        day: "Monday",
-                                        slots: [{ startTime: "09:00", endTime: "17:00" }],
-                                        repeatWeekly: true
-                                      });
-                                      field.onChange(newValue);
+                                      // Validate that end time is after start time
+                                      if (startTime >= endTime) {
+                                        toast({
+                                          title: "Invalid time range",
+                                          description: "End time must be after start time.",
+                                          variant: "destructive"
+                                        });
+                                        return;
+                                      }
+                                      
+                                      // Check if there's already a slot for this day
+                                      const existingDayIndex = recurringAvailability.findIndex(
+                                        item => item.day === selectedDay
+                                      );
+                                      
+                                      if (existingDayIndex >= 0) {
+                                        // Update existing day's slots
+                                        const updatedValue = [...recurringAvailability];
+                                        const dayItem = updatedValue[existingDayIndex];
+                                        
+                                        // Check if this time slot already exists
+                                        const slotExists = dayItem.slots.some(
+                                          slot => slot.startTime === startTime && slot.endTime === endTime
+                                        );
+                                        
+                                        if (slotExists) {
+                                          toast({
+                                            title: "Slot already exists",
+                                            description: "This time slot already exists for the selected day.",
+                                            variant: "destructive"
+                                          });
+                                          return;
+                                        }
+                                        
+                                        dayItem.slots.push({
+                                          startTime,
+                                          endTime
+                                        });
+                                        
+                                        field.onChange(updatedValue);
+                                        
+                                        toast({
+                                          title: "Time slot added",
+                                          description: `Added ${startTime} - ${endTime} to ${selectedDay}`,
+                                        });
+                                      } else {
+                                        // Add new day with this slot
+                                        const newValue = [...recurringAvailability];
+                                        newValue.push({
+                                          day: selectedDay,
+                                          slots: [{ startTime, endTime }],
+                                          repeatWeekly
+                                        });
+                                        field.onChange(newValue);
+                                        
+                                        toast({
+                                          title: "Recurring availability added",
+                                          description: `Added ${selectedDay} from ${startTime} to ${endTime}`,
+                                        });
+                                      }
+                                      
+                                      // Reset defaults
+                                      setStartTime("09:00");
+                                      setEndTime("17:00");
                                     }}
                                   >
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Add Recurring Availability
+                                    <Plus className="mr-1 h-4 w-4" />
+                                    Add Recurring Slot
                                   </Button>
                                 </div>
                                 <FormMessage />
@@ -633,9 +913,23 @@ export default function CoachingAdmin() {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel>Timezone</FormLabel>
-                              <FormControl>
-                                <Input {...field} placeholder="UTC, EST, PST, etc." />
-                              </FormControl>
+                              <Select
+                                value={field.value}
+                                onValueChange={field.onChange}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select timezone" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {TIMEZONES.map((timezone) => (
+                                    <SelectItem key={timezone} value={timezone}>
+                                      {timezone}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                               <FormMessage />
                             </FormItem>
                           )}
