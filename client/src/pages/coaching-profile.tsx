@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/componen
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, Briefcase, MapPin, Clock, Edit, Save, X, Upload } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -22,7 +22,12 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const coachId = params?.id ? parseInt(params.id) : NaN;
+  const routeParams = useParams();
+  const coachId = routeParams?.id ? parseInt(routeParams.id as string) : params?.id ? parseInt(params.id) : NaN;
+  
+  console.log("CoachingProfilePage - Route params:", routeParams);
+  console.log("CoachingProfilePage - Coach ID:", coachId);
+  
   const [isEditing, setIsEditing] = useState(false);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
