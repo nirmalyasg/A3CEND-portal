@@ -127,6 +127,13 @@ export default function LearningPathDetails() {
   }
 
 
+  // Debug the user auth status
+  console.log("User auth status:", { 
+    isAuthenticated: !!user, 
+    isAdmin: user?.isAdmin, 
+    userId: user?.id 
+  });
+
   return (
     <DashboardLayout>
       <div className="container mx-auto py-8">
