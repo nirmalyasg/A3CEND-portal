@@ -226,17 +226,16 @@ const Logo = () => {
         <div className="flex items-center">
           <img
             src="/attached_assets/Logo horizontal.png"
-            alt="A3CEND Learning"
+            alt="A3CEND"
             className="h-8 w-auto"
             style={{ objectFit: 'contain', maxHeight: '32px' }}
             onError={() => setLogoError(true)}
           />
-          <span className="ml-2 font-semibold text-gray-800 hidden sm:inline-block">Learning</span>
         </div>
       ) : (
         <div className="flex items-center gap-2 text-[#1CC6CE]">
           <ImageOff className="h-5 w-5" />
-          <span className="font-semibold">A3CEND Learning</span>
+          <span className="font-semibold">A3CEND</span>
         </div>
       )}
     </div>
