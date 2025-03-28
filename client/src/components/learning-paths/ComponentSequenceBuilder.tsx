@@ -6,7 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { GripVertical } from "lucide-react";
+import { GripVertical, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
 
 type ComponentType = 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
 
@@ -97,6 +98,24 @@ export function ComponentSequenceBuilder({
       // Use setValue to update form values
       setValue(`components.sequence.${index}.componentId`, selectedItem.id);
       setValue(`components.sequence.${index}.componentTitle`, selectedItem.title || selectedItem.name || '');
+      
+      // Store the component URL for navigation
+      let componentUrl = '';
+      switch(type) {
+        case 'course':
+          componentUrl = `/courses/${itemId}`;
+          break;
+        case 'webinar':
+          componentUrl = `/webinars/${itemId}`;
+          break;
+        case 'assessment':
+          componentUrl = `/assessments/${itemId}`;
+          break;
+        case 'coaching_cohort':
+          componentUrl = `/coaching/cohorts/${itemId}`;
+          break;
+      }
+      setValue(`components.sequence.${index}.componentUrl`, componentUrl);
     }
   };
 
@@ -113,7 +132,7 @@ export function ComponentSequenceBuilder({
         >
           <div className="flex items-center gap-4">
             <GripVertical className="h-5 w-5 cursor-move text-muted-foreground" />
-            <div className="flex-1 grid grid-cols-4 gap-4">
+            <div className="flex-1 grid grid-cols-3 gap-4">
               <FormField
                 control={control}
                 name={`components.sequence.${index}.type`}
@@ -151,7 +170,7 @@ export function ComponentSequenceBuilder({
                 name={`components.sequence.${index}.componentId`}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Item</FormLabel>
+                    <FormLabel>Select {getValues(`components.sequence.${index}.type`) || "Component"}</FormLabel>
                     <Select 
                       onValueChange={(value) => {
                         field.onChange(parseInt(value));
@@ -162,15 +181,21 @@ export function ComponentSequenceBuilder({
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select item" />
+                          <SelectValue placeholder={`Select ${getValues(`components.sequence.${index}.type`) || "component"}`} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {getItemsByType(getValues(`components.sequence.${index}.type`) as ComponentType).map((item) => (
-                          <SelectItem key={item.id} value={item.id.toString()}>
-                            {item.title || item.name}
+                        {getItemsByType(getValues(`components.sequence.${index}.type`) as ComponentType).length > 0 ? (
+                          getItemsByType(getValues(`components.sequence.${index}.type`) as ComponentType).map((item) => (
+                            <SelectItem key={item.id} value={item.id.toString()}>
+                              {item.title || item.name}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="-1" disabled={true}>
+                            No {getValues(`components.sequence.${index}.type`) || "items"} available
                           </SelectItem>
-                        ))}
+                        )}
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -197,35 +222,52 @@ export function ComponentSequenceBuilder({
                 )}
               />
 
-              <FormField
-                control={control}
-                name={`components.sequence.${index}.requiredForCompletion`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Required</FormLabel>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="col-span-3 flex items-center space-x-2 pt-2">
+                <FormField
+                  control={control}
+                  name={`components.sequence.${index}.requiredForCompletion`}
+                  render={({ field }) => (
+                    <FormItem className="flex items-center space-x-2">
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormLabel className="m-0">Required for completion</FormLabel>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-              <FormField
-                control={control}
-                name={`components.sequence.${index}.componentTitle`}
-                render={({field}) => (
-                  <FormItem>
-                    <FormLabel>Component Title</FormLabel>
-                    <FormControl>
-                      <Input type="text" {...field} readOnly />
-                    </FormControl>
-                  </FormItem>
-                )}
+              {/* Component title is automatically set when an item is selected */}
+              <input 
+                type="hidden" 
+                name={`components.sequence.${index}.componentTitle`} 
+                value={getValues(`components.sequence.${index}.componentTitle`) || ''} 
               />
+              
+              {/* Component URL for navigation */}
+              <input 
+                type="hidden" 
+                name={`components.sequence.${index}.componentUrl`} 
+                value={getValues(`components.sequence.${index}.componentUrl`) || ''} 
+              />
+              
+              {/* Display link to component details if available */}
+              {getValues(`components.sequence.${index}.componentId`) && (
+                <div className="col-span-3 flex items-center gap-2 text-sm text-blue-600">
+                  <Link 
+                    to={getValues(`components.sequence.${index}.componentUrl`) || '#'} 
+                    className="flex items-center gap-1 hover:underline"
+                    target="_blank"
+                  >
+                    <ExternalLink size={14} />
+                    View {getValues(`components.sequence.${index}.type`)} details
+                  </Link>
+                </div>
+              )}
             </div>
             <Button
               type="button"
@@ -247,6 +289,7 @@ export function ComponentSequenceBuilder({
           type: undefined,
           componentId: undefined,
           componentTitle: '',
+          componentUrl: '',
           requiredForCompletion: false,
           estimatedDuration: 60
         })}
