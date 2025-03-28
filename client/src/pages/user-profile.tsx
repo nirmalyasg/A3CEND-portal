@@ -273,6 +273,7 @@ export default function UserProfilePage() {
   };
 
   const handleProcessFile = async () => {
+    console.log('handleProcessFile called, file:', file?.name);
     if (!file) {
       setProcessingError('Please select a PDF file first');
       return;
@@ -285,6 +286,7 @@ export default function UserProfilePage() {
       const formData = new FormData();
       formData.append('pdfFile', file);
 
+      console.log('Sending request to test-pdf-processing endpoint');
       // Use the improved debug assessment route
       const response = await fetch('/api/debug-assessment-improved/test-pdf-processing', {
         method: 'POST',
@@ -293,13 +295,16 @@ export default function UserProfilePage() {
       });
 
       const data = await response.json();
+      console.log('Processing response:', data);
       
       if (!response.ok) {
         throw new Error(data.error || 'Failed to process PDF file');
       }
 
+      console.log('Setting processingResults:', data);
       setProcessingResults(data);
     } catch (err) {
+      console.error('Error in handleProcessFile:', err);
       setProcessingError(err instanceof Error ? err.message : 'An unknown error occurred');
     } finally {
       setIsProcessing(false);
@@ -307,6 +312,7 @@ export default function UserProfilePage() {
   };
 
   const handleAnalyzeFile = async () => {
+    console.log('handleAnalyzeFile called, file:', file?.name, 'processingResults:', !!processingResults);
     if (!file) {
       setProcessingError('Please select a PDF file first');
       return;
@@ -318,6 +324,7 @@ export default function UserProfilePage() {
     try {
       // First, upload the file as a document if we don't have an analyzed document ID
       if (!currentAnalyzedDocumentId) {
+        console.log('No currentAnalyzedDocumentId, uploading file first');
         const uploadFormData = new FormData();
         uploadFormData.append('document', file);
         uploadFormData.append('title', file.name || 'Assessment Report');
@@ -331,6 +338,7 @@ export default function UserProfilePage() {
         });
         
         const uploadData = await uploadResponse.json();
+        console.log('Upload response:', uploadData);
         
         if (!uploadResponse.ok || !uploadData.document?.id) {
           throw new Error(uploadData.message || 'Failed to upload document');
@@ -339,13 +347,17 @@ export default function UserProfilePage() {
         // Save the document ID for later use
         setCurrentAnalyzedDocumentId(uploadData.document.id);
         console.log('Uploaded document for analysis:', uploadData.document.id);
+      } else {
+        console.log('Using existing document ID:', currentAnalyzedDocumentId);
       }
 
       // Now analyze the file
+      console.log('Preparing to analyze PDF file');
       const formData = new FormData();
       formData.append('pdfFile', file);
 
       // Use the improved debug assessment route for full analysis
+      console.log('Sending analysis request to API');
       const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
         method: 'POST',
         body: formData,
@@ -353,13 +365,16 @@ export default function UserProfilePage() {
       });
 
       const data = await response.json();
+      console.log('Analysis response:', data);
       
       if (!response.ok) {
         throw new Error(data.error || 'Failed to analyze PDF file');
       }
 
       setAnalysisResults(data);
+      console.log('Analysis results set successfully');
     } catch (err) {
+      console.error('Error in handleAnalyzeFile:', err);
       setProcessingError(err instanceof Error ? err.message : 'An unknown error occurred');
     } finally {
       setIsAnalyzing(false);
@@ -639,8 +654,8 @@ export default function UserProfilePage() {
                                     
                                     <Button 
                                       onClick={handleAnalyzeFile} 
-                                      disabled={!processingResults || isAnalyzing}
-                                      variant={processingResults ? "default" : "outline"}
+                                      disabled={!file || isAnalyzing}
+                                      variant="default"
                                     >
                                       {isAnalyzing ? (
                                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -715,7 +730,7 @@ export default function UserProfilePage() {
                                         className="mt-3 w-full" 
                                         onClick={() => {
                                           // Save the analysis results to the document
-                                          if (mostRecentAssignment && analysisResults) {
+                                          if (analysisResults) {
                                             // Format the analysis results to match the expected format
                                             const formattedInsights = {
                                               summary: analysisResults.summary || "Assessment analysis completed using advanced processing.",
