@@ -814,8 +814,15 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
       ORDER BY name ASC
     `);
     
-    console.log('Skills data being returned:', skillResults.rows.slice(0, 2));
-    res.json(skillResults.rows);
+    // Map the skills to ensure proper format
+    const formattedSkills = skillResults.rows.map(skill => ({
+      id: skill.id,
+      name: skill.name,
+      description: skill.description
+    }));
+    
+    console.log('Skills data being returned:', formattedSkills.slice(0, 2));
+    res.json(formattedSkills);
   } catch (error) {
     console.error('Error fetching user-relevant skills:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch skills' });
@@ -841,7 +848,14 @@ router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: R
       ORDER BY name ASC
     `);
     
-    res.json(results.rows);
+    // Map the skills to ensure proper format
+    const formattedSkills = results.rows.map(skill => ({
+      id: skill.id,
+      name: skill.name,
+      description: skill.description
+    }));
+    
+    res.json(formattedSkills);
   } catch (error) {
     console.error('Error fetching skills by competency:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch skills' });
@@ -859,7 +873,14 @@ router.get('/learning-paths', isAuthenticated, async (req: Request, res: Respons
       ORDER BY title ASC
     `);
     
-    res.json(results.rows);
+    // Map the learning paths to ensure proper format
+    const formattedLearningPaths = results.rows.map(path => ({
+      id: path.id,
+      title: path.title,
+      description: path.description
+    }));
+    
+    res.json(formattedLearningPaths);
   } catch (error) {
     console.error('Error fetching learning paths:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch learning paths' });
@@ -884,8 +905,15 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       ORDER BY title ASC
     `);
     
-    console.log('Learning paths data being returned:', learningPathResults.rows.slice(0, 2));
-    res.json(learningPathResults.rows);
+    // Map the learning paths to ensure proper format
+    const formattedLearningPaths = learningPathResults.rows.map(path => ({
+      id: path.id,
+      title: path.title,
+      description: path.description
+    }));
+    
+    console.log('Learning paths data being returned:', formattedLearningPaths.slice(0, 2));
+    res.json(formattedLearningPaths);
   } catch (error) {
     console.error('Error fetching user-relevant learning paths:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch learning paths' });

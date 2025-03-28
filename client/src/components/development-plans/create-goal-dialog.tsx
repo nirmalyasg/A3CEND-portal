@@ -97,13 +97,17 @@ export default function CreateGoalDialog({
   // Debug data in console
   useEffect(() => {
     if (open) {
-      console.log('Skills data:', skills);
+      console.log('Skills data:', JSON.stringify(skills));
       console.log('Skills loading:', isLoadingSkills);
       console.log('Skills error:', isSkillsError, skillsError);
       
-      console.log('Learning paths data:', learningPaths);
+      console.log('Learning paths data:', JSON.stringify(learningPaths));
       console.log('Learning paths loading:', isLoadingLearningPaths);
       console.log('Learning paths error:', isLearningPathsError, learningPathsError);
+      
+      // Try testing with sample data if API isn't returning correctly
+      console.log('Skills data type:', typeof skills, Array.isArray(skills));
+      console.log('Learning paths data type:', typeof learningPaths, Array.isArray(learningPaths));
     }
   }, [open, skills, isLoadingSkills, isSkillsError, skillsError, learningPaths, isLoadingLearningPaths, isLearningPathsError, learningPathsError]);
   
