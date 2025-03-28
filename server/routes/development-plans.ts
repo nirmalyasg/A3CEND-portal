@@ -102,11 +102,14 @@ router.post('/', isAuthenticated, async (req: Request, res: Response) => {
     }
 
     // Extract and validate fields
-    let { status, ...otherBodyFields } = req.body;
+    let { status, startDate, targetCompletionDate, ...otherBodyFields } = req.body;
     
+    // Convert ISO string dates to Date objects for database
     const validatedData = insertDevelopmentPlanSchema.parse({
       ...otherBodyFields,
       status: validatePlanStatus(status),
+      startDate: startDate ? new Date(startDate) : null,
+      targetCompletionDate: targetCompletionDate ? new Date(targetCompletionDate) : null,
       userId
     });
 
@@ -149,11 +152,23 @@ router.patch('/:id', isAuthenticated, async (req: Request, res: Response) => {
     }
 
     // Remove any fields that shouldn't be updated
-    const { id, userId: _, createdAt, ...updateData } = req.body;
+    const { id, userId: _, createdAt, startDate, targetCompletionDate, ...otherUpdateData } = req.body;
+    
+    // Prepare update data with proper type conversions
+    let updateData = { ...otherUpdateData };
     
     // Validate status field if present
     if (updateData.status) {
       updateData.status = validatePlanStatus(updateData.status);
+    }
+    
+    // Convert date strings to Date objects
+    if (startDate) {
+      updateData.startDate = new Date(startDate);
+    }
+    
+    if (targetCompletionDate) {
+      updateData.targetCompletionDate = new Date(targetCompletionDate);
     }
 
     const validatedData = insertDevelopmentPlanSchema.partial().parse(updateData);
@@ -253,12 +268,15 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
     }
 
     // Extract and validate fields
-    let { status, priority, ...otherBodyFields } = req.body;
+    let { status, priority, startDate, targetCompletionDate, completedDate, ...otherBodyFields } = req.body;
     
     const validatedData = insertDevelopmentGoalSchema.parse({
       ...otherBodyFields,
       status: validateGoalStatus(status),
       priority: validateGoalPriority(priority),
+      startDate: startDate ? new Date(startDate) : null,
+      targetCompletionDate: targetCompletionDate ? new Date(targetCompletionDate) : null,
+      completedDate: completedDate ? new Date(completedDate) : null,
       planId
     });
 
@@ -301,7 +319,10 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     }
 
     // Remove any fields that shouldn't be updated
-    const { id, planId, createdAt, ...updateData } = req.body;
+    const { id, planId, createdAt, startDate, targetCompletionDate, completedDate, ...otherUpdateData } = req.body;
+    
+    // Prepare update data with proper type conversions
+    let updateData = { ...otherUpdateData };
     
     // Validate status and priority fields if present
     if (updateData.status) {
@@ -310,6 +331,19 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     
     if (updateData.priority) {
       updateData.priority = validateGoalPriority(updateData.priority);
+    }
+    
+    // Convert date strings to Date objects
+    if (startDate) {
+      updateData.startDate = new Date(startDate);
+    }
+    
+    if (targetCompletionDate) {
+      updateData.targetCompletionDate = new Date(targetCompletionDate);
+    }
+    
+    if (completedDate) {
+      updateData.completedDate = new Date(completedDate);
     }
 
     const validatedData = insertDevelopmentGoalSchema.partial().parse(updateData);
