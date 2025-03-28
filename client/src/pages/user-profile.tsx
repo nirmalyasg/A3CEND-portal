@@ -320,6 +320,7 @@ export default function UserProfilePage() {
 
     setIsAnalyzing(true);
     setProcessingError(null);
+    console.log('Analysis starting - set isAnalyzing to true');
     
     try {
       // First, upload the file as a document if we don't have an analyzed document ID
@@ -331,52 +332,74 @@ export default function UserProfilePage() {
         uploadFormData.append('documentType', 'assessment');
         uploadFormData.append('description', 'Uploaded for analysis');
         
+        console.log('Upload form data prepared:', uploadFormData.get('document'));
+        
         const uploadResponse = await fetch('/api/documents/upload', {
           method: 'POST',
           credentials: 'include',
           body: uploadFormData,
         });
         
+        console.log('Upload response status:', uploadResponse.status);
         const uploadData = await uploadResponse.json();
-        console.log('Upload response:', uploadData);
+        console.log('Upload response data:', uploadData);
         
         if (!uploadResponse.ok || !uploadData.document?.id) {
+          console.error('Document upload failed:', uploadResponse.statusText);
           throw new Error(uploadData.message || 'Failed to upload document');
         }
         
         // Save the document ID for later use
         setCurrentAnalyzedDocumentId(uploadData.document.id);
-        console.log('Uploaded document for analysis:', uploadData.document.id);
+        console.log('Uploaded document for analysis, ID set to:', uploadData.document.id);
       } else {
         console.log('Using existing document ID:', currentAnalyzedDocumentId);
       }
 
       // Now analyze the file
-      console.log('Preparing to analyze PDF file');
+      console.log('Preparing to analyze PDF file, creating form data');
       const formData = new FormData();
       formData.append('pdfFile', file);
+      console.log('Form data created, pdfFile attached:', file.name);
 
       // Use the improved debug assessment route for full analysis
-      console.log('Sending analysis request to API');
-      const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
-        method: 'POST',
-        body: formData,
-        credentials: 'include', // Add credentials for authentication
-      });
+      console.log('Sending analysis request to API: /api/debug-assessment-improved/test-pdf-analysis');
+      try {
+        const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
+          method: 'POST',
+          body: formData,
+          credentials: 'include', // Add credentials for authentication
+        });
+  
+        console.log('API response received, status:', response.status);
+        const responseText = await response.text(); // Get raw text first
+        console.log('Raw response:', responseText);
+        
+        let data;
+        try {
+          data = JSON.parse(responseText);
+          console.log('Analysis response parsed:', data);
+        } catch (jsonError) {
+          console.error('JSON parse error:', jsonError);
+          throw new Error(`Failed to parse API response as JSON: ${responseText.substring(0, 100)}...`);
+        }
+        
+        if (!response.ok) {
+          console.error('API error:', data.error);
+          throw new Error(data.error || 'Failed to analyze PDF file');
+        }
 
-      const data = await response.json();
-      console.log('Analysis response:', data);
-      
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to analyze PDF file');
+        setAnalysisResults(data.data || data);
+        console.log('Analysis results set successfully:', data.data || data);
+      } catch (apiError) {
+        console.error('API call failed:', apiError);
+        throw apiError;
       }
-
-      setAnalysisResults(data);
-      console.log('Analysis results set successfully');
     } catch (err) {
       console.error('Error in handleAnalyzeFile:', err);
       setProcessingError(err instanceof Error ? err.message : 'An unknown error occurred');
     } finally {
+      console.log('Analysis completed - setting isAnalyzing to false');
       setIsAnalyzing(false);
     }
   };
@@ -653,7 +676,10 @@ export default function UserProfilePage() {
                                     </Button>
                                     
                                     <Button 
-                                      onClick={handleAnalyzeFile} 
+                                      onClick={() => {
+                                        console.log("Analyze button clicked!");
+                                        handleAnalyzeFile();
+                                      }}
                                       disabled={!file || isAnalyzing}
                                       variant="default"
                                     >
