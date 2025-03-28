@@ -1,7 +1,7 @@
 {
   "variant": "professional",
-  "primary": "hsl(180 94% 36%)",
-  "secondary": "hsl(350 100% 88%)",
+  "primary": "hsl(183 75% 45%)",
+  "secondary": "hsl(223 40% 18%)",
   "appearance": "light",
-  "radius": 0.75
+  "radius": 0.5
 }

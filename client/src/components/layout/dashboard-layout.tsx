@@ -435,17 +435,17 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
       {/* Top Header Bar */}
-      <header className="h-16 border-b sticky top-0 z-50 bg-white shadow-sm">
+      <header className="h-16 border-b sticky top-0 z-50 bg-white/95 backdrop-blur-sm shadow-sm">
         <div className="flex items-center h-full max-w-[1400px] mx-auto px-6">
           <div className="flex items-center gap-8 flex-1">
             {/* Mobile Navigation Menu */}
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
-                <Button variant="ghost" size="icon" className="hover:bg-[#1CC6CE]/5">
+                <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[300px] p-0">
+              <SheetContent side="left" className="w-[300px] p-0 border-r-primary/20">
                 <MobileNavigation 
                   navSections={navSections} 
                   onClose={() => setIsMobileNavOpen(false)} 
