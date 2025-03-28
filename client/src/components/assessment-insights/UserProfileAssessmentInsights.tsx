@@ -240,15 +240,22 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
               // Cast the data to our CompetencyGap type to ensure TypeScript knows the structure
               const competencyGaps = detailedData.data.competencyGaps as CompetencyGap[];
               
+              // Extract the competency name instead of using question numbers
               const blindSpots = competencyGaps
                 .filter(gap => gap.gap > 0.5) // Where self rates higher by at least 0.5
-                .map(gap => 
-                  `${gap.competency} - You rated yourself ${gap.selfRating} but others rated you ${gap.othersRating}`);
+                .map(gap => {
+                  // Extract the competency name, removing any "Question X" prefix if present
+                  const competencyName = gap.competency.replace(/^Question \d+\s*[-:]\s*/, '').trim();
+                  return `${competencyName} - You rated yourself ${gap.selfRating} but others rated you ${gap.othersRating}`;
+                });
               
               const hiddenStrengths = competencyGaps
                 .filter(gap => gap.gap < -0.5) // Where others rate higher by at least 0.5
-                .map(gap => 
-                  `${gap.competency} - Others rated you ${gap.othersRating} but you rated yourself ${gap.selfRating}`);
+                .map(gap => {
+                  // Extract the competency name, removing any "Question X" prefix if present
+                  const competencyName = gap.competency.replace(/^Question \d+\s*[-:]\s*/, '').trim();
+                  return `${competencyName} - Others rated you ${gap.othersRating} but you rated yourself ${gap.selfRating}`;
+                });
               
               normalizedData.insights.blindSpots = blindSpots;
               normalizedData.insights.hiddenStrengths = hiddenStrengths;
@@ -473,7 +480,9 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
                   <div key={index} className="mb-6">
                     <div className="flex justify-between mb-1">
                       <div>
-                        <h4 className="text-sm font-medium">{gap.competency}</h4>
+                        <h4 className="text-sm font-medium">
+                          {gap.competency.replace(/^Question \d+\s*[-:]\s*/, '').trim()}
+                        </h4>
                         <p className="text-xs text-gray-500">{gap.category}</p>
                       </div>
                       <Badge 
@@ -570,7 +579,9 @@ export function UserProfileAssessmentInsights({ userId }: AssessmentAnalysisProp
                           {gap.gap > 0 ? '+' : ''}{gap.gap.toFixed(1)}
                         </Badge>
                         <div>
-                          <p className="text-sm font-medium">{gap.competency}</p>
+                          <p className="text-sm font-medium">
+                            {gap.competency.replace(/^Question \d+\s*[-:]\s*/, '').trim()}
+                          </p>
                           <p className="text-xs text-muted-foreground">
                             Self: {gap.selfRating.toFixed(1)} | Others: {gap.othersRating.toFixed(1)} 
                             {gap.gap > 0 ? " (Potential blind spot)" : " (Hidden strength)"}
