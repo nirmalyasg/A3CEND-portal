@@ -4,13 +4,14 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
-import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2, Edit, ExternalLink } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 
 export default function LearningPathDetails() {
   const { user } = useAuth();
@@ -21,14 +22,6 @@ export default function LearningPathDetails() {
   const { data: pathData, isLoading } = useQuery({
     queryKey: [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
-    onSuccess: (data) => {
-      console.log("Learning path details loaded:", data);
-      console.log("Path components:", data?.components);
-      console.log("Component details:", data?.componentDetails);
-    },
-    onError: (error) => {
-      console.error("Error loading learning path details:", error);
-    }
   });
 
   const path = pathData as LearningPath & { 
@@ -142,7 +135,19 @@ export default function LearningPathDetails() {
             <Badge variant={path.status === 'published' ? 'default' : 'secondary'}>
               {path.status}
             </Badge>
-            {user?.isAdmin && <AssignLearningPathDialog pathId={path.id} />}
+            {user?.isAdmin && (
+              <>
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => navigate(`/learning-paths/edit/${path.id}`)}
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit
+                </Button>
+                <AssignLearningPathDialog pathId={path.id} />
+              </>
+            )}
           </div>
         </div>
 
@@ -198,7 +203,6 @@ export default function LearningPathDetails() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
-            {console.log("Path components:", path.components)}
             {path.components?.sequence && path.components.sequence.length > 0 ? (
               <Card>
                 <CardHeader>
@@ -208,21 +212,67 @@ export default function LearningPathDetails() {
                 <CardContent>
                   <ScrollArea className="h-[500px] pr-4">
                     <div className="space-y-4">
-                      {console.log("Components sequence:", path.components.sequence)}
                       {path.components.sequence.map((component, index) => {
-                        console.log(`Processing component ${index}:`, component);
                         const details = getComponentDetails(component);
                         const title = details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
+                        
+                        // Determine link path based on component type
+                        let linkPath = "";
+                        switch (component.type) {
+                          case 'course':
+                            linkPath = `/courses/${component.componentId}`;
+                            break;
+                          case 'webinar':
+                            linkPath = `/webinars/${component.componentId}`;
+                            break;
+                          case 'assessment':
+                            linkPath = `/assessments/${component.componentId}`;
+                            break;
+                          case 'coaching_cohort':
+                            linkPath = `/coaching-cohorts/${component.componentId}`;
+                            break;
+                          default:
+                            linkPath = "";
+                        }
+                        
                         return (
-                          <div key={`${component.type}-${component.componentId}-${index}`} className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors">
+                          <div 
+                            key={`${component.type}-${component.componentId}-${index}`} 
+                            className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors cursor-pointer"
+                            onClick={() => linkPath && navigate(linkPath)}
+                          >
                             <div className="flex-shrink-0">
                               {getComponentIcon(component.type)}
                             </div>
                             <div className="flex-grow">
                               <div className="flex items-center gap-2">
                                 <span className="font-medium">{title}</span>
+                                {linkPath && (
+                                  <HoverCard>
+                                    <HoverCardTrigger>
+                                      <ExternalLink className="h-3.5 w-3.5 text-muted-foreground cursor-pointer" />
+                                    </HoverCardTrigger>
+                                    <HoverCardContent className="w-80">
+                                      <div className="flex justify-between space-x-4">
+                                        <div className="space-y-1">
+                                          <h4 className="text-sm font-semibold">View Details</h4>
+                                          <p className="text-xs text-muted-foreground">
+                                            Click to view the full details of this {component.type.replace('_', ' ')}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    </HoverCardContent>
+                                  </HoverCard>
+                                )}
                                 {component.requiredForCompletion && (
-                                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                                  <HoverCard>
+                                    <HoverCardTrigger>
+                                      <CheckCircle2 className="h-4 w-4 text-primary" />
+                                    </HoverCardTrigger>
+                                    <HoverCardContent className="w-80">
+                                      <p className="text-sm">This component is required for path completion</p>
+                                    </HoverCardContent>
+                                  </HoverCard>
                                 )}
                               </div>
                               <div className="text-sm text-muted-foreground">

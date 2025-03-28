@@ -107,7 +107,7 @@ router.get("/:id", async (req, res) => {
     console.log(`Fetching components and assignments for path ${pathId}`);
     const [components, assignments] = await Promise.all([
       storage.getLearningPathComponents(pathId),
-      req.user?.isAdmin ? storage.getLearningPathAssignments(pathId) : null
+      req.user?.isAdmin ? storage.getLearningPathAssignments(parseInt(req.params.id)) : Promise.resolve(null)
     ]);
     
     console.log(`Components found:`, {
@@ -137,6 +137,60 @@ router.get("/:id", async (req, res) => {
     console.error("Error fetching learning path:", error);
     return res.status(500).json({
       message: "Failed to fetch learning path details",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Create a new learning path (admin only)
+router.post("/", async (req, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    const data = req.body;
+    console.log("Creating learning path with data:", data);
+    
+    const newPath = await storage.createLearningPath(data);
+    console.log("Learning path created:", { id: newPath.id, title: newPath.title });
+    
+    return res.status(201).json(newPath);
+  } catch (error) {
+    console.error("Error creating learning path:", error);
+    return res.status(500).json({
+      message: "Failed to create learning path",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Update a learning path (admin only)
+router.patch("/:id", async (req, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    const pathId = parseInt(req.params.id);
+    const data = req.body;
+    
+    console.log(`Updating learning path ${pathId} with data:`, data);
+    
+    // Ensure the learning path exists
+    const existingPath = await storage.getLearningPath(pathId);
+    if (!existingPath) {
+      return res.status(404).json({ message: "Learning path not found" });
+    }
+    
+    const updated = await storage.updateLearningPath(pathId, data);
+    console.log("Learning path updated:", { id: updated.id, title: updated.title });
+    
+    return res.json(updated);
+  } catch (error) {
+    console.error("Error updating learning path:", error);
+    return res.status(500).json({
+      message: "Failed to update learning path",
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }

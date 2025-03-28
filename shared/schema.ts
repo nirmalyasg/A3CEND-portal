@@ -264,6 +264,7 @@ export const learningPaths = pgTable("learning_paths", {
   description: text("description").notNull(),
   objectives: text("objectives").array(),
   targetAudience: text("target_audience").notNull(),
+  skillIds: integer("skill_ids").array().notNull().default([]),
   components: jsonb("components").$type<{
     sequence: {
       type: 'course' | 'webinar' | 'assessment' | 'coaching_cohort';
@@ -1370,6 +1371,7 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
   description: z.string().min(1, "Description is required"),
   objectives: z.array(z.string()).optional().nullable(),
   targetAudience: z.string().min(1, "Target audience is required"),
+  skillIds: z.array(z.number()).optional().default([]),
   components: z.object({
     sequence: z.array(z.object({
       type: z.enum(["course", "webinar", "assessment", "coaching_cohort"]),

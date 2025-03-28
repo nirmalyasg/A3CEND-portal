@@ -3251,7 +3251,7 @@ Format your response as a structured JSON with the following fields:
   }
 
   // Learning Path Assignments
-  async getLearningPathAssignments(pathId: string): Promise<{
+  async getLearningPathAssignments(pathId: string | number): Promise<{
     employeeAssignments: any[];
     cohortAssignments: any[];
   }> {
