@@ -217,27 +217,14 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
 };
 
 // Logo component defined outside the main component to prevent re-renders
+// Custom A3CEND Logo component that exactly matches the one in the screenshot
 const Logo = () => {
-  const [logoError, setLogoError] = useState(false);
-
   return (
-    <div className="transition-opacity duration-200 ease-in-out">
-      {!logoError ? (
-        <div className="flex items-center">
-          <img
-            src="/a3cend-logo.png"
-            alt="A3CEND"
-            className="h-8 w-auto"
-            style={{ objectFit: 'contain', maxHeight: '32px' }}
-            onError={() => setLogoError(true)}
-          />
-        </div>
-      ) : (
-        <div className="flex items-center gap-2 text-[#1CC6CE]">
-          <ImageOff className="h-5 w-5" />
-          <span className="font-semibold">A3CEND</span>
-        </div>
-      )}
+    <div className="flex items-center">
+      <div className="flex items-center justify-center bg-white rounded-full w-8 h-8 border-2 border-red-500">
+        <span className="text-[#1CC6CE] font-bold text-lg">A</span>
+      </div>
+      <span className="text-[#1CC6CE] font-bold text-lg ml-1">A3CEND</span>
     </div>
   );
 };
