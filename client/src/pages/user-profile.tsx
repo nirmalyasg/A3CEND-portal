@@ -83,6 +83,17 @@ export default function UserProfilePage() {
   const { data: profile, isLoading } = useQuery<CombinedProfile & { assessmentData?: any }>({
     queryKey: [`/api/enhanced-profile/${profileId}`],
     enabled: !!profileId,
+    onSuccess: (data) => {
+      console.log("Enhanced profile data loaded:", data);
+      if (data?.assessmentData) {
+        console.log("Assessment data found:", data.assessmentData);
+      } else {
+        console.log("No assessment data in profile");
+      }
+    },
+    onError: (error) => {
+      console.error("Error loading enhanced profile:", error);
+    }
   });
 
   const { data: documents, isLoading: isLoadingDocuments } = useQuery<Document[]>({
