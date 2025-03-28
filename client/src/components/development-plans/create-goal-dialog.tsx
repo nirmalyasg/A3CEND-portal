@@ -45,7 +45,6 @@ const formSchema = z.object({
   description: z.string().nullable().optional(),
   status: z.enum(["not_started", "in_progress", "completed"]).default("not_started"),
   planId: z.number(),
-  competencyId: z.number().nullable().optional(),
   skillId: z.number().nullable().optional(),
   learningPathId: z.number().nullable().optional(),
   progress: z.number().min(0).max(100).nullable().optional(),
@@ -63,17 +62,12 @@ interface CreateGoalDialogProps {
   onSubmit: (values: FormData) => void;
 }
 
-interface Competency {
-  id: number;
-  name: string;
-  description?: string;
-}
+// Interface types for the skills and learning paths
 
 interface Skill {
   id: number;
   name: string;
   description?: string;
-  competency_id?: number;
 }
 
 interface LearningPath {
@@ -88,32 +82,15 @@ export default function CreateGoalDialog({
   planId,
   onSubmit 
 }: CreateGoalDialogProps) {
-  const [selectedCompetencyId, setSelectedCompetencyId] = useState<number | null>(null);
-  
-  // Fetch competencies
-  const { data: competencies = [], isLoading: isLoadingCompetencies } = useQuery({
-    queryKey: ['/api/minimal-development-plans/competencies'],
+  // Fetch skills relevant to the user
+  const { data: skills = [], isLoading: isLoadingSkills } = useQuery({
+    queryKey: ['/api/minimal-development-plans/user-relevant-skills'],
     enabled: open, // Only fetch when dialog is open
   });
   
-  // Fetch all skills
-  const { data: allSkills = [], isLoading: isLoadingAllSkills } = useQuery({
-    queryKey: ['/api/minimal-development-plans/skills'],
-    enabled: open, // Only fetch when dialog is open
-  });
-  
-  // Fetch skills by competency
-  const { data: filteredSkills = [], isLoading: isLoadingFilteredSkills } = useQuery({
-    queryKey: ['/api/minimal-development-plans/skills/by-competency', selectedCompetencyId],
-    enabled: open && !!selectedCompetencyId, // Only fetch when a competency is selected
-  });
-  
-  // Determine which skills to display
-  const skills = selectedCompetencyId ? filteredSkills : allSkills;
-  
-  // Fetch learning paths
+  // Fetch learning paths relevant to the user
   const { data: learningPaths = [], isLoading: isLoadingLearningPaths } = useQuery({
-    queryKey: ['/api/minimal-development-plans/learning-paths'],
+    queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
     enabled: open, // Only fetch when dialog is open
   });
   
@@ -124,7 +101,6 @@ export default function CreateGoalDialog({
       description: "",
       status: "not_started",
       planId,
-      competencyId: null,
       skillId: null,
       learningPathId: null,
       progress: 0,
@@ -142,7 +118,6 @@ export default function CreateGoalDialog({
         description: "",
         status: "not_started",
         planId,
-        competencyId: null,
         skillId: null,
         learningPathId: null,
         progress: 0,
@@ -150,22 +125,8 @@ export default function CreateGoalDialog({
         startDate: null,
         targetCompletionDate: null,
       });
-      setSelectedCompetencyId(null);
     }
   }, [open, planId, form]);
-  
-  // Handle competency selection
-  useEffect(() => {
-    if (selectedCompetencyId !== form.getValues().competencyId) {
-      form.setValue('skillId', null);
-    }
-  }, [selectedCompetencyId, form]);
-  
-  const handleCompetencyChange = (value: string) => {
-    const numValue = value === "0" ? null : Number(value);
-    setSelectedCompetencyId(numValue);
-    form.setValue('competencyId', numValue);
-  };
 
   const handleSubmit = (values: FormData) => {
     onSubmit(values);
@@ -174,7 +135,6 @@ export default function CreateGoalDialog({
       description: "",
       status: "not_started",
       planId,
-      competencyId: null,
       skillId: null,
       learningPathId: null,
       progress: 0,
@@ -182,7 +142,6 @@ export default function CreateGoalDialog({
       startDate: null,
       targetCompletionDate: null,
     });
-    setSelectedCompetencyId(null);
   };
 
   return (
@@ -388,38 +347,8 @@ export default function CreateGoalDialog({
               />
             </div>
             
-            {/* These would ideally connect to actual competencies, skills, and learning paths */}
-            {/* For now, we're just providing placeholders */}
-            <div className="grid grid-cols-3 gap-4">
-              <FormField
-                control={form.control}
-                name="competencyId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Competency</FormLabel>
-                    <Select 
-                      onValueChange={handleCompetencyChange} 
-                      value={field.value?.toString() || "0"}
-                      disabled={isLoadingCompetencies}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select competency" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="0">None</SelectItem>
-                        {Array.isArray(competencies) && competencies.map((competency: Competency) => (
-                          <SelectItem key={competency.id} value={competency.id.toString()}>
-                            {competency.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            {/* Skills and learning paths based on user relevance */}
+            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="skillId"
@@ -429,7 +358,7 @@ export default function CreateGoalDialog({
                     <Select 
                       onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
                       value={field.value?.toString() || "0"}
-                      disabled={isLoadingAllSkills || isLoadingFilteredSkills}
+                      disabled={isLoadingSkills}
                     >
                       <FormControl>
                         <SelectTrigger>

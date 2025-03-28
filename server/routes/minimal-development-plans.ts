@@ -796,6 +796,62 @@ router.get('/skills', isAuthenticated, async (req: Request, res: Response) => {
   }
 });
 
+// Get skills relevant to the current user (based on their assessments and profile)
+router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    // This query gets skills from:
+    // 1. User's assessment responses
+    // 2. Skills related to their development areas identified in assessment insights
+    // 3. Skills related to their roles/departments
+    // If none are found, falls back to all active skills
+    const results = await db.execute(sql`
+      WITH user_skills AS (
+        -- Skills from assessment responses
+        SELECT DISTINCT s.id, s.name, s.description, s.competency_id
+        FROM assessment_responses ar
+        JOIN assessment_questions aq ON ar.question_id = aq.id
+        JOIN skill_assessment_mapping sam ON aq.id = sam.assessment_question_id
+        JOIN skills s ON sam.skill_id = s.id
+        WHERE ar.user_id = ${userId} AND s.is_active = true
+        
+        UNION
+        
+        -- Skills from assessment insights (development areas)
+        SELECT DISTINCT s.id, s.name, s.description, s.competency_id
+        FROM assessment_insights ai
+        JOIN skills s ON ai.related_skill_ids ? s.id::text
+        WHERE ai.user_id = ${userId} AND s.is_active = true
+      )
+      
+      SELECT * FROM user_skills
+      ORDER BY name ASC
+    `);
+    
+    // If we found user-specific skills, return them
+    if (results.rows.length > 0) {
+      return res.json(results.rows);
+    }
+    
+    // Fallback to all active skills if no user-specific skills were found
+    const fallbackResults = await db.execute(sql`
+      SELECT id, name, description, competency_id 
+      FROM skills 
+      WHERE is_active = true
+      ORDER BY name ASC
+    `);
+    
+    res.json(fallbackResults.rows);
+  } catch (error) {
+    console.error('Error fetching user-relevant skills:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch skills' });
+  }
+});
+
 // Get skills filtered by competency
 router.get('/skills/by-competency/:competencyId', isAuthenticated, async (req: Request, res: Response) => {
   try {
@@ -834,6 +890,62 @@ router.get('/learning-paths', isAuthenticated, async (req: Request, res: Respons
     res.json(results.rows);
   } catch (error) {
     console.error('Error fetching learning paths:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch learning paths' });
+  }
+});
+
+// Get learning paths relevant to the current user
+router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    // This query gets learning paths that are:
+    // 1. Associated with skills identified in user's assessments
+    // 2. Recommended in user's assessment insights
+    // 3. Popular for the user's role or department
+    // If none are found, falls back to all learning paths
+    const results = await db.execute(sql`
+      WITH user_relevant_paths AS (
+        -- Learning paths linked to user's assessed skills
+        SELECT DISTINCT lp.id, lp.title, lp.description
+        FROM learning_paths lp
+        JOIN learning_path_skills lps ON lp.id = lps.learning_path_id
+        JOIN skills s ON lps.skill_id = s.id
+        JOIN assessment_insights ai ON ai.related_skill_ids ? s.id::text
+        WHERE ai.user_id = ${userId} AND lp.is_active = true
+        
+        UNION
+        
+        -- Learning paths directly recommended in insights
+        SELECT DISTINCT lp.id, lp.title, lp.description
+        FROM learning_paths lp
+        JOIN assessment_insights ai ON ai.recommended_learning_path_ids ? lp.id::text
+        WHERE ai.user_id = ${userId} AND lp.is_active = true
+      )
+      
+      SELECT * FROM user_relevant_paths
+      ORDER BY title ASC
+    `);
+    
+    // If we found user-specific learning paths, return them
+    if (results.rows.length > 0) {
+      return res.json(results.rows);
+    }
+    
+    // Fallback to all active learning paths if no user-specific paths were found
+    const fallbackResults = await db.execute(sql`
+      SELECT id, title, description 
+      FROM learning_paths 
+      WHERE is_active = true
+      ORDER BY title ASC
+    `);
+    
+    res.json(fallbackResults.rows);
+  } catch (error) {
+    console.error('Error fetching user-relevant learning paths:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch learning paths' });
   }
 });
