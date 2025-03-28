@@ -172,23 +172,59 @@ export function registerRoutes(app: Express): Server {
     // Call the appropriate handler directly without going through the main router
     (async () => {
       try {
-        const assignedLearningPathsResult = await db.execute(sql`
-          SELECT lpa.learning_path_id 
-          FROM learning_path_assignments lpa
-          WHERE lpa.employee_id = ${userId.toString()}
-          AND lpa.status != 'completed'
+        // First, get the employee_id for this user
+        const employeeResult = await db.execute(sql`
+          SELECT employee_id 
+          FROM hrms_profiles
+          WHERE user_id = ${userId}
           LIMIT 1
         `);
+        
+        let employeeId = null;
+        if (employeeResult.rows.length > 0) {
+          employeeId = employeeResult.rows[0].employee_id;
+          console.log(`[Minimal Dev Router] Found employee_id for user: ${employeeId}`);
+        } else {
+          console.log(`[Minimal Dev Router] No employee_id found for user: ${userId}`);
+        }
+        
+        let assignedLearningPathsResult = { rows: [] };
+        if (employeeId) {
+          console.log(`[Minimal Dev Router] Checking learning path assignments for employee_id: ${employeeId}`);
+          
+          // First, check ALL assignments for this employee to see if they exist at all
+          const checkAssignments = await db.execute(sql`
+            SELECT * 
+            FROM learning_path_assignments
+            WHERE employee_id = ${employeeId}
+          `);
+          
+          console.log(`[Minimal Dev Router] Found ${checkAssignments.rows.length} total learning path assignments for employee`);
+          if (checkAssignments.rows.length > 0) {
+            console.log('[Minimal Dev Router] Sample assignment:', JSON.stringify(checkAssignments.rows[0]));
+          }
+          
+          // Now execute the original query
+          assignedLearningPathsResult = await db.execute(sql`
+            SELECT lpa.learning_path_id 
+            FROM learning_path_assignments lpa
+            WHERE lpa.employee_id = ${employeeId}
+            AND lpa.status != 'completed'
+            LIMIT 1
+          `);
+          
+          console.log(`[Minimal Dev Router] After filtering status, found ${assignedLearningPathsResult.rows.length} active assignments`);
+        }
         
         let skills = [];
         let assignedLearningPathId = null;
         
         // Check if user has an assigned learning path
-        const hasAssignedLearningPath = Array.isArray(assignedLearningPathsResult) && assignedLearningPathsResult.length > 0;
+        const hasAssignedLearningPath = assignedLearningPathsResult.rows && assignedLearningPathsResult.rows.length > 0;
         
-        if (hasAssignedLearningPath && assignedLearningPathsResult[0]) {
+        if (hasAssignedLearningPath) {
           // User has an assigned learning path, show only skills from this path
-          assignedLearningPathId = assignedLearningPathsResult[0].learning_path_id;
+          assignedLearningPathId = assignedLearningPathsResult.rows[0].learning_path_id;
           
           const skillsResult = await db.execute(sql`
             SELECT s.* 
@@ -198,7 +234,7 @@ export function registerRoutes(app: Express): Server {
             ORDER BY s.name
           `);
           
-          skills = Array.isArray(skillsResult) ? skillsResult : [];
+          skills = skillsResult.rows || [];
           console.log(`Found ${skills.length} skills for assigned learning path ${assignedLearningPathId}`);
         } else {
           // No assigned learning path, show all skills
@@ -206,7 +242,7 @@ export function registerRoutes(app: Express): Server {
             SELECT * FROM skills ORDER BY name
           `);
           
-          skills = Array.isArray(skillsResult) ? skillsResult : [];
+          skills = skillsResult.rows || [];
           console.log(`No assigned learning path. Found ${skills.length} total skills`);
         }
         
@@ -238,29 +274,65 @@ export function registerRoutes(app: Express): Server {
     // Call the appropriate handler directly without going through the main router
     (async () => {
       try {
-        const assignedLearningPathsResult = await db.execute(sql`
-          SELECT lpa.learning_path_id 
-          FROM learning_path_assignments lpa
-          WHERE lpa.employee_id = ${userId.toString()}
-          AND lpa.status != 'completed'
+        // First, get the employee_id for this user
+        const employeeResult = await db.execute(sql`
+          SELECT employee_id 
+          FROM hrms_profiles
+          WHERE user_id = ${userId}
           LIMIT 1
         `);
+        
+        let employeeId = null;
+        if (employeeResult.rows.length > 0) {
+          employeeId = employeeResult.rows[0].employee_id;
+          console.log(`[Minimal Dev Router] Found employee_id for user: ${employeeId}`);
+        } else {
+          console.log(`[Minimal Dev Router] No employee_id found for user: ${userId}`);
+        }
+        
+        let assignedLearningPathsResult = { rows: [] };
+        if (employeeId) {
+          console.log(`[Minimal Dev Router] Checking learning path assignments for employee_id: ${employeeId}`);
+          
+          // First, check ALL assignments for this employee to see if they exist at all
+          const checkAssignments = await db.execute(sql`
+            SELECT * 
+            FROM learning_path_assignments
+            WHERE employee_id = ${employeeId}
+          `);
+          
+          console.log(`[Minimal Dev Router] Found ${checkAssignments.rows.length} total learning path assignments for employee`);
+          if (checkAssignments.rows.length > 0) {
+            console.log('[Minimal Dev Router] Sample assignment:', JSON.stringify(checkAssignments.rows[0]));
+          }
+          
+          // Now execute the original query
+          assignedLearningPathsResult = await db.execute(sql`
+            SELECT lpa.learning_path_id 
+            FROM learning_path_assignments lpa
+            WHERE lpa.employee_id = ${employeeId}
+            AND lpa.status != 'completed'
+            LIMIT 1
+          `);
+          
+          console.log(`[Minimal Dev Router] After filtering status, found ${assignedLearningPathsResult.rows.length} active assignments`);
+        }
         
         let learningPaths = [];
         let assignedLearningPathId = null;
         
         // Check if user has an assigned learning path
-        const hasAssignedLearningPath = Array.isArray(assignedLearningPathsResult) && assignedLearningPathsResult.length > 0;
+        const hasAssignedLearningPath = assignedLearningPathsResult.rows && assignedLearningPathsResult.rows.length > 0;
         
-        if (hasAssignedLearningPath && assignedLearningPathsResult[0]) {
+        if (hasAssignedLearningPath) {
           // User has an assigned learning path
-          assignedLearningPathId = assignedLearningPathsResult[0].learning_path_id;
+          assignedLearningPathId = assignedLearningPathsResult.rows[0].learning_path_id;
           
           const learningPathsResult = await db.execute(sql`
             SELECT * FROM learning_paths WHERE id = ${assignedLearningPathId}
           `);
           
-          learningPaths = Array.isArray(learningPathsResult) ? learningPathsResult : [];
+          learningPaths = learningPathsResult.rows || [];
           console.log(`Found assigned learning path ${assignedLearningPathId}`);
         } else {
           // No assigned learning path, show all learning paths
@@ -268,7 +340,7 @@ export function registerRoutes(app: Express): Server {
             SELECT * FROM learning_paths ORDER BY title
           `);
           
-          learningPaths = Array.isArray(learningPathsResult) ? learningPathsResult : [];
+          learningPaths = learningPathsResult.rows || [];
           console.log(`No assigned learning path. Found ${learningPaths.length} total learning paths`);
         }
         
