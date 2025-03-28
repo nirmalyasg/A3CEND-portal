@@ -79,18 +79,52 @@ export default function AssessmentAnalysisPage() {
   const [currentDocumentId, setCurrentDocumentId] = useState<number | null>(null);
   
   // Query to fetch all documents
-  const { data: documents, isLoading: isLoadingDocuments, refetch: refetchDocuments } = useQuery<Document[]>({
+  const { data: documentsResponse, isLoading: isLoadingDocuments, refetch: refetchDocuments } = useQuery<{success: boolean, data: Document[]}>({
     queryKey: ['/api/documents'],
     staleTime: 0, // Ensure the data is always considered stale to force refetch
   });
   
+  // Extract the actual documents from the response
+  const documents = documentsResponse?.success ? documentsResponse.data : [];
+  
   // State to track new insights for highlighting
   const [newInsightId, setNewInsightId] = useState<number | null>(null);
   
+  // More detailed debugging of document structure
+  console.log("Documents response:", documentsResponse);
+  console.log("Documents array:", Array.isArray(documents));
+  
+  if (Array.isArray(documents) && documents.length > 0) {
+    console.log("First document structure:", documents[0]);
+    console.log("First document metadata:", documents[0]?.metadata);
+    console.log("Assessment insights exists?", !!documents[0]?.metadata?.assessmentInsights);
+  }
+  
   // Find assessments with insights for the insights tab
   const assessmentsWithInsights = Array.isArray(documents) 
-    ? documents.filter(doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights)
+    ? documents.filter(doc => {
+        // More detailed logging with full metadata
+        console.log(`Document ${doc.id} - Type: ${doc.documentType}`);
+        console.log(`Document ${doc.id} - Has metadata:`, !!doc.metadata);
+        if (doc.metadata) {
+          console.log(`Document ${doc.id} - Metadata:`, doc.metadata);
+          console.log(`Document ${doc.id} - Has assessmentInsights:`, !!doc.metadata.assessmentInsights);
+        }
+        
+        return doc.documentType === 'assessment' && !!doc.metadata?.assessmentInsights;
+      })
     : [];
+    
+  console.log("Filtered assessments with insights:", assessmentsWithInsights);
+  
+  // Log more details about the recommendations specifically
+  if (assessmentsWithInsights.length > 0) {
+    assessmentsWithInsights.forEach(doc => {
+      console.log(`Document ${doc.id} recommendations:`, doc.metadata?.assessmentInsights?.recommendations);
+      console.log(`Document ${doc.id} recommendations type:`, typeof doc.metadata?.assessmentInsights?.recommendations);
+      console.log(`Document ${doc.id} recommendations isArray:`, Array.isArray(doc.metadata?.assessmentInsights?.recommendations));
+    });
+  }
     
   // Effect to handle tab change to insights
   useEffect(() => {
@@ -143,33 +177,61 @@ export default function AssessmentAnalysisPage() {
         
         // Execute a series of steps with delays to ensure everything is loaded
         setTimeout(async () => {
-          // First explicitly refetch the documents
-          console.log("Refetching documents data");
-          await refetchDocuments();
-          
-          // Set the new document ID for highlighting
-          setNewInsightId(currentDocumentId);
-          
-          // Now navigate to insights tab
-          console.log("Setting active tab to insights");
-          setActiveTab("insights");
-          
-          // After a delay, show success message
-          setTimeout(() => {
-            toast({
-              title: "Insights Ready",
-              description: "Your assessment insights are now available for review.",
-            });
+          try {
+            // First invalidate the cache
+            console.log("Invalidating query cache");
+            queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
             
-            // Log for debugging
-            console.log("Navigation complete, insights should be visible");
+            // Then explicitly refetch with force option
+            console.log("Forcing document data refetch");
+            const refreshedData = await refetchDocuments();
             
-            // Clear the highlight effect after 3 seconds
+            console.log("Refetch complete, data:", refreshedData);
+            
+            // Direct fetch as a backup to ensure we have the latest data
+            console.log("Making direct fetch as backup");
+            const directResponse = await fetch('/api/documents');
+            if (directResponse.ok) {
+              const directData = await directResponse.json();
+              console.log("Direct fetch results:", directData);
+            }
+            
+            // Set the new document ID for highlighting
+            console.log("Setting new document ID for highlighting:", currentDocumentId);
+            setNewInsightId(currentDocumentId);
+            
+            // Now navigate to insights tab
+            console.log("Setting active tab to insights");
+            setActiveTab("insights");
+            
+            // After a delay, show success message
             setTimeout(() => {
-              setNewInsightId(null);
-            }, 3000);
-          }, 500);
-        }, 500);
+              // Do one more refetch to be absolutely sure
+              console.log("Final data refresh");
+              refetchDocuments();
+              
+              toast({
+                title: "Insights Ready",
+                description: "Your assessment insights are now available for review.",
+              });
+              
+              // Log for debugging
+              console.log("Navigation complete, insights should be visible");
+              
+              // Clear the highlight effect after 3 seconds
+              setTimeout(() => {
+                setNewInsightId(null);
+              }, 3000);
+            }, 1000);
+          } catch (error) {
+            console.error("Error during refetch process:", error);
+            toast({
+              title: "Error Loading Insights",
+              description: "There was a problem loading your insights. Please try refreshing the page.",
+              variant: "destructive"
+            });
+          }
+        }, 800);
       }
     },
     onError: (error: Error) => {
@@ -579,7 +641,8 @@ export default function AssessmentAnalysisPage() {
                                   Key Strengths
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
-                                  {doc.metadata.assessmentInsights.strengths.map((strength: string | CompetencyItem, i) => (
+                                  {Array.isArray(doc.metadata.assessmentInsights.strengths) && 
+                                    doc.metadata.assessmentInsights.strengths.map((strength: string | CompetencyItem, i) => (
                                     <li key={i} className="text-gray-600">
                                       {typeof strength === 'string'
                                         ? strength
@@ -601,7 +664,8 @@ export default function AssessmentAnalysisPage() {
                                   Development Areas
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
-                                  {doc.metadata.assessmentInsights.developmentAreas.map((area: string | CompetencyItem, i) => (
+                                  {Array.isArray(doc.metadata.assessmentInsights.developmentAreas) && 
+                                    doc.metadata.assessmentInsights.developmentAreas.map((area: string | CompetencyItem, i) => (
                                     <li key={i} className="text-gray-600">
                                       {typeof area === 'string'
                                         ? area
@@ -622,21 +686,29 @@ export default function AssessmentAnalysisPage() {
                           </div>
                           
                           {/* Recommendations */}
-                          {doc.metadata?.assessmentInsights?.recommendations && doc.metadata.assessmentInsights.recommendations.length > 0 && (
+                          {doc.metadata?.assessmentInsights?.recommendations && (
+                            Array.isArray(doc.metadata.assessmentInsights.recommendations) ? 
+                            doc.metadata.assessmentInsights.recommendations.length > 0 : 
+                            doc.metadata.assessmentInsights.recommendations
+                          ) && (
                             <div className="bg-purple-50 rounded-lg p-4 mt-4">
                               <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
                                 <Lightbulb className="h-4 w-4 text-purple-600 mr-2" />
                                 Recommendations
                               </h5>
                               <ul className="text-sm space-y-1 pl-4 list-disc">
-                                {doc.metadata.assessmentInsights.recommendations.map((rec: string | RecommendationItem, i) => (
-                                  <li key={i} className="text-gray-600">
-                                    {typeof rec === 'string' 
-                                      ? rec 
-                                      : 'text' in rec ? rec.text : JSON.stringify(rec)
-                                    }
-                                  </li>
-                                ))}
+                                {Array.isArray(doc.metadata.assessmentInsights.recommendations) ? (
+                                  doc.metadata.assessmentInsights.recommendations.map((rec: string | RecommendationItem, i) => (
+                                    <li key={i} className="text-gray-600">
+                                      {typeof rec === 'string' 
+                                        ? rec 
+                                        : 'text' in rec ? rec.text : JSON.stringify(rec)
+                                      }
+                                    </li>
+                                  ))
+                                ) : (
+                                  <li className="text-gray-600">{doc.metadata.assessmentInsights.recommendations}</li>
+                                )}
                               </ul>
                             </div>
                           )}
