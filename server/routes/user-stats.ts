@@ -31,10 +31,13 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
       SELECT 
         COUNT(*) as total_assessments,
         COUNT(CASE WHEN aa.status = 'completed' THEN 1 END) as completed_assessments,
-        COUNT(CASE WHEN aa.status = 'in_progress' THEN 1 END) as in_progress_assessments
+        COUNT(CASE WHEN aa.status = 'in_progress' THEN 1 END) as in_progress_assessments,
+        STRING_AGG(aa.status, ', ') as status_list
       FROM assessment_assignments aa
       WHERE aa.assigned_to_user_id = ${userId}
     `);
+    
+    console.log("Assessment result raw:", assessmentResult.rows?.[0]);
 
     // Get development plans
     const plansResult = await db.execute(sql`
