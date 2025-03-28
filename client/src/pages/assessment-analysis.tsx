@@ -73,9 +73,9 @@ export default function AssessmentAnalysisPage() {
   });
   
   // Find assessments with insights for the insights tab
-  const assessmentsWithInsights = documents?.filter(doc => 
-    doc.documentType === 'assessment' && doc.metadata?.assessmentInsights
-  ) || [];
+  const assessmentsWithInsights = Array.isArray(documents) 
+    ? documents.filter(doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights)
+    : [];
 
   // Save insights from assessment analysis
   const saveInsightsMutation = useMutation({
@@ -779,7 +779,7 @@ export default function AssessmentAnalysisPage() {
                   </div>
                 </div>
                 
-                {documents && documents.filter(doc => doc.documentType === 'assessment').length > 0 ? (
+                {Array.isArray(documents) && documents.filter(doc => doc.documentType === 'assessment').length > 0 ? (
                   <div className="space-y-4">
                     {documents
                       .filter(doc => doc.documentType === 'assessment')
