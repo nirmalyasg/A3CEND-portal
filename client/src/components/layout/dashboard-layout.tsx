@@ -218,14 +218,26 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
 
 // Logo component defined outside the main component to prevent re-renders
 const Logo = () => {
+  const [logoError, setLogoError] = useState(false);
+
   return (
     <div className="transition-opacity duration-200 ease-in-out">
-      <div className="flex items-center gap-1.5">
-        <div className="rounded-full border-2 border-red-500 bg-white p-1">
-          <span className="text-[#1CC6CE] text-xl font-bold">A</span>
+      {!logoError ? (
+        <div className="flex items-center">
+          <img
+            src="/a3cend-logo.png"
+            alt="A3CEND"
+            className="h-8 w-auto"
+            style={{ objectFit: 'contain', maxHeight: '32px' }}
+            onError={() => setLogoError(true)}
+          />
         </div>
-        <span className="text-[#1CC6CE] text-lg font-bold tracking-wide">A3CEND</span>
-      </div>
+      ) : (
+        <div className="flex items-center gap-2 text-[#1CC6CE]">
+          <ImageOff className="h-5 w-5" />
+          <span className="font-semibold">A3CEND</span>
+        </div>
+      )}
     </div>
   );
 };
