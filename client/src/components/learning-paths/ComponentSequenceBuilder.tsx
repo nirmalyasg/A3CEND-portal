@@ -62,29 +62,29 @@ export function ComponentSequenceBuilder({
   const getItemsByType = (type: ComponentType): ComponentItem[] => {
     switch (type) {
       case 'course':
-        return courses.map(course => ({
+        return Array.isArray(courses) ? courses.map(course => ({
           id: course.id,
           title: course.title,
           description: course.description
-        }));
+        })) : [];
       case 'webinar':
-        return webinars.map(webinar => ({
+        return Array.isArray(webinars) ? webinars.map(webinar => ({
           id: webinar.id,
           title: webinar.title,
           description: webinar.description
-        }));
+        })) : [];
       case 'assessment':
-        return assessments.map(assessment => ({
+        return Array.isArray(assessments) ? assessments.map(assessment => ({
           id: assessment.id,
           title: assessment.title,
           description: assessment.description
-        }));
+        })) : [];
       case 'coaching_cohort':
-        return coachCohorts.map(cohort => ({
+        return Array.isArray(coachCohorts) ? coachCohorts.map(cohort => ({
           id: cohort.id,
           name: cohort.name,
           description: cohort.description
-        }));
+        })) : [];
       default:
         return [];
     }
