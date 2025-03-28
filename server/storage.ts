@@ -124,6 +124,8 @@ export interface IStorage {
   createCoach(coach: Omit<Coach, "id">): Promise<Coach>;
   getCoach(id: number): Promise<Coach | undefined>;
   getAllCoaches(): Promise<Coach[]>;
+  updateCoach(id: number, data: Partial<Coach>): Promise<Coach>;
+  updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach>;
   scheduleCoachingSession(session: Omit<CoachingSession, "id">): Promise<CoachingSession>;
   getCoachingSessions(coachId: number): Promise<CoachingSession[]>;
   getUserCoachingSessions(userId: number): Promise<CoachingSession[]>;
@@ -819,6 +821,27 @@ export class DatabaseStorage implements IStorage {
 
   async getAllCoaches(): Promise<Coach[]> {
     return db.select().from(coaches);
+  }
+  
+  async updateCoach(id: number, data: Partial<Coach>): Promise<Coach> {
+    const [updated] = await db
+      .update(coaches)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(coaches.id, id))
+      .returning();
+    return updated;
+  }
+  
+  async updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach> {
+    const [updated] = await db
+      .update(coaches)
+      .set({ 
+        profileImage: imageUrl, 
+        updatedAt: new Date() 
+      })
+      .where(eq(coaches.id, id))
+      .returning();
+    return updated;
   }
 
   async scheduleCoachingSession(session: Omit<CoachingSession, "id">): Promise<CoachingSession> {

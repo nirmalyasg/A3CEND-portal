@@ -537,6 +537,7 @@ export const coaches = pgTable("coaches", {
   expertiseAreas: text("expertise_areas").array(),
   languages: text("languages").array(),
   location: text("location").notNull(),
+  profileImage: text("profile_image"),
   availability: jsonb("availability").$type<{
     // Calendar-based availability slots
     availabilitySlots: {
@@ -1444,6 +1445,7 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   expertiseAreas: z.array(z.string()).optional().nullable(),
   languages: z.array(z.string()).optional().nullable(),
   location: z.string().min(1, "Location is required"),
+  profileImage: z.string().optional(),
   availability: z.object({
     // Calendar-based availability slots
     availabilitySlots: z.array(

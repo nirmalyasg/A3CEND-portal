@@ -1276,6 +1276,81 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Update coach profile
+  app.put("/api/coaches/:id", async (req, res) => {
+    try {
+      const coachId = parseInt(req.params.id);
+      const coach = await storage.getCoach(coachId);
+      if (!coach) {
+        return res.status(404).json({ message: "Coach not found" });
+      }
+      
+      const updateData = req.body;
+      const updatedCoach = await storage.updateCoach(coachId, updateData);
+      
+      res.json(updatedCoach);
+    } catch (error) {
+      console.error("Error updating coach:", error);
+      res.status(500).json({
+        message: "Failed to update coach",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+  
+  // Upload coach profile image
+  app.post("/api/coaches/:id/profile-image", async (req, res) => {
+    try {
+      if (!req.files || Object.keys(req.files).length === 0) {
+        return res.status(400).json({
+          message: "No file uploaded"
+        });
+      }
+      
+      const coachId = parseInt(req.params.id);
+      const coach = await storage.getCoach(coachId);
+      if (!coach) {
+        return res.status(404).json({ message: "Coach not found" });
+      }
+      
+      const uploadedFile = req.files.file;
+      if (Array.isArray(uploadedFile)) {
+        return res.status(400).json({
+          message: "Multiple files not supported"
+        });
+      }
+      
+      // Generate a unique file name
+      const fileName = `coach_${coachId}_${Date.now()}_${uploadedFile.name}`;
+      
+      // Use the same S3 utility function that's used for course content
+      const { uploadCourseContent } = await import("./utils/s3");
+      
+      // Upload to S3 (reusing the course content upload utility with a different prefix)
+      const { fileKey, url } = await uploadCourseContent(
+        uploadedFile.data,
+        fileName,
+        uploadedFile.mimetype,
+        `coach-profiles/${coachId}/`
+      );
+      
+      // Update the coach profile with the image URL
+      const updatedCoach = await storage.updateCoachProfileImage(coachId, url);
+      
+      res.json({
+        success: true,
+        data: updatedCoach,
+        message: "Profile image uploaded successfully"
+      });
+    } catch (error) {
+      console.error("Error uploading coach profile image:", error);
+      res.status(500).json({
+        message: "Failed to upload profile image",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Coaching Sessions endpoints (DEPRECATED - see line ~1640 for active implementation)
   /*
   app.get("/api/coaching-sessions", async (req, res) => {

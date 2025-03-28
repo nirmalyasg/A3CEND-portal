@@ -1,20 +1,31 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Coach } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, Briefcase, MapPin, Clock } from "lucide-react";
+import { Loader2, ArrowLeft, Briefcase, MapPin, Clock, Edit, Save, X, Upload } from "lucide-react";
 import { useLocation } from "wouter";
+import { useState, useRef, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function CoachingProfilePage({ params }: { params?: { id: string } }) {
   const [, navigate] = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
   const coachId = params?.id ? parseInt(params.id) : NaN;
+  const [isEditing, setIsEditing] = useState(false);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: coach, isLoading } = useQuery<Coach>({
     queryKey: [`/api/coaches/${coachId}`],
@@ -25,6 +36,113 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
     queryKey: [`/api/coaches/${coachId}/topics`],
     enabled: !isNaN(coachId),
   });
+  
+  const form = useForm({
+    defaultValues: {
+      name: "",
+      email: "",
+      bio: "",
+      location: "",
+      expertiseAreas: [] as string[],
+      languages: [] as string[]
+    }
+  });
+  
+  // Update the form values when the coach data is loaded
+  useEffect(() => {
+    if (coach) {
+      form.reset({
+        name: coach.name,
+        email: coach.email,
+        bio: coach.bio,
+        location: coach.location,
+        expertiseAreas: coach.expertiseAreas || [],
+        languages: coach.languages || []
+      });
+    }
+  }, [coach, form]);
+  
+  const updateCoachMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await apiRequest(`/api/coaches/${coachId}`, {
+        method: "PUT",
+        body: JSON.stringify(data),
+        headers: {
+          "Content-Type": "application/json"
+        }
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to update coach profile");
+      }
+      
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/coaches/${coachId}`] });
+      setIsEditing(false);
+      toast({
+        title: "Profile updated",
+        description: "Your profile has been updated successfully."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update failed",
+        description: error.message || "Failed to update profile",
+        variant: "destructive"
+      });
+    }
+  });
+  
+  const uploadImageMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await apiRequest(`/api/coaches/${coachId}/profile-image`, {
+        method: "POST",
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to upload image");
+      }
+      
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/coaches/${coachId}`] });
+      setUploadModalOpen(false);
+      toast({
+        title: "Image uploaded",
+        description: "Profile image has been updated successfully."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload image",
+        variant: "destructive"
+      });
+    }
+  });
+  
+  const onSubmit = (data: any) => {
+    updateCoachMutation.mutateAsync(data);
+  };
+  
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append("file", file);
+    uploadImageMutation.mutateAsync(formData);
+  };
+  
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
 
   if (isLoading) {
     return (
@@ -69,96 +187,221 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         </Button>
 
         <div className="space-y-6">
-          <div className="flex items-center space-x-4">
-            <Avatar className="h-20 w-20">
-              <AvatarImage src={coach.profileImage} alt={coach.name} />
-              <AvatarFallback>{coach.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-            </Avatar>
-            <div>
-              <h1 className="text-3xl font-bold">{coach.name}</h1>
-              <p className="text-muted-foreground">{coach.title}</p>
-            </div>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            <Card>
-              <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                <Briefcase className="mr-2 h-4 w-4" />
-                <CardTitle className="text-sm font-medium">Experience</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {coach.yearsOfExperience} years
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                <MapPin className="mr-2 h-4 w-4" />
-                <CardTitle className="text-sm font-medium">Location</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {coach.location}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                <Clock className="mr-2 h-4 w-4" />
-                <CardTitle className="text-sm font-medium">Availability</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {coach.availability}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>About</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="prose dark:prose-invert">
-                <p>{coach.bio}</p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="relative">
+                <Avatar className="h-20 w-20">
+                  <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
+                  <AvatarFallback>{coach.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                </Avatar>
+                {(user?.isAdmin || user?.id === coach.userId) && (
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    className="absolute -bottom-2 -right-2 rounded-full" 
+                    onClick={handleUploadClick}
+                  >
+                    <Upload className="h-4 w-4" />
+                  </Button>
+                )}
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  accept="image/*" 
+                  onChange={handleFileChange} 
+                  className="hidden" 
+                />
               </div>
-            </CardContent>
-          </Card>
+              <div>
+                <h1 className="text-3xl font-bold">{coach.name}</h1>
+                <p className="text-muted-foreground">Coach</p>
+                <p className="text-sm text-muted-foreground">{coach.email}</p>
+              </div>
+            </div>
+            
+            {(user?.isAdmin || user?.id === coach.userId) && (
+              <Button 
+                variant="outline"
+                onClick={() => setIsEditing(true)}
+                className="flex items-center"
+              >
+                <Edit className="h-4 w-4 mr-2" />
+                Edit Profile
+              </Button>
+            )}
+          </div>
 
-          {coachTopics && coachTopics.length > 0 && (
+          {isEditing ? (
             <Card>
               <CardHeader>
-                <CardTitle>Areas of Expertise</CardTitle>
+                <CardTitle>Edit Profile</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {coachTopics.map((topic: any) => (
-                    <Badge key={topic.id} variant="secondary">
-                      {topic.name}
-                    </Badge>
-                  ))}
-                </div>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input {...field} type="email" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="bio"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bio</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} rows={5} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="location"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Location</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <div className="flex justify-end space-x-2">
+                      <Button 
+                        variant="outline" 
+                        type="button" 
+                        onClick={() => setIsEditing(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={updateCoachMutation.isPending}
+                      >
+                        {updateCoachMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Save Changes
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
               </CardContent>
             </Card>
-          )}
+          ) : (
+            <>
+              <div className="grid gap-6 md:grid-cols-3">
+                <Card>
+                  <CardHeader className="flex flex-row items-center space-y-0 pb-2">
+                    <MapPin className="mr-2 h-4 w-4" />
+                    <CardTitle className="text-sm font-medium">Location</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-medium">
+                      {coach.location}
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader className="flex flex-row items-center space-y-0 pb-2">
+                    <Clock className="mr-2 h-4 w-4" />
+                    <CardTitle className="text-sm font-medium">Availability</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-medium">
+                      {coach.availability?.generalAvailability || "Contact for availability"}
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader className="flex flex-row items-center space-y-0 pb-2">
+                    <Briefcase className="mr-2 h-4 w-4" />
+                    <CardTitle className="text-sm font-medium">Languages</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-medium">
+                      {coach.languages?.join(", ") || "English"}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
 
-          {coach.certifications && coach.certifications.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Certifications</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="list-disc pl-5 space-y-2">
-                  {coach.certifications.map((cert, index) => (
-                    <li key={index}>{cert}</li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>About</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="prose dark:prose-invert">
+                    <p>{coach.bio}</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {coachTopics && Array.isArray(coachTopics) && coachTopics.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Areas of Expertise</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-wrap gap-2">
+                      {coachTopics.map((topic: any) => (
+                        <Badge key={topic.id} variant="secondary">
+                          {topic.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Additional Expertise</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-wrap gap-2">
+                      {coach.expertiseAreas.map((area: string, index: number) => (
+                        <Badge key={index} variant="outline">
+                          {area}
+                        </Badge>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </>
           )}
         </div>
       </div>
