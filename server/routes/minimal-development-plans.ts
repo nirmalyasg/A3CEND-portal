@@ -804,25 +804,85 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
       return res.status(401).json({ success: false, message: 'User not authenticated' });
     }
     
-    // Simplified to return all active skills since the assessment-related tables don't exist yet
-    console.log('Fetching all active skills for user:', userId);
+    console.log('Fetching skills for user:', userId);
     
-    const skillResults = await db.execute(sql`
-      SELECT id, name, description
-      FROM skills 
-      WHERE is_active = true
-      ORDER BY name ASC
+    // First, check if the user has any assigned learning paths
+    const assignedLearningPathsResult = await db.execute(sql`
+      SELECT lpa.learning_path_id 
+      FROM learning_path_assignments lpa
+      WHERE lpa.employee_id = ${userId.toString()}
+      AND lpa.status != 'completed'
+      LIMIT 1
     `);
     
-    // Map the skills to ensure proper format
-    const formattedSkills = skillResults.rows.map(skill => ({
-      id: skill.id,
-      name: skill.name,
-      description: skill.description
-    }));
+    let skills = [];
+    let assignedLearningPathId = null;
     
-    console.log('Skills data being returned:', formattedSkills.slice(0, 2));
-    res.json(formattedSkills);
+    if (assignedLearningPathsResult.rows.length > 0) {
+      // User has an assigned learning path, get skills mapped to that learning path
+      assignedLearningPathId = assignedLearningPathsResult.rows[0].learning_path_id;
+      console.log('User has assigned learning path:', assignedLearningPathId);
+      
+      // Get learning path details to access skill_ids
+      const learningPathResult = await db.execute(sql`
+        SELECT skill_ids
+        FROM learning_paths
+        WHERE id = ${assignedLearningPathId}
+        AND is_active = true
+      `);
+      
+      if (learningPathResult.rows.length > 0 && learningPathResult.rows[0].skill_ids) {
+        const skillIds = learningPathResult.rows[0].skill_ids;
+        console.log('Skills mapped to learning path:', skillIds);
+        
+        if (skillIds.length > 0) {
+          // Get skills that match the ids from the learning path
+          const skillsResult = await db.execute(sql`
+            SELECT id, name, description
+            FROM skills
+            WHERE id = ANY(${skillIds})
+            AND is_active = true
+            ORDER BY name ASC
+          `);
+          
+          skills = skillsResult.rows.map(skill => ({
+            id: skill.id,
+            name: skill.name,
+            description: skill.description
+          }));
+        }
+      }
+    } else {
+      // User doesn't have an assigned learning path, return all skills
+      console.log('User has no assigned learning path, returning all skills');
+      
+      const skillResults = await db.execute(sql`
+        SELECT id, name, description
+        FROM skills 
+        WHERE is_active = true
+        ORDER BY name ASC
+      `);
+      
+      skills = skillResults.rows.map(skill => ({
+        id: skill.id,
+        name: skill.name,
+        description: skill.description
+      }));
+    }
+    
+    console.log('Skills data being returned (count):', skills.length);
+    if (skills.length > 0) {
+      console.log('Sample skills:', skills.slice(0, 2));
+    }
+    
+    // Include information about whether user has an assigned learning path
+    const response = {
+      skills: skills,
+      hasAssignedLearningPath: assignedLearningPathsResult.rows.length > 0,
+      assignedLearningPathId: assignedLearningPathId
+    };
+    
+    res.json(response);
   } catch (error) {
     console.error('Error fetching user-relevant skills:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch skills' });
@@ -895,25 +955,70 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       return res.status(401).json({ success: false, message: 'User not authenticated' });
     }
 
-    // Simplified to return all active learning paths since the assessment-related tables don't exist yet
-    console.log('Fetching all active learning paths for user:', userId);
+    console.log('Fetching learning paths for user:', userId);
     
-    const learningPathResults = await db.execute(sql`
-      SELECT id, title, description 
-      FROM learning_paths 
-      WHERE is_active = true
-      ORDER BY title ASC
+    // Check if the user has any assigned learning paths
+    const assignedLearningPathsResult = await db.execute(sql`
+      SELECT lpa.learning_path_id 
+      FROM learning_path_assignments lpa
+      WHERE lpa.employee_id = ${userId.toString()}
+      AND lpa.status != 'completed'
+      LIMIT 1
     `);
     
-    // Map the learning paths to ensure proper format
-    const formattedLearningPaths = learningPathResults.rows.map(path => ({
-      id: path.id,
-      title: path.title,
-      description: path.description
-    }));
+    let learningPaths = [];
+    let assignedLearningPathId = null;
     
-    console.log('Learning paths data being returned:', formattedLearningPaths.slice(0, 2));
-    res.json(formattedLearningPaths);
+    if (assignedLearningPathsResult.rows.length > 0) {
+      // User has an assigned learning path, return only that path
+      assignedLearningPathId = assignedLearningPathsResult.rows[0].learning_path_id;
+      console.log('User has assigned learning path:', assignedLearningPathId);
+      
+      const singlePathResult = await db.execute(sql`
+        SELECT id, title, description
+        FROM learning_paths
+        WHERE id = ${assignedLearningPathId}
+        AND is_active = true
+      `);
+      
+      if (singlePathResult.rows.length > 0) {
+        learningPaths = singlePathResult.rows.map(path => ({
+          id: path.id,
+          title: path.title,
+          description: path.description
+        }));
+      }
+    } else {
+      // User doesn't have an assigned learning path, return all learning paths
+      console.log('User has no assigned learning path, returning all learning paths');
+      
+      const allPathsResult = await db.execute(sql`
+        SELECT id, title, description 
+        FROM learning_paths 
+        WHERE is_active = true
+        ORDER BY title ASC
+      `);
+      
+      learningPaths = allPathsResult.rows.map(path => ({
+        id: path.id,
+        title: path.title,
+        description: path.description
+      }));
+    }
+    
+    console.log('Learning paths data being returned (count):', learningPaths.length);
+    if (learningPaths.length > 0) {
+      console.log('Sample learning paths:', learningPaths.slice(0, 2));
+    }
+    
+    // Include information about whether user has an assigned learning path
+    const response = {
+      learningPaths: learningPaths,
+      hasAssignedLearningPath: assignedLearningPathsResult.rows.length > 0,
+      assignedLearningPathId: assignedLearningPathId
+    };
+    
+    res.json(response);
   } catch (error) {
     console.error('Error fetching user-relevant learning paths:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch learning paths' });

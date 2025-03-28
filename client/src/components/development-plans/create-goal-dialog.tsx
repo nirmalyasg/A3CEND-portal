@@ -83,16 +83,22 @@ export default function CreateGoalDialog({
   onSubmit 
 }: CreateGoalDialogProps) {
   // Fetch skills relevant to the user
-  const { data: skills = [], isLoading: isLoadingSkills, isError: isSkillsError, error: skillsError } = useQuery({
+  const { data: skillsResponse, isLoading: isLoadingSkills, isError: isSkillsError, error: skillsError } = useQuery({
     queryKey: ['/api/minimal-development-plans/user-relevant-skills'],
     enabled: open, // Only fetch when dialog is open
   });
   
   // Fetch learning paths relevant to the user
-  const { data: learningPaths = [], isLoading: isLoadingLearningPaths, isError: isLearningPathsError, error: learningPathsError } = useQuery({
+  const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError, error: learningPathsError } = useQuery({
     queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
     enabled: open, // Only fetch when dialog is open
   });
+  
+  // Extract data from responses
+  const skills = skillsResponse?.skills || [];
+  const learningPaths = learningPathsResponse?.learningPaths || [];
+  const hasAssignedLearningPath = skillsResponse?.hasAssignedLearningPath || false;
+  const assignedLearningPathId = skillsResponse?.assignedLearningPathId || null;
   
   // Debug data in console
   useEffect(() => {
@@ -127,23 +133,24 @@ export default function CreateGoalDialog({
     },
   });
   
-  // Reset form when dialog is opened/closed
+  // Reset form when dialog is opened/closed or when assigned learning path changes
   useEffect(() => {
     if (open) {
+      // If user has an assigned learning path, pre-select it in the form
       form.reset({
         title: "",
         description: "",
         status: "not_started",
         planId,
         skillId: null,
-        learningPathId: null,
+        learningPathId: hasAssignedLearningPath ? assignedLearningPathId : null,
         progress: 0,
         priority: "medium",
         startDate: null,
         targetCompletionDate: null,
       });
     }
-  }, [open, planId, form]);
+  }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId]);
 
   const handleSubmit = (values: FormData) => {
     onSubmit(values);
@@ -400,11 +407,11 @@ export default function CreateGoalDialog({
                 name="learningPathId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Learning Path</FormLabel>
+                    <FormLabel>Learning Path {hasAssignedLearningPath && "(Assigned)"}</FormLabel>
                     <Select 
                       onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
                       value={field.value?.toString() || "0"}
-                      disabled={isLoadingLearningPaths}
+                      disabled={isLoadingLearningPaths || hasAssignedLearningPath}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -420,6 +427,11 @@ export default function CreateGoalDialog({
                         ))}
                       </SelectContent>
                     </Select>
+                    {hasAssignedLearningPath && (
+                      <FormDescription>
+                        You have been assigned to this learning path.
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
