@@ -380,9 +380,9 @@ export default function CreateGoalDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="0">None</SelectItem>
-                        {Array.isArray(skills) && skills.map((skill: Skill) => (
+                        {Array.isArray(skills) && skills.map((skill: any) => (
                           <SelectItem key={skill.id} value={skill.id.toString()}>
-                            {skill.name}
+                            {skill.name || "Unknown skill"}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -409,9 +409,9 @@ export default function CreateGoalDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="0">None</SelectItem>
-                        {Array.isArray(learningPaths) && learningPaths.map((path: LearningPath) => (
+                        {Array.isArray(learningPaths) && learningPaths.map((path: any) => (
                           <SelectItem key={path.id} value={path.id.toString()}>
-                            {path.title}
+                            {path.title || "Unknown path"}
                           </SelectItem>
                         ))}
                       </SelectContent>

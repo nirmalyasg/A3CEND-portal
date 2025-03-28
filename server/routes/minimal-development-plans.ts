@@ -814,6 +814,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
       ORDER BY name ASC
     `);
     
+    console.log('Skills data being returned:', skillResults.rows.slice(0, 2));
     res.json(skillResults.rows);
   } catch (error) {
     console.error('Error fetching user-relevant skills:', error);
@@ -883,6 +884,7 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       ORDER BY title ASC
     `);
     
+    console.log('Learning paths data being returned:', learningPathResults.rows.slice(0, 2));
     res.json(learningPathResults.rows);
   } catch (error) {
     console.error('Error fetching user-relevant learning paths:', error);
