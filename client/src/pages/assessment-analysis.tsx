@@ -110,17 +110,28 @@ export default function AssessmentAnalysisPage() {
       if (result.success) {
         toast({
           title: "Analysis Complete",
-          description: "The assessment has been analyzed and insights are now available.",
+          description: "Analysis saved! Automatically showing your insights now.",
         });
         
-        // Refetch documents to update with new metadata
+        // First set active tab to ensure UI updates
+        setActiveTab("insights");
+        
+        // Then refetch documents to update with new metadata
         queryClient.invalidateQueries({ queryKey: ['/api/documents'] });
         
         // Reset the advanced PDF processing UI
         resetForm();
         
-        // Automatically navigate to insights tab
-        setActiveTab("insights");
+        // Ensure the tab change has happened
+        setTimeout(() => {
+          // Double-check that we're on the insights tab
+          if (activeTab !== "insights") {
+            setActiveTab("insights");
+          }
+          
+          // Log for debugging
+          console.log("Navigation to insights tab triggered", { activeTab });
+        }, 300);
       }
     },
     onError: (error: Error) => {
@@ -470,7 +481,7 @@ export default function AssessmentAnalysisPage() {
               </TabsContent>
               
               {/* Assessment Insights Tab */}
-              <TabsContent value="insights" className="space-y-6 mt-6">
+              <TabsContent value="insights" className="space-y-6 mt-6" id="insights-tab" data-testid="insights-tab">
                 <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
                   <div className="flex items-start gap-3">
                     <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
