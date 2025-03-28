@@ -61,31 +61,65 @@ export function ComponentSequenceBuilder({
   };
 
   const getItemsByType = (type: ComponentType): ComponentItem[] => {
+    // Helper to check if an array is valid and has elements
+    const isValidArray = (arr: any): boolean => {
+      return arr && Array.isArray(arr) && arr.length > 0;
+    };
+    
     switch (type) {
       case 'course':
-        return Array.isArray(courses) ? courses.map(course => ({
-          id: course.id,
-          title: course.title,
-          description: course.description
-        })) : [];
+        // For courses, check all possible structures
+        if (courses && 'data' in courses && isValidArray(courses.data)) {
+          // If courses has data property (API response format)
+          return courses.data.map((course: any) => ({
+            id: course.id,
+            title: course.title,
+            description: course.description || ''
+          }));
+        } else if (isValidArray(courses)) {
+          // If courses is a direct array
+          return courses.map((course: any) => ({
+            id: course.id,
+            title: course.title,
+            description: course.description || ''
+          }));
+        }
+        console.log('Courses structure:', courses);
+        return [];
+        
       case 'webinar':
-        return Array.isArray(webinars) ? webinars.map(webinar => ({
-          id: webinar.id,
-          title: webinar.title,
-          description: webinar.description
-        })) : [];
+        if (isValidArray(webinars)) {
+          return webinars.map((webinar: any) => ({
+            id: webinar.id,
+            title: webinar.title,
+            description: webinar.description || ''
+          }));
+        }
+        console.log('Webinars structure:', webinars);
+        return [];
+        
       case 'assessment':
-        return Array.isArray(assessments) ? assessments.map(assessment => ({
-          id: assessment.id,
-          title: assessment.title,
-          description: assessment.description
-        })) : [];
+        if (isValidArray(assessments)) {
+          return assessments.map((assessment: any) => ({
+            id: assessment.id,
+            title: assessment.title,
+            description: assessment.description || ''
+          }));
+        }
+        console.log('Assessments structure:', assessments);
+        return [];
+        
       case 'coaching_cohort':
-        return Array.isArray(coachCohorts) ? coachCohorts.map(cohort => ({
-          id: cohort.id,
-          name: cohort.name,
-          description: cohort.description
-        })) : [];
+        if (isValidArray(coachCohorts)) {
+          return coachCohorts.map((cohort: any) => ({
+            id: cohort.id,
+            name: cohort.name,
+            description: cohort.description || ''
+          }));
+        }
+        console.log('Coach cohorts structure:', coachCohorts);
+        return [];
+        
       default:
         return [];
     }
@@ -168,58 +202,66 @@ export function ComponentSequenceBuilder({
               <FormField
                 control={control}
                 name={`components.sequence.${index}.componentId`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Select {getValues(`components.sequence.${index}.type`) || "Component"}</FormLabel>
-                    <Select 
-                      onValueChange={(value) => {
-                        field.onChange(parseInt(value));
-                        handleItemSelect(index, value, getValues(`components.sequence.${index}.type`));
-                      }}
-                      value={field.value?.toString()}
-                      disabled={!getValues(`components.sequence.${index}.type`)}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder={`Select ${getValues(`components.sequence.${index}.type`) || "component"}`} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {getItemsByType(getValues(`components.sequence.${index}.type`) as ComponentType).length > 0 ? (
-                          getItemsByType(getValues(`components.sequence.${index}.type`) as ComponentType).map((item) => (
-                            <SelectItem key={item.id} value={item.id.toString()}>
-                              {item.title || item.name}
+                render={({ field }) => {
+                  // Get the component type to customize label & placeholder
+                  const componentType = getValues(`components.sequence.${index}.type`);
+                  let labelText = "Select Component";
+                  let placeholderText = "Select component";
+                  
+                  // Customize based on component type
+                  switch(componentType) {
+                    case 'course':
+                      labelText = "Select Course";
+                      placeholderText = "Select a course";
+                      break;
+                    case 'webinar':
+                      labelText = "Select Webinar";
+                      placeholderText = "Select a webinar";
+                      break;
+                    case 'assessment':
+                      labelText = "Select Assessment";
+                      placeholderText = "Select an assessment";
+                      break;
+                    case 'coaching_cohort':
+                      labelText = "Select Coaching Cohort";
+                      placeholderText = "Select a coaching cohort";
+                      break;
+                  }
+                  
+                  return (
+                    <FormItem className="col-span-2">
+                      <FormLabel>{labelText}</FormLabel>
+                      <Select 
+                        onValueChange={(value) => {
+                          field.onChange(parseInt(value));
+                          handleItemSelect(index, value, getValues(`components.sequence.${index}.type`));
+                        }}
+                        value={field.value?.toString()}
+                        disabled={!componentType}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={placeholderText} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {getItemsByType(componentType as ComponentType).length > 0 ? (
+                            getItemsByType(componentType as ComponentType).map((item) => (
+                              <SelectItem key={item.id} value={item.id.toString()}>
+                                {item.title || item.name}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <SelectItem value="-1" disabled={true}>
+                              No {componentType?.replace('_', ' ') || "items"} available
                             </SelectItem>
-                          ))
-                        ) : (
-                          <SelectItem value="-1" disabled={true}>
-                            No {getValues(`components.sequence.${index}.type`) || "items"} available
-                          </SelectItem>
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={control}
-                name={`components.sequence.${index}.estimatedDuration`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Duration (minutes)</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        {...field} 
-                        onChange={e => field.onChange(parseInt(e.target.value))}
-                        min={1}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
 
               <div className="col-span-3 flex items-center space-x-2 pt-2">
@@ -253,6 +295,13 @@ export function ComponentSequenceBuilder({
                 type="hidden" 
                 name={`components.sequence.${index}.componentUrl`} 
                 value={getValues(`components.sequence.${index}.componentUrl`) || ''} 
+              />
+              
+              {/* Add hidden duration field as requested to be removed from UI but still needed in form */}
+              <input 
+                type="hidden" 
+                name={`components.sequence.${index}.estimatedDuration`} 
+                value={getValues(`components.sequence.${index}.estimatedDuration`) || 60} 
               />
               
               {/* Display link to component details if available */}
