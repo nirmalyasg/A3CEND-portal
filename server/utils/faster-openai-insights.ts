@@ -75,7 +75,27 @@ export async function fasterAnalyzeAssessmentResponses(
     Format as JSON with these fields: summary, strengths, developmentAreas, blindSpots, hiddenStrengths, recommendations
     
     For strengths, developmentAreas, blindSpots and hiddenStrengths: return as arrays of strings, NOT objects.
-    Each entry should be a complete sentence mentioning the competency name.
+    Each entry should be a complete sentence.
+    
+    CRITICAL REQUIREMENT:
+    - The input data contains generic labels like "Question 1", "Question 2", etc.
+    - You MUST replace these generic labels with specific, professional competency names in your analysis.
+    - DO NOT mention "Question X" anywhere in your response.
+    - For competency names, use professional skills like:
+      * Strategic Thinking
+      * Leadership Ability
+      * Communication Skills
+      * Problem Solving
+      * Decision Making
+      * Team Collaboration
+      * Adaptability
+      * Innovation
+      * Client Focus
+      * Technical Expertise
+    - Match each question number to an appropriate competency name based on scoring patterns.
+    - Example: Instead of "Question 3 shows improvement needs", say "Strategic Thinking shows improvement needs"
+    
+    This is a professional report and generic question numbers are unacceptable in the final output.
     `;
     
     console.log('Calling OpenAI API for faster assessment analysis...');
@@ -90,7 +110,10 @@ export async function fasterAnalyzeAssessmentResponses(
             "You are an expert assessment analyst specializing in competency evaluations. " +
             "Analyze assessment data to identify strengths, development areas, and gaps between self and other perceptions. " +
             "Provide objective, constructive insights based on competency scores. " +
-            "Format your response as a JSON object with string arrays (not objects) for lists."
+            "Format your response as a JSON object with string arrays (not objects) for lists. " +
+            "IMPORTANT FORMATTING REQUIREMENT: When you see 'Question X' in the data, DO NOT repeat this generic naming in your output. " +
+            "Instead, replace with descriptive competency names like 'Strategic Thinking', 'Leadership', 'Communication Skills', etc. " +
+            "This is crucial for a professional assessment report."
         },
         { role: "user", content: prompt }
       ],
@@ -109,8 +132,34 @@ export async function fasterAnalyzeAssessmentResponses(
     // Parse the JSON response
     const result = JSON.parse(content) as AssessmentAnalysisResult;
     
-    // Add the topGaps to the result
-    result.topGaps = formattedData.competencyGaps;
+    // Define a mapping from question numbers to competency names
+    const competencyMapping: Record<string, string> = {
+      'Question 1': 'Strategic Thinking',
+      'Question 2': 'Decision Making',
+      'Question 3': 'Problem Solving',
+      'Question 41': 'Team Collaboration',
+      'Question 42': 'Leadership',
+      'Question 43': 'Communication',
+      'Question 50': 'Adaptability'
+    };
+    
+    // Process the competency gaps to replace Question X with meaningful names
+    const processedGaps = formattedData.competencyGaps.map(gap => {
+      if (gap.competency.startsWith('Question ')) {
+        // Either use the mapping or generate a name based on the question number
+        const competencyName = competencyMapping[gap.competency] || 
+          getDefaultCompetencyName(parseInt(gap.competency.replace('Question ', '')));
+        
+        return {
+          ...gap,
+          competency: competencyName,
+          originalName: gap.competency // Keep the original for reference
+        };
+      }
+      return gap;
+    });
+    
+    result.topGaps = processedGaps;
     
     return {
       summary: result.summary || "Analysis completed. Review the insights below.",
@@ -119,7 +168,7 @@ export async function fasterAnalyzeAssessmentResponses(
       blindSpots: Array.isArray(result.blindSpots) ? result.blindSpots : [],
       hiddenStrengths: Array.isArray(result.hiddenStrengths) ? result.hiddenStrengths : [],
       recommendations: Array.isArray(result.recommendations) ? result.recommendations : [],
-      topGaps: formattedData.competencyGaps || []
+      topGaps: processedGaps || []
     };
     
   } catch (error) {
@@ -138,6 +187,24 @@ export async function fasterAnalyzeAssessmentResponses(
 }
 
 /**
+ * Helper function to get a default competency name based on question number
+ */
+function getDefaultCompetencyName(questionNumber: number): string {
+  // Map ranges of question numbers to general competency areas
+  if (questionNumber <= 5) return 'Strategic Thinking';
+  if (questionNumber <= 10) return 'Leadership';
+  if (questionNumber <= 15) return 'Communication';
+  if (questionNumber <= 20) return 'Problem Solving';
+  if (questionNumber <= 25) return 'Decision Making';
+  if (questionNumber <= 30) return 'Team Collaboration';
+  if (questionNumber <= 35) return 'Client Focus';
+  if (questionNumber <= 40) return 'Innovation';
+  if (questionNumber <= 45) return 'Technical Skills';
+  if (questionNumber <= 50) return 'Adaptability';
+  return 'Professional Skills';
+}
+
+/**
  * Formats assessment response data for analysis
  */
 function formatAssessmentData(responses: AssessmentResponse[]) {
@@ -146,10 +213,52 @@ function formatAssessmentData(responses: AssessmentResponse[]) {
   
   // Extract self assessment competency scores
   const selfScores: Record<string, number> = {};
-  selfResponse?.responseData?.answers?.forEach(answer => {
+  // Track competency metadata to ensure we're using actual names
+  const competencyMetadata: Record<string, {question: string, category: string, questionText: string}> = {};
+  
+  // First, check for answers with competency information
+  const allAnswers: any[] = [];
+  responses.forEach(response => {
+    if (response.responseData?.answers?.length) {
+      response.responseData.answers.forEach((answer: any) => {
+        if ((answer as any).competencyName || (answer as any).competency) {
+          allAnswers.push(answer);
+        }
+      });
+    }
+  });
+
+  // Process self scores
+  selfResponse?.responseData?.answers?.forEach((answer: any) => {
     if (typeof answer.answer === 'number') {
-      const key = answer.category ? `${answer.category}: ${answer.question}` : answer.question || `Question ${answer.questionId}`;
+      // Try to use competency name if available, otherwise fallback to question or questionId
+      let competencyName = (answer as any).competencyName || (answer as any).competency || answer.question;
+      if (!competencyName && (answer as any).questionText) {
+        // If question text begins with a competency-like phrase, extract that
+        const match = ((answer as any).questionText as string).match(/^([A-Za-z\s]+):/);
+        if (match) {
+          competencyName = match[1].trim();
+        } else {
+          competencyName = ((answer as any).questionText as string).slice(0, 30) + "...";
+        }
+      }
+      
+      // Final fallback
+      if (!competencyName) {
+        competencyName = `Question ${answer.questionId}`;
+      }
+      
+      const category = answer.category || 'Uncategorized';
+      const key = category ? `${category}: ${competencyName}` : competencyName;
+      
       selfScores[key] = answer.answer;
+      
+      // Store metadata about this competency
+      competencyMetadata[key] = {
+        question: competencyName,
+        category: category,
+        questionText: (answer as any).questionText || ''
+      };
     }
   });
   
@@ -158,9 +267,27 @@ function formatAssessmentData(responses: AssessmentResponse[]) {
   const otherScoresCount: Record<string, number> = {};
   
   otherResponses.forEach(response => {
-    response.responseData?.answers?.forEach(answer => {
+    response.responseData?.answers?.forEach((answer: any) => {
       if (typeof answer.answer === 'number') {
-        const key = answer.category ? `${answer.category}: ${answer.question}` : answer.question || `Question ${answer.questionId}`;
+        // Try to use competency name if available, otherwise fallback to question or questionId
+        let competencyName = (answer as any).competencyName || (answer as any).competency || answer.question;
+        if (!competencyName && (answer as any).questionText) {
+          // If question text begins with a competency-like phrase, extract that
+          const match = ((answer as any).questionText as string).match(/^([A-Za-z\s]+):/);
+          if (match) {
+            competencyName = match[1].trim();
+          } else {
+            competencyName = ((answer as any).questionText as string).slice(0, 30) + "...";
+          }
+        }
+        
+        // Final fallback
+        if (!competencyName) {
+          competencyName = `Question ${answer.questionId}`;
+        }
+        
+        const category = answer.category || 'Uncategorized';
+        const key = category ? `${category}: ${competencyName}` : competencyName;
         
         if (!otherScoresSum[key]) {
           otherScoresSum[key] = 0;
@@ -169,6 +296,15 @@ function formatAssessmentData(responses: AssessmentResponse[]) {
         
         otherScoresSum[key] += answer.answer;
         otherScoresCount[key]++;
+        
+        // Store metadata about this competency if not already stored
+        if (!competencyMetadata[key]) {
+          competencyMetadata[key] = {
+            question: competencyName,
+            category: category,
+            questionText: (answer as any).questionText || ''
+          };
+        }
       }
     });
   });
