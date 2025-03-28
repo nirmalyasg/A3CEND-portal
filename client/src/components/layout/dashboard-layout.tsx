@@ -67,52 +67,34 @@ interface NavSection {
 const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
   // Define all possible navigation sections
   
-  // Dashboard section - Home dashboard and analytics overview
+  // Dashboard section - Home dashboard
   const dashboardSection: NavSection = {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
+      { to: "/user-profile", label: "My Profile", icon: User },
+      { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
   
-  // Learning section - All learning content and courses
+  // Learning section - Courses and webinars
   const learningSection: NavSection = {
     id: "learning",
     label: "Learning",
     icon: BookOpen,
     items: [
       { 
-        to: "/learning-paths", 
-        label: "Learning Paths", 
-        icon: RouteIcon,
-      },
-      { 
         to: "/courses", 
         label: "Courses", 
         icon: BookOpen,
       },
       { 
-        to: "/assessments", 
-        label: "Assessments", 
-        icon: GraduationCap,
-      },
-      { 
         to: "/webinars", 
         label: "Webinars", 
         icon: Video,
-      },
-      { 
-        to: "/coaching", 
-        label: "Coaching", 
-        icon: Headphones 
-      },
-      { 
-        to: "/coaching/sessions", 
-        label: "Coaching Sessions", 
-        icon: Calendar 
       },
       {
         to: "/elearning",
@@ -123,15 +105,27 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Development section - Profile and personal/career development
+  // Development section - Assessments, plans, and goals
   const developmentSection: NavSection = {
     id: "development",
     label: "Development",
     icon: Trophy,
     items: [
-      { to: "/user-profile", label: "My Profile", icon: User },
+      { to: "/assessments", label: "Assessments", icon: GraduationCap },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: FileText },
-      { to: "/development-plan", label: "My Development Plan", icon: Target }
+      { to: "/development-plan", label: "Development Plan", icon: Target },
+      { to: "/goals", label: "Goals & Objectives", icon: Target }
+    ]
+  };
+  
+  // Coaching section - All coaching related items
+  const coachingSection: NavSection = {
+    id: "coaching",
+    label: "Coaching",
+    icon: Headphones,
+    items: [
+      { to: "/coaching", label: "Coaching Dashboard", icon: Headphones },
+      { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar }
     ]
   };
   
@@ -171,7 +165,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     adminOnly: true,
     items: [
       { to: "/teams-config", label: "Teams Integration", icon: Calendar },
-      { to: "/email-test", label: "Email Configuration", icon: FileText }
+      { to: "/email-test", label: "Email Configuration", icon: Mail }
     ]
   };
   
@@ -179,7 +173,8 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
   const navSections = [
     dashboardSection,
     learningSection,
-    developmentSection
+    developmentSection,
+    coachingSection
   ];
   
   // Add admin sections for admin users
@@ -264,12 +259,17 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
           <Button
             variant="ghost"
             className={cn(
-              "w-full justify-between bg-background hover:bg-[#1CC6CE]/5 px-4 py-2 rounded-lg",
-              isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
+              "w-full justify-between bg-background hover:bg-[#1CC6CE]/5 px-4 py-2.5 rounded-lg",
+              isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium shadow-sm"
             )}
           >
             <div className="flex items-center gap-3">
-              <item.icon className="h-4 w-4" />
+              <div className={cn(
+                "p-1.5 rounded-md",
+                isActive ? "bg-[#1CC6CE]/20" : "bg-transparent"
+              )}>
+                <item.icon className="h-4 w-4" />
+              </div>
               <span className="text-sm font-medium">{item.label}</span>
             </div>
             {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -288,14 +288,19 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
     <Link
       to={item.to}
       className={cn(
-        "flex items-center gap-3 px-4 py-2 rounded-lg transition-all duration-200",
+        "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
         isActive
-          ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium"
-          : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground",
+          ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium shadow-sm"
+          : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground hover:shadow-sm",
         depth > 0 && "ml-4"
       )}
     >
-      <item.icon className="h-4 w-4" />
+      <div className={cn(
+        "p-1.5 rounded-md",
+        isActive ? "bg-[#1CC6CE]/20" : "bg-transparent"
+      )}>
+        <item.icon className="h-4 w-4" />
+      </div>
       <span className="text-sm font-medium">{item.label}</span>
     </Link>
   );
@@ -315,15 +320,15 @@ const SectionButton = ({
     <Button
       variant={isActive ? "default" : "ghost"}
       className={cn(
-        "flex items-center gap-2 px-6 py-2 rounded-full transition-all duration-200",
+        "flex items-center gap-2 px-6 py-2.5 rounded-full transition-all duration-200",
         isActive
           ? "bg-gradient-to-r from-[#1CC6CE] to-[#18B2B9] text-white shadow-md hover:shadow-lg hover:opacity-90"
           : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-[#1CC6CE]"
       )}
       onClick={onClick}
     >
-      <section.icon className="h-4 w-4" />
-      <span className="font-medium">{section.label}</span>
+      <section.icon className="h-5 w-5" />
+      <span className="font-medium text-sm">{section.label}</span>
     </Button>
   );
 };
@@ -347,8 +352,10 @@ const MobileNavigation = ({
         <div className="space-y-6 px-4 pb-8">
           {navSections.map((section) => (
             <div key={section.id} className="space-y-2">
-              <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2 px-4">
-                <section.icon className="h-4 w-4" />
+              <h3 className="text-sm font-semibold text-[#1CC6CE] flex items-center gap-2 px-4 mb-2">
+                <div className="p-1.5 rounded-md bg-[#1CC6CE]/10">
+                  <section.icon className="h-4 w-4" />
+                </div>
                 {section.label}
               </h3>
               <div className="space-y-1">
@@ -496,9 +503,11 @@ export default function DashboardLayout({
         <aside className="hidden lg:block w-64 border-r pt-8 bg-gradient-to-b from-white to-[#1CC6CE]/5">
           {currentSection && (
             <div className="px-4 space-y-1.5">
-              <div className="flex items-center gap-2 px-4 mb-4">
-                <currentSection.icon className="h-5 w-5 text-[#1CC6CE]" />
-                <h2 className="font-semibold text-lg">{currentSection.label}</h2>
+              <div className="flex items-center gap-3 px-4 mb-6">
+                <div className="p-2 rounded-md bg-[#1CC6CE]/10">
+                  <currentSection.icon className="h-5 w-5 text-[#1CC6CE]" />
+                </div>
+                <h2 className="font-semibold text-lg text-gray-800">{currentSection.label}</h2>
               </div>
               <ScrollArea className="h-[calc(100vh-120px)]">
                 <div className="pr-4 pb-8 space-y-1">
