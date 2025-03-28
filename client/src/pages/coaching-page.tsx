@@ -19,6 +19,7 @@ import { Loader2, Plus, Calendar, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { useLocation } from "wouter";
 
+
 interface LearningPathComponents {
   courses: any[];
   assessments: any[];
@@ -228,8 +229,8 @@ No coaches are currently available in the system
                     key={coach.id}
                     className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
                     onClick={(e) => {
-                      e.stopPropagation(); 
-                      setLocation(`/coaching/profile/${coach.id}`);
+                      e.stopPropagation();
+                      window.location.href = `/coaching/profile/${coach.id}`;
                     }}
                   >
                     <CardHeader>
