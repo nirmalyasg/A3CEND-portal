@@ -223,13 +223,16 @@ const Logo = () => {
   return (
     <div className="transition-opacity duration-200 ease-in-out">
       {!logoError ? (
-        <img
-          src="/attached_assets/Logo horizontal.png"
-          alt="A3CEND Learning"
-          className="h-8 w-auto"
-          style={{ objectFit: 'contain', maxHeight: '32px' }}
-          onError={() => setLogoError(true)}
-        />
+        <div className="flex items-center">
+          <img
+            src="/attached_assets/Logo horizontal.png"
+            alt="A3CEND Learning"
+            className="h-8 w-auto"
+            style={{ objectFit: 'contain', maxHeight: '32px' }}
+            onError={() => setLogoError(true)}
+          />
+          <span className="ml-2 font-semibold text-gray-800 hidden sm:inline-block">Learning</span>
+        </div>
       ) : (
         <div className="flex items-center gap-2 text-[#1CC6CE]">
           <ImageOff className="h-5 w-5" />
@@ -272,23 +275,26 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
           <Button
             variant="ghost"
             className={cn(
-              "w-full justify-between bg-background hover:bg-[#1CC6CE]/5 px-4 py-2.5 rounded-lg",
-              isActive && "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium shadow-sm"
+              "w-full justify-between hover:bg-white/80 px-4 py-2.5 rounded-lg transition-all duration-300",
+              isActive && "bg-gradient-to-r from-[#1CC6CE]/10 to-transparent text-[#1CC6CE] font-medium shadow-sm"
             )}
           >
             <div className="flex items-center gap-3">
               <div className={cn(
-                "p-1.5 rounded-md",
-                isActive ? "bg-[#1CC6CE]/20" : "bg-transparent"
+                "p-1.5 rounded-full transition-all",
+                isActive ? "bg-[#1CC6CE]/20" : "bg-[#1CC6CE]/5"
               )}>
-                <item.icon className="h-4 w-4" />
+                <item.icon className={cn("h-4 w-4", isActive ? "text-[#1CC6CE]" : "text-gray-500")} />
               </div>
-              <span className="text-sm font-medium">{item.label}</span>
+              <span className={cn("text-sm font-medium", isActive ? "text-[#1CC6CE]" : "text-gray-600")}>{item.label}</span>
             </div>
-            {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {isOpen ? 
+              <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#1CC6CE]" : "text-gray-400")} /> : 
+              <ChevronRight className={cn("h-4 w-4", isActive ? "text-[#1CC6CE]" : "text-gray-400")} />
+            }
           </Button>
         </CollapsibleTrigger>
-        <CollapsibleContent className="mt-1 space-y-1">
+        <CollapsibleContent className="mt-1 space-y-1.5 pl-2">
           {item.items?.map((subItem) => (
             <MenuLink key={subItem.to} item={subItem} depth={depth + 1} />
           ))}
@@ -301,18 +307,18 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
     <Link
       to={item.to}
       className={cn(
-        "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200",
+        "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-300",
         isActive
-          ? "bg-[#1CC6CE]/10 text-[#1CC6CE] font-medium shadow-sm"
-          : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-foreground hover:shadow-sm",
+          ? "bg-gradient-to-r from-[#1CC6CE]/10 to-transparent text-[#1CC6CE] font-medium shadow-sm"
+          : "hover:bg-white/80 text-gray-600 hover:text-gray-800 hover:shadow-sm",
         depth > 0 && "ml-4"
       )}
     >
       <div className={cn(
-        "p-1.5 rounded-md",
-        isActive ? "bg-[#1CC6CE]/20" : "bg-transparent"
+        "p-1.5 rounded-full transition-all",
+        isActive ? "bg-[#1CC6CE]/20" : "bg-[#1CC6CE]/5"
       )}>
-        <item.icon className="h-4 w-4" />
+        <item.icon className={cn("h-4 w-4", isActive ? "text-[#1CC6CE]" : "text-gray-500")} />
       </div>
       <span className="text-sm font-medium">{item.label}</span>
     </Link>
@@ -333,14 +339,21 @@ const SectionButton = ({
     <Button
       variant={isActive ? "default" : "ghost"}
       className={cn(
-        "flex items-center gap-2 px-6 py-2.5 rounded-full transition-all duration-200",
+        "flex items-center gap-2 px-5 py-2 rounded-full transition-all duration-200",
         isActive
           ? "bg-gradient-to-r from-[#1CC6CE] to-[#18B2B9] text-white shadow-md hover:shadow-lg hover:opacity-90"
           : "hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-[#1CC6CE]"
       )}
       onClick={onClick}
     >
-      <section.icon className="h-5 w-5" />
+      <div className={cn(
+        "p-1 rounded-full transition-all",
+        isActive 
+          ? "bg-white/20" 
+          : "bg-[#1CC6CE]/10"
+      )}>
+        <section.icon className={cn("h-4 w-4", isActive ? "text-white" : "text-[#1CC6CE]")} />
+      </div>
       <span className="font-medium text-sm">{section.label}</span>
     </Button>
   );
@@ -355,25 +368,31 @@ const MobileNavigation = ({
   onClose: () => void; 
 }) => {
   return (
-    <div className="py-4">
-      <div className="px-4 mb-6">
+    <div className="py-6">
+      <div className="px-6 mb-8">
         <Link to="/" className="cursor-pointer" onClick={onClose}>
-          <Logo />
+          <div className="bg-gradient-to-r from-[#1CC6CE]/10 to-transparent p-2 rounded-md inline-block">
+            <Logo />
+          </div>
         </Link>
       </div>
-      <ScrollArea className="h-[calc(100vh-80px)]">
-        <div className="space-y-6 px-4 pb-8">
+      <ScrollArea className="h-[calc(100vh-100px)]">
+        <div className="space-y-8 px-6 pb-8">
           {navSections.map((section) => (
-            <div key={section.id} className="space-y-2">
-              <h3 className="text-sm font-semibold text-[#1CC6CE] flex items-center gap-2 px-4 mb-2">
-                <div className="p-1.5 rounded-md bg-[#1CC6CE]/10">
-                  <section.icon className="h-4 w-4" />
+            <div key={section.id} className="space-y-3">
+              <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2.5 mb-3">
+                <div className="p-2 rounded-full bg-[#1CC6CE]/10">
+                  <section.icon className="h-4 w-4 text-[#1CC6CE]" />
                 </div>
-                {section.label}
+                <span className="bg-gradient-to-r from-[#1CC6CE] to-[#18B2B9] bg-clip-text text-transparent">
+                  {section.label}
+                </span>
               </h3>
-              <div className="space-y-1">
+              <div className="space-y-1.5 pl-2">
                 {section.items.map((item) => (
-                  <MenuLink key={item.to} item={item} />
+                  <div key={item.to} onClick={onClose}>
+                    <MenuLink item={item} />
+                  </div>
                 ))}
               </div>
             </div>
@@ -435,17 +454,17 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#1CC6CE]/5 to-white">
       {/* Top Header Bar */}
-      <header className="h-16 border-b sticky top-0 z-50 bg-white/95 backdrop-blur-sm shadow-sm">
-        <div className="flex items-center h-full max-w-[1400px] mx-auto px-6">
-          <div className="flex items-center gap-8 flex-1">
+      <header className="h-16 sticky top-0 z-50 bg-white shadow-md">
+        <div className="flex items-center h-full max-w-[1400px] mx-auto px-4">
+          <div className="flex items-center gap-4 md:gap-8 flex-1">
             {/* Mobile Navigation Menu */}
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
-                <Button variant="ghost" size="icon" className="hover:bg-primary/10 text-primary">
+                <Button variant="ghost" size="icon" className="hover:bg-[#1CC6CE]/10 text-[#1CC6CE]">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[300px] p-0 border-r-primary/20">
+              <SheetContent side="left" className="w-[300px] p-0 border-r-[#1CC6CE]/20">
                 <MobileNavigation 
                   navSections={navSections} 
                   onClose={() => setIsMobileNavOpen(false)} 
@@ -454,12 +473,14 @@ export default function DashboardLayout({
             </Sheet>
 
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-2">
-              <Logo />
+            <Link to="/" className="flex items-center">
+              <div className="bg-gradient-to-r from-[#1CC6CE]/10 to-transparent p-2 rounded-md">
+                <Logo />
+              </div>
             </Link>
 
             {/* Main Navigation Tabs */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-2 ml-2">
               {navSections.map(section => (
                 <SectionButton
                   key={section.id}
@@ -473,11 +494,11 @@ export default function DashboardLayout({
 
           {/* User Profile and Logout */}
           {user && (
-            <div className="flex items-center gap-6 ml-auto">
-              <div className="hidden md:flex items-center gap-4">
-                <Avatar className="h-9 w-9 ring-2 ring-[#1CC6CE]/10 transition-shadow hover:ring-[#1CC6CE]/20">
+            <div className="flex items-center gap-3 md:gap-6 ml-auto">
+              <div className="hidden md:flex items-center gap-3 bg-gradient-to-r from-[#1CC6CE]/5 to-transparent px-4 py-1.5 rounded-full">
+                <Avatar className="h-9 w-9 ring-1 ring-[#1CC6CE]/20 transition-shadow hover:ring-[#1CC6CE]/40 border-2 border-white">
                   <AvatarImage src={user.profileImage || undefined} />
-                  <AvatarFallback className="bg-gradient-to-br from-[#1CC6CE]/10 to-[#1CC6CE]/5">
+                  <AvatarFallback className="bg-gradient-to-br from-[#1CC6CE]/20 to-[#1CC6CE]/10 text-[#1CC6CE]">
                     {user.displayName?.[0] || user.username[0]}
                   </AvatarFallback>
                 </Avatar>
@@ -490,12 +511,12 @@ export default function DashboardLayout({
                   </span>
                 </div>
               </div>
-              <Separator orientation="vertical" className="h-8 hidden md:block" />
+
               <Button
                 onClick={handleLogout}
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="text-[#FF8BA8] hover:text-[#FF8BA8]/80 hover:bg-[#FF8BA8]/10 transition-colors"
+                className="border-[#FF8BA8]/20 text-[#FF8BA8] hover:text-[#FF8BA8] hover:bg-[#FF8BA8]/10 hover:border-[#FF8BA8]/30 transition-colors"
                 disabled={logoutMutation.isPending}
               >
                 {logoutMutation.isPending ? (
@@ -513,17 +534,19 @@ export default function DashboardLayout({
       {/* Main Content Area with Sidebar and Content */}
       <div className="flex min-h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
         {/* Sidebar Navigation */}
-        <aside className="hidden lg:block w-64 border-r pt-8 bg-gradient-to-b from-white to-[#1CC6CE]/5">
+        <aside className="hidden lg:block w-64 border-r pt-10 bg-gradient-to-b from-white to-[#1CC6CE]/5">
           {currentSection && (
-            <div className="px-4 space-y-1.5">
-              <div className="flex items-center gap-3 px-4 mb-6">
-                <div className="p-2 rounded-md bg-[#1CC6CE]/10">
+            <div className="px-6 space-y-6">
+              <div className="flex items-center gap-3 mb-8 px-2">
+                <div className="p-2.5 rounded-full bg-gradient-to-r from-[#1CC6CE]/20 to-[#1CC6CE]/5 shadow-sm">
                   <currentSection.icon className="h-5 w-5 text-[#1CC6CE]" />
                 </div>
-                <h2 className="font-semibold text-lg text-gray-800">{currentSection.label}</h2>
+                <h2 className="font-semibold text-lg bg-gradient-to-r from-[#1CC6CE] to-[#18B2B9] bg-clip-text text-transparent">
+                  {currentSection.label}
+                </h2>
               </div>
-              <ScrollArea className="h-[calc(100vh-120px)]">
-                <div className="pr-4 pb-8 space-y-1">
+              <ScrollArea className="h-[calc(100vh-140px)]">
+                <div className="pr-4 pb-10 space-y-2">
                   {currentSection.items.map((item) => (
                     <MenuLink key={item.to} item={item} />
                   ))}
