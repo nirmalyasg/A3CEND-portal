@@ -1157,7 +1157,19 @@ async function analyzeAssessmentResponses(assessmentResponses: any[]): Promise<{
     }
     
     if (othersAssessments.length === 0) {
-      console.warn("No responses from others to analyze");
+      console.warn("No responses from others to analyze. Will proceed with analysis based on self-assessment only.");
+    }
+    
+    // Validate that we have at least some data to analyze
+    const hasAnySelfAssessmentData = selfAssessment?.responseData?.answers && Array.isArray(selfAssessment.responseData.answers) && selfAssessment.responseData.answers.length > 0;
+    const hasAnyOtherAssessmentData = othersAssessments.some(assessment => 
+      assessment.responseData?.answers && 
+      Array.isArray(assessment.responseData.answers) && 
+      assessment.responseData.answers.length > 0
+    );
+    
+    if (!hasAnySelfAssessmentData && !hasAnyOtherAssessmentData) {
+      throw new Error("No valid assessment response data found in any responses");
     }
     
     // Prepare data for analysis by OpenAI
@@ -1240,19 +1252,22 @@ async function analyzeAssessmentResponses(assessmentResponses: any[]): Promise<{
       });
     });
     
+    // Determine if we only have self-assessment data
+    const hasSelfAssessmentOnly = !analysisData.some(item => item.othersRating !== null);
+    
     // Generate prompt for OpenAI analysis
     const prompt = `
-    You are an executive coach analyzing 360-degree assessment data. 
+    You are an executive coach analyzing ${hasSelfAssessmentOnly ? 'self-assessment' : '360-degree assessment'} data. 
     
-    Analyze this assessment data to identify strengths, development areas, blind spots, and hidden strengths:
+    Analyze this assessment data to identify ${hasSelfAssessmentOnly ? 'strengths and development areas' : 'strengths, development areas, blind spots, and hidden strengths'}:
     
     Assessment Data: ${JSON.stringify(analysisData, null, 2)}
     
     Guidelines:
     - Strengths: Categories with highest ratings (typically above 4 on a 5-point scale)
     - Development Areas: Categories with lowest ratings (typically below 3.5 on a 5-point scale)
-    - Blind Spots: Areas where self-rating exceeds others' rating by 0.5+ points
-    - Hidden Strengths: Areas where others' rating exceeds self-rating by 0.5+ points
+    ${!hasSelfAssessmentOnly ? `- Blind Spots: Areas where self-rating exceeds others' rating by 0.5+ points
+    - Hidden Strengths: Areas where others' rating exceeds self-rating by 0.5+ points` : ''}
     - Provide specific, actionable recommendations based on the development areas
     
     Format your response EXACTLY as a JSON object with this structure:
@@ -1260,11 +1275,13 @@ async function analyzeAssessmentResponses(assessmentResponses: any[]): Promise<{
       "summary": "Brief overall summary of the assessment results",
       "strengths": ["List 3-5 specific strengths"],
       "developmentAreas": ["List 3-5 specific development areas"],
-      "blindSpots": ["List any blind spots identified"],
-      "hiddenStrengths": ["List any hidden strengths identified"],
+      ${!hasSelfAssessmentOnly ? `"blindSpots": ["List any blind spots identified"],
+      "hiddenStrengths": ["List any hidden strengths identified"],` : `"blindSpots": [],
+      "hiddenStrengths": [],`}
       "recommendations": ["List 3-5 specific development recommendations"]
     }
     
+    ${hasSelfAssessmentOnly ? 'Note: Since this is only self-assessment data, focus on providing insights based solely on the self-ratings.' : ''}
     Keep each entry in the arrays concise but specific. Focus on competencies, not just category names.
     `;
     
@@ -1272,7 +1289,7 @@ async function analyzeAssessmentResponses(assessmentResponses: any[]): Promise<{
     console.log("Calling OpenAI to analyze assessment responses...");
     
     const response = await openai.chat.completions.create({
-      model: "gpt-4",
+      model: "gpt-4-turbo-preview",  // Use a model that supports json_object response format
       messages: [
         {
           role: "system",

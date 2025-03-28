@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { db } from '../db';
-import { assessmentReports, assessmentResponses, assessmentAssignments } from '@shared/schema';
+import { assessmentReports, assessmentResponses, assessmentAssignments, assessments } from '@shared/schema';
 import { desc, eq, and, or, sql, asc } from 'drizzle-orm';
 import { requireAuth } from '../middleware/auth';
 import { openai, analyzeAssessmentResponses } from '../utils/openai';
@@ -80,15 +80,35 @@ userAssessmentInsightsRouter.get('/:userId', requireAuth, async (req: Request, r
     const responses = await db.query.assessmentResponses.findMany({
       where: eq(assessmentResponses.assessmentAssignmentId, mostRecentAssessment.id)
     });
+    
+    // Get the assessment details
+    const assessmentDetails = await db.query.assessments.findFirst({
+      where: eq(assessments.id, mostRecentAssessment.assessmentId)
+    });
+    
+    if (!assessmentDetails) {
+      return res.status(404).json({
+        success: false,
+        message: 'Assessment details not found'
+      });
+    }
 
     // Check if we have sufficient response data
     const selfResponse = responses.find(response => response.isSelfAssessment);
     const otherResponses = responses.filter(response => !response.isSelfAssessment);
     
-    if (!selfResponse?.responseData?.answers || otherResponses.length === 0) {
+    // Log what we found for debugging
+    console.log(`[DEBUG] Found ${responses.length} total responses:
+    - Self assessment: ${selfResponse ? 'Yes' : 'No'}
+    - Other responses: ${otherResponses.length}
+    - Assessment ID: ${mostRecentAssessment.id}
+    - User ID: ${userId}`);
+    
+    // More lenient check - allow analysis even with just self-assessment
+    if (!responses.length) {
       return res.status(404).json({
         success: false,
-        message: 'Insufficient assessment response data found'
+        message: 'No assessment response data found'
       });
     }
 
@@ -222,7 +242,8 @@ userAssessmentInsightsRouter.get('/:userId', requireAuth, async (req: Request, r
         // Similar manual calculation as in the generatePartialInsightsFromResponses function
         // Calculate gaps between self and others' ratings
         
-        // Get the assessment questions to extract categories
+        // Get the assessment data and questions to extract categories
+        const assessmentData = assessmentDetails || {};
         const questions = assessmentData.questions as any[] || [];
         
         // Create a map of question ID to question data for easier lookup
