@@ -215,7 +215,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
               <div>
                 <h1 className="text-3xl font-bold">{coach.name}</h1>
                 <p className="text-muted-foreground">Coach</p>
-                <p className="text-sm text-muted-foreground">{coach.email}</p>
+                {user?.isAdmin && (
+                  <p className="text-sm text-muted-foreground">{coach.email}</p>
+                )}
               </div>
             </div>
             
@@ -253,19 +255,21 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       )}
                     />
                     
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input {...field} type="email" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    {user?.isAdmin && (
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                              <Input {...field} type="email" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
                     
                     <FormField
                       control={form.control}
@@ -289,6 +293,46 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                           <FormLabel>Location</FormLabel>
                           <FormControl>
                             <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="expertiseAreas"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Expertise Areas</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="E.g. Leadership, Communication, Strategy (comma separated)"
+                              value={field.value.join(", ")} 
+                              onChange={(e) => field.onChange(
+                                e.target.value.split(",").map(area => area.trim()).filter(Boolean)
+                              )} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="languages"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Languages</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="E.g. English, Spanish, French (comma separated)"
+                              value={field.value.join(", ")} 
+                              onChange={(e) => field.onChange(
+                                e.target.value.split(",").map(lang => lang.trim()).filter(Boolean)
+                              )} 
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -356,6 +400,36 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   </CardContent>
                 </Card>
               </div>
+              
+              {user?.isAdmin && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Admin Information</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="font-medium text-sm">Email Address:</p>
+                        <p>{coach.email}</p>
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">User ID:</p>
+                        <p>{coach.userId}</p>
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">Status:</p>
+                        <Badge variant={coach.isActive ? "default" : "destructive"}>
+                          {coach.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">Account Created:</p>
+                        <p>{coach.createdAt ? new Date(coach.createdAt).toLocaleDateString() : "N/A"}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               <Card>
                 <CardHeader>
