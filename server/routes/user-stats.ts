@@ -30,7 +30,8 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
     const assessmentResult = await db.execute(sql`
       SELECT 
         COUNT(*) as total_assessments,
-        COUNT(CASE WHEN aa.status = 'completed' THEN 1 END) as completed_assessments
+        COUNT(CASE WHEN aa.status = 'completed' THEN 1 END) as completed_assessments,
+        COUNT(CASE WHEN aa.status = 'in_progress' THEN 1 END) as in_progress_assessments
       FROM assessment_assignments aa
       WHERE aa.assigned_to_user_id = ${userId}
     `);
@@ -64,7 +65,11 @@ router.get('/', isAuthenticated, async (req: Request, res: Response) => {
       assessments: {
         total: Number(assessmentResult.rows?.[0]?.total_assessments) || 0,
         completed: Number(assessmentResult.rows?.[0]?.completed_assessments) || 0,
-        status: (Number(assessmentResult.rows?.[0]?.completed_assessments) || 0) > 0 ? 'Completed' : 'Not Started'
+        inProgress: Number(assessmentResult.rows?.[0]?.in_progress_assessments) || 0,
+        status: getAssessmentStatus(
+          Number(assessmentResult.rows?.[0]?.completed_assessments) || 0,
+          Number(assessmentResult.rows?.[0]?.in_progress_assessments) || 0
+        )
       },
       plans: {
         total: Number(plansResult.rows?.[0]?.total_plans) || 0,
@@ -110,6 +115,17 @@ function getGoalsStatus(total: number, completed: number, notStarted: number): s
     return 'Not Started';
   }
   return 'In Progress';
+}
+
+// Helper function to determine assessment status
+function getAssessmentStatus(completed: number, inProgress: number): string {
+  if (completed > 0) {
+    return 'Completed';
+  }
+  if (inProgress > 0) {
+    return 'In Progress';
+  }
+  return 'Not Started';
 }
 
 export default router;
