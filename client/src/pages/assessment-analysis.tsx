@@ -246,10 +246,36 @@ export default function AssessmentAnalysisPage() {
   // Handle file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      setFile(e.target.files[0]);
+      const selectedFile = e.target.files[0];
+      setFile(selectedFile);
       setProcessingResults(null);
       setAnalysisResults(null);
       setProcessingError(null);
+      
+      // Check if this file has already been uploaded and analyzed
+      if (Array.isArray(documents)) {
+        const existingDoc = documents.find(doc => 
+          doc.documentType === 'assessment' && 
+          doc.title === selectedFile.name && 
+          doc.metadata?.assessmentInsights
+        );
+        
+        if (existingDoc) {
+          toast({
+            title: "Document Already Analyzed",
+            description: "This document has already been analyzed. Viewing existing insights."
+          });
+          
+          // Navigate to the insights tab and highlight this document
+          setNewInsightId(existingDoc.id);
+          setActiveTab("insights");
+          
+          // Clear highlight after a delay
+          setTimeout(() => {
+            setNewInsightId(null);
+          }, 3000);
+        }
+      }
     }
   };
 
@@ -310,6 +336,53 @@ export default function AssessmentAnalysisPage() {
     setProcessingError(null);
     
     try {
+      // First, check if this file has already been analyzed by searching for existing documents
+      if (Array.isArray(documents)) {
+        const existingAnalyzedDoc = documents.find(doc => 
+          doc.documentType === 'assessment' && 
+          doc.title === file.name && 
+          doc.metadata?.assessmentInsights
+        );
+        
+        if (existingAnalyzedDoc) {
+          toast({
+            title: "Already Analyzed",
+            description: "This document has already been analyzed. Viewing existing insights.",
+          });
+          
+          // Navigate to the insights tab and highlight this document
+          setNewInsightId(existingAnalyzedDoc.id);
+          setActiveTab("insights");
+          
+          // Clean up the analysis UI
+          resetForm();
+          
+          // Stop the analysis process
+          setIsAnalyzing(false);
+          return;
+        }
+      }
+      
+      // Look for an existing, unanalyzed version of this file
+      if (Array.isArray(documents) && !currentDocumentId) {
+        const existingDoc = documents.find(doc => 
+          doc.documentType === 'assessment' && 
+          doc.title === file.name && 
+          !doc.metadata?.assessmentInsights
+        );
+        
+        if (existingDoc) {
+          // Use the existing document instead of uploading again
+          setCurrentDocumentId(existingDoc.id);
+          console.log(`Using existing document ID ${existingDoc.id} for analysis`);
+          
+          toast({
+            title: "Using Existing Document",
+            description: "This document was previously uploaded and will now be analyzed.",
+          });
+        }
+      }
+      
       // Step 1: Upload the file as a document if we don't have a document ID yet
       if (!currentDocumentId) {
         const uploadFormData = new FormData();
@@ -796,7 +869,7 @@ export default function AssessmentAnalysisPage() {
                               <Download className="h-4 w-4 mr-1" />
                               Download
                             </Button>
-                            {!doc.metadata?.assessmentInsights && (
+                            {!doc.metadata?.assessmentInsights ? (
                               <Button
                                 size="sm"
                                 className="h-8"
@@ -815,6 +888,29 @@ export default function AssessmentAnalysisPage() {
                                 }}
                               >
                                 Analyze
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                className="h-8"
+                                variant="secondary"
+                                onClick={() => {
+                                  // Navigate to insights tab and highlight this document
+                                  setNewInsightId(doc.id);
+                                  setActiveTab("insights");
+                                  
+                                  // Clear highlight after 3 seconds
+                                  setTimeout(() => {
+                                    setNewInsightId(null);
+                                  }, 3000);
+                                  
+                                  toast({
+                                    title: "Document Already Analyzed",
+                                    description: "Viewing existing insights for this document."
+                                  });
+                                }}
+                              >
+                                View Insights
                               </Button>
                             )}
                           </div>
