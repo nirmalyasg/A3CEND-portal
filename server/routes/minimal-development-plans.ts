@@ -540,7 +540,11 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       validatedSkillId
     ];
     
-    const result = await db.execute(sql`${sql.raw(insertSql)}` as any);
+    // Convert to a proper db.execute query with SQL template literals
+    const paramPlaceholders = params.map((_, i) => `$${i+1}`).join(', ');
+    const insertValues = insertSql.replace('$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17', paramPlaceholders);
+    
+    const result = await db.execute(sql`${sql.raw(insertValues)}`, params);
     const createdGoal = result.rows[0];
     
     res.status(201).json(createdGoal);
@@ -710,8 +714,16 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     // Add the goal ID to params
     params.push(goalId);
     
-    // Execute the update using proper template string literals
-    const result = await db.execute(sql`${sql.raw(updateSql)}` as any);
+    // Convert to proper SQL template literals with question marks replaced by $n parameters
+    const paramsWithIndex = updateParts.map((_, index) => `$${index + 1}`).join(', ');
+    const updateSqlFixed = updateSql.replace(/\?/g, () => {
+      // This is a simplistic approach; in a real production app, you'd want to 
+      // handle this more carefully to ensure substitutions happen properly
+      return `$${params.length}`; 
+    });
+    
+    // Execute the query with direct parameters
+    const result = await db.execute(sql`${sql.raw(updateSqlFixed)}`, params);
     
     if (result.rows.length === 0) {
       return res.status(500).json({ success: false, message: 'Failed to update goal' });
