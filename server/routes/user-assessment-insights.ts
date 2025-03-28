@@ -19,6 +19,23 @@ interface CompetencyGap {
   othersRating: number;
   gap: number;
   absoluteGap: number;
+  questionId?: number;
+}
+
+// Interface for response answer structure matching the schema
+interface AssessmentResponseAnswer {
+  questionId: number;
+  question: string;
+  answer: string | number;
+  category: string;
+}
+
+// Interface for the full response data
+interface AssessmentResponseData {
+  answers: AssessmentResponseAnswer[];
+  comments?: string;
+  timestamp: string;
+  isDraft?: boolean;
 }
 
 const router = Router();
@@ -243,37 +260,104 @@ router.get('/:userId/assessment-responses', async (req: Request, res: Response) 
     // Process the self assessment responses
     const selfAnswers = selfResponse.responseData?.answers || [];
     
-    // Process and average others' responses
-    const otherAnswersMap = new Map<number, {sum: number, count: number, avg: number}>();
+    // Initialize maps to collect data
+    const questionsWithComments = new Map<number, {
+      competency: string,
+      category: string,
+      comments: string[]
+    }>();
+    
+    // Populate with assessment questions first
+    assessmentQuestions.forEach(q => {
+      if (q.id) {
+        const category = q.category || 'Uncategorized';
+        // Get the best available question text or competency name
+        const competency = (q as any).competency || q.question || `Question ${q.id}`;
+        
+        questionsWithComments.set(q.id, {
+          competency,
+          category,
+          comments: []
+        });
+      }
+    });
     
     // Calculate average ratings for each question from other respondents
+    // Also collect all comments
+    const otherAnswersMap = new Map<number, {
+      sum: number, 
+      count: number, 
+      avg: number,
+      comments: string[]
+    }>();
+    
     otherResponses.forEach(response => {
       const answers = response.responseData?.answers || [];
+      
+      // Process comments at the response level
+      const responseComments = response.responseData?.comments;
+      if (responseComments && responseComments.trim()) {
+        // For now, we'll associate the comment with the first answered question, if any
+        const firstAnswer = answers[0];
+        if (firstAnswer && firstAnswer.questionId) {
+          // Initialize if not exists
+          if (!otherAnswersMap.has(firstAnswer.questionId)) {
+            otherAnswersMap.set(firstAnswer.questionId, {
+              sum: 0,
+              count: 0,
+              avg: 0,
+              comments: []
+            });
+          }
+          
+          // Add the comment to both maps
+          otherAnswersMap.get(firstAnswer.questionId)!.comments.push(responseComments.trim());
+          
+          if (questionsWithComments.has(firstAnswer.questionId)) {
+            questionsWithComments.get(firstAnswer.questionId)!.comments.push(responseComments.trim());
+          }
+        }
+      }
+      
+      // Process numeric answers
       answers.forEach(answer => {
-        if (typeof answer.answer === 'number' && answer.questionId) {
-          const current = otherAnswersMap.get(answer.questionId) || {sum: 0, count: 0, avg: 0};
-          current.sum += answer.answer;
-          current.count += 1;
-          current.avg = current.sum / current.count;
-          otherAnswersMap.set(answer.questionId, current);
+        if (answer.questionId) {
+          // Initialize if not exists
+          if (!otherAnswersMap.has(answer.questionId)) {
+            otherAnswersMap.set(answer.questionId, {
+              sum: 0,
+              count: 0,
+              avg: 0,
+              comments: []
+            });
+          }
+          
+          const current = otherAnswersMap.get(answer.questionId)!;
+          
+          // Add numeric rating if available
+          if (typeof answer.answer === 'number') {
+            current.sum += answer.answer;
+            current.count += 1;
+            current.avg = current.sum / current.count;
+          }
         }
       });
     });
     
     // Calculate gaps between self and others' assessments
     const competencyGaps: CompetencyGap[] = [];
+    const highestRatedQuestions: any[] = [];
+    const lowestRatedQuestions: any[] = [];
     
     selfAnswers.forEach(selfAnswer => {
       if (typeof selfAnswer.answer === 'number' && selfAnswer.questionId) {
         const otherAnswer = otherAnswersMap.get(selfAnswer.questionId);
         
-        if (otherAnswer) {
+        if (otherAnswer && otherAnswer.count > 0) {
           // Find the question details from assessment structure
           const question = assessmentQuestions.find(q => q.id === selfAnswer.questionId);
           const category = question?.category || 'Uncategorized';
           // Get the competency name from either the question or the answer
-          // Since the question object doesn't have a competency field in the type definition,
-          // we need to use a more generic approach
           const questionCompetency = question ? 
             (question as any).competency || question.question : null;
           
@@ -290,7 +374,8 @@ router.get('/:userId/assessment-responses', async (req: Request, res: Response) 
             selfRating: selfAnswer.answer,
             othersRating: parseFloat(otherAnswer.avg.toFixed(2)),
             gap: parseFloat(gap.toFixed(2)),
-            absoluteGap: parseFloat(Math.abs(gap).toFixed(2))
+            absoluteGap: parseFloat(Math.abs(gap).toFixed(2)),
+            questionId: selfAnswer.questionId
           });
         }
       }
@@ -299,37 +384,159 @@ router.get('/:userId/assessment-responses', async (req: Request, res: Response) 
     // Sort by absolute gap size (largest first)
     competencyGaps.sort((a, b) => b.absoluteGap - a.absoluteGap);
     
-    // Prepare detailed response data for AI analysis
-    const detailedResponseData = {
+    // Extract questions with highest and lowest ratings
+    // Convert the otherAnswersMap to an array and sort
+    const ratedQuestions = Array.from(otherAnswersMap.entries())
+      .filter(([_, data]) => data.count > 0)
+      .map(([questionId, data]) => {
+        const question = assessmentQuestions.find(q => q.id === questionId);
+        const category = question?.category || 'Uncategorized';
+        const competency = question ? 
+          (question as any).competency || question.question : `Question ${questionId}`;
+        const selfRating = selfAnswers.find(a => a.questionId === questionId)?.answer;
+        
+        return {
+          questionId,
+          competency,
+          category,
+          selfRating: typeof selfRating === 'number' ? selfRating : null,
+          othersRating: parseFloat(data.avg.toFixed(2))
+        };
+      });
+    
+    // Get top 3 highest rated questions
+    const highestRated = [...ratedQuestions].sort((a, b) => b.othersRating - a.othersRating).slice(0, 3);
+    
+    // Get top 3 lowest rated questions
+    const lowestRated = [...ratedQuestions].sort((a, b) => a.othersRating - b.othersRating).slice(0, 3);
+    
+    // Extract questions with comments
+    const commentedQuestions = Array.from(questionsWithComments.entries())
+      .filter(([_, data]) => data.comments.length > 0)
+      .map(([questionId, data]) => {
+        const selfRating = selfAnswers.find(a => a.questionId === questionId)?.answer;
+        const othersRating = otherAnswersMap.get(questionId)?.avg || 0;
+        
+        return {
+          questionId,
+          competency: data.competency,
+          category: data.category,
+          selfRating: typeof selfRating === 'number' ? selfRating : null,
+          othersRating: parseFloat(othersRating.toFixed(2)),
+          comments: data.comments
+        };
+      });
+    
+    // Format the data for OpenAI analysis
+    const analysisData = {
       assessmentTitle: latest360Assignment.assessment.title,
       assessmentType: latest360Assignment.assessment.type || '360',
-      questions: assessmentQuestions,
-      selfResponse: selfAnswers,
-      otherResponses: otherResponses.map(r => {
-        // Get relationship information from the database if available
-        let relationship = 'Other';
-        if (r.respondentId) {
-          // If we had a proper relationship field we would use it here
-          // For now we'll just use a generic label
-          relationship = 'Colleague';
-        }
-        return {
-          relationship,
-          responses: r.responseData?.answers || []
-        };
-      }),
-      competencyGaps: competencyGaps,
+      significantGaps: competencyGaps.slice(0, 5), // Top 5 gaps
+      highestRatedQuestions: highestRated,
+      lowestRatedQuestions: lowestRated,
+      questionsWithComments: commentedQuestions,
       metadata: {
         responseCount: responses.length,
         selfAssessmentIncluded: true,
         respondentCount: otherResponses.length
       }
     };
-
-    return res.json({
-      success: true,
-      data: detailedResponseData
-    });
+    
+    // Send analysis data to OpenAI for processing
+    try {
+      // Format prompt for OpenAI
+      const prompt = `
+      Please analyze this 360-degree feedback assessment data and provide a comprehensive summary:
+      
+      Assessment: ${analysisData.assessmentTitle}
+      
+      ### Questions with Significant Differences (Self vs Others):
+      ${analysisData.significantGaps.map(gap => 
+        `- ${gap.competency}: Self rated ${gap.selfRating}, Others rated ${gap.othersRating} (Difference: ${gap.gap > 0 ? '+' : ''}${gap.gap})`
+      ).join('\n')}
+      
+      ### Highest Rated Competencies:
+      ${analysisData.highestRatedQuestions.map(q => 
+        `- ${q.competency}: ${q.othersRating}/5 (Self: ${q.selfRating || 'N/A'})`
+      ).join('\n')}
+      
+      ### Lowest Rated Competencies:
+      ${analysisData.lowestRatedQuestions.map(q => 
+        `- ${q.competency}: ${q.othersRating}/5 (Self: ${q.selfRating || 'N/A'})`
+      ).join('\n')}
+      
+      ### Questions with Comments:
+      ${analysisData.questionsWithComments.map(q => 
+        `- ${q.competency} (Rating: ${q.othersRating}/5):\n  ${q.comments.map(c => `"${c}"`).join('\n  ')}`
+      ).join('\n\n')}
+      
+      Please provide:
+      1. A concise executive summary of the overall assessment
+      2. 3-5 key strengths identified in this assessment
+      3. 3-5 development areas that need attention
+      4. Specific insights about self-perception versus others' perceptions
+      5. 2-3 practical recommendations for development
+      
+      Format your response as a JSON object with these fields:
+      {
+        "summary": "Overall assessment summary",
+        "strengths": ["Strength 1", "Strength 2", "Strength 3"],
+        "developmentAreas": ["Area 1", "Area 2", "Area 3"],
+        "perceptionInsights": "Analysis of self vs. others perception gaps",
+        "recommendations": ["Recommendation 1", "Recommendation 2"]
+      }
+      `;
+      
+      // Call OpenAI for analysis
+      const response = await openai.chat.completions.create({
+        model: "gpt-3.5-turbo-1106", // Using a recent model that supports JSON response
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content: 
+              "You are an expert assessment analyst specializing in 360-degree evaluations. " +
+              "Analyze assessment data to identify strengths, development areas, and gaps between self and other perceptions. " +
+              "Provide objective, constructive insights based on competency scores. " +
+              "Format your response as a JSON object as specified."
+          },
+          { role: "user", content: prompt }
+        ],
+        temperature: 0.4,
+        max_tokens: 1500
+      });
+      
+      // Parse the response
+      const content = response.choices[0]?.message?.content;
+      if (!content) {
+        throw new Error("No response content received from OpenAI");
+      }
+      
+      // Parse the JSON response and combine with our data
+      const analysisResult = JSON.parse(content);
+      
+      // Return the combined data
+      return res.json({
+        success: true,
+        data: {
+          ...analysisResult,
+          rawData: {
+            significantGaps: analysisData.significantGaps,
+            highestRatedQuestions: analysisData.highestRatedQuestions,
+            lowestRatedQuestions: analysisData.lowestRatedQuestions,
+            questionsWithComments: analysisData.questionsWithComments
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Error processing with OpenAI:', error);
+      
+      // If OpenAI fails, return the raw data
+      return res.json({
+        success: true,
+        data: analysisData
+      });
+    }
     
   } catch (error) {
     console.error('Error fetching detailed assessment responses:', error);
