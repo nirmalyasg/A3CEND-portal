@@ -538,13 +538,22 @@ export const coaches = pgTable("coaches", {
   languages: text("languages").array(),
   location: text("location").notNull(),
   availability: jsonb("availability").$type<{
-    weeklySchedule: {
-      day: string;
-      slots: { start: string; end: string }[];
+    // Calendar-based availability slots
+    availabilitySlots: {
+      date: string; // ISO date format (YYYY-MM-DD)
+      startTime: string; // 24-hour format (HH:MM)
+      endTime: string; // 24-hour format (HH:MM)
+      status: 'available' | 'booked' | 'tentative';
+      sessionId?: number; // Optional reference to a scheduled session
     }[];
-    generalAvailability: string;
-    preferredMeetingTimes: string;
-    timezone: string;
+    // Recurring availability pattern
+    recurringAvailability: {
+      day: string; // Monday, Tuesday, etc.
+      slots: { startTime: string; endTime: string }[];
+      repeatWeekly: boolean;
+    }[];
+    generalAvailability: string; // Text description of general availability
+    timezone: string; // Coach's timezone (e.g., 'UTC', 'America/New_York')
   }>(),
   currency: text("currency").notNull().default("USD"),
   isActive: boolean("is_active").notNull().default(true),
@@ -1436,19 +1445,30 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   languages: z.array(z.string()).optional().nullable(),
   location: z.string().min(1, "Location is required"),
   availability: z.object({
-    weeklySchedule: z.array(
+    // Calendar-based availability slots
+    availabilitySlots: z.array(
       z.object({
-        day: z.string(),
+        date: z.string(), // ISO date format (YYYY-MM-DD)
+        startTime: z.string(), // 24-hour format (HH:MM)
+        endTime: z.string(), // 24-hour format (HH:MM)
+        status: z.enum(['available', 'booked', 'tentative']),
+        sessionId: z.number().optional(), // Optional reference to a scheduled session
+      })
+    ).optional(),
+    // Recurring availability pattern
+    recurringAvailability: z.array(
+      z.object({
+        day: z.string(), // Monday, Tuesday, etc.
         slots: z.array(
           z.object({
-            start: z.string(),
-            end: z.string(),
+            startTime: z.string(), // 24-hour format (HH:MM)
+            endTime: z.string(), // 24-hour format (HH:MM)
           })
         ),
+        repeatWeekly: z.boolean().default(true),
       })
     ).optional(),
     generalAvailability: z.string().optional(),
-    preferredMeetingTimes: z.string().optional(),
     timezone: z.string().default("UTC"),
   }).optional().nullable(),
   currency: z.string().default("USD"),

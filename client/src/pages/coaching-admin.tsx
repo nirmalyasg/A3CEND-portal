@@ -68,9 +68,9 @@ export default function CoachingAdmin() {
       currency: "USD",
       isActive: true,
       availability: {
-        weeklySchedule: [],
+        availabilitySlots: [],
+        recurringAvailability: [],
         generalAvailability: "",
-        preferredMeetingTimes: "",
         timezone: "UTC"
       }
     },
@@ -112,9 +112,9 @@ export default function CoachingAdmin() {
           currency: "USD",
           isActive: true,
           availability: {
-            weeklySchedule: data.availability?.weeklySchedule || [],
+            availabilitySlots: data.availability?.availabilitySlots || [],
+            recurringAvailability: data.availability?.recurringAvailability || [],
             generalAvailability: data.availability?.generalAvailability || "",
-            preferredMeetingTimes: data.availability?.preferredMeetingTimes || "",
             timezone: data.availability?.timezone || "UTC"
           }
         };
@@ -493,6 +493,69 @@ export default function CoachingAdmin() {
                       <div className="grid grid-cols-1 gap-4 p-4 border rounded-md">
                         <FormField
                           control={coachForm.control}
+                          name="availability.availabilitySlots"
+                          render={({ field }) => {
+                            const availabilitySlots = field.value || [];
+                            return (
+                              <FormItem>
+                                <FormLabel>Calendar-Based Availability Slots</FormLabel>
+                                <div className="space-y-3">
+                                  {availabilitySlots.map((slot, index) => (
+                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md">
+                                      <div className="flex-1">
+                                        <p className="font-medium">Date: {slot.date}</p>
+                                        <div className="text-sm">
+                                          <p>Time: {slot.startTime} - {slot.endTime}</p>
+                                          <p>Status: {slot.status}</p>
+                                        </div>
+                                      </div>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          const newValue = [...availabilitySlots];
+                                          newValue.splice(index, 1);
+                                          field.onChange(newValue);
+                                        }}
+                                      >
+                                        <X className="h-4 w-4" />
+                                      </Button>
+                                    </div>
+                                  ))}
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      // Get current date in YYYY-MM-DD format
+                                      const today = new Date();
+                                      const year = today.getFullYear();
+                                      const month = String(today.getMonth() + 1).padStart(2, '0');
+                                      const day = String(today.getDate()).padStart(2, '0');
+                                      const formattedDate = `${year}-${month}-${day}`;
+                                      
+                                      const newValue = [...availabilitySlots];
+                                      newValue.push({
+                                        date: formattedDate,
+                                        startTime: "09:00",
+                                        endTime: "17:00",
+                                        status: "available"
+                                      });
+                                      field.onChange(newValue);
+                                    }}
+                                  >
+                                    <CalendarDays className="h-4 w-4 mr-2" />
+                                    Add Availability Slot
+                                  </Button>
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            );
+                          }}
+                        />
+                        <FormField
+                          control={coachForm.control}
                           name="availability.generalAvailability"
                           render={({ field }) => (
                             <FormItem>
@@ -507,16 +570,61 @@ export default function CoachingAdmin() {
                         
                         <FormField
                           control={coachForm.control}
-                          name="availability.preferredMeetingTimes"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Preferred Meeting Times</FormLabel>
-                              <FormControl>
-                                <Textarea {...field} placeholder="Mornings (9-12) on Monday, Wednesday, Friday" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
+                          name="availability.recurringAvailability"
+                          render={({ field }) => {
+                            const recurringAvailability = field.value || [];
+                            return (
+                              <FormItem>
+                                <FormLabel>Recurring Availability</FormLabel>
+                                <div className="space-y-3">
+                                  {recurringAvailability.map((item, index) => (
+                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md">
+                                      <div className="flex-1">
+                                        <p className="font-medium">{item.day}</p>
+                                        <div className="text-sm">
+                                          {item.slots.map((slot, slotIndex) => (
+                                            <div key={slotIndex} className="flex items-center space-x-1">
+                                              <span>{slot.startTime} - {slot.endTime}</span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </div>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          const newValue = [...recurringAvailability];
+                                          newValue.splice(index, 1);
+                                          field.onChange(newValue);
+                                        }}
+                                      >
+                                        <X className="h-4 w-4" />
+                                      </Button>
+                                    </div>
+                                  ))}
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      const newValue = [...recurringAvailability];
+                                      newValue.push({
+                                        day: "Monday",
+                                        slots: [{ startTime: "09:00", endTime: "17:00" }],
+                                        repeatWeekly: true
+                                      });
+                                      field.onChange(newValue);
+                                    }}
+                                  >
+                                    <Plus className="h-4 w-4 mr-2" />
+                                    Add Recurring Availability
+                                  </Button>
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            );
+                          }}
                         />
                         
                         <FormField
