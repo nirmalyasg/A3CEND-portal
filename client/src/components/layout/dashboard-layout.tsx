@@ -113,8 +113,8 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     items: [
       { to: "/assessments", label: "Assessments", icon: GraduationCap },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: FileText },
-      { to: "/development-plan", label: "Development Plan", icon: Target },
-      { to: "/goals", label: "Goals & Objectives", icon: Target }
+      { to: "/development-plan", label: "Development Plan", icon: Target, adminOnly: false }, // Only for regular users
+      { to: "/goals", label: "Goals & Objectives", icon: Target, adminOnly: false } // Only for regular users
     ]
   };
   
@@ -182,7 +182,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     navSections.push(skillsSection, peopleSection, configSection);
   }
   
-  // Filter out admin-only items for non-admin users
+  // Filter out admin-only items for non-admin users, and filter adminOnly: false items for admin users
   return navSections.map(section => {
     if (!isAdmin && section.adminOnly) {
       return null;
@@ -190,11 +190,24 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     
     return {
       ...section,
-      items: section.items.filter(item => !item.adminOnly || isAdmin).map(item => {
+      items: section.items.filter(item => {
+        // If item has adminOnly: false, only show for non-admin users
+        if (item.adminOnly === false) {
+          return !isAdmin;
+        }
+        // Otherwise, if it's adminOnly: true, only show for admin users
+        return !item.adminOnly || isAdmin;
+      }).map(item => {
         if (item.items) {
           return {
             ...item,
-            items: item.items.filter(subItem => !subItem.adminOnly || isAdmin)
+            items: item.items.filter(subItem => {
+              // Apply the same logic to nested items
+              if (subItem.adminOnly === false) {
+                return !isAdmin;
+              }
+              return !subItem.adminOnly || isAdmin;
+            })
           };
         }
         return item;
