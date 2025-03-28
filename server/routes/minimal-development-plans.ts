@@ -540,11 +540,25 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       validatedSkillId
     ];
     
-    // Convert to a proper db.execute query with SQL template literals
-    const paramPlaceholders = params.map((_, i) => `$${i+1}`).join(', ');
-    const insertValues = insertSql.replace('$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17', paramPlaceholders);
+    // Convert the query to a standard SQL template without parameterized arguments
+    console.log("Creating goal with params:", params);
     
-    const result = await db.execute(sql`${sql.raw(insertValues)}`, params);
+    // Create a dynamic query using sql template literals
+    const result = await db.execute(sql`
+      INSERT INTO development_goals 
+      (title, description, plan_id, status, priority, progress, 
+       start_date, target_completion_date, completed_date, 
+       specific, measurable, achievable, relevant, time_bound,
+       learning_path_id, related_competency, related_skill,
+       created_at, updated_at
+      ) 
+      VALUES 
+      (${params[0]}, ${params[1]}, ${params[2]}, ${params[3]}, ${params[4]}, ${params[5]}, 
+       ${params[6]}, ${params[7]}, ${params[8]}, ${params[9]}, ${params[10]}, ${params[11]}, 
+       ${params[12]}, ${params[13]}, ${params[14]}, ${params[15]}, ${params[16]}, 
+       now(), now())
+      RETURNING *
+    `);
     const createdGoal = result.rows[0];
     
     res.status(201).json(createdGoal);
@@ -714,16 +728,36 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     // Add the goal ID to params
     params.push(goalId);
     
-    // Convert to proper SQL template literals with question marks replaced by $n parameters
-    const paramsWithIndex = updateParts.map((_, index) => `$${index + 1}`).join(', ');
-    const updateSqlFixed = updateSql.replace(/\?/g, () => {
-      // This is a simplistic approach; in a real production app, you'd want to 
-      // handle this more carefully to ensure substitutions happen properly
-      return `$${params.length}`; 
-    });
+    // For debugging
+    console.log("Updating goal with params:", params);
     
-    // Execute the query with direct parameters
-    const result = await db.execute(sql`${sql.raw(updateSqlFixed)}`, params);
+    // Build dynamic query parts
+    const setStatements = [];
+    let paramIndex = 0;
+    
+    // Add each field's update
+    for (const part of updateParts) {
+      if (part !== 'updated_at = now()') {  // Skip the timestamp field which doesn't need a param
+        const fieldName = part.split(' = ')[0];
+        setStatements.push(`${fieldName} = ${params[paramIndex] === null ? 'NULL' : '$' + (paramIndex + 1)}`);
+        paramIndex++;
+      } else {
+        setStatements.push(part);
+      }
+    }
+    
+    // Create SQL statement
+    const updateQuery = sql`
+      UPDATE development_goals 
+      SET ${sql.raw(setStatements.join(', '))}
+      WHERE id = ${goalId} AND plan_id IN (
+        SELECT id FROM development_plans WHERE user_id = ${userId}
+      )
+      RETURNING *
+    `;
+    
+    // Execute the query
+    const result = await db.execute(updateQuery);
     
     if (result.rows.length === 0) {
       return res.status(500).json({ success: false, message: 'Failed to update goal' });
