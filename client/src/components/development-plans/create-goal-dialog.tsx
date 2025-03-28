@@ -315,8 +315,8 @@ export default function CreateGoalDialog({
                   <FormItem>
                     <FormLabel>Competency</FormLabel>
                     <Select 
-                      onValueChange={(value) => field.onChange(Number(value) || null)} 
-                      value={field.value?.toString() || ""}
+                      onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
+                      value={field.value?.toString() || "0"}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -324,7 +324,7 @@ export default function CreateGoalDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="0">None</SelectItem>
                         {/* This would be populated from actual competencies */}
                         <SelectItem value="1">Leadership</SelectItem>
                         <SelectItem value="2">Communication</SelectItem>
@@ -342,8 +342,8 @@ export default function CreateGoalDialog({
                   <FormItem>
                     <FormLabel>Skill</FormLabel>
                     <Select 
-                      onValueChange={(value) => field.onChange(Number(value) || null)} 
-                      value={field.value?.toString() || ""}
+                      onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
+                      value={field.value?.toString() || "0"}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -351,7 +351,7 @@ export default function CreateGoalDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="0">None</SelectItem>
                         {/* This would be populated from actual skills */}
                         <SelectItem value="1">Active Listening</SelectItem>
                         <SelectItem value="2">Conflict Resolution</SelectItem>
@@ -369,8 +369,8 @@ export default function CreateGoalDialog({
                   <FormItem>
                     <FormLabel>Learning Path</FormLabel>
                     <Select 
-                      onValueChange={(value) => field.onChange(Number(value) || null)} 
-                      value={field.value?.toString() || ""}
+                      onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
+                      value={field.value?.toString() || "0"}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -378,7 +378,7 @@ export default function CreateGoalDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="0">None</SelectItem>
                         {/* This would be populated from actual learning paths */}
                         <SelectItem value="1">Leadership Essentials</SelectItem>
                         <SelectItem value="2">Communication Mastery</SelectItem>
