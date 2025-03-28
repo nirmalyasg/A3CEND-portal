@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Plus, Calendar, Clock } from "lucide-react";
 import { format } from "date-fns";
-import { useLocation } from "wouter";
+// removed wouter in favor of react-router-dom
 
 
 interface LearningPathComponents {
@@ -35,7 +35,7 @@ export default function CoachingPage() {
   const [selectedSkill, setSelectedSkill] = useState<string>("all");
   const [selectedCoach, setSelectedCoach] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
-  const [, setLocation] = useLocation();
+  // Use navigate from react-router-dom instead of setLocation from wouter
 
   // Query for all coaches (available for all users)
   const { data: allCoaches, isLoading: loadingAllCoaches } = useQuery<Coach[]>({
@@ -182,7 +182,7 @@ export default function CoachingPage() {
           </div>
           <div className="flex gap-2">
             <Button 
-              onClick={() => setLocation('/coaching/sessions')}
+              onClick={() => navigate('/coaching/sessions')}
               className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-2"
               size="lg"
             >
@@ -381,7 +381,7 @@ No coaches are currently available in the system
           <TabsContent value="sessions">
             <div className="mb-4 flex justify-end">
               <Button
-                onClick={() => setLocation('/coaching/sessions')}
+                onClick={() => navigate('/coaching/sessions')}
                 variant="outline"
                 className="flex items-center gap-2"
               >
