@@ -83,16 +83,29 @@ export default function CreateGoalDialog({
   onSubmit 
 }: CreateGoalDialogProps) {
   // Fetch skills relevant to the user
-  const { data: skills = [], isLoading: isLoadingSkills } = useQuery({
+  const { data: skills = [], isLoading: isLoadingSkills, isError: isSkillsError, error: skillsError } = useQuery({
     queryKey: ['/api/minimal-development-plans/user-relevant-skills'],
     enabled: open, // Only fetch when dialog is open
   });
   
   // Fetch learning paths relevant to the user
-  const { data: learningPaths = [], isLoading: isLoadingLearningPaths } = useQuery({
+  const { data: learningPaths = [], isLoading: isLoadingLearningPaths, isError: isLearningPathsError, error: learningPathsError } = useQuery({
     queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
     enabled: open, // Only fetch when dialog is open
   });
+  
+  // Debug data in console
+  useEffect(() => {
+    if (open) {
+      console.log('Skills data:', skills);
+      console.log('Skills loading:', isLoadingSkills);
+      console.log('Skills error:', isSkillsError, skillsError);
+      
+      console.log('Learning paths data:', learningPaths);
+      console.log('Learning paths loading:', isLoadingLearningPaths);
+      console.log('Learning paths error:', isLearningPathsError, learningPathsError);
+    }
+  }, [open, skills, isLoadingSkills, isSkillsError, skillsError, learningPaths, isLoadingLearningPaths, isLearningPathsError, learningPathsError]);
   
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
