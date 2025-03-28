@@ -137,6 +137,7 @@ export default function UserProfilePage() {
   const [processingResults, setProcessingResults] = useState<any>(null);
   const [analysisResults, setAnalysisResults] = useState<any>(null);
   const [processingError, setProcessingError] = useState<string | null>(null);
+  const [currentAnalyzedDocumentId, setCurrentAnalyzedDocumentId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const uploadDocumentMutation = useMutation({
@@ -315,6 +316,32 @@ export default function UserProfilePage() {
     setProcessingError(null);
     
     try {
+      // First, upload the file as a document if we don't have an analyzed document ID
+      if (!currentAnalyzedDocumentId) {
+        const uploadFormData = new FormData();
+        uploadFormData.append('document', file);
+        uploadFormData.append('title', file.name || 'Assessment Report');
+        uploadFormData.append('documentType', 'assessment');
+        uploadFormData.append('description', 'Uploaded for analysis');
+        
+        const uploadResponse = await fetch('/api/documents/upload', {
+          method: 'POST',
+          credentials: 'include',
+          body: uploadFormData,
+        });
+        
+        const uploadData = await uploadResponse.json();
+        
+        if (!uploadResponse.ok || !uploadData.document?.id) {
+          throw new Error(uploadData.message || 'Failed to upload document');
+        }
+        
+        // Save the document ID for later use
+        setCurrentAnalyzedDocumentId(uploadData.document.id);
+        console.log('Uploaded document for analysis:', uploadData.document.id);
+      }
+
+      // Now analyze the file
       const formData = new FormData();
       formData.append('pdfFile', file);
 
@@ -344,6 +371,7 @@ export default function UserProfilePage() {
     setProcessingResults(null);
     setAnalysisResults(null);
     setProcessingError(null);
+    setCurrentAnalyzedDocumentId(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -702,11 +730,19 @@ export default function UserProfilePage() {
                                               chunkCount: processingResults?.chunks?.length
                                             };
                                             
-                                            // Use the saveInsightsMutation
-                                            saveInsightsMutation.mutate({
-                                              documentId: mostRecentAssignment.id,
-                                              insights: formattedInsights
-                                            });
+                                            // Use the saveInsightsMutation with the uploaded document ID
+                                            if (currentAnalyzedDocumentId) {
+                                              saveInsightsMutation.mutate({
+                                                documentId: currentAnalyzedDocumentId as number,
+                                                insights: formattedInsights
+                                              });
+                                            } else {
+                                              toast({
+                                                title: "Error",
+                                                description: "No document ID available for saving analysis.",
+                                                variant: "destructive",
+                                              });
+                                            }
                                           } else {
                                             // Fallback if no document or analysis results
                                             toast({
@@ -716,7 +752,7 @@ export default function UserProfilePage() {
                                             });
                                           }
                                         }}
-                                        disabled={!analysisResults || !mostRecentAssignment || saveInsightsMutation.isPending}
+                                        disabled={!analysisResults || !currentAnalyzedDocumentId || saveInsightsMutation.isPending}
                                       >
                                         {saveInsightsMutation.isPending ? (
                                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
