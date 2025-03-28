@@ -59,7 +59,7 @@ function validateStringArrayOrDefault(value: unknown): string[] {
   return [];
 }
 
-export const router = express.Router();
+const router = express.Router();
 
 // Auth middleware
 const isAuthenticated = (req: Request, res: Response, next: express.NextFunction) => {

@@ -159,6 +159,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount development plans router for user development plans and goals
   app.use("/api/development-plans", developmentPlansRouter);
+  
+  // Mount minimal development plans router for user development plans with learning paths integration
+  app.use("/api/minimal-development-plans", developmentPlansRouter);
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
