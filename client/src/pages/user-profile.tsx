@@ -323,7 +323,7 @@ export default function UserProfilePage() {
     console.log('Analysis starting - set isAnalyzing to true');
     
     try {
-      // First, upload the file as a document if we don't have an analyzed document ID
+      // Step 1: Upload the file as a document if we don't have an analyzed document ID
       if (!currentAnalyzedDocumentId) {
         console.log('No currentAnalyzedDocumentId, uploading file first');
         const uploadFormData = new FormData();
@@ -332,7 +332,7 @@ export default function UserProfilePage() {
         uploadFormData.append('documentType', 'assessment');
         uploadFormData.append('description', 'Uploaded for analysis');
         
-        console.log('Upload form data prepared:', uploadFormData.get('document'));
+        console.log('Upload form data prepared:', uploadFormData.get('document') ? 'File attached' : 'No file attached');
         
         const uploadResponse = await fetch('/api/documents/upload', {
           method: 'POST',
@@ -341,63 +341,100 @@ export default function UserProfilePage() {
         });
         
         console.log('Upload response status:', uploadResponse.status);
+        
+        if (!uploadResponse.ok) {
+          // Early failure check
+          const errorText = await uploadResponse.text();
+          console.error('Document upload failed:', errorText);
+          throw new Error(`Failed to upload document: ${uploadResponse.status} ${uploadResponse.statusText}`);
+        }
+        
         const uploadData = await uploadResponse.json();
         console.log('Upload response data:', uploadData);
         
-        if (!uploadResponse.ok || !uploadData.document?.id) {
-          console.error('Document upload failed:', uploadResponse.statusText);
-          throw new Error(uploadData.message || 'Failed to upload document');
+        if (!uploadData.success || !uploadData.data?.id) {
+          console.error('Document upload succeeded but invalid response format:', uploadData);
+          throw new Error('Failed to get uploaded document ID');
         }
         
-        // Save the document ID for later use
-        setCurrentAnalyzedDocumentId(uploadData.document.id);
-        console.log('Uploaded document for analysis, ID set to:', uploadData.document.id);
+        // Store the document ID for later use
+        const documentId = uploadData.data.id;
+        setCurrentAnalyzedDocumentId(documentId);
+        console.log('Uploaded document for analysis, ID set to:', documentId);
+        
+        // Add a confirmation to user
+        toast({
+          title: "Document Uploaded",
+          description: "Your assessment document was uploaded successfully and is ready for analysis.",
+        });
       } else {
         console.log('Using existing document ID:', currentAnalyzedDocumentId);
       }
 
-      // Now analyze the file
-      console.log('Preparing to analyze PDF file, creating form data');
+      // Step 2: Analyze the file using our debug endpoint
+      console.log('Preparing to analyze PDF file');
       const formData = new FormData();
       formData.append('pdfFile', file);
       console.log('Form data created, pdfFile attached:', file.name);
 
       // Use the improved debug assessment route for full analysis
       console.log('Sending analysis request to API: /api/debug-assessment-improved/test-pdf-analysis');
-      try {
-        const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
-          method: 'POST',
-          body: formData,
-          credentials: 'include', // Add credentials for authentication
-        });
-  
-        console.log('API response received, status:', response.status);
-        const responseText = await response.text(); // Get raw text first
-        console.log('Raw response:', responseText);
-        
-        let data;
-        try {
-          data = JSON.parse(responseText);
-          console.log('Analysis response parsed:', data);
-        } catch (jsonError) {
-          console.error('JSON parse error:', jsonError);
-          throw new Error(`Failed to parse API response as JSON: ${responseText.substring(0, 100)}...`);
-        }
-        
-        if (!response.ok) {
-          console.error('API error:', data.error);
-          throw new Error(data.error || 'Failed to analyze PDF file');
-        }
+      const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
 
-        setAnalysisResults(data.data || data);
-        console.log('Analysis results set successfully:', data.data || data);
-      } catch (apiError) {
-        console.error('API call failed:', apiError);
-        throw apiError;
+      console.log('API response received, status:', response.status);
+      
+      // Check for HTTP errors first
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API error response:', errorText);
+        throw new Error(`Analysis failed with status ${response.status}: ${response.statusText}`);
       }
+      
+      // Parse the JSON response carefully
+      let data;
+      try {
+        // Try to parse as JSON - use .json() which is more reliable than manual parsing
+        data = await response.json();
+      } catch (error) {
+        // Type assertion for the caught error
+        const jsonError = error as Error;
+        console.error('JSON parse error:', jsonError);
+        // Try to get raw text to help with debugging
+        const rawText = await response.text().catch(() => "Could not read response text");
+        throw new Error(`Failed to parse API response as JSON: ${jsonError.message}`);
+      }
+      
+      console.log('Analysis response parsed:', data);
+      
+      // Check for API-level errors
+      if (!data.success) {
+        console.error('API returned error:', data.error);
+        throw new Error(data.error || 'Analysis failed without specific error message');
+      }
+
+      // Store the analysis results
+      setAnalysisResults(data.data || data);
+      console.log('Analysis results set successfully:', data.data || data);
+      
+      // Show success notification
+      toast({
+        title: "Analysis Complete",
+        description: "Your assessment document has been successfully analyzed. Review the results and click 'Save Analysis & Continue'.",
+      });
     } catch (err) {
       console.error('Error in handleAnalyzeFile:', err);
       setProcessingError(err instanceof Error ? err.message : 'An unknown error occurred');
+      
+      // Show error notification
+      toast({
+        title: "Analysis Failed",
+        description: err instanceof Error ? err.message : 'An unknown error occurred during analysis',
+        variant: "destructive",
+      });
     } finally {
       console.log('Analysis completed - setting isAnalyzing to false');
       setIsAnalyzing(false);
@@ -758,18 +795,23 @@ export default function UserProfilePage() {
                                           // Save the analysis results to the document
                                           if (analysisResults) {
                                             // Format the analysis results to match the expected format
+                                            // The structure may be nested in data property from the improved API
+                                            const insightsData = analysisResults.data || analysisResults;
+                                            
                                             const formattedInsights = {
-                                              summary: analysisResults.summary || "Assessment analysis completed using advanced processing.",
-                                              strengths: analysisResults.strengths || [],
-                                              developmentAreas: analysisResults.developmentAreas || [],
-                                              recommendations: analysisResults.recommendations || [],
-                                              blindSpots: analysisResults.blindSpots || [],
-                                              hiddenStrengths: analysisResults.hiddenStrengths || [],
-                                              processingMethod: 'chunked',
-                                              extractionMethod: 'advanced-openai-chunking',
-                                              textLength: processingResults?.textLength,
-                                              chunkCount: processingResults?.chunks?.length
+                                              summary: insightsData.summary || "Assessment analysis completed using advanced processing.",
+                                              strengths: insightsData.strengths || [],
+                                              developmentAreas: insightsData.developmentAreas || [],
+                                              recommendations: insightsData.recommendations || [],
+                                              blindSpots: insightsData.blindSpots || [],
+                                              hiddenStrengths: insightsData.hiddenStrengths || [],
+                                              processingMethod: insightsData.processingMethod || 'chunked',
+                                              extractionMethod: insightsData.extractionMethod || 'advanced-openai-chunking',
+                                              textLength: insightsData.textLength || processingResults?.textLength,
+                                              chunkCount: insightsData.chunkCount || processingResults?.chunks?.length
                                             };
+                                            
+                                            console.log("Saving formatted insights:", formattedInsights);
                                             
                                             // Use the saveInsightsMutation with the uploaded document ID
                                             if (currentAnalyzedDocumentId) {
