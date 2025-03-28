@@ -9,7 +9,7 @@ import fsSync from "fs";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3Client } from "../utils/s3";
-import { extractSkillsFromResume, analyzeAssessmentReport, preprocessPdfText } from "../utils/openai";
+import { extractSkillsFromResume, preprocessPdfText, analyzeAssessmentReport } from "../utils/openai";
 import { parsePdf } from "../utils/pdf-parser";
 import { eq } from 'drizzle-orm';
 import { db } from "../db"; 
