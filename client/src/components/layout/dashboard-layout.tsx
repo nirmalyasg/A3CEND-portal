@@ -113,8 +113,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     items: [
       { to: "/assessments", label: "Assessments", icon: GraduationCap },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: FileText },
-      { to: "/development-plan", label: "Development Plan", icon: Target, adminOnly: false }, // Only for regular users
-      { to: "/goals", label: "Goals & Objectives", icon: Target, adminOnly: false } // Only for regular users
+      { to: "/development-plan", label: "Development Plan", icon: Target, adminOnly: false } // Only for regular users
     ]
   };
   
