@@ -4,7 +4,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
-import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2, Edit, ExternalLink } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2, Edit, ExternalLink, Lightbulb } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,12 @@ export default function LearningPathDetails() {
   const { data: pathData, isLoading } = useQuery({
     queryKey: [`/api/learning-paths/${pathId}`],
     enabled: !!pathId && !isNaN(pathId),
+  });
+  
+  // Fetch skills for skill mapping display
+  const { data: skills } = useQuery<{id: number, name: string}[]>({
+    queryKey: ['/api/skill-framework/skills'],
+    enabled: !!pathId
   });
 
   const path = pathData as LearningPath & { 
@@ -197,6 +203,29 @@ export default function LearningPathDetails() {
                   <li key={index}>{objective}</li>
                 ))}
               </ul>
+            </CardContent>
+          </Card>
+        )}
+        
+        {/* Skills Section */}
+        {path.skillIds && path.skillIds.length > 0 && (
+          <Card className="mb-8">
+            <CardHeader className="flex flex-row items-center space-x-4">
+              <Lightbulb className="h-5 w-5 text-primary" />
+              <CardTitle>Skills</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {path.skillIds.map((skillId) => {
+                  // Find skill name from skills data
+                  const skill = skills?.find((s: {id: number, name: string}) => s.id === skillId);
+                  return (
+                    <Badge key={skillId} variant="secondary">
+                      {skill?.name || `Skill ID: ${skillId}`}
+                    </Badge>
+                  );
+                })}
+              </div>
             </CardContent>
           </Card>
         )}
