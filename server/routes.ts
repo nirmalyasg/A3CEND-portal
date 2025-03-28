@@ -28,7 +28,7 @@ import { assessmentReportRouter } from "./routes/assessment-report"; // Assessme
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
 import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"; // User profile assessment insights
-import developmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
+import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -290,7 +290,7 @@ export function registerRoutes(app: Express): Server {
   });
   
   // Mount development plans router for user development plans and goals
-  app.use("/api/development-plans", developmentPlansRouter);
+  app.use("/api/development-plans", minimalDevelopmentPlansRouter);
   
   // Mount minimal development plans router for user development plans with learning paths integration
   app.use("/api/minimal-development-plans", minimalDevPlansRouter);
