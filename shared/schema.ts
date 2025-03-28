@@ -278,6 +278,7 @@ export const learningPaths = pgTable("learning_paths", {
     mandatoryComponents: number[];
     timeLimit?: number;
   }>(),
+  skillIds: integer("skill_ids").array().default([]),
   estimatedDuration: integer("estimated_duration"),
   status: text("status").notNull().default('draft'),
   isActive: boolean("is_active").notNull().default(true),
@@ -1380,6 +1381,25 @@ export const insertLearningPathSchema = createInsertSchema(learningPaths).extend
     }))
   }).optional().nullable(),
   status: z.enum(["draft", "published", "archived"]).default("draft"),
+  skillIds: z.array(z.number()).optional().default([]),
+});
+
+export const updateLearningPathSchema = createInsertSchema(learningPaths).extend({
+  title: z.string().min(1, "Title is required").optional(),
+  description: z.string().min(1, "Description is required").optional(),
+  objectives: z.array(z.string()).optional().nullable(),
+  targetAudience: z.string().min(1, "Target audience is required").optional(),
+  components: z.object({
+    sequence: z.array(z.object({
+      type: z.enum(["course", "webinar", "assessment", "coaching_cohort"]),
+      componentId: z.number(),
+      componentTitle: z.string(),
+      requiredForCompletion: z.boolean(),
+      estimatedDuration: z.number()
+    }))
+  }).optional().nullable(),
+  status: z.enum(["draft", "published", "archived"]).optional(),
+  skillIds: z.array(z.number()).optional(),
 });
 
 export const insertWebinarSchema = createInsertSchema(webinars).extend({

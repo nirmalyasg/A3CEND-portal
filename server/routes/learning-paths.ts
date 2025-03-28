@@ -2,6 +2,17 @@ import { Router } from "express";
 import { storage } from "../storage";
 import { eq } from "drizzle-orm";
 import { LearningPath } from "@shared/schema";
+import { z } from "zod";
+
+// Schema for updating learning paths
+const updateLearningPathSchema = z.object({
+  title: z.string().min(3).optional(),
+  description: z.string().min(10).optional(),
+  targetAudience: z.string().min(3).optional(),
+  objectives: z.array(z.string()).optional(),
+  status: z.enum(["draft", "published"]).optional(),
+  skillIds: z.array(z.number()).optional()
+});
 
 const router = Router();
 
@@ -137,6 +148,101 @@ router.get("/:id", async (req, res) => {
     console.error("Error fetching learning path:", error);
     return res.status(500).json({
       message: "Failed to fetch learning path details",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Create a new learning path (admin only)
+router.post("/", async (req, res) => {
+  try {
+    // Check if user is admin
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Only admins can create learning paths" });
+    }
+
+    const learningPathData = req.body;
+    const newLearningPath = await storage.createLearningPath(learningPathData);
+    
+    return res.status(201).json(newLearningPath);
+  } catch (error) {
+    console.error("Error creating learning path:", error);
+    return res.status(500).json({
+      message: "Failed to create learning path",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Update a learning path (admin only)
+router.patch("/:id", async (req, res) => {
+  try {
+    // Check if user is admin
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Only admins can update learning paths" });
+    }
+
+    const pathId = parseInt(req.params.id);
+    const learningPathData = req.body;
+    
+    // First check if the learning path exists
+    const existingPath = await storage.getLearningPath(pathId);
+    if (!existingPath) {
+      return res.status(404).json({ message: "Learning path not found" });
+    }
+
+    console.log(`Updating learning path with ID: ${pathId}`, learningPathData);
+    const updatedLearningPath = await storage.updateLearningPath(pathId, learningPathData);
+    
+    return res.json(updatedLearningPath);
+  } catch (error) {
+    console.error("Error updating learning path:", error);
+    return res.status(500).json({
+      message: "Failed to update learning path",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Assign a learning path to a user or cohort (admin only)
+router.post("/:id/assign", async (req, res) => {
+  try {
+    // Check if user is admin
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Only admins can assign learning paths" });
+    }
+
+    const pathId = parseInt(req.params.id);
+    const { assignType, assigneeId, dueDate } = req.body;
+    
+    // Validate the assignment data
+    if (!assignType || !assigneeId) {
+      return res.status(400).json({ message: "Missing required assignment data" });
+    }
+    
+    if (assignType !== 'employee' && assignType !== 'cohort') {
+      return res.status(400).json({ message: "Invalid assignment type" });
+    }
+
+    // First check if the learning path exists
+    const existingPath = await storage.getLearningPath(pathId);
+    if (!existingPath) {
+      return res.status(404).json({ message: "Learning path not found" });
+    }
+
+    // Create the assignment
+    const assignment = await storage.assignLearningPath(
+      pathId, 
+      assignType, 
+      assigneeId, 
+      dueDate ? new Date(dueDate) : undefined
+    );
+    
+    return res.status(201).json(assignment);
+  } catch (error) {
+    console.error("Error assigning learning path:", error);
+    return res.status(500).json({
+      message: "Failed to assign learning path",
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }

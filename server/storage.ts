@@ -3662,6 +3662,49 @@ Format your response as a structured JSON with the following fields:
       throw error;
     }
   }
+  async assignLearningPath(
+    pathId: number, 
+    assignType: 'employee' | 'cohort', 
+    assigneeId: number, 
+    dueDate?: Date
+  ): Promise<any> {
+    try {
+      if (assignType === 'employee') {
+        // Assign to an individual user
+        const [assignment] = await db
+          .insert(learningPathAssignments)
+          .values({
+            learningPathId: pathId,
+            userId: assigneeId,
+            assignedAt: new Date(),
+            dueDate: dueDate,
+            progress: 0,
+            isActive: true,
+          })
+          .returning();
+        return assignment;
+      } else if (assignType === 'cohort') {
+        // Assign to a cohort
+        const [assignment] = await db
+          .insert(cohortLearningPathAssignments)
+          .values({
+            learningPathId: pathId,
+            cohortId: assigneeId,
+            assignedAt: new Date(),
+            dueDate: dueDate,
+            isActive: true,
+          })
+          .returning();
+        return assignment;
+      } else {
+        throw new Error("Invalid assignment type");
+      }
+    } catch (error) {
+      console.error("Error assigning learning path:", error);
+      throw error;
+    }
+  }
+  
   async getAssignedLearningPaths(userId: number): Promise<LearningPath[]> {
     try {
       console.log("Getting assigned learning paths for user:", userId);
