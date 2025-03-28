@@ -236,9 +236,7 @@ const CourseDetailsPage = () => {
                 <UploadContentDialog
                   courseId={course.id}
                   onUploadSuccess={() => {
-                    queryClient.invalidateQueries({
-                      queryKey: [`/api/courses/${courseId}/content`]
-                    });
+                    // queryClient.invalidateQueries is handled inside the UploadContentDialog component
                   }}
                 />
               )}
@@ -546,6 +544,7 @@ const CourseChat = ({ course }: { course: Course }) => {
 const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
+  const queryClient = useQueryClient();
 
   const allowedFileTypes = [
     '.pdf',
