@@ -34,6 +34,8 @@ const TIMEZONES = [
   "Australia/Sydney", "Pacific/Auckland"
 ] as const;
 
+type Timezone = typeof TIMEZONES[number];
+
 type Language = typeof LANGUAGES[number];
 type ExpertiseArea = typeof EXPERTISE_AREAS[number];
 type LocationPreference = typeof LOCATION_PREFERENCES[number];
@@ -915,7 +917,7 @@ export default function CoachingAdmin() {
                               <FormLabel>Timezone</FormLabel>
                               <Select
                                 value={field.value}
-                                onValueChange={field.onChange}
+                                onValueChange={(value: Timezone) => field.onChange(value)}
                               >
                                 <FormControl>
                                   <SelectTrigger>
