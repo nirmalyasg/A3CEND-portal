@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { 
   Loader2, ArrowRight, ThumbsUp, Award, Lightbulb, Target,
   CheckCircle, AlertCircle, Save, FileSearch, Info as InfoIcon, 
-  FileText, Download, ChevronDown, ChevronUp
+  FileText, Download, ChevronDown, ChevronUp, Library as LibraryIcon
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -564,7 +564,7 @@ export default function AssessmentAnalysisPage() {
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="upload">Upload & Analyze</TabsTrigger>
                 <TabsTrigger value="insights">Assessment Insights</TabsTrigger>
-                <TabsTrigger value="history">History</TabsTrigger>
+                <TabsTrigger value="history">Report Library</TabsTrigger>
               </TabsList>
               
               {/* Upload & Analyze Tab */}
@@ -734,7 +734,7 @@ export default function AssessmentAnalysisPage() {
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
                                   {Array.isArray(doc.metadata.assessmentInsights.strengths) && 
-                                    doc.metadata.assessmentInsights.strengths.map((strength: string | CompetencyItem, i) => (
+                                    doc.metadata.assessmentInsights.strengths.map((strength: string | CompetencyItem, i: number) => (
                                     <li key={i} className="text-gray-600">
                                       {typeof strength === 'string'
                                         ? strength
@@ -757,7 +757,7 @@ export default function AssessmentAnalysisPage() {
                                 </h5>
                                 <ul className="text-sm space-y-1 pl-4 list-disc">
                                   {Array.isArray(doc.metadata.assessmentInsights.developmentAreas) && 
-                                    doc.metadata.assessmentInsights.developmentAreas.map((area: string | CompetencyItem, i) => (
+                                    doc.metadata.assessmentInsights.developmentAreas.map((area: string | CompetencyItem, i: number) => (
                                     <li key={i} className="text-gray-600">
                                       {typeof area === 'string'
                                         ? area
@@ -790,7 +790,7 @@ export default function AssessmentAnalysisPage() {
                               </h5>
                               <ul className="text-sm space-y-1 pl-4 list-disc">
                                 {Array.isArray(doc.metadata.assessmentInsights.recommendations) ? (
-                                  doc.metadata.assessmentInsights.recommendations.map((rec: string | RecommendationItem, i) => (
+                                  doc.metadata.assessmentInsights.recommendations.map((rec: string | RecommendationItem, i: number) => (
                                     <li key={i} className="text-gray-600">
                                       {typeof rec === 'string' 
                                         ? rec 
@@ -835,25 +835,46 @@ export default function AssessmentAnalysisPage() {
                 )}
               </TabsContent>
               
-              {/* History Tab */}
+              {/* Report Library Tab */}
               <TabsContent value="history" className="space-y-6 mt-6">
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
                   <div className="flex items-start gap-3">
-                    <FileText className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                    <LibraryIcon className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="font-medium text-blue-800 mb-1">Assessment Document History</h4>
+                      <h4 className="font-medium text-blue-800 mb-1">Assessment Report Library</h4>
                       <p className="text-sm text-blue-700">
-                        View all your uploaded assessment documents, including those that haven't been analyzed yet.
+                        Browse all your assessment reports in one place. Download or analyze reports as needed.
                       </p>
                     </div>
                   </div>
                 </div>
                 
-                {Array.isArray(documents) && documents.filter(doc => doc.documentType === 'assessment').length > 0 ? (
-                  <div className="space-y-4">
-                    {documents
-                      .filter(doc => doc.documentType === 'assessment')
-                      .map((doc) => (
+                {(() => {
+                  // Prepare filtered list of unique documents for rendering
+                  if (!Array.isArray(documents)) return null;
+                  
+                  // Filter assessment documents
+                  const assessmentDocs = documents.filter(doc => doc.documentType === 'assessment');
+                  if (assessmentDocs.length === 0) return null;
+                  
+                  // Remove duplicates by title - keep the most recent version
+                  const titleMap = new Map();
+                  
+                  // Sort by ID descending (assuming higher IDs are newer)
+                  const sortedDocs = [...assessmentDocs].sort((a, b) => b.id - a.id);
+                  
+                  // Keep only the first (most recent) document with each title
+                  sortedDocs.forEach(doc => {
+                    if (!titleMap.has(doc.title)) {
+                      titleMap.set(doc.title, doc);
+                    }
+                  });
+                  
+                  const uniqueDocs = Array.from(titleMap.values());
+                  
+                  return uniqueDocs.length > 0 ? (
+                    <div className="space-y-4">
+                      {uniqueDocs.map((doc) => (
                         <div 
                           key={doc.id} 
                           className="flex items-center justify-between border p-4 rounded-lg hover:bg-gray-50"
@@ -934,24 +955,24 @@ export default function AssessmentAnalysisPage() {
                             )}
                           </div>
                         </div>
-                      ))
-                    }
-                  </div>
-                ) : (
-                  <div className="text-center py-10 border rounded-lg">
-                    <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-600 mb-1">No Assessment Documents</h3>
-                    <p className="text-gray-500 mb-6">
-                      You haven't uploaded any assessment documents yet.
-                    </p>
-                    <Button
-                      onClick={() => setActiveTab("upload")}
-                      variant="outline"
-                    >
-                      Upload an Assessment
-                    </Button>
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-10 border rounded-lg">
+                      <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-600 mb-1">No Assessment Documents</h3>
+                      <p className="text-gray-500 mb-6">
+                        You haven't uploaded any assessment documents yet.
+                      </p>
+                      <Button
+                        onClick={() => setActiveTab("upload")}
+                        variant="outline"
+                      >
+                        Upload an Assessment
+                      </Button>
+                    </div>
+                  );
+                })()}
               </TabsContent>
             </Tabs>
           </CardContent>
