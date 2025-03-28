@@ -31,7 +31,8 @@ import {
   UserCog,
   PanelRight,
   User,
-  Mail
+  Mail,
+  Target
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -130,7 +131,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     items: [
       { to: "/user-profile", label: "My Profile", icon: User },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: FileText },
-      { to: "/skills", label: "My Skills & Objectives", icon: Award }
+      { to: "/development-plan", label: "My Development Plan", icon: Target }
     ]
   };
   
