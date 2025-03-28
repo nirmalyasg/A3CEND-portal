@@ -265,7 +265,7 @@ export function registerRoutes(app: Express): Server {
         } else {
           // No assigned learning path, show all learning paths
           const learningPathsResult = await db.execute(sql`
-            SELECT * FROM learning_paths ORDER BY name
+            SELECT * FROM learning_paths ORDER BY title
           `);
           
           learningPaths = Array.isArray(learningPathsResult) ? learningPathsResult : [];
