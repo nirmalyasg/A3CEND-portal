@@ -108,9 +108,9 @@ export default function UserProfilePage() {
     : undefined;
     
   // Find assessment documents with insights
-  const assessmentWithInsights = documents?.find(
-    doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights
-  );
+  const assessmentWithInsights = Array.isArray(documents) 
+    ? documents.find(doc => doc.documentType === 'assessment' && doc.metadata?.assessmentInsights)
+    : undefined;
 
   if (isLoading || isLoadingDocuments || isLoadingAssessments) {
     return (
@@ -292,7 +292,9 @@ export default function UserProfilePage() {
                                 <li key={i}>
                                   {typeof strength === 'string' 
                                     ? strength 
-                                    : 'competency' in strength ? strength.competency : JSON.stringify(strength)}
+                                    : strength && typeof strength === 'object' && 'competency' in strength 
+                                      ? strength.competency 
+                                      : String(strength)}
                                 </li>
                               ))}
                             </ul>
@@ -311,7 +313,9 @@ export default function UserProfilePage() {
                                 <li key={i}>
                                   {typeof area === 'string' 
                                     ? area 
-                                    : 'competency' in area ? area.competency : JSON.stringify(area)}
+                                    : area && typeof area === 'object' && 'competency' in area 
+                                      ? area.competency 
+                                      : String(area)}
                                 </li>
                               ))}
                             </ul>
