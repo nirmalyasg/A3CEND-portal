@@ -89,14 +89,20 @@ export function UserGoals() {
   const queryClient = useQueryClient();
 
   // Fetch user goals
-  const { data: userGoals, isLoading } = useQuery<UserGoal[]>({
+  const { data: goalsResponse, isLoading } = useQuery<{ success: boolean, data: UserGoal[] }>({
     queryKey: ["/api/goals"],
   });
+  
+  // Extract goals array from the response
+  const userGoals = goalsResponse?.data || [];
 
   // Fetch learning paths for dropdown
-  const { data: learningPaths } = useQuery<any[]>({
+  const { data: learningPathsResponse } = useQuery<any[]>({
     queryKey: ["/api/learning-paths"],
   });
+  
+  // Extract learning paths array from the response
+  const learningPaths = learningPathsResponse || [];
 
   // Form for creating/editing goals
   const form = useForm<GoalFormValues>({
