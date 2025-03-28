@@ -499,7 +499,7 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       (title, description, plan_id, status, priority, progress, 
        start_date, target_completion_date, completed_date, 
        specific, measurable, achievable, relevant, time_bound,
-       learning_path_id, competency_id, skill_id,
+       learning_path_id, related_competency, related_skill,
        created_at, updated_at
       ) 
       VALUES 
@@ -677,7 +677,7 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     }
     
     if (competencyId !== undefined) {
-      updateParts.push('competency_id = ?');
+      updateParts.push('related_competency = ?');
       const validatedCompetencyId = competencyId && !isNaN(Number(competencyId)) && Number(competencyId) > 0 
         ? Number(competencyId) 
         : null;
@@ -685,7 +685,7 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     }
     
     if (skillId !== undefined) {
-      updateParts.push('skill_id = ?');
+      updateParts.push('related_skill = ?');
       const validatedSkillId = skillId && !isNaN(Number(skillId)) && Number(skillId) > 0 
         ? Number(skillId) 
         : null;
