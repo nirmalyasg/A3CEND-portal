@@ -36,6 +36,7 @@ import CoachingPage from "@/pages/coaching-page";
 import CoachingSessionsPage from "@/pages/coaching-sessions";
 import NotFound from "@/pages/not-found";
 import UserProfile from "@/pages/user-profile";
+import DevelopmentPlanPage from "@/pages/development-plan-page";
 import EmployeeManagementPage from "@/pages/employee-management";
 import EmployeeCohorts from "@/pages/employee-cohorts";
 import EmployeeCohortDetails from "@/pages/employee-cohort-details";
@@ -105,6 +106,7 @@ function AppRoutes() {
       <Route path="/skill-analytics" element={<ProtectedRoute><SkillAnalyticsPage /></ProtectedRoute>} />
       <Route path="/user-profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
       <Route path="/profile/:id" element={<ProtectedRoute>{withRouteParams(UserProfile)()}</ProtectedRoute>} />
+      <Route path="/development-plan" element={<ProtectedRoute><DevelopmentPlanPage /></ProtectedRoute>} />
       <Route path="/elearning" element={<ProtectedRoute><ElearningPage /></ProtectedRoute>} />
 
       {/* Admin Routes */}
