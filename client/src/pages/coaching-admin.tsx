@@ -60,14 +60,19 @@ export default function CoachingAdmin() {
     defaultValues: {
       userId: user?.id,
       name: user?.displayName || "",
+      email: user?.email || "",
       bio: "",
       location: "",
       languages: [],
       expertiseAreas: [],
-      hourlyRate: 0,
       currency: "USD",
       isActive: true,
-      availabilitySchedule: []
+      availability: {
+        weeklySchedule: [],
+        generalAvailability: "",
+        preferredMeetingTimes: "",
+        timezone: "UTC"
+      }
     },
   });
 
@@ -99,14 +104,19 @@ export default function CoachingAdmin() {
         const coachData = {
           userId: user.id,
           name: data.name,
+          email: data.email || user.email || "",
           bio: data.bio,
           location: data.location,
           languages: data.languages || [],
           expertiseAreas: data.expertiseAreas || [],
-          hourlyRate: Number(data.hourlyRate),
           currency: "USD",
           isActive: true,
-          availabilitySchedule: []
+          availability: {
+            weeklySchedule: data.availability?.weeklySchedule || [],
+            generalAvailability: data.availability?.generalAvailability || "",
+            preferredMeetingTimes: data.availability?.preferredMeetingTimes || "",
+            timezone: data.availability?.timezone || "UTC"
+          }
         };
 
         const response = await apiRequest("/api/coaches", {
@@ -466,21 +476,64 @@ export default function CoachingAdmin() {
                     />
                     <FormField
                       control={coachForm.control}
-                      name="hourlyRate"
+                      name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Hourly Rate (USD)</FormLabel>
+                          <FormLabel>Email</FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                            />
+                            <Input type="email" {...field} placeholder="coach@example.com" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+                    
+                    <div className="space-y-2">
+                      <h3 className="text-lg font-medium">Availability</h3>
+                      <div className="grid grid-cols-1 gap-4 p-4 border rounded-md">
+                        <FormField
+                          control={coachForm.control}
+                          name="availability.generalAvailability"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>General Availability</FormLabel>
+                              <FormControl>
+                                <Textarea {...field} placeholder="Available most weekdays between 9 AM and 5 PM" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={coachForm.control}
+                          name="availability.preferredMeetingTimes"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Preferred Meeting Times</FormLabel>
+                              <FormControl>
+                                <Textarea {...field} placeholder="Mornings (9-12) on Monday, Wednesday, Friday" />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={coachForm.control}
+                          name="availability.timezone"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Timezone</FormLabel>
+                              <FormControl>
+                                <Input {...field} placeholder="UTC, EST, PST, etc." />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
                     <Button type="submit" disabled={createCoachMutation.isPending}>
                       {createCoachMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -689,10 +742,10 @@ export default function CoachingAdmin() {
                   <CardContent>
                     <div className="space-y-2">
                       <p className="text-sm">
-                        <span className="font-medium">Location:</span> {coach.location}
+                        <span className="font-medium">Email:</span> {coach.email}
                       </p>
                       <p className="text-sm">
-                        <span className="font-medium">Rate:</span> {coach.hourlyRate} {coach.currency}/hour
+                        <span className="font-medium">Location:</span> {coach.location}
                       </p>
                       <p className="text-sm">
                         <span className="font-medium">Languages:</span>{" "}
@@ -701,6 +754,14 @@ export default function CoachingAdmin() {
                       <p className="text-sm">
                         <span className="font-medium">Expertise:</span>{" "}
                         {coach.expertiseAreas?.join(", ") || "Not specified"}
+                      </p>
+                      <p className="text-sm">
+                        <span className="font-medium">Availability:</span>{" "}
+                        {coach.availability?.generalAvailability || "Not specified"}
+                      </p>
+                      <p className="text-sm">
+                        <span className="font-medium">Timezone:</span>{" "}
+                        {coach.availability?.timezone || "UTC"}
                       </p>
                     </div>
                   </CardContent>

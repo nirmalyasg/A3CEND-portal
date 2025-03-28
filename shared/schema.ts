@@ -532,16 +532,21 @@ export const coaches = pgTable("coaches", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
   name: text("name").notNull(),
+  email: text("email").notNull(),
   bio: text("bio").notNull(),
   expertiseAreas: text("expertise_areas").array(),
   languages: text("languages").array(),
   location: text("location").notNull(),
-  hourlyRate: integer("hourly_rate").notNull(),
+  availability: jsonb("availability").$type<{
+    weeklySchedule: {
+      day: string;
+      slots: { start: string; end: string }[];
+    }[];
+    generalAvailability: string;
+    preferredMeetingTimes: string;
+    timezone: string;
+  }>(),
   currency: text("currency").notNull().default("USD"),
-  availabilitySchedule: jsonb("availability_schedule").$type<{
-    day: string;
-    slots: { start: string; end: string }[];
-  }[]>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -1425,23 +1430,28 @@ export const insertEventSchema = createInsertSchema(events);
 export const insertCoachSchema = createInsertSchema(coaches).extend({
   userId: z.number(),
   name: z.string().min(1, "Name is required"),
+  email: z.string().email("Valid email is required"),
   bio: z.string().min(1, "Bio is required"),
   expertiseAreas: z.array(z.string()).optional().nullable(),
   languages: z.array(z.string()).optional().nullable(),
   location: z.string().min(1, "Location is required"),
-  hourlyRate: z.number().min(0, "Hourly rate must be greater than 0"),
+  availability: z.object({
+    weeklySchedule: z.array(
+      z.object({
+        day: z.string(),
+        slots: z.array(
+          z.object({
+            start: z.string(),
+            end: z.string(),
+          })
+        ),
+      })
+    ).optional(),
+    generalAvailability: z.string().optional(),
+    preferredMeetingTimes: z.string().optional(),
+    timezone: z.string().default("UTC"),
+  }).optional().nullable(),
   currency: z.string().default("USD"),
-  availabilitySchedule: z.array(
-    z.object({
-      day: z.string(),
-      slots: z.array(
-        z.object({
-          start: z.string(),
-          end: z.string(),
-        })
-      ),
-    })
-  ).optional().nullable(),
   isActive: z.boolean().default(true),
 });
 export const insertAssessmentTypeSchema = createInsertSchema(assessmentTypes);
