@@ -4,24 +4,29 @@ import { developmentPlans, developmentGoals, insertDevelopmentPlanSchema, insert
 import { eq, and, SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
+// Helper function types
+type PlanStatus = "draft" | "in_progress" | "completed";
+type GoalStatus = "not_started" | "in_progress" | "completed";
+type GoalPriority = "low" | "medium" | "high";
+
 // Helper functions to validate and cast enum values
-function validatePlanStatus(status: unknown): "draft" | "in_progress" | "completed" {
+function validatePlanStatus(status: unknown): PlanStatus {
   if (status === "draft" || status === "in_progress" || status === "completed") {
-    return status;
+    return status as PlanStatus;
   }
   return "draft"; // Default value
 }
 
-function validateGoalStatus(status: unknown): "not_started" | "in_progress" | "completed" {
+function validateGoalStatus(status: unknown): GoalStatus {
   if (status === "not_started" || status === "in_progress" || status === "completed") {
-    return status;
+    return status as GoalStatus;
   }
   return "not_started"; // Default value
 }
 
-function validateGoalPriority(priority: unknown): "low" | "medium" | "high" {
+function validateGoalPriority(priority: unknown): GoalPriority {
   if (priority === "low" || priority === "medium" || priority === "high") {
-    return priority;
+    return priority as GoalPriority;
   }
   return "medium"; // Default value
 }
@@ -268,8 +273,9 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
     }
 
     // Extract and validate fields
-    let { status, priority, startDate, targetCompletionDate, completedDate, ...otherBodyFields } = req.body;
+    let { status, priority, startDate, targetCompletionDate, completedDate, learningPathId, competencyId, skillId, ...otherBodyFields } = req.body;
     
+    // Handle nullable foreign key references
     const validatedData = insertDevelopmentGoalSchema.parse({
       ...otherBodyFields,
       status: validateGoalStatus(status),
@@ -277,7 +283,11 @@ router.post('/:planId/goals', isAuthenticated, async (req: Request, res: Respons
       startDate: startDate ? new Date(startDate) : null,
       targetCompletionDate: targetCompletionDate ? new Date(targetCompletionDate) : null,
       completedDate: completedDate ? new Date(completedDate) : null,
-      planId
+      planId,
+      // Only include these foreign keys if they have valid values
+      ...(learningPathId ? { learningPathId } : {}),
+      ...(competencyId ? { competencyId } : {}),
+      ...(skillId ? { skillId } : {})
     });
 
     // Force to use the array format expected by Drizzle
@@ -319,7 +329,7 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     }
 
     // Remove any fields that shouldn't be updated
-    const { id, planId, createdAt, startDate, targetCompletionDate, completedDate, ...otherUpdateData } = req.body;
+    const { id, planId, createdAt, startDate, targetCompletionDate, completedDate, learningPathId, competencyId, skillId, ...otherUpdateData } = req.body;
     
     // Prepare update data with proper type conversions
     let updateData = { ...otherUpdateData };
@@ -344,6 +354,31 @@ router.patch('/goals/:goalId', isAuthenticated, async (req: Request, res: Respon
     
     if (completedDate) {
       updateData.completedDate = new Date(completedDate);
+    }
+    
+    // Handle nullable foreign keys
+    if (learningPathId !== undefined) {
+      if (learningPathId) {
+        updateData.learningPathId = learningPathId;
+      } else {
+        updateData.learningPathId = null;
+      }
+    }
+    
+    if (competencyId !== undefined) {
+      if (competencyId) {
+        updateData.competencyId = competencyId;
+      } else {
+        updateData.competencyId = null;
+      }
+    }
+    
+    if (skillId !== undefined) {
+      if (skillId) {
+        updateData.skillId = skillId;
+      } else {
+        updateData.skillId = null;
+      }
     }
 
     const validatedData = insertDevelopmentGoalSchema.partial().parse(updateData);
