@@ -62,6 +62,7 @@ import RealTimeAssessmentReportPage from "@/pages/realtime-assessment-report";
 import UserAssessmentTest from "@/pages/user-assessment-test";
 import PdfAnalysisDebug from "@/pages/pdf-analysis-debug";
 import AssessmentAnalysisPage from "@/pages/assessment-analysis";
+import TestDevPaths from "@/test-dev-paths";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -135,6 +136,7 @@ function AppRoutes() {
       <Route path="/user-assessment-test" element={<ProtectedRoute><UserAssessmentTest /></ProtectedRoute>} />
       <Route path="/pdf-analysis-debug" element={<ProtectedRoute><PdfAnalysisDebug /></ProtectedRoute>} />
       <Route path="/assessment-analysis" element={<ProtectedRoute><AssessmentAnalysisPage /></ProtectedRoute>} />
+      <Route path="/test-dev-paths" element={<ProtectedRoute><TestDevPaths /></ProtectedRoute>} />
       
       {/* Assessment Respondent Route (Not Protected) */}
       <Route path="/respond/:token" element={withRouteParams(AssessmentRespondPage)()} />

@@ -103,19 +103,27 @@ export default function CreateGoalDialog({
   // Debug data in console
   useEffect(() => {
     if (open) {
+      console.log('Skills Response:', skillsResponse);
       console.log('Skills data:', JSON.stringify(skills));
       console.log('Skills loading:', isLoadingSkills);
       console.log('Skills error:', isSkillsError, skillsError);
       
+      console.log('Learning paths Response:', learningPathsResponse);
       console.log('Learning paths data:', JSON.stringify(learningPaths));
       console.log('Learning paths loading:', isLoadingLearningPaths);
       console.log('Learning paths error:', isLearningPathsError, learningPathsError);
+      
+      // Check for assigned learning path
+      console.log('Has assigned learning path:', hasAssignedLearningPath);
+      console.log('Assigned learning path ID:', assignedLearningPathId);
       
       // Try testing with sample data if API isn't returning correctly
       console.log('Skills data type:', typeof skills, Array.isArray(skills));
       console.log('Learning paths data type:', typeof learningPaths, Array.isArray(learningPaths));
     }
-  }, [open, skills, isLoadingSkills, isSkillsError, skillsError, learningPaths, isLoadingLearningPaths, isLearningPathsError, learningPathsError]);
+  }, [open, skillsResponse, skills, isLoadingSkills, isSkillsError, skillsError, 
+      learningPathsResponse, learningPaths, isLoadingLearningPaths, isLearningPathsError, learningPathsError,
+      hasAssignedLearningPath, assignedLearningPathId]);
   
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
