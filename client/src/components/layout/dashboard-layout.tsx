@@ -216,18 +216,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
   }).filter(Boolean) as NavSection[];
 };
 
-// Logo component defined outside the main component to prevent re-renders
-// Custom A3CEND Logo component that exactly matches the one in the screenshot
-const Logo = () => {
-  return (
-    <div className="flex items-center">
-      <div className="flex items-center justify-center bg-white rounded-full w-8 h-8 border-2 border-red-500">
-        <span className="text-[#1CC6CE] font-bold text-lg">A</span>
-      </div>
-      <span className="text-[#1CC6CE] font-bold text-lg ml-1">A3CEND</span>
-    </div>
-  );
-};
+// Logo component has been replaced with the official A3CEND logo image
 
 // Main navigation menu item component
 const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
@@ -357,8 +346,8 @@ const MobileNavigation = ({
     <div className="py-6">
       <div className="px-6 mb-8">
         <Link to="/" className="cursor-pointer" onClick={onClose}>
-          <div className="bg-gradient-to-r from-[#1CC6CE]/10 to-transparent p-2 rounded-md inline-block">
-            <Logo />
+          <div className="p-2 rounded-md inline-block">
+            <img src="/a3cend-logo.png" alt="A3CEND" className="h-8" />
           </div>
         </Link>
       </div>
@@ -458,15 +447,21 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
 
-            {/* Logo */}
-            <Link to="/" className="flex items-center">
-              <div className="bg-gradient-to-r from-[#1CC6CE]/10 to-transparent p-2 rounded-md">
-                <Logo />
-              </div>
-            </Link>
-
             {/* Main Navigation Tabs */}
             <nav className="hidden md:flex items-center gap-2 ml-2">
+              {/* A3CEND Logo */}
+              <Link to="/" className="flex items-center">
+                <Button
+                  variant="ghost"
+                  className="flex items-center gap-2 px-5 py-2 rounded-full transition-all duration-200 hover:bg-[#1CC6CE]/5 text-muted-foreground hover:text-[#1CC6CE]"
+                >
+                  <div className="h-8">
+                    <img src="/a3cend-logo.png" alt="A3CEND" className="h-full" />
+                  </div>
+                </Button>
+              </Link>
+              
+              {/* Section buttons */}
               {navSections.map(section => (
                 <SectionButton
                   key={section.id}
