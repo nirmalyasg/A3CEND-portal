@@ -611,18 +611,82 @@ export default function UserProfilePage() {
             
             <Card className="shadow-md mb-6">
               <CardHeader>
-                <CardTitle>Development Journey</CardTitle>
+                <CardTitle>Assessment Insights Summary</CardTitle>
                 <CardDescription>
-                  Track your professional development progress and set goals based on assessment insights
+                  Insights from your assessments to guide your development
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {assessmentWithInsights ? (
-                  <div className="space-y-6">
-                    
-                    <UserGoals />
-                  </div>
-                ) : (
+                <div className="space-y-6">
+                  {/* Display insights from PDF assessment documents */}
+                  {assessmentWithInsights && (
+                    <div className="bg-white rounded-md border p-3 mb-4">
+                      <h4 className="font-medium text-gray-800 mb-2 flex items-center">
+                        <FileText className="h-4 w-4 mr-2 text-primary" />
+                        {assessmentWithInsights.title}
+                      </h4>
+                      <div className="space-y-3 text-sm">
+                        {/* Strengths */}
+                        {assessmentWithInsights.metadata?.assessmentInsights?.strengths && (
+                          <div>
+                            <h5 className="font-medium flex items-center">
+                              <ThumbsUp className="h-4 w-4 mr-1.5 text-green-600" />
+                              Key Strengths
+                            </h5>
+                            <ul className="space-y-1 pl-5 list-disc">
+                              {assessmentWithInsights.metadata.assessmentInsights.strengths.slice(0, 3).map((strength, i) => (
+                                <li key={i}>{typeof strength === 'string' ? strength : strength.competency || JSON.stringify(strength)}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        
+                        {/* Development Areas */}
+                        {assessmentWithInsights.metadata?.assessmentInsights?.developmentAreas && (
+                          <div>
+                            <h5 className="font-medium flex items-center">
+                              <Target className="h-4 w-4 mr-1.5 text-amber-600" />
+                              Development Areas
+                            </h5>
+                            <ul className="space-y-1 pl-5 list-disc">
+                              {assessmentWithInsights.metadata.assessmentInsights.developmentAreas.slice(0, 3).map((area, i) => (
+                                <li key={i}>{typeof area === 'string' ? area : area.competency || JSON.stringify(area)}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                      <div className="mt-3">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => window.location.href = '/assessment-analysis'}
+                        >
+                          View Full Analysis
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Go to Assessment Analysis button */}
+                  <Button 
+                    onClick={() => window.location.href = '/assessment-analysis'}
+                    className="w-full"
+                  >
+                    <FileSearch className="mr-2 h-4 w-4" />
+                    Manage Assessment Documents
+                  </Button>
+                  
+                  {/* Show user goals for setting development goals */}
+                  {assessmentWithInsights && (
+                    <div className="mt-6">
+                      <h4 className="font-medium text-gray-800 mb-3">Your Development Goals</h4>
+                      <UserGoals />
+                    </div>
+                  )}
+                </div>
+                
+                {!assessmentWithInsights && (
                   <div className="space-y-8">
                     {/* Step 1: Upload Assessment */}
                     <div className="mb-8">
