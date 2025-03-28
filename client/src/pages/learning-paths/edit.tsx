@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertLearningPathSchema, LearningPath } from "@shared/schema";
-import { useLocation, useParams } from "wouter";
+import { useParams, useNavigate } from "react-router-dom";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { LearningPathForm } from "@/components/learning-paths/LearningPathForm";
@@ -9,11 +9,13 @@ import { useToast } from "@/hooks/use-toast";
 import * as z from 'zod';
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 type FormData = z.infer<typeof insertLearningPathSchema>;
 
 export default function EditLearningPathPage() {
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
   const params = useParams<{ id: string }>();
   const { toast } = useToast();
   const pathId = params?.id ? parseInt(params.id) : null;
@@ -150,7 +152,17 @@ export default function EditLearningPathPage() {
   return (
     <DashboardLayout>
       <div className="container py-6">
-        <h1 className="text-2xl font-bold mb-6">Edit Learning Path</h1>
+        <div className="flex items-center mb-6">
+          <Button 
+            variant="ghost" 
+            className="mr-4"
+            onClick={() => navigate(`/learning-paths/${pathId}`)}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back
+          </Button>
+          <h1 className="text-2xl font-bold">Edit Learning Path</h1>
+        </div>
         <LearningPathForm 
           form={form} 
           onSubmit={onSubmit} 
