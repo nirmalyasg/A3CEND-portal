@@ -15,6 +15,7 @@ import { db } from "./db";
 import { eq, sql } from "drizzle-orm";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
+import fs from "fs";
 import { summarizeCourseContent, analyzeCourseContentRelevance } from "./utils/openai";
 import { insertCourseContentSchema } from "@shared/schema";
 import { linkedInRouter } from "./routes/linkedin";
@@ -1752,14 +1753,15 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      const fileBuffer = uploadedFile.data;
       const fileName = uploadedFile.name;
       const fileMimeType = uploadedFile.mimetype;
+      const filePath = uploadedFile.tempFilePath; // Get the temp file path
 
       console.log('Debug - Upload request:', {
         fileName,
         fileMimeType,
         fileSize: uploadedFile.size,
+        filePath,
         category,
         title,
         description,
@@ -1770,6 +1772,14 @@ export function registerRoutes(app: Express): Server {
       const courseFolderName = `course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 
       try {
+        // Read the file from temp path
+        const fileBuffer = await fs.promises.readFile(filePath);
+        
+        console.log('Debug - File buffer:', {
+          isBuffer: Buffer.isBuffer(fileBuffer),
+          size: fileBuffer.length
+        });
+        
         // Upload file to S3
         const { fileKey, url } = await uploadCourseContent(
           fileBuffer,
