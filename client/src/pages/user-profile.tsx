@@ -10,7 +10,8 @@ import {
   FileText, Upload, Trash2, Award, ArrowRight, 
   CheckCircle, Save, FileSearch, Check, AlertCircle,
   AlertTriangle, ChevronDown, Info as InfoIcon, Trophy,
-  Target, BarChart3, ArrowUpRight, ExternalLink, Star
+  Target, BarChart3, ArrowUpRight, ExternalLink, Star,
+  ThumbsUp, Lightbulb
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -240,7 +241,7 @@ export default function UserProfilePage() {
       if (result.success) {
         toast({
           title: "Insights Saved",
-          description: "The assessment insights have been successfully saved.",
+          description: "The assessment insights have been successfully saved. You can now review them in Step 2.",
         });
         
         // Refetch documents to update with new metadata
@@ -249,8 +250,8 @@ export default function UserProfilePage() {
         // Reset the advanced PDF processing UI
         resetForm();
         
-        // Move to goal-setting step
-        setActiveStep(3);
+        // Move to review insights step first, not directly to goal-setting
+        setActiveStep(2);
       }
     },
     onError: (error: Error) => {
@@ -873,23 +874,104 @@ export default function UserProfilePage() {
                       {activeStep === 2 && (
                         <div className="ml-11">
                           <div className="space-y-6">
-                            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-                              <div className="flex gap-3">
-                                <Award className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                                <div>
-                                  <h4 className="font-medium text-amber-800 mb-1">Analysis Needed</h4>
-                                  <p className="text-sm text-amber-700 mb-2">
-                                    You've uploaded an assessment, but it hasn't been analyzed yet. Choose an analysis option below.
-                                  </p>
-                                  <div className="mb-2 text-xs text-amber-600">
-                                    <InfoIcon className="h-3 w-3 inline-block mr-1" />
-                                    For larger assessment reports, we recommend using the advanced processing option.
+                            {/* If we have a document with insights, display them */}
+                            {Array.isArray(documents) && documents.some(doc => 
+                              doc.documentType === 'assessment' && doc.metadata?.assessmentInsights
+                            ) ? (
+                              <div className="bg-green-50 border border-green-200 rounded-lg p-5">
+                                <div className="flex items-start gap-3 mb-4">
+                                  <Award className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
+                                  <div>
+                                    <h4 className="font-medium text-green-800 mb-1">Assessment Insights</h4>
+                                    <p className="text-sm text-green-700">
+                                      Your assessment has been analyzed. Review the insights below to understand your strengths and areas for development.
+                                    </p>
+                                  </div>
+                                </div>
+                                
+                                {/* Display the actual insights */}
+                                {documents.filter(doc => 
+                                  doc.documentType === 'assessment' && doc.metadata?.assessmentInsights
+                                ).map((doc, docIndex) => (
+                                  <div key={docIndex} className="mt-4 space-y-4">
+                                    {doc.metadata?.assessmentInsights?.summary && (
+                                      <div className="mb-4">
+                                        <h5 className="text-sm font-semibold text-gray-700 mb-2">Summary</h5>
+                                        <p className="text-sm text-gray-600">{doc.metadata.assessmentInsights.summary}</p>
+                                      </div>
+                                    )}
+                                    
+                                    {doc.metadata?.assessmentInsights?.strengths && doc.metadata.assessmentInsights.strengths.length > 0 && (
+                                      <div>
+                                        <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
+                                          <ThumbsUp className="h-4 w-4 text-green-600 mr-2" />
+                                          Strengths
+                                        </h5>
+                                        <ul className="text-sm space-y-1 pl-8 list-disc">
+                                          {doc.metadata.assessmentInsights.strengths.map((strength, i) => (
+                                            <li key={i} className="text-gray-600">{strength}</li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    )}
+                                    
+                                    {doc.metadata?.assessmentInsights?.developmentAreas && doc.metadata.assessmentInsights.developmentAreas.length > 0 && (
+                                      <div>
+                                        <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
+                                          <Target className="h-4 w-4 text-amber-600 mr-2" />
+                                          Development Areas
+                                        </h5>
+                                        <ul className="text-sm space-y-1 pl-8 list-disc">
+                                          {doc.metadata.assessmentInsights.developmentAreas.map((area, i) => (
+                                            <li key={i} className="text-gray-600">{area}</li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    )}
+                                    
+                                    {doc.metadata?.assessmentInsights?.recommendations && doc.metadata.assessmentInsights.recommendations.length > 0 && (
+                                      <div>
+                                        <h5 className="text-sm font-semibold text-gray-700 mb-2 flex items-center">
+                                          <Lightbulb className="h-4 w-4 text-blue-600 mr-2" />
+                                          Recommendations
+                                        </h5>
+                                        <ul className="text-sm space-y-1 pl-8 list-disc">
+                                          {doc.metadata.assessmentInsights.recommendations.map((rec, i) => (
+                                            <li key={i} className="text-gray-600">{rec}</li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                                
+                                <div className="mt-6">
+                                  <Button
+                                    onClick={() => setActiveStep(3)}
+                                    className="w-full sm:w-auto"
+                                  >
+                                    <ArrowRight className="mr-2 h-4 w-4" />
+                                    Continue to Goal Setting
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                                <div className="flex gap-3">
+                                  <Award className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                                  <div>
+                                    <h4 className="font-medium text-amber-800 mb-1">Analysis Needed</h4>
+                                    <p className="text-sm text-amber-700 mb-2">
+                                      You've uploaded an assessment, but it hasn't been analyzed yet. Choose an analysis option below.
+                                    </p>
+                                    <div className="mb-2 text-xs text-amber-600">
+                                      <InfoIcon className="h-3 w-3 inline-block mr-1" />
+                                      For larger assessment reports, we recommend using the advanced processing option.
+                                    </div>
                                   </div>
                                 </div>
                               </div>
-                            </div>
-                            
-                            {/* Assessment visualization will go here */}
+                            )}
                           </div>
                         </div>
                       )}
