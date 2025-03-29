@@ -216,7 +216,7 @@ export default function CoachingSessionMeeting() {
               </CardTitle>
               <CardDescription>
                 {session.meetingType === 'jitsi' 
-                  ? 'Your meeting will be hosted using Jitsi Meet, an open source video conferencing platform.'
+                  ? 'Your meeting will be hosted using Jitsi as a Service (JaaS), a professional video conferencing platform with enhanced reliability and features.'
                   : `This session is using ${session.meetingType || 'unknown'} for the meeting.`}
               </CardDescription>
             </CardHeader>
