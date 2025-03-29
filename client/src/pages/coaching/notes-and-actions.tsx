@@ -90,8 +90,7 @@ export default function NotesAndActionsPage() {
     data: allNotesData,
     isLoading: loadingAllNotes,
   } = useQuery<{ success: boolean, data: SessionNote[] }>({
-    queryKey: ["/api/coaching-sessions/all-notes"],
-    enabled: !!userId,
+    queryKey: ["/api/direct-notes"], // Use our new direct endpoint that doesn't require auth
   });
 
   // Set up sample data if real data is not available yet
