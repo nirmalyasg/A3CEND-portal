@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
 import { Loader2, AlertCircle, RefreshCw, ExternalLink } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import axios from 'axios';
 
 interface JitsiMeetingProps {
   roomName: string;
@@ -197,13 +198,58 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     });
   };
 
-  const handleReadyToClose = () => {
-    // Check if onClose is a function before calling it
+  // Automatically save transcript when meeting ends
+  const autoSaveTranscriptAndClose = async () => {
+    // Only attempt to save if there's actual transcript content
+    if (transcriptText.trim()) {
+      try {
+        console.log('Auto-saving transcript before closing meeting...');
+        const response = await apiRequest(`/api/transcripts/${sessionId}/jitsi`, {
+          method: 'POST',
+          body: JSON.stringify({
+            transcriptText,
+            displayNames: participantNames
+          })
+        });
+
+        if (response.success) {
+          toast({
+            title: 'Transcript Saved',
+            description: 'Meeting transcript was automatically saved.',
+            variant: 'default'
+          });
+        } else {
+          console.error('Error auto-saving transcript:', response.error);
+          toast({
+            title: 'Warning',
+            description: 'Unable to automatically save transcript. Please try saving manually.',
+            variant: 'destructive'
+          });
+        }
+      } catch (error) {
+        console.error('Exception saving transcript:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to save meeting transcript automatically.',
+          variant: 'destructive'
+        });
+      }
+    }
+    
+    // After saving transcript (or trying to), proceed with closing
     if (typeof onClose === 'function') {
       onClose();
     } else {
       console.error('onClose is not a function');
+      // If we can't close properly, show a message
+      setHasError(true);
+      setErrorMessage('Meeting ended but unable to close. Please return to dashboard manually.');
     }
+  };
+
+  const handleReadyToClose = () => {
+    // When Jitsi signals it's ready to close, save transcript and close
+    autoSaveTranscriptAndClose();
   };
 
   const handleJoined = (event: any) => {
@@ -213,16 +259,8 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
   const handleLeft = () => {
     console.log('Left meeting');
-    // Check if onClose is a function before calling it
-    if (typeof onClose === 'function') {
-      onClose();
-    } else {
-      console.error('onClose is not a function');
-      // If onClose is not available, at least hide the component
-      setIsLoading(true);
-      setHasError(true);
-      setErrorMessage('Meeting ended but unable to close. Please return to dashboard manually.');
-    }
+    // When user leaves meeting, save transcript and close
+    autoSaveTranscriptAndClose();
   };
 
   const handleParticipantJoined = (event: any) => {
@@ -471,17 +509,11 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
             )}
             
             <Button onClick={() => {
+              // End the meeting through Jitsi API
               if (apiRef.current) apiRef.current.executeCommand('hangup');
-              // Check if onClose is a function before calling it
-              if (typeof onClose === 'function') {
-                onClose();
-              } else {
-                console.error('onClose is not a function on End Meeting button');
-                // If onClose is not available, at least hide the component
-                setIsLoading(true);
-                setHasError(true);
-                setErrorMessage('Meeting ended but unable to close. Please return to dashboard manually.');
-              }
+              
+              // Auto-save transcript and close properly
+              autoSaveTranscriptAndClose();
             }} variant="destructive">
               End Meeting
             </Button>
