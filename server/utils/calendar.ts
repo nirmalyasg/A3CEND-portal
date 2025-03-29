@@ -221,6 +221,7 @@ export async function sendCalendarInvite(
       // Use a known-compatible approach to avoid TypeScript issues while maintaining functionality
       const mailOptions = {
         from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
+        replyTo: `${event.organizer.email}`,
         to: allAttendees,
         subject: `Meeting Invitation: ${event.title}`,
         priority: "high" as const,
