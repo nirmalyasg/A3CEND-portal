@@ -535,7 +535,7 @@ export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
   contentType: string,
-  courseFolderName: string
+  folderName: string
 ): Promise<{ fileKey: string; url: string }> {
   try {
     if (!BUCKET_NAME) {
@@ -551,29 +551,35 @@ export async function uploadCourseContent(
       throw new Error('Empty file buffer provided');
     }
 
-    console.log('Starting course content upload:', {
+    console.log('Starting file upload:', {
       fileName,
       contentType,
-      courseFolderName,
+      folderName,
       bufferSize: fileBuffer.length,
       bufferPreview: fileBuffer.slice(0, 50).toString('hex')
     });
 
-    // Extract course ID from folder name
-    const courseIdMatch = courseFolderName.match(/course_(\d+)_/);
-    if (!courseIdMatch) {
-      throw new Error('Invalid course folder name format');
-    }
-    const courseId = courseIdMatch[1];
-    const courseNameMatch = courseFolderName.match(/_([^/]+)$/);
-    const courseName = courseNameMatch ? courseNameMatch[1] : '';
-
     const timestamp = Date.now();
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
+    let key;
 
-    // Clean up path to ensure no double slashes
-    const path = `Courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`;
-    const key = path.replace(/\/+/g, '/').toLowerCase();
+    // Check if this is a coach profile image
+    if (folderName.startsWith('coach-profiles/')) {
+      // Coach profile image upload
+      key = `${folderName}${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+    } else {
+      // Regular course content upload
+      const courseIdMatch = folderName.match(/course_(\d+)_/);
+      if (!courseIdMatch) {
+        throw new Error('Invalid course folder name format');
+      }
+      const courseId = courseIdMatch[1];
+      const courseNameMatch = folderName.match(/_([^/]+)$/);
+      const courseName = courseNameMatch ? courseNameMatch[1] : '';
+
+      // Clean up path to ensure no double slashes
+      key = `Courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+    }
 
     const isPdf = contentType.toLowerCase().includes('pdf');
     const uploadParams = {
@@ -616,10 +622,10 @@ export async function uploadCourseContent(
     return { fileKey: key, url };
 
   } catch (error) {
-    console.error('Error uploading course content to S3:', {
+    console.error('Error uploading content to S3:', {
       error,
       fileName,
-      courseFolderName,
+      folderName,
       bufferSize: fileBuffer?.length
     });
     throw error;
