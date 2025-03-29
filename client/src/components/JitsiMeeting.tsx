@@ -127,10 +127,11 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     TOOLBAR_BUTTONS: [
       'microphone', 'camera', 'closedcaptions', 'desktop', 'fullscreen',
       'fodeviceselection', 'hangup', 'profile', 'chat', 'recording',
-      'livestreaming', 'etherpad', 'sharedvideo', 'settings', 'raisehand',
-      'videoquality', 'filmstrip', 'invite', 'feedback', 'stats', 'shortcuts',
-      'tileview', 'select-background', 'download', 'help', 'mute-everyone',
-      'security', 'toggle-camera'
+      'livestreaming', 'settings', 'raisehand',
+      'videoquality', 'filmstrip', 'invite', 'feedback', 'stats', 
+      'tileview', 'select-background', 'download', 'help',
+      'security'
+      // Removed potentially problematic buttons: 'etherpad', 'sharedvideo', 'shortcuts', 'mute-everyone', 'toggle-camera'
     ]
   };
 

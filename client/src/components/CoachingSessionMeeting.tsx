@@ -227,7 +227,11 @@ export default function CoachingSessionMeeting() {
                   roomName={roomName} 
                   displayName={displayName}
                   isHost={true}
-                  onClose={() => console.log("Meeting closed")}
+                  onClose={() => {
+                    console.log("Meeting closed, redirecting to coaching sessions");
+                    // Use window.location for reliable redirection after meeting ends
+                    window.location.href = "/coaching-sessions";
+                  }}
                   height="600px"
                   width="100%"
                 />
