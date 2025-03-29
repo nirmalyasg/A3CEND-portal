@@ -376,6 +376,12 @@ export default function CoachingSessionPage() {
                   meetingUrl={session.meetingUrl || ''}
                   sessionId={parseInt(sessionId || "0")}
                   userId={user?.id || 0}
+                  sessionDetails={{
+                    title: session.topic || 'Coaching Session',
+                    scheduledAt: session.scheduledAt,
+                    duration: session.duration,
+                    coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
+                  }}
                 />
               )}
             </div>
