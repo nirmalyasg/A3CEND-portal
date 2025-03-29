@@ -45,6 +45,7 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
     
     // Format the sessions with proper structure
     const formattedSessions = result.rows.map(row => {
+      // Map snake_case db fields to camelCase for API consistency
       return {
         id: row.id,
         userId: row.user_id,
@@ -56,12 +57,15 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
         topic: row.topic,
         meetingType: row.meeting_type,
         meetingUrl: row.meeting_url,
+        meetingId: row.meeting_id,
+        meetingPassword: row.meeting_password,
         calendarInviteSent: row.calendar_invite_sent,
         meetingNeedsUpdate: row.meeting_needs_update,
+        calendarEventId: row.calendar_event_id,
         createdAt: row.created_at,
         // Add the coach information
         coach: {
-          id: row.coach_id || row.coachId,
+          id: row.coach_id,
           name: row.coach_name || "Coach",
           userId: row.coach_user_id || 1,
           user: {
