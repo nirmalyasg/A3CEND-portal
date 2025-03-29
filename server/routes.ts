@@ -1502,7 +1502,8 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Update coach profile
-  app.put("/api/coaches/:id", async (req, res) => {
+  // Both PUT and PATCH endpoints for updating coach profiles
+  const handleCoachUpdate = async (req: Request, res: Response) => {
     try {
       const coachId = parseInt(req.params.id);
       const coach = await storage.getCoach(coachId);
@@ -1618,8 +1619,6 @@ export function registerRoutes(app: Express): Server {
           incomingAvailability.recurringAvailability = Array.from(recurringMap.values());
           
           console.log(`Merged recurring availability: ${existingRecurring.length} existing + ${incomingRecurring.length} incoming = ${incomingAvailability.recurringAvailability.length} total`);
-          
-          console.log(`Merged recurring availability: ${existingRecurring.length} existing + ${incomingRecurring.length} incoming = ${incomingAvailability.recurringAvailability.length} total`);
         } else if (existingRecurring.length > 0) {
           // If no incoming recurring but existing recurring exist, preserve them
           console.log("Preserving existing recurring availability:", existingRecurring.length);
@@ -1646,7 +1645,11 @@ export function registerRoutes(app: Express): Server {
         error: error instanceof Error ? error.message : 'Unknown error'
       });
     }
-  });
+  };
+
+  // Support both PUT and PATCH methods for coach updates
+  app.put("/api/coaches/:id", handleCoachUpdate);
+  app.patch("/api/coaches/:id", handleCoachUpdate);
   
   // Upload coach profile image
   app.post("/api/coaches/:id/profile-image", async (req, res) => {
