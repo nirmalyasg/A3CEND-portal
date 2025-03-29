@@ -1,0 +1,34 @@
+  }
+}
+Error checking transcript availability for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19NekF3WlRKaFkyRXROelppWlMwME9URmtMV0pqWldJdE16Y3hObUptT1dGbU1HUmpAdGhyZWFkLnYy: GraphError: Missing role permissions on the request. API requires one of 'OnlineMeetingTranscript.Read.All, OnlineMeetingTranscript.Read.Chat'. Roles on the request 'OnlineMeetings.ReadWrite.All, User.Read.All, Calendars.ReadWrite'. Resource specific consent grants on the request ''.
+    at new GraphError (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphError.ts:63:3)
+    at Function.GraphErrorHandler.constructErrorFromResponse (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:77:18)
+    at Function.<anonymous> (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:104:31)
+    at step (/home/runner/workspace/node_modules/tslib/tslib.js:196:27)
+    at Object.next (/home/runner/workspace/node_modules/tslib/tslib.js:177:57)
+    at /home/runner/workspace/node_modules/tslib/tslib.js:170:75
+    at new Promise (<anonymous>)
+    at Object.__awaiter (/home/runner/workspace/node_modules/tslib/tslib.js:166:16)
+    at Function.GraphErrorHandler.getError (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:101:65)
+    at GraphRequest.<anonymous> (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphRequest.ts:391:55)
+    at step (/home/runner/workspace/node_modules/tslib/tslib.js:196:27)
+    at Object.throw (/home/runner/workspace/node_modules/tslib/tslib.js:177:57)
+    at rejected (/home/runner/workspace/node_modules/tslib/tslib.js:168:69)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {
+  statusCode: 403,
+  code: 'Forbidden',
+  requestId: '2502f328-c435-498f-9d81-2afb265ceacd',
+  date: 2025-03-29T13:01:16.000Z,
+  body: `{"code":"Forbidden","message":"Missing role permissions on the request. API requires one of 'OnlineMeetingTranscript.Read.All, OnlineMeetingTranscript.Read.Chat'. Roles on the request 'OnlineMeetings.ReadWrite.All, User.Read.All, Calendars.ReadWrite'. Resource specific consent grants on the request ''.","innerError":{"date":"2025-03-29T13:01:16","request-id":"2502f328-c435-498f-9d81-2afb265ceacd","client-request-id":"4d034524-3282-5113-5149-94c56b986795"}}`,
+  headers: Headers {
+    'transfer-encoding': 'chunked',
+    'content-type': 'application/json',
+    'content-encoding': 'gzip',
+    vary: 'Accept-Encoding',
+    'strict-transport-security': 'max-age=31536000',
+    'request-id': '2502f328-c435-498f-9d81-2afb265ceacd',
+    'client-request-id': '4d034524-3282-5113-5149-94c56b986795',
+    'x-ms-ags-diagnostic': '{"ServerInfo":{"DataCenter":"West US 2","Slice":"E","Ring":"4","ScaleUnit":"004","RoleInstance":"MW2PEPF0000E05B"}}',
+    date: 'Sat, 29 Mar 2025 13:01:16 GMT'
+  }
+}

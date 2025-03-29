@@ -99,6 +99,12 @@ export function TranscriptViewer({ sessionId }: TranscriptViewerProps) {
     (transcriptCheck.error.message?.includes('Authentication') || 
      transcriptCheck.error.message?.includes('Azure AD') ||
      transcriptCheck.error.message?.includes('credential'));
+     
+  // Check for permission-related errors
+  const hasPermissionError = transcriptCheck.error && 
+    (transcriptCheck.error.message?.includes('permission') || 
+     transcriptCheck.error.message?.includes('Forbidden') ||
+     transcriptCheck.error.message?.includes('OnlineMeetingTranscript'));
 
   // Loading states
   if (transcriptCheck.isLoading) {
@@ -128,9 +134,11 @@ export function TranscriptViewer({ sessionId }: TranscriptViewerProps) {
         <AlertDescription>
           {hasAuthError 
             ? 'Unable to connect to Microsoft Teams due to authentication issues. Please ensure valid Azure AD credentials are provided.'
-            : transcriptCheck.error instanceof Error
-              ? transcriptCheck.error.message
-              : 'Automatic transcript capture is not enabled for this meeting or there was an error connecting to Microsoft Teams.'}
+            : hasPermissionError
+              ? 'Your Microsoft Teams application is missing required permissions. The app needs "OnlineMeetingTranscript.Read.All" or "OnlineMeetingTranscript.Read.Chat" permissions to access meeting transcripts.'
+              : transcriptCheck.error instanceof Error
+                ? transcriptCheck.error.message
+                : 'Automatic transcript capture is not enabled for this meeting or there was an error connecting to Microsoft Teams.'}
         </AlertDescription>
       </Alert>
     );

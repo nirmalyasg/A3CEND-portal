@@ -99,22 +99,36 @@ transcriptRouter.get('/check/:sessionId', requireAuth, async (req: Request, res:
   } catch (error) {
     console.error('Error checking transcript availability:', error);
     
-    // Check if it's an authentication error
+    // Check if it's an authentication or permission error
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    
+    // Check for auth errors
     const isAuthError = errorMessage.includes('Authentication') || 
                         errorMessage.includes('client secret') || 
                         errorMessage.includes('credential') ||
                         errorMessage.includes('Azure AD');
     
-    const statusCode = isAuthError ? 401 : 500;
-    const message = isAuthError 
-      ? 'Authentication failed with Microsoft Teams: Invalid Azure credentials'
-      : 'Failed to check transcript availability';
+    // Check for permission errors
+    const isPermissionError = errorMessage.includes('permission') || 
+                             errorMessage.includes('Forbidden') ||
+                             errorMessage.includes('OnlineMeetingTranscript');
+    
+    let statusCode = 500;
+    let message = 'Failed to check transcript availability';
+    
+    if (isAuthError) {
+      statusCode = 401;
+      message = 'Authentication failed with Microsoft Teams: Invalid Azure credentials';
+    } else if (isPermissionError) {
+      statusCode = 403;
+      message = 'Missing required permissions for Microsoft Teams transcript access. Your app needs "OnlineMeetingTranscript.Read.All" or "OnlineMeetingTranscript.Read.Chat" permissions.';
+    }
     
     return res.status(statusCode).json({
       success: false,
       message,
       isAuthError,
+      isPermissionError,
       error: errorMessage
     });
   }
@@ -220,22 +234,36 @@ transcriptRouter.post('/fetch/:sessionId', requireAuth, async (req: Request, res
   } catch (error) {
     console.error('Error fetching and processing transcript:', error);
     
-    // Check if it's an authentication error
+    // Check if it's an authentication or permission error
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    
+    // Check for auth errors
     const isAuthError = errorMessage.includes('Authentication') || 
                         errorMessage.includes('client secret') || 
                         errorMessage.includes('credential') ||
                         errorMessage.includes('Azure AD');
     
-    const statusCode = isAuthError ? 401 : 500;
-    const message = isAuthError 
-      ? 'Authentication failed with Microsoft Teams: Invalid Azure credentials'
-      : 'Failed to fetch and process transcript';
+    // Check for permission errors
+    const isPermissionError = errorMessage.includes('permission') || 
+                             errorMessage.includes('Forbidden') ||
+                             errorMessage.includes('OnlineMeetingTranscript');
+    
+    let statusCode = 500;
+    let message = 'Failed to fetch and process transcript';
+    
+    if (isAuthError) {
+      statusCode = 401;
+      message = 'Authentication failed with Microsoft Teams: Invalid Azure credentials';
+    } else if (isPermissionError) {
+      statusCode = 403;
+      message = 'Missing required permissions for Microsoft Teams transcript access. Your app needs "OnlineMeetingTranscript.Read.All" or "OnlineMeetingTranscript.Read.Chat" permissions.';
+    }
     
     return res.status(statusCode).json({
       success: false,
       message,
       isAuthError,
+      isPermissionError,
       error: errorMessage
     });
   }
