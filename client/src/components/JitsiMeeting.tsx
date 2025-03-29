@@ -44,14 +44,10 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       existingScript.remove();
     }
     
-    // For production, determine which script to load based on environment
-    const useJaaS = import.meta.env.VITE_USE_JAAS === 'true';
-    const scriptDomain = useJaaS ? '8x8.vc' : 'meet.jit.si';
-    
-    // Load Jitsi Meet API script
+    // Load Jitsi as a Service (JaaS) API script
     const script = document.createElement('script');
     script.id = 'jitsi-api-script';
-    script.src = `https://${scriptDomain}/external_api.js`;
+    script.src = 'https://8x8.vc/external_api.js';
     script.async = true;
 
     script.onload = () => {
@@ -102,16 +98,21 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       return;
     }
 
-    // For production, we should use Jitsi as a Service (JaaS)
+    // JaaS (Jitsi as a Service) configuration
     // This requires an account at https://jaas.8x8.vc/
-    // The following is setup to work with either the demo or JaaS depending on environment variables
-    const useJaaS = import.meta.env.VITE_USE_JAAS === 'true';
-    const domain = useJaaS ? '8x8.vc' : 'meet.jit.si';
-    // If using JaaS, roomName must be prefixed with tenant name
+    const domain = '8x8.vc';
+    // For JaaS, roomName must be prefixed with tenant name/appId
     const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
-    const fullRoomName = useJaaS ? `${jaasAppId}/${roomName}` : roomName;
+    // Make sure we have an app ID
+    if (!jaasAppId) {
+      console.error('Missing JaaS App ID. Please configure VITE_JAAS_APP_ID env variable');
+      setHasError(true);
+      setErrorMessage('Missing JaaS configuration. Please contact your administrator.');
+      return;
+    }
+    const fullRoomName = `${jaasAppId}/${roomName}`;
     
-    console.log(`Using Jitsi with domain: ${domain}, room: ${fullRoomName}, JaaS: ${useJaaS}`);
+    console.log(`Using Jitsi with domain: ${domain}, room: ${fullRoomName}`);
     
     const options = {
       roomName: fullRoomName,
@@ -313,21 +314,8 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
   };
 
-  // Check if using demo version or JaaS
-  const useJaaS = import.meta.env.VITE_USE_JAAS === 'true';
-  
   return (
     <div className="flex flex-col space-y-4">
-      {!useJaaS && (
-        <Alert className="mb-2">
-          <InfoIcon className="h-4 w-4 mr-2" />
-          <AlertTitle>Demo Version</AlertTitle>
-          <AlertDescription>
-            You are using the demo version of Jitsi Meet, which has a 5-minute connection limit. 
-            For production use, <a href="https://jaas.8x8.vc" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">sign up for Jitsi as a Service (JaaS)</a> and configure the environment variables.
-          </AlertDescription>
-        </Alert>
-      )}
     
       {isLoading && (
         <div className="flex flex-col items-center justify-center" style={{ height }}>
@@ -356,14 +344,18 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           
           <Button 
             onClick={() => {
-              // Get current domain and room name settings
-              const useJaaS = import.meta.env.VITE_USE_JAAS === 'true';
-              const domain = useJaaS ? '8x8.vc' : 'meet.jit.si';
+              // Get JaaS app ID for room name
               const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
-              const fullRoomName = useJaaS ? `${jaasAppId}/${roomName}` : roomName;
-              
+              if (!jaasAppId) {
+                toast({
+                  title: 'Configuration Error',
+                  description: 'Missing JaaS App ID. Please contact your administrator.',
+                  variant: 'destructive'
+                });
+                return;
+              }
               // Open in new window as a fallback
-              const url = `https://${domain}/${fullRoomName}`;
+              const url = `https://8x8.vc/${jaasAppId}/${roomName}`;
               window.open(url, '_blank');
             }}
             className="mt-2"
