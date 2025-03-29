@@ -677,6 +677,18 @@ export default function CoachingSessionPage() {
                     Active Meeting
                   </h3>
                   <div className="flex items-center gap-2">
+                    <Button 
+                      variant="destructive" 
+                      size="sm" 
+                      onClick={() => {
+                        if (window.confirm("Are you sure you want to end this meeting? This will disconnect all participants.")) {
+                          // Redirect back to sessions page
+                          window.location.href = "/coaching/sessions";
+                        }
+                      }}
+                    >
+                      End Meeting
+                    </Button>
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
                       <Maximize2 className="h-4 w-4" />
                       <span className="sr-only">Fullscreen</span>
@@ -705,6 +717,18 @@ export default function CoachingSessionPage() {
                     Microsoft Teams Meeting
                   </h3>
                   <div className="flex items-center gap-2">
+                    <Button 
+                      variant="destructive" 
+                      size="sm" 
+                      onClick={() => {
+                        if (window.confirm("Are you sure you want to end this meeting? This will disconnect all participants.")) {
+                          // Redirect back to sessions page
+                          window.location.href = "/coaching/sessions";
+                        }
+                      }}
+                    >
+                      End Meeting
+                    </Button>
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
                       <Maximize2 className="h-4 w-4" />
                       <span className="sr-only">Fullscreen</span>
