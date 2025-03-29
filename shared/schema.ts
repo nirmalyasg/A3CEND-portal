@@ -534,6 +534,9 @@ export const coaches = pgTable("coaches", {
   name: text("name").notNull(),
   email: text("email").notNull(),
   bio: text("bio").notNull(),
+  briefProfile: text("brief_profile"), // Brief professional summary
+  linkedinProfile: text("linkedin_profile"), // LinkedIn profile URL
+  certifications: text("certifications").array(), // Array of certification names/credentials
   expertiseAreas: text("expertise_areas").array(),
   languages: text("languages").array(),
   location: text("location").notNull(),
@@ -1442,6 +1445,9 @@ export const insertCoachSchema = createInsertSchema(coaches).extend({
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Valid email is required"),
   bio: z.string().min(1, "Bio is required"),
+  briefProfile: z.string().optional().nullable(),
+  linkedinProfile: z.string().url("Must be a valid LinkedIn URL").optional().nullable(),
+  certifications: z.array(z.string()).optional().nullable(),
   expertiseAreas: z.array(z.string()).optional().nullable(),
   languages: z.array(z.string()).optional().nullable(),
   location: z.string().min(1, "Location is required"),

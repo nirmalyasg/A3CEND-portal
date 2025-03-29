@@ -21,6 +21,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
+import { SiLinkedin } from "react-icons/si";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -53,6 +54,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       name: "",
       email: "",
       bio: "",
+      briefProfile: "",
+      linkedinProfile: "",
+      certifications: [] as string[],
       location: "",
       expertiseAreas: [] as string[],
       languages: [] as string[],
@@ -76,6 +80,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         name: coach.name,
         email: coach.email,
         bio: coach.bio,
+        briefProfile: coach.briefProfile || "",
+        linkedinProfile: coach.linkedinProfile || "",
+        certifications: coach.certifications || [],
         location: coach.location,
         expertiseAreas: coach.expertiseAreas || [],
         languages: coach.languages || [],
@@ -382,6 +389,61 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                           <FormLabel>Bio</FormLabel>
                           <FormControl>
                             <Textarea {...field} rows={5} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="briefProfile"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Brief Professional Summary</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              {...field} 
+                              rows={3} 
+                              placeholder="A concise professional summary (will be displayed in coach listings)"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="linkedinProfile"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>LinkedIn Profile URL</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder="https://www.linkedin.com/in/yourprofile"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="certifications"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Certifications</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="E.g. PCC, CPCC, ORSCC (comma separated)"
+                              value={field.value.join(", ")} 
+                              onChange={(e) => field.onChange(
+                                e.target.value.split(",").map(cert => cert.trim()).filter(Boolean)
+                              )} 
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -1100,6 +1162,55 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         </Badge>
                       ))}
                     </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {coach.briefProfile && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Professional Summary</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-base">
+                      {coach.briefProfile}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {coach.certifications && coach.certifications.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Certifications</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-wrap gap-2">
+                      {coach.certifications.map((cert: string, index: number) => (
+                        <Badge key={index} variant="outline">
+                          {cert}
+                        </Badge>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {coach.linkedinProfile && (
+                <Card>
+                  <CardHeader className="flex flex-row items-center space-y-0 pb-2">
+                    <SiLinkedin className="mr-2 h-4 w-4" />
+                    <CardTitle className="text-sm font-medium">LinkedIn</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <a 
+                      href={coach.linkedinProfile}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-base text-blue-600 hover:underline"
+                    >
+                      View LinkedIn Profile
+                    </a>
                   </CardContent>
                 </Card>
               )}
