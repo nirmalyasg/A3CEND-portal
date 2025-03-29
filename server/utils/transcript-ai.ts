@@ -9,6 +9,18 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
+// Types for structured transcript analysis
+export interface TranscriptAnalysis {
+  summary: string;
+  keyPoints: string[];
+  decisions: string[];
+  actionItems: Array<{
+    description: string;
+    assignee?: string | null;
+    dueDate?: string | null;
+  }>;
+}
+
 /**
  * Generates a structured summary of a meeting transcript using AI
  * @param transcriptText The raw transcript text to summarize
@@ -60,7 +72,11 @@ export async function summarizeTranscript(transcriptText: string): Promise<strin
  * @param transcriptText The raw transcript text to analyze
  * @returns List of action items with assignees and deadlines
  */
-export async function extractActionItems(transcriptText: string): Promise<any[]> {
+export async function extractActionItems(transcriptText: string): Promise<Array<{
+  description: string;
+  assignee?: string | null;
+  dueDate?: string | null;
+}>> {
   try {
     const completion = await openai.chat.completions.create({
       model: "gpt-4",
@@ -112,5 +128,102 @@ export async function extractActionItems(transcriptText: string): Promise<any[]>
   } catch (error) {
     console.error('Error extracting action items:', error);
     return [];
+  }
+}
+
+/**
+ * Performs a comprehensive analysis of a meeting transcript
+ * Extracts summary, key points, decisions, and action items in a structured format
+ * 
+ * @param transcriptText Raw transcript text to analyze
+ * @returns Structured transcript analysis containing all components
+ */
+export async function analyzeTranscript(transcriptText: string): Promise<TranscriptAnalysis> {
+  try {
+    if (!transcriptText || transcriptText.trim().length === 0) {
+      return {
+        summary: 'No transcript content provided for analysis.',
+        keyPoints: [],
+        decisions: [],
+        actionItems: []
+      };
+    }
+
+    // Call OpenAI to extract structured information from the transcript
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: "system",
+          content: `You are an AI assistant specialized in analyzing meeting transcripts.
+          Extract key information in a structured format, focusing on the main topics discussed,
+          decisions made, and actions assigned to participants. Be concise and focused on
+          the most important information. Respond with valid JSON only.`
+        },
+        {
+          role: "user",
+          content: `Analyze this meeting transcript and extract the following information in JSON format:
+          
+          1. A concise summary (1-3 sentences)
+          2. The key points discussed (array of strings, max 5 points)
+          3. The decisions made (array of strings)
+          4. The action items with assignees and deadlines if mentioned (array of objects)
+          
+          Format your response as a valid JSON object with the following structure:
+          {
+            "summary": "string",
+            "keyPoints": ["string", "string", ...],
+            "decisions": ["string", "string", ...],
+            "actionItems": [
+              {
+                "description": "string",
+                "assignee": "string or null",
+                "dueDate": "string or null"
+              },
+              ...
+            ]
+          }
+          
+          Here's the transcript:
+          ${transcriptText}`
+        }
+      ],
+      temperature: 0.2,
+      max_tokens: 1500,
+      response_format: { type: "json_object" }
+    });
+
+    try {
+      const content = completion.choices[0].message.content || '{}';
+      const parsedResponse = JSON.parse(content);
+      
+      // Ensure the response has all expected fields with defaults
+      return {
+        summary: parsedResponse.summary || 'No summary available.',
+        keyPoints: Array.isArray(parsedResponse.keyPoints) ? parsedResponse.keyPoints : [],
+        decisions: Array.isArray(parsedResponse.decisions) ? parsedResponse.decisions : [],
+        actionItems: Array.isArray(parsedResponse.actionItems) ? parsedResponse.actionItems.map((item: any) => ({
+          description: item.description || item.task || 'Undefined task',
+          assignee: item.assignee || null,
+          dueDate: item.dueDate || item.deadline || null
+        })) : []
+      };
+    } catch (parseError) {
+      console.error('Error parsing transcript analysis response:', parseError);
+      return {
+        summary: 'Error analyzing transcript.',
+        keyPoints: [],
+        decisions: [],
+        actionItems: []
+      };
+    }
+  } catch (error) {
+    console.error('Error analyzing transcript:', error);
+    return {
+      summary: 'Error analyzing transcript.',
+      keyPoints: [],
+      decisions: [],
+      actionItems: []
+    };
   }
 }

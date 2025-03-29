@@ -667,6 +667,7 @@ export const meetingTranscripts = pgTable("meeting_transcripts", {
     dueDate?: string;
   }[]>().default([]),
   keyPoints: text("key_points").array().default([]),
+  decisions: text("decisions").array().default([]),
   recordedAt: timestamp("recorded_at"), // When the transcript was recorded
   processedAt: timestamp("processed_at"), // When the transcript was processed
   createdAt: timestamp("created_at").defaultNow(),

@@ -13,6 +13,16 @@ import {
   generateSimpleSummary, 
   extractActionItems 
 } from '../utils/jitsi-transcript';
+import { 
+  summarizeTranscript, 
+  extractActionItems as extractActionItemsAI,
+  analyzeTranscript 
+} from '../utils/transcript-ai';
+import { 
+  transcribeAudioFile, 
+  transcribeAudioFromUrl, 
+  formatWhisperTranscript as formatWhisperOutput 
+} from '../utils/whisper-transcription';
 
 /**
  * Check if a transcript exists for a given session ID
@@ -221,6 +231,8 @@ export async function getTranscript(req: Request, res: Response) {
     let formattedText = transcript.formattedTranscript || '';
     let summary = transcript.summary || null;
     let actionItems = transcript.actionItems || [];
+    let keyPoints = transcript.keyPoints || [];
+    let decisions = [];
 
     // If the rawTranscript contains JSON with additional formatting, process it
     if (transcript.rawTranscript) {
@@ -250,6 +262,14 @@ export async function getTranscript(req: Request, res: Response) {
         if (rawData.actionItems) {
           actionItems = rawData.actionItems;
         }
+        
+        if (rawData.keyPoints) {
+          keyPoints = rawData.keyPoints;
+        }
+        
+        if (rawData.decisions) {
+          decisions = rawData.decisions;
+        }
       } catch (error) {
         console.error('Error parsing raw transcript content:', error);
         // Fall back to the plain content
@@ -264,6 +284,8 @@ export async function getTranscript(req: Request, res: Response) {
         formattedTranscript: formattedText,
         summary,
         actionItems,
+        keyPoints,
+        decisions,
         createdAt: transcript.createdAt,
         updatedAt: transcript.updatedAt,
         transcriptSource: transcript.transcriptSource
@@ -386,8 +408,37 @@ export async function saveJitsiTranscript(req: Request, res: Response) {
     // Process the transcript with our utility functions
     const transcriptEntries = parseJitsiTranscript(transcriptText);
     const formattedTranscript = formatJitsiTranscript(transcriptEntries);
-    const summary = generateSimpleSummary(transcriptEntries);
-    const actionItems = extractActionItems(transcriptEntries);
+    
+    // Use OpenAI for enhanced transcript analysis
+    console.log('Analyzing transcript with OpenAI...');
+    
+    // First try the comprehensive analysis
+    let analysis;
+    let summary;
+    let actionItems;
+    let keyPoints: string[] = [];
+    let decisions: string[] = [];
+    
+    try {
+      // Get comprehensive analysis with all components
+      analysis = await analyzeTranscript(formattedTranscript);
+      summary = analysis.summary;
+      actionItems = analysis.actionItems;
+      keyPoints = analysis.keyPoints;
+      decisions = analysis.decisions;
+      
+      console.log('OpenAI transcript analysis complete');
+      console.log(`Summary length: ${summary.length} characters`);
+      console.log(`Extracted ${actionItems.length} action items`);
+      console.log(`Identified ${keyPoints.length} key points`);
+      console.log(`Recorded ${decisions.length} decisions`);
+      
+    } catch (aiError) {
+      // Fall back to simpler processing methods if OpenAI fails
+      console.error('Error with OpenAI analysis, falling back to simple processing:', aiError);
+      summary = generateSimpleSummary(transcriptEntries);
+      actionItems = extractActionItems(transcriptEntries);
+    }
 
     // Get the existing transcript or create a new one
     const existingTranscripts = await db
@@ -407,13 +458,24 @@ export async function saveJitsiTranscript(req: Request, res: Response) {
       // Update the existing transcript
       const existingTranscript = existingTranscripts[0];
       
+      // Update raw transcript data with AI analysis results
+      const enhancedRawData = {
+        ...rawTranscriptData,
+        summary,
+        actionItems,
+        keyPoints,
+        decisions
+      };
+      
       await db
         .update(meetingTranscripts)
         .set({ 
           formattedTranscript,
-          rawTranscript: JSON.stringify(rawTranscriptData),
+          rawTranscript: JSON.stringify(enhancedRawData),
           summary,
           actionItems: actionItems,
+          keyPoints: keyPoints,
+          decisions: decisions,
           updatedAt: new Date(),
           transcriptSource: "jitsi"
         })
@@ -431,14 +493,25 @@ export async function saveJitsiTranscript(req: Request, res: Response) {
       });
     } else {
       // Create a new transcript
+      // Enhance raw data with AI analysis before storing
+      const enhancedRawData = {
+        ...rawTranscriptData,
+        summary,
+        actionItems,
+        keyPoints,
+        decisions
+      };
+      
       await db
         .insert(meetingTranscripts)
         .values({
           sessionId: parseInt(sessionId),
           formattedTranscript,
-          rawTranscript: JSON.stringify(rawTranscriptData),
+          rawTranscript: JSON.stringify(enhancedRawData),
           summary,
           actionItems,
+          keyPoints,
+          decisions,
           createdAt: new Date(),
           updatedAt: new Date(),
           transcriptSource: "jitsi",

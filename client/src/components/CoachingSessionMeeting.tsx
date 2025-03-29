@@ -38,6 +38,8 @@ interface TranscriptData {
     assignee?: string;
     dueDate?: string;
   }>;
+  keyPoints?: string[];
+  decisions?: string[];
   createdAt?: string;
   updatedAt?: string;
   transcriptSource?: string;
@@ -343,12 +345,12 @@ export default function CoachingSessionMeeting() {
                       </>
                     )}
                     
-                    {transcript.data.actionItems?.length > 0 && (
+                    {transcript.data.actionItems && transcript.data.actionItems.length > 0 && (
                       <>
                         <div>
                           <h3 className="text-lg font-semibold mb-2">Action Items</h3>
                           <ul className="list-disc pl-6 space-y-2">
-                            {transcript.data.actionItems.map((item, index) => (
+                            {transcript.data.actionItems?.map((item, index) => (
                               <li key={index}>
                                 <span className="font-medium">{item.description}</span>
                                 {item.assignee && (
@@ -357,6 +359,38 @@ export default function CoachingSessionMeeting() {
                                 {item.dueDate && (
                                   <span className="text-muted-foreground"> (Due: {item.dueDate})</span>
                                 )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <Separator />
+                      </>
+                    )}
+
+                    {transcript.data.keyPoints?.length > 0 && (
+                      <>
+                        <div>
+                          <h3 className="text-lg font-semibold mb-2">Key Points</h3>
+                          <ul className="list-disc pl-6 space-y-2">
+                            {transcript.data.keyPoints.map((point, index) => (
+                              <li key={index}>
+                                <span>{point}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <Separator />
+                      </>
+                    )}
+
+                    {transcript.data.decisions?.length > 0 && (
+                      <>
+                        <div>
+                          <h3 className="text-lg font-semibold mb-2">Decisions Made</h3>
+                          <ul className="list-disc pl-6 space-y-2">
+                            {transcript.data.decisions.map((decision, index) => (
+                              <li key={index}>
+                                <span>{decision}</span>
                               </li>
                             ))}
                           </ul>
