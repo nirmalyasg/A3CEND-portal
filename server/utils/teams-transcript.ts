@@ -20,11 +20,23 @@ function createGraphClient() {
       throw new Error('Missing Azure AD credentials in environment variables');
     }
     
+    console.log(`Authenticating with Azure AD - Tenant: ${tenantId.substring(0, 5)}... Client: ${clientId.substring(0, 5)}...`);
+    
     // Create a ClientSecretCredential using the Azure AD app registration
+    // Make sure the client secret is properly formatted - remove any whitespace and quotes
+    let cleanedClientSecret = clientSecret.trim();
+    // Remove quotes if they were accidentally included
+    if ((cleanedClientSecret.startsWith('"') && cleanedClientSecret.endsWith('"')) || 
+        (cleanedClientSecret.startsWith("'") && cleanedClientSecret.endsWith("'"))) {
+      cleanedClientSecret = cleanedClientSecret.substring(1, cleanedClientSecret.length - 1);
+    }
+    
+    console.log('Creating Azure credential with tenant ID and client ID');
+    
     const credential = new ClientSecretCredential(
       tenantId,
       clientId,
-      clientSecret
+      cleanedClientSecret
     );
     
     // Create an authentication provider for Microsoft Graph using the credential

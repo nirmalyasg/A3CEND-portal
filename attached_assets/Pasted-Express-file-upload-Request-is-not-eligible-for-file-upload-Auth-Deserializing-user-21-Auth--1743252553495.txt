@@ -1,0 +1,65 @@
+Express-file-upload: Request is not eligible for file upload!
+[Auth] Deserializing user: 21
+[Auth] User deserialized successfully: 21
+Error fetching transcripts for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19NekF3WlRKaFkyRXROelppWlMwME9URmtMV0pqWldJdE16Y3hObUptT1dGbU1HUmpAdGhyZWFkLnYy: AuthenticationRequiredError: invalid_client: Error(s): 7000215 - Timestamp: 2025-03-29 12:48:32Z - Description: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'c5a166cf-8d68-478a-a3e6-c82bdb524b2f'. Trace ID: cda3d8ea-ffee-4fe6-9a7e-4352452f3c00 Correlation ID: fd51da66-ade8-4f90-abb6-90f76627dfbc Timestamp: 2025-03-29 12:48:32Z - Correlation ID: fd51da66-ade8-4f90-abb6-90f76627dfbc - Trace ID: cda3d8ea-ffee-4fe6-9a7e-4352452f3c00
+    at handleMsalError (/home/runner/workspace/node_modules/@azure/identity/src/msal/utils.ts:222:10)
+    at Object.getTokenByClientSecret (/home/runner/workspace/node_modules/@azure/identity/dist/esm/msal/nodeFlows/msalClient.js:217:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Object.withSpan (/home/runner/workspace/node_modules/@azure/core-tracing/src/tracingClient.ts:70:22) {
+  statusCode: -1,
+  code: 'AuthenticationRequiredError',
+  requestId: null,
+  date: 2025-03-29T12:48:32.643Z,
+  body: "AuthenticationRequiredError: invalid_client: Error(s): 7000215 - Timestamp: 2025-03-29 12:48:32Z - Description: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'c5a166cf-8d68-478a-a3e6-c82bdb524b2f'. Trace ID: cda3d8ea-ffee-4fe6-9a7e-4352452f3c00 Correlation ID: fd51da66-ade8-4f90-abb6-90f76627dfbc Timestamp: 2025-03-29 12:48:32Z - Correlation ID: fd51da66-ade8-4f90-abb6-90f76627dfbc - Trace ID: cda3d8ea-ffee-4fe6-9a7e-4352452f3c00",
+  headers: undefined
+}
+Error checking transcript availability for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19NekF3WlRKaFkyRXROelppWlMwME9URmtMV0pqWldJdE16Y3hObUptT1dGbU1HUmpAdGhyZWFkLnYy: AuthenticationRequiredError: invalid_client: Error(s): 7000215 - Timestamp: 2025-03-29 12:48:32Z - Description: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'c5a166cf-8d68-478a-a3e6-c82bdb524b2f'. Trace ID: cda3d8ea-ffee-4fe6-9a7e-4352452f3c00 Correlation ID: fd51da66-ade8-4f90-abb6-90f76627dfbc Timestamp: 2025-03-29 12:48:32Z - Correlation ID: fd51da66-ade8-4f90-abb6-90f76627dfbc - Trace ID: cda3d8ea-ffee-4fe6-9a7e-4352452f3c00
+    at handleMsalError (/home/runner/workspace/node_modules/@azure/identity/src/msal/utils.ts:222:10)
+    at Object.getTokenByClientSecret (/home/runner/workspace/node_modules/@azure/identity/dist/esm/msal/nodeFlows/msalClient.js:217:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Object.withSpan (/home/runner/workspace/node_modules/@azure/core-tracing/src/tracingClient.ts:70:22) {
+  statusCode: -1,
+  code: 'AuthenticationRequiredError',
+  requestId: null,
+  date: 2025-03-29T12:48:32.643Z,
+  body: "AuthenticationRequiredError: invalid_client: Error(s): 7000215 - Timestamp: 2025-03-29 12:48:32Z - Description: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'c5a166cf-8d68-478a-a3e6-c82bdb524b2f'. Trace ID: cda3d8ea-ffee-4fe6-9a7e-4352452f3c00 Correlation ID: fd51da66-ade8-4f90-abb6-90f76627dfbc Timestamp: 2025-03-29 12:48:32Z - Correlation ID: fd51da66-ade8-4f90-abb6-90f76627dfbc - Trace ID: cda3d8ea-ffee-4fe6-9a7e-4352452f3c00",
+  headers: undefined
+}
+12:48:32 PM [express] GET /api/transcripts/check/2 304 in 274ms :: {"success":true,"hasTranscript":fa…
+[Auth] Deserializing user: 21
+[Auth] User deserialized successfully: 21
+Request debug: {
+  path: '/api/transcripts/check/2',
+  hasSession: true,
+  isAuthenticated: true,
+  sessionID: 'a6cJDJ_UzPCRn7bYVe9quhi8gEd043rM',
+  user: { id: 21 }
+}
+Express-file-upload: Request is not eligible for file upload!
+[Auth] Deserializing user: 21
+[Auth] User deserialized successfully: 21
+Error fetching transcripts for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19NekF3WlRKaFkyRXROelppWlMwME9URmtMV0pqWldJdE16Y3hObUptT1dGbU1HUmpAdGhyZWFkLnYy: AuthenticationRequiredError: invalid_client: Error(s): 7000215 - Timestamp: 2025-03-29 12:48:46Z - Description: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'c5a166cf-8d68-478a-a3e6-c82bdb524b2f'. Trace ID: b15840af-9fa4-42ea-bc3f-7b7cd2a62b00 Correlation ID: 3cbb2b4f-e3e5-4ce9-b130-087da69416e0 Timestamp: 2025-03-29 12:48:46Z - Correlation ID: 3cbb2b4f-e3e5-4ce9-b130-087da69416e0 - Trace ID: b15840af-9fa4-42ea-bc3f-7b7cd2a62b00
+    at handleMsalError (/home/runner/workspace/node_modules/@azure/identity/src/msal/utils.ts:222:10)
+    at Object.getTokenByClientSecret (/home/runner/workspace/node_modules/@azure/identity/dist/esm/msal/nodeFlows/msalClient.js:217:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Object.withSpan (/home/runner/workspace/node_modules/@azure/core-tracing/src/tracingClient.ts:70:22) {
+  statusCode: -1,
+  code: 'AuthenticationRequiredError',
+  requestId: null,
+  date: 2025-03-29T12:48:46.545Z,
+  body: "AuthenticationRequiredError: invalid_client: Error(s): 7000215 - Timestamp: 2025-03-29 12:48:46Z - Description: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'c5a166cf-8d68-478a-a3e6-c82bdb524b2f'. Trace ID: b15840af-9fa4-42ea-bc3f-7b7cd2a62b00 Correlation ID: 3cbb2b4f-e3e5-4ce9-b130-087da69416e0 Timestamp: 2025-03-29 12:48:46Z - Correlation ID: 3cbb2b4f-e3e5-4ce9-b130-087da69416e0 - Trace ID: b15840af-9fa4-42ea-bc3f-7b7cd2a62b00",
+  headers: undefined
+}
+Error checking transcript availability for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19NekF3WlRKaFkyRXROelppWlMwME9URmtMV0pqWldJdE16Y3hObUptT1dGbU1HUmpAdGhyZWFkLnYy: AuthenticationRequiredError: invalid_client: Error(s): 7000215 - Timestamp: 2025-03-29 12:48:46Z - Description: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'c5a166cf-8d68-478a-a3e6-c82bdb524b2f'. Trace ID: b15840af-9fa4-42ea-bc3f-7b7cd2a62b00 Correlation ID: 3cbb2b4f-e3e5-4ce9-b130-087da69416e0 Timestamp: 2025-03-29 12:48:46Z - Correlation ID: 3cbb2b4f-e3e5-4ce9-b130-087da69416e0 - Trace ID: b15840af-9fa4-42ea-bc3f-7b7cd2a62b00
+    at handleMsalError (/home/runner/workspace/node_modules/@azure/identity/src/msal/utils.ts:222:10)
+    at Object.getTokenByClientSecret (/home/runner/workspace/node_modules/@azure/identity/dist/esm/msal/nodeFlows/msalClient.js:217:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Object.withSpan (/home/runner/workspace/node_modules/@azure/core-tracing/src/tracingClient.ts:70:22) {
+  statusCode: -1,
+  code: 'AuthenticationRequiredError',
+  requestId: null,
+  date: 2025-03-29T12:48:46.545Z,
+  body: "AuthenticationRequiredError: invalid_client: Error(s): 7000215 - Timestamp: 2025-03-29 12:48:46Z - Description: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'c5a166cf-8d68-478a-a3e6-c82bdb524b2f'. Trace ID: b15840af-9fa4-42ea-bc3f-7b7cd2a62b00 Correlation ID: 3cbb2b4f-e3e5-4ce9-b130-087da69416e0 Timestamp: 2025-03-29 12:48:46Z - Correlation ID: 3cbb2b4f-e3e5-4ce9-b130-087da69416e0 - Trace ID: b15840af-9fa4-42ea-bc3f-7b7cd2a62b00",
+  headers: undefined
+}
+12:48:46 PM [express] GET /api/transcripts/check/2 304 in 527ms :: {"success":true,"hasTranscript":fa…

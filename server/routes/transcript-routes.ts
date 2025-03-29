@@ -98,10 +98,24 @@ transcriptRouter.get('/check/:sessionId', requireAuth, async (req: Request, res:
     });
   } catch (error) {
     console.error('Error checking transcript availability:', error);
-    return res.status(500).json({
+    
+    // Check if it's an authentication error
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const isAuthError = errorMessage.includes('Authentication') || 
+                        errorMessage.includes('client secret') || 
+                        errorMessage.includes('credential') ||
+                        errorMessage.includes('Azure AD');
+    
+    const statusCode = isAuthError ? 401 : 500;
+    const message = isAuthError 
+      ? 'Authentication failed with Microsoft Teams: Invalid Azure credentials'
+      : 'Failed to check transcript availability';
+    
+    return res.status(statusCode).json({
       success: false,
-      message: 'Failed to check transcript availability',
-      error: error instanceof Error ? error.message : 'Unknown error'
+      message,
+      isAuthError,
+      error: errorMessage
     });
   }
 });
@@ -205,10 +219,24 @@ transcriptRouter.post('/fetch/:sessionId', requireAuth, async (req: Request, res
     });
   } catch (error) {
     console.error('Error fetching and processing transcript:', error);
-    return res.status(500).json({
+    
+    // Check if it's an authentication error
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    const isAuthError = errorMessage.includes('Authentication') || 
+                        errorMessage.includes('client secret') || 
+                        errorMessage.includes('credential') ||
+                        errorMessage.includes('Azure AD');
+    
+    const statusCode = isAuthError ? 401 : 500;
+    const message = isAuthError 
+      ? 'Authentication failed with Microsoft Teams: Invalid Azure credentials'
+      : 'Failed to fetch and process transcript';
+    
+    return res.status(statusCode).json({
       success: false,
-      message: 'Failed to fetch and process transcript',
-      error: error instanceof Error ? error.message : 'Unknown error'
+      message,
+      isAuthError,
+      error: errorMessage
     });
   }
 });

@@ -93,6 +93,12 @@ export function TranscriptViewer({ sessionId }: TranscriptViewerProps) {
   // Check if transcript feature is enabled or if we couldn't connect to MS Graph API
   const isTranscriptFeatureDisabled = transcriptCheck.isError || 
     (transcriptCheck.data && transcriptCheck.data.message === 'Transcript feature is disabled for this session');
+    
+  // Check for authentication errors specifically
+  const hasAuthError = transcriptCheck.error && 
+    (transcriptCheck.error.message?.includes('Authentication') || 
+     transcriptCheck.error.message?.includes('Azure AD') ||
+     transcriptCheck.error.message?.includes('credential'));
 
   // Loading states
   if (transcriptCheck.isLoading) {
@@ -120,9 +126,11 @@ export function TranscriptViewer({ sessionId }: TranscriptViewerProps) {
         <AlertCircle className="h-4 w-4" />
         <AlertTitle>Transcript Unavailable</AlertTitle>
         <AlertDescription>
-          {transcriptCheck.error instanceof Error
-            ? transcriptCheck.error.message
-            : 'Automatic transcript capture is not enabled for this meeting or there was an error connecting to Microsoft Teams.'}
+          {hasAuthError 
+            ? 'Unable to connect to Microsoft Teams due to authentication issues. Please ensure valid Azure AD credentials are provided.'
+            : transcriptCheck.error instanceof Error
+              ? transcriptCheck.error.message
+              : 'Automatic transcript capture is not enabled for this meeting or there was an error connecting to Microsoft Teams.'}
         </AlertDescription>
       </Alert>
     );
