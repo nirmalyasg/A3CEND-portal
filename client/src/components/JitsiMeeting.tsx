@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState, useRef } from 'react';
+import { JaaSMeeting } from '@jitsi/react-sdk';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
-import { Loader2, AlertCircle, RefreshCw, Info as InfoIcon } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface JitsiMeetingProps {
@@ -24,184 +25,85 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   height = '600px',
   width = '100%'
 }) => {
-  const jitsiContainerRef = useRef<HTMLDivElement>(null);
-  const [api, setApi] = useState<any>(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [transcriptText, setTranscriptText] = useState<string>('');
-  const [participantNames, setParticipantNames] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const [transcriptText, setTranscriptText] = useState<string>('');
+  const [participantNames, setParticipantNames] = useState<string[]>([]);
+  const apiRef = useRef<any>(null);
   const { toast } = useToast();
 
-  const loadJitsiScript = () => {
-    setIsLoading(true);
-    setHasError(false);
-    
-    // Check if script already exists
-    const existingScript = document.getElementById('jitsi-api-script');
-    if (existingScript) {
-      existingScript.remove();
-    }
-    
-    // Load Jitsi as a Service (JaaS) API script
-    const script = document.createElement('script');
-    script.id = 'jitsi-api-script';
-    script.src = 'https://8x8.vc/external_api.js';
-    script.async = true;
+  // Get the JaaS App ID from environment variables
+  const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
+  const jwt = import.meta.env.VITE_JAAS_JWT as string || undefined;
 
-    script.onload = () => {
-      console.log('Jitsi API script loaded successfully');
-      initJitsi();
-    };
-    
-    script.onerror = (e) => {
-      console.error('Failed to load Jitsi API script:', e);
-      setIsLoading(false);
-      setHasError(true);
-      setErrorMessage('Failed to load Jitsi Meet API. Please check your internet connection.');
-    };
-
-    document.body.appendChild(script);
+  // JaaS configuration
+  const configOverwrite = {
+    prejoinPageEnabled: false,
+    disableDeepLinking: true,
+    startWithAudioMuted: !isHost,
+    startWithVideoMuted: !isHost,
+    disableThirdPartyRequests: false,
+    analytics: { disabled: true },
+    enableNoAudioDetection: false,
+    enableNoisyMicDetection: false,
+    enableIframeAPI: true
   };
 
-  useEffect(() => {
-    loadJitsiScript();
-    
-    return () => {
-      // Clean up
-      const script = document.getElementById('jitsi-api-script');
-      if (script) {
-        script.remove();
-      }
-      
-      if (api) {
-        api.dispose();
-      }
-    };
-  }, []);
+  const interfaceConfigOverwrite = {
+    SHOW_JITSI_WATERMARK: false,
+    SHOW_WATERMARK_FOR_GUESTS: false,
+    DEFAULT_REMOTE_DISPLAY_NAME: 'Participant',
+    TOOLBAR_BUTTONS: [
+      'microphone', 'camera', 'closedcaptions', 'desktop', 'fullscreen',
+      'fodeviceselection', 'hangup', 'profile', 'chat', 'recording',
+      'livestreaming', 'etherpad', 'sharedvideo', 'settings', 'raisehand',
+      'videoquality', 'filmstrip', 'invite', 'feedback', 'stats', 'shortcuts',
+      'tileview', 'select-background', 'download', 'help', 'mute-everyone',
+      'security', 'toggle-camera'
+    ]
+  };
 
-  const initJitsi = () => {
-    if (!jitsiContainerRef.current) {
-      console.error('Jitsi container not found');
-      setIsLoading(false);
-      setHasError(true);
-      setErrorMessage('Failed to initialize meeting: container element not found');
-      return;
-    }
-    
-    if (typeof window.JitsiMeetExternalAPI !== 'function') {
-      console.error('Jitsi Meet API not loaded');
-      setIsLoading(false);
-      setHasError(true);
-      setErrorMessage('Failed to load Jitsi Meet API. Please try refreshing the page.');
-      return;
-    }
+  const handleApiReady = (api: any) => {
+    console.log('Jitsi API is ready');
+    apiRef.current = api;
+    setIsLoading(false);
 
-    // JaaS (Jitsi as a Service) configuration
-    // This requires an account at https://jaas.8x8.vc/
-    const domain = '8x8.vc';
-    // For JaaS, roomName must be prefixed with tenant name/appId
-    const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
-    // Make sure we have an app ID
-    if (!jaasAppId) {
-      console.error('Missing JaaS App ID. Please configure VITE_JAAS_APP_ID env variable');
-      setHasError(true);
-      setErrorMessage('Missing JaaS configuration. Please contact your administrator.');
-      return;
-    }
-    const fullRoomName = `${jaasAppId}/${roomName}`;
+    // Set up event listeners
+    api.addListener('videoConferenceJoined', handleJoined);
+    api.addListener('videoConferenceLeft', handleLeft);
+    api.addListener('participantJoined', handleParticipantJoined);
+    api.addListener('participantLeft', handleParticipantLeft);
+    api.addListener('transcriptionEnabled', handleTranscriptionEnabled);
+    api.addListener('transcriptionDisabled', handleTranscriptionDisabled);
+    api.addListener('transcribing', handleTranscribing);
+    api.addListener('transcribed', handleTranscribed);
     
-    console.log(`Using Jitsi with domain: ${domain}, room: ${fullRoomName}`);
+    // Connection event handlers
+    api.addListener('connectionEstablished', () => {
+      console.log('Jitsi connection established');
+    });
     
-    const options = {
-      roomName: fullRoomName,
-      width,
-      height,
-      parentNode: jitsiContainerRef.current,
-      lang: 'en',
-      jwt: import.meta.env.VITE_JAAS_JWT as string || undefined, // JWT token for JaaS authentication if available
-      configOverwrite: {
-        prejoinPageEnabled: false,
-        disableDeepLinking: true,
-        startWithAudioMuted: !isHost,
-        startWithVideoMuted: !isHost,
-        disableThirdPartyRequests: false,
-        analytics: { disabled: true },
-        // Add these to help with connection issues
-        enableNoAudioDetection: false,
-        enableNoisyMicDetection: false,
-        // Allows iframe API in more browsers
-        enableIframeAPI: true
-      },
-      interfaceConfigOverwrite: {
-        SHOW_JITSI_WATERMARK: false,
-        SHOW_WATERMARK_FOR_GUESTS: false,
-        DEFAULT_REMOTE_DISPLAY_NAME: 'Participant',
-        TOOLBAR_BUTTONS: [
-          'microphone', 'camera', 'closedcaptions', 'desktop', 'fullscreen',
-          'fodeviceselection', 'hangup', 'profile', 'chat', 'recording',
-          'livestreaming', 'etherpad', 'sharedvideo', 'settings', 'raisehand',
-          'videoquality', 'filmstrip', 'invite', 'feedback', 'stats', 'shortcuts',
-          'tileview', 'select-background', 'download', 'help', 'mute-everyone',
-          'security', 'toggle-camera'
-        ],
-      },
-      userInfo: {
-        displayName
-      }
-    };
-
-    try {
-      console.log('Initializing Jitsi Meet with options:', options);
-      const jitsiApi = new window.JitsiMeetExternalAPI(domain, options);
-      setApi(jitsiApi);
-      setIsLoading(false);
-
-      // Set up event listeners
-      jitsiApi.addListener('videoConferenceJoined', handleJoined);
-      jitsiApi.addListener('videoConferenceLeft', handleLeft);
-      jitsiApi.addListener('participantJoined', handleParticipantJoined);
-      jitsiApi.addListener('participantLeft', handleParticipantLeft);
-      jitsiApi.addListener('transcriptionEnabled', handleTranscriptionEnabled);
-      jitsiApi.addListener('transcriptionDisabled', handleTranscriptionDisabled);
-      jitsiApi.addListener('transcribing', handleTranscribing);
-      jitsiApi.addListener('transcribed', handleTranscribed);
-      
-      // Add connection-related listeners
-      jitsiApi.addListener('connectionEstablished', () => {
-        console.log('Jitsi connection established');
-      });
-      
-      jitsiApi.addListener('connectionFailed', (error: any) => {
-        console.error('Jitsi connection failed:', error);
-        setHasError(true);
-        setErrorMessage('Failed to connect to the meeting. Please check your internet connection and try again.');
-      });
-      
-      jitsiApi.addListener('videoConferenceJoinFailed', (error: any) => {
-        console.error('Failed to join video conference:', error);
-        setHasError(true);
-        setErrorMessage('Failed to join the meeting room. Please try again.');
-      });
-      
-    } catch (error) {
-      console.error('Failed to initialize Jitsi Meet:', error);
-      setIsLoading(false);
+    api.addListener('connectionFailed', (error: any) => {
+      console.error('Jitsi connection failed:', error);
       setHasError(true);
-      setErrorMessage('Failed to initialize the meeting. Please try again.');
-      
-      toast({
-        title: 'Error',
-        description: 'Failed to initialize the meeting. Please try again.',
-        variant: 'destructive'
-      });
-    }
+      setErrorMessage('Failed to connect to the meeting. Please check your internet connection and try again.');
+    });
+    
+    api.addListener('videoConferenceJoinFailed', (error: any) => {
+      console.error('Failed to join video conference:', error);
+      setHasError(true);
+      setErrorMessage('Failed to join the meeting room. Please try again.');
+    });
+  };
+
+  const handleReadyToClose = () => {
+    onClose();
   };
 
   const handleJoined = (event: any) => {
     console.log('Joined meeting', event);
-    // Add the current user to participants
     setParticipantNames(prev => [...prev, displayName]);
   };
 
@@ -236,7 +138,6 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
   const handleTranscribing = (event: any) => {
     console.log('Transcribing:', event);
-    // Update transcript as it comes in
     if (event && event.transcription) {
       setTranscriptText(prev => prev + '\n' + formatTranscriptEntry(event));
     }
@@ -244,7 +145,6 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
   const handleTranscribed = (event: any) => {
     console.log('Transcribed:', event);
-    // Final transcript text
     if (event && event.transcription) {
       setTranscriptText(prev => prev + '\n' + formatTranscriptEntry(event));
     }
@@ -295,6 +195,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   };
 
   const toggleTranscription = () => {
+    const api = apiRef.current;
     if (!api) return;
     
     if (isRecording) {
@@ -304,9 +205,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
   };
 
-  // For manual transcript entry when Jitsi transcription is not available
   const saveManualTranscript = () => {
-    // Open a dialog or form to enter transcript text manually
     const manualText = prompt('Enter the meeting transcript:');
     if (manualText) {
       setTranscriptText(manualText);
@@ -314,9 +213,26 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
   };
 
+  // Show an error if we don't have the required JaaS App ID
+  if (!jaasAppId) {
+    return (
+      <div className="flex flex-col space-y-4" style={{ height }}>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Configuration Error</AlertTitle>
+          <AlertDescription>
+            Missing JaaS App ID. Please configure the VITE_JAAS_APP_ID environment variable.
+          </AlertDescription>
+        </Alert>
+        <Button onClick={onClose} variant="ghost" className="mt-4">
+          Return
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col space-y-4">
-    
       {isLoading && (
         <div className="flex flex-col items-center justify-center" style={{ height }}>
           <Loader2 className="h-10 w-10 animate-spin mb-4 text-blue-600" />
@@ -324,7 +240,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           <p className="text-sm text-muted-foreground mt-2">Please wait while we connect to Jitsi Meet</p>
         </div>
       )}
-      
+
       {hasError && (
         <div className="flex flex-col items-center justify-center" style={{ height }}>
           <Alert variant="destructive" className="mb-4">
@@ -334,7 +250,11 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           </Alert>
           
           <Button 
-            onClick={loadJitsiScript} 
+            onClick={() => {
+              setHasError(false);
+              setIsLoading(true);
+              // The component will re-render and reinitialize
+            }} 
             className="mt-4"
             variant="outline"
           >
@@ -344,16 +264,6 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           
           <Button 
             onClick={() => {
-              // Get JaaS app ID for room name
-              const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
-              if (!jaasAppId) {
-                toast({
-                  title: 'Configuration Error',
-                  description: 'Missing JaaS App ID. Please contact your administrator.',
-                  variant: 'destructive'
-                });
-                return;
-              }
               // Open in new window as a fallback
               const url = `https://8x8.vc/${jaasAppId}/${roomName}`;
               window.open(url, '_blank');
@@ -372,12 +282,34 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           </Button>
         </div>
       )}
-      
-      <div 
-        ref={jitsiContainerRef} 
-        style={{ width, height, display: isLoading || hasError ? 'none' : 'block' }} 
-      />
-      
+
+      {!hasError && (
+        <div style={{ display: isLoading ? 'none' : 'block', height }}>
+          <JaaSMeeting
+            appId={jaasAppId}
+            roomName={roomName}
+            jwt={jwt}
+            configOverwrite={configOverwrite}
+            interfaceConfigOverwrite={interfaceConfigOverwrite}
+            userInfo={{ displayName }}
+            onApiReady={handleApiReady}
+            onReadyToClose={handleReadyToClose}
+            getIFrameRef={(iframeRef) => {
+              if (iframeRef) {
+                iframeRef.style.height = height;
+                iframeRef.style.width = width;
+              }
+            }}
+            spinner={
+              <div className="flex flex-col items-center justify-center">
+                <Loader2 className="h-10 w-10 animate-spin mb-4 text-blue-600" />
+                <p className="text-lg font-medium">Loading meeting room...</p>
+              </div>
+            }
+          />
+        </div>
+      )}
+
       {!isLoading && !hasError && (
         <div className="flex flex-row space-x-2 justify-end">
           {isHost && (
@@ -400,7 +332,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           )}
           
           <Button onClick={() => {
-            if (api) api.executeCommand('hangup');
+            if (apiRef.current) apiRef.current.executeCommand('hangup');
             onClose();
           }} variant="destructive">
             End Meeting
@@ -410,8 +342,5 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     </div>
   );
 };
-
-// Global type is defined in a separate file (don't add it here)
-// This prevents TypeScript errors with multiple declarations
 
 export default JitsiMeeting;
