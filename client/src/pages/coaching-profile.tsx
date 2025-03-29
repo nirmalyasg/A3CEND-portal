@@ -1166,13 +1166,13 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="pt-6">
-                      {coach.briefProfile && (
+                      {coach?.briefProfile && (
                         <div className="mb-6 p-4 bg-muted/50 rounded-md border-l-4 border-primary italic">
                           "{coach.briefProfile}"
                         </div>
                       )}
                       <div className="prose dark:prose-invert max-w-none">
-                        <p>{coach.bio}</p>
+                        <p>{coach?.bio || "No bio available for this coach."}</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -1206,7 +1206,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                           <CalendarDays className="h-5 w-5 mr-2 text-primary" />
                           Availability
                         </CardTitle>
-                        {coach.availability?.timezone && (
+                        {coach?.availability?.timezone && (
                           <p className="text-sm text-muted-foreground mt-1">
                             Timezone: {coach.availability.timezone}
                           </p>
@@ -1215,11 +1215,11 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     </CardHeader>
                     <CardContent>
                       <div className="text-base mb-4">
-                        {coach.availability?.generalAvailability || "Contact for availability"}
+                        {coach?.availability?.generalAvailability || "Contact for availability"}
                       </div>
                       
                       {/* Weekly Recurring Availability */}
-                      {coach.availability?.recurringAvailability && coach.availability.recurringAvailability.length > 0 && (
+                      {coach?.availability?.recurringAvailability && Array.isArray(coach.availability.recurringAvailability) && coach.availability.recurringAvailability.length > 0 && (
                         <div className="mb-6">
                           <h4 className="text-sm font-medium mb-3 flex items-center">
                             <CalendarClock className="h-4 w-4 mr-2 text-primary" />
@@ -1229,16 +1229,16 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                             {coach.availability.recurringAvailability.map((item: any, index: number) => (
                               <div key={index} className="p-3 border rounded-md text-sm bg-background hover:bg-muted/50 transition-colors">
                                 <div className="flex items-center gap-2">
-                                  <p className="font-medium text-primary">{item.day}</p>
-                                  {item.repeatWeekly && (
+                                  <p className="font-medium text-primary">{item?.day || "Unknown Day"}</p>
+                                  {item?.repeatWeekly && (
                                     <Badge variant="outline" className="text-xs">Weekly</Badge>
                                   )}
                                 </div>
                                 <div className="mt-2 space-y-1">
-                                  {item.slots?.map((slot: any, slotIndex: number) => (
+                                  {item?.slots && Array.isArray(item.slots) && item.slots.map((slot: any, slotIndex: number) => (
                                     <div key={slotIndex} className="flex items-center text-sm">
                                       <Clock className="h-3 w-3 mr-1 text-primary/70" />
-                                      <span>{slot.startTime} - {slot.endTime}</span>
+                                      <span>{slot?.startTime || "00:00"} - {slot?.endTime || "00:00"}</span>
                                     </div>
                                   ))}
                                 </div>
@@ -1249,7 +1249,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       )}
                       
                       {/* Calendar-based Availability Slots */}
-                      {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 && (
+                      {coach?.availability?.availabilitySlots && Array.isArray(coach.availability.availabilitySlots) && coach.availability.availabilitySlots.length > 0 && (
                         <div>
                           <h4 className="text-sm font-medium mb-3 flex items-center">
                             <CalendarDays className="h-4 w-4 mr-2 text-primary" />
@@ -1257,15 +1257,23 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                             {coach.availability.availabilitySlots
-                              .filter((slot: any) => slot.status === "available")
-                              .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                              .filter((slot: any) => slot?.status === "available")
+                              .sort((a: any, b: any) => {
+                                try {
+                                  return new Date(a?.date || "").getTime() - new Date(b?.date || "").getTime();
+                                } catch (e) {
+                                  return 0;
+                                }
+                              })
                               .slice(0, 6) // Limit to first 6 available slots
                               .map((slot: any, index: number) => (
                                 <div key={index} className="p-3 border rounded-md text-sm hover:bg-muted/50 transition-colors">
-                                  <p className="font-medium text-primary">{format(new Date(slot.date), "EEE, MMM d, yyyy")}</p>
+                                  <p className="font-medium text-primary">
+                                    {slot?.date ? format(new Date(slot.date), "EEE, MMM d, yyyy") : "Date not specified"}
+                                  </p>
                                   <div className="flex items-center mt-2">
                                     <Clock className="h-3 w-3 mr-1 text-primary/70" />
-                                    <span>{slot.startTime} - {slot.endTime}</span>
+                                    <span>{slot?.startTime || "00:00"} - {slot?.endTime || "00:00"}</span>
                                   </div>
                                   <Badge className="mt-2" variant="default">
                                     Available
@@ -1292,17 +1300,17 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     <CardContent className="pt-4 space-y-3">
                       <div>
                         <p className="text-sm text-muted-foreground">Location</p>
-                        <p className="font-medium">{coach.location}</p>
+                        <p className="font-medium">{coach?.location || "Location not specified"}</p>
                       </div>
                       
                       {user?.isAdmin && (
                         <div>
                           <p className="text-sm text-muted-foreground">Email</p>
-                          <p className="font-medium">{coach.email}</p>
+                          <p className="font-medium">{coach?.email || "Email not available"}</p>
                         </div>
                       )}
                       
-                      {coach.languages && Array.isArray(coach.languages) && coach.languages.length > 0 && (
+                      {coach?.languages && Array.isArray(coach.languages) && coach.languages.length > 0 && (
                         <div>
                           <p className="text-sm text-muted-foreground">Languages</p>
                           <div className="flex flex-wrap gap-2 mt-1">
@@ -1318,7 +1326,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   </Card>
                   
                   {/* Certifications Card */}
-                  {coach.certifications && Array.isArray(coach.certifications) && coach.certifications.length > 0 && (
+                  {coach?.certifications && Array.isArray(coach.certifications) && coach.certifications.length > 0 && (
                     <Card className="overflow-hidden">
                       <CardHeader className="bg-primary/5 pb-3">
                         <CardTitle className="flex items-center text-lg">
@@ -1343,7 +1351,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   )}
                   
                   {/* LinkedIn Profile Card */}
-                  {coach.linkedinProfile && typeof coach.linkedinProfile === 'string' && coach.linkedinProfile.trim() !== '' && (
+                  {coach?.linkedinProfile && typeof coach.linkedinProfile === 'string' && coach.linkedinProfile.trim() !== '' && (
                     <Card className="overflow-hidden">
                       <CardHeader className="bg-[#0072b1]/10 pb-3">
                         <CardTitle className="flex items-center text-lg">
@@ -1364,7 +1372,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                           variant="outline" 
                           size="sm" 
                           className="mt-3 w-full border-[#0072b1] text-[#0072b1] hover:bg-[#0072b1] hover:text-white"
-                          onClick={() => window.open(coach.linkedinProfile, '_blank')}
+                          onClick={() => coach.linkedinProfile ? window.open(coach.linkedinProfile, '_blank') : null}
                         >
                           <SiLinkedin className="mr-2 h-4 w-4" />
                           View on LinkedIn
