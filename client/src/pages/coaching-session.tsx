@@ -7,7 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Save, Video, ArrowLeft, Copy, FileText } from "lucide-react";
+import { Loader2, Save, Video, ArrowLeft, Copy, FileText, Calendar, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -341,27 +341,45 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-4 h-[calc(100vh-4rem)] overflow-hidden">
-        <div className="flex items-center justify-between mb-4">
+      <div className="p-4 h-[calc(100vh-4rem)] overflow-hidden bg-slate-50">
+        <div className="flex items-center justify-between mb-4 bg-gradient-to-r from-blue-50 to-indigo-50 p-3 rounded-lg shadow-sm border border-blue-100">
           <div className="flex items-center">
-            <Button asChild variant="outline" size="sm" className="mr-4">
+            <Button asChild variant="ghost" size="sm" className="mr-3 hover:bg-blue-100">
               <Link to="/coaching/sessions">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Sessions
               </Link>
             </Button>
-            <h1 className="text-xl font-bold">Coaching Session</h1>
-            {session.topic && <span className="ml-2 text-muted-foreground">({session.topic})</span>}
+            <div>
+              <h1 className="text-xl font-bold text-primary">{session.topic || 'Coaching Session'}</h1>
+              <div className="text-sm text-muted-foreground flex items-center mt-1">
+                <Calendar className="h-3.5 w-3.5 mr-1.5" />
+                {format(new Date(session.scheduledAt), "PPP")}
+                <Clock className="h-3.5 w-3.5 ml-3 mr-1.5" />
+                {format(new Date(session.scheduledAt), "p")}
+                <span className="mx-2">•</span>
+                {session.duration} minutes
+              </div>
+            </div>
           </div>
-          <div className="text-sm text-muted-foreground">
-            {format(new Date(session.scheduledAt), "PPP p")} • {session.duration} minutes
-          </div>
+          <Button 
+            variant="default" 
+            size="sm" 
+            className="bg-red-500 hover:bg-red-600 text-white font-medium px-4"
+            onClick={() => {
+              if (confirm("Are you sure you want to end this meeting?")) {
+                window.location.href = "/coaching/sessions";
+              }
+            }}
+          >
+            End Meeting
+          </Button>
         </div>
 
-        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-8rem)] overflow-hidden">
-          {/* Teams meeting panel */}
+        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-10rem)] overflow-hidden rounded-lg shadow-md border border-gray-200">
+          {/* Meeting panel */}
           <ResizablePanel defaultSize={70} minSize={50}>
-            <div className="h-full relative overflow-hidden rounded-md border border-gray-200">
+            <div className="h-full relative overflow-hidden rounded-l-lg bg-white">
               {/* Splash screen */}
               {showSplash && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50 z-10">
@@ -385,7 +403,13 @@ export default function CoachingSessionPage() {
                   sessionId={parseInt(sessionId || "0")}
                   roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
                   displayName={user?.displayName || user?.email || 'User'}
-                  onEnd={() => console.log("Jitsi meeting ended")}
+                  onClose={() => {
+                    console.log("Meeting closed, redirecting to coaching sessions");
+                    window.location.href = "/coaching/sessions";
+                  }}
+                  isHost={user?.id === session.userId}
+                  height="100%"
+                  width="100%"
                 />
               ) : (
                 <EmbeddedTeamsMeeting 
@@ -403,12 +427,55 @@ export default function CoachingSessionPage() {
             </div>
           </ResizablePanel>
 
-          <ResizableHandle withHandle />
+          <ResizableHandle withHandle className="bg-gray-200 hover:bg-gray-300" />
 
           {/* Notes panel */}
           <ResizablePanel defaultSize={30} minSize={25}>
-            <div className="h-full p-4 overflow-hidden">
-              <h3 className="text-lg font-semibold mb-4">Session Notes</h3>
+            <div className="h-full p-4 overflow-hidden bg-gray-50 rounded-r-lg">
+              <div className="flex justify-between items-center mb-4 pb-2 border-b border-blue-100">
+                <div className="flex items-center">
+                  <FileText className="h-4 w-4 mr-2 text-primary" />
+                  <h3 className="text-lg font-semibold text-primary">Session Notes</h3>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="text-xs px-2 py-1 h-7 hover:bg-blue-50 border-blue-100"
+                  onClick={() => {
+                    const notesPanel = document.querySelector('.whitespace-pre-wrap');
+                    if (notesPanel) {
+                      const noteTexts = Array.from(document.querySelectorAll('.whitespace-pre-wrap'))
+                        .map(note => note.textContent)
+                        .filter(Boolean)
+                        .join('\n\n');
+                      
+                      if (noteTexts) {
+                        navigator.clipboard.writeText(noteTexts)
+                          .then(() => {
+                            toast({ 
+                              title: "Notes copied to clipboard",
+                              description: "All notes have been copied"
+                            });
+                          })
+                          .catch(() => {
+                            toast({ 
+                              title: "Failed to copy notes", 
+                              variant: "destructive" 
+                            });
+                          });
+                      } else {
+                        toast({ 
+                          title: "No notes to copy", 
+                          variant: "destructive" 
+                        });
+                      }
+                    }
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5 mr-1.5" />
+                  Copy All
+                </Button>
+              </div>
               <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
             </div>
           </ResizablePanel>
