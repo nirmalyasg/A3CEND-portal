@@ -33,6 +33,7 @@ import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
+import jitsiRouter from "./routes/jitsi"; // JWT token generation for Jitsi
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -379,6 +380,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register session notes routes
   registerSessionNotesRoutes(app);
+  
+  // Register Jitsi token generation routes
+  app.use("/api/jitsi", jitsiRouter);
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {
