@@ -537,7 +537,7 @@ export default function DashboardLayout({
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 p-8 bg-gradient-to-br from-white to-[#1CC6CE]/5 overflow-auto">
+        <main className="flex-1 p-8 bg-gradient-to-br from-white to-[#1CC6CE]/5 overflow-hidden">
           {children}
         </main>
       </div>

@@ -338,7 +338,7 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-4 h-[calc(100vh-4rem)]">
+      <div className="p-4 h-[calc(100vh-4rem)] overflow-hidden">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center">
             <Button asChild variant="outline" size="sm" className="mr-4">
@@ -355,7 +355,7 @@ export default function CoachingSessionPage() {
           </div>
         </div>
 
-        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-8rem)]">
+        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-8rem)] overflow-hidden">
           {/* Teams meeting panel */}
           <ResizablePanel defaultSize={70} minSize={50}>
             <div className="h-full relative overflow-hidden rounded-md border border-gray-200">
