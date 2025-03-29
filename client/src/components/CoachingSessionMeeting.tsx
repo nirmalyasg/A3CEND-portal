@@ -232,7 +232,7 @@ export default function CoachingSessionMeeting() {
                   onClose={() => {
                     console.log("Meeting closed, redirecting to coaching sessions");
                     // Use window.location for reliable redirection after meeting ends
-                    window.location.href = "/coaching-sessions";
+                    window.location.href = "/coaching/sessions";
                   }}
                   height="600px"
                   width="100%"
@@ -367,12 +367,12 @@ export default function CoachingSessionMeeting() {
                       </>
                     )}
 
-                    {transcript.data.keyPoints?.length > 0 && (
+                    {transcript.data.keyPoints && transcript.data.keyPoints.length > 0 && (
                       <>
                         <div>
                           <h3 className="text-lg font-semibold mb-2">Key Points</h3>
                           <ul className="list-disc pl-6 space-y-2">
-                            {transcript.data.keyPoints.map((point, index) => (
+                            {transcript.data.keyPoints.map((point: string, index: number) => (
                               <li key={index}>
                                 <span>{point}</span>
                               </li>
@@ -383,12 +383,12 @@ export default function CoachingSessionMeeting() {
                       </>
                     )}
 
-                    {transcript.data.decisions?.length > 0 && (
+                    {transcript.data.decisions && transcript.data.decisions.length > 0 && (
                       <>
                         <div>
                           <h3 className="text-lg font-semibold mb-2">Decisions Made</h3>
                           <ul className="list-disc pl-6 space-y-2">
-                            {transcript.data.decisions.map((decision, index) => (
+                            {transcript.data.decisions.map((decision: string, index: number) => (
                               <li key={index}>
                                 <span>{decision}</span>
                               </li>
