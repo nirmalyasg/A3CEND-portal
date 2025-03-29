@@ -272,7 +272,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       // If we can't close properly through the callback, use direct navigation
       try {
         // First try using window.location for maximum reliability
-        window.location.href = "/coaching-sessions";
+        window.location.href = "/coaching/sessions";
       } catch (navError) {
         console.error('Failed direct navigation:', navError);
         // If all else fails, show a message to the user
@@ -450,7 +450,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
                 onClose();
               } else {
                 // Navigate directly to coaching sessions page
-                window.location.href = "/coaching-sessions";
+                window.location.href = "/coaching/sessions";
               }
             } catch (error) {
               console.error('Error in error state navigation:', error);
@@ -491,7 +491,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
                 onClose();
               } else {
                 // Navigate directly to coaching sessions page
-                window.location.href = "/coaching-sessions";
+                window.location.href = "/coaching/sessions";
               }
             } catch (error) {
               console.error('Error in config error state navigation:', error);
