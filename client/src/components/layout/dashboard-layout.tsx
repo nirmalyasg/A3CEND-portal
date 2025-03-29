@@ -124,7 +124,8 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     icon: Headphones,
     items: [
       { to: "/coaching", label: "Coaching Dashboard", icon: Headphones },
-      { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar }
+      { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar },
+      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: FileText }
     ]
   };
   
