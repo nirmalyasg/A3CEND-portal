@@ -55,7 +55,7 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
     author?: {
       id: number;
       displayName: string;
-      photoUrl?: string;
+      profileImage?: string;
     }
   }
 

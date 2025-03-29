@@ -47,13 +47,43 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   // Get the JaaS App ID from environment variables
   const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
   
-  // Fetch JWT token from server
+  // Fetch JWT token from server with multiple retries and increased resilience
   useEffect(() => {
+    const maxRetries = 3;
+    let retryCount = 0;
+    let retryTimeout: NodeJS.Timeout;
+    
     const fetchJwtToken = async () => {
       try {
         setIsLoading(true);
         setHasError(false); // Reset error state on new attempt
         
+        // Try to get a cached token first if available from sessionStorage
+        const sessionKey = `jitsi_token_${roomName}_${displayName}`;
+        const cachedToken = sessionStorage.getItem(sessionKey);
+        
+        if (cachedToken) {
+          try {
+            const tokenData = JSON.parse(cachedToken);
+            // Check if the token is still valid (not expired)
+            if (tokenData.expiresAt && new Date(tokenData.expiresAt) > new Date()) {
+              console.log('Using cached JWT token from session storage');
+              setJwt(tokenData.token);
+              setIsLoading(false);
+              return;
+            } else {
+              console.log('Cached token expired, requesting new one');
+              // Remove expired token
+              sessionStorage.removeItem(sessionKey);
+            }
+          } catch (e) {
+            console.error('Error parsing cached token:', e);
+            // Continue to fetch a new token
+          }
+        }
+        
+        // Fetch a new token
+        console.log(`Fetching JWT token (attempt ${retryCount + 1}/${maxRetries})`);
         const response = await apiRequest('/api/jitsi/generate-token', {
           method: 'POST',
           body: JSON.stringify({
@@ -68,14 +98,54 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           console.log('Successfully fetched JWT token');
           console.log('Token debug info:', response.tokenInfo || 'No token info available');
           
+          // Store token in state
           setJwt(response.token);
           setIsLoading(false);
+          
+          // Cache the token with expiry time (1 hour in the future)
+          const expiresAt = new Date();
+          expiresAt.setHours(expiresAt.getHours() + 1);
+          try {
+            sessionStorage.setItem(sessionKey, JSON.stringify({
+              token: response.token,
+              expiresAt: expiresAt.toISOString()
+            }));
+            console.log('JWT token cached in session storage');
+          } catch (e) {
+            console.error('Error caching token:', e);
+            // Not a critical error, can continue without caching
+          }
+          
+          // Reset retry counter on success
+          retryCount = 0;
         } else {
           console.error('Error in JWT response:', response);
           throw new Error(response.error || 'Failed to generate JWT token');
         }
       } catch (error) {
         console.error('Error fetching JWT token:', error);
+        
+        // Increment retry counter
+        retryCount++;
+        
+        if (retryCount < maxRetries) {
+          // Clear any existing timeout
+          if (retryTimeout) clearTimeout(retryTimeout);
+          
+          // Try again with exponential backoff
+          const backoffTime = 2000 * Math.pow(2, retryCount - 1); // 2s, 4s, 8s...
+          console.log(`Will retry in ${backoffTime}ms (attempt ${retryCount}/${maxRetries})`);
+          
+          toast({
+            title: "Connection issue detected",
+            description: `Retrying in ${backoffTime/1000} seconds... (${retryCount}/${maxRetries})`,
+          });
+          
+          retryTimeout = setTimeout(fetchJwtToken, backoffTime);
+          return;
+        }
+        
+        // If all retries failed, show error
         setHasError(true);
         setIsLoading(false);
         
@@ -83,32 +153,25 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         if (error instanceof Error) {
           if (error.message.includes('administrator command') || 
               error.message.includes('terminating connection')) {
-            setErrorMessage('Database connection issue. Please wait a moment and try again.');
+            setErrorMessage('Database connection issue. Please reload the page to try again.');
           } else if (error.message.includes('network') || error.message.includes('failed to fetch')) {
-            setErrorMessage('Network connection issue. Please check your internet connection and try again.');
+            setErrorMessage('Network connection issue. Please check your internet connection and reload the page.');
           } else {
             setErrorMessage(`Failed to generate authentication token: ${error.message}`);
           }
         } else {
-          setErrorMessage('Failed to generate authentication token for the meeting. Please try again.');
-        }
-        
-        // Add retry after 5 seconds for certain error types
-        if (error instanceof Error && 
-           (error.message.includes('administrator command') || 
-            error.message.includes('terminating connection'))) {
-          setTimeout(() => {
-            toast({
-              title: "Retrying connection",
-              description: "Attempting to reconnect...",
-            });
-            fetchJwtToken();
-          }, 5000);
+          setErrorMessage('Failed to generate authentication token for the meeting. Please reload the page.');
         }
       }
     };
     
+    // Start the fetch process
     fetchJwtToken();
+    
+    // Cleanup timeout on unmount
+    return () => {
+      if (retryTimeout) clearTimeout(retryTimeout);
+    };
   }, [roomName, displayName, isHost, toast]);
 
   // JaaS configuration
