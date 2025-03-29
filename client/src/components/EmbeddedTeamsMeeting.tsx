@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Video, ExternalLink, AlertCircle, Clock, Calendar, Users, Timer, CheckCircle2 } from "lucide-react";
+import { Loader2, Video, RefreshCcw, AlertCircle, Clock, Calendar, Users, Timer, CheckCircle2 } from "lucide-react";
 import { format, differenceInSeconds } from 'date-fns';
 import { 
   Tooltip, 
@@ -83,7 +83,7 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
     return () => {
       // Add cleanup if needed
     };
-  }, [meetingUrl, setMeetingError, setIsLoading]);
+  }, [meetingUrl]);
 
   // Timer effect to track elapsed time
   useEffect(() => {
@@ -128,15 +128,12 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
   // Start the Teams meeting after confirmation
   const startTeamsMeeting = () => {
     if (meetingUrl) {
-      // Open Teams meeting in a new tab
-      window.open(meetingUrl, '_blank');
-      
       // Mark meeting as active and record start time
       setMeetingStartTime(new Date());
       setIsMeetingActive(true);
       setConfirmDialogOpen(false);
       
-      console.log("Teams meeting opened in new tab");
+      console.log("Teams meeting embedded in iframe");
     }
   };
 
@@ -212,11 +209,11 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
     setNotesExpanded(!notesExpanded);
   };
   
-  // Function to rejoin the meeting if needed
-  const rejoinMeeting = () => {
+  // Function to refresh the meeting iframe if needed
+  const refreshMeeting = () => {
     if (meetingUrl) {
-      window.open(meetingUrl, '_blank');
-      console.log("Rejoining Teams meeting in new tab");
+      setIsMeetingActive(true);
+      console.log("Refreshing Teams meeting iframe");
     }
   };
 
@@ -231,133 +228,143 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
       ) : (
         <>
           <div className={`meeting-window relative ${notesExpanded ? 'hidden' : 'flex-grow'} bg-gray-50`}>
-            <div className="h-full flex flex-col items-center justify-center p-6">
-              <div className="w-full max-w-md bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                {/* Meeting Info Header */}
-                <div className="bg-primary/10 p-4 border-b border-primary/20">
-                  <h2 className="text-lg font-semibold text-primary">
-                    {sessionDetails?.title || 'Coaching Session'}
-                  </h2>
-                  
-                  {/* Meeting Details */}
-                  <div className="mt-3 space-y-2 text-sm">
-                    <div className="flex items-center text-muted-foreground">
-                      <Calendar className="h-4 w-4 mr-2" />
-                      <span>{formattedDate}</span>
-                    </div>
-                    <div className="flex items-center text-muted-foreground">
-                      <Clock className="h-4 w-4 mr-2" />
-                      <span>{formattedTime} • {sessionDetails?.duration || '--'} minutes</span>
-                    </div>
-                    {sessionDetails?.coach && (
+            {isMeetingActive ? (
+              <div className="h-full flex flex-col">
+                <iframe 
+                  src={meetingUrl}
+                  className="w-full h-full border-none"
+                  allow="camera; microphone; fullscreen; display-capture; autoplay"
+                  sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+                ></iframe>
+              </div>
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center p-6">
+                <div className="w-full max-w-md bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                  {/* Meeting Info Header */}
+                  <div className="bg-primary/10 p-4 border-b border-primary/20">
+                    <h2 className="text-lg font-semibold text-primary">
+                      {sessionDetails?.title || 'Coaching Session'}
+                    </h2>
+                    
+                    {/* Meeting Details */}
+                    <div className="mt-3 space-y-2 text-sm">
                       <div className="flex items-center text-muted-foreground">
-                        <Users className="h-4 w-4 mr-2" />
-                        <span>Coach: {sessionDetails.coach.name}</span>
+                        <Calendar className="h-4 w-4 mr-2" />
+                        <span>{formattedDate}</span>
                       </div>
-                    )}
+                      <div className="flex items-center text-muted-foreground">
+                        <Clock className="h-4 w-4 mr-2" />
+                        <span>{formattedTime} • {sessionDetails?.duration || '--'} minutes</span>
+                      </div>
+                      {sessionDetails?.coach && (
+                        <div className="flex items-center text-muted-foreground">
+                          <Users className="h-4 w-4 mr-2" />
+                          <span>Coach: {sessionDetails.coach.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {/* Meeting Actions */}
+                  <div className="p-6 flex flex-col items-center">
+                    <div className="mb-6 text-center">
+                      <h3 className="text-lg font-medium mb-2">Microsoft Teams Meeting</h3>
+                      <p className="text-muted-foreground mb-4">
+                        This coaching session will be conducted via Microsoft Teams. 
+                        Choose how you'd like to join the meeting:
+                      </p>
+                      
+                      {meetingError && (
+                        <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-md flex items-center">
+                          <AlertCircle className="h-5 w-5 mr-2 flex-shrink-0" />
+                          <p className="text-sm">{meetingError}</p>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex flex-col sm:flex-row gap-3 w-full">
+                      {isMeetingActive ? (
+                        <div className="w-full p-4 bg-green-50 border border-green-100 rounded-md text-center">
+                          <div className="flex items-center justify-center gap-2 mb-2">
+                            <CheckCircle2 className="h-5 w-5 text-green-600" />
+                            <span className="font-medium text-green-700">Meeting Active</span>
+                            <Badge variant="outline" className="ml-2 bg-green-100 text-green-800">
+                              <Timer className="h-3 w-3 mr-1" />
+                              {formatElapsedTime(elapsedTime)}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-green-700 mb-3">
+                            Your meeting is embedded directly below.
+                          </p>
+                          <Button 
+                            onClick={toggleNotesExpanded}
+                            size="sm"
+                            variant="secondary"
+                            className="w-full sm:w-auto"
+                          >
+                            {notesExpanded ? "Show Meeting Details" : "Take Session Notes"}
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button 
+                          onClick={initiateTeamsMeeting}
+                          className="flex items-center justify-center gap-2 flex-1"
+                          size="lg"
+                        >
+                          <Video className="h-5 w-5" />
+                          Join Microsoft Teams Meeting
+                        </Button>
+                      )}
+                    </div>
+                    
+                    <div className="mt-6 text-center">
+                      {!isMeetingActive ? (
+                        <p className="text-sm text-muted-foreground">
+                          The meeting will be embedded directly in this application.
+                        </p>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Use this page to take notes during your coaching session.
+                        </p>
+                      )}
+                    </div>
+                    
+                    {/* Confirmation Dialog */}
+                    <AlertDialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Join Microsoft Teams Meeting</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            <p className="mb-4">
+                              We'll attempt to embed the Microsoft Teams meeting directly within this application.
+                            </p>
+                            <p>
+                              Note: You may need to provide authentication credentials in the embedded frame.
+                              For the best experience, please enable pop-ups and cookies for this site.
+                            </p>
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={startTeamsMeeting}>
+                            Join Meeting
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </div>
                 
-                {/* Meeting Actions */}
-                <div className="p-6 flex flex-col items-center">
-                  <div className="mb-6 text-center">
-                    <h3 className="text-lg font-medium mb-2">Microsoft Teams Meeting</h3>
-                    <p className="text-muted-foreground mb-4">
-                      This coaching session will be conducted via Microsoft Teams. 
-                      Choose how you'd like to join the meeting:
-                    </p>
-                    
-                    {meetingError && (
-                      <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-md flex items-center">
-                        <AlertCircle className="h-5 w-5 mr-2 flex-shrink-0" />
-                        <p className="text-sm">{meetingError}</p>
-                      </div>
-                    )}
-                  </div>
-                  
-                  <div className="flex flex-col sm:flex-row gap-3 w-full">
-                    {isMeetingActive ? (
-                      <div className="w-full p-4 bg-green-50 border border-green-100 rounded-md text-center">
-                        <div className="flex items-center justify-center gap-2 mb-2">
-                          <CheckCircle2 className="h-5 w-5 text-green-600" />
-                          <span className="font-medium text-green-700">Meeting Active</span>
-                          <Badge variant="outline" className="ml-2 bg-green-100 text-green-800">
-                            <Timer className="h-3 w-3 mr-1" />
-                            {formatElapsedTime(elapsedTime)}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-green-700 mb-3">
-                          Your meeting is running in a separate window.
-                        </p>
-                        <Button 
-                          onClick={toggleNotesExpanded}
-                          size="sm"
-                          variant="secondary"
-                          className="w-full sm:w-auto"
-                        >
-                          {notesExpanded ? "Show Meeting Details" : "Take Session Notes"}
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button 
-                        onClick={initiateTeamsMeeting}
-                        className="flex items-center justify-center gap-2 flex-1"
-                        size="lg"
-                      >
-                        <Video className="h-5 w-5" />
-                        Join Microsoft Teams Meeting
-                      </Button>
-                    )}
-                  </div>
-                  
-                  <div className="mt-6 text-center">
-                    {!isMeetingActive ? (
-                      <p className="text-sm text-muted-foreground">
-                        The meeting will open in a separate tab or in the Microsoft Teams app if installed.
-                      </p>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        Use this page to take notes during your coaching session.
-                      </p>
-                    )}
-                  </div>
-                  
-                  {/* Confirmation Dialog */}
-                  <AlertDialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Join Microsoft Teams Meeting</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          <p className="mb-4">
-                            This will open your meeting in a separate browser tab or in the Microsoft Teams app.
-                          </p>
-                          <p>
-                            Due to technical limitations with the Microsoft Teams platform, we cannot
-                            embed the meeting directly in this application. However, you can return
-                            to this page to take notes during your session.
-                          </p>
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={startTeamsMeeting}>
-                          Join Meeting
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
+                {/* Mobile-only button to expand notes */}
+                <Button
+                  variant="ghost"
+                  onClick={toggleNotesExpanded}
+                  className="mt-6 md:hidden"
+                >
+                  Show Session Notes
+                </Button>
               </div>
-              
-              {/* Mobile-only button to expand notes */}
-              <Button
-                variant="ghost"
-                onClick={toggleNotesExpanded}
-                className="mt-6 md:hidden"
-              >
-                Show Session Notes
-              </Button>
-            </div>
+            )}
           </div>
           
           <div className={`notes-panel bg-white ${notesExpanded ? 'flex-grow' : ''}`}>
@@ -427,11 +434,11 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
                   <Button 
                     variant="ghost"
                     size="sm"
-                    onClick={rejoinMeeting}
+                    onClick={refreshMeeting}
                     className="ml-2 text-xs"
                   >
-                    <ExternalLink className="h-3 w-3 mr-1" />
-                    Rejoin Meeting
+                    <RefreshCcw className="h-3 w-3 mr-1" />
+                    Refresh Meeting
                   </Button>
                 )}
               </div>
