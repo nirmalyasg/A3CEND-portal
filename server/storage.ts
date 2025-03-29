@@ -824,9 +824,27 @@ export class DatabaseStorage implements IStorage {
   }
   
   async updateCoach(id: number, data: Partial<Coach>): Promise<Coach> {
+    // Ensure arrays are properly formatted before update
+    const updateData: Partial<Coach> = { ...data };
+    
+    // Ensure certifications is an array
+    if (updateData.certifications !== undefined && !Array.isArray(updateData.certifications)) {
+      updateData.certifications = updateData.certifications ? [updateData.certifications] : [];
+    }
+    
+    // Ensure expertiseAreas is an array
+    if (updateData.expertiseAreas !== undefined && !Array.isArray(updateData.expertiseAreas)) {
+      updateData.expertiseAreas = updateData.expertiseAreas ? [updateData.expertiseAreas] : [];
+    }
+    
+    // Ensure languages is an array
+    if (updateData.languages !== undefined && !Array.isArray(updateData.languages)) {
+      updateData.languages = updateData.languages ? [updateData.languages] : [];
+    }
+    
     const [updated] = await db
       .update(coaches)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...updateData, updatedAt: new Date() })
       .where(eq(coaches.id, id))
       .returning();
     return updated;

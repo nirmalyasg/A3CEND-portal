@@ -29,216 +29,336 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const routeParams = useParams();
-  const coachId = routeParams?.id ? parseInt(routeParams.id as string) : params?.id ? parseInt(params.id) : NaN;
-  
-  console.log("CoachingProfilePage - Route params:", routeParams);
-  console.log("CoachingProfilePage - Coach ID:", coachId);
+  const routeParams = useParams<{ id: string }>();
+  const coachId = params?.id || routeParams.id;
   
   const [isEditing, setIsEditing] = useState(false);
-  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [isAddingSlot, setIsAddingSlot] = useState(false);
+  const [isAddingRecurring, setIsAddingRecurring] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date>();
+  const [availabilityStartTime, setAvailabilityStartTime] = useState("");
+  const [availabilityEndTime, setAvailabilityEndTime] = useState("");
+  const [selectedDay, setSelectedDay] = useState<string>("");
+  const [recurringStartTime, setRecurringStartTime] = useState("");
+  const [recurringEndTime, setRecurringEndTime] = useState("");
+  const [repeatWeekly, setRepeatWeekly] = useState(true);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const { data: coach, isLoading } = useQuery<Coach>({
-    queryKey: [`/api/coaches/${coachId}`],
-    enabled: !isNaN(coachId),
+  
+  const { data: coach, isLoading, isError } = useQuery({
+    queryKey: ['/api/coaches', coachId],
+    enabled: !!coachId,
+    retryOnMount: true
   });
-
-  const { data: coachTopics } = useQuery({
-    queryKey: [`/api/coaches/${coachId}/topics`],
-    enabled: !isNaN(coachId),
+  
+  const { data: topicData } = useQuery({
+    queryKey: ['/api/coaching-topics'],
+    enabled: !isLoading && !isError
+  });
+  
+  const coachTopics = topicData?.filter((topic: any) => {
+    return coach?.topics?.includes(topic.id);
   });
   
   const form = useForm({
     defaultValues: {
       name: "",
-      email: "",
       bio: "",
+      location: "",
+      languages: [],
+      topics: [],
       briefProfile: "",
       linkedinProfile: "",
-      certifications: [] as string[],
-      location: "",
-      expertiseAreas: [] as string[],
-      languages: [] as string[],
+      certifications: [],
       availability: {
         generalAvailability: "",
-        timezone: "UTC",
-        availabilitySlots: [] as any[],
-        recurringAvailability: [] as any[]
-      }
+        timezone: "",
+        availabilitySlots: [],
+        recurringAvailability: []
+      },
+      expertiseAreas: []
     }
   });
-  
-  // Update the form values when the coach data is loaded
-  useEffect(() => {
-    if (coach) {
-      console.log("Coach data loaded:", coach);
-      console.log("Coach availability:", coach.availability);
-      console.log("Coach availability slots:", coach.availability?.availabilitySlots);
-      
-      form.reset({
-        name: coach.name,
-        email: coach.email,
-        bio: coach.bio,
-        briefProfile: coach.briefProfile || "",
-        linkedinProfile: coach.linkedinProfile || "",
-        certifications: coach.certifications || [],
-        location: coach.location,
-        expertiseAreas: coach.expertiseAreas || [],
-        languages: coach.languages || [],
-        availability: {
-          generalAvailability: coach.availability?.generalAvailability || "",
-          timezone: coach.availability?.timezone || "UTC",
-          availabilitySlots: coach.availability?.availabilitySlots || [],
-          recurringAvailability: coach.availability?.recurringAvailability || []
-        }
-      });
-      
-      // Check what was actually set in the form
-      console.log("Form values after reset:", form.getValues());
-      console.log("Form availability after reset:", form.getValues('availability'));
-    }
-  }, [coach, form]);
   
   const updateCoachMutation = useMutation({
     mutationFn: async (data: any) => {
-      // The apiRequest function already handles error responses and JSON conversion
-      return await apiRequest(`/api/coaches/${coachId}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-        headers: {
-          "Content-Type": "application/json"
-        }
+      return apiRequest(`/api/coaches/${coachId}`, {
+        method: "PATCH",
+        body: JSON.stringify(data)
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/coaches/${coachId}`] });
-      setIsEditing(false);
+      queryClient.invalidateQueries({ queryKey: ['/api/coaches', coachId] });
       toast({
-        title: "Profile updated",
-        description: "Your profile has been updated successfully."
+        title: "Success",
+        description: "Coach profile updated successfully."
       });
+      setIsEditing(false);
     },
-    onError: (error: any) => {
+    onError: (error) => {
+      console.error("Error updating coach:", error);
       toast({
-        title: "Update failed",
-        description: error.message || "Failed to update profile",
+        title: "Error",
+        description: "Failed to update coach profile. Please try again.",
         variant: "destructive"
       });
     }
   });
   
-  const uploadImageMutation = useMutation({
+  const uploadProfileImageMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      // The apiRequest function already handles error responses and JSON conversion
-      return await apiRequest(`/api/coaches/${coachId}/profile-image`, {
+      return apiRequest(`/api/coaches/${coachId}/upload-profile-image`, {
         method: "POST",
         body: formData,
+        headers: {
+          // Don't set Content-Type here, it will be set automatically with FormData
+        }
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/coaches/${coachId}`] });
-      setUploadModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['/api/coaches', coachId] });
       toast({
-        title: "Image uploaded",
-        description: "Profile image has been updated successfully."
+        title: "Success",
+        description: "Profile image uploaded successfully."
       });
     },
-    onError: (error: any) => {
+    onError: (error) => {
+      console.error("Error uploading profile image:", error);
       toast({
-        title: "Upload failed",
-        description: error.message || "Failed to upload image",
+        title: "Error",
+        description: "Failed to upload profile image. Please try again.",
         variant: "destructive"
       });
     }
   });
   
-  const onSubmit = async (data: any) => {
-    try {
-      // Get current form values directly
-      const currentFormValues = form.getValues();
-      console.log("Current form values before submission:", currentFormValues);
-      
-      // Process availability data
-      // Use form state for slots that were added in the UI session
-      const formAvailabilitySlots = Array.isArray(currentFormValues.availability?.availabilitySlots) 
-        ? currentFormValues.availability.availabilitySlots 
-        : [];
-      
-      const formRecurringAvailability = Array.isArray(currentFormValues.availability?.recurringAvailability) 
-        ? currentFormValues.availability.recurringAvailability 
-        : [];
-      
-      // Use DB data for existing slots
-      const dbAvailabilitySlots = coach?.availability?.availabilitySlots || [];
-      const dbRecurringAvailability = coach?.availability?.recurringAvailability || [];
-      
-      console.log("Form availability slots:", formAvailabilitySlots);
-      console.log("DB availability slots:", dbAvailabilitySlots);
-      
-      // Merge slots - prioritize form values over DB values
-      // Combine both arrays then use a Map to deduplicate
-      const allSlots = [...dbAvailabilitySlots, ...formAvailabilitySlots];
-      const slotMap = new Map();
-      
-      // Process all slots to ensure we keep the most up-to-date version of each
-      allSlots.forEach(slot => {
-        const key = `${slot.date}-${slot.startTime}-${slot.endTime}`;
-        slotMap.set(key, slot);
-      });
-      
-      // Get the final merged array of slots
-      const mergedSlots = Array.from(slotMap.values());
-      
-      // Same for recurring availability
-      const allRecurring = [...dbRecurringAvailability, ...formRecurringAvailability];
-      const recurringMap = new Map();
-      
-      allRecurring.forEach(item => {
-        const key = item.day;
-        recurringMap.set(key, item);
-      });
-      
-      const mergedRecurring = Array.from(recurringMap.values());
-      
-      // Create the final formatted data with merged availability data
-      const formattedData = {
-        ...data,
+  // Update form values when coach data is loaded
+  useEffect(() => {
+    if (coach) {
+      form.reset({
+        name: coach.name || "",
+        bio: coach.bio || "",
+        location: coach.location || "",
+        languages: coach.languages || [],
+        topics: coach.topics || [],
+        briefProfile: coach.briefProfile || "",
+        linkedinProfile: coach.linkedinProfile || "",
+        certifications: coach.certifications || [],
         availability: {
-          generalAvailability: data.availability?.generalAvailability || "",
-          timezone: data.availability?.timezone || "UTC",
-          availabilitySlots: mergedSlots,
-          recurringAvailability: mergedRecurring
-        }
-      };
-      
-      // Log what we're actually sending to the API
-      console.log("Submitting coach profile data:", {
-        generalAvailability: formattedData.availability.generalAvailability,
-        timezone: formattedData.availability.timezone,
-        availabilitySlots: formattedData.availability.availabilitySlots.length,
-        recurringAvailability: formattedData.availability.recurringAvailability.length,
-        // Show a sample of the availability slots
-        sampleSlots: formattedData.availability.availabilitySlots.slice(0, 2)
-      });
-      
-      await updateCoachMutation.mutateAsync(formattedData);
-      
-      // After successful update, refresh coach data to ensure form shows the latest
-      queryClient.invalidateQueries({ queryKey: [`/api/coaches/${coachId}`] });
-      
-      toast({
-        title: "Profile updated",
-        description: "Your coaching profile has been updated successfully."
-      });
-    } catch (error) {
-      console.error("Error submitting coach profile:", error);
-      toast({
-        title: "Submission error",
-        description: "There was an error saving your profile. Please try again.",
-        variant: "destructive"
+          generalAvailability: coach.availability?.generalAvailability || "",
+          timezone: coach.availability?.timezone || "",
+          availabilitySlots: coach.availability?.availabilitySlots || [],
+          recurringAvailability: coach.availability?.recurringAvailability || []
+        },
+        expertiseAreas: coach.expertiseAreas || []
       });
     }
+  }, [coach, form]);
+  
+  const onSubmit = (data: any) => {
+    // Ensure empty arrays are properly initialized
+    if (!data.languages) data.languages = [];
+    if (!data.topics) data.topics = [];
+    if (!data.certifications) data.certifications = [];
+    if (!data.expertiseAreas) data.expertiseAreas = [];
+    
+    // Ensure availability structure is correct
+    if (!data.availability) {
+      data.availability = {
+        generalAvailability: "",
+        timezone: "",
+        availabilitySlots: [],
+        recurringAvailability: []
+      };
+    } else {
+      if (!data.availability.availabilitySlots) data.availability.availabilitySlots = [];
+      if (!data.availability.recurringAvailability) data.availability.recurringAvailability = [];
+    }
+    
+    // Remove any undefined or null values
+    Object.keys(data).forEach(key => {
+      if (data[key] === undefined || data[key] === null) {
+        delete data[key];
+      }
+    });
+    
+    updateCoachMutation.mutate(data);
+  };
+  
+  const handleAddAvailabilitySlot = () => {
+    if (!selectedDate || !availabilityStartTime || !availabilityEndTime) {
+      toast({
+        title: "Error",
+        description: "Please select a date and time range.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Validate that end time is after start time
+    const startTimeMinutes = getMinutesFromTimeString(availabilityStartTime);
+    const endTimeMinutes = getMinutesFromTimeString(availabilityEndTime);
+    
+    if (endTimeMinutes <= startTimeMinutes) {
+      toast({
+        title: "Error",
+        description: "End time must be after start time.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    const formattedDate = format(selectedDate, "yyyy-MM-dd");
+    
+    const currentSlots = form.getValues("availability.availabilitySlots") || [];
+    const newSlot = {
+      date: formattedDate,
+      startTime: availabilityStartTime,
+      endTime: availabilityEndTime,
+      status: "available"
+    };
+    
+    const updatedSlots = [...currentSlots, newSlot];
+    form.setValue("availability.availabilitySlots", updatedSlots);
+    
+    // Reset fields
+    setSelectedDate(undefined);
+    setAvailabilityStartTime("");
+    setAvailabilityEndTime("");
+    setIsAddingSlot(false);
+    
+    toast({
+      title: "Success",
+      description: "Availability slot added."
+    });
+  };
+  
+  const handleAddRecurringAvailability = () => {
+    if (!selectedDay || !recurringStartTime || !recurringEndTime) {
+      toast({
+        title: "Error",
+        description: "Please select a day and time range.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Validate that end time is after start time
+    const startTimeMinutes = getMinutesFromTimeString(recurringStartTime);
+    const endTimeMinutes = getMinutesFromTimeString(recurringEndTime);
+    
+    if (endTimeMinutes <= startTimeMinutes) {
+      toast({
+        title: "Error",
+        description: "End time must be after start time.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    const currentRecurring = form.getValues("availability.recurringAvailability") || [];
+    let updatedRecurring;
+    
+    // Check if the day already exists in the recurring availability
+    const existingDayIndex = currentRecurring.findIndex(item => item.day === selectedDay);
+    
+    if (existingDayIndex !== -1) {
+      // Add slot to existing day
+      const dayItem = currentRecurring[existingDayIndex];
+      const slots = dayItem.slots || [];
+      const updatedSlots = [
+        ...slots,
+        {
+          startTime: recurringStartTime,
+          endTime: recurringEndTime
+        }
+      ];
+      
+      const updatedDayItem = {
+        ...dayItem,
+        repeatWeekly,
+        slots: updatedSlots
+      };
+      
+      updatedRecurring = [
+        ...currentRecurring.slice(0, existingDayIndex),
+        updatedDayItem,
+        ...currentRecurring.slice(existingDayIndex + 1)
+      ];
+    } else {
+      // Create new day item
+      const newDayItem = {
+        day: selectedDay,
+        repeatWeekly,
+        slots: [
+          {
+            startTime: recurringStartTime,
+            endTime: recurringEndTime
+          }
+        ]
+      };
+      
+      updatedRecurring = [...currentRecurring, newDayItem];
+    }
+    
+    form.setValue("availability.recurringAvailability", updatedRecurring);
+    
+    // Reset fields
+    setSelectedDay("");
+    setRecurringStartTime("");
+    setRecurringEndTime("");
+    setRepeatWeekly(true);
+    setIsAddingRecurring(false);
+    
+    toast({
+      title: "Success",
+      description: "Recurring availability added."
+    });
+  };
+  
+  const getMinutesFromTimeString = (timeString: string) => {
+    const [hours, minutes] = timeString.split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  
+  const removeAvailabilitySlot = (index: number) => {
+    const currentSlots = form.getValues("availability.availabilitySlots") || [];
+    const updatedSlots = currentSlots.filter((_, i) => i !== index);
+    form.setValue("availability.availabilitySlots", updatedSlots);
+  };
+  
+  const removeRecurringSlot = (dayIndex: number, slotIndex: number) => {
+    const currentRecurring = form.getValues("availability.recurringAvailability") || [];
+    
+    if (!currentRecurring[dayIndex]) return;
+    
+    const dayItem = currentRecurring[dayIndex];
+    const slots = dayItem.slots || [];
+    
+    if (slots.length === 1) {
+      // If it's the last slot for this day, remove the entire day
+      const updatedRecurring = currentRecurring.filter((_, i) => i !== dayIndex);
+      form.setValue("availability.recurringAvailability", updatedRecurring);
+    } else {
+      // Otherwise, just remove the specified slot
+      const updatedSlots = slots.filter((_, i) => i !== slotIndex);
+      const updatedDayItem = {
+        ...dayItem,
+        slots: updatedSlots
+      };
+      
+      const updatedRecurring = [
+        ...currentRecurring.slice(0, dayIndex),
+        updatedDayItem,
+        ...currentRecurring.slice(dayIndex + 1)
+      ];
+      
+      form.setValue("availability.recurringAvailability", updatedRecurring);
+    }
+  };
+  
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
   };
   
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -246,25 +366,22 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
     if (!file) return;
     
     const formData = new FormData();
-    formData.append("file", file);
-    uploadImageMutation.mutateAsync(formData);
+    formData.append("profileImage", file);
+    
+    uploadProfileImageMutation.mutate(formData);
   };
   
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
-  };
-
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex justify-center items-center min-h-[50vh]">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="p-6 flex justify-center items-center min-h-[calc(100vh-120px)]">
+          <Loader2 className="h-8 w-8 animate-spin" />
         </div>
       </DashboardLayout>
     );
   }
-
-  if (!coach) {
+  
+  if (isError || !coach) {
     return (
       <DashboardLayout>
         <div className="p-6">
@@ -276,9 +393,21 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Coaching
           </Button>
-          <div className="text-center py-8">
-            <p className="text-muted-foreground">Coach not found</p>
-          </div>
+          
+          <Card>
+            <CardContent className="py-12">
+              <div className="text-center">
+                <h2 className="text-xl font-bold mb-2">Coach Not Found</h2>
+                <p className="text-muted-foreground">The coach profile you're looking for doesn't exist or you don't have permission to view it.</p>
+                <Button 
+                  onClick={() => navigate("/coaching")} 
+                  className="mt-4"
+                >
+                  Go Back to Coaching
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </DashboardLayout>
     );
@@ -358,28 +487,26 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         <FormItem>
                           <FormLabel>Name</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input placeholder="Enter coach name" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                     
-                    {user?.isAdmin && (
-                      <FormField
-                        control={form.control}
-                        name="email"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Email</FormLabel>
-                            <FormControl>
-                              <Input {...field} type="email" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    )}
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input type="email" placeholder="Enter email address" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     
                     <FormField
                       control={form.control}
@@ -388,7 +515,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         <FormItem>
                           <FormLabel>Bio</FormLabel>
                           <FormControl>
-                            <Textarea {...field} rows={5} />
+                            <Textarea placeholder="Enter coach bio" className="min-h-[150px]" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -400,13 +527,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       name="briefProfile"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Brief Professional Summary</FormLabel>
+                          <FormLabel>Professional Summary</FormLabel>
                           <FormControl>
-                            <Textarea 
-                              {...field} 
-                              rows={3} 
-                              placeholder="A concise professional summary (will be displayed in coach listings)"
-                            />
+                            <Textarea placeholder="Brief professional summary or tagline" className="min-h-[80px]" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -420,30 +543,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         <FormItem>
                           <FormLabel>LinkedIn Profile URL</FormLabel>
                           <FormControl>
-                            <Input
-                              {...field}
-                              placeholder="https://www.linkedin.com/in/yourprofile"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={form.control}
-                      name="certifications"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Certifications</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="E.g. PCC, CPCC, ORSCC (comma separated)"
-                              value={field.value.join(", ")} 
-                              onChange={(e) => field.onChange(
-                                e.target.value.split(",").map(cert => cert.trim()).filter(Boolean)
-                              )} 
-                            />
+                            <Input placeholder="https://linkedin.com/in/your-profile" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -457,69 +557,190 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         <FormItem>
                           <FormLabel>Location</FormLabel>
                           <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="expertiseAreas"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Expertise Areas</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="E.g. Leadership, Communication, Strategy (comma separated)"
-                              value={field.value.join(", ")} 
-                              onChange={(e) => field.onChange(
-                                e.target.value.split(",").map(area => area.trim()).filter(Boolean)
-                              )} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="languages"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Languages</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="E.g. English, Spanish, French (comma separated)"
-                              value={field.value.join(", ")} 
-                              onChange={(e) => field.onChange(
-                                e.target.value.split(",").map(lang => lang.trim()).filter(Boolean)
-                              )} 
-                            />
+                            <Input placeholder="Enter location" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                     
-                    {/* Availability Section */}
-                    <div className="space-y-4">
-                      <h3 className="text-lg font-medium">Availability</h3>
+                    <div>
+                      <Label className="mb-2 block">Languages</Label>
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {form.watch("languages")?.map((language: string, index: number) => (
+                          <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                            {language}
+                            <Button 
+                              type="button" 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-4 w-4 rounded-full"
+                              onClick={() => {
+                                const currentLanguages = form.getValues("languages") || [];
+                                form.setValue(
+                                  "languages",
+                                  currentLanguages.filter((_, i) => i !== index)
+                                );
+                              }}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+                          </Badge>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <Input 
+                          id="add-language" 
+                          placeholder="Add a language"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              const input = e.currentTarget;
+                              const value = input.value.trim();
+                              if (value) {
+                                const currentLanguages = form.getValues("languages") || [];
+                                if (!currentLanguages.includes(value)) {
+                                  form.setValue("languages", [...currentLanguages, value]);
+                                  input.value = "";
+                                }
+                              }
+                            }
+                          }}
+                        />
+                        <Button 
+                          type="button"
+                          onClick={() => {
+                            const input = document.getElementById("add-language") as HTMLInputElement;
+                            const value = input.value.trim();
+                            if (value) {
+                              const currentLanguages = form.getValues("languages") || [];
+                              if (!currentLanguages.includes(value)) {
+                                form.setValue("languages", [...currentLanguages, value]);
+                                input.value = "";
+                              }
+                            }
+                          }}
+                        >
+                          Add
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <Label className="mb-2 block">Certifications</Label>
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {form.watch("certifications")?.map((cert: string, index: number) => (
+                          <Badge key={index} variant="secondary" className="flex items-center gap-1">
+                            {cert}
+                            <Button 
+                              type="button" 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-4 w-4 rounded-full"
+                              onClick={() => {
+                                const currentCerts = form.getValues("certifications") || [];
+                                form.setValue(
+                                  "certifications",
+                                  currentCerts.filter((_, i) => i !== index)
+                                );
+                              }}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+                          </Badge>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <Input 
+                          id="add-certification" 
+                          placeholder="Add a certification"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              const input = e.currentTarget;
+                              const value = input.value.trim();
+                              if (value) {
+                                const currentCerts = form.getValues("certifications") || [];
+                                form.setValue("certifications", [...currentCerts, value]);
+                                input.value = "";
+                              }
+                            }
+                          }}
+                        />
+                        <Button 
+                          type="button"
+                          onClick={() => {
+                            const input = document.getElementById("add-certification") as HTMLInputElement;
+                            const value = input.value.trim();
+                            if (value) {
+                              const currentCerts = form.getValues("certifications") || [];
+                              form.setValue("certifications", [...currentCerts, value]);
+                              input.value = "";
+                            }
+                          }}
+                        >
+                          Add
+                        </Button>
+                      </div>
+                    </div>
+                    
+                    {topicData && (
+                      <div>
+                        <Label className="mb-2 block">Coaching Topics</Label>
+                        <div className="flex flex-wrap gap-2">
+                          {topicData.map((topic: any) => {
+                            const isSelected = form.watch("topics")?.includes(topic.id);
+                            return (
+                              <Badge 
+                                key={topic.id} 
+                                variant={isSelected ? "default" : "outline"}
+                                className="cursor-pointer"
+                                onClick={() => {
+                                  const currentTopics = form.getValues("topics") || [];
+                                  if (isSelected) {
+                                    form.setValue(
+                                      "topics",
+                                      currentTopics.filter(id => id !== topic.id)
+                                    );
+                                  } else {
+                                    form.setValue("topics", [...currentTopics, topic.id]);
+                                  }
+                                }}
+                              >
+                                {topic.name}
+                              </Badge>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    
+                    <fieldset className="border p-4 rounded-md">
+                      <legend className="text-sm font-semibold px-2">Availability</legend>
                       
-                      <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <FormField
                           control={form.control}
                           name="availability.generalAvailability"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>General Availability Description</FormLabel>
+                              <FormLabel>General Availability</FormLabel>
                               <FormControl>
-                                <Textarea 
-                                  placeholder="E.g. Available weekdays 9am-5pm EST, or by appointment"
-                                  {...field}
-                                />
+                                <Textarea placeholder="E.g., Available weekdays 9 AM - 5 PM" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="availability.timezone"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Timezone</FormLabel>
+                              <FormControl>
+                                <Input placeholder="E.g., GMT+1, EST, Pacific Time" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -527,478 +748,250 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         />
                       </div>
                       
-                      <div className="space-y-4">
-                        <FormField
-                          control={form.control}
-                          name="availability.timezone"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Timezone</FormLabel>
-                              <Select
-                                value={field.value || 'UTC'}
-                                onValueChange={field.onChange}
-                              >
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select a timezone" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectGroup>
-                                    <SelectLabel>Common Timezones</SelectLabel>
-                                    <SelectItem value="UTC">UTC</SelectItem>
-                                    <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
-                                    <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
-                                    <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
-                                    <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
-                                    <SelectItem value="Europe/London">London (GMT)</SelectItem>
-                                    <SelectItem value="Europe/Paris">Paris (CET)</SelectItem>
-                                    <SelectItem value="Asia/Tokyo">Tokyo (JST)</SelectItem>
-                                    <SelectItem value="Asia/Shanghai">Shanghai (CST)</SelectItem>
-                                    <SelectItem value="Australia/Sydney">Sydney (AEST)</SelectItem>
-                                  </SelectGroup>
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      
-                      {/* Calendar-based Availability Slots */}
-                      <div className="space-y-4">
-                        <FormField
-                          control={form.control}
-                          name="availability.availabilitySlots"
-                          render={({ field }) => {
-                            const availabilitySlots = field.value || [];
-                            const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
-                            const [startTime, setStartTime] = useState<string>("09:00");
-                            const [endTime, setEndTime] = useState<string>("17:00");
-                            
-                            return (
-                              <FormItem>
-                                <FormLabel>Calendar-Based Availability Slots</FormLabel>
-                                <div className="space-y-3">
-                                  {availabilitySlots.map((slot: any, index: number) => (
-                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md bg-card">
-                                      <div className="flex-1">
-                                        <p className="font-medium">{format(new Date(slot.date), "MMMM dd, yyyy")}</p>
-                                        <div className="text-sm mt-1">
-                                          <div className="flex items-center">
-                                            <Clock className="h-3 w-3 mr-1" />
-                                            <span>{slot.startTime} - {slot.endTime}</span>
-                                          </div>
-                                          <Badge className="mt-2" variant={slot.status === "available" ? "default" : "secondary"}>
-                                            {slot.status === "available" ? "Available" : "Booked"}
-                                          </Badge>
-                                        </div>
-                                      </div>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        type="button"
-                                        onClick={() => {
-                                          const newValue = [...availabilitySlots];
-                                          newValue.splice(index, 1);
-                                          field.onChange(newValue);
-                                        }}
-                                      >
-                                        <X className="h-4 w-4" />
-                                      </Button>
-                                    </div>
-                                  ))}
-                                </div>
-                                
-                                <div className="mt-6 p-4 border rounded-lg">
-                                  <h4 className="font-medium mb-4 flex items-center">
-                                    <CalendarDays className="h-4 w-4 mr-2" />
-                                    Add New Availability
-                                  </h4>
-                                  
-                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div className="space-y-2">
-                                      <Label>Select Date</Label>
-                                      <Popover>
-                                        <PopoverTrigger asChild>
-                                          <Button
-                                            variant="outline"
-                                            className="w-full justify-start text-left"
-                                          >
-                                            {selectedDate ? (
-                                              format(selectedDate, "MMMM dd, yyyy")
-                                            ) : (
-                                              <span className="text-muted-foreground">Select a date</span>
-                                            )}
-                                          </Button>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                          <Calendar
-                                            mode="single"
-                                            selected={selectedDate}
-                                            onSelect={setSelectedDate}
-                                            initialFocus
-                                          />
-                                        </PopoverContent>
-                                      </Popover>
-                                    </div>
-                                    
-                                    <div className="space-y-2">
-                                      <Label>Start Time</Label>
-                                      <Select
-                                        value={startTime}
-                                        onValueChange={setStartTime}
-                                      >
-                                        <SelectTrigger>
-                                          <SelectValue placeholder="Start Time" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {Array.from({ length: 24 }).map((_, hour) => (
-                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
-                                              {`${hour.toString().padStart(2, '0')}:00`}
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                    </div>
-                                    
-                                    <div className="space-y-2">
-                                      <Label>End Time</Label>
-                                      <Select
-                                        value={endTime}
-                                        onValueChange={setEndTime}
-                                      >
-                                        <SelectTrigger>
-                                          <SelectValue placeholder="End Time" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {Array.from({ length: 24 }).map((_, hour) => (
-                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
-                                              {`${hour.toString().padStart(2, '0')}:00`}
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                    </div>
-                                  </div>
-                                  
-                                  <Button
-                                    type="button"
-                                    variant="default"
-                                    size="sm"
-                                    className="mt-4 w-full"
-                                    disabled={!selectedDate}
-                                    onClick={() => {
-                                      if (!selectedDate) return;
-                                      
-                                      const formattedDate = format(selectedDate, "yyyy-MM-dd");
-                                      const newSlot = {
-                                        date: formattedDate,
-                                        startTime,
-                                        endTime,
-                                        status: "available"
-                                      };
-                                      
-                                      // Check if there's already a slot for this date and time
-                                      const existingSlotIndex = availabilitySlots.findIndex(
-                                        (slot: any) => slot.date === formattedDate && 
-                                               slot.startTime === startTime && 
-                                               slot.endTime === endTime
-                                      );
-                                      
-                                      if (existingSlotIndex >= 0) {
-                                        toast({
-                                          title: "Slot already exists",
-                                          description: "This date and time slot already exists.",
-                                          variant: "destructive"
-                                        });
-                                        return;
-                                      }
-                                      
-                                      // Validate that end time is after start time
-                                      if (startTime >= endTime) {
-                                        toast({
-                                          title: "Invalid time range",
-                                          description: "End time must be after start time.",
-                                          variant: "destructive"
-                                        });
-                                        return;
-                                      }
-                                      
-                                      // Add the new slot to the form state
-                                      let updatedSlots = [...availabilitySlots];
-                                      
-                                      // Properly handle the case when availabilitySlots might be null or undefined
-                                      if (!Array.isArray(updatedSlots)) {
-                                        updatedSlots = [];
-                                      }
-                                      
-                                      // Add the new slot
-                                      updatedSlots.push(newSlot);
-                                      
-                                      // Update the form with the new array
-                                      field.onChange(updatedSlots);
-                                      
-                                      // Show success feedback
-                                      toast({
-                                        title: "Availability slot added",
-                                        description: `Added ${format(selectedDate, "MMM d, yyyy")} from ${startTime} to ${endTime}`,
-                                      });
-                                      
-                                      // Clear form after adding
-                                      setSelectedDate(undefined);
-                                      
-                                      // Debug - log what's in the form state now
-                                      console.log("Added new availability slot:", newSlot);
-                                      console.log("Updated availability slots:", updatedSlots);
-                                      console.log("Current form state:", form.getValues());
-                                      
-                                      // Debug form state
-                                      const formState = form.getValues();
-                                      console.log("Availability structure:", formState.availability);
-                                      console.log("Availability slots count:", formState.availability?.availabilitySlots?.length || 0);
-                                    }}
-                                  >
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Add Availability Slot
-                                  </Button>
-                                </div>
-                              </FormItem>
-                            );
-                          }}
-                        />
-                      </div>
-                      
-                      {/* Weekly Recurring Availability */}
-                      <div className="space-y-4">
-                        <FormField
-                          control={form.control}
-                          name="availability.recurringAvailability"
-                          render={({ field }) => {
-                            const recurringAvailability = field.value || [];
-                            const [selectedDay, setSelectedDay] = useState<string>(DAYS_OF_WEEK[0]);
-                            const [startTime, setStartTime] = useState<string>("09:00");
-                            const [endTime, setEndTime] = useState<string>("17:00");
-                            const [repeatWeekly, setRepeatWeekly] = useState<boolean>(true);
-                            
-                            return (
-                              <FormItem>
-                                <FormLabel>Weekly Recurring Availability</FormLabel>
-                                <div className="space-y-3">
-                                  {recurringAvailability.map((item: any, index: number) => (
-                                    <div key={index} className="flex items-center space-x-2 p-3 border rounded-md bg-card">
-                                      <div className="flex-1">
-                                        <div className="flex items-center gap-2">
-                                          <CalendarClock className="h-4 w-4 text-primary" />
-                                          <p className="font-medium">{item.day}</p>
-                                          {item.repeatWeekly && (
-                                            <Badge variant="outline" className="ml-2">Weekly</Badge>
-                                          )}
-                                        </div>
-                                        <div className="mt-2 space-y-1">
-                                          {item.slots?.map((slot: any, slotIndex: number) => (
-                                            <div key={slotIndex} className="flex items-center text-sm">
-                                              <Clock className="h-3 w-3 mr-1" />
-                                              <span>{slot.startTime} - {slot.endTime}</span>
-                                            </div>
-                                          ))}
-                                        </div>
-                                      </div>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        type="button"
-                                        onClick={() => {
-                                          const newValue = [...recurringAvailability];
-                                          newValue.splice(index, 1);
-                                          field.onChange(newValue);
-                                        }}
-                                      >
-                                        <X className="h-4 w-4" />
-                                      </Button>
-                                    </div>
-                                  ))}
-                                </div>
-                                
-                                <div className="mt-6 p-4 border rounded-lg">
-                                  <h4 className="font-medium mb-4 flex items-center">
-                                    <CalendarClock className="h-4 w-4 mr-2" />
-                                    Add Weekly Recurring Availability
-                                  </h4>
-                                  
-                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div className="space-y-2">
-                                      <Label>Day of Week</Label>
-                                      <Select
-                                        value={selectedDay}
-                                        onValueChange={setSelectedDay}
-                                      >
-                                        <SelectTrigger>
-                                          <SelectValue placeholder="Select Day" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {DAYS_OF_WEEK.map((day) => (
-                                            <SelectItem key={day} value={day}>
-                                              {day}
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                    </div>
-                                    
-                                    <div className="space-y-2">
-                                      <Label>Start Time</Label>
-                                      <Select
-                                        value={startTime}
-                                        onValueChange={setStartTime}
-                                      >
-                                        <SelectTrigger>
-                                          <SelectValue placeholder="Start Time" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {Array.from({ length: 24 }).map((_, hour) => (
-                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
-                                              {`${hour.toString().padStart(2, '0')}:00`}
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                    </div>
-                                    
-                                    <div className="space-y-2">
-                                      <Label>End Time</Label>
-                                      <Select
-                                        value={endTime}
-                                        onValueChange={setEndTime}
-                                      >
-                                        <SelectTrigger>
-                                          <SelectValue placeholder="End Time" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          {Array.from({ length: 24 }).map((_, hour) => (
-                                            <SelectItem key={hour} value={`${hour.toString().padStart(2, '0')}:00`}>
-                                              {`${hour.toString().padStart(2, '0')}:00`}
-                                            </SelectItem>
-                                          ))}
-                                        </SelectContent>
-                                      </Select>
-                                    </div>
-                                  </div>
-                                  
-                                  <div className="flex items-center space-x-2 mt-4">
-                                    <input
-                                      type="checkbox"
-                                      id="repeatWeekly"
-                                      checked={repeatWeekly}
-                                      onChange={(e) => setRepeatWeekly(e.target.checked)}
-                                      className="form-checkbox h-4 w-4"
+                      {/* Specific availability slots */}
+                      <div className="mb-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <Label>Available Sessions</Label>
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setIsAddingSlot(true)}
+                          >
+                            <Plus className="h-4 w-4 mr-1" />
+                            Add Slot
+                          </Button>
+                        </div>
+                        
+                        {isAddingSlot && (
+                          <Card className="p-4 mb-4 bg-muted/50">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                              <div>
+                                <Label className="mb-2 block">Date</Label>
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <Button
+                                      variant="outline"
+                                      className="w-full justify-start text-left font-normal"
+                                    >
+                                      {selectedDate ? (
+                                        format(selectedDate, "PPP")
+                                      ) : (
+                                        <span className="text-muted-foreground">Select a date</span>
+                                      )}
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-auto p-0">
+                                    <Calendar
+                                      mode="single"
+                                      selected={selectedDate}
+                                      onSelect={setSelectedDate}
+                                      initialFocus
                                     />
-                                    <Label htmlFor="repeatWeekly" className="text-sm">Repeat Weekly</Label>
-                                  </div>
-                                  
-                                  <Button
-                                    type="button"
-                                    variant="default"
-                                    size="sm"
-                                    className="mt-4 w-full"
-                                    onClick={() => {
-                                      // Validate that end time is after start time
-                                      if (startTime >= endTime) {
-                                        toast({
-                                          title: "Invalid time range",
-                                          description: "End time must be after start time.",
-                                          variant: "destructive"
-                                        });
-                                        return;
-                                      }
-                                      
-                                      // Check if there's already a slot for this day
-                                      const existingDayIndex = recurringAvailability.findIndex(
-                                        (item: any) => item.day === selectedDay
-                                      );
-                                      
-                                      let updatedValue = [...recurringAvailability];
-                                      
-                                      if (existingDayIndex >= 0) {
-                                        // Day already exists, add slot to it
-                                        const dayItem = updatedValue[existingDayIndex];
-                                        
-                                        // Check if the same time slot already exists for this day
-                                        const slotExists = dayItem.slots?.some(
-                                          (slot: any) => slot.startTime === startTime && slot.endTime === endTime
-                                        );
-                                        
-                                        if (slotExists) {
-                                          toast({
-                                            title: "Slot already exists",
-                                            description: "This time slot already exists for the selected day.",
-                                            variant: "destructive"
-                                          });
-                                          return;
-                                        }
-                                        
-                                        dayItem.slots.push({
-                                          startTime,
-                                          endTime
-                                        });
-                                      } else {
-                                        // Add new day with slot
-                                        updatedValue = [
-                                          ...recurringAvailability,
-                                          {
-                                            day: selectedDay,
-                                            slots: [
-                                              {
-                                                startTime,
-                                                endTime
-                                              }
-                                            ],
-                                            repeatWeekly
-                                          }
-                                        ];
-                                      }
-                                      
-                                      // Update the form
-                                      field.onChange(updatedValue);
-                                      
-                                      // Show success feedback
-                                      toast({
-                                        title: "Weekly availability added",
-                                        description: `Added ${selectedDay} from ${startTime} to ${endTime}`
-                                      });
-                                      
-                                      // Debug - log what's in the form state now
-                                      console.log("Added new recurring availability:", {
-                                        day: selectedDay,
-                                        startTime,
-                                        endTime,
-                                        repeatWeekly
-                                      });
-                                      console.log("Updated recurring availability:", updatedValue);
-                                      console.log("Current form state:", form.getValues());
-                                    }}
-                                  >
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Add Weekly Availability
-                                  </Button>
+                                  </PopoverContent>
+                                </Popover>
+                              </div>
+                              
+                              <div>
+                                <Label className="mb-2 block">Start Time</Label>
+                                <Input 
+                                  type="time" 
+                                  value={availabilityStartTime}
+                                  onChange={(e) => setAvailabilityStartTime(e.target.value)}
+                                />
+                              </div>
+                              
+                              <div>
+                                <Label className="mb-2 block">End Time</Label>
+                                <Input 
+                                  type="time" 
+                                  value={availabilityEndTime}
+                                  onChange={(e) => setAvailabilityEndTime(e.target.value)}
+                                />
+                              </div>
+                            </div>
+                            
+                            <div className="flex justify-end gap-2">
+                              <Button 
+                                type="button" 
+                                variant="ghost"
+                                onClick={() => {
+                                  setIsAddingSlot(false);
+                                  setSelectedDate(undefined);
+                                  setAvailabilityStartTime("");
+                                  setAvailabilityEndTime("");
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                              <Button 
+                                type="button"
+                                onClick={handleAddAvailabilitySlot}
+                              >
+                                Add
+                              </Button>
+                            </div>
+                          </Card>
+                        )}
+                        
+                        <div className="space-y-2">
+                          {form.watch("availability.availabilitySlots")?.map((slot: any, index: number) => (
+                            <div key={index} className="flex justify-between items-center p-2 border rounded-md">
+                              <div>
+                                <p className="font-medium">{format(new Date(slot.date), "PPP")}</p>
+                                <div className="flex items-center text-sm">
+                                  <Clock className="h-3 w-3 mr-1" />
+                                  <span>{slot.startTime} - {slot.endTime}</span>
                                 </div>
-                              </FormItem>
-                            );
-                          }}
-                        />
+                              </div>
+                              <Button 
+                                type="button" 
+                                variant="ghost" 
+                                size="icon"
+                                onClick={() => removeAvailabilitySlot(index)}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                      
+                      {/* Recurring availability */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <Label>Weekly Recurring Availability</Label>
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setIsAddingRecurring(true)}
+                          >
+                            <Plus className="h-4 w-4 mr-1" />
+                            Add Recurring
+                          </Button>
+                        </div>
+                        
+                        {isAddingRecurring && (
+                          <Card className="p-4 mb-4 bg-muted/50">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                              <div>
+                                <Label className="mb-2 block">Day</Label>
+                                <Select value={selectedDay} onValueChange={setSelectedDay}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select a day" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {DAYS_OF_WEEK.map((day) => (
+                                      <SelectItem key={day} value={day}>
+                                        {day}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              
+                              <div>
+                                <Label className="mb-2 block">Start Time</Label>
+                                <Input 
+                                  type="time" 
+                                  value={recurringStartTime}
+                                  onChange={(e) => setRecurringStartTime(e.target.value)}
+                                />
+                              </div>
+                              
+                              <div>
+                                <Label className="mb-2 block">End Time</Label>
+                                <Input 
+                                  type="time" 
+                                  value={recurringEndTime}
+                                  onChange={(e) => setRecurringEndTime(e.target.value)}
+                                />
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-center mb-4">
+                              <input
+                                type="checkbox"
+                                id="repeat-weekly"
+                                checked={repeatWeekly}
+                                onChange={(e) => setRepeatWeekly(e.target.checked)}
+                                className="mr-2"
+                              />
+                              <Label htmlFor="repeat-weekly">Repeat Weekly</Label>
+                            </div>
+                            
+                            <div className="flex justify-end gap-2">
+                              <Button 
+                                type="button" 
+                                variant="ghost"
+                                onClick={() => {
+                                  setIsAddingRecurring(false);
+                                  setSelectedDay("");
+                                  setRecurringStartTime("");
+                                  setRecurringEndTime("");
+                                  setRepeatWeekly(true);
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                              <Button 
+                                type="button"
+                                onClick={handleAddRecurringAvailability}
+                              >
+                                Add
+                              </Button>
+                            </div>
+                          </Card>
+                        )}
+                        
+                        <div className="space-y-2">
+                          {form.watch("availability.recurringAvailability")?.map((item: any, dayIndex: number) => (
+                            <div key={dayIndex} className="p-3 border rounded-md">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium">{item.day}</span>
+                                  {item.repeatWeekly && (
+                                    <Badge variant="outline" className="text-xs">Weekly</Badge>
+                                  )}
+                                </div>
+                              </div>
+                              
+                              <div className="space-y-1">
+                                {item.slots?.map((slot: any, slotIndex: number) => (
+                                  <div key={slotIndex} className="flex justify-between items-center">
+                                    <div className="flex items-center text-sm">
+                                      <Clock className="h-3 w-3 mr-1" />
+                                      <span>{slot.startTime} - {slot.endTime}</span>
+                                    </div>
+                                    <Button 
+                                      type="button" 
+                                      variant="ghost" 
+                                      size="icon"
+                                      className="h-6 w-6"
+                                      onClick={() => removeRecurringSlot(dayIndex, slotIndex)}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </fieldset>
                     
-                    <div className="flex justify-end space-x-2">
+                    <div className="flex justify-end gap-2 pt-4">
                       <Button 
-                        variant="outline" 
                         type="button" 
+                        variant="outline"
                         onClick={() => setIsEditing(false)}
                       >
                         Cancel
                       </Button>
                       <Button 
-                        type="submit" 
+                        type="submit"
                         disabled={updateCoachMutation.isPending}
                       >
                         {updateCoachMutation.isPending && (
@@ -1013,224 +1006,264 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             </Card>
           ) : (
             <>
-              <div className="grid gap-6 md:grid-cols-3">
-                <Card>
-                  <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                    <MapPin className="mr-2 h-4 w-4" />
-                    <CardTitle className="text-sm font-medium">Location</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-lg font-medium">
-                      {coach.location}
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                    <Clock className="mr-2 h-4 w-4" />
-                    <CardTitle className="text-sm font-medium">Availability</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-lg font-medium">
-                      {coach.availability?.generalAvailability || "Contact for availability"}
-                    </div>
-                    {coach.availability?.timezone && (
-                      <div className="text-sm text-muted-foreground mt-1">
-                        Timezone: {coach.availability.timezone}
-                      </div>
-                    )}
-                    
-                    {/* Display calendar-based availability slots */}
-                    {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 && (
-                      <div className="mt-4">
-                        <h4 className="text-sm font-medium mb-2">Available Sessions:</h4>
-                        <div className="space-y-2">
-                          {coach.availability.availabilitySlots.map((slot: any, index: number) => (
-                            <div key={index} className="p-2 border rounded-md text-sm">
-                              <p className="font-medium">{format(new Date(slot.date), "MMMM dd, yyyy")}</p>
-                              <div className="flex items-center mt-1">
-                                <Clock className="h-3 w-3 mr-1" />
-                                <span>{slot.startTime} - {slot.endTime}</span>
-                              </div>
-                              <Badge className="mt-1" variant={slot.status === "available" ? "default" : "secondary"}>
-                                {slot.status === "available" ? "Available" : "Booked"}
-                              </Badge>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    
-                    {/* Display recurring availability */}
-                    {coach.availability?.recurringAvailability && coach.availability.recurringAvailability.length > 0 && (
-                      <div className="mt-4">
-                        <h4 className="text-sm font-medium mb-2">Weekly Availability:</h4>
-                        <div className="space-y-2">
-                          {coach.availability.recurringAvailability.map((item: any, index: number) => (
-                            <div key={index} className="p-2 border rounded-md text-sm">
-                              <div className="flex items-center gap-2">
-                                <p className="font-medium">{item.day}</p>
-                                {item.repeatWeekly && (
-                                  <Badge variant="outline" className="text-xs">Weekly</Badge>
-                                )}
-                              </div>
-                              {item.slots && item.slots.map((slot: any, slotIndex: number) => (
-                                <div key={slotIndex} className="flex items-center mt-1">
-                                  <Clock className="h-3 w-3 mr-1" />
-                                  <span>{slot.startTime} - {slot.endTime}</span>
-                                </div>
-                              ))}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                    <Briefcase className="mr-2 h-4 w-4" />
-                    <CardTitle className="text-sm font-medium">Languages</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-lg font-medium">
-                      {coach.languages?.join(", ") || "English"}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-              
+              {/* Admin Information Panel - Only visible to admins */}
               {user?.isAdmin && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Admin Information</CardTitle>
+                <Card className="mb-6 border-primary/20">
+                  <CardHeader className="bg-primary/5">
+                    <CardTitle className="flex items-center text-primary">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+                        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z"/>
+                        <path d="M12 16v-4"/>
+                        <path d="M12 8h.01"/>
+                      </svg>
+                      Admin Information
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                       <div>
-                        <p className="font-medium text-sm">Email Address:</p>
-                        <p>{coach.email}</p>
+                        <p className="font-medium text-sm text-muted-foreground">User ID</p>
+                        <p className="font-mono">{coach.userId}</p>
                       </div>
                       <div>
-                        <p className="font-medium text-sm">User ID:</p>
-                        <p>{coach.userId}</p>
+                        <p className="font-medium text-sm text-muted-foreground">Email</p>
+                        <p className="font-mono truncate max-w-[180px]">{coach.email}</p>
                       </div>
                       <div>
-                        <p className="font-medium text-sm">Status:</p>
-                        <Badge variant={coach.isActive ? "default" : "destructive"}>
+                        <p className="font-medium text-sm text-muted-foreground">Status</p>
+                        <Badge variant={coach.isActive ? "default" : "destructive"} className="mt-1">
                           {coach.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </div>
                       <div>
-                        <p className="font-medium text-sm">Account Created:</p>
+                        <p className="font-medium text-sm text-muted-foreground">Created On</p>
                         <p>{coach.createdAt ? new Date(coach.createdAt).toLocaleDateString() : "N/A"}</p>
                       </div>
-                      {coach.availability?.timezone && (
-                        <div>
-                          <p className="font-medium text-sm">Timezone:</p>
-                          <p>{coach.availability.timezone}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Main Profile Content - Two Column Layout */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Left Column - 2/3 width on large screens */}
+                <div className="space-y-6 lg:col-span-2">
+                  {/* About section with professional summary */}
+                  <Card className="overflow-hidden">
+                    <CardHeader className="bg-background border-b">
+                      <CardTitle className="flex items-center text-xl">
+                        About {coach.name.split(' ')[0]}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-6">
+                      {coach.briefProfile && (
+                        <div className="mb-6 p-4 bg-muted/50 rounded-md border-l-4 border-primary italic">
+                          "{coach.briefProfile}"
                         </div>
                       )}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+                      <div className="prose dark:prose-invert max-w-none">
+                        <p>{coach.bio}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>About</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="prose dark:prose-invert">
-                    <p>{coach.bio}</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {coachTopics && Array.isArray(coachTopics) && coachTopics.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Areas of Expertise</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-wrap gap-2">
-                      {coachTopics.map((topic: any) => (
-                        <Badge key={topic.id} variant="secondary">
-                          {topic.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-              
-              {coach.briefProfile && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Professional Summary</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-base">
-                      {coach.briefProfile}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-              
-              {coach.certifications && coach.certifications.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Certifications</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-wrap gap-2">
-                      {coach.certifications.map((cert: string, index: number) => (
-                        <Badge key={index} variant="outline">
-                          {cert}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-              
-              {coach.linkedinProfile && (
-                <Card>
-                  <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-                    <SiLinkedin className="mr-2 h-4 w-4" />
-                    <CardTitle className="text-sm font-medium">LinkedIn</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <a 
-                      href={coach.linkedinProfile}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-base text-blue-600 hover:underline"
-                    >
-                      View LinkedIn Profile
-                    </a>
-                  </CardContent>
-                </Card>
-              )}
-              
-              {coach.expertiseAreas && coach.expertiseAreas.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Additional Expertise</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex flex-wrap gap-2">
-                      {coach.expertiseAreas.map((area: string, index: number) => (
-                        <Badge key={index} variant="outline">
-                          {area}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+                  {/* Expertise Areas */}
+                  {coachTopics && Array.isArray(coachTopics) && coachTopics.length > 0 && (
+                    <Card>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center">
+                          <Briefcase className="h-5 w-5 mr-2 text-primary" />
+                          Areas of Expertise
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex flex-wrap gap-2">
+                          {coachTopics.map((topic: any) => (
+                            <Badge key={topic.id} variant="secondary" className="text-sm py-1 px-3">
+                              {topic.name}
+                            </Badge>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  
+                  {/* Availability Section */}
+                  <Card>
+                    <CardHeader className="flex flex-row items-start pb-3">
+                      <div className="flex-1">
+                        <CardTitle className="flex items-center">
+                          <CalendarDays className="h-5 w-5 mr-2 text-primary" />
+                          Availability
+                        </CardTitle>
+                        {coach.availability?.timezone && (
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Timezone: {coach.availability.timezone}
+                          </p>
+                        )}
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-base mb-4">
+                        {coach.availability?.generalAvailability || "Contact for availability"}
+                      </div>
+                      
+                      {/* Weekly Recurring Availability */}
+                      {coach.availability?.recurringAvailability && coach.availability.recurringAvailability.length > 0 && (
+                        <div className="mb-6">
+                          <h4 className="text-sm font-medium mb-3 flex items-center">
+                            <CalendarClock className="h-4 w-4 mr-2 text-primary" />
+                            Weekly Schedule
+                          </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                            {coach.availability.recurringAvailability.map((item: any, index: number) => (
+                              <div key={index} className="p-3 border rounded-md text-sm bg-background hover:bg-muted/50 transition-colors">
+                                <div className="flex items-center gap-2">
+                                  <p className="font-medium text-primary">{item.day}</p>
+                                  {item.repeatWeekly && (
+                                    <Badge variant="outline" className="text-xs">Weekly</Badge>
+                                  )}
+                                </div>
+                                <div className="mt-2 space-y-1">
+                                  {item.slots?.map((slot: any, slotIndex: number) => (
+                                    <div key={slotIndex} className="flex items-center text-sm">
+                                      <Clock className="h-3 w-3 mr-1 text-primary/70" />
+                                      <span>{slot.startTime} - {slot.endTime}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Calendar-based Availability Slots */}
+                      {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 && (
+                        <div>
+                          <h4 className="text-sm font-medium mb-3 flex items-center">
+                            <CalendarDays className="h-4 w-4 mr-2 text-primary" />
+                            Upcoming Available Sessions
+                          </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                            {coach.availability.availabilitySlots
+                              .filter((slot: any) => slot.status === "available")
+                              .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                              .slice(0, 6) // Limit to first 6 available slots
+                              .map((slot: any, index: number) => (
+                                <div key={index} className="p-3 border rounded-md text-sm hover:bg-muted/50 transition-colors">
+                                  <p className="font-medium text-primary">{format(new Date(slot.date), "EEE, MMM d, yyyy")}</p>
+                                  <div className="flex items-center mt-2">
+                                    <Clock className="h-3 w-3 mr-1 text-primary/70" />
+                                    <span>{slot.startTime} - {slot.endTime}</span>
+                                  </div>
+                                  <Badge className="mt-2" variant="default">
+                                    Available
+                                  </Badge>
+                                </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+                
+                {/* Right Column - 1/3 width on large screens */}
+                <div className="space-y-6">
+                  {/* Contact Information Card */}
+                  <Card className="overflow-hidden">
+                    <CardHeader className="bg-muted/30 pb-3">
+                      <CardTitle className="flex items-center text-lg">
+                        <MapPin className="h-5 w-5 mr-2 text-primary" />
+                        Contact Info
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-4 space-y-3">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Location</p>
+                        <p className="font-medium">{coach.location}</p>
+                      </div>
+                      
+                      {user?.isAdmin && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Email</p>
+                          <p className="font-medium">{coach.email}</p>
+                        </div>
+                      )}
+                      
+                      {coach.languages && coach.languages.length > 0 && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Languages</p>
+                          <div className="flex flex-wrap gap-2 mt-1">
+                            {coach.languages.map((language: string, index: number) => (
+                              <Badge key={index} variant="outline">
+                                {language}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                  
+                  {/* Certifications Card */}
+                  {coach.certifications && coach.certifications.length > 0 && (
+                    <Card className="overflow-hidden">
+                      <CardHeader className="bg-primary/5 pb-3">
+                        <CardTitle className="flex items-center text-lg">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-primary">
+                            <path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.11"/>
+                            <path d="M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/>
+                          </svg>
+                          Certifications
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-4">
+                        <ul className="space-y-2">
+                          {coach.certifications.map((cert: string, index: number) => (
+                            <li key={index} className="flex items-center">
+                              <div className="w-2 h-2 rounded-full bg-primary mr-2"></div>
+                              <span>{cert}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </CardContent>
+                    </Card>
+                  )}
+                  
+                  {/* LinkedIn Profile Card */}
+                  {coach.linkedinProfile && (
+                    <Card className="overflow-hidden">
+                      <CardHeader className="bg-[#0072b1]/10 pb-3">
+                        <CardTitle className="flex items-center text-lg">
+                          <SiLinkedin className="mr-2 h-5 w-5 text-[#0072b1]" />
+                          LinkedIn Profile
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-4">
+                        <a 
+                          href={coach.linkedinProfile}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#0072b1] hover:underline block truncate"
+                        >
+                          {coach.linkedinProfile.replace(/^https?:\/\/(www\.)?linkedin\.com\//, '')}
+                        </a>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="mt-3 w-full border-[#0072b1] text-[#0072b1] hover:bg-[#0072b1] hover:text-white"
+                          onClick={() => window.open(coach.linkedinProfile, '_blank')}
+                        >
+                          <SiLinkedin className="mr-2 h-4 w-4" />
+                          View on LinkedIn
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              </div>
             </>
           )}
         </div>
