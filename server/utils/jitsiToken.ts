@@ -74,7 +74,7 @@ export function generateJitsiToken(
     // Standard JWT fields - minimum required by JaaS
     aud: 'jitsi', // Must be exactly 'jitsi'
     iss: 'chat', // Changed to 'chat' as required by error message
-    sub: appIdOnly, // Keep using the app ID for the subject
+    sub: 'chat', // Must match 'iss' and 'kid' value
     room: roomName, // The room name
     exp: now + expiresIn,
     nbf: now, // Not before - token becomes valid immediately

@@ -10,8 +10,9 @@ import axios from 'axios';
 interface JitsiMeetingProps {
   roomName: string;
   displayName: string;
-  onClose: () => void;
   sessionId: number;
+  onClose?: () => void;
+  onEnd?: () => void;
   isHost?: boolean;
   height?: string;
   width?: string;
@@ -27,6 +28,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   roomName,
   displayName,
   onClose,
+  onEnd,
   sessionId,
   isHost = false,
   height = '600px',
@@ -262,14 +264,17 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     
     // After saving transcript (or trying to), proceed with closing
     try {
+      // Try onClose first, then onEnd as fallback
       if (typeof onClose === 'function') {
         onClose();
+      } else if (typeof onEnd === 'function') {
+        onEnd();
       } else {
-        throw new Error('onClose is not a function');
+        throw new Error('No close or end handler available');
       }
     } catch (error) {
-      console.error('Error in onClose handler:', error);
-      // If we can't close properly through the callback, use direct navigation
+      console.error('Error in close/end handler:', error);
+      // If we can't close properly through the callbacks, use direct navigation
       try {
         // First try using window.location for maximum reliability
         window.location.href = "/coaching/sessions";
@@ -446,8 +451,11 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         <Button 
           onClick={() => {
             try {
+              // Try onClose first, then onEnd as fallback
               if (typeof onClose === 'function') {
                 onClose();
+              } else if (typeof onEnd === 'function') {
+                onEnd();
               } else {
                 // Navigate directly to coaching sessions page
                 window.location.href = "/coaching/sessions";
@@ -487,8 +495,11 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         <Button 
           onClick={() => {
             try {
+              // Try onClose first, then onEnd as fallback
               if (typeof onClose === 'function') {
                 onClose();
+              } else if (typeof onEnd === 'function') {
+                onEnd();
               } else {
                 // Navigate directly to coaching sessions page
                 window.location.href = "/coaching/sessions";

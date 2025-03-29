@@ -537,7 +537,7 @@ export default function CoachingSessionPage() {
                   sessionId={parseInt(sessionId || "0")}
                   roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
                   displayName={user?.displayName || user?.email || 'User'}
-                  onEnd={() => console.log("Jitsi meeting ended")}
+                  onClose={() => console.log("Jitsi meeting ended")}
                 />
               ) : (
                 <EmbeddedTeamsMeeting 
