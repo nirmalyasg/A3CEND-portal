@@ -56,49 +56,55 @@ export function generateJitsiToken(
     throw new Error('Missing Jitsi App ID or Private Key');
   }
 
-  // Extract the application ID from the AppID
-  // The format is: vpaas-magic-cookie-{AppID}
-  const appIdParts = appId.split('vpaas-magic-cookie-');
-  const formattedAppId = appIdParts.length > 1 ? appIdParts[1] : appId;
+  // According to Jitsi Meet documentation, the kid in header must be the tenant name
+  // which is typically the first part of the app ID (before any domain part)
+  // For example, from vpaas-magic-cookie-abc123/xyz.example.com, we just need vpaas-magic-cookie-abc123
+  const formattedAppId = appId.split('/')[0];
   
   // Current time in seconds
   const now = Math.floor(Date.now() / 1000);
 
+  // This is crucial for JaaS: extract only the app ID part before any domain
+  // For example: "vpaas-magic-cookie-1a2b3c4d5e/example.jitsi.net" => "vpaas-magic-cookie-1a2b3c4d5e"
+  const appIdOnly = appId.split('/')[0];
+  
   // Create the JWT payload according to JaaS specification
+  // Following exactly the JaaS documentation
   const payload: JitsiTokenPayload = {
-    // Standard JWT fields
-    aud: 'jitsi',
-    iss: formattedAppId, // The issuer should be the app ID for JaaS
-    sub: formattedAppId, // This must match the kid in the header
-    room: roomName,
-    nbf: now - 10, // Valid from 10 seconds ago (to account for clock skew)
+    // Standard JWT fields - minimum required by JaaS
+    aud: 'jitsi', // Must be exactly 'jitsi'
+    iss: appIdOnly, // ONLY the app ID part (no domain)
+    sub: appIdOnly, // Must be the same as iss for JaaS
+    room: roomName, // The room name
     exp: now + expiresIn,
+    nbf: now, // Not before - token becomes valid immediately
     
-    // User context and features
+    // User context - only the required fields
     context: {
       user: {
         name: userName,
-        email: userEmail,
-        moderator: isModerator
+        email: userEmail || undefined, // Explicitly undefined if not provided
+        moderator: isModerator === true // Force boolean value
       },
-      features: {
+      // Only include features if user is moderator
+      features: isModerator ? {
         livestreaming: true,
         recording: true,
         transcription: true
-        // removed outbound_call as it's mentioned in the error message
-      }
+      } : undefined
     }
   };
 
-  // Sign the token using HS256 algorithm which is simpler and works with any private key
+  // Sign the token using HS256 algorithm
   try {
-    // Create JWT with header including kid
+    // The kid (Key ID) should be exactly the same as the iss and sub in the payload
+    // This is a crucial requirement for Jitsi token authentication
     const token = jwt.sign(payload, privateKey, { 
       algorithm: 'HS256',
       header: {
         alg: 'HS256',
         typ: 'JWT',
-        kid: formattedAppId // Using the appId as the Key ID (kid)
+        kid: appIdOnly // Must match iss and sub exactly
       }
     });
     
@@ -109,14 +115,63 @@ export function generateJitsiToken(
   }
 }
 
-// Helper function to extract key info from JWT token
+// Helper function to extract key info from JWT token with enhanced analysis
 export function analyzeJwtToken(token: string | undefined): any {
   if (!token) return { error: 'No token provided' };
   
   try {
-    // This doesn't verify the signature, just decodes the payload
-    const decoded = jwt.decode(token, { complete: true });
-    return { decoded };
+    // Decode the token (doesn't verify signature)
+    const decoded = jwt.decode(token, { complete: true }) as any;
+    if (!decoded) {
+      return { error: 'Invalid token format' };
+    }
+    
+    // Extract key parts for analysis
+    const header = decoded.header || {};
+    const payload = decoded.payload || {};
+    
+    // Check for critical fields
+    const analysis = {
+      header: {
+        ...header,
+        isValid: !!(header.alg && header.typ && header.kid)
+      },
+      payload: {
+        ...payload,
+        isValid: !!(payload.aud && payload.iss && payload.sub && payload.room)
+      },
+      tokenStructure: {
+        length: token.length,
+        parts: token.split('.').length,
+        isValidFormat: token.split('.').length === 3
+      },
+      criticalChecks: {
+        headerKidMatchesIssSub: header.kid === payload.iss && header.kid === payload.sub,
+        audienceIsJitsi: payload.aud === 'jitsi',
+        contextHasUser: !!payload.context?.user,
+        contextHasValidFeatures: payload.context?.features ? 
+          !!(typeof payload.context.features === 'object') : true // If features exists, it should be an object
+      }
+    };
+    
+    // Overall validity assessment
+    const isValidStructure = analysis.tokenStructure.isValidFormat;
+    const isValidHeader = analysis.header.isValid;
+    const isValidPayload = analysis.payload.isValid;
+    const isValidRelationship = analysis.criticalChecks.headerKidMatchesIssSub && 
+                               analysis.criticalChecks.audienceIsJitsi;
+    
+    return { 
+      decoded,
+      analysis,
+      validity: {
+        isValidStructure,
+        isValidHeader,
+        isValidPayload,
+        isValidRelationship,
+        isFullyValid: isValidStructure && isValidHeader && isValidPayload && isValidRelationship
+      }
+    };
   } catch (error) {
     return { 
       error: 'Failed to decode token',

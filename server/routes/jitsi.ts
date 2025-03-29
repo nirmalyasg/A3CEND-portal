@@ -3,6 +3,15 @@ import { generateJitsiToken, analyzeJwtToken } from '../utils/jitsiToken';
 
 const router = Router();
 
+// Simple debug endpoint to check server is available
+router.get('/health', (_req: Request, res: Response) => {
+  return res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    message: 'Jitsi API endpoint is working'
+  });
+});
+
 // Generate a JWT token for Jitsi meetings
 router.post('/generate-token', (req: Request, res: Response) => {
   try {
@@ -28,6 +37,15 @@ router.post('/generate-token', (req: Request, res: Response) => {
     }
 
     try {
+      // Log details about the token generation parameters
+      console.log('Token generation parameters:');
+      console.log('- Room name:', roomName);
+      console.log('- Display name:', displayName);
+      console.log('- Is host:', isHost);
+      console.log('- App ID length:', appId.length);
+      console.log('- App ID prefix:', appId.substring(0, 15) + '...');
+      console.log('- Private key length:', privateKey.length);
+      
       // Generate the JWT token
       const token = generateJitsiToken(
         appId,
@@ -37,13 +55,25 @@ router.post('/generate-token', (req: Request, res: Response) => {
         email,
         isHost
       );
-
+      
+      // Log success with minimal details
       console.log(`Successfully generated Jitsi token for room: ${roomName}, user: ${displayName}`);
+      console.log(`Token length: ${token.length}, prefix: ${token.substring(0, 15)}...`);
+      
+      // Analyze token and log its structure (but not the full token)
+      const analysis = analyzeJwtToken(token);
+      console.log('Token structure:', JSON.stringify(analysis, null, 2));
       
       return res.json({ 
         success: true, 
         token,
-        appId
+        appId,
+        // Include tokenInfo to help with debugging client-side
+        tokenInfo: {
+          length: token.length,
+          prefix: token.substring(0, 15) + '...',
+          parsed: analysis
+        }
       });
     } catch (tokenError) {
       console.error('Error in token generation function:', tokenError);

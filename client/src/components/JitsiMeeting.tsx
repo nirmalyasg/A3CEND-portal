@@ -64,6 +64,8 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         
         if (response.success && response.token) {
           console.log('Successfully fetched JWT token');
+          console.log('Token debug info:', response.tokenInfo || 'No token info available');
+          
           setJwt(response.token);
           setIsLoading(false);
         } else {
@@ -183,11 +185,32 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     
     api.addListener('videoConferenceJoinFailed', (error: any) => {
       console.error('Failed to join video conference:', error);
+      
+      // Log detailed debugging information
+      console.log('Debug Info:');
+      console.log('- Room name:', roomName);
+      console.log('- JaaS App ID length:', jaasAppId ? jaasAppId.length : 0);
+      console.log('- JaaS App ID prefix:', jaasAppId ? jaasAppId.substring(0, 15) + '...' : 'None');
+      console.log('- JWT token length:', jwt ? jwt.length : 0);
+      console.log('- JWT token prefix:', jwt ? jwt.substring(0, 15) + '...' : 'None');
+      
       setHasError(true);
-      if (error && error.toString().includes('not-allowed')) {
-        setErrorMessage('Authentication failed. You are not allowed to join this call. This is likely due to an invalid or expired JWT token.');
+      
+      if (error && typeof error.toString === 'function') {
+        const errorStr = error.toString();
+        console.log('- Error string:', errorStr);
+        
+        if (errorStr.includes('not-allowed')) {
+          setErrorMessage('Authentication failed. You are not allowed to join this call. This is likely due to an invalid or expired JWT token.');
+        } else if (errorStr.includes('connection failed')) {
+          setErrorMessage('Connection to the meeting service failed. Please check your internet connection and try again.');
+        } else if (errorStr.includes('timeout')) {
+          setErrorMessage('The connection timed out. Please check your internet connection and try again.');
+        } else {
+          setErrorMessage('Failed to join the meeting room. Error: ' + errorStr);
+        }
       } else {
-        setErrorMessage('Failed to join the meeting room. Error: ' + (error ? error.toString() : 'Unknown error'));
+        setErrorMessage('Failed to join the meeting room. Unknown error type: ' + (typeof error));
       }
     });
     
@@ -391,26 +414,34 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
         
-        <Button 
-          onClick={() => {
-            setHasError(false);
-            setIsLoading(true);
-            // The component will re-render and reinitialize
-          }} 
-          className="mt-4"
-          variant="outline"
-        >
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Retry Connection
-        </Button>
+        <div className="text-xs text-muted-foreground mb-4 p-3 bg-muted rounded-md w-full max-w-lg">
+          <p><strong>Debug Info:</strong></p>
+          <p>Room name: {roomName}</p>
+          <p>App ID available: {jaasAppId ? 'Yes' : 'No'}</p>
+          <p>JWT available: {jwt ? 'Yes' : 'No'}</p>
+          <p>JWT length: {jwt ? jwt.length : 0}</p>
+        </div>
         
-        <Button 
-          onClick={openInNewWindow}
-          className="mt-2"
-        >
-          <ExternalLink className="h-4 w-4 mr-2" />
-          Open in New Window
-        </Button>
+        <div className="flex flex-row space-x-4 mb-4">
+          <Button 
+            onClick={() => {
+              setHasError(false);
+              setIsLoading(true);
+              // The component will re-render and reinitialize
+            }} 
+            variant="outline"
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Retry Connection
+          </Button>
+          
+          <Button 
+            onClick={openInNewWindow}
+          >
+            <ExternalLink className="h-4 w-4 mr-2" />
+            Open in New Window
+          </Button>
+        </div>
         
         <Button 
           onClick={() => {
@@ -433,7 +464,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
             }
           }} 
           variant="ghost" 
-          className="mt-4"
+          className="mt-2"
         >
           Cancel and Return
         </Button>
