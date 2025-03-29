@@ -1,7 +1,7 @@
 import express, { Router, Request, Response } from 'express';
 import { db } from '../db';
-import { coachingSessions, coaches } from '@shared/schema';
-import { eq, inArray, desc } from 'drizzle-orm';
+import { coachingSessions, coaches, users } from '@shared/schema';
+import { eq, desc, and, sql } from 'drizzle-orm';
 import { requireAuth } from '../middleware/auth';
 
 export const coachingRouter = Router();
@@ -11,42 +11,37 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user.id;
     
-    // Simplified query without using the relations to avoid the map issue
-    const sessions = await db.select().from(coachingSessions)
-      .where(eq(coachingSessions.userId, userId))
-      .orderBy(desc(coachingSessions.scheduledAt));
+    // Using the direct SQL approach instead of the relationships that were causing issues
+    const sessions = await db.select({
+      session: coachingSessions,
+      coach: coaches,
+      coachUser: users
+    })
+    .from(coachingSessions)
+    .leftJoin(coaches, eq(coachingSessions.coachId, coaches.id))
+    .leftJoin(users, eq(coaches.userId, users.id))
+    .where(eq(coachingSessions.userId, userId))
+    .orderBy(desc(coachingSessions.scheduledAt));
     
-    if (!sessions) {
+    if (!sessions || sessions.length === 0) {
       return res.json({
         success: true,
         data: []
       });
     }
     
-    // Find all the coach IDs we need to fetch
-    const coachIds = [...new Set(sessions.map(s => s.coachId))];
-    
-    // Fetch coaches in a separate query
-    const coachesData = coachIds.length > 0 ? 
-      await db.query.coaches.findMany({
-        where: inArray(coaches.id, coachIds),
-        with: {
-          user: true
-        }
-      }) : [];
-    
-    // Map coaches to sessions
-    const sessionsWithCoaches = sessions.map(session => {
-      const coach = coachesData.find(c => c.id === session.coachId);
-      return {
-        ...session,
-        coach
-      };
-    });
+    // Format the response to match expected structure by client
+    const formattedSessions = sessions.map(s => ({
+      ...s.session,
+      coach: {
+        ...s.coach,
+        user: s.coachUser
+      }
+    }));
     
     return res.json({
       success: true,
-      data: sessionsWithCoaches
+      data: formattedSessions
     });
   } catch (error) {
     console.error('[Coaching] Error fetching coaching sessions:', error);
@@ -69,28 +64,41 @@ coachingRouter.get('/:id', requireAuth, async (req: Request, res: Response) => {
       });
     }
     
-    const session = await db.query.coachingSessions.findFirst({
-      where: eq(coachingSessions.id, sessionId),
-      with: {
-        coach: {
-          with: {
-            user: true
-          }
-        },
-        user: true
-      }
-    });
+    // Use the direct joins approach as with the main endpoint
+    const sessions = await db.select({
+      session: coachingSessions,
+      coach: coaches,
+      coachUser: users,
+      sessionUser: users
+    })
+    .from(coachingSessions)
+    .leftJoin(coaches, eq(coachingSessions.coachId, coaches.id))
+    .leftJoin(users.as('coachUser'), eq(coaches.userId, users.id))
+    .leftJoin(users.as('sessionUser'), eq(coachingSessions.userId, users.id))
+    .where(eq(coachingSessions.id, sessionId));
 
-    if (!session) {
+    if (!sessions || sessions.length === 0) {
       return res.status(404).json({ 
         success: false, 
         message: 'Coaching session not found' 
       });
     }
 
+    const sessionData = sessions[0];
+    
+    // Format data to match the expected structure
+    const formattedSession = {
+      ...sessionData.session,
+      coach: {
+        ...sessionData.coach,
+        user: sessionData.coachUser
+      },
+      user: sessionData.sessionUser
+    };
+
     // Check permissions - only admin or the session participants can view it
-    const userId = req.user.id;
-    if (!req.user.isAdmin && session.userId !== userId && session.coach.userId !== userId) {
+    const userId = req.user?.id;
+    if (!req.user?.isAdmin && formattedSession.userId !== userId && formattedSession.coach.userId !== userId) {
       return res.status(403).json({
         success: false,
         message: 'You don\'t have permission to view this coaching session'
@@ -99,7 +107,7 @@ coachingRouter.get('/:id', requireAuth, async (req: Request, res: Response) => {
 
     res.json({
       success: true,
-      data: session
+      data: formattedSession
     });
   } catch (error) {
     console.error('Error fetching coaching session:', error);
