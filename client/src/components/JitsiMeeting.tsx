@@ -1,10 +1,11 @@
-import React, { useState, useRef } from 'react';
-import { JaaSMeeting } from '@jitsi/react-sdk';
+import React, { useState, useRef, ReactNode } from 'react';
+import { JaaSMeeting, JitsiMeeting as JitsiComponent } from '@jitsi/react-sdk';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
-import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw, Info } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface JitsiMeetingProps {
   roomName: string;
@@ -15,6 +16,18 @@ interface JitsiMeetingProps {
   height?: string;
   width?: string;
 }
+
+// Helper types for the Jitsi React SDK
+// Note: The email field is marked as required in the SDK
+// but we provide a default value for it when missing
+interface JitsiUserInfo {
+  displayName: string;
+  email: string;
+}
+
+// For the spinner, we use any to avoid type issues with ReactNode vs ElementType
+// The current types in @jitsi/react-sdk aren't fully aligned with React 18+
+type JitsiSpinner = any;
 
 const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   roomName,
@@ -33,12 +46,13 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   const [participantNames, setParticipantNames] = useState<string[]>([]);
   const apiRef = useRef<any>(null);
   const { toast } = useToast();
+  const [connectionMode, setConnectionMode] = useState<'jaas' | 'free'>('jaas');
 
   // Get the JaaS App ID from environment variables
   const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
   const jwt = import.meta.env.VITE_JAAS_JWT as string || undefined;
 
-  // JaaS configuration
+  // Common configuration for both JaaS and free Jitsi versions
   const configOverwrite = {
     prejoinPageEnabled: false,
     disableDeepLinking: true,
@@ -64,6 +78,22 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       'security', 'toggle-camera'
     ]
   };
+
+  // User info object compatible with both JitsiMeeting and JaaSMeeting
+  // Making sure email is always present to satisfy type requirements
+  const userInfo: JitsiUserInfo = { 
+    displayName, 
+    // Provide a default email if the displayName is not an email
+    email: displayName.includes('@') ? displayName : `${displayName.toLowerCase().replace(/\s+/g, '.')}@example.com`
+  };
+
+  // Define the spinner component
+  const spinner: JitsiSpinner = (
+    <div className="flex flex-col items-center justify-center">
+      <Loader2 className="h-10 w-10 animate-spin mb-4 text-blue-600" />
+      <p className="text-lg font-medium">Loading meeting room...</p>
+    </div>
+  );
 
   const handleApiReady = (api: any) => {
     console.log('Jitsi API is ready');
@@ -213,19 +243,94 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
   };
 
-  // Show an error if we don't have the required JaaS App ID
-  if (!jaasAppId) {
+  // Warning about missing JaaS App ID
+  const JaasWarning = () => (
+    <Alert variant="default" className="mb-4">
+      <Info className="h-4 w-4" />
+      <AlertTitle>JaaS Configuration Notice</AlertTitle>
+      <AlertDescription>
+        No JaaS App ID configured. Using the free Jitsi Meet instance. For production use,
+        we recommend configuring Jitsi as a Service (JaaS).
+      </AlertDescription>
+    </Alert>
+  );
+
+  const FallbackOptions = () => (
+    <div className="mb-4">
+      <Tabs defaultValue="jaas" onValueChange={(v) => setConnectionMode(v as 'jaas' | 'free')}>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="jaas">Jitsi as a Service (JaaS)</TabsTrigger>
+          <TabsTrigger value="free">Free Jitsi Meet</TabsTrigger>
+        </TabsList>
+        <TabsContent value="jaas" className="mt-2">
+          <Alert>
+            <AlertTitle>Using JaaS (Recommended)</AlertTitle>
+            <AlertDescription>
+              For production use, JaaS offers better quality, reliability and features.
+              {!jaasAppId && " However, you need to configure VITE_JAAS_APP_ID first."}
+            </AlertDescription>
+          </Alert>
+        </TabsContent>
+        <TabsContent value="free" className="mt-2">
+          <Alert>
+            <AlertTitle>Using Free Jitsi Meet</AlertTitle>
+            <AlertDescription>
+              The free version has limited features and reliability. Suitable for testing but not recommended for production.
+            </AlertDescription>
+          </Alert>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+
+  // Open in new window as a fallback
+  const openInNewWindow = () => {
+    let url = '';
+    if (connectionMode === 'jaas' && jaasAppId) {
+      url = `https://8x8.vc/${jaasAppId}/${roomName}`;
+    } else {
+      url = `https://meet.jit.si/${roomName}`;
+    }
+    window.open(url, '_blank');
+  };
+
+  if (hasError) {
     return (
-      <div className="flex flex-col space-y-4" style={{ height }}>
-        <Alert variant="destructive">
+      <div className="flex flex-col items-center justify-center" style={{ height }}>
+        <Alert variant="destructive" className="mb-4">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Configuration Error</AlertTitle>
-          <AlertDescription>
-            Missing JaaS App ID. Please configure the VITE_JAAS_APP_ID environment variable.
-          </AlertDescription>
+          <AlertTitle>Connection Error</AlertTitle>
+          <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
-        <Button onClick={onClose} variant="ghost" className="mt-4">
-          Return
+        
+        <FallbackOptions />
+        
+        <Button 
+          onClick={() => {
+            setHasError(false);
+            setIsLoading(true);
+            // The component will re-render and reinitialize
+          }} 
+          className="mt-4"
+          variant="outline"
+        >
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Retry Connection
+        </Button>
+        
+        <Button 
+          onClick={openInNewWindow}
+          className="mt-2"
+        >
+          Open in New Window
+        </Button>
+        
+        <Button 
+          onClick={onClose} 
+          variant="ghost" 
+          className="mt-4"
+        >
+          Cancel and Return
         </Button>
       </div>
     );
@@ -241,49 +346,11 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         </div>
       )}
 
-      {hasError && (
-        <div className="flex flex-col items-center justify-center" style={{ height }}>
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Connection Error</AlertTitle>
-            <AlertDescription>{errorMessage}</AlertDescription>
-          </Alert>
-          
-          <Button 
-            onClick={() => {
-              setHasError(false);
-              setIsLoading(true);
-              // The component will re-render and reinitialize
-            }} 
-            className="mt-4"
-            variant="outline"
-          >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Retry Connection
-          </Button>
-          
-          <Button 
-            onClick={() => {
-              // Open in new window as a fallback
-              const url = `https://8x8.vc/${jaasAppId}/${roomName}`;
-              window.open(url, '_blank');
-            }}
-            className="mt-2"
-          >
-            Open in New Window
-          </Button>
-          
-          <Button 
-            onClick={onClose} 
-            variant="ghost" 
-            className="mt-4"
-          >
-            Cancel and Return
-          </Button>
-        </div>
-      )}
+      {/* Show warning if using free version */}
+      {connectionMode === 'free' && !isLoading && <JaasWarning />}
 
-      {!hasError && (
+      {/* Use JaaS component if App ID is available and mode is jaas */}
+      {connectionMode === 'jaas' && jaasAppId && (
         <div style={{ display: isLoading ? 'none' : 'block', height }}>
           <JaaSMeeting
             appId={jaasAppId}
@@ -291,7 +358,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
             jwt={jwt}
             configOverwrite={configOverwrite}
             interfaceConfigOverwrite={interfaceConfigOverwrite}
-            userInfo={{ displayName }}
+            userInfo={userInfo}
             onApiReady={handleApiReady}
             onReadyToClose={handleReadyToClose}
             getIFrameRef={(iframeRef) => {
@@ -300,43 +367,67 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
                 iframeRef.style.width = width;
               }
             }}
-            spinner={
-              <div className="flex flex-col items-center justify-center">
-                <Loader2 className="h-10 w-10 animate-spin mb-4 text-blue-600" />
-                <p className="text-lg font-medium">Loading meeting room...</p>
-              </div>
-            }
+            spinner={spinner}
           />
         </div>
       )}
 
-      {!isLoading && !hasError && (
-        <div className="flex flex-row space-x-2 justify-end">
-          {isHost && (
-            <>
-              <Button 
-                onClick={toggleTranscription}
-                variant={isRecording ? "destructive" : "default"}
-              >
-                {isRecording ? 'Stop Transcription' : 'Start Transcription'}
-              </Button>
-              
-              <Button onClick={saveTranscript} disabled={!transcriptText.trim()}>
-                Save Transcript
-              </Button>
-              
-              <Button onClick={saveManualTranscript} variant="outline">
-                Manual Transcript
-              </Button>
-            </>
+      {/* Use free version if in free mode or if JaaS App ID is missing */}
+      {(connectionMode === 'free' || (connectionMode === 'jaas' && !jaasAppId)) && (
+        <div style={{ display: isLoading ? 'none' : 'block', height }}>
+          <JitsiComponent
+            domain="meet.jit.si"
+            roomName={roomName}
+            configOverwrite={configOverwrite}
+            interfaceConfigOverwrite={interfaceConfigOverwrite}
+            userInfo={userInfo}
+            onApiReady={handleApiReady}
+            onReadyToClose={handleReadyToClose}
+            getIFrameRef={(iframeRef) => {
+              if (iframeRef) {
+                iframeRef.style.height = height;
+                iframeRef.style.width = width;
+              }
+            }}
+            spinner={spinner}
+          />
+        </div>
+      )}
+
+      {!isLoading && (
+        <div className="flex flex-col space-y-4">
+          {/* Fallback options if JaaS App ID is missing */}
+          {(!jaasAppId && connectionMode === 'jaas') && (
+            <FallbackOptions />
           )}
           
-          <Button onClick={() => {
-            if (apiRef.current) apiRef.current.executeCommand('hangup');
-            onClose();
-          }} variant="destructive">
-            End Meeting
-          </Button>
+          <div className="flex flex-row space-x-2 justify-end">
+            {isHost && (
+              <>
+                <Button 
+                  onClick={toggleTranscription}
+                  variant={isRecording ? "destructive" : "default"}
+                >
+                  {isRecording ? 'Stop Transcription' : 'Start Transcription'}
+                </Button>
+                
+                <Button onClick={saveTranscript} disabled={!transcriptText.trim()}>
+                  Save Transcript
+                </Button>
+                
+                <Button onClick={saveManualTranscript} variant="outline">
+                  Manual Transcript
+                </Button>
+              </>
+            )}
+            
+            <Button onClick={() => {
+              if (apiRef.current) apiRef.current.executeCommand('hangup');
+              onClose();
+            }} variant="destructive">
+              End Meeting
+            </Button>
+          </div>
         </div>
       )}
     </div>
