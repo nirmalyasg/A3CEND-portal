@@ -331,23 +331,23 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout>
-      <div className="px-4 pt-2 pb-4 h-[calc(100vh-4rem)] overflow-hidden bg-slate-50">
-        <div className="flex items-center justify-between mb-2 bg-gradient-to-r from-blue-50 to-indigo-50 p-2 rounded-lg shadow-sm border border-blue-100">
+      <div className="px-2 h-[calc(100vh-3rem)] overflow-hidden bg-slate-50">
+        <div className="flex items-center justify-between bg-gradient-to-r from-blue-50 to-indigo-50 py-1 px-2 mb-1 rounded-lg shadow-sm border border-blue-100">
           <div className="flex items-center">
-            <Button asChild variant="ghost" size="sm" className="mr-2 hover:bg-blue-100 h-8 px-2">
+            <Button asChild variant="ghost" size="sm" className="mr-1 hover:bg-blue-100 h-6 px-1">
               <Link to="/coaching/sessions">
-                <ArrowLeft className="mr-1 h-4 w-4" />
+                <ArrowLeft className="mr-0.5 h-3 w-3" />
                 Back
               </Link>
             </Button>
-            <div>
-              <h1 className="text-lg font-bold text-primary">{session.topic || 'Coaching Session'}</h1>
-              <div className="text-xs text-muted-foreground flex items-center">
-                <Calendar className="h-3 w-3 mr-1" />
+            <div className="ml-1">
+              <h1 className="text-sm font-bold text-primary leading-tight">{session.topic || 'Coaching Session'}</h1>
+              <div className="text-xs text-muted-foreground flex items-center text-[10px]">
+                <Calendar className="h-2.5 w-2.5 mr-0.5" />
                 {format(new Date(session.scheduledAt), "PPP")}
-                <Clock className="h-3 w-3 ml-2 mr-1" />
+                <Clock className="h-2.5 w-2.5 ml-1 mr-0.5" />
                 {format(new Date(session.scheduledAt), "p")}
-                <span className="mx-1">•</span>
+                <span className="mx-0.5">•</span>
                 {session.duration} min
               </div>
             </div>
@@ -355,7 +355,7 @@ export default function CoachingSessionPage() {
           <Button 
             variant="default" 
             size="sm" 
-            className="bg-red-500 hover:bg-red-600 text-white font-medium px-3 h-8"
+            className="bg-red-500 hover:bg-red-600 text-white font-medium text-xs h-6 px-2"
             onClick={() => {
               if (confirm("Are you sure you want to end this meeting?")) {
                 window.location.href = "/coaching/sessions";
@@ -366,7 +366,7 @@ export default function CoachingSessionPage() {
           </Button>
         </div>
 
-        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-7rem)] overflow-hidden rounded-lg shadow-md border border-gray-200">
+        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-4.5rem)] overflow-hidden rounded-lg shadow-md border border-gray-200">
           {/* Meeting panel */}
           <ResizablePanel defaultSize={75} minSize={60}>
             <div className="h-full relative overflow-hidden rounded-l-lg bg-white">
@@ -421,16 +421,16 @@ export default function CoachingSessionPage() {
 
           {/* Notes panel */}
           <ResizablePanel defaultSize={30} minSize={25}>
-            <div className="h-full p-4 overflow-hidden bg-gray-50 rounded-r-lg">
-              <div className="flex justify-between items-center mb-4 pb-2 border-b border-blue-100">
+            <div className="h-full p-2 overflow-hidden bg-gray-50 rounded-r-lg">
+              <div className="flex justify-between items-center mb-2 pb-1 border-b border-blue-100">
                 <div className="flex items-center">
-                  <FileText className="h-4 w-4 mr-2 text-primary" />
-                  <h3 className="text-lg font-semibold text-primary">Session Notes</h3>
+                  <FileText className="h-3 w-3 mr-1 text-primary" />
+                  <h3 className="text-sm font-semibold text-primary">Session Notes</h3>
                 </div>
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="text-xs px-2 py-1 h-7 hover:bg-blue-50 border-blue-100"
+                  className="text-xs px-1.5 py-0 h-5 hover:bg-blue-50 border-blue-100"
                   onClick={() => {
                     const notesPanel = document.querySelector('.whitespace-pre-wrap');
                     if (notesPanel) {
@@ -462,8 +462,8 @@ export default function CoachingSessionPage() {
                     }
                   }}
                 >
-                  <Copy className="h-3.5 w-3.5 mr-1.5" />
-                  Copy All
+                  <Copy className="h-2.5 w-2.5 mr-0.5" />
+                  Copy
                 </Button>
               </div>
               <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
