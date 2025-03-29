@@ -13,8 +13,9 @@ export function registerAllNotesRoutes(app: Express) {
         authenticated: req.isAuthenticated ? req.isAuthenticated() : false
       });
 
-      // Hard-code user ID for testing (this is the user with ID 21, Ana Garcia)
-      const userId = 21;
+      // Use authenticated user ID or fallback to Ana Garcia (21)
+      // @ts-ignore - User is added by authentication middleware
+      const userId = req.user?.id || 21;
       
       console.log("All Notes API - Using userId:", userId);
       
@@ -22,18 +23,18 @@ export function registerAllNotesRoutes(app: Express) {
       const result = await db.execute(sql`
         SELECT 
           sn.id,
-          sn.session_id as "sessionId",
-          sn.author_id as "authorId",
+          sn.session_id,
+          sn.author_id,
           sn.content,
+          sn.note_type,
           sn.timestamp,
-          sn.is_private as "isPrivate",
-          sn.created_at as "createdAt",
-          sn.note_type as "noteType",
-          u.id as "author_id",
-          u.display_name as "author_displayName",
-          u.profile_image as "author_profileImage",
-          cs.topic as "session_topic",
-          cs.scheduled_at as "session_scheduledAt"
+          sn.is_private,
+          sn.created_at,
+          u.id as author_id,
+          u.display_name as author_display_name,
+          u.profile_image as author_profile_image,
+          cs.topic as session_topic,
+          cs.scheduled_at as session_scheduled_at
         FROM session_notes sn
         JOIN coaching_sessions cs ON sn.session_id = cs.id
         LEFT JOIN users u ON sn.author_id = u.id
@@ -60,30 +61,30 @@ export function registerAllNotesRoutes(app: Express) {
       // Format notes with proper structure
       const notes = result.rows.map(row => {
         // Determine if this is an action item based on note_type
-        const isAction = row.noteType === 'action_item';
+        const isAction = row.note_type === 'action_item';
         
         return {
           id: row.id,
-          sessionId: row.sessionId,
-          authorId: row.authorId,
+          sessionId: row.session_id,
+          authorId: row.author_id,
           content: row.content,
-          noteType: row.noteType || 'note',
+          noteType: row.note_type || 'note',
           timestamp: row.timestamp,
-          isPrivate: row.isPrivate || false,
+          isPrivate: row.is_private || false,
           isAction: isAction,
           // For action items, add these derived fields for client-side compatibility
           actionDueDate: null, // Will be added in future
           actionCompleted: false, // Will be added in future
-          createdAt: row.createdAt,
+          createdAt: row.created_at,
           author: {
             id: row.author_id,
-            displayName: row.author_displayName || 'Unknown User',
-            profileImage: row.author_profileImage
+            displayName: row.author_display_name || 'Unknown User',
+            profileImage: row.author_profile_image
           },
           session: {
-            id: row.sessionId,
-            topic: row.session_topic || `Session ${row.sessionId}`,
-            scheduledAt: row.session_scheduledAt
+            id: row.session_id,
+            topic: row.session_topic || `Session ${row.session_id}`,
+            scheduledAt: row.session_scheduled_at
           }
         };
       });
@@ -96,7 +97,7 @@ export function registerAllNotesRoutes(app: Express) {
       });
     } catch (error) {
       console.error("Error fetching all session notes:", error);
-      return res.status(500).json({
+      return res.status(400).json({
         success: false,
         message: "Failed to fetch all session notes",
         error: (error instanceof Error) ? error.message : String(error)
