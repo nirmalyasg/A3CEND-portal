@@ -20,27 +20,38 @@ router.post('/generate-token', (req: Request, res: Response) => {
     const privateKey = process.env.VITE_JAAS_JWT;
     
     if (!appId || !privateKey) {
+      console.error('Jitsi configuration missing. Environment variables not set properly.');
       return res.status(500).json({ 
         success: false, 
         error: 'Jitsi configuration missing. Please set VITE_JAAS_APP_ID and VITE_JAAS_JWT environment variables.' 
       });
     }
 
-    // Generate the JWT token
-    const token = generateJitsiToken(
-      appId,
-      privateKey,
-      roomName,
-      displayName,
-      email,
-      isHost
-    );
+    try {
+      // Generate the JWT token
+      const token = generateJitsiToken(
+        appId,
+        privateKey,
+        roomName,
+        displayName,
+        email,
+        isHost
+      );
 
-    return res.json({ 
-      success: true, 
-      token,
-      appId
-    });
+      console.log(`Successfully generated Jitsi token for room: ${roomName}, user: ${displayName}`);
+      
+      return res.json({ 
+        success: true, 
+        token,
+        appId
+      });
+    } catch (tokenError) {
+      console.error('Error in token generation function:', tokenError);
+      return res.status(500).json({ 
+        success: false, 
+        error: tokenError instanceof Error ? tokenError.message : 'Failed to generate secure token'
+      });
+    }
   } catch (error) {
     console.error('Error generating Jitsi token:', error);
     return res.status(500).json({ 

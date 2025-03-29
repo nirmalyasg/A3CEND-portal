@@ -49,6 +49,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     const fetchJwtToken = async () => {
       try {
         setIsLoading(true);
+        setHasError(false); // Reset error state on new attempt
         
         const response = await apiRequest('/api/jitsi/generate-token', {
           method: 'POST',
@@ -63,18 +64,47 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         if (response.success && response.token) {
           console.log('Successfully fetched JWT token');
           setJwt(response.token);
+          setIsLoading(false);
         } else {
+          console.error('Error in JWT response:', response);
           throw new Error(response.error || 'Failed to generate JWT token');
         }
       } catch (error) {
         console.error('Error fetching JWT token:', error);
         setHasError(true);
-        setErrorMessage('Failed to generate authentication token for the meeting. Please try again.');
+        setIsLoading(false);
+        
+        // Check for common error types and provide helpful messages
+        if (error instanceof Error) {
+          if (error.message.includes('administrator command') || 
+              error.message.includes('terminating connection')) {
+            setErrorMessage('Database connection issue. Please wait a moment and try again.');
+          } else if (error.message.includes('network') || error.message.includes('failed to fetch')) {
+            setErrorMessage('Network connection issue. Please check your internet connection and try again.');
+          } else {
+            setErrorMessage(`Failed to generate authentication token: ${error.message}`);
+          }
+        } else {
+          setErrorMessage('Failed to generate authentication token for the meeting. Please try again.');
+        }
+        
+        // Add retry after 5 seconds for certain error types
+        if (error instanceof Error && 
+           (error.message.includes('administrator command') || 
+            error.message.includes('terminating connection'))) {
+          setTimeout(() => {
+            toast({
+              title: "Retrying connection",
+              description: "Attempting to reconnect...",
+            });
+            fetchJwtToken();
+          }, 5000);
+        }
       }
     };
     
     fetchJwtToken();
-  }, [roomName, displayName, isHost]);
+  }, [roomName, displayName, isHost, toast]);
 
   // JaaS configuration
   const configOverwrite = {
