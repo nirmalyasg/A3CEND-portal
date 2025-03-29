@@ -9,6 +9,16 @@ import { ClientSecretCredential } from '@azure/identity';
 /**
  * Creates an authenticated Microsoft Graph client using Azure credentials
  */
+/**
+ * The configured user ID for Microsoft Graph API.
+ * This should be the UUID of a user in your organization who has created the meeting
+ * or you can use the value "me" if the API allows it and properly configured.
+ */
+const GRAPH_USER_ID = 'me';
+
+/**
+ * Creates an authenticated Microsoft Graph client using Azure credentials
+ */
 function createGraphClient() {
   try {
     // Get authentication credentials from environment variables
@@ -22,7 +32,6 @@ function createGraphClient() {
     
     console.log(`Authenticating with Azure AD - Tenant: ${tenantId.substring(0, 5)}... Client: ${clientId.substring(0, 5)}...`);
     
-    // Create a ClientSecretCredential using the Azure AD app registration
     // Make sure the client secret is properly formatted - remove any whitespace and quotes
     let cleanedClientSecret = clientSecret.trim();
     // Remove quotes if they were accidentally included
@@ -64,8 +73,9 @@ export async function getMeetingTranscripts(meetingId: string) {
     const client = createGraphClient();
     
     // Use Graph API to get all transcripts for the specified meeting
+    // For application permissions, we use /onlineMeetings endpoint directly
     const transcripts = await client
-      .api(`/users/me/onlineMeetings/${meetingId}/transcripts`)
+      .api(`/onlineMeetings/${meetingId}/transcripts`)
       .get();
     
     return transcripts;
@@ -86,8 +96,9 @@ export async function getTranscriptContent(transcriptId: string, meetingId: stri
     const client = createGraphClient();
     
     // Use Graph API to get the content of a specific transcript
+    // For application permissions, we use /onlineMeetings endpoint directly
     const transcriptContent = await client
-      .api(`/users/me/onlineMeetings/${meetingId}/transcripts/${transcriptId}/content`)
+      .api(`/onlineMeetings/${meetingId}/transcripts/${transcriptId}/content`)
       .get();
     
     return transcriptContent;

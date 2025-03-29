@@ -1,0 +1,65 @@
+Error fetching transcripts for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19NekF3WlRKaFkyRXROelppWlMwME9URmtMV0pqWldJdE16Y3hObUptT1dGbU1HUmpAdGhyZWFkLnYy: GraphError: userId must be a GUID.
+    at new GraphError (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphError.ts:63:3)
+    at Function.GraphErrorHandler.constructErrorFromResponse (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:77:18)
+    at Function.<anonymous> (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:104:31)
+    at step (/home/runner/workspace/node_modules/tslib/tslib.js:196:27)
+    at Object.next (/home/runner/workspace/node_modules/tslib/tslib.js:177:57)
+    at /home/runner/workspace/node_modules/tslib/tslib.js:170:75
+    at new Promise (<anonymous>)
+    at Object.__awaiter (/home/runner/workspace/node_modules/tslib/tslib.js:166:16)
+    at Function.GraphErrorHandler.getError (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:101:65)
+    at GraphRequest.<anonymous> (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphRequest.ts:391:55)
+    at step (/home/runner/workspace/node_modules/tslib/tslib.js:196:27)
+    at Object.throw (/home/runner/workspace/node_modules/tslib/tslib.js:177:57)
+    at rejected (/home/runner/workspace/node_modules/tslib/tslib.js:168:69)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {
+  statusCode: 400,
+  code: 'BadRequest',
+  requestId: 'fe4e6424-39db-4db9-a912-5a2ba0b60800',
+  date: 2025-03-29T13:05:40.000Z,
+  body: '{"code":"BadRequest","message":"userId must be a GUID.","innerError":{"date":"2025-03-29T13:05:40","request-id":"fe4e6424-39db-4db9-a912-5a2ba0b60800","client-request-id":"a8e39cf3-5f9f-e08d-be04-0cc455464107"}}',
+  headers: Headers {
+    'transfer-encoding': 'chunked',
+    'content-type': 'application/json',
+    'content-encoding': 'gzip',
+    vary: 'Accept-Encoding',
+    'strict-transport-security': 'max-age=31536000',
+    'request-id': 'fe4e6424-39db-4db9-a912-5a2ba0b60800',
+    'client-request-id': 'a8e39cf3-5f9f-e08d-be04-0cc455464107',
+    'x-ms-ags-diagnostic': '{"ServerInfo":{"DataCenter":"West US 2","Slice":"E","Ring":"4","ScaleUnit":"002","RoleInstance":"MWH0EPF0005A6B6"}}',
+    date: 'Sat, 29 Mar 2025 13:05:40 GMT'
+  }
+}
+Error checking transcript availability for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19NekF3WlRKaFkyRXROelppWlMwME9URmtMV0pqWldJdE16Y3hObUptT1dGbU1HUmpAdGhyZWFkLnYy: GraphError: userId must be a GUID.
+    at new GraphError (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphError.ts:63:3)
+    at Function.GraphErrorHandler.constructErrorFromResponse (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:77:18)
+    at Function.<anonymous> (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:104:31)
+    at step (/home/runner/workspace/node_modules/tslib/tslib.js:196:27)
+    at Object.next (/home/runner/workspace/node_modules/tslib/tslib.js:177:57)
+    at /home/runner/workspace/node_modules/tslib/tslib.js:170:75
+    at new Promise (<anonymous>)
+    at Object.__awaiter (/home/runner/workspace/node_modules/tslib/tslib.js:166:16)
+    at Function.GraphErrorHandler.getError (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphErrorHandler.ts:101:65)
+    at GraphRequest.<anonymous> (/home/runner/workspace/node_modules/@microsoft/microsoft-graph-client/src/GraphRequest.ts:391:55)
+    at step (/home/runner/workspace/node_modules/tslib/tslib.js:196:27)
+    at Object.throw (/home/runner/workspace/node_modules/tslib/tslib.js:177:57)
+    at rejected (/home/runner/workspace/node_modules/tslib/tslib.js:168:69)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {
+  statusCode: 400,
+  code: 'BadRequest',
+  requestId: 'fe4e6424-39db-4db9-a912-5a2ba0b60800',
+  date: 2025-03-29T13:05:40.000Z,
+  body: '{"code":"BadRequest","message":"userId must be a GUID.","innerError":{"date":"2025-03-29T13:05:40","request-id":"fe4e6424-39db-4db9-a912-5a2ba0b60800","client-request-id":"a8e39cf3-5f9f-e08d-be04-0cc455464107"}}',
+  headers: Headers {
+    'transfer-encoding': 'chunked',
+    'content-type': 'application/json',
+    'content-encoding': 'gzip',
+    vary: 'Accept-Encoding',
+    'strict-transport-security': 'max-age=31536000',
+    'request-id': 'fe4e6424-39db-4db9-a912-5a2ba0b60800',
+    'client-request-id': 'a8e39cf3-5f9f-e08d-be04-0cc455464107',
+    'x-ms-ags-diagnostic': '{"ServerInfo":{"DataCenter":"West US 2","Slice":"E","Ring":"4","ScaleUnit":"002","RoleInstance":"MWH0EPF0005A6B6"}}',
+    date: 'Sat, 29 Mar 2025 13:05:40 GMT'
+  }
+}
+1:05:40 PM [express] GET /api/transcripts/check/2 304 in 496ms :: {"success":true,"hasTranscript":fa…
