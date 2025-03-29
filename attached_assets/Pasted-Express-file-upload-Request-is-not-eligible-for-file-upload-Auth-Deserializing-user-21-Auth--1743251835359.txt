@@ -1,0 +1,53 @@
+Express-file-upload: Request is not eligible for file upload!
+[Auth] Deserializing user: 21
+[Auth] User deserialized successfully: 21
+Error creating Microsoft Graph client: Error: Missing Azure AD credentials in environment variables
+    at createGraphClient (/home/runner/workspace/server/utils/teams-transcript.ts:20:13)
+    at getMeetingTranscripts (/home/runner/workspace/server/utils/teams-transcript.ts:52:20)
+    at checkTranscriptAvailability (/home/runner/workspace/server/utils/teams-transcript.ts:133:31)
+    at <anonymous> (/home/runner/workspace/server/routes/transcript-routes.ts:82:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+Error fetching transcripts for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19ZalUwTlRFMU1HVXROR1JsTUMwMFkySXdMV0poTkRjdE9UWXpaR1E1TURFNU0yRTBAdGhyZWFkLnYy: Error: Missing Azure AD credentials in environment variables
+    at createGraphClient (/home/runner/workspace/server/utils/teams-transcript.ts:20:13)
+    at getMeetingTranscripts (/home/runner/workspace/server/utils/teams-transcript.ts:52:20)
+    at checkTranscriptAvailability (/home/runner/workspace/server/utils/teams-transcript.ts:133:31)
+    at <anonymous> (/home/runner/workspace/server/routes/transcript-routes.ts:82:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+Error checking transcript availability for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19ZalUwTlRFMU1HVXROR1JsTUMwMFkySXdMV0poTkRjdE9UWXpaR1E1TURFNU0yRTBAdGhyZWFkLnYy: Error: Missing Azure AD credentials in environment variables
+    at createGraphClient (/home/runner/workspace/server/utils/teams-transcript.ts:20:13)
+    at getMeetingTranscripts (/home/runner/workspace/server/utils/teams-transcript.ts:52:20)
+    at checkTranscriptAvailability (/home/runner/workspace/server/utils/teams-transcript.ts:133:31)
+    at <anonymous> (/home/runner/workspace/server/routes/transcript-routes.ts:82:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+12:36:27 PM [express] GET /api/transcripts/check/3 304 in 60ms :: {"success":true,"hasTranscript":fal…
+[Auth] Deserializing user: 21
+[Auth] User deserialized successfully: 21
+Request debug: {
+  path: '/api/transcripts/check/3',
+  hasSession: true,
+  isAuthenticated: true,
+  sessionID: 'a6cJDJ_UzPCRn7bYVe9quhi8gEd043rM',
+  user: { id: 21 }
+}
+Express-file-upload: Request is not eligible for file upload!
+[Auth] Deserializing user: 21
+[Auth] User deserialized successfully: 21
+Error creating Microsoft Graph client: Error: Missing Azure AD credentials in environment variables
+    at createGraphClient (/home/runner/workspace/server/utils/teams-transcript.ts:20:13)
+    at getMeetingTranscripts (/home/runner/workspace/server/utils/teams-transcript.ts:52:20)
+    at checkTranscriptAvailability (/home/runner/workspace/server/utils/teams-transcript.ts:133:31)
+    at <anonymous> (/home/runner/workspace/server/routes/transcript-routes.ts:82:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+Error fetching transcripts for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19ZalUwTlRFMU1HVXROR1JsTUMwMFkySXdMV0poTkRjdE9UWXpaR1E1TURFNU0yRTBAdGhyZWFkLnYy: Error: Missing Azure AD credentials in environment variables
+    at createGraphClient (/home/runner/workspace/server/utils/teams-transcript.ts:20:13)
+    at getMeetingTranscripts (/home/runner/workspace/server/utils/teams-transcript.ts:52:20)
+    at checkTranscriptAvailability (/home/runner/workspace/server/utils/teams-transcript.ts:133:31)
+    at <anonymous> (/home/runner/workspace/server/routes/transcript-routes.ts:82:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+Error checking transcript availability for meeting MSo5Zjc5ZDQwNi1lZTQ4LTRlZTUtODVlZC01YzYzMGVlYjcxZmUqMCoqMTk6bWVldGluZ19ZalUwTlRFMU1HVXROR1JsTUMwMFkySXdMV0poTkRjdE9UWXpaR1E1TURFNU0yRTBAdGhyZWFkLnYy: Error: Missing Azure AD credentials in environment variables
+    at createGraphClient (/home/runner/workspace/server/utils/teams-transcript.ts:20:13)
+    at getMeetingTranscripts (/home/runner/workspace/server/utils/teams-transcript.ts:52:20)
+    at checkTranscriptAvailability (/home/runner/workspace/server/utils/teams-transcript.ts:133:31)
+    at <anonymous> (/home/runner/workspace/server/routes/transcript-routes.ts:82:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+12:36:58 PM [express] GET /api/transcripts/check/3 304 in 71ms :: {"success":true,"hasTranscript":fal…

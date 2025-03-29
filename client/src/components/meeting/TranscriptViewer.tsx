@@ -50,7 +50,7 @@ export function TranscriptViewer({ sessionId }: TranscriptViewerProps) {
       const response = await apiRequest(`/api/transcripts/check/${sessionId}`);
       return response;
     },
-    refetchInterval: (data) => (data?.hasTranscript ? false : 30000),
+    refetchInterval: (data: any) => (data?.hasTranscript ? false : 30000),
     refetchIntervalInBackground: true,
   });
 
