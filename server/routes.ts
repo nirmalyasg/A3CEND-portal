@@ -386,6 +386,9 @@ export function registerRoutes(app: Express): Server {
   // Register all notes routes for the notes dashboard
   registerAllNotesRoutes(app);
   
+  // Register action item routes for completing/uncompleting action items
+  app.use("/api/notes", actionItemRouter);
+  
   // Direct endpoint for accessing notes without authentication
   app.get("/api/direct-notes", async (_req, res) => {
     try {
@@ -453,9 +456,6 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
-  
-  // Mount action item routes for managing action completion
-  app.use("/api/notes", actionItemRouter);
   
   // Register Jitsi token generation routes
   app.use("/api/jitsi", jitsiRouter);

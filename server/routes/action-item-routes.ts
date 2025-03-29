@@ -21,12 +21,12 @@ router.patch("/:id/complete", async (req, res) => {
     
     // Update the action_completed status in the database
     const result = await db.execute(
-      sql.raw(`
+      sql`
         UPDATE session_notes
-        SET action_completed = $1
-        WHERE id = $2
+        SET action_completed = ${completed}
+        WHERE id = ${id}
         RETURNING id, action_completed, note_type, content
-      `), [completed, id]);
+      `);
     
     const updatedNote = result.rows[0];
     console.log("Updated action item:", updatedNote);
