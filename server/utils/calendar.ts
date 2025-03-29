@@ -209,11 +209,24 @@ export async function sendCalendarInvite(
 
     // Get all attendee emails as a comma-separated list for To field
     const allAttendees = event.attendees.map(a => a.email).join(", ");
-    console.log(`Sending calendar invites to: ${allAttendees}`);
+    console.log(`==== EMAIL DEBUG INFO START ====`);
+    console.log(`Attempting to send calendar invites to: ${allAttendees}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>`);
+    console.log(`SMTP Config:`, {
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT,
+      user: process.env.SMTP_USER,
+      passProvided: Boolean(process.env.SMTP_PASS)
+    });
     
     // More detailed logging of attendees
     console.log('Calendar attendees details:', event.attendees.map(a => `${a.name} <${a.email}>`));
+    console.log(`Calendar Event Title: ${event.title}`);
+    console.log(`Calendar Event Start: ${event.startTime}`);
+    console.log(`Calendar Event End: ${event.endTime}`);
+    console.log(`Calendar Event Location: ${event.location}`);
+    console.log(`Calendar Event URL: ${event.url || "Not available"}`);
+    console.log(`==== EMAIL DEBUG INFO END ====`);
 
     // Send email with calendar attachment
     try {
@@ -276,7 +289,14 @@ This invitation has been sent from the Learning Management System.
       const info = await transporter.sendMail(mailOptions);
       
       // Log but avoid direct property access in case info structure changes
-      console.log("Calendar invite email sent successfully:", info);
+      console.log("==== EMAIL SENT SUCCESSFULLY ====");
+      console.log("Calendar invite email details:", JSON.stringify({
+        messageId: info.messageId,
+        accepted: info.accepted,
+        rejected: info.rejected,
+        response: info.response,
+        envelope: info.envelope
+      }, null, 2));
 
       return {
         success: true,
