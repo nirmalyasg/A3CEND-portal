@@ -816,11 +816,30 @@ export class DatabaseStorage implements IStorage {
 
   async getCoach(id: number): Promise<Coach | undefined> {
     const [coach] = await db.select().from(coaches).where(eq(coaches.id, id));
-    return coach;
+    
+    if (!coach) return undefined;
+    
+    // Ensure arrays are properly formatted
+    return {
+      ...coach,
+      certifications: Array.isArray(coach.certifications) ? coach.certifications : [],
+      expertiseAreas: Array.isArray(coach.expertiseAreas) ? coach.expertiseAreas : [],
+      languages: Array.isArray(coach.languages) ? coach.languages : []
+    };
   }
 
   async getAllCoaches(): Promise<Coach[]> {
-    return db.select().from(coaches);
+    const allCoaches = await db.select().from(coaches);
+    
+    // Process arrays to ensure they're properly formatted
+    return allCoaches.map(coach => {
+      return {
+        ...coach,
+        certifications: Array.isArray(coach.certifications) ? coach.certifications : [],
+        expertiseAreas: Array.isArray(coach.expertiseAreas) ? coach.expertiseAreas : [],
+        languages: Array.isArray(coach.languages) ? coach.languages : []
+      };
+    });
   }
   
   async updateCoach(id: number, data: Partial<Coach>): Promise<Coach> {
@@ -847,7 +866,14 @@ export class DatabaseStorage implements IStorage {
       .set({ ...updateData, updatedAt: new Date() })
       .where(eq(coaches.id, id))
       .returning();
-    return updated;
+    
+    // Ensure arrays are properly formatted in the returned object
+    return {
+      ...updated,
+      certifications: Array.isArray(updated.certifications) ? updated.certifications : [],
+      expertiseAreas: Array.isArray(updated.expertiseAreas) ? updated.expertiseAreas : [],
+      languages: Array.isArray(updated.languages) ? updated.languages : []
+    };
   }
   
   async updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach> {
@@ -859,7 +885,14 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(coaches.id, id))
       .returning();
-    return updated;
+    
+    // Ensure arrays are properly formatted
+    return {
+      ...updated,
+      certifications: Array.isArray(updated.certifications) ? updated.certifications : [],
+      expertiseAreas: Array.isArray(updated.expertiseAreas) ? updated.expertiseAreas : [],
+      languages: Array.isArray(updated.languages) ? updated.languages : []
+    };
   }
 
   async scheduleCoachingSession(session: Omit<CoachingSession, "id">): Promise<CoachingSession> {
