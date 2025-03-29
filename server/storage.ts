@@ -818,32 +818,29 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Getting coach with ID: ${id}`);
       
-      // Use raw SQL query directly instead of drizzle due to array handling issues
+      // Use direct database pool for maximum control
       try {
-        const result = await db.execute({
-          text: `
-            SELECT 
-              id, 
-              user_id, 
-              name, 
-              email, 
-              bio, 
-              brief_profile, 
-              linkedin_profile, 
-              expertise_areas, 
-              languages, 
-              location, 
-              profile_image, 
-              availability, 
-              is_active, 
-              created_at, 
-              currency,
-              certifications
-            FROM coaches
-            WHERE id = $1
-          `,
-          values: [id]
-        });
+        const result = await pool.query(`
+          SELECT 
+            id, 
+            user_id, 
+            name, 
+            email, 
+            bio, 
+            brief_profile, 
+            linkedin_profile, 
+            expertise_areas, 
+            languages, 
+            location, 
+            profile_image, 
+            availability, 
+            is_active, 
+            created_at, 
+            currency,
+            certifications
+          FROM coaches
+          WHERE id = $1
+        `, [id]);
         
         if (!result || !result.rows || result.rows.length === 0) {
           console.log(`[Storage] No coach found with ID: ${id}`);
@@ -942,53 +939,11 @@ export class DatabaseStorage implements IStorage {
           languages
         };
         
-        console.log(`[Storage] Returning coach data for ID ${id}`);
+        console.log(`[Storage] Successfully processed coach data for ID ${id}`);
         return coachData;
-      } catch (sqlError) {
-        console.error(`[Storage] SQL error getting coach with ID ${id}:`, sqlError);
-        
-        // Last resort: try drizzle query
-        try {
-          const drizzleResult = await db.query.coaches.findFirst({
-            where: eq(coaches.id, id)
-          });
-          
-          if (drizzleResult) {
-            console.log(`[Storage] Found coach via drizzle: ${drizzleResult.name}`);
-            
-            // Create default structures for fields that might cause issues
-            const availabilityDefault = { 
-              availabilitySlots: [], 
-              recurringAvailability: [], 
-              generalAvailability: '', 
-              timezone: 'UTC' 
-            };
-            
-            return {
-              id: drizzleResult.id,
-              userId: drizzleResult.userId,
-              name: drizzleResult.name,
-              email: drizzleResult.email || '',
-              bio: drizzleResult.bio || '',
-              briefProfile: drizzleResult.briefProfile || '',
-              linkedinProfile: drizzleResult.linkedinProfile || '',
-              location: drizzleResult.location || '',
-              profileImage: drizzleResult.profileImage || null,
-              isActive: drizzleResult.isActive !== false,
-              createdAt: drizzleResult.createdAt || null,
-              currency: drizzleResult.currency || 'USD',
-              // Safe accessors for complex fields
-              availability: availabilityDefault,
-              certifications: [],
-              expertiseAreas: [],
-              languages: []
-            };
-          }
-        } catch (drizzleError) {
-          console.warn(`[Storage] Drizzle error in getCoach ${id}:`, drizzleError);
-        }
-        
-        throw sqlError;
+      } catch (error) {
+        console.error(`[Storage] Database error when getting coach with ID ${id}:`, error);
+        throw error;
       }
     } catch (error) {
       console.error(`[Storage] Error getting coach with ID ${id}:`, error);
@@ -1000,16 +955,8 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log('[Storage] Getting all coaches...');
       
-      // First try a simple COUNT to verify we have coaches in the database
-      const countResult = await db.execute(`SELECT COUNT(*) FROM coaches`);
-      console.log('[Storage] Count query result:', countResult);
-      
-      if (countResult && Array.isArray(countResult) && countResult.length > 0) {
-        console.log('[Storage] Total coaches in database:', countResult[0].count);
-      }
-      
-      // Use a more robust approach with direct SQL without the WHERE clause initially
-      const result = await db.execute(`
+      // Use direct pool query for consistent results
+      const result = await pool.query(`
         SELECT 
           id, 
           user_id, 
@@ -1030,79 +977,103 @@ export class DatabaseStorage implements IStorage {
         FROM coaches
       `);
       
-      console.log('[Storage] Query executed, result type:', typeof result);
-      console.log('[Storage] Is result array?', Array.isArray(result));
+      console.log(`[Storage] Found ${result.rowCount} coaches`);
       
-      if (result) {
-        console.log('[Storage] Result structure:', JSON.stringify(result).substring(0, 100) + '...');
-      }
-      
-      if (!result || !Array.isArray(result) || result.length === 0) {
+      if (!result || result.rowCount === 0) {
         console.log('[Storage] No coaches found in query result');
-        
-        // Try a simpler query as a fallback
-        const simpleResult = await db.execute(`SELECT id, name FROM coaches`);
-        console.log('[Storage] Simple query result:', JSON.stringify(simpleResult).substring(0, 100) + '...');
-        
         return [];
       }
       
-      console.log(`[Storage] Found ${result.length} coaches`);
-      console.log('[Storage] First coach data sample:', JSON.stringify(result[0]).substring(0, 100) + '...');
-      
-      // Process each coach to ensure arrays are properly handled
-      const mappedCoaches = result.map(coach => {
-        // Log each coach's data structure
-        console.log(`[Storage] Processing coach id=${coach.id}, name=${coach.name}`);
+      // Process each coach to ensure arrays and JSON are properly handled
+      const mappedCoaches = result.rows.map(coach => {
+        // Handle JSON parsing for complex fields
+        let expertiseAreas: string[] = [];
+        try {
+          if (coach.expertise_areas) {
+            if (Array.isArray(coach.expertise_areas)) {
+              expertiseAreas = coach.expertise_areas;
+            } else if (typeof coach.expertise_areas === 'string') {
+              expertiseAreas = JSON.parse(coach.expertise_areas);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing expertise_areas for coach ${coach.id}:`, e);
+          expertiseAreas = [];
+        }
+        
+        let languages: string[] = [];
+        try {
+          if (coach.languages) {
+            if (Array.isArray(coach.languages)) {
+              languages = coach.languages;
+            } else if (typeof coach.languages === 'string') {
+              languages = JSON.parse(coach.languages);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing languages for coach ${coach.id}:`, e);
+          languages = [];
+        }
+        
+        let certifications: string[] = [];
+        try {
+          if (coach.certifications) {
+            if (Array.isArray(coach.certifications)) {
+              certifications = coach.certifications;
+            } else if (typeof coach.certifications === 'string') {
+              certifications = JSON.parse(coach.certifications);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing certifications for coach ${coach.id}:`, e);
+          certifications = [];
+        }
+        
+        // Default availability structure
+        let availability = {
+          availabilitySlots: [],
+          recurringAvailability: [],
+          generalAvailability: '',
+          timezone: 'UTC'
+        };
         
         try {
-          // Convert snake_case to camelCase for consistency
-          const mappedCoach = {
-            id: coach.id || 0,
-            userId: coach.user_id || 0,
-            name: coach.name || '',
-            email: coach.email || '',
-            bio: coach.bio || '',
-            briefProfile: coach.brief_profile || '',
-            linkedinProfile: coach.linkedin_profile || '',
-            location: coach.location || '',
-            profileImage: coach.profile_image || null,
-            isActive: coach.is_active !== false,
-            createdAt: coach.created_at || null,
-            currency: coach.currency || 'USD',
-            availability: typeof coach.availability === 'object' ? coach.availability : 
-                          (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
-                          { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
-            certifications: typeof coach.certifications === 'object' ? coach.certifications : 
-                           (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
-            expertiseAreas: Array.isArray(coach.expertise_areas) ? coach.expertise_areas : 
-                           (typeof coach.expertise_areas === 'string' ? JSON.parse(coach.expertise_areas) : []),
-            languages: Array.isArray(coach.languages) ? coach.languages : 
-                     (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
-          };
-          return mappedCoach;
-        } catch (mapError) {
-          console.error(`[Storage] Error mapping coach id=${coach.id}:`, mapError);
-          // Return a minimal valid coach object if mapping fails
-          return {
-            id: coach.id || 0,
-            userId: coach.user_id || 0,
-            name: coach.name || '',
-            email: coach.email || '',
-            bio: coach.bio || '',
-            briefProfile: '',
-            linkedinProfile: '',
-            location: coach.location || '',
-            profileImage: null,
-            isActive: true,
-            createdAt: null,
-            currency: 'USD',
-            availability: { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' },
-            certifications: [],
-            expertiseAreas: [],
-            languages: []
-          };
+          if (coach.availability) {
+            if (typeof coach.availability === 'object') {
+              availability = coach.availability;
+            } else if (typeof coach.availability === 'string') {
+              availability = JSON.parse(coach.availability);
+            }
+            
+            // Ensure availability has all required fields
+            if (!availability.availabilitySlots) availability.availabilitySlots = [];
+            if (!availability.recurringAvailability) availability.recurringAvailability = [];
+            if (!availability.generalAvailability) availability.generalAvailability = '';
+            if (!availability.timezone) availability.timezone = 'UTC';
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing availability for coach ${coach.id}:`, e);
         }
+        
+        // Convert snake_case to camelCase for consistency with a safer approach
+        return {
+          id: coach.id || 0,
+          userId: coach.user_id || 0,
+          name: coach.name || '',
+          email: coach.email || '',
+          bio: coach.bio || '',
+          briefProfile: coach.brief_profile || '',
+          linkedinProfile: coach.linkedin_profile || '',
+          location: coach.location || '',
+          profileImage: coach.profile_image || null,
+          isActive: coach.is_active !== false,
+          createdAt: coach.created_at || null,
+          currency: coach.currency || 'USD',
+          availability,
+          certifications,
+          expertiseAreas,
+          languages
+        };
       });
       
       console.log(`[Storage] Successfully mapped ${mappedCoaches.length} coaches`);
@@ -1118,88 +1089,8 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Updating coach with ID: ${id}`);
       
-      // First try using drizzle's query builder
-      try {
-        // Create an update object with camelCase for drizzle
-        const updateObj: Partial<typeof coaches.$inferInsert> = {};
-        
-        // Map camelCase fields to drizzle fields
-        if (data.name !== undefined) updateObj.name = data.name;
-        if (data.email !== undefined) updateObj.email = data.email;
-        if (data.bio !== undefined) updateObj.bio = data.bio;
-        if (data.location !== undefined) updateObj.location = data.location;
-        if (data.profileImage !== undefined) updateObj.profileImage = data.profileImage;
-        if (data.isActive !== undefined) updateObj.isActive = data.isActive;
-        if (data.currency !== undefined) updateObj.currency = data.currency;
-        if (data.briefProfile !== undefined) updateObj.briefProfile = data.briefProfile;
-        if (data.linkedinProfile !== undefined) updateObj.linkedinProfile = data.linkedinProfile;
-        
-        // Handle complex objects and arrays
-        if (data.certifications !== undefined) {
-          updateObj.certifications = Array.isArray(data.certifications) 
-            ? data.certifications 
-            : (data.certifications ? [data.certifications] : []);
-        }
-        
-        if (data.expertiseAreas !== undefined) {
-          updateObj.expertiseAreas = Array.isArray(data.expertiseAreas) 
-            ? data.expertiseAreas 
-            : (data.expertiseAreas ? [data.expertiseAreas] : []);
-        }
-        
-        if (data.languages !== undefined) {
-          updateObj.languages = Array.isArray(data.languages) 
-            ? data.languages 
-            : (data.languages ? [data.languages] : []);
-        }
-        
-        if (data.availability !== undefined) {
-          updateObj.availability = data.availability;
-        }
-        
-        console.log(`[Storage] Drizzle update object: ${JSON.stringify(updateObj)}`);
-        
-        // Execute drizzle update
-        const result = await db.update(coaches)
-          .set(updateObj)
-          .where(eq(coaches.id, id))
-          .returning();
-        
-        if (result && result.length > 0) {
-          const coach = result[0];
-          console.log(`[Storage] Successfully updated coach: ${coach.name}`);
-          
-          // Convert drizzle result to our Coach type
-          return {
-            id: coach.id,
-            userId: coach.userId,
-            name: coach.name,
-            email: coach.email || '',
-            bio: coach.bio || '',
-            briefProfile: coach.briefProfile || '',
-            linkedinProfile: coach.linkedinProfile || '',
-            location: coach.location || '',
-            profileImage: coach.profileImage || null,
-            isActive: coach.isActive !== false,
-            createdAt: coach.createdAt || null,
-            currency: coach.currency || 'USD',
-            availability: typeof coach.availability === 'object' ? coach.availability : 
-                        (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
-                        { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
-            certifications: typeof coach.certifications === 'object' ? coach.certifications : 
-                          (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
-            expertiseAreas: typeof coach.expertiseAreas === 'object' ? coach.expertiseAreas : 
-                          (typeof coach.expertiseAreas === 'string' ? JSON.parse(coach.expertiseAreas) : []),
-            languages: typeof coach.languages === 'object' ? coach.languages : 
-                      (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
-          };
-        }
-      } catch (drizzleError) {
-        console.warn(`[Storage] Error in drizzle update for coach ${id}:`, drizzleError);
-      }
-      
-      // Fallback to raw SQL query approach
-      // Create a snake_case update object for SQL
+      // Use direct pool query only - avoid mixing approaches
+      // Create a snake_case update object for SQL directly
       const updateObj: Record<string, any> = {};
       
       // Map camelCase fields to snake_case for raw SQL
@@ -1236,22 +1127,24 @@ export class DatabaseStorage implements IStorage {
         updateObj.availability = data.availability;
       }
       
-      console.log(`[Storage] SQL update object: ${JSON.stringify(updateObj)}`);
+      console.log(`[Storage] Update object: ${JSON.stringify(updateObj)}`);
+      
+      if (Object.keys(updateObj).length === 0) {
+        console.log(`[Storage] No fields provided to update for coach ${id}`);
+        return await this.getCoach(id) as Coach;
+      }
       
       // Build SQL query with properly prepared parameters
       const setClause = Object.keys(updateObj).map((key, index) => `${key} = $${index + 1}`).join(', ');
       const values = Object.values(updateObj);
       
-      // Execute the update query with proper parameterization
-      const result = await db.execute({
-        text: `
-          UPDATE coaches
-          SET ${setClause}
-          WHERE id = $${values.length + 1}
-          RETURNING *
-        `,
-        values: [...values, id]
-      });
+      // Execute the update query with direct pool access
+      const result = await pool.query(`
+        UPDATE coaches
+        SET ${setClause}
+        WHERE id = $${values.length + 1}
+        RETURNING *
+      `, [...values, id]);
       
       if (!result || !result.rows || result.rows.length === 0) {
         console.log(`[Storage] Failed to update coach with ID: ${id}`);
@@ -1260,6 +1153,75 @@ export class DatabaseStorage implements IStorage {
       
       const coach = result.rows[0];
       console.log(`[Storage] Successfully updated coach: ${coach.name}`);
+      
+      // Parse array fields explicitly
+      let expertiseAreas: string[] = [];
+      try {
+        if (coach.expertise_areas) {
+          if (Array.isArray(coach.expertise_areas)) {
+            expertiseAreas = coach.expertise_areas;
+          } else if (typeof coach.expertise_areas === 'string') {
+            expertiseAreas = JSON.parse(coach.expertise_areas);
+          }
+        }
+      } catch (e) {
+        console.warn(`[Storage] Error parsing expertise_areas for coach ${id}:`, e);
+        expertiseAreas = [];
+      }
+      
+      let languages: string[] = [];
+      try {
+        if (coach.languages) {
+          if (Array.isArray(coach.languages)) {
+            languages = coach.languages;
+          } else if (typeof coach.languages === 'string') {
+            languages = JSON.parse(coach.languages);
+          }
+        }
+      } catch (e) {
+        console.warn(`[Storage] Error parsing languages for coach ${id}:`, e);
+        languages = [];
+      }
+      
+      let certifications: string[] = [];
+      try {
+        if (coach.certifications) {
+          if (Array.isArray(coach.certifications)) {
+            certifications = coach.certifications;
+          } else if (typeof coach.certifications === 'string') {
+            certifications = JSON.parse(coach.certifications);
+          }
+        }
+      } catch (e) {
+        console.warn(`[Storage] Error parsing certifications for coach ${id}:`, e);
+        certifications = [];
+      }
+      
+      // Default availability structure
+      let availability = {
+        availabilitySlots: [],
+        recurringAvailability: [],
+        generalAvailability: '',
+        timezone: 'UTC'
+      };
+      
+      try {
+        if (coach.availability) {
+          if (typeof coach.availability === 'object') {
+            availability = coach.availability;
+          } else if (typeof coach.availability === 'string') {
+            availability = JSON.parse(coach.availability);
+          }
+          
+          // Ensure availability has all required fields
+          if (!availability.availabilitySlots) availability.availabilitySlots = [];
+          if (!availability.recurringAvailability) availability.recurringAvailability = [];
+          if (!availability.generalAvailability) availability.generalAvailability = '';
+          if (!availability.timezone) availability.timezone = 'UTC';
+        }
+      } catch (e) {
+        console.warn(`[Storage] Error parsing availability for coach ${id}:`, e);
+      }
       
       // Convert snake_case to camelCase for consistency
       return {
@@ -1275,15 +1237,10 @@ export class DatabaseStorage implements IStorage {
         isActive: coach.is_active !== false,
         createdAt: coach.created_at || null,
         currency: coach.currency || 'USD',
-        availability: typeof coach.availability === 'object' ? coach.availability : 
-                     (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
-                     { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
-        certifications: typeof coach.certifications === 'object' ? coach.certifications : 
-                       (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
-        expertiseAreas: Array.isArray(coach.expertise_areas) ? coach.expertise_areas : 
-                       (typeof coach.expertise_areas === 'string' ? JSON.parse(coach.expertise_areas) : []),
-        languages: Array.isArray(coach.languages) ? coach.languages : 
-                 (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
+        availability,
+        certifications,
+        expertiseAreas,
+        languages
       };
     } catch (error) {
       console.error(`[Storage] Error updating coach with ID ${id}:`, error);
@@ -1295,89 +1252,116 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Updating coach profile image with ID: ${id}`);
       
-      // First try using drizzle's query builder
+      // Use direct pool query for maximum control and consistency
       try {
-        const result = await db.update(coaches)
-          .set({ profileImage: imageUrl })
-          .where(eq(coaches.id, id))
-          .returning();
-        
-        if (result && result.length > 0) {
-          const coach = result[0];
-          console.log(`[Storage] Successfully updated coach profile image: ${coach.name}`);
-          
-          // Convert drizzle result to our Coach type
-          return {
-            id: coach.id,
-            userId: coach.userId,
-            name: coach.name,
-            email: coach.email || '',
-            bio: coach.bio || '',
-            briefProfile: coach.briefProfile || '',
-            linkedinProfile: coach.linkedinProfile || '',
-            location: coach.location || '',
-            profileImage: coach.profileImage || null,
-            isActive: coach.isActive !== false,
-            createdAt: coach.createdAt || null,
-            currency: coach.currency || 'USD',
-            availability: typeof coach.availability === 'object' ? coach.availability : 
-                        (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
-                        { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
-            certifications: typeof coach.certifications === 'object' ? coach.certifications : 
-                          (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
-            expertiseAreas: typeof coach.expertiseAreas === 'object' ? coach.expertiseAreas : 
-                          (typeof coach.expertiseAreas === 'string' ? JSON.parse(coach.expertiseAreas) : []),
-            languages: typeof coach.languages === 'object' ? coach.languages : 
-                      (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
-          };
-        }
-      } catch (drizzleError) {
-        console.warn(`[Storage] Error in drizzle update for coach profile image ${id}:`, drizzleError);
-      }
-      
-      // Fallback to raw SQL with proper query parameterization
-      const result = await db.execute({
-        text: `
+        const result = await pool.query(`
           UPDATE coaches
           SET profile_image = $1
           WHERE id = $2
           RETURNING *
-        `,
-        values: [imageUrl, id]
-      });
-      
-      if (!result || !result.rows || result.rows.length === 0) {
-        console.log(`[Storage] Failed to update coach profile image with ID: ${id}`);
-        throw new Error(`Coach with ID ${id} not found or update failed`);
+        `, [imageUrl, id]);
+        
+        if (!result || !result.rows || result.rows.length === 0) {
+          console.log(`[Storage] Failed to update coach profile image with ID: ${id}`);
+          throw new Error(`Coach with ID ${id} not found or update failed`);
+        }
+        
+        const coach = result.rows[0];
+        console.log(`[Storage] Successfully updated coach profile image: ${coach.name}`);
+        
+        // Process the returned data with careful parsing
+        // Parse array fields with explicit error handling
+        let expertiseAreas: string[] = [];
+        try {
+          if (coach.expertise_areas) {
+            if (Array.isArray(coach.expertise_areas)) {
+              expertiseAreas = coach.expertise_areas;
+            } else if (typeof coach.expertise_areas === 'string') {
+              expertiseAreas = JSON.parse(coach.expertise_areas);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing expertise_areas for coach ${id}:`, e);
+          expertiseAreas = [];
+        }
+        
+        let languages: string[] = [];
+        try {
+          if (coach.languages) {
+            if (Array.isArray(coach.languages)) {
+              languages = coach.languages;
+            } else if (typeof coach.languages === 'string') {
+              languages = JSON.parse(coach.languages);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing languages for coach ${id}:`, e);
+          languages = [];
+        }
+        
+        let certifications: string[] = [];
+        try {
+          if (coach.certifications) {
+            if (Array.isArray(coach.certifications)) {
+              certifications = coach.certifications;
+            } else if (typeof coach.certifications === 'string') {
+              certifications = JSON.parse(coach.certifications);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing certifications for coach ${id}:`, e);
+          certifications = [];
+        }
+        
+        // Default availability structure
+        let availability = {
+          availabilitySlots: [],
+          recurringAvailability: [],
+          generalAvailability: '',
+          timezone: 'UTC'
+        };
+        
+        try {
+          if (coach.availability) {
+            if (typeof coach.availability === 'object') {
+              availability = coach.availability;
+            } else if (typeof coach.availability === 'string') {
+              availability = JSON.parse(coach.availability);
+            }
+            
+            // Ensure availability has all required fields
+            if (!availability.availabilitySlots) availability.availabilitySlots = [];
+            if (!availability.recurringAvailability) availability.recurringAvailability = [];
+            if (!availability.generalAvailability) availability.generalAvailability = '';
+            if (!availability.timezone) availability.timezone = 'UTC';
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing availability for coach ${id}:`, e);
+        }
+        
+        // Convert snake_case to camelCase for consistency
+        return {
+          id: coach.id || 0,
+          userId: coach.user_id || 0,
+          name: coach.name || '',
+          email: coach.email || '',
+          bio: coach.bio || '',
+          briefProfile: coach.brief_profile || '',
+          linkedinProfile: coach.linkedin_profile || '',
+          location: coach.location || '',
+          profileImage: coach.profile_image || null,
+          isActive: coach.is_active !== false,
+          createdAt: coach.created_at || null,
+          currency: coach.currency || 'USD',
+          availability,
+          certifications,
+          expertiseAreas,
+          languages
+        };
+      } catch (error) {
+        console.error(`[Storage] Database error updating coach profile image with ID ${id}:`, error);
+        throw error;
       }
-      
-      const coach = result.rows[0];
-      console.log(`[Storage] Successfully updated coach profile image: ${coach.name}`);
-      
-      // Convert snake_case to camelCase for consistency
-      return {
-        id: coach.id || 0,
-        userId: coach.user_id || 0,
-        name: coach.name || '',
-        email: coach.email || '',
-        bio: coach.bio || '',
-        briefProfile: coach.brief_profile || '',
-        linkedinProfile: coach.linkedin_profile || '',
-        location: coach.location || '',
-        profileImage: coach.profile_image || null,
-        isActive: coach.is_active !== false,
-        createdAt: coach.created_at || null,
-        currency: coach.currency || 'USD',
-        availability: typeof coach.availability === 'object' ? coach.availability : 
-                     (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
-                     { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
-        certifications: typeof coach.certifications === 'object' ? coach.certifications : 
-                       (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
-        expertiseAreas: Array.isArray(coach.expertise_areas) ? coach.expertise_areas : 
-                       (typeof coach.expertise_areas === 'string' ? JSON.parse(coach.expertise_areas) : []),
-        languages: Array.isArray(coach.languages) ? coach.languages : 
-                 (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
-      };
     } catch (error) {
       console.error(`[Storage] Error updating coach profile image with ID ${id}:`, error);
       throw error;
