@@ -358,9 +358,9 @@ export default function CoachingSessionPage() {
           </div>
         </div>
 
-        <ResizablePanelGroup direction="vertical" className="h-[calc(100vh-8rem)] overflow-hidden">
+        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-8rem)] overflow-hidden">
           {/* Teams meeting panel */}
-          <ResizablePanel defaultSize={50} minSize={30}>
+          <ResizablePanel defaultSize={70} minSize={50}>
             <div className="h-full relative overflow-hidden rounded-md border border-gray-200">
               {/* Splash screen */}
               {showSplash && (
@@ -405,40 +405,11 @@ export default function CoachingSessionPage() {
 
           <ResizableHandle withHandle />
 
-          {/* Notes and Transcript panel */}
-          <ResizablePanel defaultSize={50} minSize={25}>
+          {/* Notes panel */}
+          <ResizablePanel defaultSize={30} minSize={25}>
             <div className="h-full p-4 overflow-hidden">
-              <Tabs defaultValue="notes" className="h-full flex flex-col">
-                <TabsList className="mb-4 grid grid-cols-2">
-                  <TabsTrigger value="notes" className="flex items-center gap-1">
-                    <Save className="h-4 w-4" />
-                    Notes
-                  </TabsTrigger>
-                  <TabsTrigger value="transcript" className="flex items-center gap-1">
-                    <FileText className="h-4 w-4" />
-                    Transcript
-                  </TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="notes" className="flex-1 overflow-hidden">
-                  <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
-                </TabsContent>
-                
-                <TabsContent value="transcript" className="flex-1 overflow-hidden">
-                  {/* Teams meeting must be type="teams" to show transcript */}
-                  {session.meetingType === 'teams' ? (
-                    <TranscriptViewer sessionId={parseInt(sessionId || "0")} />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-center p-4">
-                      <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-                      <h3 className="text-lg font-medium mb-2">Transcript Not Available</h3>
-                      <p className="text-muted-foreground">
-                        Automatic transcript capture is only available for Microsoft Teams meetings.
-                      </p>
-                    </div>
-                  )}
-                </TabsContent>
-              </Tabs>
+              <h3 className="text-lg font-semibold mb-4">Session Notes</h3>
+              <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
             </div>
           </ResizablePanel>
         </ResizablePanelGroup>
