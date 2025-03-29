@@ -69,12 +69,12 @@ export function generateJitsiToken(
   const appIdOnly = appId.split('/')[0];
   
   // Create the JWT payload according to JaaS specification
-  // Following exactly the JaaS documentation
+  // Following exactly the JaaS documentation but with adjustments for specific error
   const payload: JitsiTokenPayload = {
     // Standard JWT fields - minimum required by JaaS
     aud: 'jitsi', // Must be exactly 'jitsi'
-    iss: appIdOnly, // ONLY the app ID part (no domain)
-    sub: appIdOnly, // Must be the same as iss for JaaS
+    iss: 'chat', // Changed to 'chat' as required by error message
+    sub: appIdOnly, // Keep using the app ID for the subject
     room: roomName, // The room name
     exp: now + expiresIn,
     nbf: now, // Not before - token becomes valid immediately
@@ -86,12 +86,12 @@ export function generateJitsiToken(
         email: userEmail || undefined, // Explicitly undefined if not provided
         moderator: isModerator === true // Force boolean value
       },
-      // Only include features if user is moderator
-      features: isModerator ? {
-        livestreaming: true,
-        recording: true,
-        transcription: true
-      } : undefined
+      // Always include features object as required by error
+      features: {
+        livestreaming: isModerator ? true : false,
+        recording: isModerator ? true : false,
+        transcription: isModerator ? true : false
+      }
     }
   };
 
@@ -104,7 +104,7 @@ export function generateJitsiToken(
       header: {
         alg: 'HS256',
         typ: 'JWT',
-        kid: appIdOnly // Must match iss and sub exactly
+        kid: 'chat' // Must match iss value which is now 'chat'
       }
     });
     
@@ -146,11 +146,12 @@ export function analyzeJwtToken(token: string | undefined): any {
         isValidFormat: token.split('.').length === 3
       },
       criticalChecks: {
-        headerKidMatchesIssSub: header.kid === payload.iss && header.kid === payload.sub,
+        headerKidMatchesIss: header.kid === payload.iss,
+        issIsChat: payload.iss === 'chat',
         audienceIsJitsi: payload.aud === 'jitsi',
         contextHasUser: !!payload.context?.user,
         contextHasValidFeatures: payload.context?.features ? 
-          !!(typeof payload.context.features === 'object') : true // If features exists, it should be an object
+          !!(typeof payload.context.features === 'object') : false // Features must exist and be an object
       }
     };
     
@@ -158,8 +159,10 @@ export function analyzeJwtToken(token: string | undefined): any {
     const isValidStructure = analysis.tokenStructure.isValidFormat;
     const isValidHeader = analysis.header.isValid;
     const isValidPayload = analysis.payload.isValid;
-    const isValidRelationship = analysis.criticalChecks.headerKidMatchesIssSub && 
-                               analysis.criticalChecks.audienceIsJitsi;
+    const isValidRelationship = analysis.criticalChecks.headerKidMatchesIss && 
+                               analysis.criticalChecks.issIsChat &&
+                               analysis.criticalChecks.audienceIsJitsi &&
+                               analysis.criticalChecks.contextHasValidFeatures;
     
     return { 
       decoded,
