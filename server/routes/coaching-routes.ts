@@ -30,7 +30,7 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
         c.name as coach_name,
         c.userId as coach_user_id
       FROM coaching_sessions cs
-      LEFT JOIN coaches c ON cs.coachId = c.id
+      LEFT JOIN coaches c ON cs.coach_id = c.id
       WHERE cs.userId = ${userId}
       ORDER BY cs.scheduledAt DESC
     `);

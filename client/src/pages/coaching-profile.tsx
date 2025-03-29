@@ -1230,9 +1230,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       </CardHeader>
                       <CardContent>
                         <div className="flex flex-wrap gap-2">
-                          {coach.certifications.map((cert: string, index: number) => (
+                          {coach.certifications.map((cert: any, index: number) => (
                             <Badge key={index} variant="outline" className="text-sm py-1 px-3 border-primary/30">
-                              {cert}
+                              {typeof cert === 'string' ? cert : (cert?.name || 'Certification')}
                             </Badge>
                           ))}
                         </div>
@@ -1381,10 +1381,10 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     <CardContent className="pt-4">
                       {coach?.certifications && Array.isArray(coach.certifications) && coach.certifications.length > 0 ? (
                         <ul className="space-y-2">
-                          {coach.certifications.map((cert: string, index: number) => (
+                          {coach.certifications.map((cert: any, index: number) => (
                             <li key={index} className="flex items-center">
                               <div className="w-2 h-2 rounded-full bg-primary mr-2"></div>
-                              <span>{cert}</span>
+                              <span>{typeof cert === 'string' ? cert : (cert?.name || 'Certification')}</span>
                             </li>
                           ))}
                         </ul>
