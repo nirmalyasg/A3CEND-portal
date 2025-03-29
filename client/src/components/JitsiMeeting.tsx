@@ -119,7 +119,14 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     analytics: { disabled: true },
     enableNoAudioDetection: false,
     enableNoisyMicDetection: false,
-    enableIframeAPI: true
+    enableIframeAPI: true,
+    // Disable all transcription-related features
+    transcribingEnabled: false,
+    transcription: {
+      enabled: false,
+      useAppLanguage: false,
+      disableStartForAll: true
+    }
   };
 
   const interfaceConfigOverwrite = {
@@ -127,14 +134,15 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     SHOW_WATERMARK_FOR_GUESTS: false,
     DEFAULT_REMOTE_DISPLAY_NAME: 'Participant',
     TOOLBAR_BUTTONS: [
-      'microphone', 'camera', 'closedcaptions', 'desktop', 'fullscreen',
-      'fodeviceselection', 'hangup', 'profile', 'chat', 'recording',
-      'livestreaming', 'settings', 'raisehand',
-      'videoquality', 'filmstrip', 'invite', 'feedback', 'stats', 
-      'tileview', 'select-background', 'download', 'help',
-      'security'
-      // Removed potentially problematic buttons: 'etherpad', 'sharedvideo', 'shortcuts', 'mute-everyone', 'toggle-camera'
-    ]
+      'microphone', 'camera', 'desktop', 'fullscreen',
+      'fodeviceselection', 'hangup', 'profile', 'chat',
+      'settings', 'raisehand', 'videoquality', 'filmstrip', 
+      'invite', 'tileview', 'select-background', 'download'
+      // Removed: 'closedcaptions', 'recording', 'livestreaming', 'feedback', 'stats', 'help', 'security'
+      // Also removed problematic buttons: 'etherpad', 'sharedvideo', 'shortcuts', 'mute-everyone', 'toggle-camera'
+    ],
+    // Disable transcript-related features
+    DISABLE_TRANSCRIPTION_SUBTITLES: true
   };
 
   // User info object - required for JaaS
@@ -283,8 +291,13 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   };
 
   const handleReadyToClose = () => {
-    // When Jitsi signals it's ready to close, save transcript and close
-    autoSaveTranscriptAndClose();
+    // When Jitsi signals it's ready to close, close the meeting
+    if (typeof onClose === 'function') {
+      onClose();
+    } else {
+      // If we can't close properly through the callback, use direct navigation
+      window.location.href = "/coaching/sessions";
+    }
   };
 
   const handleJoined = (event: any) => {
@@ -294,8 +307,13 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
   const handleLeft = () => {
     console.log('Left meeting');
-    // When user leaves meeting, save transcript and close
-    autoSaveTranscriptAndClose();
+    // When user leaves meeting, close the session
+    if (typeof onClose === 'function') {
+      onClose();
+    } else {
+      // If we can't close properly through the callback, use direct navigation
+      window.location.href = "/coaching/sessions";
+    }
   };
 
   const handleParticipantJoined = (event: any) => {
@@ -551,32 +569,13 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
       {!isLoading && (
         <div className="flex flex-col space-y-4">
-          <div className="flex flex-row space-x-2 justify-end">
-            {isHost && (
-              <>
-                <Button 
-                  onClick={toggleTranscription}
-                  variant={isRecording ? "destructive" : "default"}
-                >
-                  {isRecording ? 'Stop Transcription' : 'Start Transcription'}
-                </Button>
-                
-                <Button onClick={saveTranscript} disabled={!transcriptText.trim()}>
-                  Save Transcript
-                </Button>
-                
-                <Button onClick={saveManualTranscript} variant="outline">
-                  Manual Transcript
-                </Button>
-              </>
-            )}
-            
+          <div className="flex flex-row space-x-2 justify-end">            
             <Button onClick={() => {
               // End the meeting through Jitsi API
               if (apiRef.current) apiRef.current.executeCommand('hangup');
               
-              // Auto-save transcript and close properly
-              autoSaveTranscriptAndClose();
+              // Close properly
+              if (typeof onClose === 'function') onClose();
             }} variant="destructive">
               End Meeting
             </Button>

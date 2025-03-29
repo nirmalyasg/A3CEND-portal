@@ -134,66 +134,56 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-2">
-        <h3 className="text-lg font-medium">Session Notes</h3>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={handleCopyAllNotes}
-          className="flex items-center gap-1"
-        >
-          <Copy className="h-4 w-4" />
-          <span className="sr-only sm:not-sr-only">Copy All</span>
-        </Button>
-      </div>
-
       {/* Notes list */}
-      <div className="flex-1 overflow-y-auto mb-4 space-y-3">
+      <div className="flex-1 overflow-y-auto mb-4 space-y-3 pr-1">
         {loadingNotes ? (
           <div className="flex justify-center items-center h-20">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : notesData?.data?.length ? (
-          notesData.data
-            .filter(note => !note.isPrivate || note.authorId === userId) // Only show public notes or private notes authored by the user
-            .map(note => (
-              <div 
-                key={note.id} 
-                className={`p-3 rounded-md ${note.isPrivate ? 'bg-yellow-50 border border-yellow-100' : 'bg-gray-50 border border-gray-100'}`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center">
-                    <Avatar className="h-6 w-6 mr-2">
-                      <AvatarImage src={note.author?.photoUrl || undefined} alt={note.author?.displayName || 'User'} />
-                      <AvatarFallback>{getInitials(note.author?.displayName || 'User')}</AvatarFallback>
-                    </Avatar>
-                    <span className="text-sm font-medium">{note.author?.displayName || 'Unknown'}</span>
-                    {note.isPrivate && (
-                      <span className="ml-2 text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-800 rounded">Private</span>
-                    )}
+          <div className="space-y-4">
+            {notesData.data
+              .filter(note => !note.isPrivate || note.authorId === userId) // Only show public notes or private notes authored by the user
+              .map(note => (
+                <div 
+                  key={note.id} 
+                  className={`p-3 rounded-md ${note.isPrivate ? 'bg-yellow-50 border border-yellow-100' : 'bg-white border border-blue-100 shadow-sm'}`}
+                >
+                  <div className="flex items-center justify-between mb-1 pb-1 border-b border-gray-100">
+                    <div className="flex items-center">
+                      <Avatar className="h-6 w-6 mr-2">
+                        <AvatarImage src={note.author?.photoUrl || undefined} alt={note.author?.displayName || 'User'} />
+                        <AvatarFallback>{getInitials(note.author?.displayName || 'User')}</AvatarFallback>
+                      </Avatar>
+                      <span className="text-sm font-medium">{note.author?.displayName || 'Unknown'}</span>
+                      {note.isPrivate && (
+                        <span className="ml-2 text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-800 rounded">Private</span>
+                      )}
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      {format(new Date(note.timestamp), 'MMM d, HH:mm')}
+                    </span>
                   </div>
-                  <span className="text-xs text-muted-foreground">
-                    {format(new Date(note.timestamp), 'MMM d, HH:mm')}
-                  </span>
+                  <p className="text-sm whitespace-pre-wrap pt-1">{note.content}</p>
                 </div>
-                <p className="text-sm whitespace-pre-wrap">{note.content}</p>
-              </div>
-            ))
+              ))}
+          </div>
         ) : (
-          <div className="text-center py-8 text-muted-foreground">
-            No notes have been added yet.
+          <div className="flex flex-col items-center justify-center py-8 text-muted-foreground bg-gray-50 rounded-lg border border-dashed border-gray-200 mt-2">
+            <FileText className="h-8 w-8 text-gray-300 mb-2" />
+            <p>No notes have been added yet.</p>
+            <p className="text-sm">Start taking notes for this session below.</p>
           </div>
         )}
       </div>
 
       {/* Note input */}
-      <div className="mt-auto">
+      <div className="mt-auto bg-white rounded-md border border-blue-100 p-3 shadow-sm">
         <Textarea 
-          placeholder="Add session notes here..." 
+          placeholder="Add your session notes here..." 
           value={noteContent}
           onChange={(e) => setNoteContent(e.target.value)}
-          className="mb-2 min-h-24"
+          className="mb-2 min-h-20 border-blue-100 focus:border-blue-200 focus:ring-blue-200"
         />
         <div className="flex items-center justify-between">
           <label className="flex items-center text-sm">
@@ -201,14 +191,14 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
               type="checkbox" 
               checked={isPrivate}
               onChange={(e) => setIsPrivate(e.target.checked)}
-              className="mr-2"
+              className="mr-2 rounded text-blue-500 border-gray-300 focus:ring-blue-500"
             />
             Private (only visible to you)
           </label>
           <Button 
             onClick={handleSaveNote} 
             disabled={createNoteMutation.isPending || !noteContent.trim()} 
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700"
           >
             {createNoteMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -378,7 +368,7 @@ export default function CoachingSessionPage() {
 
         <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-10rem)] overflow-hidden rounded-lg shadow-md border border-gray-200">
           {/* Meeting panel */}
-          <ResizablePanel defaultSize={70} minSize={50}>
+          <ResizablePanel defaultSize={75} minSize={60}>
             <div className="h-full relative overflow-hidden rounded-l-lg bg-white">
               {/* Splash screen */}
               {showSplash && (
