@@ -198,7 +198,12 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   };
 
   const handleReadyToClose = () => {
-    onClose();
+    // Check if onClose is a function before calling it
+    if (typeof onClose === 'function') {
+      onClose();
+    } else {
+      console.error('onClose is not a function');
+    }
   };
 
   const handleJoined = (event: any) => {
@@ -208,7 +213,16 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
   const handleLeft = () => {
     console.log('Left meeting');
-    onClose();
+    // Check if onClose is a function before calling it
+    if (typeof onClose === 'function') {
+      onClose();
+    } else {
+      console.error('onClose is not a function');
+      // If onClose is not available, at least hide the component
+      setIsLoading(true);
+      setHasError(true);
+      setErrorMessage('Meeting ended but unable to close. Please return to dashboard manually.');
+    }
   };
 
   const handleParticipantJoined = (event: any) => {
@@ -349,7 +363,15 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         </Button>
         
         <Button 
-          onClick={onClose} 
+          onClick={() => {
+            if (typeof onClose === 'function') {
+              onClose();
+            } else {
+              console.error('onClose is not a function in error state');
+              // Try to redirect to a safe fallback
+              window.history.back();
+            }
+          }} 
           variant="ghost" 
           className="mt-4"
         >
@@ -372,7 +394,15 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         </Alert>
         
         <Button 
-          onClick={onClose} 
+          onClick={() => {
+            if (typeof onClose === 'function') {
+              onClose();
+            } else {
+              console.error('onClose is not a function in config error state');
+              // Try to redirect to a safe fallback
+              window.history.back();
+            }
+          }} 
           variant="ghost" 
           className="mt-4"
         >
@@ -442,7 +472,16 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
             
             <Button onClick={() => {
               if (apiRef.current) apiRef.current.executeCommand('hangup');
-              onClose();
+              // Check if onClose is a function before calling it
+              if (typeof onClose === 'function') {
+                onClose();
+              } else {
+                console.error('onClose is not a function on End Meeting button');
+                // If onClose is not available, at least hide the component
+                setIsLoading(true);
+                setHasError(true);
+                setErrorMessage('Meeting ended but unable to close. Please return to dashboard manually.');
+              }
             }} variant="destructive">
               End Meeting
             </Button>
