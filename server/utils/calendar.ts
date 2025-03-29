@@ -150,6 +150,7 @@ export async function sendCalendarInvite(
     // Create transport with retries
     let transporter;
     try {
+      // Always use SMTP_USER for authentication
       console.log("Initializing SMTP transporter with:", {
         host: process.env.SMTP_HOST,
         port: parseInt(process.env.SMTP_PORT || "587"),
@@ -209,6 +210,8 @@ export async function sendCalendarInvite(
     // Get all attendee emails as a comma-separated list for To field
     const allAttendees = event.attendees.map(a => a.email).join(", ");
     console.log(`Sending calendar invites to: ${allAttendees}`);
+    console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>`);
+    console.log(`Coach's email: ${event.organizer.email}`);
     
     // More detailed logging of attendees
     console.log('Calendar attendees details:', event.attendees.map(a => `${a.name} <${a.email}>`));
@@ -217,7 +220,7 @@ export async function sendCalendarInvite(
     try {
       // Use a known-compatible approach to avoid TypeScript issues while maintaining functionality
       const mailOptions = {
-        from: `"${event.organizer.name}" <${event.organizer.email}>`,
+        from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
         to: allAttendees,
         subject: `Meeting Invitation: ${event.title}`,
         priority: "high" as const,
