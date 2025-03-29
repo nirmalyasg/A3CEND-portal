@@ -5,10 +5,15 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, Briefcase, MapPin, Clock, Edit, Save, X, Upload, CalendarDays, CalendarClock, Plus } from "lucide-react";
+import { 
+  Loader2, ArrowLeft, Briefcase, MapPin, Clock, Edit, Save, X, Upload, 
+  CalendarDays, CalendarClock, Plus, Mail, Globe2, Languages, 
+  User, Info, Calendar as CalendarIcon, CalendarRange, Clock2, Clock3, 
+  Clock4, ClockIcon, Building2, ClipboardList, ExternalLink, Tags
+} from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -19,9 +24,60 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Label } from "@/components/ui/label";
 import { SiLinkedin } from "react-icons/si";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
+
+/**
+ * Interface that matches the Coach schema from shared/schema.ts with
+ * exact field structure for form submission
+ */
+interface CoachFormValues {
+  id?: number;
+  userId?: number;
+  name: string;
+  email: string;
+  bio: string;
+  briefProfile: string;
+  linkedinProfile: string;
+  certifications: string[];
+  expertiseAreas: string[];
+  languages: string[];
+  location: string;
+  profileImage?: string;
+  topics?: number[]; // Special field for handling coach topic relationships
+  availability: {
+    availabilitySlots: {
+      date: string;
+      startTime: string;
+      endTime: string;
+      status: 'available' | 'booked' | 'tentative';
+      sessionId?: number;
+    }[];
+    recurringAvailability: {
+      day: string;
+      slots: { startTime: string; endTime: string }[];
+      repeatWeekly: boolean;
+    }[];
+    generalAvailability: string;
+    timezone: string;
+  };
+  currency?: string;
+  isActive?: boolean;
+}
+
+/**
+ * Interface for coaching topics data
+ */
+interface CoachingTopic {
+  id: number;
+  name: string;
+  description?: string;
+  skillIds?: number[];
+}
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
@@ -45,24 +101,43 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const { data: coach, isLoading, isError } = useQuery({
+  const { data: coach, isLoading, isError } = useQuery<Coach>({
     queryKey: ['/api/coaches', coachId],
     enabled: !!coachId,
     retryOnMount: true
   });
   
-  const { data: topicData } = useQuery({
+  const { data: topicData } = useQuery<CoachingTopic[]>({
     queryKey: ['/api/coaching-topics'],
     enabled: !isLoading && !isError
   });
   
-  const coachTopics = topicData?.filter((topic: any) => {
-    return coach?.topics?.includes(topic.id);
+  // Get coach topic IDs from the coach-topic associations
+  // We need to handle this separately since 'topics' is not directly in the Coach schema
+  // but accessed through a separate API call or relationship
+  const [coachTopicIds, setCoachTopicIds] = useState<number[]>([]);
+  
+  // When coach data loads, fetch their topics if needed
+  useEffect(() => {
+    if (coach?.id) {
+      // For now, if we have a topics array directly in the coach object, use it
+      // This may be populated by the backend via a join or separate API call
+      const topics = (coach as any).topics;
+      if (Array.isArray(topics)) {
+        setCoachTopicIds(topics);
+      }
+    }
+  }, [coach]);
+  
+  // Filter topicData to only include topics relevant to this coach
+  const coachTopics = topicData?.filter((topic) => {
+    return coachTopicIds.includes(topic.id);
   });
   
-  const form = useForm({
+  const form = useForm<CoachFormValues>({
     defaultValues: {
       name: "",
+      email: "",
       bio: "",
       location: "",
       languages: [],
@@ -72,7 +147,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       certifications: [],
       availability: {
         generalAvailability: "",
-        timezone: "",
+        timezone: "UTC",
         availabilitySlots: [],
         recurringAvailability: []
       },
@@ -81,7 +156,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   });
   
   const updateCoachMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: Partial<CoachFormValues>) => {
       return apiRequest(`/api/coaches/${coachId}`, {
         method: "PATCH",
         body: JSON.stringify(data)
@@ -138,10 +213,25 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       console.log("Loading coach data into form:", coach);
       
       // Ensure availability object has all required properties
-      const availabilityObj = coach.availability || {};
+      const rawAvailabilityObj = coach.availability || {};
+      
+      // Properly type the availability object
+      const availabilityObj = {
+        generalAvailability: typeof rawAvailabilityObj.generalAvailability === 'string' ? 
+          rawAvailabilityObj.generalAvailability : '',
+        timezone: typeof rawAvailabilityObj.timezone === 'string' ? 
+          rawAvailabilityObj.timezone : 'UTC',
+        availabilitySlots: Array.isArray(rawAvailabilityObj.availabilitySlots) ? 
+          rawAvailabilityObj.availabilitySlots : [],
+        recurringAvailability: Array.isArray(rawAvailabilityObj.recurringAvailability) ? 
+          rawAvailabilityObj.recurringAvailability : []
+      };
       
       // Safely handle email to prevent null errors
       const email = coach.email || "";
+      
+      // Use the coach topic IDs if they exist
+      const topics = coachTopicIds || [];
       
       form.reset({
         name: coach.name || "",
@@ -149,7 +239,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         bio: coach.bio || "",
         location: coach.location || "",
         languages: Array.isArray(coach.languages) ? coach.languages : [],
-        topics: Array.isArray(coach.topics) ? coach.topics : [],
+        topics: topics,
         briefProfile: coach.briefProfile || "",
         linkedinProfile: coach.linkedinProfile || "",
         certifications: Array.isArray(coach.certifications) ? coach.certifications : [],
@@ -166,36 +256,40 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         expertiseAreas: Array.isArray(coach.expertiseAreas) ? coach.expertiseAreas : []
       });
     }
-  }, [coach, form]);
+  }, [coach, form, coachTopicIds]);
   
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: CoachFormValues) => {
+    // Create a safe copy of the data to manipulate
+    const submissionData = { ...data };
+    
     // Ensure empty arrays are properly initialized
-    if (!data.languages) data.languages = [];
-    if (!data.topics) data.topics = [];
-    if (!data.certifications) data.certifications = [];
-    if (!data.expertiseAreas) data.expertiseAreas = [];
+    if (!submissionData.languages) submissionData.languages = [];
+    if (!submissionData.topics) submissionData.topics = [];
+    if (!submissionData.certifications) submissionData.certifications = [];
+    if (!submissionData.expertiseAreas) submissionData.expertiseAreas = [];
     
     // Ensure availability structure is correct
-    if (!data.availability) {
-      data.availability = {
+    if (!submissionData.availability) {
+      submissionData.availability = {
         generalAvailability: "",
-        timezone: "",
+        timezone: "UTC",
         availabilitySlots: [],
         recurringAvailability: []
       };
     } else {
-      if (!data.availability.availabilitySlots) data.availability.availabilitySlots = [];
-      if (!data.availability.recurringAvailability) data.availability.recurringAvailability = [];
+      if (!submissionData.availability.availabilitySlots) submissionData.availability.availabilitySlots = [];
+      if (!submissionData.availability.recurringAvailability) submissionData.availability.recurringAvailability = [];
     }
     
     // Remove any undefined or null values
-    Object.keys(data).forEach(key => {
-      if (data[key] === undefined || data[key] === null) {
-        delete data[key];
+    Object.keys(submissionData).forEach(key => {
+      if (submissionData[key as keyof CoachFormValues] === undefined || 
+          submissionData[key as keyof CoachFormValues] === null) {
+        delete submissionData[key as keyof CoachFormValues];
       }
     });
     
-    updateCoachMutation.mutate(data);
+    updateCoachMutation.mutate(submissionData);
   };
   
   const handleAddAvailabilitySlot = () => {
@@ -228,7 +322,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       date: formattedDate,
       startTime: availabilityStartTime,
       endTime: availabilityEndTime,
-      status: "available"
+      status: 'available' as 'available' | 'booked' | 'tentative'
     };
     
     const updatedSlots = [...currentSlots, newSlot];
@@ -443,8 +537,11 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             <div className="flex items-center space-x-4">
               <div className="relative">
                 <Avatar className="h-20 w-20">
-                  <AvatarImage src={coach?.profileImage || undefined} alt={coach?.name || 'Coach'} />
-                  <AvatarFallback>{coach?.name ? coach.name.split(' ').map(n => n[0]).join('') : 'C'}</AvatarFallback>
+                  <AvatarImage 
+                    src={coach.profileImage ? coach.profileImage : undefined} 
+                    alt={coach.name || 'Coach'} 
+                  />
+                  <AvatarFallback>{coach.name ? coach.name.split(' ').map(n => n[0]).join('') : 'C'}</AvatarFallback>
                 </Avatar>
                 {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
                   <Button 
