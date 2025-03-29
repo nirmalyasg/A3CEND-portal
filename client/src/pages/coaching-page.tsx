@@ -81,7 +81,7 @@ export default function CoachingPage() {
       duration: 60,
       notes: "",
       topic: "",
-      meetingType: "standard",
+      meetingType: "teams",
       status: "scheduled",
     },
   });
@@ -371,7 +371,6 @@ No coaches are currently available in the system
                                         </SelectTrigger>
                                       </FormControl>
                                       <SelectContent>
-                                        <SelectItem value="standard">Standard (Email Only)</SelectItem>
                                         <SelectItem value="teams">Microsoft Teams</SelectItem>
                                         <SelectItem value="zoom">Zoom</SelectItem>
                                         <SelectItem value="meet">Google Meet</SelectItem>

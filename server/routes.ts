@@ -2983,11 +2983,7 @@ export function registerRoutes(app: Express): Server {
       // Automatically generate calendar invites for the new session
       let calendarResult = { success: false, message: "Calendar invite not created" };
       
-      console.log("===== CALENDAR INVITE DEBUG START =====");
-      console.log("Starting calendar invite generation for session ID:", newSession.id);
-
       try {
-        console.log("Importing database pool");
         // Use a direct SQL query to get coach and user details
         const { pool } = await import('./db');
         
@@ -3041,155 +3037,27 @@ export function registerRoutes(app: Express): Server {
 
         console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
         
-        const startTime = new Date(scheduledAt);
-        const endTime = new Date(new Date(scheduledAt).getTime() + (duration * 60000));
-          
-        console.log("Meeting details:", {
-          title: `Coaching Session: ${topic || 'General Coaching'}`,
-          notes: newSession.notes || '',
-          startTime: startTime.toISOString(),
-          endTime: endTime.toISOString(),
-          attendees: attendees.map(a => a.email)
-        });
-        
-        // Create meeting based on meeting type
+        // Create Teams meeting (if meetingType is teams)
         if (meetingType === 'teams') {
-          console.log("Attempting to create a Teams meeting");
+          const startTime = new Date(scheduledAt);
+          const endTime = new Date(new Date(scheduledAt).getTime() + (duration * 60000));
           
-          try {
-            // Create Teams meeting
-            const meeting = await createTeamsMeeting(
-              `Coaching Session: ${topic || 'General Coaching'}`,
-              newSession.notes || '',
-              startTime,
-              endTime,
-              attendees
-            );
-            
-            console.log("Teams meeting created successfully:", meeting);
-            
-            // Create calendar event
-            const calendarEvent = {
-              title: `Coaching Session: ${topic || 'General Coaching'}`,
-              description: newSession.notes || '',
-              startTime,
-              endTime,
-              location: meeting.meetingJoinUrl || "Online Meeting", // Always provide a non-null value
-              url: meeting.meetingJoinUrl,
-              organizer: {
-                name: coach.displayName || coach.email.split('@')[0],
-                email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
-              },
-              attendees: attendees.map(a => ({
-                name: a.email.split('@')[0],
-                email: a.email
-              }))
-          } catch (teamsError) {
-            console.error("Failed to create Teams meeting:", teamsError);
-            
-            // Fall back to standard meeting
-            console.log("Falling back to standard meeting without Teams integration");
-            
-            const calendarEvent = {
-              title: `Coaching Session: ${topic || 'General Coaching'}`,
-              description: newSession.notes || '',
-              startTime,
-              endTime,
-              location: "Online Meeting", 
-              url: null,
-              organizer: {
-                name: coach.displayName || coach.email.split('@')[0],
-                email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
-              },
-              attendees: attendees.map(a => ({
-                name: a.email.split('@')[0],
-                email: a.email
-              }))
-            };
-            
-            // Send calendar invites
-            const result = await sendCalendarInvite(calendarEvent);
-            
-            // Update the coaching session with calendar info
-            await pool.query(`
-              UPDATE coaching_sessions 
-              SET status = 'scheduled', meeting_type = 'standard'
-              WHERE id = $1
-            `, [newSession.id]);
-            
-            calendarResult = {
-              success: true,
-              message: "Standard calendar invite sent successfully",
-              details: { emailSent: true }
-            };
-            
-            return res.status(201).json({
-              success: true,
-              data: {
-                ...newSession,
-                meetingType: 'standard'
-              },
-              calendar: calendarResult
-            });
-          }
-        } else if (meetingType === 'standard') {
-          console.log("Creating a standard meeting without Teams integration");
-          
+          const meeting = await createTeamsMeeting(
+            `Coaching Session: ${topic || 'General Coaching'}`,
+            newSession.notes || '',
+            startTime,
+            endTime,
+            attendees
+          );
+
           // Create calendar event
           const calendarEvent = {
             title: `Coaching Session: ${topic || 'General Coaching'}`,
             description: newSession.notes || '',
             startTime,
             endTime,
-            location: "Online Meeting", 
-            url: null,
-            organizer: {
-              name: coach.displayName || coach.email.split('@')[0],
-              email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
-            },
-            attendees: attendees.map(a => ({
-              name: a.email.split('@')[0],
-              email: a.email
-            }))
-            };
-
-            // Update session with meeting details
-            await pool.query(`
-              UPDATE coaching_sessions
-              SET 
-                meeting_url = $1,
-                meeting_id = $2,
-                calendar_event_id = $3,
-                calendar_invite_sent = true,
-                meeting_needs_update = false
-              WHERE id = $4
-            `, [
-              meeting.meetingJoinUrl,
-              meeting.meetingId, 
-              meeting.conferenceId,
-              newSession.id
-            ]);
-
-            // Send calendar invites
-            console.log("Sending calendar invites...");
-            calendarResult = await sendCalendarInvite(calendarEvent);
-            console.log("Calendar invite result:", JSON.stringify(calendarResult, null, 2));
-          } catch (teamsError) {
-            console.error("Failed to create Teams meeting:", teamsError);
-            throw teamsError; // Re-throw to handle in the outer catch
-          }
-        } else {
-          // Standard meeting without Teams integration
-          console.log("Creating standard calendar invite without Teams meeting");
-          
-          // Create generic calendar event
-          const calendarEvent = {
-            title: `Coaching Session: ${topic || 'General Coaching'}`,
-            description: newSession.notes || '',
-            startTime,
-            endTime,
-            location: "Online Coaching Session", // Always provide a non-null value
-            url: "",
+            location: meeting.meetingJoinUrl,
+            url: meeting.meetingJoinUrl,
             organizer: {
               name: coach.displayName || coach.email.split('@')[0],
               email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
@@ -3200,19 +3068,25 @@ export function registerRoutes(app: Express): Server {
             }))
           };
 
-          // Update session
+          // Update session with meeting details
           await pool.query(`
             UPDATE coaching_sessions
             SET 
+              meeting_url = $1,
+              meeting_id = $2,
+              calendar_event_id = $3,
               calendar_invite_sent = true,
               meeting_needs_update = false
-            WHERE id = $1
-          `, [newSession.id]);
+            WHERE id = $4
+          `, [
+            meeting.meetingJoinUrl,
+            meeting.meetingId, 
+            meeting.conferenceId,
+            newSession.id
+          ]);
 
           // Send calendar invites
-          console.log("Sending standard calendar invites...");
           calendarResult = await sendCalendarInvite(calendarEvent);
-          console.log("Calendar invite result:", JSON.stringify(calendarResult, null, 2));
         }
       } catch (calendarError) {
         console.error("[Coaching] Error generating calendar invite:", calendarError);
