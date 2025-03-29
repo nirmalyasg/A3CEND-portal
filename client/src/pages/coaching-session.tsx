@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
-  Loader2, Save, Video, ArrowLeft, Copy, FileText, 
+  Loader2, Save, Video, ArrowLeft, Copy, FileText, Lightbulb,
   Calendar as CalendarIcon, Clock, Maximize2, FileEdit
 } from "lucide-react";
 import { format } from "date-fns";
@@ -37,8 +37,10 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
   const [noteContent, setNoteContent] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [isAction, setIsAction] = useState(false);
+  const [isKeyPoint, setIsKeyPoint] = useState(false);
   const [actionDueDate, setActionDueDate] = useState<Date | undefined>(undefined);
   const [actionAssignee, setActionAssignee] = useState("");
+  const [activeTab, setActiveTab] = useState<"all" | "key_points" | "action_items">("all");
 
   // Define the SessionNote interface
   interface SessionNoteType {
@@ -46,6 +48,7 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
     sessionId: number;
     authorId: number;
     content: string;
+    noteType?: 'note' | 'key_point' | 'action_item';
     timestamp: string;
     isPrivate: boolean;
     isAction?: boolean;
@@ -77,16 +80,31 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       });
     },
     onSuccess: () => {
-      toast({ title: isAction ? "Action item saved successfully" : "Note saved successfully" });
+      let successMessage = "Note saved successfully";
+      if (isAction) {
+        successMessage = "Action item saved successfully";
+      } else if (isKeyPoint) {
+        successMessage = "Key point saved successfully";
+      }
+      
+      toast({ title: successMessage });
       setNoteContent(""); // Clear the input field
       setIsAction(false);
+      setIsKeyPoint(false);
       setActionDueDate(undefined);
       setActionAssignee("");
       refetchNotes(); // Refresh the notes list
     },
     onError: (error: Error) => {
+      let errorTitle = "Failed to save note";
+      if (isAction) {
+        errorTitle = "Failed to save action item";
+      } else if (isKeyPoint) {
+        errorTitle = "Failed to save key point";
+      }
+      
       toast({
-        title: isAction ? "Failed to save action item" : "Failed to save note",
+        title: errorTitle,
         description: error.message,
         variant: "destructive",
       });
@@ -123,12 +141,21 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       return;
     }
 
+    // Determine note type based on checkboxes
+    let noteType: 'note' | 'key_point' | 'action_item' = 'note';
+    if (isAction) {
+      noteType = 'action_item';
+    } else if (isKeyPoint) {
+      noteType = 'key_point';
+    }
+
     const newNote: any = {  // Using any temporarily while we update the schema
       sessionId,
       authorId: userId,
       content: noteContent,
       timestamp: new Date(),
-      isPrivate
+      isPrivate,
+      noteType
     };
 
     // Add action properties if it's an action item
@@ -170,12 +197,24 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
         const author = note.author?.displayName || 'Unknown';
         const time = format(new Date(note.timestamp), 'MMM d, yyyy HH:mm');
         const privacy = note.isPrivate ? '[Private] ' : '';
-        const actionPrefix = note.isAction ? '[ACTION] ' : '';
-        const actionStatus = note.isAction ? (note.actionCompleted ? '[COMPLETED] ' : '[PENDING] ') : '';
+        
+        // Handle note type prefixes
+        let typePrefix = '';
+        if (note.isAction || note.noteType === 'action_item') {
+          typePrefix = '[ACTION] ';
+          if (note.actionCompleted) {
+            typePrefix = '[ACTION-COMPLETED] ';
+          } else {
+            typePrefix = '[ACTION-PENDING] ';
+          }
+        } else if (note.noteType === 'key_point') {
+          typePrefix = '[KEY POINT] ';
+        }
+        
         const actionDue = note.actionDueDate ? `Due: ${format(new Date(note.actionDueDate), 'MMM d, yyyy')}` : '';
         const actionAssignee = note.actionAssignee ? `Assigned to: ${note.actionAssignee}` : '';
         
-        let header = `${privacy}${actionPrefix}${actionStatus}${author} (${time})`;
+        let header = `${privacy}${typePrefix}${author} (${time})`;
         if (actionDue || actionAssignee) {
           header += ` - ${actionDue} ${actionAssignee}`;
         }
@@ -218,6 +257,30 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
         </Button>
       </div>
 
+      {/* Notes Filter Tabs */}
+      <div className="border-b border-t bg-muted/5">
+        <div className="flex items-center px-4">
+          <button 
+            className={`py-2 px-3 text-xs font-medium border-b-2 ${activeTab === 'all' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+            onClick={() => setActiveTab('all')}
+          >
+            All Notes
+          </button>
+          <button 
+            className={`py-2 px-3 text-xs font-medium border-b-2 ${activeTab === 'key_points' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+            onClick={() => setActiveTab('key_points')}
+          >
+            Key Points
+          </button>
+          <button 
+            className={`py-2 px-3 text-xs font-medium border-b-2 ${activeTab === 'action_items' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
+            onClick={() => setActiveTab('action_items')}
+          >
+            Action Items
+          </button>
+        </div>
+      </div>
+
       {/* Notes list */}
       <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2.5 bg-muted/10 pb-4 mb-[170px]">
         {loadingNotes ? (
@@ -226,18 +289,27 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
           </div>
         ) : notesData?.data?.length ? (
           notesData.data
-            .filter(note => !note.isPrivate || note.authorId === userId) // Only show public notes or private notes authored by the user
+            .filter(note => (!note.isPrivate || note.authorId === userId)) // Only show public notes or private notes authored by the user
+            .filter(note => {
+              // Filter based on active tab
+              if (activeTab === 'all') return true;
+              if (activeTab === 'key_points') return note.noteType === 'key_point';
+              if (activeTab === 'action_items') return note.isAction || note.noteType === 'action_item';
+              return true;
+            })
             .map(note => (
               <div 
                 key={note.id} 
                 className={`p-3 rounded-md shadow-sm ${
-                  note.isAction 
+                  note.isAction || note.noteType === 'action_item'
                     ? note.actionCompleted 
                       ? 'bg-green-50 border border-green-100' 
                       : 'bg-blue-50 border border-blue-100'
-                    : note.isPrivate 
-                      ? 'bg-yellow-50 border border-yellow-100' 
-                      : 'bg-white border border-gray-100'
+                    : note.noteType === 'key_point'
+                      ? 'bg-purple-50 border border-purple-100'
+                      : note.isPrivate 
+                        ? 'bg-yellow-50 border border-yellow-100' 
+                        : 'bg-white border border-gray-100'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -252,7 +324,7 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
                       <span className="ml-1.5 text-xs px-1 py-0 bg-yellow-100 text-yellow-800 rounded text-[10px]">Private</span>
                     )}
                     
-                    {note.isAction && (
+                    {(note.isAction || note.noteType === 'action_item') && (
                       <>
                         <span className="ml-1.5 text-xs px-1 py-0 bg-blue-100 text-blue-800 rounded text-[10px]">Action</span>
                         <span className={`ml-1.5 text-xs px-1 py-0 ${
@@ -264,13 +336,17 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
                         </span>
                       </>
                     )}
+
+                    {note.noteType === 'key_point' && (
+                      <span className="ml-1.5 text-xs px-1 py-0 bg-purple-100 text-purple-800 rounded text-[10px]">Key Point</span>
+                    )}
                   </div>
                   <span className="text-[10px] text-muted-foreground">
                     {format(new Date(note.timestamp), 'MMM d, HH:mm')}
                   </span>
                 </div>
                 
-                {note.isAction && (
+                {(note.isAction || note.noteType === 'action_item') && (
                   <div className="flex flex-wrap text-[10px] text-muted-foreground mb-1">
                     {note.actionDueDate && (
                       <span className="mr-2">Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
@@ -282,7 +358,7 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
                 )}
                 
                 <div className="flex items-start">
-                  {note.isAction && (
+                  {(note.isAction || note.noteType === 'action_item') && (
                     <div className="mr-2 mt-0.5">
                       <input 
                         type="checkbox" 
@@ -292,7 +368,13 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
                       />
                     </div>
                   )}
-                  <p className={`text-xs whitespace-pre-wrap ${note.isAction && note.actionCompleted ? 'line-through opacity-70' : ''}`}>
+                  <p className={`text-xs whitespace-pre-wrap ${
+                    note.noteType === 'key_point' 
+                      ? 'font-medium text-purple-900' 
+                      : (note.isAction || note.noteType === 'action_item') && note.actionCompleted 
+                        ? 'line-through opacity-70' 
+                        : ''
+                  }`}>
                     {note.content}
                   </p>
                 </div>
@@ -323,8 +405,28 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
             <label className="flex items-center text-xs">
               <input 
                 type="checkbox" 
+                checked={isKeyPoint}
+                onChange={(e) => {
+                  setIsKeyPoint(e.target.checked);
+                  if (e.target.checked) {
+                    setIsAction(false); // Can't be both a key point and an action
+                  }
+                }}
+                className="mr-1.5 h-3.5 w-3.5"
+              />
+              Key Point
+            </label>
+            
+            <label className="flex items-center text-xs">
+              <input 
+                type="checkbox" 
                 checked={isAction}
-                onChange={(e) => setIsAction(e.target.checked)}
+                onChange={(e) => {
+                  setIsAction(e.target.checked);
+                  if (e.target.checked) {
+                    setIsKeyPoint(false); // Can't be both a key point and an action
+                  }
+                }}
                 className="mr-1.5 h-3.5 w-3.5"
               />
               Action Item
@@ -358,30 +460,54 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
         </div>
         
         <Textarea 
-          placeholder={isAction ? "Describe the action to be taken..." : "Add session notes here..."} 
+          placeholder={
+            isAction 
+              ? "Describe the action to be taken..." 
+              : isKeyPoint 
+                ? "Highlight a key insight from the discussion..." 
+                : "Add session notes here..."
+          } 
           value={noteContent}
           onChange={(e) => setNoteContent(e.target.value)}
-          className="mb-3 min-h-[100px] text-sm resize-none focus:ring-1 focus:ring-primary focus:border-primary"
+          className={`mb-3 min-h-[100px] text-sm resize-none focus:ring-1 ${
+            isKeyPoint 
+              ? 'border-purple-200 focus:ring-purple-500 focus:border-purple-500' 
+              : 'focus:ring-primary focus:border-primary'
+          }`}
         />
         
         <div className="flex justify-between items-center">
           <div className="text-xs text-muted-foreground">
-            {isAction ? 'Create an action item to track follow-ups' : 'Take notes during your coaching session'}
+            {isAction 
+              ? 'Create an action item to track follow-ups' 
+              : isKeyPoint
+                ? 'Highlight important insights to remember'
+                : 'Take notes during your coaching session'
+            }
           </div>
           <Button 
             onClick={handleSaveNote} 
             disabled={createNoteMutation.isPending || !noteContent.trim()} 
             size="default"
-            className="flex items-center gap-1.5"
+            className={`flex items-center gap-1.5 ${
+              isKeyPoint ? 'bg-purple-600 hover:bg-purple-700' : ''
+            }`}
           >
             {createNoteMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : isAction ? (
               <FileText className="h-4 w-4" />
+            ) : isKeyPoint ? (
+              <Lightbulb className="h-4 w-4" />
             ) : (
               <Save className="h-4 w-4" />
             )}
-            {isAction ? 'Save Action Item' : 'Save Note'}
+            {isAction 
+              ? 'Save Action Item' 
+              : isKeyPoint 
+                ? 'Save Key Point' 
+                : 'Save Note'
+            }
           </Button>
         </div>
       </div>

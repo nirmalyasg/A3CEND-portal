@@ -646,8 +646,13 @@ export const sessionNotes = pgTable("session_notes", {
   sessionId: integer("session_id").notNull().references(() => coachingSessions.id),
   authorId: integer("author_id").notNull().references(() => users.id),
   content: text("content").notNull(),
+  noteType: text("note_type").default('note'), // 'note', 'key_point', or 'action_item'
   timestamp: timestamp("timestamp").defaultNow(),
   isPrivate: boolean("is_private").default(false), // Whether the note is private to the author
+  isAction: boolean("is_action").default(false), // Whether the note is an action item
+  actionDueDate: timestamp("action_due_date"), // Due date for action items
+  actionAssignee: text("action_assignee"), // Assignee for action items
+  actionCompleted: boolean("action_completed").default(false), // Whether the action item is completed
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -1571,8 +1576,13 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
   sessionId: z.number(),
   authorId: z.number(),
   content: z.string().min(1, "Note content cannot be empty"),
+  noteType: z.enum(['note', 'key_point', 'action_item']).default('note'),
   timestamp: z.coerce.date().default(() => new Date()),
   isPrivate: z.boolean().default(false),
+  isAction: z.boolean().default(false),
+  actionDueDate: z.coerce.date().optional(),
+  actionAssignee: z.string().optional(),
+  actionCompleted: z.boolean().default(false),
 });
 
 export const insertMeetingTranscriptSchema = createInsertSchema(meetingTranscripts).extend({

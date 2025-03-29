@@ -21,8 +21,13 @@ export function registerSessionNotesRoutes(app: Express) {
           sn.session_id as "sessionId",
           sn.author_id as "authorId",
           sn.content,
+          sn.note_type as "noteType",
           sn.timestamp,
           sn.is_private as "isPrivate",
+          sn.is_action as "isAction",
+          sn.action_due_date as "actionDueDate",
+          sn.action_assignee as "actionAssignee",
+          sn.action_completed as "actionCompleted",
           sn.created_at as "createdAt",
           u.id as "author_id",
           u.display_name as "author_displayName",
@@ -39,8 +44,13 @@ export function registerSessionNotesRoutes(app: Express) {
         sessionId: row.sessionId,
         authorId: row.authorId,
         content: row.content,
+        noteType: row.noteType || 'note',
         timestamp: row.timestamp,
         isPrivate: row.isPrivate,
+        isAction: row.isAction,
+        actionDueDate: row.actionDueDate,
+        actionAssignee: row.actionAssignee,
+        actionCompleted: row.actionCompleted,
         createdAt: row.createdAt,
         author: {
           id: row.author_id,
@@ -88,33 +98,53 @@ export function registerSessionNotesRoutes(app: Express) {
       const sessionIdNum = parseInt(sessionId, 10);
       const authorId = req.user.id;
       const content = validationResult.data.content;
-      const timestamp = new Date(validationResult.data.timestamp);
+      const timestamp = new Date(validationResult.data.timestamp || new Date());
       const isPrivate = validationResult.data.isPrivate || false;
+      const noteType = validationResult.data.noteType || 'note';
+      const isAction = validationResult.data.isAction || false;
+      const actionDueDate = validationResult.data.actionDueDate ? new Date(validationResult.data.actionDueDate) : null;
+      const actionAssignee = validationResult.data.actionAssignee || null;
+      const actionCompleted = validationResult.data.actionCompleted || false;
 
       // Insert the note using raw SQL to avoid ORM issues
       const result = await db.execute(sql`
         INSERT INTO session_notes (
           session_id, 
           author_id, 
-          content, 
+          content,
+          note_type, 
           timestamp, 
-          is_private, 
+          is_private,
+          is_action,
+          action_due_date,
+          action_assignee,
+          action_completed,
           created_at
         ) VALUES (
           ${sessionIdNum}, 
           ${authorId}, 
-          ${content}, 
+          ${content},
+          ${noteType},
           ${timestamp}, 
-          ${isPrivate}, 
+          ${isPrivate},
+          ${isAction},
+          ${actionDueDate},
+          ${actionAssignee},
+          ${actionCompleted},
           NOW()
         ) 
         RETURNING 
           id, 
           session_id as "sessionId", 
           author_id as "authorId", 
-          content, 
+          content,
+          note_type as "noteType",
           timestamp, 
-          is_private as "isPrivate", 
+          is_private as "isPrivate",
+          is_action as "isAction",
+          action_due_date as "actionDueDate",
+          action_assignee as "actionAssignee",
+          action_completed as "actionCompleted",
           created_at as "createdAt"
       `);
       
