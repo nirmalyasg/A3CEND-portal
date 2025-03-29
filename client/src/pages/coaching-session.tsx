@@ -246,19 +246,25 @@ export default function CoachingSessionPage() {
 
     const initMicrosoftTeams = async () => {
       try {
-        // Initialize the Teams SDK
-        await microsoftTeams.app.initialize();
-        setTeamsInitialized(true);
-        console.log("Microsoft Teams SDK initialized successfully");
+        // Check if we're running in a Teams context
+        if (window.parent !== window) {
+          // We might be in an iframe within Teams
+          await microsoftTeams.app.initialize();
+          setTeamsInitialized(true);
+          console.log("Microsoft Teams SDK initialized successfully");
+        } else {
+          console.log("Not running in Teams context, using iframe fallback approach");
+        }
       } catch (error) {
         console.error("Failed to initialize Microsoft Teams SDK:", error);
-        // Fallback - we'll use the iframe approach if Teams SDK fails
+        // This is expected when not running in Teams context
+        console.log("Using iframe fallback approach instead");
+      } finally {
+        // Whether Teams SDK initializes or not, hide splash screen after a short delay
+        setTimeout(() => {
+          setShowSplash(false);
+        }, 1500);
       }
-      
-      // Hide splash screen after a short delay
-      setTimeout(() => {
-        setShowSplash(false);
-      }, 1500);
     };
 
     initMicrosoftTeams();
@@ -384,7 +390,8 @@ export default function CoachingSessionPage() {
                 ref={teamsIframeRef}
                 src={session.meetingUrl}
                 className="w-full h-full border-0"
-                allow="camera; microphone; fullscreen; display-capture; autoplay"
+                allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write; clipboard-read"
+                sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
                 title="Microsoft Teams Meeting"
               ></iframe>
             </div>
