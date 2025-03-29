@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
-import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw, Info as InfoIcon } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface JitsiMeetingProps {
@@ -98,13 +98,24 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       return;
     }
 
-    const domain = 'meet.jit.si';
+    // For production, we should use Jitsi as a Service (JaaS)
+    // This requires an account at https://jaas.8x8.vc/
+    // The following is setup to work with either the demo or JaaS depending on environment variables
+    const useJaaS = import.meta.env.VITE_USE_JAAS === 'true';
+    const domain = useJaaS ? '8x8.vc' : 'meet.jit.si';
+    // If using JaaS, roomName must be prefixed with tenant name
+    const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
+    const fullRoomName = useJaaS ? `${jaasAppId}/${roomName}` : roomName;
+    
+    console.log(`Using Jitsi with domain: ${domain}, room: ${fullRoomName}, JaaS: ${useJaaS}`);
+    
     const options = {
-      roomName,
+      roomName: fullRoomName,
       width,
       height,
       parentNode: jitsiContainerRef.current,
       lang: 'en',
+      jwt: import.meta.env.VITE_JAAS_JWT as string || undefined, // JWT token for JaaS authentication if available
       configOverwrite: {
         prejoinPageEnabled: false,
         disableDeepLinking: true,
@@ -298,8 +309,22 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
   };
 
+  // Check if using demo version or JaaS
+  const useJaaS = import.meta.env.VITE_USE_JAAS === 'true';
+  
   return (
     <div className="flex flex-col space-y-4">
+      {!useJaaS && (
+        <Alert className="mb-2">
+          <InfoIcon className="h-4 w-4 mr-2" />
+          <AlertTitle>Demo Version</AlertTitle>
+          <AlertDescription>
+            You are using the demo version of Jitsi Meet, which has a 5-minute connection limit. 
+            For production use, <a href="https://jaas.8x8.vc" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">sign up for Jitsi as a Service (JaaS)</a> and configure the environment variables.
+          </AlertDescription>
+        </Alert>
+      )}
+    
       {isLoading && (
         <div className="flex flex-col items-center justify-center" style={{ height }}>
           <Loader2 className="h-10 w-10 animate-spin mb-4 text-blue-600" />
@@ -327,8 +352,15 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           
           <Button 
             onClick={() => {
+              // Get current domain and room name settings
+              const useJaaS = import.meta.env.VITE_USE_JAAS === 'true';
+              const domain = useJaaS ? '8x8.vc' : 'meet.jit.si';
+              const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
+              const fullRoomName = useJaaS ? `${jaasAppId}/${roomName}` : roomName;
+              
               // Open in new window as a fallback
-              window.open(`https://meet.jit.si/${roomName}`, '_blank');
+              const url = `https://${domain}/${fullRoomName}`;
+              window.open(url, '_blank');
             }}
             className="mt-2"
           >
