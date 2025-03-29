@@ -211,16 +211,18 @@ export async function sendCalendarInvite(
     const allAttendees = event.attendees.map(a => a.email).join(", ");
     console.log(`Sending calendar invites to: ${allAttendees}`);
     console.log(`FROM: "${event.organizer.name}" <${process.env.SMTP_USER}>`);
-    console.log(`Coach's email: ${event.organizer.email}`);
+    console.log(`Email will appear to come from: ${event.organizer.name} <${event.organizer.email}>`);
     
     // More detailed logging of attendees
     console.log('Calendar attendees details:', event.attendees.map(a => `${a.name} <${a.email}>`));
 
     // Send email with calendar attachment
     try {
-      // Use a known-compatible approach to avoid TypeScript issues while maintaining functionality
+      // Use SMTP_USER as the actual sender, but set Reply-To as the coach email
+      // This ensures emails are properly delivered while appearing to come from the coach
       const mailOptions = {
         from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
+        replyTo: `"${event.organizer.name}" <${event.organizer.email}>`,
         to: allAttendees,
         subject: `Meeting Invitation: ${event.title}`,
         priority: "high" as const,

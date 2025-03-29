@@ -299,7 +299,7 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
         url: meeting.meetingJoinUrl,
         organizer: {
           name: coach.displayName || coach.email.split('@')[0],
-          email: process.env.SMTP_USER || "noreply@example.com"
+          email: coach.email  // Use coach's email as the organizer email
         },
         attendees: attendees.map(a => ({
           name: a.email.split('@')[0],
