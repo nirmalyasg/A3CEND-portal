@@ -113,7 +113,8 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     items: [
       { to: "/assessments", label: "Assessments", icon: GraduationCap },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: FileText },
-      { to: "/development-plan", label: "Development Plan", icon: Target, adminOnly: false } // Only for regular users
+      { to: "/development-plan", label: "Development Plan", icon: Target, adminOnly: false }, // Only for regular users
+      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: FileText }
     ]
   };
   
@@ -124,8 +125,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     icon: Headphones,
     items: [
       { to: "/coaching", label: "Coaching Dashboard", icon: Headphones },
-      { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar },
-      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: FileText }
+      { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar }
     ]
   };
   
