@@ -135,22 +135,35 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   // Update form values when coach data is loaded
   useEffect(() => {
     if (coach) {
+      console.log("Loading coach data into form:", coach);
+      
+      // Ensure availability object has all required properties
+      const availabilityObj = coach.availability || {};
+      
+      // Safely handle email to prevent null errors
+      const email = coach.email || "";
+      
       form.reset({
         name: coach.name || "",
+        email: email,
         bio: coach.bio || "",
         location: coach.location || "",
-        languages: coach.languages || [],
-        topics: coach.topics || [],
+        languages: Array.isArray(coach.languages) ? coach.languages : [],
+        topics: Array.isArray(coach.topics) ? coach.topics : [],
         briefProfile: coach.briefProfile || "",
         linkedinProfile: coach.linkedinProfile || "",
-        certifications: coach.certifications || [],
+        certifications: Array.isArray(coach.certifications) ? coach.certifications : [],
         availability: {
-          generalAvailability: coach.availability?.generalAvailability || "",
-          timezone: coach.availability?.timezone || "",
-          availabilitySlots: coach.availability?.availabilitySlots || [],
-          recurringAvailability: coach.availability?.recurringAvailability || []
+          generalAvailability: availabilityObj.generalAvailability || "",
+          timezone: availabilityObj.timezone || "UTC",
+          availabilitySlots: Array.isArray(availabilityObj.availabilitySlots) 
+            ? availabilityObj.availabilitySlots 
+            : [],
+          recurringAvailability: Array.isArray(availabilityObj.recurringAvailability) 
+            ? availabilityObj.recurringAvailability 
+            : []
         },
-        expertiseAreas: coach.expertiseAreas || []
+        expertiseAreas: Array.isArray(coach.expertiseAreas) ? coach.expertiseAreas : []
       });
     }
   }, [coach, form]);
@@ -1192,7 +1205,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         </div>
                       )}
                       
-                      {coach.languages && coach.languages.length > 0 && (
+                      {coach.languages && Array.isArray(coach.languages) && coach.languages.length > 0 && (
                         <div>
                           <p className="text-sm text-muted-foreground">Languages</p>
                           <div className="flex flex-wrap gap-2 mt-1">
@@ -1208,7 +1221,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   </Card>
                   
                   {/* Certifications Card */}
-                  {coach.certifications && coach.certifications.length > 0 && (
+                  {coach.certifications && Array.isArray(coach.certifications) && coach.certifications.length > 0 && (
                     <Card className="overflow-hidden">
                       <CardHeader className="bg-primary/5 pb-3">
                         <CardTitle className="flex items-center text-lg">
@@ -1233,7 +1246,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   )}
                   
                   {/* LinkedIn Profile Card */}
-                  {coach.linkedinProfile && (
+                  {coach.linkedinProfile && typeof coach.linkedinProfile === 'string' && coach.linkedinProfile.trim() !== '' && (
                     <Card className="overflow-hidden">
                       <CardHeader className="bg-[#0072b1]/10 pb-3">
                         <CardTitle className="flex items-center text-lg">
