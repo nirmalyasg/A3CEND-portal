@@ -484,8 +484,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
     if (!file) return;
     
     const formData = new FormData();
-    formData.append("profileImage", file);
+    formData.append("file", file);
     
+    console.log("Uploading file:", file.name, "size:", file.size);
     uploadProfileImageMutation.mutate(formData);
   };
   
