@@ -36,6 +36,7 @@ import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // R
 import { registerAllNotesRoutes } from "./routes/all-notes-routes"; // Routes for accessing all session notes
 import jitsiRouter from "./routes/jitsi"; // JWT token generation for Jitsi
 import actionItemRouter from "./routes/action-item-routes"; // Action item completion routes
+import coachRoutes from "./routes/coach"; // Coach-specific routes
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -388,6 +389,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register action item routes for completing/uncompleting action items
   app.use("/api/notes", actionItemRouter);
+  
+  // Register coach-specific routes
+  app.use("/api/coach", coachRoutes);
   
   // Direct endpoint for accessing notes without authentication
   app.get("/api/direct-notes", async (_req, res) => {

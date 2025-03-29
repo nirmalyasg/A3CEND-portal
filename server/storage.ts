@@ -123,6 +123,7 @@ export interface IStorage {
   // Coaching
   createCoach(coach: Omit<Coach, "id">): Promise<Coach>;
   getCoach(id: number): Promise<Coach | undefined>;
+  getCoachByUserId(userId: number): Promise<Coach | undefined>;
   getAllCoaches(): Promise<Coach[]>;
   updateCoach(id: number, data: Partial<Coach>): Promise<Coach>;
   updateCoachProfileImage(id: number, imageUrl: string): Promise<Coach>;
@@ -947,6 +948,143 @@ export class DatabaseStorage implements IStorage {
       }
     } catch (error) {
       console.error(`[Storage] Error getting coach with ID ${id}:`, error);
+      return undefined;
+    }
+  }
+
+  async getCoachByUserId(userId: number): Promise<Coach | undefined> {
+    try {
+      console.log(`[Storage] Getting coach by user ID: ${userId}`);
+      
+      // Use direct database pool for maximum control
+      try {
+        const result = await pool.query(`
+          SELECT 
+            id, 
+            user_id, 
+            name, 
+            email, 
+            bio, 
+            brief_profile, 
+            linkedin_profile, 
+            expertise_areas, 
+            languages, 
+            location, 
+            profile_image, 
+            availability, 
+            is_active, 
+            created_at, 
+            currency,
+            certifications
+          FROM coaches
+          WHERE user_id = $1
+        `, [userId]);
+        
+        if (!result || !result.rows || result.rows.length === 0) {
+          console.log(`[Storage] No coach found with user ID: ${userId}`);
+          return undefined;
+        }
+        
+        const coach = result.rows[0];
+        console.log(`[Storage] Found coach with user ID ${userId}: ${coach.name}`);
+        
+        // Parse array fields with explicit error handling
+        let expertiseAreas: string[] = [];
+        try {
+          if (coach.expertise_areas) {
+            if (Array.isArray(coach.expertise_areas)) {
+              expertiseAreas = coach.expertise_areas;
+            } else if (typeof coach.expertise_areas === 'string') {
+              expertiseAreas = JSON.parse(coach.expertise_areas);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing expertise_areas for coach with user ID ${userId}:`, e);
+          expertiseAreas = [];
+        }
+        
+        let languages: string[] = [];
+        try {
+          if (coach.languages) {
+            if (Array.isArray(coach.languages)) {
+              languages = coach.languages;
+            } else if (typeof coach.languages === 'string') {
+              languages = JSON.parse(coach.languages);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing languages for coach with user ID ${userId}:`, e);
+          languages = [];
+        }
+        
+        let certifications: string[] = [];
+        try {
+          if (coach.certifications) {
+            if (Array.isArray(coach.certifications)) {
+              certifications = coach.certifications;
+            } else if (typeof coach.certifications === 'string') {
+              certifications = JSON.parse(coach.certifications);
+            }
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing certifications for coach with user ID ${userId}:`, e);
+          certifications = [];
+        }
+        
+        // Default availability structure
+        let availability = {
+          availabilitySlots: [],
+          recurringAvailability: [],
+          generalAvailability: '',
+          timezone: 'UTC'
+        };
+        
+        try {
+          if (coach.availability) {
+            if (typeof coach.availability === 'object') {
+              availability = coach.availability;
+            } else if (typeof coach.availability === 'string') {
+              availability = JSON.parse(coach.availability);
+            }
+            
+            // Ensure availability has all required fields
+            if (!availability.availabilitySlots) availability.availabilitySlots = [];
+            if (!availability.recurringAvailability) availability.recurringAvailability = [];
+            if (!availability.generalAvailability) availability.generalAvailability = '';
+            if (!availability.timezone) availability.timezone = 'UTC';
+          }
+        } catch (e) {
+          console.warn(`[Storage] Error parsing availability for coach with user ID ${userId}:`, e);
+        }
+        
+        // Convert snake_case to camelCase for consistency
+        const coachData = {
+          id: coach.id || 0,
+          userId: coach.user_id || 0,
+          name: coach.name || '',
+          email: coach.email || '',
+          bio: coach.bio || '',
+          briefProfile: coach.brief_profile || '',
+          linkedinProfile: coach.linkedin_profile || '',
+          location: coach.location || '',
+          profileImage: coach.profile_image || null,
+          isActive: coach.is_active !== false,
+          createdAt: coach.created_at || null,
+          currency: coach.currency || 'USD',
+          availability,
+          certifications,
+          expertiseAreas,
+          languages
+        };
+        
+        console.log(`[Storage] Successfully processed coach data for user ID ${userId}`);
+        return coachData;
+      } catch (error) {
+        console.error(`[Storage] Database error when getting coach with user ID ${userId}:`, error);
+        throw error;
+      }
+    } catch (error) {
+      console.error(`[Storage] Error getting coach with user ID ${userId}:`, error);
       return undefined;
     }
   }

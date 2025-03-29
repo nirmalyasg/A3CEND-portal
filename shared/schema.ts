@@ -60,6 +60,7 @@ export const users = pgTable("users", {
   displayName: text("display_name"),
   bio: text("bio"),
   profileImage: text("profile_image"),
+  userType: text("user_type").default('learner'),  // 'learner', 'coach', 'admin'
   preferences: jsonb("preferences").$type<{
     notifications: boolean;
     emailUpdates: boolean;
@@ -1327,7 +1328,9 @@ export type AssessmentReport = typeof assessmentReports.$inferSelect;
 // Insert Schemas
 // =====================
 
-export const insertUserSchema = createInsertSchema(users);
+export const insertUserSchema = createInsertSchema(users).extend({
+  userType: z.enum(['learner', 'coach', 'admin']).default('learner'),
+});
 export const insertDepartmentSchema = createInsertSchema(departments);
 export const insertRoleSchema = createInsertSchema(roles);
 export const insertCompetencyAreaSchema = createInsertSchema(competencyAreas);
