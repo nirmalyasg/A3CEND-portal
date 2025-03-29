@@ -860,11 +860,18 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         <div className="space-y-2">
                           {coach.availability.recurringAvailability.map((item: any, index: number) => (
                             <div key={index} className="p-2 border rounded-md text-sm">
-                              <p className="font-medium">{item.day}</p>
-                              <div className="flex items-center mt-1">
-                                <Clock className="h-3 w-3 mr-1" />
-                                <span>{item.startTime} - {item.endTime}</span>
+                              <div className="flex items-center gap-2">
+                                <p className="font-medium">{item.day}</p>
+                                {item.repeatWeekly && (
+                                  <Badge variant="outline" className="text-xs">Weekly</Badge>
+                                )}
                               </div>
+                              {item.slots && item.slots.map((slot: any, slotIndex: number) => (
+                                <div key={slotIndex} className="flex items-center mt-1">
+                                  <Clock className="h-3 w-3 mr-1" />
+                                  <span>{slot.startTime} - {slot.endTime}</span>
+                                </div>
+                              ))}
                             </div>
                           ))}
                         </div>
