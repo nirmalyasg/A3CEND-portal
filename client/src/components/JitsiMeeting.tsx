@@ -525,16 +525,16 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   }
 
   return (
-    <div className="flex flex-col space-y-4">
+    <div className="flex flex-col h-full">
       {isLoading && (
-        <div className="flex flex-col items-center justify-center" style={{ height }}>
-          <Loader2 className="h-10 w-10 animate-spin mb-4 text-blue-600" />
+        <div className="flex flex-col items-center justify-center h-full">
+          <Loader2 className="h-10 w-10 animate-spin mb-4 text-primary" />
           <p className="text-lg font-medium">Loading meeting room...</p>
           <p className="text-sm text-muted-foreground mt-2">Please wait while we connect to Jitsi Meet</p>
         </div>
       )}
 
-      <div style={{ display: isLoading ? 'none' : 'block', height }}>
+      <div className={`h-full ${isLoading ? 'hidden' : 'block'}`}>
         <JaaSMeeting
           appId={jaasAppId}
           roomName={roomName}
@@ -553,6 +553,8 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
               if (iframe) {
                 iframe.style.height = height;
                 iframe.style.width = width;
+                iframe.style.borderRadius = '0';
+                iframe.style.border = 'none';
               }
             }
           }}

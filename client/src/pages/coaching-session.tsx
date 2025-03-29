@@ -197,21 +197,26 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex justify-between items-center mb-2">
-        <h3 className="text-lg font-medium">Session Notes & Actions</h3>
+      <div className="flex justify-between items-center px-4 py-2 border-b bg-background">
+        <div className="flex items-center">
+          <h3 className="text-sm font-medium">Session Notes</h3>
+          <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full">
+            {notesData?.data?.length || 0} notes
+          </span>
+        </div>
         <Button 
-          variant="outline" 
+          variant="ghost" 
           size="sm" 
           onClick={handleCopyAllNotes}
           className="flex items-center gap-1"
         >
-          <Copy className="h-4 w-4" />
-          <span className="sr-only sm:not-sr-only">Copy All</span>
+          <Copy className="h-3.5 w-3.5" />
+          <span className="sr-only sm:not-sr-only text-xs">Copy All</span>
         </Button>
       </div>
 
       {/* Notes list */}
-      <div className="flex-1 overflow-y-auto mb-4 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2.5 bg-muted/10">
         {loadingNotes ? (
           <div className="flex justify-center items-center h-20">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -222,50 +227,50 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
             .map(note => (
               <div 
                 key={note.id} 
-                className={`p-3 rounded-md ${
+                className={`p-3 rounded-md shadow-sm ${
                   note.isAction 
                     ? note.actionCompleted 
                       ? 'bg-green-50 border border-green-100' 
                       : 'bg-blue-50 border border-blue-100'
                     : note.isPrivate 
                       ? 'bg-yellow-50 border border-yellow-100' 
-                      : 'bg-gray-50 border border-gray-100'
+                      : 'bg-white border border-gray-100'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center flex-wrap">
-                    <Avatar className="h-6 w-6 mr-2">
+                    <Avatar className="h-5 w-5 mr-1.5">
                       <AvatarImage src={note.author?.photoUrl || undefined} alt={note.author?.displayName || 'User'} />
-                      <AvatarFallback>{getInitials(note.author?.displayName || 'User')}</AvatarFallback>
+                      <AvatarFallback className="text-xs">{getInitials(note.author?.displayName || 'User')}</AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium">{note.author?.displayName || 'Unknown'}</span>
+                    <span className="text-xs font-medium">{note.author?.displayName || 'Unknown'}</span>
                     
                     {note.isPrivate && (
-                      <span className="ml-2 text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-800 rounded">Private</span>
+                      <span className="ml-1.5 text-xs px-1 py-0 bg-yellow-100 text-yellow-800 rounded text-[10px]">Private</span>
                     )}
                     
                     {note.isAction && (
                       <>
-                        <span className="ml-2 text-xs px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">Action</span>
-                        <span className={`ml-2 text-xs px-1.5 py-0.5 ${
+                        <span className="ml-1.5 text-xs px-1 py-0 bg-blue-100 text-blue-800 rounded text-[10px]">Action</span>
+                        <span className={`ml-1.5 text-xs px-1 py-0 ${
                           note.actionCompleted 
                             ? 'bg-green-100 text-green-800' 
                             : 'bg-amber-100 text-amber-800'
-                        } rounded`}>
+                        } rounded text-[10px]`}>
                           {note.actionCompleted ? 'Completed' : 'Pending'}
                         </span>
                       </>
                     )}
                   </div>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-[10px] text-muted-foreground">
                     {format(new Date(note.timestamp), 'MMM d, HH:mm')}
                   </span>
                 </div>
                 
                 {note.isAction && (
-                  <div className="flex flex-wrap text-xs text-muted-foreground mb-1 mt-1">
+                  <div className="flex flex-wrap text-[10px] text-muted-foreground mb-1">
                     {note.actionDueDate && (
-                      <span className="mr-3">Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
+                      <span className="mr-2">Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
                     )}
                     {note.actionAssignee && (
                       <span>Assigned to: {note.actionAssignee}</span>
@@ -275,47 +280,48 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
                 
                 <div className="flex items-start">
                   {note.isAction && (
-                    <div className="mr-2 mt-1">
+                    <div className="mr-2 mt-0.5">
                       <input 
                         type="checkbox" 
                         checked={note.actionCompleted} 
                         onChange={() => handleToggleActionComplete(note)} 
-                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                        className="h-3.5 w-3.5 rounded border-gray-300 text-primary focus:ring-primary"
                       />
                     </div>
                   )}
-                  <p className={`text-sm whitespace-pre-wrap ${note.isAction && note.actionCompleted ? 'line-through opacity-70' : ''}`}>
+                  <p className={`text-xs whitespace-pre-wrap ${note.isAction && note.actionCompleted ? 'line-through opacity-70' : ''}`}>
                     {note.content}
                   </p>
                 </div>
               </div>
             ))
         ) : (
-          <div className="text-center py-8 text-muted-foreground">
-            No notes have been added yet.
+          <div className="text-center py-8 text-muted-foreground text-sm">
+            <p>No notes have been added yet.</p>
+            <p className="text-xs mt-1">Take notes during your meeting to capture key insights.</p>
           </div>
         )}
       </div>
 
       {/* Note input */}
-      <div className="mt-auto border-t pt-3">
-        <div className="flex mb-2 items-center">
-          <label className="flex items-center text-sm mr-4">
+      <div className="mt-auto border-t bg-background px-4 py-3">
+        <div className="flex mb-2 items-center space-x-4">
+          <label className="flex items-center text-xs">
             <input 
               type="checkbox" 
               checked={isPrivate}
               onChange={(e) => setIsPrivate(e.target.checked)}
-              className="mr-2"
+              className="mr-1.5 h-3.5 w-3.5"
             />
             Private
           </label>
           
-          <label className="flex items-center text-sm">
+          <label className="flex items-center text-xs">
             <input 
               type="checkbox" 
               checked={isAction}
               onChange={(e) => setIsAction(e.target.checked)}
-              className="mr-2"
+              className="mr-1.5 h-3.5 w-3.5"
             />
             Action Item
           </label>
@@ -324,24 +330,24 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
         {isAction && (
           <div className="flex flex-wrap mb-2 gap-2">
             <div className="w-full md:w-1/2">
-              <label className="text-sm block mb-1">Due Date (Optional)</label>
+              <label className="text-xs block mb-1">Due Date (Optional)</label>
               <input 
                 type="date"
                 onChange={(e) => {
                   const date = e.target.value ? new Date(e.target.value) : undefined;
                   setActionDueDate(date);
                 }}
-                className="w-full px-3 py-1 border rounded text-sm"
+                className="w-full px-2 py-1 border rounded text-xs"
               />
             </div>
             <div className="w-full md:w-1/2">
-              <label className="text-sm block mb-1">Assignee (Optional)</label>
+              <label className="text-xs block mb-1">Assignee (Optional)</label>
               <input 
                 type="text"
                 value={actionAssignee}
                 onChange={(e) => setActionAssignee(e.target.value)}
                 placeholder="Name of person responsible"
-                className="w-full px-3 py-1 border rounded text-sm"
+                className="w-full px-2 py-1 border rounded text-xs"
               />
             </div>
           </div>
@@ -351,23 +357,27 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
           placeholder={isAction ? "Describe the action to be taken..." : "Add session notes here..."} 
           value={noteContent}
           onChange={(e) => setNoteContent(e.target.value)}
-          className="mb-2 min-h-24"
+          className="mb-2 min-h-20 text-sm resize-none"
         />
         
-        <div className="flex justify-end">
+        <div className="flex justify-between items-center">
+          <div className="text-xs text-muted-foreground">
+            {isAction ? 'Create an action item to track follow-ups' : 'Take notes during your coaching session'}
+          </div>
           <Button 
             onClick={handleSaveNote} 
             disabled={createNoteMutation.isPending || !noteContent.trim()} 
-            className="flex items-center gap-2"
+            size="sm"
+            className="flex items-center gap-1.5"
           >
             {createNoteMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : isAction ? (
-              <FileText className="h-4 w-4" />
+              <FileText className="h-3.5 w-3.5" />
             ) : (
-              <Save className="h-4 w-4" />
+              <Save className="h-3.5 w-3.5" />
             )}
-            {isAction ? 'Save Action Item' : 'Save Note'}
+            {isAction ? 'Save Action' : 'Save Note'}
           </Button>
         </div>
       </div>
@@ -510,10 +520,10 @@ export default function CoachingSessionPage() {
           </div>
         </div>
 
-        <ResizablePanelGroup direction="vertical" className="h-[calc(100vh-8rem)] overflow-hidden">
-          {/* Teams meeting panel */}
-          <ResizablePanel defaultSize={50} minSize={30}>
-            <div className="h-full relative overflow-hidden rounded-md border border-gray-200">
+        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-8rem)] overflow-hidden">
+          {/* Meeting panel */}
+          <ResizablePanel defaultSize={60} minSize={40}>
+            <div className="h-full relative overflow-hidden rounded-md border border-gray-200 bg-background">
               {/* Splash screen */}
               {showSplash && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50 z-10">
@@ -533,24 +543,51 @@ export default function CoachingSessionPage() {
               {showSplash ? (
                 null  // Splash screen is shown separately
               ) : session.meetingType === 'jitsi' ? (
-                <JitsiMeeting 
-                  sessionId={parseInt(sessionId || "0")}
-                  roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
-                  displayName={user?.displayName || user?.email || 'User'}
-                  onClose={() => console.log("Jitsi meeting ended")}
-                />
+                <div className="h-full flex flex-col">
+                  <div className="p-2 bg-muted/30 border-b flex items-center justify-between">
+                    <h3 className="text-sm font-medium flex items-center">
+                      <Video className="h-4 w-4 mr-2 text-primary" />
+                      Active Meeting: Session {sessionId}
+                    </h3>
+                    <div className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
+                      Live
+                    </div>
+                  </div>
+                  <div className="flex-grow">
+                    <JitsiMeeting 
+                      sessionId={parseInt(sessionId || "0")}
+                      roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
+                      displayName={user?.displayName || user?.email || 'User'}
+                      onClose={() => console.log("Jitsi meeting ended")}
+                      height="calc(100vh - 10rem)"
+                    />
+                  </div>
+                </div>
               ) : (
-                <EmbeddedTeamsMeeting 
-                  meetingUrl={session.meetingUrl || ''}
-                  sessionId={parseInt(sessionId || "0")}
-                  userId={user?.id || 0}
-                  sessionDetails={{
-                    title: session.topic || 'Coaching Session',
-                    scheduledAt: session.scheduledAt,
-                    duration: session.duration,
-                    coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
-                  }}
-                />
+                <div className="h-full flex flex-col">
+                  <div className="p-2 bg-muted/30 border-b flex items-center justify-between">
+                    <h3 className="text-sm font-medium flex items-center">
+                      <Video className="h-4 w-4 mr-2 text-primary" />
+                      Microsoft Teams Meeting: {session.topic || 'Coaching Session'}
+                    </h3>
+                    <div className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                      Teams
+                    </div>
+                  </div>
+                  <div className="flex-grow">
+                    <EmbeddedTeamsMeeting 
+                      meetingUrl={session.meetingUrl || ''}
+                      sessionId={parseInt(sessionId || "0")}
+                      userId={user?.id || 0}
+                      sessionDetails={{
+                        title: session.topic || 'Coaching Session',
+                        scheduledAt: session.scheduledAt,
+                        duration: session.duration,
+                        coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
+                      }}
+                    />
+                  </div>
+                </div>
               )}
             </div>
           </ResizablePanel>
@@ -558,17 +595,17 @@ export default function CoachingSessionPage() {
           <ResizableHandle withHandle />
 
           {/* Notes and Transcript panel */}
-          <ResizablePanel defaultSize={50} minSize={25}>
-            <div className="h-full p-4 overflow-hidden">
+          <ResizablePanel defaultSize={40} minSize={30}>
+            <div className="h-full overflow-hidden border-l">
               <Tabs defaultValue="notes" className="h-full flex flex-col">
-                <TabsList className="mb-4 grid grid-cols-1">
+                <TabsList className="px-4 pt-2 bg-muted/30 border-b">
                   <TabsTrigger value="notes" className="flex items-center gap-1">
                     <Save className="h-4 w-4" />
                     Session Notes & Actions
                   </TabsTrigger>
                 </TabsList>
                 
-                <TabsContent value="notes" className="flex-1 overflow-hidden">
+                <TabsContent value="notes" className="flex-1 overflow-hidden p-0">
                   <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
                 </TabsContent>
               </Tabs>
