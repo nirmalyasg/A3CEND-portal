@@ -35,6 +35,7 @@ import userStatsRouter from "./routes/user-stats"; // User statistics for profil
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
 import { registerAllNotesRoutes } from "./routes/all-notes-routes"; // Routes for accessing all session notes
 import jitsiRouter from "./routes/jitsi"; // JWT token generation for Jitsi
+import actionItemRouter from "./routes/action-item-routes"; // Action item completion routes
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -402,6 +403,8 @@ export function registerRoutes(app: Express): Server {
           n.is_private, 
           n.created_at,
           n.note_type,
+          n.action_completed,
+          n.action_due_date,
           u.display_name AS author_name,
           cs.topic AS session_topic,
           cs.scheduled_at AS session_scheduled_at
@@ -423,10 +426,8 @@ export function registerRoutes(app: Express): Server {
         timestamp: note.timestamp || note.created_at || new Date().toISOString(),
         isPrivate: note.is_private || false,
         isAction: note.note_type === 'action_item',
-        // Action items don't have due dates or completed statuses yet in the DB
-        // So we'll temporarily leave these as null
-        actionDueDate: null,
-        actionCompleted: false,
+        actionDueDate: note.action_due_date,
+        actionCompleted: note.action_completed || false,
         createdAt: note.created_at,
         author: {
           id: note.author_id,
@@ -452,6 +453,9 @@ export function registerRoutes(app: Express): Server {
       });
     }
   });
+  
+  // Mount action item routes for managing action completion
+  app.use("/api/notes", actionItemRouter);
   
   // Register Jitsi token generation routes
   app.use("/api/jitsi", jitsiRouter);

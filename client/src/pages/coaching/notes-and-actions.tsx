@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
 import { 
@@ -20,8 +21,11 @@ import {
   Video,
   FileCheck,
   CalendarDays,
-  FileText
+  FileText,
+  Check,
+  X
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 // Helper function to get initials from a name
 const getInitials = (name: string): string => {
@@ -75,6 +79,8 @@ export default function NotesAndActionsPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("all-notes");
   const userId = user?.id;
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   // Get user's coaching sessions
   const { 
@@ -92,6 +98,49 @@ export default function NotesAndActionsPage() {
   } = useQuery<{ success: boolean, data: SessionNote[] }>({
     queryKey: ["/api/direct-notes"], // Use our new direct endpoint that doesn't require auth
   });
+  
+  // Mutation for toggling action item completed state
+  const toggleActionCompleteMutation = useMutation({
+    mutationFn: async ({ id, completed }: { id: number, completed: boolean }) => {
+      const response = await fetch(`/api/notes/${id}/complete`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ completed }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to update action item status');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      // Refetch notes data after successful update
+      queryClient.invalidateQueries({ queryKey: ["/api/direct-notes"] });
+      toast({
+        title: "Action item updated",
+        description: "The status has been updated successfully",
+      });
+    },
+    onError: (error) => {
+      console.error("Error updating action item:", error);
+      toast({
+        title: "Update failed",
+        description: "There was a problem updating the action item",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Handle toggle completion
+  const handleToggleComplete = (id: number, currentStatus: boolean) => {
+    toggleActionCompleteMutation.mutate({ 
+      id, 
+      completed: !currentStatus 
+    });
+  };
 
   // Set up sample data if real data is not available yet
   const sessions = sessionsData?.data || [];
@@ -313,9 +362,21 @@ export default function NotesAndActionsPage() {
                                     {action.session?.topic || `Session ${action.sessionId}`}
                                   </Link>
                                 </div>
-                                <Link to={`/coaching/sessions/${action.sessionId}`}>
-                                  <Button size="sm" variant="outline">View Session</Button>
-                                </Link>
+                                <div className="flex items-center gap-2">
+                                  <Button 
+                                    size="sm"
+                                    variant="outline" 
+                                    className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
+                                    onClick={() => handleToggleComplete(action.id, action.actionCompleted || false)}
+                                    disabled={toggleActionCompleteMutation.isPending}
+                                  >
+                                    <Check className="h-4 w-4 mr-1" />
+                                    Mark Complete
+                                  </Button>
+                                  <Link to={`/coaching/sessions/${action.sessionId}`}>
+                                    <Button size="sm" variant="outline">View Session</Button>
+                                  </Link>
+                                </div>
                               </CardFooter>
                             </Card>
                           ))}
@@ -355,7 +416,32 @@ export default function NotesAndActionsPage() {
                                 </CardHeader>
                                 <CardContent>
                                   <p className="whitespace-pre-wrap line-through text-muted-foreground">{action.content}</p>
+                                  
+                                  {action.actionDueDate && (
+                                    <div className="mt-3 text-sm flex items-center text-muted-foreground">
+                                      <Calendar className="h-4 w-4 mr-1.5" />
+                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                    </div>
+                                  )}
                                 </CardContent>
+                                <CardFooter className="pt-0 pb-3 flex justify-between">
+                                  <div className="text-xs text-muted-foreground flex items-center">
+                                    <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                      <Video className="h-3.5 w-3.5 mr-1" />
+                                      {action.session?.topic || `Session ${action.sessionId}`}
+                                    </Link>
+                                  </div>
+                                  <Button 
+                                    size="sm"
+                                    variant="outline" 
+                                    className="bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700"
+                                    onClick={() => handleToggleComplete(action.id, action.actionCompleted || false)}
+                                    disabled={toggleActionCompleteMutation.isPending}
+                                  >
+                                    <X className="h-4 w-4 mr-1" />
+                                    Mark Incomplete
+                                  </Button>
+                                </CardFooter>
                               </Card>
                             ))}
                         </div>
