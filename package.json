@@ -23,6 +23,7 @@
     "@huggingface/inference": "^3.3.5",
     "@jridgewell/trace-mapping": "^0.3.25",
     "@microsoft/microsoft-graph-client": "^3.0.7",
+    "@microsoft/teams-js": "^2.35.0",
     "@neondatabase/serverless": "^0.10.4",
     "@opensearch-project/opensearch": "^3.3.0",
     "@pinecone-database/pinecone": "^5.0.2",

@@ -35,6 +35,7 @@ import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
 import CoachingPage from "@/pages/coaching-page";
 import CoachingSessionsPage from "@/pages/coaching-sessions";
+import CoachingSessionPage from "@/pages/coaching-session";
 import NotFound from "@/pages/not-found";
 import UserProfile from "@/pages/user-profile";
 import DevelopmentPlanPage from "@/pages/development-plan-page";
@@ -99,6 +100,7 @@ function AppRoutes() {
       <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/profile/:id" element={<ProtectedRoute>{withRouteParams(CoachingProfilePage)()}</ProtectedRoute>} />
       <Route path="/coaching/sessions" element={<ProtectedRoute><CoachingSessionsPage /></ProtectedRoute>} />
+      <Route path="/coaching/sessions/:sessionId" element={<ProtectedRoute>{withRouteParams(CoachingSessionPage)()}</ProtectedRoute>} />
       <Route path="/learning-paths" element={<ProtectedRoute><LearningPathsPage /></ProtectedRoute>} />
       <Route path="/learning-paths/create" element={<ProtectedRoute><CreateLearningPath /></ProtectedRoute>} />
       <Route path="/learning-paths/edit/:id" element={<ProtectedRoute>{withRouteParams(EditLearningPathPage)()}</ProtectedRoute>} />

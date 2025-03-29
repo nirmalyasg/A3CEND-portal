@@ -632,16 +632,41 @@ export const coachingSessions = pgTable("coaching_sessions", {
   calendarEventId: text("calendar_event_id").default(''), // ID from the calendar service if needed
   calendarInviteSent: boolean("calendar_invite_sent").default(false),
   meetingNeedsUpdate: boolean("meeting_needs_update").default(false), // Flag to indicate calendar needs regeneration
+  embeddedView: boolean("embedded_view").default(false), // Flag to indicate if this session should use embedded Teams view
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const coachingSessionsRelations = relations(coachingSessions, ({ one }) => ({
+// Session Notes table for real-time meeting notes
+export const sessionNotes = pgTable("session_notes", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => coachingSessions.id),
+  authorId: integer("author_id").notNull().references(() => users.id),
+  content: text("content").notNull(),
+  timestamp: timestamp("timestamp").defaultNow(),
+  isPrivate: boolean("is_private").default(false), // Whether the note is private to the author
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const coachingSessionsRelations = relations(coachingSessions, ({ one, many }) => ({
   coach: one(coaches, {
     fields: [coachingSessions.coachId],
     references: [coaches.id],
   }),
   user: one(users, {
     fields: [coachingSessions.userId],
+    references: [users.id],
+  }),
+  notes: many(sessionNotes),
+}));
+
+export const sessionNotesRelations = relations(sessionNotes, ({ one }) => ({
+  session: one(coachingSessions, {
+    fields: [sessionNotes.sessionId],
+    references: [coachingSessions.id],
+  }),
+  author: one(users, {
+    fields: [sessionNotes.authorId],
     references: [users.id],
   }),
 }));
@@ -1239,6 +1264,8 @@ export type StudyTopic = typeof studyTopics.$inferSelect;
 export type Enrollment = typeof enrollments.$inferSelect;
 export type EventRegistration = typeof eventRegistrations.$inferSelect;
 export type CoachingSession = typeof coachingSessions.$inferSelect;
+export type SessionNote = typeof sessionNotes.$inferSelect;
+export type InsertSessionNote = z.infer<typeof insertSessionNoteSchema>;
 export type CoachCohort = typeof coachCohorts.$inferSelect;
 export type CohortCoach = typeof cohortCoaches.$inferSelect;
 export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
@@ -1501,6 +1528,15 @@ export const insertCoachingSessionSchema = createInsertSchema(coachingSessions).
   calendarEventId: z.string().nullable(),
   calendarInviteSent: z.boolean().default(false),
   meetingNeedsUpdate: z.boolean().default(false),
+  embeddedView: z.boolean().default(false),
+});
+
+export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
+  sessionId: z.number(),
+  authorId: z.number(),
+  content: z.string().min(1, "Note content cannot be empty"),
+  timestamp: z.coerce.date().default(() => new Date()),
+  isPrivate: z.boolean().default(false),
 });
 export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
   name: z.string().min(1, "Name is required"),

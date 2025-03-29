@@ -31,6 +31,7 @@ import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improve
 import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"; // User profile assessment insights
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
+import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -370,6 +371,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount user statistics endpoint for profile page
   app.use("/api/user-stats", userStatsRouter);
+  
+  // Register session notes routes
+  registerSessionNotesRoutes(app);
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {

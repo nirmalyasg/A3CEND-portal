@@ -20,7 +20,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Calendar, Clock, Edit, Loader2, AlertTriangle, AlertCircle } from "lucide-react";
 import { format, parseISO, isFuture, isPast } from "date-fns";
 import { z } from "zod";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 
 function getStatusColor(status: string) {
   switch (status.toLowerCase()) {
@@ -42,7 +42,7 @@ function TeamsSetupAlert() {
       <AlertTitle>Microsoft Teams Not Configured</AlertTitle>
       <AlertDescription>
         Calendar invites and meeting links require Microsoft Teams configuration.{" "}
-        <Link href="/teams-config" className="font-medium underline">
+        <Link to="/teams-config" className="font-medium underline">
           Configure Teams
         </Link>
       </AlertDescription>
@@ -210,14 +210,22 @@ function SessionCard({ session, onEditSession }: {
                   <p className="font-medium text-blue-800">{session.meetingType === 'teams' ? 'Teams Meeting' : 'Online Meeting'}</p>
                   <p className="text-xs text-muted-foreground mt-1">Join this coaching session online</p>
                 </div>
-                <a 
-                  href={session.meetingUrl} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center justify-center rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 focus-visible:outline-none"
-                >
-                  Join Meeting
-                </a>
+                <div className="flex gap-2">
+                  <Link
+                    to={`/coaching/sessions/${session.id}`}
+                    className="inline-flex h-8 items-center justify-center rounded-md bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 focus-visible:outline-none"
+                  >
+                    Open Embedded
+                  </Link>
+                  <a 
+                    href={session.meetingUrl} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center justify-center rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 focus-visible:outline-none"
+                  >
+                    Join Meeting
+                  </a>
+                </div>
               </div>
             </div>
           )}
