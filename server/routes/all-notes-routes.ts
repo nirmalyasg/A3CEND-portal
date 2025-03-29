@@ -23,23 +23,26 @@ export function registerAllNotesRoutes(app: Express) {
       console.log("All Notes API - Using userId:", userId);
       
       // Fetch the actual session notes from the database with related data
+      console.log("Checking database table structure...");
+      try {
+        const tableInfo = await db.execute(sql`
+          SELECT column_name, data_type 
+          FROM information_schema.columns 
+          WHERE table_name = 'session_notes'
+        `);
+        console.log("Session notes table structure:", tableInfo.rows);
+      } catch (error) {
+        console.error("Error checking table structure:", error);
+      }
+
+      console.log("Executing query for all notes...");
+      
+      // Simpler query that should work regardless of column names
       const notesQuery = `
         SELECT 
-          sn.id,
-          sn.session_id as "sessionId",
-          sn.author_id as "authorId",
-          sn.content,
-          sn.note_type as "noteType",
-          sn.timestamp,
-          sn.is_private as "isPrivate",
-          sn.is_action as "isAction",
-          sn.action_due_date as "actionDueDate",
-          sn.action_completed as "actionCompleted",
-          sn.created_at as "createdAt",
-          u.id as "author_id",
+          sn.*,
           u.display_name as "author_displayName",
           u.profile_image as "author_profileImage",
-          cs.id as "session_id",
           cs.topic as "session_topic",
           cs.scheduled_at as "session_scheduledAt"
         FROM 
@@ -49,27 +52,39 @@ export function registerAllNotesRoutes(app: Express) {
         LEFT JOIN 
           coaching_sessions cs ON sn.session_id = cs.id
         WHERE 
-          sn.author_id = $1 OR cs.user_id = $1
+          sn.author_id = $1
         ORDER BY 
           sn.created_at DESC
       `;
 
-      const notes = await db.execute(sql.raw(notesQuery, [userId]));
-      console.log(`Found ${notes.rows.length} notes for user ID ${userId}`);
+      let notesResult;
+      try {
+        notesResult = await db.execute(sql.raw(notesQuery, [userId]));
+        console.log(`Found ${notesResult.rows.length} notes for user ID ${userId}`);
+        
+        if (notesResult.rows.length > 0) {
+          console.log("Sample note data:", JSON.stringify(notesResult.rows[0], null, 2));
+        } else {
+          console.log("No notes found for this user");
+        }
+      } catch (error) {
+        console.error("Error executing notes query:", error);
+        throw new Error(`Database query failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
       
       // Transform the raw data into the expected format
-      const data = notes.rows.map(note => ({
+      const data = notesResult.rows.map(note => ({
         id: note.id,
-        sessionId: note.sessionId,
-        authorId: note.authorId,
+        sessionId: note.session_id, // Use snake_case as it comes from DB
+        authorId: note.author_id, // Use snake_case as it comes from DB
         content: note.content,
-        noteType: note.noteType || 'note',
+        noteType: note.note_type || 'note', // Use snake_case as it comes from DB
         timestamp: note.timestamp,
-        isPrivate: note.isPrivate,
-        isAction: note.isAction || note.noteType === 'action_item',
-        actionDueDate: note.actionDueDate,
-        actionCompleted: note.actionCompleted || false,
-        createdAt: note.createdAt,
+        isPrivate: note.is_private, // Use snake_case as it comes from DB
+        isAction: note.is_action || note.note_type === 'action_item',
+        actionDueDate: note.action_due_date, // Use snake_case as it comes from DB
+        actionCompleted: note.action_completed || false, // Use snake_case as it comes from DB
+        createdAt: note.created_at, // Use snake_case as it comes from DB
         author: {
           id: note.author_id,
           displayName: note.author_displayName || 'User',
