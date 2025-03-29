@@ -240,34 +240,19 @@ export default function CoachingSessionPage() {
 
   const session = sessionData?.data;
 
-  // Initialize Microsoft Teams SDK
+  // Initialize direct Teams access
   useEffect(() => {
     if (!session?.meetingUrl) return;
-
-    const initMicrosoftTeams = async () => {
-      try {
-        // Check if we're running in a Teams context
-        if (window.parent !== window) {
-          // We might be in an iframe within Teams
-          await microsoftTeams.app.initialize();
-          setTeamsInitialized(true);
-          console.log("Microsoft Teams SDK initialized successfully");
-        } else {
-          console.log("Not running in Teams context, using iframe fallback approach");
-        }
-      } catch (error) {
-        console.error("Failed to initialize Microsoft Teams SDK:", error);
-        // This is expected when not running in Teams context
-        console.log("Using iframe fallback approach instead");
-      } finally {
-        // Whether Teams SDK initializes or not, hide splash screen after a short delay
-        setTimeout(() => {
-          setShowSplash(false);
-        }, 1500);
-      }
-    };
-
-    initMicrosoftTeams();
+    
+    // Log the meeting URL to help with debugging
+    console.log("Meeting URL:", session.meetingUrl);
+    
+    // Hide splash screen after a short delay regardless of Teams SDK status
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 1500);
+    
+    return () => clearTimeout(timer);
   }, [session?.meetingUrl]);
 
   // Mark session as embedded view
@@ -385,15 +370,34 @@ export default function CoachingSessionPage() {
                 </div>
               )}
 
-              {/* Teams Meeting Embed */}
-              <iframe
-                ref={teamsIframeRef}
-                src={session.meetingUrl}
-                className="w-full h-full border-0"
-                allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write; clipboard-read"
-                sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
-                title="Microsoft Teams Meeting"
-              ></iframe>
+              {/* Teams Meeting Component */}
+              <div className="w-full h-full flex flex-col">
+                {/* Microsoft Teams Embed */}
+                <div className="flex-grow">
+                  <iframe
+                    ref={teamsIframeRef}
+                    src={session.meetingUrl}
+                    className="w-full h-full border-0"
+                    allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write; clipboard-read"
+                    sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
+                    title="Microsoft Teams Meeting"
+                  ></iframe>
+                </div>
+                
+                {/* Fallback button if iframe doesn't work */}
+                <div className="p-4 bg-gray-50 border-t">
+                  <p className="text-sm text-gray-500 mb-2">
+                    If the Teams meeting doesn't load properly above, you can join directly:
+                  </p>
+                  <Button 
+                    onClick={() => window.open(session.meetingUrl, '_blank')}
+                    className="w-full"
+                    variant="outline"
+                  >
+                    Join Teams Meeting in New Tab
+                  </Button>
+                </div>
+              </div>
             </div>
           </ResizablePanel>
 
