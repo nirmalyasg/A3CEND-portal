@@ -1,9 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { JaaSMeeting } from '@jitsi/react-sdk';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
-import { Loader2, AlertCircle, RefreshCw, ExternalLink } from 'lucide-react';
+import { Loader2, AlertCircle, RefreshCw, ExternalLink, XCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import axios from 'axios';
 
@@ -258,24 +258,50 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       console.log('- JaaS App ID prefix:', jaasAppId ? jaasAppId.substring(0, 15) + '...' : 'None');
       console.log('- JWT token length:', jwt ? jwt.length : 0);
       console.log('- JWT token prefix:', jwt ? jwt.substring(0, 15) + '...' : 'None');
+      console.log('- Session ID:', sessionId);
+      console.log('- Is Host:', isHost);
       
       setHasError(true);
       
+      // Handle various error formats that might be returned
+      let errorStr = '';
       if (error && typeof error.toString === 'function') {
-        const errorStr = error.toString();
-        console.log('- Error string:', errorStr);
+        errorStr = error.toString();
+      } else if (typeof error === 'string') {
+        errorStr = error;
+      } else if (error && error.message) {
+        errorStr = error.message;
+      } else if (error && error.error) {
+        errorStr = error.error.toString();
+      }
+      
+      console.log('- Error string:', errorStr);
+      
+      // Check for specific authentication-related errors
+      if (errorStr.includes('not-allowed') || errorStr.includes('not allowed') || 
+          errorStr.toLowerCase().includes('authentication') || errorStr.includes('permission')) {
+        setErrorMessage('Authentication error: You are not allowed to join this meeting. Your credentials will be automatically refreshed.');
         
-        if (errorStr.includes('not-allowed')) {
-          setErrorMessage('Authentication failed. You are not allowed to join this call. This is likely due to an invalid or expired JWT token.');
-        } else if (errorStr.includes('connection failed')) {
-          setErrorMessage('Connection to the meeting service failed. Please check your internet connection and try again.');
-        } else if (errorStr.includes('timeout')) {
-          setErrorMessage('The connection timed out. Please check your internet connection and try again.');
-        } else {
-          setErrorMessage('Failed to join the meeting room. Error: ' + errorStr);
-        }
+        // Explicitly trigger the auto-recovery
+        const sessionKey = `jitsi_token_${roomName}_${displayName}`;
+        sessionStorage.removeItem(sessionKey);
+        toast({
+          title: "Authentication issue detected",
+          description: "Automatically refreshing your credentials...",
+        });
+        
+        // Schedule a retry with a new token
+        setTimeout(() => {
+          setHasError(false);
+          setIsLoading(true);
+          setJwt(undefined); // Clear the JWT to force a fresh token fetch
+        }, 1500);
+      } else if (errorStr.includes('connection failed') || errorStr.includes('network')) {
+        setErrorMessage('Connection to the meeting service failed. Please check your internet connection and try again.');
+      } else if (errorStr.includes('timeout')) {
+        setErrorMessage('The connection timed out. Please check your internet connection and try again.');
       } else {
-        setErrorMessage('Failed to join the meeting room. Unknown error type: ' + (typeof error));
+        setErrorMessage('Failed to join the meeting room. Please try using the "Refresh Authentication" button below.');
       }
     });
     
@@ -586,6 +612,61 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       </div>
     );
   }
+
+  // Modified approach to handle direct connection to Jitsi
+  const handleExternalAuth = useCallback(() => {
+    // Force a new token to be generated
+    const sessionKey = `jitsi_token_${roomName}_${displayName}`;
+    sessionStorage.removeItem(sessionKey);
+    
+    toast({
+      title: "Refreshing authentication",
+      description: "Attempting to authenticate with Jitsi again...",
+    });
+
+    // Initiate the token fetch again
+    setIsLoading(true);
+    setHasError(false);
+
+    // The useEffect will automatically fetch a new token with the next render
+  }, [roomName, displayName, toast]);
+
+  // If we've had an authentication error but we have a token, we might need to force a new token
+  useEffect(() => {
+    // Look for any error message about authentication or "not allowed"
+    const isAuthError = hasError && (
+      errorMessage.includes('not allowed to join') || 
+      errorMessage.includes('Authentication failed') ||
+      errorMessage.includes('not-allowed') ||
+      errorMessage.includes('authentication')
+    );
+
+    if (isAuthError && jwt) {
+      console.log('Authentication error detected while having a token, attempting automatic recovery');
+      
+      // Display a toast about the retry attempt
+      toast({
+        title: "Authentication issue detected",
+        description: "Automatically attempting to refresh your credentials...",
+      });
+      
+      // Clear any cached tokens immediately
+      const sessionKey = `jitsi_token_${roomName}_${displayName}`;
+      try {
+        console.log('Clearing cached token due to auth error');
+        sessionStorage.removeItem(sessionKey);
+      } catch (e) {
+        console.error('Error clearing cached token:', e);
+      }
+      
+      // Force token refresh with slight delay to avoid race conditions
+      const timer = setTimeout(() => {
+        handleExternalAuth();
+      }, 1000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [hasError, errorMessage, jwt, toast, handleExternalAuth, roomName, displayName]);
 
   return (
     <div className="flex flex-col h-full">
