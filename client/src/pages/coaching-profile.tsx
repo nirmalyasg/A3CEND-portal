@@ -221,7 +221,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   // Update form values when coach data is loaded
   useEffect(() => {
     if (coach) {
-      console.log("Loading coach data into form:", coach);
+      console.log("Loading coach data into form:", JSON.stringify(coach, null, 2));
       
       // Ensure availability object has all required properties
       const rawAvailabilityObj = coach.availability || {};
@@ -550,10 +550,12 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
               <div className="relative">
                 <Avatar className="h-20 w-20 border-2 border-primary/20">
                   <AvatarImage 
-                    src={coach.profileImage || ''} 
+                    src={coach.profileImage || undefined} 
                     alt={coach.name || 'Coach'} 
                   />
-                  <AvatarFallback>{coach.name ? coach.name.split(' ').map(n => n[0]).join('') : 'C'}</AvatarFallback>
+                  <AvatarFallback className="bg-primary/10">
+                    {coach.name ? coach.name.split(' ').map(n => n[0]).join('').toUpperCase() : 'C'}
+                  </AvatarFallback>
                 </Avatar>
                 {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
                   <Button 
@@ -1362,18 +1364,15 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   </Card>
                   
                   {/* Certifications Card */}
-                  {coach?.certifications && Array.isArray(coach.certifications) && coach.certifications.length > 0 && (
-                    <Card className="overflow-hidden">
-                      <CardHeader className="bg-primary/5 pb-3">
-                        <CardTitle className="flex items-center text-lg">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 text-primary">
-                            <path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.11"/>
-                            <path d="M15 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/>
-                          </svg>
-                          Certifications
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="pt-4">
+                  <Card className="overflow-hidden">
+                    <CardHeader className="bg-primary/5 pb-3">
+                      <CardTitle className="flex items-center text-lg">
+                        <Award className="mr-2 h-5 w-5 text-primary" />
+                        Certifications
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="pt-4">
+                      {coach?.certifications && Array.isArray(coach.certifications) && coach.certifications.length > 0 ? (
                         <ul className="space-y-2">
                           {coach.certifications.map((cert: string, index: number) => (
                             <li key={index} className="flex items-center">
@@ -1382,9 +1381,13 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                             </li>
                           ))}
                         </ul>
-                      </CardContent>
-                    </Card>
-                  )}
+                      ) : (
+                        <div className="text-muted-foreground text-sm italic">
+                          No certifications listed
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
                   
                   {/* LinkedIn Profile Card */}
                   {coach?.linkedinProfile && typeof coach.linkedinProfile === 'string' && coach.linkedinProfile.trim() !== '' && (
