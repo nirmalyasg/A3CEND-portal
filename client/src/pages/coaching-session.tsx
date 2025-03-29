@@ -360,7 +360,7 @@ export default function CoachingSessionPage() {
 
         <ResizablePanelGroup direction="vertical" className="h-[calc(100vh-8rem)] overflow-hidden">
           {/* Teams meeting panel */}
-          <ResizablePanel defaultSize={60} minSize={40}>
+          <ResizablePanel defaultSize={50} minSize={30}>
             <div className="h-full relative overflow-hidden rounded-md border border-gray-200">
               {/* Splash screen */}
               {showSplash && (
@@ -406,7 +406,7 @@ export default function CoachingSessionPage() {
           <ResizableHandle withHandle />
 
           {/* Notes and Transcript panel */}
-          <ResizablePanel defaultSize={40} minSize={25}>
+          <ResizablePanel defaultSize={50} minSize={25}>
             <div className="h-full p-4 overflow-hidden">
               <Tabs defaultValue="notes" className="h-full flex flex-col">
                 <TabsList className="mb-4 grid grid-cols-2">
