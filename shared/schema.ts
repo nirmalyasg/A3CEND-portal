@@ -625,15 +625,16 @@ export const coachingSessions = pgTable("coaching_sessions", {
   status: text("status").notNull(),
   notes: text("notes"),
   topic: text("topic"),
-  meetingType: text("meeting_type").$type<"teams" | "zoom" | "meet" | "in-person">().default('teams'),
+  meetingType: text("meeting_type").$type<"teams" | "zoom" | "meet" | "in-person" | "jitsi">().default('jitsi'),
   meetingUrl: text("meeting_url").default(''), // URL for joining the meeting
   meetingId: text("meeting_id").default(''), // Meeting ID if applicable
   meetingPassword: text("meeting_password").default(''), // Meeting password if applicable
   calendarEventId: text("calendar_event_id").default(''), // ID from the calendar service if needed
   calendarInviteSent: boolean("calendar_invite_sent").default(false),
   meetingNeedsUpdate: boolean("meeting_needs_update").default(false), // Flag to indicate calendar needs regeneration
-  embeddedView: boolean("embedded_view").default(false), // Flag to indicate if this session should use embedded Teams view
-  teamsTranscriptEnabled: boolean("teams_transcript_enabled").default(true), // Flag to enable Microsoft Teams transcription
+  embeddedView: boolean("embedded_view").default(true), // Flag to indicate if this session should use embedded view (Teams or Jitsi)
+  transcriptionEnabled: boolean("transcription_enabled").default(true), // Flag to enable meeting transcription
+  transcriptionMethod: text("transcription_method").$type<"teams" | "whisper" | "web_speech" | "manual">().default('web_speech'),
   hasTranscript: boolean("has_transcript").default(false), // Flag to indicate a transcript is available
   lastTranscriptCheck: timestamp("last_transcript_check"), // Last time transcript availability was checked
   createdAt: timestamp("created_at").defaultNow(),
@@ -651,11 +652,12 @@ export const sessionNotes = pgTable("session_notes", {
   updatedAt: timestamp("updated_at"),
 });
 
-// Meeting transcripts from Microsoft Teams
+// Meeting transcripts from any source (Teams, Jitsi, etc.)
 export const meetingTranscripts = pgTable("meeting_transcripts", {
   id: serial("id").primaryKey(),
   sessionId: integer("session_id").notNull().references(() => coachingSessions.id),
-  teamsTranscriptId: text("teams_transcript_id"), // ID of the transcript in Microsoft Teams
+  transcriptSourceId: text("transcript_source_id"), // ID of the transcript in external system (if applicable)
+  transcriptSource: text("transcript_source").$type<"teams" | "jitsi" | "whisper" | "web_speech" | "manual">().default('jitsi'),
   rawTranscript: text("raw_transcript"), // The original transcript content
   formattedTranscript: text("formatted_transcript"), // Human-readable formatted transcript
   summary: text("summary"), // AI-generated summary of the transcript
@@ -1574,7 +1576,8 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
 
 export const insertMeetingTranscriptSchema = createInsertSchema(meetingTranscripts).extend({
   sessionId: z.number(),
-  teamsTranscriptId: z.string().optional(),
+  transcriptSourceId: z.string().optional(),
+  transcriptSource: z.enum(["teams", "jitsi", "whisper", "web_speech", "manual"]).default("jitsi"),
   rawTranscript: z.string().optional(),
   formattedTranscript: z.string().optional(),
   summary: z.string().optional(),

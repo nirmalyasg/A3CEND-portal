@@ -16,6 +16,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "react-router-dom";
 import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
+import JitsiMeeting from "@/components/JitsiMeeting";
 import { TranscriptViewer } from "@/components/meeting/TranscriptViewer";
 
 // Utility function to get the initials from a name
@@ -323,7 +324,7 @@ export default function CoachingSessionPage() {
             </CardHeader>
             <CardContent>
               <p>
-                This coaching session doesn't have a Teams meeting link yet. Please generate a Teams meeting first.
+                This coaching session doesn't have a meeting link yet. You can set up a meeting in the coaching sessions dashboard.
               </p>
               <Button asChild className="mt-4">
                 <Link to="/coaching/sessions">
@@ -366,13 +367,26 @@ export default function CoachingSessionPage() {
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50 z-10">
                   <Video className="h-12 w-12 text-primary mb-4 animate-pulse" />
                   <h2 className="text-xl font-semibold mb-2">Preparing Your Meeting</h2>
-                  <p className="text-muted-foreground">Connecting to Microsoft Teams...</p>
+                  <p className="text-muted-foreground">
+                    {session.meetingType === 'jitsi' 
+                      ? 'Setting up Jitsi Meeting...' 
+                      : session.meetingType === 'teams'
+                      ? 'Connecting to Microsoft Teams...'
+                      : 'Connecting to your meeting...'}
+                  </p>
                 </div>
               )}
 
-              {/* Teams Meeting Component */}
+              {/* Meeting Component */}
               {showSplash ? (
                 null  // Splash screen is shown separately
+              ) : session.meetingType === 'jitsi' ? (
+                <JitsiMeeting 
+                  sessionId={parseInt(sessionId || "0")}
+                  roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
+                  displayName={user?.displayName || user?.email || 'User'}
+                  onEnd={() => console.log("Jitsi meeting ended")}
+                />
               ) : (
                 <EmbeddedTeamsMeeting 
                   meetingUrl={session.meetingUrl || ''}

@@ -28,11 +28,12 @@ import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Asse
 import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes 
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
+import { registerTranscriptRoutes } from "./routes/transcript-routes-updated"; // Updated transcript routes for Jitsi and Teams
 import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"; // User profile assessment insights
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
-import { transcriptRouter } from "./routes/transcript-routes"; // Teams transcript routes
+
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -160,8 +161,8 @@ export function registerRoutes(app: Express): Server {
   // Mount improved debug assessment tools (authentication required)
   app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);
   
-  // Mount transcript routes for Teams meeting integration
-  app.use("/api/transcripts", transcriptRouter);
+  // Register transcript routes for Teams and Jitsi meeting integration
+  registerTranscriptRoutes(app);
   
   // Create a second router instance for minimal development plans
   const minimalDevPlansRouter = express.Router();

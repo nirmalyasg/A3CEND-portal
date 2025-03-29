@@ -10,6 +10,10 @@ import {
   checkTranscriptAvailability 
 } from '../utils/teams-transcript';
 import { 
+  formatJitsiTranscript,
+  validateJitsiTranscript
+} from '../utils/jitsi-transcript';
+import { 
   summarizeTranscript, 
   extractActionItems 
 } from '../utils/transcript-ai';
