@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession, InsertSessionNote } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,12 +12,8 @@ import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Link } from "react-router-dom";
 import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
 import JitsiMeeting from "@/components/JitsiMeeting";
-import { TranscriptViewer } from "@/components/meeting/TranscriptViewer";
 
 // Utility function to get the initials from a name
 const getInitials = (name: string): string => {
@@ -100,54 +96,8 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
     createNoteMutation.mutate(newNote);
   };
 
-  const handleCopyAllNotes = () => {
-    if (!notesData?.data || notesData.data.length === 0) {
-      toast({
-        title: "No notes to copy",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const notesText = notesData.data
-      .filter(note => !note.isPrivate || note.authorId === userId) // Only include public notes or private notes authored by the user
-      .map(note => {
-        const author = note.author?.displayName || 'Unknown';
-        const time = format(new Date(note.timestamp), 'MMM d, yyyy HH:mm');
-        const privacy = note.isPrivate ? '[Private]' : '';
-        return `${privacy} ${author} (${time}):\n${note.content}\n`;
-      })
-      .join('\n');
-
-    navigator.clipboard.writeText(notesText)
-      .then(() => {
-        toast({ title: "Notes copied to clipboard" });
-      })
-      .catch(err => {
-        toast({
-          title: "Failed to copy notes",
-          description: "Please try again",
-          variant: "destructive",
-        });
-      });
-  };
-
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-2">
-        <h3 className="text-lg font-medium">Session Notes</h3>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={handleCopyAllNotes}
-          className="flex items-center gap-1"
-        >
-          <Copy className="h-4 w-4" />
-          <span className="sr-only sm:not-sr-only">Copy All</span>
-        </Button>
-      </div>
-
       {/* Notes list */}
       <div className="flex-1 overflow-y-auto mb-4 space-y-3">
         {loadingNotes ? (
@@ -341,31 +291,27 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-4 h-[calc(100vh-4rem)] overflow-hidden bg-slate-50">
-        <div className="flex items-center justify-between mb-4 bg-gradient-to-r from-blue-50 to-indigo-50 p-3 rounded-lg shadow-sm border border-blue-100">
+      <div className="p-4 h-[calc(100vh-4rem)] overflow-hidden">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center">
-            <Button asChild variant="ghost" size="sm" className="mr-3 hover:bg-blue-100">
+            <Button asChild variant="outline" size="sm" className="mr-3">
               <Link to="/coaching/sessions">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Sessions
               </Link>
             </Button>
-            <div>
-              <h1 className="text-xl font-bold text-primary">{session.topic || 'Coaching Session'}</h1>
-              <div className="text-sm text-muted-foreground flex items-center mt-1">
-                <Calendar className="h-3.5 w-3.5 mr-1.5" />
-                {format(new Date(session.scheduledAt), "PPP")}
-                <Clock className="h-3.5 w-3.5 ml-3 mr-1.5" />
-                {format(new Date(session.scheduledAt), "p")}
-                <span className="mx-2">•</span>
-                {session.duration} minutes
-              </div>
-            </div>
+            <h1 className="text-xl font-semibold text-primary">Coaching session {session.id}</h1>
+          </div>
+          <div className="flex items-center text-sm text-muted-foreground">
+            <Calendar className="h-4 w-4 mr-2" />
+            {format(new Date(session.scheduledAt), "MMMM do, yyyy")}
+            <Clock className="h-4 w-4 mx-2" />
+            {format(new Date(session.scheduledAt), "h:mm a")} • {session.duration} minutes
           </div>
           <Button 
-            variant="default" 
+            variant="destructive" 
             size="sm" 
-            className="bg-red-500 hover:bg-red-600 text-white font-medium px-4"
+            className="ml-auto"
             onClick={() => {
               if (confirm("Are you sure you want to end this meeting?")) {
                 window.location.href = "/coaching/sessions";
@@ -376,110 +322,103 @@ export default function CoachingSessionPage() {
           </Button>
         </div>
 
-        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-10rem)] overflow-hidden rounded-lg shadow-md border border-gray-200">
+        <div className="grid grid-cols-5 gap-4 h-[calc(100vh-10rem)]">
           {/* Meeting panel */}
-          <ResizablePanel defaultSize={70} minSize={50}>
-            <div className="h-full relative overflow-hidden rounded-l-lg bg-white">
-              {/* Splash screen */}
-              {showSplash && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50 z-10">
-                  <Video className="h-12 w-12 text-primary mb-4 animate-pulse" />
-                  <h2 className="text-xl font-semibold mb-2">Preparing Your Meeting</h2>
-                  <p className="text-muted-foreground">
-                    {session.meetingType === 'jitsi' 
-                      ? 'Setting up Jitsi Meeting...' 
-                      : session.meetingType === 'teams'
-                      ? 'Connecting to Microsoft Teams...'
-                      : 'Connecting to your meeting...'}
-                  </p>
-                </div>
-              )}
+          <div className="col-span-3 border rounded-md overflow-hidden relative bg-white">
+            {/* Splash screen */}
+            {showSplash && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50 z-10">
+                <Video className="h-12 w-12 text-primary mb-4 animate-pulse" />
+                <h2 className="text-xl font-semibold mb-2">Preparing Your Meeting</h2>
+                <p className="text-muted-foreground">
+                  {session.meetingType === 'jitsi' 
+                    ? 'Setting up Jitsi Meeting...' 
+                    : session.meetingType === 'teams'
+                    ? 'Connecting to Microsoft Teams...'
+                    : 'Connecting to your meeting...'}
+                </p>
+              </div>
+            )}
 
-              {/* Meeting Component */}
-              {showSplash ? (
-                null  // Splash screen is shown separately
-              ) : session.meetingType === 'jitsi' ? (
-                <JitsiMeeting 
-                  sessionId={parseInt(sessionId || "0")}
-                  roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
-                  displayName={user?.displayName || user?.email || 'User'}
-                  onClose={() => {
-                    console.log("Meeting closed, redirecting to coaching sessions");
-                    window.location.href = "/coaching/sessions";
-                  }}
-                  isHost={user?.id === session.userId}
-                  height="100%"
-                  width="100%"
-                />
-              ) : (
-                <EmbeddedTeamsMeeting 
-                  meetingUrl={session.meetingUrl || ''}
-                  sessionId={parseInt(sessionId || "0")}
-                  userId={user?.id || 0}
-                  sessionDetails={{
-                    title: session.topic || 'Coaching Session',
-                    scheduledAt: session.scheduledAt,
-                    duration: session.duration,
-                    coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
-                  }}
-                />
-              )}
-            </div>
-          </ResizablePanel>
-
-          <ResizableHandle withHandle className="bg-gray-200 hover:bg-gray-300" />
+            {/* Meeting Component */}
+            {showSplash ? (
+              null  // Splash screen is shown separately
+            ) : session.meetingType === 'jitsi' ? (
+              <JitsiMeeting 
+                sessionId={parseInt(sessionId || "0")}
+                roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
+                displayName={user?.displayName || user?.email || 'User'}
+                onClose={() => {
+                  console.log("Meeting closed, redirecting to coaching sessions");
+                  window.location.href = "/coaching/sessions";
+                }}
+                isHost={user?.id === session.userId}
+                height="100%"
+                width="100%"
+              />
+            ) : (
+              <EmbeddedTeamsMeeting 
+                meetingUrl={session.meetingUrl || ''}
+                sessionId={parseInt(sessionId || "0")}
+                userId={user?.id || 0}
+                sessionDetails={{
+                  title: session.topic || 'Coaching Session',
+                  scheduledAt: session.scheduledAt,
+                  duration: session.duration,
+                  coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
+                }}
+              />
+            )}
+          </div>
 
           {/* Notes panel */}
-          <ResizablePanel defaultSize={30} minSize={25}>
-            <div className="h-full p-4 overflow-hidden bg-gray-50 rounded-r-lg">
-              <div className="flex justify-between items-center mb-4 pb-2 border-b border-blue-100">
-                <div className="flex items-center">
-                  <FileText className="h-4 w-4 mr-2 text-primary" />
-                  <h3 className="text-lg font-semibold text-primary">Session Notes</h3>
-                </div>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="text-xs px-2 py-1 h-7 hover:bg-blue-50 border-blue-100"
-                  onClick={() => {
-                    const notesPanel = document.querySelector('.whitespace-pre-wrap');
-                    if (notesPanel) {
-                      const noteTexts = Array.from(document.querySelectorAll('.whitespace-pre-wrap'))
-                        .map(note => note.textContent)
-                        .filter(Boolean)
-                        .join('\n\n');
-                      
-                      if (noteTexts) {
-                        navigator.clipboard.writeText(noteTexts)
-                          .then(() => {
-                            toast({ 
-                              title: "Notes copied to clipboard",
-                              description: "All notes have been copied"
-                            });
-                          })
-                          .catch(() => {
-                            toast({ 
-                              title: "Failed to copy notes", 
-                              variant: "destructive" 
-                            });
-                          });
-                      } else {
-                        toast({ 
-                          title: "No notes to copy", 
-                          variant: "destructive" 
-                        });
-                      }
-                    }
-                  }}
-                >
-                  <Copy className="h-3.5 w-3.5 mr-1.5" />
-                  Copy All
-                </Button>
+          <div className="col-span-2 border rounded-md bg-white p-4 overflow-hidden">
+            <div className="flex justify-between items-center mb-4 pb-2 border-b">
+              <div className="flex items-center">
+                <FileText className="h-4 w-4 mr-2 text-primary" />
+                <h3 className="text-lg font-semibold text-primary">Session Notes</h3>
               </div>
-              <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="text-xs px-2 py-1 h-7"
+                onClick={() => {
+                  const notes = document.querySelectorAll('.whitespace-pre-wrap');
+                  if (notes.length > 0) {
+                    const noteTexts = Array.from(notes)
+                      .map(note => note.textContent)
+                      .filter(Boolean)
+                      .join('\n\n');
+                    
+                    if (noteTexts) {
+                      navigator.clipboard.writeText(noteTexts)
+                        .then(() => {
+                          toast({ 
+                            title: "Notes copied to clipboard"
+                          });
+                        })
+                        .catch(() => {
+                          toast({ 
+                            title: "Failed to copy notes", 
+                            variant: "destructive" 
+                          });
+                        });
+                    } else {
+                      toast({ 
+                        title: "No notes to copy", 
+                        variant: "destructive" 
+                      });
+                    }
+                  }
+                }}
+              >
+                <Copy className="h-3.5 w-3.5 mr-1.5" />
+                Copy All
+              </Button>
             </div>
-          </ResizablePanel>
-        </ResizablePanelGroup>
+            <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );
