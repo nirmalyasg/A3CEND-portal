@@ -25,8 +25,17 @@ export function registerAllNotesRoutes(app: Express) {
           SELECT COUNT(*) FROM session_notes
         `);
         console.log("Total notes count:", notesQuery.rows[0].count);
+        
+        // Log detailed SQL structure for debugging
+        console.log("SQL Table Structure - session_notes:");
+        const tableStructure = await db.execute(sql`
+          SELECT column_name, data_type, column_default
+          FROM information_schema.columns
+          WHERE table_name = 'session_notes'
+        `);
+        console.log(JSON.stringify(tableStructure.rows, null, 2));
 
-        // Use raw SQL to fetch all session notes
+        // Use raw SQL to fetch all session notes (using a simpler query)
         const result = await db.execute(sql`
           SELECT 
             sn.id,
@@ -44,9 +53,6 @@ export function registerAllNotesRoutes(app: Express) {
           FROM session_notes sn
           JOIN coaching_sessions cs ON sn.session_id = cs.id
           LEFT JOIN users u ON sn.author_id = u.id
-          WHERE 
-            cs.user_id = ${userId} OR 
-            cs.coach_id = ${userId}
           ORDER BY sn.created_at DESC
         `);
         
