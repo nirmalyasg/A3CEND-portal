@@ -1286,7 +1286,7 @@ export function registerRoutes(app: Express): Server {
       
       const updateData = req.body;
       
-      // Handle availability slots specifically to preserve data
+      // Handle availability data properly to ensure no data loss
       if (updateData.availability) {
         // Make sure the original availability is loaded
         const existingAvailability = coach.availability || { 
@@ -1296,29 +1296,115 @@ export function registerRoutes(app: Express): Server {
           recurringAvailability: [] 
         };
         
-        // Get the incoming slots
+        // Get the incoming availability data
         const incomingAvailability = updateData.availability;
         
-        // If incoming slots are empty but existing slots aren't, preserve the existing slots
-        if (Array.isArray(incomingAvailability.availabilitySlots) && 
-            incomingAvailability.availabilitySlots.length === 0 && 
-            existingAvailability.availabilitySlots && 
-            existingAvailability.availabilitySlots.length > 0) {
-          console.log("Preserving existing availability slots:", existingAvailability.availabilitySlots);
-          incomingAvailability.availabilitySlots = existingAvailability.availabilitySlots;
+        console.log("Existing availability:", JSON.stringify(existingAvailability, null, 2));
+        console.log("Incoming availability:", JSON.stringify(incomingAvailability, null, 2));
+        
+        // Ensure incoming data has all the required fields
+        if (!incomingAvailability.timezone) {
+          incomingAvailability.timezone = existingAvailability.timezone || "UTC";
         }
         
-        // Same for recurring availability
-        if (Array.isArray(incomingAvailability.recurringAvailability) && 
-            incomingAvailability.recurringAvailability.length === 0 && 
-            existingAvailability.recurringAvailability && 
-            existingAvailability.recurringAvailability.length > 0) {
-          console.log("Preserving existing recurring availability:", existingAvailability.recurringAvailability);
-          incomingAvailability.recurringAvailability = existingAvailability.recurringAvailability;
+        if (!incomingAvailability.generalAvailability) {
+          incomingAvailability.generalAvailability = existingAvailability.generalAvailability || "";
         }
         
-        // Debug availability data
-        console.log("Updating coach profile with availability data:", JSON.stringify(incomingAvailability, null, 2));
+        // Always preserve existing availability slots unless explicitly overwritten
+        // Merge existing and incoming slots to ensure no data loss
+        const existingSlots = Array.isArray(existingAvailability.availabilitySlots) 
+          ? existingAvailability.availabilitySlots 
+          : [];
+          
+        const incomingSlots = Array.isArray(incomingAvailability.availabilitySlots) 
+          ? incomingAvailability.availabilitySlots 
+          : [];
+          
+        // In case of updates, prevent data loss by comparing date-time combinations
+        if (incomingSlots.length > 0) {
+          // Client is sending data, use the incoming data but ensure we don't lose existing slots
+          // that weren't included in the update
+          const allSlots = [...existingSlots, ...incomingSlots];
+          
+          // Use a map to deduplicate slots based on date-time combination
+          const slotMap = new Map();
+          
+          allSlots.forEach(slot => {
+            const key = `${slot.date}-${slot.startTime}-${slot.endTime}`;
+            slotMap.set(key, slot);
+          });
+          
+          // Convert map back to array
+          incomingAvailability.availabilitySlots = Array.from(slotMap.values());
+          
+          console.log(`Merged availability slots: ${existingSlots.length} existing + ${incomingSlots.length} incoming = ${incomingAvailability.availabilitySlots.length} total`);
+        } else if (existingSlots.length > 0) {
+          // If no incoming slots but existing slots exist, preserve them
+          console.log("Preserving existing availability slots:", existingSlots.length);
+          incomingAvailability.availabilitySlots = existingSlots;
+        }
+        
+        // Same logic for recurring availability
+        const existingRecurring = Array.isArray(existingAvailability.recurringAvailability) 
+          ? existingAvailability.recurringAvailability 
+          : [];
+          
+        const incomingRecurring = Array.isArray(incomingAvailability.recurringAvailability) 
+          ? incomingAvailability.recurringAvailability 
+          : [];
+          
+        if (incomingRecurring.length > 0) {
+          // Merge recurring availability entries
+          const allRecurring = [...existingRecurring, ...incomingRecurring];
+          
+          // Use a map to deduplicate based on day
+          const recurringMap = new Map();
+          
+          allRecurring.forEach(item => {
+            // Make sure item.day exists
+            if (!item.day) {
+              console.log("Skipping invalid recurring availability item:", item);
+              return;
+            }
+            
+            const key = item.day;
+            
+            // If we already have this day in the map, prioritize the one with more slots
+            // or the more recent one
+            if (recurringMap.has(key)) {
+              const existingItem = recurringMap.get(key);
+              const existingSlotCount = existingItem.slots?.length || 0;
+              const newSlotCount = item.slots?.length || 0;
+              
+              if (newSlotCount >= existingSlotCount) {
+                // New item has more slots or same number, use it
+                recurringMap.set(key, item);
+                console.log(`Prioritizing new recurring availability for ${key} with ${newSlotCount} slots over ${existingSlotCount} slots`);
+              }
+            } else {
+              // New day, just add it
+              recurringMap.set(key, item);
+            }
+          });
+          
+          // Convert map back to array
+          incomingAvailability.recurringAvailability = Array.from(recurringMap.values());
+          
+          console.log(`Merged recurring availability: ${existingRecurring.length} existing + ${incomingRecurring.length} incoming = ${incomingAvailability.recurringAvailability.length} total`);
+          
+          console.log(`Merged recurring availability: ${existingRecurring.length} existing + ${incomingRecurring.length} incoming = ${incomingAvailability.recurringAvailability.length} total`);
+        } else if (existingRecurring.length > 0) {
+          // If no incoming recurring but existing recurring exist, preserve them
+          console.log("Preserving existing recurring availability:", existingRecurring.length);
+          incomingAvailability.recurringAvailability = existingRecurring;
+        }
+        
+        // Ensure the update data has the merged availability
+        updateData.availability = incomingAvailability;
+        
+        // Debug final availability data
+        console.log("Final availability data for update:", JSON.stringify(updateData.availability, null, 2));
       }
       
       const updatedCoach = await storage.updateCoach(coachId, updateData);

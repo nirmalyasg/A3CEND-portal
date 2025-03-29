@@ -148,57 +148,50 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   
   const onSubmit = async (data: any) => {
     try {
-      // Make a deep copy of the availabilitySlots to ensure they are preserved
-      // Important: The form may be clearing this out so we'll use coach.availability as the source
-      const currentAvailabilitySlots = coach?.availability?.availabilitySlots || [];
-      const currentRecurringAvailability = coach?.availability?.recurringAvailability || [];
+      // Get current form values directly
+      const currentFormValues = form.getValues();
+      console.log("Current form values before submission:", currentFormValues);
       
-      // Get the form values for the new slots that were added
-      const formAvailabilitySlots = Array.isArray(data.availability?.availabilitySlots) 
-        ? data.availability.availabilitySlots 
-        : [];
-      const formRecurringAvailability = Array.isArray(data.availability?.recurringAvailability) 
-        ? data.availability.recurringAvailability 
+      // Process availability data
+      // Use form state for slots that were added in the UI session
+      const formAvailabilitySlots = Array.isArray(currentFormValues.availability?.availabilitySlots) 
+        ? currentFormValues.availability.availabilitySlots 
         : [];
       
-      console.log("Current availability slots from DB:", currentAvailabilitySlots);
+      const formRecurringAvailability = Array.isArray(currentFormValues.availability?.recurringAvailability) 
+        ? currentFormValues.availability.recurringAvailability 
+        : [];
+      
+      // Use DB data for existing slots
+      const dbAvailabilitySlots = coach?.availability?.availabilitySlots || [];
+      const dbRecurringAvailability = coach?.availability?.recurringAvailability || [];
+      
       console.log("Form availability slots:", formAvailabilitySlots);
+      console.log("DB availability slots:", dbAvailabilitySlots);
       
-      // Combine existing slots with any new ones added via form
-      // Use a Map with string keys to handle duplicates
+      // Merge slots - prioritize form values over DB values
+      // Combine both arrays then use a Map to deduplicate
+      const allSlots = [...dbAvailabilitySlots, ...formAvailabilitySlots];
       const slotMap = new Map();
       
-      // Add existing slots to the map
-      currentAvailabilitySlots.forEach(slot => {
+      // Process all slots to ensure we keep the most up-to-date version of each
+      allSlots.forEach(slot => {
         const key = `${slot.date}-${slot.startTime}-${slot.endTime}`;
         slotMap.set(key, slot);
       });
       
-      // Add or update with form slots
-      formAvailabilitySlots.forEach(slot => {
-        const key = `${slot.date}-${slot.startTime}-${slot.endTime}`;
-        slotMap.set(key, slot);
-      });
-      
-      // Convert map back to array
+      // Get the final merged array of slots
       const mergedSlots = Array.from(slotMap.values());
       
-      // Same process for recurring availability
+      // Same for recurring availability
+      const allRecurring = [...dbRecurringAvailability, ...formRecurringAvailability];
       const recurringMap = new Map();
       
-      // Add existing recurring slots
-      currentRecurringAvailability.forEach(item => {
-        const key = `${item.day}`;
+      allRecurring.forEach(item => {
+        const key = item.day;
         recurringMap.set(key, item);
       });
       
-      // Add or update with form recurring slots
-      formRecurringAvailability.forEach(item => {
-        const key = `${item.day}`;
-        recurringMap.set(key, item);
-      });
-      
-      // Convert map back to array
       const mergedRecurring = Array.from(recurringMap.values());
       
       // Create the final formatted data with merged availability data
@@ -213,16 +206,24 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       };
       
       // Log what we're actually sending to the API
-      console.log("Submitting coach profile data with MERGED availability:", {
+      console.log("Submitting coach profile data:", {
         generalAvailability: formattedData.availability.generalAvailability,
         timezone: formattedData.availability.timezone,
         availabilitySlots: formattedData.availability.availabilitySlots.length,
         recurringAvailability: formattedData.availability.recurringAvailability.length,
-        // Show a sample of the slots
+        // Show a sample of the availability slots
         sampleSlots: formattedData.availability.availabilitySlots.slice(0, 2)
       });
       
       await updateCoachMutation.mutateAsync(formattedData);
+      
+      // After successful update, refresh coach data to ensure form shows the latest
+      queryClient.invalidateQueries({ queryKey: [`/api/coaches/${coachId}`] });
+      
+      toast({
+        title: "Profile updated",
+        description: "Your coaching profile has been updated successfully."
+      });
     } catch (error) {
       console.error("Error submitting coach profile:", error);
       toast({
@@ -662,10 +663,38 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                                         return;
                                       }
                                       
-                                      field.onChange([...availabilitySlots, newSlot]);
+                                      // Add the new slot to the form state
+                                      let updatedSlots = [...availabilitySlots];
+                                      
+                                      // Properly handle the case when availabilitySlots might be null or undefined
+                                      if (!Array.isArray(updatedSlots)) {
+                                        updatedSlots = [];
+                                      }
+                                      
+                                      // Add the new slot
+                                      updatedSlots.push(newSlot);
+                                      
+                                      // Update the form with the new array
+                                      field.onChange(updatedSlots);
+                                      
+                                      // Show success feedback
+                                      toast({
+                                        title: "Availability slot added",
+                                        description: `Added ${format(selectedDate, "MMM d, yyyy")} from ${startTime} to ${endTime}`,
+                                      });
                                       
                                       // Clear form after adding
                                       setSelectedDate(undefined);
+                                      
+                                      // Debug - log what's in the form state now
+                                      console.log("Added new availability slot:", newSlot);
+                                      console.log("Updated availability slots:", updatedSlots);
+                                      console.log("Current form state:", form.getValues());
+                                      
+                                      // Debug form state
+                                      const formState = form.getValues();
+                                      console.log("Availability structure:", formState.availability);
+                                      console.log("Availability slots count:", formState.availability?.availabilitySlots?.length || 0);
                                     }}
                                   >
                                     <Plus className="h-4 w-4 mr-2" />
@@ -826,9 +855,10 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                                         (item: any) => item.day === selectedDay
                                       );
                                       
+                                      let updatedValue = [...recurringAvailability];
+                                      
                                       if (existingDayIndex >= 0) {
                                         // Day already exists, add slot to it
-                                        const updatedValue = [...recurringAvailability];
                                         const dayItem = updatedValue[existingDayIndex];
                                         
                                         // Check if the same time slot already exists for this day
@@ -849,11 +879,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                                           startTime,
                                           endTime
                                         });
-                                        
-                                        field.onChange(updatedValue);
                                       } else {
                                         // Add new day with slot
-                                        field.onChange([
+                                        updatedValue = [
                                           ...recurringAvailability,
                                           {
                                             day: selectedDay,
@@ -865,8 +893,27 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                                             ],
                                             repeatWeekly
                                           }
-                                        ]);
+                                        ];
                                       }
+                                      
+                                      // Update the form
+                                      field.onChange(updatedValue);
+                                      
+                                      // Show success feedback
+                                      toast({
+                                        title: "Weekly availability added",
+                                        description: `Added ${selectedDay} from ${startTime} to ${endTime}`
+                                      });
+                                      
+                                      // Debug - log what's in the form state now
+                                      console.log("Added new recurring availability:", {
+                                        day: selectedDay,
+                                        startTime,
+                                        endTime,
+                                        repeatWeekly
+                                      });
+                                      console.log("Updated recurring availability:", updatedValue);
+                                      console.log("Current form state:", form.getValues());
                                     }}
                                   >
                                     <Plus className="h-4 w-4 mr-2" />
