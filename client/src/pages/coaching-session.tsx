@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Loader2, Save, Video, ArrowLeft, Copy, FileText, Lightbulb,
-  Calendar as CalendarIcon, Clock, Maximize2, FileEdit
+  Calendar as CalendarIcon, Clock, Maximize2, FileEdit, X
 } from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,15 +32,39 @@ const getInitials = (name: string): string => {
 };
 
 // Component for the session notes panel
-const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: number }) => {
+interface SessionNotesPanelProps {
+  sessionId: number;
+  userId: number;
+  activeTab?: "all" | "key_points" | "action_items";
+  setActiveTab?: React.Dispatch<React.SetStateAction<"all" | "key_points" | "action_items">>;
+  initialAction?: boolean;
+  initialKeyPoint?: boolean;
+  onClose?: () => void;
+}
+
+const SessionNotesPanel = ({ 
+  sessionId, 
+  userId, 
+  activeTab: externalActiveTab, 
+  setActiveTab: externalSetActiveTab,
+  initialAction = false,
+  initialKeyPoint = false,
+  onClose 
+}: SessionNotesPanelProps) => {
   const { toast } = useToast();
   const [noteContent, setNoteContent] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
-  const [isAction, setIsAction] = useState(false);
-  const [isKeyPoint, setIsKeyPoint] = useState(false);
+  const [isAction, setIsAction] = useState(initialAction);
+  const [isKeyPoint, setIsKeyPoint] = useState(initialKeyPoint);
   const [actionDueDate, setActionDueDate] = useState<Date | undefined>(undefined);
   const [actionAssignee, setActionAssignee] = useState("");
-  const [activeTab, setActiveTab] = useState<"all" | "key_points" | "action_items">("all");
+  const [internalActiveTab, setInternalActiveTab] = useState<"all" | "key_points" | "action_items">(
+    externalActiveTab || "all"
+  );
+  
+  // Use either external or internal tab state
+  const activeTab = externalActiveTab || internalActiveTab;
+  const setActiveTab = externalSetActiveTab || setInternalActiveTab;
 
   // Define the SessionNote interface
   interface SessionNoteType {
@@ -241,20 +265,40 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       {/* Header */}
       <div className="flex justify-between items-center px-4 py-2 border-b bg-background">
         <div className="flex items-center">
-          <h3 className="text-sm font-medium">Session Notes</h3>
+          <h3 className="text-sm font-medium">
+            {activeTab === 'key_points' 
+              ? 'Key Points' 
+              : activeTab === 'action_items' 
+                ? 'Action Items' 
+                : 'Session Notes'
+            }
+          </h3>
           <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full">
             {notesData?.data?.length || 0} notes
           </span>
         </div>
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={handleCopyAllNotes}
-          className="flex items-center gap-1"
-        >
-          <Copy className="h-3.5 w-3.5" />
-          <span className="sr-only sm:not-sr-only text-xs">Copy All</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={handleCopyAllNotes}
+            className="flex items-center gap-1"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            <span className="sr-only sm:not-sr-only text-xs">Copy</span>
+          </Button>
+          {onClose && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={onClose}
+              className="h-7 w-7 p-0 rounded-full"
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Notes Filter Tabs */}
@@ -520,6 +564,12 @@ export default function CoachingSessionPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [showSplash, setShowSplash] = useState(true);
+  
+  // State for controlling side panels
+  const [showNotesPanel, setShowNotesPanel] = useState(false);
+  const [showActionsPanel, setShowActionsPanel] = useState(false);
+  const [showKeyPointsPanel, setShowKeyPointsPanel] = useState(false);
+  const [activeTab, setActiveTab] = useState<'all' | 'key_points' | 'action_items'>('all');
 
   // Query to fetch the coaching session
   const {
@@ -672,116 +722,201 @@ export default function CoachingSessionPage() {
         </div>
 
         {/* Main content area */}
-        <div className="flex-grow overflow-hidden">
-          <ResizablePanelGroup direction="horizontal" className="h-full">
-            {/* Meeting panel */}
-            <ResizablePanel defaultSize={60} minSize={40}>
-              <div className="h-full relative overflow-hidden bg-background border-r">
-                {/* Splash screen */}
-                {showSplash && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-background to-muted/20 z-10">
-                    <div className="relative w-16 h-16 mb-4">
-                      <Video className="h-16 w-16 text-primary absolute top-0 left-0 animate-pulse opacity-70" />
-                      <Loader2 className="h-16 w-16 text-primary animate-spin absolute top-0 left-0" />
-                    </div>
-                    <h2 className="text-xl font-semibold mb-2">Preparing Your Meeting</h2>
-                    <p className="text-muted-foreground">
-                      {session.meetingType === 'jitsi' 
-                        ? 'Setting up Jitsi Meet video conference...' 
-                        : session.meetingType === 'teams'
-                        ? 'Connecting to Microsoft Teams meeting...'
-                        : 'Connecting to your meeting...'}
-                    </p>
-                  </div>
-                )}
-
-                {/* Meeting Component */}
-                {showSplash ? (
-                  null  // Splash screen is shown separately
-                ) : session.meetingType === 'jitsi' ? (
-                  <div className="h-full flex flex-col">
-                    <div className="py-2 px-4 bg-background border-b flex items-center justify-between">
-                      <h3 className="text-sm font-medium flex items-center">
-                        <div className="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></div>
-                        <Video className="h-4 w-4 mr-2 text-primary" />
-                        Active Meeting
-                      </h3>
-                      <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
-                          <Maximize2 className="h-4 w-4" />
-                          <span className="sr-only">Fullscreen</span>
-                        </Button>
-                        <div className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
-                          Live
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex-grow relative">
-                      <JitsiMeeting 
-                        sessionId={parseInt(sessionId || "0")}
-                        roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
-                        displayName={user?.displayName || user?.email || 'User'}
-                        onClose={() => console.log("Jitsi meeting ended")}
-                        height="calc(100vh - 10rem)"
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="h-full flex flex-col">
-                    <div className="py-2 px-4 bg-background border-b flex items-center justify-between">
-                      <h3 className="text-sm font-medium flex items-center">
-                        <div className="w-2 h-2 rounded-full bg-blue-500 mr-2 animate-pulse"></div>
-                        <Video className="h-4 w-4 mr-2 text-primary" />
-                        Microsoft Teams Meeting
-                      </h3>
-                      <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
-                          <Maximize2 className="h-4 w-4" />
-                          <span className="sr-only">Fullscreen</span>
-                        </Button>
-                        <div className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                          Teams
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex-grow">
-                      <EmbeddedTeamsMeeting 
-                        meetingUrl={session.meetingUrl || ''}
-                        sessionId={parseInt(sessionId || "0")}
-                        userId={user?.id || 0}
-                        sessionDetails={{
-                          title: session.topic || 'Coaching Session',
-                          scheduledAt: session.scheduledAt,
-                          duration: session.duration,
-                          coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
+        <div className="flex-grow overflow-hidden relative">
+          {/* Main video area - takes up full width by default */}
+          <div className="h-full relative overflow-hidden bg-background">
+            {/* Splash screen */}
+            {showSplash && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-background to-muted/20 z-10">
+                <div className="relative w-16 h-16 mb-4">
+                  <Video className="h-16 w-16 text-primary absolute top-0 left-0 animate-pulse opacity-70" />
+                  <Loader2 className="h-16 w-16 text-primary animate-spin absolute top-0 left-0" />
+                </div>
+                <h2 className="text-xl font-semibold mb-2">Preparing Your Meeting</h2>
+                <p className="text-muted-foreground">
+                  {session.meetingType === 'jitsi' 
+                    ? 'Setting up Jitsi Meet video conference...' 
+                    : session.meetingType === 'teams'
+                    ? 'Connecting to Microsoft Teams meeting...'
+                    : 'Connecting to your meeting...'}
+                </p>
               </div>
-            </ResizablePanel>
+            )}
 
-            <ResizableHandle className="bg-muted/20 hover:bg-primary/20 transition-colors" withHandle />
-
-            {/* Notes and Transcript panel */}
-            <ResizablePanel defaultSize={40} minSize={30}>
-              <div className="h-full overflow-hidden bg-background">
-                <Tabs defaultValue="notes" className="h-full flex flex-col">
-                  <TabsList className="px-4 pt-2 bg-background border-b shadow-sm flex justify-start w-full">
-                    <TabsTrigger value="notes" className="flex items-center gap-1 px-4">
-                      <FileEdit className="h-4 w-4" />
-                      <span>Session Notes</span>
-                    </TabsTrigger>
-                  </TabsList>
-                  
-                  <TabsContent value="notes" className="flex-1 overflow-hidden p-0">
-                    <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
-                  </TabsContent>
-                </Tabs>
+            {/* Meeting Component */}
+            {showSplash ? (
+              null  // Splash screen is shown separately
+            ) : session.meetingType === 'jitsi' ? (
+              <div className="h-full flex flex-col">
+                <div className="py-2 px-4 bg-background border-b flex items-center justify-between">
+                  <h3 className="text-sm font-medium flex items-center">
+                    <div className="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></div>
+                    <Video className="h-4 w-4 mr-2 text-primary" />
+                    Active Meeting
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
+                      <Maximize2 className="h-4 w-4" />
+                      <span className="sr-only">Fullscreen</span>
+                    </Button>
+                    <div className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
+                      Live
+                    </div>
+                  </div>
+                </div>
+                <div className="flex-grow relative">
+                  <JitsiMeeting 
+                    sessionId={parseInt(sessionId || "0")}
+                    roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
+                    displayName={user?.displayName || user?.email || 'User'}
+                    onClose={() => console.log("Jitsi meeting ended")}
+                    height="calc(100vh - 10rem)"
+                  />
+                </div>
               </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
+            ) : (
+              <div className="h-full flex flex-col">
+                <div className="py-2 px-4 bg-background border-b flex items-center justify-between">
+                  <h3 className="text-sm font-medium flex items-center">
+                    <div className="w-2 h-2 rounded-full bg-blue-500 mr-2 animate-pulse"></div>
+                    <Video className="h-4 w-4 mr-2 text-primary" />
+                    Microsoft Teams Meeting
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
+                      <Maximize2 className="h-4 w-4" />
+                      <span className="sr-only">Fullscreen</span>
+                    </Button>
+                    <div className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                      Teams
+                    </div>
+                  </div>
+                </div>
+                <div className="flex-grow">
+                  <EmbeddedTeamsMeeting 
+                    meetingUrl={session.meetingUrl || ''}
+                    sessionId={parseInt(sessionId || "0")}
+                    userId={user?.id || 0}
+                    sessionDetails={{
+                      title: session.topic || 'Coaching Session',
+                      scheduledAt: session.scheduledAt,
+                      duration: session.duration,
+                      coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Floating Action Buttons for Notes and Actions */}
+          <div className="absolute bottom-6 right-6 flex flex-col gap-3 z-30">
+            <Button 
+              onClick={() => setShowNotesPanel(true)}
+              className="w-12 h-12 rounded-full shadow-lg bg-primary hover:bg-primary/90"
+              size="icon"
+            >
+              <FileEdit className="h-5 w-5" />
+              <span className="sr-only">Notes</span>
+            </Button>
+            <Button 
+              onClick={() => {
+                setShowActionsPanel(true);
+                setActiveTab('action_items');
+              }}
+              className="w-12 h-12 rounded-full shadow-lg bg-blue-600 hover:bg-blue-700"
+              size="icon"
+            >
+              <FileText className="h-5 w-5" />
+              <span className="sr-only">Actions</span>
+            </Button>
+            <Button 
+              onClick={() => {
+                setShowKeyPointsPanel(true);
+                setActiveTab('key_points');
+              }}
+              className="w-12 h-12 rounded-full shadow-lg bg-purple-600 hover:bg-purple-700"
+              size="icon"
+            >
+              <Lightbulb className="h-5 w-5" />
+              <span className="sr-only">Key Points</span>
+            </Button>
+          </div>
+
+          {/* Side Panel for Notes - Visible when toggled */}
+          <div className={`absolute top-0 right-0 h-full bg-background border-l shadow-lg transition-transform duration-300 ease-in-out w-[450px] z-40 ${showNotesPanel ? 'translate-x-0' : 'translate-x-full'}`}>
+            <div className="h-full flex flex-col">
+              <div className="flex items-center justify-between p-4 border-b">
+                <h3 className="text-lg font-medium flex items-center">
+                  <FileEdit className="h-5 w-5 mr-2 text-primary" />
+                  Session Notes
+                </h3>
+                <Button variant="ghost" size="sm" onClick={() => setShowNotesPanel(false)} className="h-8 w-8 p-0 rounded-full">
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+              
+              <div className="flex-1 overflow-hidden">
+                <SessionNotesPanel 
+                  sessionId={parseInt(sessionId || "0")} 
+                  userId={user?.id || 0} 
+                  activeTab={activeTab}
+                  setActiveTab={setActiveTab}
+                  onClose={() => setShowNotesPanel(false)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Side Panel for Actions - Visible when toggled */}
+          <div className={`absolute top-0 right-0 h-full bg-background border-l shadow-lg transition-transform duration-300 ease-in-out w-[450px] z-40 ${showActionsPanel ? 'translate-x-0' : 'translate-x-full'}`}>
+            <div className="h-full flex flex-col">
+              <div className="flex items-center justify-between p-4 border-b">
+                <h3 className="text-lg font-medium flex items-center">
+                  <FileText className="h-5 w-5 mr-2 text-blue-600" />
+                  Action Items
+                </h3>
+                <Button variant="ghost" size="sm" onClick={() => setShowActionsPanel(false)} className="h-8 w-8 p-0 rounded-full">
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+              
+              <div className="flex-1 overflow-hidden">
+                <SessionNotesPanel 
+                  sessionId={parseInt(sessionId || "0")} 
+                  userId={user?.id || 0} 
+                  activeTab="action_items" 
+                  initialAction={true}
+                  onClose={() => setShowActionsPanel(false)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Side Panel for Key Points - Visible when toggled */}
+          <div className={`absolute top-0 right-0 h-full bg-background border-l shadow-lg transition-transform duration-300 ease-in-out w-[450px] z-40 ${showKeyPointsPanel ? 'translate-x-0' : 'translate-x-full'}`}>
+            <div className="h-full flex flex-col">
+              <div className="flex items-center justify-between p-4 border-b">
+                <h3 className="text-lg font-medium flex items-center">
+                  <Lightbulb className="h-5 w-5 mr-2 text-purple-600" />
+                  Key Points
+                </h3>
+                <Button variant="ghost" size="sm" onClick={() => setShowKeyPointsPanel(false)} className="h-8 w-8 p-0 rounded-full">
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+              
+              <div className="flex-1 overflow-hidden">
+                <SessionNotesPanel 
+                  sessionId={parseInt(sessionId || "0")} 
+                  userId={user?.id || 0} 
+                  activeTab="key_points" 
+                  initialKeyPoint={true}
+                  onClose={() => setShowKeyPointsPanel(false)}
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </DashboardLayout>

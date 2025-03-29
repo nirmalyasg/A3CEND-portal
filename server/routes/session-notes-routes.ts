@@ -173,6 +173,159 @@ export function registerSessionNotesRoutes(app: Express) {
     }
   });
 
+  // Update a note (e.g., toggle action completion status)
+  app.patch("/api/coaching-sessions/:sessionId/notes/:noteId", async (req: Request, res: Response) => {
+    try {
+      const { sessionId, noteId } = req.params;
+      
+      // @ts-ignore - User is added by authentication middleware
+      if (!req.user) {
+        return res.status(401).json({ success: false, message: "Unauthorized" });
+      }
+
+      // Get the note to check ownership using raw SQL
+      const noteResult = await db.execute(sql`
+        SELECT 
+          id,
+          author_id as "authorId"
+        FROM session_notes
+        WHERE id = ${parseInt(noteId, 10)}
+        LIMIT 1
+      `);
+
+      if (noteResult.rows.length === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "Note not found"
+        });
+      }
+
+      const note = noteResult.rows[0];
+      
+      // Only allow updates if user is the author or an admin
+      // @ts-ignore - User is added by authentication middleware
+      if (note.authorId !== req.user.id && !req.user.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "You don't have permission to update this note"
+        });
+      }
+
+      // Extract fields to update from request body
+      const {
+        noteType,
+        content,
+        isPrivate,
+        isAction,
+        actionDueDate,
+        actionAssignee,
+        actionCompleted
+      } = req.body;
+
+      // Build the SET clause for the SQL dynamically based on what fields are provided
+      let setClauses = [];
+      let params = [];
+      let index = 1;
+
+      if (content !== undefined) {
+        setClauses.push(`content = $${index}`);
+        params.push(content);
+        index++;
+      }
+
+      if (noteType !== undefined) {
+        setClauses.push(`note_type = $${index}`);
+        params.push(noteType);
+        index++;
+      }
+
+      if (isPrivate !== undefined) {
+        setClauses.push(`is_private = $${index}`);
+        params.push(isPrivate);
+        index++;
+      }
+      
+      if (isAction !== undefined) {
+        setClauses.push(`is_action = $${index}`);
+        params.push(isAction);
+        index++;
+      }
+      
+      if (actionDueDate !== undefined) {
+        setClauses.push(`action_due_date = $${index}`);
+        params.push(actionDueDate ? new Date(actionDueDate) : null);
+        index++;
+      }
+      
+      if (actionAssignee !== undefined) {
+        setClauses.push(`action_assignee = $${index}`);
+        params.push(actionAssignee);
+        index++;
+      }
+      
+      if (actionCompleted !== undefined) {
+        setClauses.push(`action_completed = $${index}`);
+        params.push(actionCompleted);
+        index++;
+      }
+
+      // If no fields to update were provided, return an error
+      if (setClauses.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "No fields to update were provided"
+        });
+      }
+
+      // Update the note using raw SQL with prepared parameters
+      const setClauseString = setClauses.join(", ");
+      const query = `
+        UPDATE session_notes
+        SET ${setClauseString}, updated_at = NOW()
+        WHERE id = $${index}
+        RETURNING 
+          id, 
+          session_id as "sessionId", 
+          author_id as "authorId", 
+          content,
+          note_type as "noteType",
+          timestamp, 
+          is_private as "isPrivate",
+          is_action as "isAction",
+          action_due_date as "actionDueDate",
+          action_assignee as "actionAssignee",
+          action_completed as "actionCompleted",
+          created_at as "createdAt",
+          updated_at as "updatedAt"
+      `;
+      
+      params.push(parseInt(noteId, 10));
+      
+      const result = await db.query(query, params);
+      const updatedNote = result.rows.length > 0 ? result.rows[0] : null;
+      
+      if (!updatedNote) {
+        return res.status(500).json({
+          success: false,
+          message: "Failed to update note"
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: "Note updated successfully",
+        data: updatedNote
+      });
+    } catch (error) {
+      console.error("Error updating session note:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update session note",
+        error: (error as Error).message
+      });
+    }
+  });
+
   // Delete a note
   app.delete("/api/coaching-sessions/:sessionId/notes/:noteId", async (req: Request, res: Response) => {
     try {
