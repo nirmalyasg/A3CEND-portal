@@ -68,6 +68,10 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   // Update the form values when the coach data is loaded
   useEffect(() => {
     if (coach) {
+      console.log("Coach data loaded:", coach);
+      console.log("Coach availability:", coach.availability);
+      console.log("Coach availability slots:", coach.availability?.availabilitySlots);
+      
       form.reset({
         name: coach.name,
         email: coach.email,
@@ -82,6 +86,10 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
           recurringAvailability: coach.availability?.recurringAvailability || []
         }
       });
+      
+      // Check what was actually set in the form
+      console.log("Form values after reset:", form.getValues());
+      console.log("Form availability after reset:", form.getValues('availability'));
     }
   }, [coach, form]);
   
@@ -140,32 +148,79 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   
   const onSubmit = async (data: any) => {
     try {
-      // Log the data being submitted to see what's in the availability field
-      console.log("Submitting coach profile data:", {
-        ...data,
-        availability: {
-          generalAvailability: data.availability?.generalAvailability,
-          timezone: data.availability?.timezone,
-          availabilitySlots: data.availability?.availabilitySlots?.length,
-          recurringAvailability: data.availability?.recurringAvailability?.length,
-          availabilityDetails: JSON.stringify(data.availability, null, 2)
-        }
+      // Make a deep copy of the availabilitySlots to ensure they are preserved
+      // Important: The form may be clearing this out so we'll use coach.availability as the source
+      const currentAvailabilitySlots = coach?.availability?.availabilitySlots || [];
+      const currentRecurringAvailability = coach?.availability?.recurringAvailability || [];
+      
+      // Get the form values for the new slots that were added
+      const formAvailabilitySlots = Array.isArray(data.availability?.availabilitySlots) 
+        ? data.availability.availabilitySlots 
+        : [];
+      const formRecurringAvailability = Array.isArray(data.availability?.recurringAvailability) 
+        ? data.availability.recurringAvailability 
+        : [];
+      
+      console.log("Current availability slots from DB:", currentAvailabilitySlots);
+      console.log("Form availability slots:", formAvailabilitySlots);
+      
+      // Combine existing slots with any new ones added via form
+      // Use a Map with string keys to handle duplicates
+      const slotMap = new Map();
+      
+      // Add existing slots to the map
+      currentAvailabilitySlots.forEach(slot => {
+        const key = `${slot.date}-${slot.startTime}-${slot.endTime}`;
+        slotMap.set(key, slot);
       });
       
-      // Make sure availability is properly structured
+      // Add or update with form slots
+      formAvailabilitySlots.forEach(slot => {
+        const key = `${slot.date}-${slot.startTime}-${slot.endTime}`;
+        slotMap.set(key, slot);
+      });
+      
+      // Convert map back to array
+      const mergedSlots = Array.from(slotMap.values());
+      
+      // Same process for recurring availability
+      const recurringMap = new Map();
+      
+      // Add existing recurring slots
+      currentRecurringAvailability.forEach(item => {
+        const key = `${item.day}`;
+        recurringMap.set(key, item);
+      });
+      
+      // Add or update with form recurring slots
+      formRecurringAvailability.forEach(item => {
+        const key = `${item.day}`;
+        recurringMap.set(key, item);
+      });
+      
+      // Convert map back to array
+      const mergedRecurring = Array.from(recurringMap.values());
+      
+      // Create the final formatted data with merged availability data
       const formattedData = {
         ...data,
         availability: {
           generalAvailability: data.availability?.generalAvailability || "",
           timezone: data.availability?.timezone || "UTC",
-          availabilitySlots: Array.isArray(data.availability?.availabilitySlots) 
-            ? data.availability.availabilitySlots 
-            : [],
-          recurringAvailability: Array.isArray(data.availability?.recurringAvailability) 
-            ? data.availability.recurringAvailability 
-            : []
+          availabilitySlots: mergedSlots,
+          recurringAvailability: mergedRecurring
         }
       };
+      
+      // Log what we're actually sending to the API
+      console.log("Submitting coach profile data with MERGED availability:", {
+        generalAvailability: formattedData.availability.generalAvailability,
+        timezone: formattedData.availability.timezone,
+        availabilitySlots: formattedData.availability.availabilitySlots.length,
+        recurringAvailability: formattedData.availability.recurringAvailability.length,
+        // Show a sample of the slots
+        sampleSlots: formattedData.availability.availabilitySlots.slice(0, 2)
+      });
       
       await updateCoachMutation.mutateAsync(formattedData);
     } catch (error) {
