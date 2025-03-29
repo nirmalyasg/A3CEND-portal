@@ -35,10 +35,9 @@ const getInitials = (name: string): string => {
 interface SessionNotesPanelProps {
   sessionId: number;
   userId: number;
-  activeTab?: "all" | "key_points" | "action_items";
-  setActiveTab?: React.Dispatch<React.SetStateAction<"all" | "key_points" | "action_items">>;
+  activeTab?: "all" | "action_items";
+  setActiveTab?: React.Dispatch<React.SetStateAction<"all" | "action_items">>;
   initialAction?: boolean;
-  initialKeyPoint?: boolean;
   onClose?: () => void;
 }
 
@@ -48,17 +47,14 @@ const SessionNotesPanel = ({
   activeTab: externalActiveTab, 
   setActiveTab: externalSetActiveTab,
   initialAction = false,
-  initialKeyPoint = false,
   onClose 
 }: SessionNotesPanelProps) => {
   const { toast } = useToast();
   const [noteContent, setNoteContent] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [isAction, setIsAction] = useState(initialAction);
-  const [isKeyPoint, setIsKeyPoint] = useState(initialKeyPoint);
   const [actionDueDate, setActionDueDate] = useState<Date | undefined>(undefined);
-  const [actionAssignee, setActionAssignee] = useState("");
-  const [internalActiveTab, setInternalActiveTab] = useState<"all" | "key_points" | "action_items">(
+  const [internalActiveTab, setInternalActiveTab] = useState<"all" | "action_items">(
     externalActiveTab || "all"
   );
   
@@ -72,12 +68,11 @@ const SessionNotesPanel = ({
     sessionId: number;
     authorId: number;
     content: string;
-    noteType?: 'note' | 'key_point' | 'action_item';
+    noteType?: 'note' | 'action_item';
     timestamp: string;
     isPrivate: boolean;
     isAction?: boolean;
     actionDueDate?: string;
-    actionAssignee?: string;
     actionCompleted?: boolean;
     author?: {
       id: number;
@@ -107,24 +102,18 @@ const SessionNotesPanel = ({
       let successMessage = "Note saved successfully";
       if (isAction) {
         successMessage = "Action item saved successfully";
-      } else if (isKeyPoint) {
-        successMessage = "Key point saved successfully";
       }
       
       toast({ title: successMessage });
       setNoteContent(""); // Clear the input field
       setIsAction(false);
-      setIsKeyPoint(false);
       setActionDueDate(undefined);
-      setActionAssignee("");
       refetchNotes(); // Refresh the notes list
     },
     onError: (error: Error) => {
       let errorTitle = "Failed to save note";
       if (isAction) {
         errorTitle = "Failed to save action item";
-      } else if (isKeyPoint) {
-        errorTitle = "Failed to save key point";
       }
       
       toast({
@@ -166,11 +155,9 @@ const SessionNotesPanel = ({
     }
 
     // Determine note type based on checkboxes
-    let noteType: 'note' | 'key_point' | 'action_item' = 'note';
+    let noteType: 'note' | 'action_item' = 'note';
     if (isAction) {
       noteType = 'action_item';
-    } else if (isKeyPoint) {
-      noteType = 'key_point';
     }
 
     const newNote: any = {  // Using any temporarily while we update the schema
@@ -187,9 +174,6 @@ const SessionNotesPanel = ({
       newNote.isAction = true;
       if (actionDueDate) {
         newNote.actionDueDate = actionDueDate;
-      }
-      if (actionAssignee) {
-        newNote.actionAssignee = actionAssignee;
       }
       newNote.actionCompleted = false;
     }
@@ -231,16 +215,13 @@ const SessionNotesPanel = ({
           } else {
             typePrefix = '[ACTION-PENDING] ';
           }
-        } else if (note.noteType === 'key_point') {
-          typePrefix = '[KEY POINT] ';
         }
         
         const actionDue = note.actionDueDate ? `Due: ${format(new Date(note.actionDueDate), 'MMM d, yyyy')}` : '';
-        const actionAssignee = note.actionAssignee ? `Assigned to: ${note.actionAssignee}` : '';
         
         let header = `${privacy}${typePrefix}${author} (${time})`;
-        if (actionDue || actionAssignee) {
-          header += ` - ${actionDue} ${actionAssignee}`;
+        if (actionDue) {
+          header += ` - ${actionDue}`;
         }
         
         return `${header}:\n${note.content}\n`;
@@ -266,11 +247,9 @@ const SessionNotesPanel = ({
       <div className="flex justify-between items-center px-4 py-2 border-b bg-background">
         <div className="flex items-center">
           <h3 className="text-sm font-medium">
-            {activeTab === 'key_points' 
-              ? 'Key Points' 
-              : activeTab === 'action_items' 
-                ? 'Action Items' 
-                : 'Session Notes'
+            {activeTab === 'action_items' 
+              ? 'Action Items' 
+              : 'Session Notes'
             }
           </h3>
           <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full">
@@ -311,12 +290,6 @@ const SessionNotesPanel = ({
             All Notes
           </button>
           <button 
-            className={`py-2 px-3 text-xs font-medium border-b-2 ${activeTab === 'key_points' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
-            onClick={() => setActiveTab('key_points')}
-          >
-            Key Points
-          </button>
-          <button 
             className={`py-2 px-3 text-xs font-medium border-b-2 ${activeTab === 'action_items' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
             onClick={() => setActiveTab('action_items')}
           >
@@ -337,7 +310,6 @@ const SessionNotesPanel = ({
             .filter(note => {
               // Filter based on active tab
               if (activeTab === 'all') return true;
-              if (activeTab === 'key_points') return note.noteType === 'key_point';
               if (activeTab === 'action_items') return note.isAction || note.noteType === 'action_item';
               return true;
             })
@@ -349,11 +321,9 @@ const SessionNotesPanel = ({
                     ? note.actionCompleted 
                       ? 'bg-green-50 border border-green-100' 
                       : 'bg-blue-50 border border-blue-100'
-                    : note.noteType === 'key_point'
-                      ? 'bg-purple-50 border border-purple-100'
-                      : note.isPrivate 
-                        ? 'bg-yellow-50 border border-yellow-100' 
-                        : 'bg-white border border-gray-100'
+                    : note.isPrivate 
+                      ? 'bg-yellow-50 border border-yellow-100' 
+                      : 'bg-white border border-gray-100'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -381,23 +351,16 @@ const SessionNotesPanel = ({
                       </>
                     )}
 
-                    {note.noteType === 'key_point' && (
-                      <span className="ml-1.5 text-xs px-1 py-0 bg-purple-100 text-purple-800 rounded text-[10px]">Key Point</span>
-                    )}
+
                   </div>
                   <span className="text-[10px] text-muted-foreground">
                     {format(new Date(note.timestamp), 'MMM d, HH:mm')}
                   </span>
                 </div>
                 
-                {(note.isAction || note.noteType === 'action_item') && (
+                {(note.isAction || note.noteType === 'action_item') && note.actionDueDate && (
                   <div className="flex flex-wrap text-[10px] text-muted-foreground mb-1">
-                    {note.actionDueDate && (
-                      <span className="mr-2">Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
-                    )}
-                    {note.actionAssignee && (
-                      <span>Assigned to: {note.actionAssignee}</span>
-                    )}
+                    <span>Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
                   </div>
                 )}
                 
@@ -413,11 +376,9 @@ const SessionNotesPanel = ({
                     </div>
                   )}
                   <p className={`text-xs whitespace-pre-wrap ${
-                    note.noteType === 'key_point' 
-                      ? 'font-medium text-purple-900' 
-                      : (note.isAction || note.noteType === 'action_item') && note.actionCompleted 
-                        ? 'line-through opacity-70' 
-                        : ''
+                    (note.isAction || note.noteType === 'action_item') && note.actionCompleted 
+                      ? 'line-through opacity-70' 
+                      : ''
                   }`}>
                     {note.content}
                   </p>
@@ -446,20 +407,7 @@ const SessionNotesPanel = ({
               Private
             </label>
             
-            <label className="flex items-center text-xs">
-              <input 
-                type="checkbox" 
-                checked={isKeyPoint}
-                onChange={(e) => {
-                  setIsKeyPoint(e.target.checked);
-                  if (e.target.checked) {
-                    setIsAction(false); // Can't be both a key point and an action
-                  }
-                }}
-                className="mr-1.5 h-3.5 w-3.5"
-              />
-              Key Point
-            </label>
+
             
             <label className="flex items-center text-xs">
               <input 
@@ -467,9 +415,6 @@ const SessionNotesPanel = ({
                 checked={isAction}
                 onChange={(e) => {
                   setIsAction(e.target.checked);
-                  if (e.target.checked) {
-                    setIsKeyPoint(false); // Can't be both a key point and an action
-                  }
                 }}
                 className="mr-1.5 h-3.5 w-3.5"
               />
@@ -490,15 +435,7 @@ const SessionNotesPanel = ({
                   placeholder="Due date"
                 />
               </div>
-              <div>
-                <input 
-                  type="text"
-                  value={actionAssignee}
-                  onChange={(e) => setActionAssignee(e.target.value)}
-                  placeholder="Assignee"
-                  className="w-32 px-2 py-1 border rounded text-xs"
-                />
-              </div>
+
             </div>
           )}
         </div>
@@ -507,50 +444,36 @@ const SessionNotesPanel = ({
           placeholder={
             isAction 
               ? "Describe the action to be taken..." 
-              : isKeyPoint 
-                ? "Highlight a key insight from the discussion..." 
-                : "Add session notes here..."
+              : "Add session notes here..."
           } 
           value={noteContent}
           onChange={(e) => setNoteContent(e.target.value)}
-          className={`mb-3 min-h-[100px] text-sm resize-none focus:ring-1 ${
-            isKeyPoint 
-              ? 'border-purple-200 focus:ring-purple-500 focus:border-purple-500' 
-              : 'focus:ring-primary focus:border-primary'
-          }`}
+          className="mb-3 min-h-[100px] text-sm resize-none focus:ring-1 focus:ring-primary focus:border-primary"
         />
         
         <div className="flex justify-between items-center">
           <div className="text-xs text-muted-foreground">
             {isAction 
               ? 'Create an action item to track follow-ups' 
-              : isKeyPoint
-                ? 'Highlight important insights to remember'
-                : 'Take notes during your coaching session'
+              : 'Take notes during your coaching session'
             }
           </div>
           <Button 
             onClick={handleSaveNote} 
             disabled={createNoteMutation.isPending || !noteContent.trim()} 
             size="default"
-            className={`flex items-center gap-1.5 ${
-              isKeyPoint ? 'bg-purple-600 hover:bg-purple-700' : ''
-            }`}
+            className="flex items-center gap-1.5"
           >
             {createNoteMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : isAction ? (
               <FileText className="h-4 w-4" />
-            ) : isKeyPoint ? (
-              <Lightbulb className="h-4 w-4" />
             ) : (
               <Save className="h-4 w-4" />
             )}
             {isAction 
               ? 'Save Action Item' 
-              : isKeyPoint 
-                ? 'Save Key Point' 
-                : 'Save Note'
+              : 'Save Note'
             }
           </Button>
         </div>
@@ -568,8 +491,7 @@ export default function CoachingSessionPage() {
   // State for controlling side panels
   const [showNotesPanel, setShowNotesPanel] = useState(false);
   const [showActionsPanel, setShowActionsPanel] = useState(false);
-  const [showKeyPointsPanel, setShowKeyPointsPanel] = useState(false);
-  const [activeTab, setActiveTab] = useState<'all' | 'key_points' | 'action_items'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'action_items'>('all');
 
   // Query to fetch the coaching session
   const {
@@ -830,17 +752,7 @@ export default function CoachingSessionPage() {
               <FileText className="h-5 w-5" />
               <span className="sr-only">Actions</span>
             </Button>
-            <Button 
-              onClick={() => {
-                setShowKeyPointsPanel(true);
-                setActiveTab('key_points');
-              }}
-              className="w-12 h-12 rounded-full shadow-lg bg-purple-600 hover:bg-purple-700"
-              size="icon"
-            >
-              <Lightbulb className="h-5 w-5" />
-              <span className="sr-only">Key Points</span>
-            </Button>
+
           </div>
 
           {/* Side Panel for Notes - Visible when toggled */}
@@ -893,30 +805,7 @@ export default function CoachingSessionPage() {
             </div>
           </div>
 
-          {/* Side Panel for Key Points - Visible when toggled */}
-          <div className={`absolute top-0 right-0 h-full bg-background border-l shadow-lg transition-transform duration-300 ease-in-out w-[450px] z-40 ${showKeyPointsPanel ? 'translate-x-0' : 'translate-x-full'}`}>
-            <div className="h-full flex flex-col">
-              <div className="flex items-center justify-between p-4 border-b">
-                <h3 className="text-lg font-medium flex items-center">
-                  <Lightbulb className="h-5 w-5 mr-2 text-purple-600" />
-                  Key Points
-                </h3>
-                <Button variant="ghost" size="sm" onClick={() => setShowKeyPointsPanel(false)} className="h-8 w-8 p-0 rounded-full">
-                  <X className="h-5 w-5" />
-                </Button>
-              </div>
-              
-              <div className="flex-1 overflow-hidden">
-                <SessionNotesPanel 
-                  sessionId={parseInt(sessionId || "0")} 
-                  userId={user?.id || 0} 
-                  activeTab="key_points" 
-                  initialKeyPoint={true}
-                  onClose={() => setShowKeyPointsPanel(false)}
-                />
-              </div>
-            </div>
-          </div>
+
         </div>
       </div>
     </DashboardLayout>

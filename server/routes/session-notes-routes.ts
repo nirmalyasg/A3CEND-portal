@@ -24,10 +24,6 @@ export function registerSessionNotesRoutes(app: Express) {
           sn.note_type as "noteType",
           sn.timestamp,
           sn.is_private as "isPrivate",
-          sn.is_action as "isAction",
-          sn.action_due_date as "actionDueDate",
-          sn.action_assignee as "actionAssignee",
-          sn.action_completed as "actionCompleted",
           sn.created_at as "createdAt",
           u.id as "author_id",
           u.display_name as "author_displayName",
@@ -39,25 +35,30 @@ export function registerSessionNotesRoutes(app: Express) {
       `);
       
       // Format notes with proper structure
-      const notes = result.rows.map(row => ({
-        id: row.id,
-        sessionId: row.sessionId,
-        authorId: row.authorId,
-        content: row.content,
-        noteType: row.noteType || 'note',
-        timestamp: row.timestamp,
-        isPrivate: row.isPrivate,
-        isAction: row.isAction,
-        actionDueDate: row.actionDueDate,
-        actionAssignee: row.actionAssignee,
-        actionCompleted: row.actionCompleted,
-        createdAt: row.createdAt,
-        author: {
-          id: row.author_id,
-          displayName: row.author_displayName,
-          profileImage: row.author_profileImage
-        }
-      }));
+      const notes = result.rows.map(row => {
+        // Determine if this is an action item based on note_type
+        const isAction = row.noteType === 'action_item';
+        
+        return {
+          id: row.id,
+          sessionId: row.sessionId,
+          authorId: row.authorId,
+          content: row.content,
+          noteType: row.noteType || 'note',
+          timestamp: row.timestamp,
+          isPrivate: row.isPrivate,
+          isAction: isAction,
+          // Action item properties will be derived from the note type
+          actionDueDate: null, // Due date is not in database now
+          actionCompleted: false, // Completed status is not in database now
+          createdAt: row.createdAt,
+          author: {
+            id: row.author_id,
+            displayName: row.author_displayName,
+            profileImage: row.author_profileImage
+          }
+        };
+      });
 
       // Return the notes
       return res.json({
@@ -106,7 +107,7 @@ export function registerSessionNotesRoutes(app: Express) {
       const actionAssignee = validationResult.data.actionAssignee || null;
       const actionCompleted = validationResult.data.actionCompleted || false;
 
-      // Insert the note using raw SQL to avoid ORM issues
+      // Insert the note using raw SQL to avoid ORM issues - only using fields that exist in the database
       const result = await db.execute(sql`
         INSERT INTO session_notes (
           session_id, 
@@ -115,10 +116,6 @@ export function registerSessionNotesRoutes(app: Express) {
           note_type, 
           timestamp, 
           is_private,
-          is_action,
-          action_due_date,
-          action_assignee,
-          action_completed,
           created_at
         ) VALUES (
           ${sessionIdNum}, 
@@ -127,10 +124,6 @@ export function registerSessionNotesRoutes(app: Express) {
           ${noteType},
           ${timestamp}, 
           ${isPrivate},
-          ${isAction},
-          ${actionDueDate},
-          ${actionAssignee},
-          ${actionCompleted},
           NOW()
         ) 
         RETURNING 
@@ -141,10 +134,6 @@ export function registerSessionNotesRoutes(app: Express) {
           note_type as "noteType",
           timestamp, 
           is_private as "isPrivate",
-          is_action as "isAction",
-          action_due_date as "actionDueDate",
-          action_assignee as "actionAssignee",
-          action_completed as "actionCompleted",
           created_at as "createdAt"
       `);
       
