@@ -6,16 +6,26 @@ export function registerAllNotesRoutes(app: Express) {
   // Get all notes from all coaching sessions for a user
   app.get("/api/coaching-sessions/all-notes", async (req: Request, res: Response) => {
     try {
+      console.log("All Notes API - Incoming request:", {
+        hasUser: !!req.user,
+        session: req.session,
+        userId: req.session?.userId,
+        path: req.path
+      });
+
+      // Check if user is authenticated
       // @ts-ignore - User is added by authentication middleware
-      if (!req.user) {
-        return res.status(401).json({ success: false, message: "Unauthorized" });
+      if (!req.user && !req.session?.userId) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
       }
       
+      // Get the user ID from either req.user or req.session
       // @ts-ignore - User is added by authentication middleware
-      const userId = req.user.id;
+      const userId = req.user?.id || req.session?.userId;
+      
+      console.log("All Notes API - Using userId:", userId);
       
       // Use raw SQL to fetch all notes from sessions where the user is involved
-      // Be sure to only select columns that actually exist in the database
       const result = await db.execute(sql`
         SELECT 
           sn.id,
@@ -39,6 +49,11 @@ export function registerAllNotesRoutes(app: Express) {
           cs.coach_id = ${userId}
         ORDER BY sn.timestamp DESC
       `);
+      
+      console.log("All Notes API - Query result:", {
+        hasRows: !!result.rows,
+        rowCount: result.rows?.length || 0
+      });
       
       if (!result.rows || result.rows.length === 0) {
         // Return an empty array if no notes are found
