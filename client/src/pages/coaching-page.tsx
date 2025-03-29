@@ -272,12 +272,12 @@ No coaches are currently available in the system
                             Schedule Session
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
+                        <DialogContent className="max-w-2xl" onClick={(e) => e.stopPropagation()}>
                           <DialogHeader>
                             <DialogTitle>Schedule Coaching Session</DialogTitle>
                           </DialogHeader>
                           <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" onClick={(e) => e.stopPropagation()}>
                               <FormField
                                 control={form.control}
                                 name="scheduledAt"

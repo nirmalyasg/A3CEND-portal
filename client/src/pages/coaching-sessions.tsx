@@ -509,7 +509,7 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4">
           <label className="block text-sm font-medium mb-2">Select Coach</label>
           {loadingCoaches ? (
@@ -783,7 +783,7 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" onClick={(e) => e.stopPropagation()}>
         <FormField
           control={form.control}
           name="scheduledAt"
@@ -993,7 +993,7 @@ export default function CoachingSessionsPage() {
                 Schedule New Session
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-2xl" onClick={(e) => e.stopPropagation()}>
               <DialogHeader>
                 <DialogTitle>Schedule Coaching Session</DialogTitle>
               </DialogHeader>
@@ -1007,7 +1007,7 @@ export default function CoachingSessionsPage() {
           open={!!selectedSession} 
           onOpenChange={(open) => !open && setSelectedSession(null)}
         >
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-w-2xl" onClick={(e) => e.stopPropagation()}>
             <DialogHeader>
               <DialogTitle>Edit Coaching Session</DialogTitle>
             </DialogHeader>
