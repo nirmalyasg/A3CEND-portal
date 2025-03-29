@@ -44,10 +44,14 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       existingScript.remove();
     }
     
+    // For production, determine which script to load based on environment
+    const useJaaS = import.meta.env.VITE_USE_JAAS === 'true';
+    const scriptDomain = useJaaS ? '8x8.vc' : 'meet.jit.si';
+    
     // Load Jitsi Meet API script
     const script = document.createElement('script');
     script.id = 'jitsi-api-script';
-    script.src = 'https://meet.jit.si/external_api.js';
+    script.src = `https://${scriptDomain}/external_api.js`;
     script.async = true;
 
     script.onload = () => {
