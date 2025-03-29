@@ -181,7 +181,7 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
 });
 
 // Send calendar invite for a coaching session
-calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkCalendarCredentials, async (req: Request, res: Response) => {
+calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async (req: Request, res: Response) => {
   try {
     const sessionId = parseInt(req.params.id);
     
@@ -279,69 +279,147 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
 
     console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
 
-    try {
-      // Create Teams meeting
-      const meeting = await createTeamsMeeting(
-        `Coaching Session: ${session.topic || 'General Coaching'}`,
-        session.notes || '',
-        new Date(session.scheduledAt),
-        new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-        attendees
-      );
+    // Check if we're using Jitsi or Teams
+    if (session.meetingType === 'jitsi') {
+      try {
+        // Generate a Jitsi room name based on the session details
+        const jitsiRoomName = `coaching-session-${sessionId}-${session.coachId}-${session.userId}`;
+        const jitsiMeetingUrl = `https://meet.jit.si/${jitsiRoomName}`;
+        
+        // Create calendar event for Jitsi
+        const calendarEvent: CalendarEvent = {
+          title: `Coaching Session: ${session.topic || 'General Coaching'}`,
+          description: `${session.notes || ''}\n\nJoin Jitsi Meeting: ${jitsiMeetingUrl}`,
+          startTime: new Date(session.scheduledAt),
+          endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+          location: jitsiMeetingUrl,
+          url: jitsiMeetingUrl,
+          organizer: {
+            name: coach.displayName || coach.email.split('@')[0],
+            email: process.env.SMTP_USER || "noreply@example.com"
+          },
+          attendees: attendees.map(a => ({
+            name: a.email.split('@')[0],
+            email: a.email
+          }))
+        };
 
-      // Create calendar event
-      const calendarEvent: CalendarEvent = {
-        title: `Coaching Session: ${session.topic || 'General Coaching'}`,
-        description: session.notes || '',
-        startTime: new Date(session.scheduledAt),
-        endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
-        location: meeting.meetingJoinUrl,
-        url: meeting.meetingJoinUrl,
-        organizer: {
-          name: coach.displayName || coach.email.split('@')[0],
-          email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
-        },
-        attendees: attendees.map(a => ({
-          name: a.email.split('@')[0],
-          email: a.email
-        }))
-      };
+        // Update coaching session with Jitsi meeting details
+        await pool.query(`
+          UPDATE coaching_sessions
+          SET 
+            meeting_url = $1,
+            meeting_id = $2,
+            calendar_event_id = $3,
+            calendar_invite_sent = true,
+            meeting_needs_update = false
+          WHERE id = $4
+        `, [
+          jitsiMeetingUrl,
+          jitsiRoomName, 
+          jitsiRoomName, // Use the room name as the calendar event ID
+          sessionId
+        ]);
 
-      // Update coaching session with meeting details using direct SQL query
-      await pool.query(`
-        UPDATE coaching_sessions
-        SET 
-          meeting_url = $1,
-          meeting_id = $2,
-          calendar_event_id = $3,
-          calendar_invite_sent = true,
-          meeting_needs_update = false
-        WHERE id = $4
-      `, [
-        meeting.meetingJoinUrl,
-        meeting.meetingId, 
-        meeting.conferenceId,
-        sessionId
-      ]);
+        // Send calendar invites if SMTP is configured
+        let calendarResult = null;
+        if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+          calendarResult = await sendCalendarInvite(calendarEvent);
+        }
 
-      // Send calendar invites
-      const result = await sendCalendarInvite(calendarEvent);
+        return res.json({
+          success: true,
+          meeting: {
+            meetingUrl: jitsiMeetingUrl,
+            meetingId: jitsiRoomName
+          },
+          calendarInvite: calendarResult
+        });
+      } catch (jitsiError) {
+        console.error("Error creating Jitsi meeting:", jitsiError);
+        return res.status(400).json({
+          success: false,
+          error: "Failed to create Jitsi meeting",
+          details: (jitsiError as Error).message
+        });
+      }
+    } else {
+      // This is for Microsoft Teams meetings (traditional path)
+      // Check if credentials are configured for Teams
+      if (!process.env.MICROSOFT_CLIENT_ID || 
+          !process.env.MICROSOFT_CLIENT_SECRET || 
+          !process.env.MICROSOFT_TENANT_ID) {
+        return res.status(400).json({
+          success: false,
+          error: "Calendar integration is not configured",
+          details: "Missing required Microsoft Teams configuration. Please set MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_TENANT_ID environment variables."
+        });
+      }
+      
+      try {
+        // Create Teams meeting
+        const meeting = await createTeamsMeeting(
+          `Coaching Session: ${session.topic || 'General Coaching'}`,
+          session.notes || '',
+          new Date(session.scheduledAt),
+          new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+          attendees
+        );
 
-      return res.json({
-        success: true,
-        meeting: {
-          meetingUrl: meeting.meetingJoinUrl,
-          meetingId: meeting.meetingId
-        },
-        calendarInvite: result
-      });
-    } catch (meetingError) {
-      console.error("Error creating Teams meeting:", meetingError);
-      return res.status(400).json({
-        success: false,
-        error: "Failed to create Teams meeting",
-        details: (meetingError as Error).message
-      });
+        // Create calendar event
+        const calendarEvent: CalendarEvent = {
+          title: `Coaching Session: ${session.topic || 'General Coaching'}`,
+          description: session.notes || '',
+          startTime: new Date(session.scheduledAt),
+          endTime: new Date(new Date(session.scheduledAt).getTime() + (session.duration * 60000)),
+          location: meeting.meetingJoinUrl,
+          url: meeting.meetingJoinUrl,
+          organizer: {
+            name: coach.displayName || coach.email.split('@')[0],
+            email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
+          },
+          attendees: attendees.map(a => ({
+            name: a.email.split('@')[0],
+            email: a.email
+          }))
+        };
+
+        // Update coaching session with meeting details using direct SQL query
+        await pool.query(`
+          UPDATE coaching_sessions
+          SET 
+            meeting_url = $1,
+            meeting_id = $2,
+            calendar_event_id = $3,
+            calendar_invite_sent = true,
+            meeting_needs_update = false
+          WHERE id = $4
+        `, [
+          meeting.meetingJoinUrl,
+          meeting.meetingId, 
+          meeting.conferenceId,
+          sessionId
+        ]);
+
+        // Send calendar invites
+        const result = await sendCalendarInvite(calendarEvent);
+
+        return res.json({
+          success: true,
+          meeting: {
+            meetingUrl: meeting.meetingJoinUrl,
+            meetingId: meeting.meetingId
+          },
+          calendarInvite: result
+        });
+      } catch (meetingError) {
+        console.error("Error creating Teams meeting:", meetingError);
+        return res.status(400).json({
+          success: false,
+          error: "Failed to create Teams meeting",
+          details: (meetingError as Error).message
+        });
+      }
     }
   } catch (error) {
     console.error("Error creating calendar invite:", error);

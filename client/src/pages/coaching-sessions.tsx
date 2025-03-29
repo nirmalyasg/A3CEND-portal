@@ -98,7 +98,7 @@ function CalendarInviteButton({ sessionId, needsUpdate = false }: { sessionId: n
       disabled={isLoading}
     >
       {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-      {needsUpdate ? "Update Calendar Invite" : "Generate Teams Meeting"}
+      {needsUpdate ? "Update Calendar Invite" : "Generate Meeting Link"}
     </Button>
   );
 }
@@ -207,7 +207,12 @@ function SessionCard({ session, onEditSession }: {
             <div className="mt-2 p-3 bg-blue-50 border border-blue-100 rounded-md">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="font-medium text-blue-800">{session.meetingType === 'teams' ? 'Teams Meeting' : 'Online Meeting'}</p>
+                  <p className="font-medium text-blue-800">
+                    {session.meetingType === 'teams' ? 'Teams Meeting' : 
+                     session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
+                     session.meetingType === 'zoom' ? 'Zoom Meeting' :
+                     session.meetingType === 'meet' ? 'Google Meet' : 'Online Meeting'}
+                  </p>
                   <p className="text-xs text-muted-foreground mt-1">Join this coaching session online</p>
                 </div>
                 <div className="flex gap-2">
@@ -346,7 +351,7 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
       duration: 60,
       notes: "",
       topic: "",
-      meetingType: "teams",
+      meetingType: "jitsi",
     },
   });
   
@@ -678,11 +683,11 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  <SelectItem value="jitsi">Jitsi Meet</SelectItem>
                   <SelectItem value="teams">Microsoft Teams</SelectItem>
                   <SelectItem value="zoom">Zoom</SelectItem>
                   <SelectItem value="meet">Google Meet</SelectItem>
                   <SelectItem value="in-person">In Person</SelectItem>
-                  <SelectItem value="jitsi">Jitsi Meet</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-sm text-muted-foreground mt-1">
@@ -870,10 +875,10 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  <SelectItem value="jitsi">Jitsi Meet</SelectItem>
                   <SelectItem value="teams">Microsoft Teams</SelectItem>
                   <SelectItem value="zoom">Zoom</SelectItem>
                   <SelectItem value="meet">Google Meet</SelectItem>
-                  <SelectItem value="jitsi">Jitsi Meet</SelectItem>
                   <SelectItem value="in-person">In Person</SelectItem>
                 </SelectContent>
               </Select>
