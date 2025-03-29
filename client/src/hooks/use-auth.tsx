@@ -58,7 +58,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onSuccess: (loggedInUser: SelectUser) => {
       queryClient.setQueryData(["/api/user"], loggedInUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      window.location.href = '/';
+      
+      // Redirect based on user type
+      if (loggedInUser.userType === 'coach') {
+        window.location.href = '/coach-dashboard';
+      } else if (loggedInUser.isAdmin) {
+        window.location.href = '/admin';
+      } else {
+        window.location.href = '/';
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -94,7 +102,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onSuccess: (registeredUser: SelectUser) => {
       queryClient.setQueryData(["/api/user"], registeredUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      window.location.href = '/';
+      
+      // Redirect based on user type
+      if (registeredUser.userType === 'coach') {
+        window.location.href = '/coach-dashboard';
+      } else if (registeredUser.isAdmin) {
+        window.location.href = '/admin';
+      } else {
+        window.location.href = '/';
+      }
     },
     onError: (error: Error) => {
       toast({
