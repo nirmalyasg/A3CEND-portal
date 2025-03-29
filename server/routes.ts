@@ -1326,6 +1326,14 @@ export function registerRoutes(app: Express): Server {
       // Use the same S3 utility function that's used for course content
       const { uploadCourseContent } = await import("./utils/s3");
       
+      console.log("File details:", {
+        name: uploadedFile.name,
+        size: uploadedFile.size,
+        mimetype: uploadedFile.mimetype,
+        hasData: !!uploadedFile.data,
+        dataLength: uploadedFile.data ? uploadedFile.data.length : 0
+      });
+      
       // Upload to S3 (reusing the course content upload utility with a different prefix)
       const { fileKey, url } = await uploadCourseContent(
         uploadedFile.data,
