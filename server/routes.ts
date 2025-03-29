@@ -1678,6 +1678,73 @@ export function registerRoutes(app: Express): Server {
   app.put("/api/coaches/:id", handleCoachUpdate);
   app.patch("/api/coaches/:id", handleCoachUpdate);
   
+  // Get a coach's availability (both recurring and specific slots)
+  app.get("/api/coaches/:id/availability", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      console.log("[API] /api/coaches/" + id + "/availability: Getting coach availability");
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ success: false, message: "Invalid coach ID" });
+      }
+      
+      // First try storage method
+      let coach = await storage.getCoachById(id);
+      
+      // If no coach found, try direct DB query
+      if (!coach) {
+        try {
+          // Use the pool from server/db.ts
+          const { pool } = await import('./db');
+          
+          // Execute a direct SQL query
+          const result = await pool.query(`
+            SELECT 
+              id, 
+              availability
+            FROM coaches
+            WHERE id = $1
+          `, [id]);
+          
+          if (result && result.rows && result.rows.length > 0) {
+            coach = {
+              ...result.rows[0],
+              availability: typeof result.rows[0].availability === 'string' 
+                ? JSON.parse(result.rows[0].availability) 
+                : (result.rows[0].availability || {})
+            };
+          }
+        } catch (error) {
+          console.error(`[API] Direct DB query for coach availability failed:`, error);
+        }
+      }
+      
+      if (!coach) {
+        return res.status(404).json({ success: false, message: "Coach not found" });
+      }
+      
+      // Extract availability from coach data
+      const availability = coach.availability || {
+        availabilitySlots: [],
+        recurringAvailability: [],
+        timezone: "UTC",
+        generalAvailability: ""
+      };
+      
+      res.json({
+        success: true,
+        data: availability
+      });
+    } catch (error) {
+      console.error(`[API] /api/coaches/:id/availability Error:`, error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to fetch coach availability",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+  
   // Upload coach profile image
   app.post("/api/coaches/:id/profile-image", async (req, res) => {
     try {

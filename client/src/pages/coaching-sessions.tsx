@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession, Coach as SchemaCoach } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -264,6 +264,27 @@ function SessionCard({ session, onEditSession }: {
   );
 }
 
+// Coach availability slot interface
+interface AvailabilitySlot {
+  date: string;
+  startTime: string;
+  endTime: string;
+}
+
+// Coach recurring availability interface
+interface RecurringAvailability {
+  day: string; // Monday, Tuesday, etc.
+  slots: { start: string; end: string }[];
+}
+
+// Complete coach availability interface
+interface CoachAvailability {
+  availabilitySlots: AvailabilitySlot[];
+  recurringAvailability: RecurringAvailability[];
+  generalAvailability: string;
+  timezone: string;
+}
+
 interface Coach {
   id: number;
   userId: number;
@@ -274,10 +295,7 @@ interface Coach {
   location: string;
   hourlyRate: number;
   currency: string;
-  availabilitySchedule?: {
-    day: string;
-    slots: { start: string; end: string }[];
-  }[];
+  availability?: CoachAvailability;
   isActive: boolean;
   user?: {
     id: number;
@@ -309,11 +327,10 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [selectedCoach, setSelectedCoach] = useState<number | null>(null);
-
-  const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
-    queryKey: ["/api/coaches"],
-  });
-
+  const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
+  const [isTimeSlotValid, setIsTimeSlotValid] = useState<boolean>(true);
+  
+  // Form setup
   const form = useForm<SessionFormValues>({
     resolver: zodResolver(sessionFormSchema),
     defaultValues: {
@@ -324,6 +341,117 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
       meetingType: "teams",
     },
   });
+  
+  // Fetch the list of coaches
+  const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coaches"],
+  });
+  
+  // Fetch the selected coach's availability
+  const { data: coachAvailability, isLoading: loadingAvailability } = useQuery<{success: boolean, data: CoachAvailability}>({
+    queryKey: [`/api/coaches/${selectedCoach}/availability`],
+    enabled: !!selectedCoach, // Only run this query when a coach is selected
+  });
+  
+  // Process coach availability to generate time slots
+  useEffect(() => {
+    if (coachAvailability?.success && coachAvailability.data) {
+      const availability = coachAvailability.data;
+      const availableSlots: string[] = [];
+      
+      // Process specific date slots (availabilitySlots)
+      if (availability.availabilitySlots && availability.availabilitySlots.length > 0) {
+        availability.availabilitySlots.forEach(slot => {
+          const dateStr = slot.date;
+          const startTime = slot.startTime;
+          // Create datetime string in format YYYY-MM-DDThh:mm
+          const datetimeStr = `${dateStr}T${startTime}`;
+          availableSlots.push(datetimeStr);
+        });
+      }
+      
+      // Process recurring weekly slots (recurringAvailability)
+      if (availability.recurringAvailability && availability.recurringAvailability.length > 0) {
+        // Get next 4 weeks of dates
+        const today = new Date();
+        const next4Weeks = new Date(today);
+        next4Weeks.setDate(today.getDate() + 28);
+        
+        const dayMapping: {[key: string]: number} = {
+          "Monday": 1,
+          "Tuesday": 2,
+          "Wednesday": 3,
+          "Thursday": 4,
+          "Friday": 5,
+          "Saturday": 6,
+          "Sunday": 0
+        };
+        
+        // For each day in recurring availability
+        availability.recurringAvailability.forEach(recurring => {
+          const dayOfWeek = dayMapping[recurring.day];
+          if (dayOfWeek !== undefined && recurring.slots.length > 0) {
+            // Generate dates for the next 4 weeks for this day
+            let currentDate = new Date(today);
+            while (currentDate <= next4Weeks) {
+              if (currentDate.getDay() === dayOfWeek && currentDate > today) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                
+                // Add each time slot for this day
+                recurring.slots.forEach(slot => {
+                  const datetimeStr = `${dateStr}T${slot.start}`;
+                  availableSlots.push(datetimeStr);
+                });
+              }
+              currentDate.setDate(currentDate.getDate() + 1);
+            }
+          }
+        });
+      }
+      
+      // Sort the slots chronologically
+      availableSlots.sort();
+      
+      // Filter out past slots
+      const now = new Date();
+      const validSlots = availableSlots.filter(slot => new Date(slot) > now);
+      
+      setAvailableTimeSlots(validSlots);
+    }
+  }, [coachAvailability]);
+  
+  // Validate that the selected time is within available slots
+  useEffect(() => {
+    if (!form || !selectedCoach || availableTimeSlots.length === 0) {
+      // If no coach is selected or no slots available, any time is valid
+      setIsTimeSlotValid(true);
+      return;
+    }
+    
+    try {
+      const scheduledAt = form.getValues("scheduledAt");
+      
+      // If no time is selected yet, use the first available slot
+      if (!scheduledAt && availableTimeSlots.length > 0) {
+        form.setValue("scheduledAt", availableTimeSlots[0]);
+        setIsTimeSlotValid(true);
+        return;
+      }
+      
+      // Check if selected time is in available slots
+      const isValid = availableTimeSlots.some(slot => {
+        const slotTime = new Date(slot).getTime();
+        const selectedTime = new Date(scheduledAt).getTime();
+        // Allow a 5-minute window for matching
+        return Math.abs(slotTime - selectedTime) < 5 * 60 * 1000;
+      });
+      
+      setIsTimeSlotValid(isValid);
+    } catch (error) {
+      console.error("Error validating time slot:", error);
+      setIsTimeSlotValid(true); // Fallback to allowing any time
+    }
+  }, [selectedCoach, availableTimeSlots, form]);
 
   const createMutation = useMutation({
     mutationFn: async (data: SessionFormValues) => {
@@ -414,14 +542,71 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Date and Time</FormLabel>
-              <FormControl>
-                <Input
-                  type="datetime-local"
-                  {...field}
-                  value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
-                  onChange={(e) => field.onChange(e.target.value)}
-                />
-              </FormControl>
+              {selectedCoach && !loadingAvailability ? (
+                <>
+                  {availableTimeSlots.length > 0 ? (
+                    <>
+                      <FormControl>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select an available time slot" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableTimeSlots.map((slot, index) => {
+                              const date = new Date(slot);
+                              return (
+                                <SelectItem key={index} value={slot}>
+                                  {format(date, "PPP p")}
+                                </SelectItem>
+                              );
+                            })}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Please select from the coach's available time slots
+                      </p>
+                    </>
+                  ) : (
+                    <div className="p-4 border border-amber-200 bg-amber-50 rounded-md">
+                      <p className="text-amber-800">
+                        This coach has no available time slots in the next 4 weeks.
+                        Please select a different coach or contact them directly to arrange a time.
+                      </p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <FormControl>
+                    <Input
+                      type="datetime-local"
+                      {...field}
+                      value={field.value ? new Date(field.value).toISOString().slice(0, 16) : ''}
+                      onChange={(e) => field.onChange(e.target.value)}
+                    />
+                  </FormControl>
+                  {selectedCoach && loadingAvailability && (
+                    <div className="flex items-center space-x-2 mt-2">
+                      <Loader2 className="h-4 w-4 text-muted-foreground animate-spin" />
+                      <p className="text-sm text-muted-foreground">Loading coach's availability...</p>
+                    </div>
+                  )}
+                  {!selectedCoach && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Select a coach to see their available time slots
+                    </p>
+                  )}
+                </>
+              )}
+              {selectedCoach && !isTimeSlotValid && (
+                <p className="text-sm text-red-500 mt-1">
+                  The selected time is not available. Please choose from the available slots.
+                </p>
+              )}
               <FormMessage />
             </FormItem>
           )}
