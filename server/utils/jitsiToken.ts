@@ -68,8 +68,8 @@ export function generateJitsiToken(
   const payload: JitsiTokenPayload = {
     // Standard JWT fields
     aud: 'jitsi',
-    iss: 'chat',
-    sub: appId,
+    iss: formattedAppId, // The issuer should be the app ID for JaaS
+    sub: formattedAppId, // This must match the kid in the header
     room: roomName,
     nbf: now - 10, // Valid from 10 seconds ago (to account for clock skew)
     exp: now + expiresIn,
@@ -84,8 +84,8 @@ export function generateJitsiToken(
       features: {
         livestreaming: true,
         recording: true,
-        transcription: true,
-        outbound_call: false
+        transcription: true
+        // removed outbound_call as it's mentioned in the error message
       }
     }
   };
