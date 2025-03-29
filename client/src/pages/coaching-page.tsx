@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Plus, Calendar, Clock } from "lucide-react";
 import { format } from "date-fns";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 // removed wouter in favor of react-router-dom
 
 
@@ -235,9 +236,15 @@ No coaches are currently available in the system
                       navigate(`/coaching/profile/${coach.id}`);
                     }}
                   >
-                    <CardHeader>
-                      <CardTitle>Coach {coach.name || coach.userId}</CardTitle>
-                      <CardDescription>{coach.bio}</CardDescription>
+                    <CardHeader className="flex flex-col items-center sm:items-start sm:flex-row sm:gap-4">
+                      <Avatar className="h-16 w-16 mb-2 sm:mb-0">
+                        <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
+                        <AvatarFallback>{(coach.name || "Coach").split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <CardTitle>Coach {coach.name || coach.userId}</CardTitle>
+                        <CardDescription>{coach.bio}</CardDescription>
+                      </div>
                     </CardHeader>
                     <CardContent className="flex-1">
                       <div className="space-y-2">
@@ -398,9 +405,24 @@ No coaches are currently available in the system
               <div className="grid gap-6 md:grid-cols-2">
                 {sessions.map((session) => (
                   <Card key={session.id} className="flex flex-col">
-                    <CardHeader>
-                      <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
-                      <CardDescription>{session.notes}</CardDescription>
+                    <CardHeader className="flex flex-col items-center sm:items-start sm:flex-row sm:gap-4">
+                      <Avatar className="h-12 w-12 mb-2 sm:mb-0">
+                        {(() => {
+                          const coach = coaches?.find(c => c.id === session.coachId);
+                          return (
+                            <>
+                              <AvatarImage src={coach?.profileImage || undefined} alt={getCoachName(session.coachId)} />
+                              <AvatarFallback>
+                                {getCoachName(session.coachId).split(' ').map(n => n[0]).join('')}
+                              </AvatarFallback>
+                            </>
+                          );
+                        })()}
+                      </Avatar>
+                      <div>
+                        <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
+                        <CardDescription>{session.notes}</CardDescription>
+                      </div>
                     </CardHeader>
                     <CardContent className="flex-1">
                       <div className="space-y-4">

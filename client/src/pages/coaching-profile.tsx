@@ -831,6 +831,45 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         Timezone: {coach.availability.timezone}
                       </div>
                     )}
+                    
+                    {/* Display calendar-based availability slots */}
+                    {coach.availability?.availabilitySlots && coach.availability.availabilitySlots.length > 0 && (
+                      <div className="mt-4">
+                        <h4 className="text-sm font-medium mb-2">Available Sessions:</h4>
+                        <div className="space-y-2">
+                          {coach.availability.availabilitySlots.map((slot: any, index: number) => (
+                            <div key={index} className="p-2 border rounded-md text-sm">
+                              <p className="font-medium">{format(new Date(slot.date), "MMMM dd, yyyy")}</p>
+                              <div className="flex items-center mt-1">
+                                <Clock className="h-3 w-3 mr-1" />
+                                <span>{slot.startTime} - {slot.endTime}</span>
+                              </div>
+                              <Badge className="mt-1" variant={slot.status === "available" ? "default" : "secondary"}>
+                                {slot.status === "available" ? "Available" : "Booked"}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Display recurring availability */}
+                    {coach.availability?.recurringAvailability && coach.availability.recurringAvailability.length > 0 && (
+                      <div className="mt-4">
+                        <h4 className="text-sm font-medium mb-2">Weekly Availability:</h4>
+                        <div className="space-y-2">
+                          {coach.availability.recurringAvailability.map((item: any, index: number) => (
+                            <div key={index} className="p-2 border rounded-md text-sm">
+                              <p className="font-medium">{item.day}</p>
+                              <div className="flex items-center mt-1">
+                                <Clock className="h-3 w-3 mr-1" />
+                                <span>{item.startTime} - {item.endTime}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
                 
