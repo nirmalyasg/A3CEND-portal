@@ -51,7 +51,7 @@ interface TranscriptResponse {
 }
 
 export default function CoachingSessionMeeting() {
-  const params = useParams<{ id: string }>(); 
+  const [params] = useParams();
   const sessionId = params?.id ? parseInt(params.id) : null;
   const [notes, setNotes] = useState('');
   const { toast } = useToast();
@@ -136,7 +136,7 @@ export default function CoachingSessionMeeting() {
           </CardDescription>
         </CardHeader>
         <CardFooter>
-          <Link to="/dashboard">
+          <Link href="/dashboard">
             <Button variant="outline" className="flex items-center">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Dashboard
@@ -158,7 +158,7 @@ export default function CoachingSessionMeeting() {
     <div className="container mx-auto py-8 max-w-6xl">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <Link to="/dashboard">
+          <Link href="/dashboard">
             <Button variant="outline" size="sm" className="mb-4">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back

@@ -1,20 +1,13 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { useLocation } from 'wouter';
+import { Navigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Calendar } from '@/components/ui/calendar';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, UserIcon, ClipboardListIcon, UsersIcon, Edit, X, Plus, Upload, Save, Clock, Trash2 } from 'lucide-react';
+import { CalendarIcon, UserIcon, ClipboardListIcon, UsersIcon } from 'lucide-react';
 
 // Define types for the API responses
 interface ApiResponse<T> {
@@ -34,33 +27,9 @@ interface CoachProfile {
   languages: string[] | null;
   location: string;
   profileImage: string | null;
-  certifications: any | null;
-  specializations: any | null;
-  education: any | null;
-  contentResources: any | null;
-  testimonials: any | null;
-  currency: string;
-  availability: {
-    availabilitySlots: Array<{
-      date: string;
-      startTime: string;
-      endTime: string;
-      status: string;
-    }>;
-    recurringAvailability: Array<{
-      day: string;
-      slots: Array<{
-        startTime: string;
-        endTime: string;
-      }>;
-      repeatWeekly: boolean;
-    }>;
-    timezone: string;
-    generalAvailability: string;
-  };
+  availability: any;
   isActive: boolean;
   userId: number;
-  createdAt: Date | null;
 }
 
 interface CoachSession {
@@ -81,10 +50,6 @@ export default function CoachDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("profile");
-  const [editMode, setEditMode] = useState(false);
-  const [formData, setFormData] = useState<Partial<CoachProfile>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const queryClient = useQueryClient();
   
   // Determine if user is authenticated based on user object
   const isAuthenticated = !!user;
@@ -112,16 +77,6 @@ export default function CoachDashboard() {
   // Extract the data from the responses
   const coachProfile = coachProfileResponse?.success ? coachProfileResponse : null;
   const coachSessions = coachSessionsResponse?.success ? coachSessionsResponse : null;
-  
-  // Initialize form data when coach profile is loaded
-  useEffect(() => {
-    if (coachProfileResponse?.success && coachProfileResponse?.data) {
-      setFormData(coachProfileResponse.data);
-    }
-  }, [coachProfileResponse]);
-
-  // Move this hook to the top level
-  const [, setLocation] = useLocation();
 
   // Show loading state
   if (isLoading || profileLoading) {
@@ -137,8 +92,7 @@ export default function CoachDashboard() {
 
   // Redirect if not authenticated or not a coach
   if (!isLoading && !user) {
-    setLocation("/auth");
-    return null;
+    return <Navigate to="/auth" />;
   }
 
   // Check if user is a coach
@@ -148,94 +102,13 @@ export default function CoachDashboard() {
       description: "You don't have permission to access the coach dashboard.",
       variant: "destructive"
     });
-    setLocation("/");
-    return null;
+    return <Navigate to="/" />;
   }
 
   // Format dates for display
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString() + ' at ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
-  
-  // Handle entering edit mode and cancel
-  const handleEditClick = () => {
-    setEditMode(true);
-  };
-  
-  const handleCancelEdit = () => {
-    setEditMode(false);
-    // Reset form data to original profile data
-    if (coachProfileResponse?.success && coachProfileResponse?.data) {
-      setFormData(coachProfileResponse.data);
-    }
-  };
-  
-  // Handle form field changes
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-  
-  // Handle select field changes
-  const handleSelectChange = (name: string, value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-  
-  // Handle comma-separated inputs like expertise areas and languages
-  const handleArrayInputChange = (name: string, value: string) => {
-    const items = value.split(',').map(item => item.trim()).filter(Boolean);
-    setFormData((prev) => ({
-      ...prev,
-      [name]: items
-    }));
-  };
-  
-  // Submit form data
-  const handleSubmit = async () => {
-    setIsSubmitting(true);
-    
-    try {
-      const response = await fetch('/api/coach/profile', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData)
-      });
-      
-      const result = await response.json();
-      
-      if (result.success) {
-        toast({
-          title: "Success",
-          description: "Your profile has been updated.",
-        });
-        setEditMode(false);
-        // Refetch coach profile
-        queryClient.invalidateQueries({ queryKey: ['/api/coach/profile'] });
-      } else {
-        toast({
-          title: "Error",
-          description: result.message || "Failed to update profile.",
-          variant: "destructive"
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Something went wrong. Please try again later.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
   };
 
   // Handle profile error
@@ -295,194 +168,47 @@ export default function CoachDashboard() {
                   <AvatarFallback className="text-2xl">{coachProfileResponse.data.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
-                  {editMode ? (
-                    <div className="space-y-2">
-                      <div>
-                        <Label htmlFor="name">Name</Label>
-                        <Input 
-                          id="name" 
-                          name="name" 
-                          value={formData.name || ''} 
-                          onChange={handleInputChange}
-                          className="mt-1"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="location">Location</Label>
-                        <Input 
-                          id="location" 
-                          name="location" 
-                          value={formData.location || ''} 
-                          onChange={handleInputChange}
-                          className="mt-1"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <CardTitle className="text-2xl">{coachProfileResponse.data.name}</CardTitle>
-                      <CardDescription className="text-lg">{coachProfileResponse.data.email}</CardDescription>
-                      <div className="text-sm text-muted-foreground mt-1">
-                        {coachProfileResponse.data.location}
-                      </div>
-                    </>
-                  )}
+                  <CardTitle className="text-2xl">{coachProfileResponse.data.name}</CardTitle>
+                  <CardDescription className="text-lg">{coachProfileResponse.data.email}</CardDescription>
+                  <div className="text-sm text-muted-foreground mt-1">
+                    {coachProfileResponse.data.location}
+                  </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-6">
-                {editMode ? (
-                  <div className="space-y-6">
-                    <div>
-                      <Label htmlFor="bio">Bio</Label>
-                      <Textarea 
-                        id="bio" 
-                        name="bio" 
-                        value={formData.bio || ''} 
-                        onChange={handleInputChange}
-                        rows={5}
-                        className="mt-1"
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="briefProfile">Brief Profile</Label>
-                      <Textarea 
-                        id="briefProfile" 
-                        name="briefProfile" 
-                        value={formData.briefProfile || ''} 
-                        onChange={handleInputChange}
-                        rows={3}
-                        className="mt-1"
-                        placeholder="A short summary of your experience and approach"
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="linkedinProfile">LinkedIn Profile URL</Label>
-                      <Input 
-                        id="linkedinProfile" 
-                        name="linkedinProfile" 
-                        value={formData.linkedinProfile || ''} 
-                        onChange={handleInputChange}
-                        className="mt-1"
-                        placeholder="https://linkedin.com/in/yourprofile"
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="expertiseAreas">Areas of Expertise (comma-separated)</Label>
-                      <Input 
-                        id="expertiseAreas" 
-                        name="expertiseAreas" 
-                        value={formData.expertiseAreas ? formData.expertiseAreas.join(', ') : ''} 
-                        onChange={(e) => handleArrayInputChange('expertiseAreas', e.target.value)}
-                        className="mt-1"
-                        placeholder="Leadership, Executive Coaching, Career Development"
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="languages">Languages (comma-separated)</Label>
-                      <Input 
-                        id="languages" 
-                        name="languages" 
-                        value={formData.languages ? formData.languages.join(', ') : ''} 
-                        onChange={(e) => handleArrayInputChange('languages', e.target.value)}
-                        className="mt-1"
-                        placeholder="English, Spanish, French"
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="currency">Currency</Label>
-                      <Select
-                        value={formData.currency || 'USD'}
-                        onValueChange={(value) => handleSelectChange('currency', value)}
-                      >
-                        <SelectTrigger className="mt-1">
-                          <SelectValue placeholder="Select currency" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="USD">USD ($)</SelectItem>
-                          <SelectItem value="EUR">EUR (€)</SelectItem>
-                          <SelectItem value="GBP">GBP (£)</SelectItem>
-                          <SelectItem value="INR">INR (₹)</SelectItem>
-                          <SelectItem value="JPY">JPY (¥)</SelectItem>
-                        </SelectContent>
-                      </Select>
+              <CardContent className="space-y-4">
+                <div>
+                  <h3 className="font-medium text-lg">Bio</h3>
+                  <p className="mt-1">{coachProfileResponse.data.bio}</p>
+                </div>
+                
+                {coachProfileResponse.data.expertiseAreas && coachProfileResponse.data.expertiseAreas.length > 0 && (
+                  <div>
+                    <h3 className="font-medium text-lg">Areas of Expertise</h3>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {coachProfileResponse.data.expertiseAreas.map((area: string, index: number) => (
+                        <span key={index} className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm">
+                          {area}
+                        </span>
+                      ))}
                     </div>
                   </div>
-                ) : (
-                  <>
-                    <div>
-                      <h3 className="font-medium text-lg">Bio</h3>
-                      <p className="mt-1">{coachProfileResponse.data.bio}</p>
+                )}
+                
+                {coachProfileResponse.data.languages && coachProfileResponse.data.languages.length > 0 && (
+                  <div>
+                    <h3 className="font-medium text-lg">Languages</h3>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {coachProfileResponse.data.languages.map((language: string, index: number) => (
+                        <span key={index} className="px-3 py-1 bg-secondary/50 text-secondary-foreground rounded-full text-sm">
+                          {language}
+                        </span>
+                      ))}
                     </div>
-                    
-                    {coachProfileResponse.data.expertiseAreas && coachProfileResponse.data.expertiseAreas.length > 0 && (
-                      <div>
-                        <h3 className="font-medium text-lg">Areas of Expertise</h3>
-                        <div className="flex flex-wrap gap-2 mt-1">
-                          {coachProfileResponse.data.expertiseAreas.map((area: string, index: number) => (
-                            <span key={index} className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm">
-                              {area}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    
-                    {coachProfileResponse.data.languages && coachProfileResponse.data.languages.length > 0 && (
-                      <div>
-                        <h3 className="font-medium text-lg">Languages</h3>
-                        <div className="flex flex-wrap gap-2 mt-1">
-                          {coachProfileResponse.data.languages.map((language: string, index: number) => (
-                            <span key={index} className="px-3 py-1 bg-secondary/50 text-secondary-foreground rounded-full text-sm">
-                              {language}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    
-                    {coachProfileResponse.data.linkedinProfile && (
-                      <div>
-                        <h3 className="font-medium text-lg">LinkedIn Profile</h3>
-                        <a 
-                          href={coachProfileResponse.data.linkedinProfile} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="text-primary hover:underline"
-                        >
-                          {coachProfileResponse.data.linkedinProfile}
-                        </a>
-                      </div>
-                    )}
-                  </>
+                  </div>
                 )}
               </CardContent>
-              <CardFooter className="flex justify-end gap-2">
-                {editMode ? (
-                  <>
-                    <Button variant="outline" onClick={handleCancelEdit} disabled={isSubmitting}>
-                      Cancel
-                    </Button>
-                    <Button onClick={handleSubmit} disabled={isSubmitting}>
-                      {isSubmitting ? (
-                        <>
-                          <span className="mr-2">Saving</span>
-                          <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-                        </>
-                      ) : (
-                        'Save Changes'
-                      )}
-                    </Button>
-                  </>
-                ) : (
-                  <Button variant="outline" onClick={handleEditClick}>
-                    Edit Profile
-                  </Button>
-                )}
+              <CardFooter className="flex justify-end">
+                <Button variant="outline">Edit Profile</Button>
               </CardFooter>
             </Card>
           ) : (

@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useQuery } from "@tanstack/react-query";
 import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort, Assessment, Webinar, CoachingTopic } from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   BookOpen,
@@ -125,7 +125,7 @@ export default function HomePage() {
 
           {/* Stats Overview */}
           <div className="grid gap-4 md:grid-cols-4">
-            <Link href="/admin/employees">
+            <Link to="/admin/employees">
               <StatsCard
                 title="Total Employees"
                 value={employees?.length ?? 0}
@@ -133,7 +133,7 @@ export default function HomePage() {
                 icon={Users}
               />
             </Link>
-            <Link href="/employee-cohorts">
+            <Link to="/employee-cohorts">
               <StatsCard
                 title="Active Cohorts"
                 value={cohorts?.filter((c) => c.isActive).length ?? 0}
@@ -141,7 +141,7 @@ export default function HomePage() {
                 icon={Briefcase}
               />
             </Link>
-            <Link href="/learning-paths">
+            <Link to="/learning-paths">
               <StatsCard
                 title="Learning Paths"
                 value={learningPaths?.length ?? 0}
@@ -149,7 +149,7 @@ export default function HomePage() {
                 icon={BookMarked}
               />
             </Link>
-            <Link href="/courses">
+            <Link to="/courses">
               <StatsCard
                 title="Available Courses"
                 value={courses?.data?.length ?? 0}
@@ -172,13 +172,13 @@ export default function HomePage() {
               </CardHeader>
               <CardContent className="grid gap-4 md:grid-cols-2">
                 <Button asChild variant="outline" className="h-24">
-                  <Link href="/admin/employees" className="flex flex-col items-center justify-center gap-2">
+                  <Link to="/admin/employees" className="flex flex-col items-center justify-center gap-2">
                     <Users className="h-6 w-6" />
                     <span>Employee Directory</span>
                   </Link>
                 </Button>
                 <Button asChild variant="outline" className="h-24">
-                  <Link href="/employee-cohorts" className="flex flex-col items-center justify-center gap-2">
+                  <Link to="/employee-cohorts" className="flex flex-col items-center justify-center gap-2">
                     <Briefcase className="h-6 w-6" />
                     <span>Manage Cohorts</span>
                   </Link>
@@ -197,13 +197,13 @@ export default function HomePage() {
               </CardHeader>
               <CardContent className="grid gap-4 md:grid-cols-2">
                 <Button asChild variant="outline" className="h-24">
-                  <Link href="/courses" className="flex flex-col items-center justify-center gap-2">
+                  <Link to="/courses" className="flex flex-col items-center justify-center gap-2">
                     <Library className="h-6 w-6" />
                     <span>Course Library</span>
                   </Link>
                 </Button>
                 <Button asChild variant="outline" className="h-24">
-                  <Link href="/learning-paths" className="flex flex-col items-center justify-center gap-2">
+                  <Link to="/learning-paths" className="flex flex-col items-center justify-center gap-2">
                     <BookMarked className="h-6 w-6" />
                     <span>Learning Paths</span>
                   </Link>
