@@ -1247,10 +1247,135 @@ export function registerRoutes(app: Express): Server {
   // Coaching endpoints
   app.get("/api/coaches", async (req, res) => {
     try {
+      console.log("[API] /api/coaches: Getting all coaches");
       const coaches = await storage.getAllCoaches();
+      
+      // Check if coaches were found
+      if (!coaches || coaches.length === 0) {
+        console.log("[API] /api/coaches: No coaches returned from storage.getAllCoaches(), attempting direct DB query");
+        
+        // Fallback to direct DB query if no coaches were found
+        try {
+          // Use the pool from server/db.ts
+          const { pool } = await import('../server/db');
+          
+          // Execute a direct SQL query
+          const result = await pool.query(`
+            SELECT 
+              id, 
+              user_id as "userId", 
+              name, 
+              email, 
+              bio, 
+              brief_profile as "briefProfile", 
+              linkedin_profile as "linkedinProfile", 
+              expertise_areas as "expertiseAreas", 
+              languages, 
+              location, 
+              profile_image as "profileImage", 
+              availability, 
+              is_active as "isActive", 
+              created_at as "createdAt", 
+              currency,
+              certifications
+            FROM coaches
+          `);
+          
+          if (result && result.rows && result.rows.length > 0) {
+            console.log(`[API] /api/coaches: Found ${result.rows.length} coaches via direct SQL`);
+            
+            // Process each coach to ensure complex data types are properly handled
+            const processedCoaches = result.rows.map(coach => {
+              try {
+                return {
+                  ...coach,
+                  availability: (() => {
+                    // Parse the availability if it's a string
+                    const parsedAvailability = typeof coach.availability === 'string' 
+                      ? JSON.parse(coach.availability) 
+                      : (coach.availability || {});
+
+                    // Ensure the object has the expected properties
+                    const normalizedAvailability = {
+                      availabilitySlots: [],
+                      recurringAvailability: [],
+                      generalAvailability: parsedAvailability.generalAvailability || '',
+                      timezone: parsedAvailability.timezone || 'UTC'
+                    };
+
+                    // Check if we have the new format with availabilitySlots
+                    if (Array.isArray(parsedAvailability.availabilitySlots)) {
+                      normalizedAvailability.availabilitySlots = parsedAvailability.availabilitySlots;
+                    }
+
+                    // Check if we have the new format with recurringAvailability
+                    if (Array.isArray(parsedAvailability.recurringAvailability)) {
+                      normalizedAvailability.recurringAvailability = parsedAvailability.recurringAvailability;
+                    } 
+                    // Check if we have the old format with weeklySchedule
+                    else if (Array.isArray(parsedAvailability.weeklySchedule)) {
+                      // Convert old format to new format
+                      normalizedAvailability.recurringAvailability = parsedAvailability.weeklySchedule.map(day => {
+                        const slots = Array.isArray(day.slots) ? day.slots.map(slot => ({
+                          startTime: slot.start || slot.startTime || "09:00",
+                          endTime: slot.end || slot.endTime || "17:00"
+                        })) : [];
+
+                        return {
+                          day: day.day,
+                          slots: slots,
+                          repeatWeekly: true
+                        };
+                      });
+                    }
+
+                    return normalizedAvailability;
+                  })(),
+                  certifications: typeof coach.certifications === 'string' ? 
+                                 JSON.parse(coach.certifications) : 
+                                 (Array.isArray(coach.certifications) ? coach.certifications : []),
+                  expertiseAreas: typeof coach.expertiseAreas === 'string' ? 
+                                 JSON.parse(coach.expertiseAreas) : 
+                                 (Array.isArray(coach.expertiseAreas) ? coach.expertiseAreas : []),
+                  languages: typeof coach.languages === 'string' ? 
+                           JSON.parse(coach.languages) : 
+                           (Array.isArray(coach.languages) ? coach.languages : [])
+                };
+              } catch (parseError) {
+                console.error(`[API] Error parsing coach data:`, parseError);
+                // Return with minimal valid structure if parsing fails
+                return {
+                  id: coach.id,
+                  userId: coach.userId || 0,
+                  name: coach.name || '',
+                  email: coach.email || '',
+                  bio: coach.bio || '',
+                  briefProfile: coach.briefProfile || '',
+                  linkedinProfile: coach.linkedinProfile || '',
+                  location: coach.location || '',
+                  profileImage: coach.profileImage || null,
+                  isActive: coach.isActive !== false,
+                  createdAt: coach.createdAt || null,
+                  currency: coach.currency || 'USD',
+                  availability: { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' },
+                  certifications: [],
+                  expertiseAreas: [],
+                  languages: []
+                };
+              }
+            });
+            
+            return res.json(processedCoaches);
+          }
+        } catch (fallbackError) {
+          console.error("[API] Error in fallback query:", fallbackError);
+        }
+      }
+      
+      console.log(`[API] /api/coaches: Returning ${coaches.length} coaches from storage`);
       res.json(coaches);
     } catch (error) {
-      console.error("Error fetching coaches:", error);
+      console.error("[API] Error fetching coaches:", error);
       res.status(500).json({
         message: "Failed to fetch coaches",
         error: error instanceof Error ? error.message : 'Unknown error'
@@ -1260,11 +1385,112 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/coaches/:id", async (req, res) => {
     try {
+      console.log(`[API] /api/coaches/${req.params.id}: Getting coach by ID`);
       const coachId = parseInt(req.params.id);
-      const coach = await storage.getCoach(coachId);
+      
+      // First try storage method
+      let coach = await storage.getCoach(coachId);
+      
+      // If coach wasn't found in storage, try direct database query
+      if (!coach) {
+        try {
+          console.log(`[API] Coach with ID ${coachId} not found in storage, trying direct DB query`);
+          // Use the pool from server/db.ts
+          const { pool } = await import('../server/db');
+          
+          // Execute a direct SQL query
+          const result = await pool.query(`
+            SELECT 
+              id, 
+              user_id as "userId", 
+              name, 
+              email, 
+              bio, 
+              brief_profile as "briefProfile", 
+              linkedin_profile as "linkedinProfile", 
+              expertise_areas as "expertiseAreas", 
+              languages, 
+              location, 
+              profile_image as "profileImage", 
+              availability, 
+              is_active as "isActive", 
+              created_at as "createdAt", 
+              currency,
+              certifications
+            FROM coaches
+            WHERE id = $1
+          `, [coachId]);
+          
+          if (result?.rows?.length > 0) {
+            console.log(`[API] Found coach with ID ${coachId} via direct SQL`);
+            const rawCoach = result.rows[0];
+            
+            // Process fields that need JSON parsing
+            coach = {
+              ...rawCoach,
+              availability: (() => {
+                // Parse the availability if it's a string
+                const parsedAvailability = typeof rawCoach.availability === 'string' 
+                  ? JSON.parse(rawCoach.availability) 
+                  : (rawCoach.availability || {});
+                
+                // Apply the same normalization as in the list endpoint
+                const normalizedAvailability = {
+                  availabilitySlots: [],
+                  recurringAvailability: [],
+                  generalAvailability: parsedAvailability.generalAvailability || '',
+                  timezone: parsedAvailability.timezone || 'UTC'
+                };
+
+                // Check if we have the new format with availabilitySlots
+                if (Array.isArray(parsedAvailability.availabilitySlots)) {
+                  normalizedAvailability.availabilitySlots = parsedAvailability.availabilitySlots;
+                }
+
+                // Check if we have the new format with recurringAvailability
+                if (Array.isArray(parsedAvailability.recurringAvailability)) {
+                  normalizedAvailability.recurringAvailability = parsedAvailability.recurringAvailability;
+                } 
+                // Check if we have the old format with weeklySchedule
+                else if (Array.isArray(parsedAvailability.weeklySchedule)) {
+                  // Convert old format to new format
+                  normalizedAvailability.recurringAvailability = parsedAvailability.weeklySchedule.map(day => {
+                    const slots = Array.isArray(day.slots) ? day.slots.map(slot => ({
+                      startTime: slot.start || slot.startTime || "09:00",
+                      endTime: slot.end || slot.endTime || "17:00"
+                    })) : [];
+
+                    return {
+                      day: day.day,
+                      slots: slots,
+                      repeatWeekly: true
+                    };
+                  });
+                }
+
+                return normalizedAvailability;
+              })(),
+              certifications: typeof rawCoach.certifications === 'string' ? 
+                            JSON.parse(rawCoach.certifications) : 
+                            (Array.isArray(rawCoach.certifications) ? rawCoach.certifications : []),
+              expertiseAreas: typeof rawCoach.expertiseAreas === 'string' ? 
+                            JSON.parse(rawCoach.expertiseAreas) : 
+                            (Array.isArray(rawCoach.expertiseAreas) ? rawCoach.expertiseAreas : []),
+              languages: typeof rawCoach.languages === 'string' ? 
+                        JSON.parse(rawCoach.languages) : 
+                        (Array.isArray(rawCoach.languages) ? rawCoach.languages : [])
+            };
+          }
+        } catch (directQueryError) {
+          console.error(`[API] Error in direct query for coach ${coachId}:`, directQueryError);
+        }
+      }
+      
+      // If coach still not found, return 404
       if (!coach) {
         return res.status(404).json({ message: "Coach not found" });
       }
+      
       res.json(coach);
     } catch (error) {
       console.error("Error fetching coach:", error);

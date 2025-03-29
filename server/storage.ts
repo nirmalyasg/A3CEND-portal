@@ -882,7 +882,15 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log('[Storage] Getting all coaches...');
       
-      // Use a more robust approach with direct SQL
+      // First try a simple COUNT to verify we have coaches in the database
+      const countResult = await db.execute(`SELECT COUNT(*) FROM coaches`);
+      console.log('[Storage] Count query result:', countResult);
+      
+      if (countResult && Array.isArray(countResult) && countResult.length > 0) {
+        console.log('[Storage] Total coaches in database:', countResult[0].count);
+      }
+      
+      // Use a more robust approach with direct SQL without the WHERE clause initially
       const result = await db.execute(`
         SELECT 
           id, 
@@ -902,45 +910,87 @@ export class DatabaseStorage implements IStorage {
           currency,
           certifications
         FROM coaches
-        WHERE is_active = true
       `);
       
+      console.log('[Storage] Query executed, result type:', typeof result);
+      console.log('[Storage] Is result array?', Array.isArray(result));
+      
+      if (result) {
+        console.log('[Storage] Result structure:', JSON.stringify(result).substring(0, 100) + '...');
+      }
+      
       if (!result || !Array.isArray(result) || result.length === 0) {
-        console.log('[Storage] No coaches found');
+        console.log('[Storage] No coaches found in query result');
+        
+        // Try a simpler query as a fallback
+        const simpleResult = await db.execute(`SELECT id, name FROM coaches`);
+        console.log('[Storage] Simple query result:', JSON.stringify(simpleResult).substring(0, 100) + '...');
+        
         return [];
       }
       
       console.log(`[Storage] Found ${result.length} coaches`);
+      console.log('[Storage] First coach data sample:', JSON.stringify(result[0]).substring(0, 100) + '...');
       
       // Process each coach to ensure arrays are properly handled
-      return result.map(coach => {
-        // Convert snake_case to camelCase for consistency
-        return {
-          id: coach.id || 0,
-          userId: coach.user_id || 0,
-          name: coach.name || '',
-          email: coach.email || '',
-          bio: coach.bio || '',
-          briefProfile: coach.brief_profile || '',
-          linkedinProfile: coach.linkedin_profile || '',
-          location: coach.location || '',
-          profileImage: coach.profile_image || null,
-          isActive: coach.is_active !== false,
-          createdAt: coach.created_at || null,
-          currency: coach.currency || 'USD',
-          availability: typeof coach.availability === 'object' ? coach.availability : 
-                        (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
-                        { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
-          certifications: typeof coach.certifications === 'object' ? coach.certifications : 
-                         (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
-          expertiseAreas: Array.isArray(coach.expertise_areas) ? coach.expertise_areas : 
-                         (typeof coach.expertise_areas === 'string' ? JSON.parse(coach.expertise_areas) : []),
-          languages: Array.isArray(coach.languages) ? coach.languages : 
-                   (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
-        };
+      const mappedCoaches = result.map(coach => {
+        // Log each coach's data structure
+        console.log(`[Storage] Processing coach id=${coach.id}, name=${coach.name}`);
+        
+        try {
+          // Convert snake_case to camelCase for consistency
+          const mappedCoach = {
+            id: coach.id || 0,
+            userId: coach.user_id || 0,
+            name: coach.name || '',
+            email: coach.email || '',
+            bio: coach.bio || '',
+            briefProfile: coach.brief_profile || '',
+            linkedinProfile: coach.linkedin_profile || '',
+            location: coach.location || '',
+            profileImage: coach.profile_image || null,
+            isActive: coach.is_active !== false,
+            createdAt: coach.created_at || null,
+            currency: coach.currency || 'USD',
+            availability: typeof coach.availability === 'object' ? coach.availability : 
+                          (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
+                          { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
+            certifications: typeof coach.certifications === 'object' ? coach.certifications : 
+                           (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
+            expertiseAreas: Array.isArray(coach.expertise_areas) ? coach.expertise_areas : 
+                           (typeof coach.expertise_areas === 'string' ? JSON.parse(coach.expertise_areas) : []),
+            languages: Array.isArray(coach.languages) ? coach.languages : 
+                     (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
+          };
+          return mappedCoach;
+        } catch (mapError) {
+          console.error(`[Storage] Error mapping coach id=${coach.id}:`, mapError);
+          // Return a minimal valid coach object if mapping fails
+          return {
+            id: coach.id || 0,
+            userId: coach.user_id || 0,
+            name: coach.name || '',
+            email: coach.email || '',
+            bio: coach.bio || '',
+            briefProfile: '',
+            linkedinProfile: '',
+            location: coach.location || '',
+            profileImage: null,
+            isActive: true,
+            createdAt: null,
+            currency: 'USD',
+            availability: { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' },
+            certifications: [],
+            expertiseAreas: [],
+            languages: []
+          };
+        }
       });
+      
+      console.log(`[Storage] Successfully mapped ${mappedCoaches.length} coaches`);
+      return mappedCoaches;
     } catch (error) {
-      console.error('Error in getAllCoaches:', error);
+      console.error('[Storage] Error in getAllCoaches:', error);
       console.error(error.stack);
       return [];
     }
