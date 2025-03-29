@@ -118,11 +118,27 @@ export default function CoachingPage() {
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions"] });
       setOpen(false);
       form.reset();
-      toast({ title: "Session scheduled successfully" });
+      
+      // Check if calendar invite was created
+      if (result.calendar && result.calendar.success) {
+        toast({ 
+          title: "Session scheduled successfully", 
+          description: "Calendar invites have been sent to all participants."
+        });
+      } else if (result.calendar) {
+        // Calendar processing attempted but had an issue
+        toast({ 
+          title: "Session scheduled successfully", 
+          description: "Session created but calendar invites could not be sent: " + (result.calendar.message || "Unknown error")
+        });
+      } else {
+        // No calendar processing attempted
+        toast({ title: "Session scheduled successfully" });
+      }
     },
     onError: (error: Error) => {
       toast({

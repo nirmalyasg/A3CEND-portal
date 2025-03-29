@@ -2980,9 +2980,127 @@ export function registerRoutes(app: Express): Server {
         updatedAt: new Date()
       });
 
+      // Automatically generate calendar invites for the new session
+      let calendarResult = { success: false, message: "Calendar invite not created" };
+      
+      try {
+        // Use a direct SQL query to get coach and user details
+        const { pool } = await import('./db');
+        
+        // Get coach data
+        const coachResult = await pool.query(`
+          SELECT 
+            c.id,
+            c.name,
+            c.user_id as "userId",
+            u.email,
+            u.display_name as "displayName"
+          FROM coaches c
+          JOIN users u ON u.id = c.user_id
+          WHERE c.id = $1
+        `, [coachId]);
+        
+        if (!coachResult?.rows?.length) {
+          throw new Error("Coach not found");
+        }
+        
+        const coach = coachResult.rows[0];
+
+        // Get user information
+        const userResult = await pool.query(`
+          SELECT 
+            id,
+            email,
+            display_name as "displayName"
+          FROM users
+          WHERE id = $1
+        `, [userId]);
+        
+        if (!userResult?.rows?.length || !userResult.rows[0].email) {
+          throw new Error("User email not found");
+        }
+        
+        const user = userResult.rows[0];
+        
+        // Import calendar utilities
+        const { generateICalendarEvent, sendCalendarInvite } = await import('./utils/calendar');
+        const { createTeamsMeeting } = await import('./utils/teams');
+        
+        // Ensure all relevant people are included in the meeting
+        const attendees = [
+          { email: coach.email },
+          { email: user.email }
+        ].filter((a): a is { email: string } => Boolean(a.email))
+         .filter((value, index, self) => 
+           // Remove duplicates based on email
+           index === self.findIndex((t) => t.email === value.email));
+
+        console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
+        
+        // Create Teams meeting (if meetingType is teams)
+        if (meetingType === 'teams') {
+          const startTime = new Date(scheduledAt);
+          const endTime = new Date(new Date(scheduledAt).getTime() + (duration * 60000));
+          
+          const meeting = await createTeamsMeeting(
+            `Coaching Session: ${topic || 'General Coaching'}`,
+            newSession.notes || '',
+            startTime,
+            endTime,
+            attendees
+          );
+
+          // Create calendar event
+          const calendarEvent = {
+            title: `Coaching Session: ${topic || 'General Coaching'}`,
+            description: newSession.notes || '',
+            startTime,
+            endTime,
+            location: meeting.meetingJoinUrl,
+            url: meeting.meetingJoinUrl,
+            organizer: {
+              name: coach.displayName || coach.email.split('@')[0],
+              email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
+            },
+            attendees: attendees.map(a => ({
+              name: a.email.split('@')[0],
+              email: a.email
+            }))
+          };
+
+          // Update session with meeting details
+          await pool.query(`
+            UPDATE coaching_sessions
+            SET 
+              meeting_url = $1,
+              meeting_id = $2,
+              calendar_event_id = $3,
+              calendar_invite_sent = true,
+              meeting_needs_update = false
+            WHERE id = $4
+          `, [
+            meeting.meetingJoinUrl,
+            meeting.meetingId, 
+            meeting.conferenceId,
+            newSession.id
+          ]);
+
+          // Send calendar invites
+          calendarResult = await sendCalendarInvite(calendarEvent);
+        }
+      } catch (calendarError) {
+        console.error("[Coaching] Error generating calendar invite:", calendarError);
+        calendarResult = { 
+          success: false, 
+          message: "Session created but failed to generate calendar invite",
+          error: calendarError instanceof Error ? calendarError.message : "Unknown error"
+        };
+      }
+
       return res.json({
         success: true,
-        data: newSession
+        data: newSession,
+        calendar: calendarResult
       });
     } catch (error) {
       console.error("[Coaching] Error creating coaching session:", error);
