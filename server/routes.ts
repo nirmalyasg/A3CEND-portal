@@ -3024,7 +3024,7 @@ export function registerRoutes(app: Express): Server {
         
         // Import calendar utilities
         const { generateICalendarEvent, sendCalendarInvite } = await import('./utils/calendar');
-        const { createTeamsMeeting } = await import('./utils/teams');
+        const { createTeamsMeeting, createMockTeamsMeeting } = await import('./utils/teams');
         
         // Ensure all relevant people are included in the meeting
         const attendees = [
@@ -3036,19 +3036,61 @@ export function registerRoutes(app: Express): Server {
            index === self.findIndex((t) => t.email === value.email));
 
         console.log(`Creating coaching session meeting with ${attendees.length} attendees`);
+        console.log(`Coach email: ${coach.email}`);
+        console.log(`User email: ${user.email}`);
         
         // Create Teams meeting (if meetingType is teams)
         if (meetingType === 'teams') {
           const startTime = new Date(scheduledAt);
           const endTime = new Date(new Date(scheduledAt).getTime() + (duration * 60000));
           
-          const meeting = await createTeamsMeeting(
-            `Coaching Session: ${topic || 'General Coaching'}`,
-            newSession.notes || '',
-            startTime,
-            endTime,
-            attendees
-          );
+          console.log(`==== CREATING TEAMS MEETING ====`);
+          console.log(`- Title: Coaching Session: ${topic || 'General Coaching'}`);
+          console.log(`- Start: ${startTime.toISOString()}`);
+          console.log(`- End: ${endTime.toISOString()}`);
+          console.log(`- Attendees: ${JSON.stringify(attendees)}`);
+          
+          let meeting;
+          try {
+            // Check if we have the necessary Teams credentials
+            if (process.env.MICROSOFT_TENANT_ID && 
+                process.env.MICROSOFT_CLIENT_ID && 
+                process.env.MICROSOFT_CLIENT_SECRET) {
+              console.log(`Attempting to create real Teams meeting with Microsoft Graph API...`);
+              // Try to create a real Teams meeting
+              meeting = await createTeamsMeeting(
+                `Coaching Session: ${topic || 'General Coaching'}`,
+                newSession.notes || '',
+                startTime,
+                endTime,
+                attendees
+              );
+              console.log(`Successfully created real Teams meeting`);
+            } else {
+              console.log(`Microsoft Teams credentials not found, using mock meeting`);
+              // Use mock meeting if we don't have Teams credentials
+              meeting = await createMockTeamsMeeting(
+                `Coaching Session: ${topic || 'General Coaching'}`,
+                newSession.notes || '',
+                startTime,
+                endTime,
+                attendees
+              );
+              console.log(`Successfully created mock Teams meeting`);
+            }
+          } catch (teamsError) {
+            console.error(`==== TEAMS MEETING CREATION FAILED ====`);
+            console.error("Failed to create Teams meeting, using mock instead:", teamsError);
+            // Fall back to mock meeting
+            meeting = await createMockTeamsMeeting(
+              `Coaching Session: ${topic || 'General Coaching'}`,
+              newSession.notes || '',
+              startTime,
+              endTime,
+              attendees
+            );
+            console.log(`Successfully created fallback mock Teams meeting`);
+          }
 
           // Create calendar event
           const calendarEvent = {

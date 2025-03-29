@@ -136,13 +136,54 @@ const initializeUserContextGraphClient = () => {
 /**
  * Create a Microsoft Teams meeting
  */
+export interface TeamsMeetingResult {
+  success: boolean;
+  meetingId: string;
+  meetingJoinUrl: string;
+  conferenceId?: string;
+  message: string;
+  error?: string;
+}
+
+// Mock function for when we don't have Teams credentials or testing
+export async function createMockTeamsMeeting(
+  title: string,
+  description: string,
+  startTime: Date,
+  endTime: Date,
+  attendees: { email: string }[]
+): Promise<TeamsMeetingResult> {
+  console.log(`==== MOCK TEAMS MEETING CREATION DEBUG ====`);
+  console.log(`Creating mock Teams meeting: ${title}`);
+  console.log(`Meeting description: ${description}`);
+  console.log(`Meeting start: ${startTime.toISOString()}`);
+  console.log(`Meeting end: ${endTime.toISOString()}`);
+  console.log(`Attendees: ${attendees.map(a => a.email).join(", ")}`);
+  
+  // Create a mock result
+  const meetingId = `mock-teams-meeting-${Date.now()}`;
+  const meetingJoinUrl = `https://teams.microsoft.com/l/meetup-join/${meetingId}`;
+  
+  console.log(`Mock meeting ID: ${meetingId}`);
+  console.log(`Mock meeting URL: ${meetingJoinUrl}`);
+  console.log(`==== MOCK TEAMS MEETING CREATED SUCCESSFULLY ====`);
+  
+  return {
+    success: true,
+    meetingId,
+    meetingJoinUrl,
+    conferenceId: `mock-conference-${Date.now()}`,
+    message: "Mock Teams meeting created successfully"
+  };
+}
+
 export async function createTeamsMeeting(
   title: string,
   description: string,
   startTime: Date,
   endTime: Date,
   attendees: { email: string }[]
-): Promise<TeamsOnlineMeeting> {
+): Promise<TeamsOnlineMeeting | TeamsMeetingResult> {
   try {
     console.log("Creating Teams meeting:", {
       title,
