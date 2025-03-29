@@ -62,6 +62,7 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
         calendarInviteSent: row.calendar_invite_sent,
         meetingNeedsUpdate: row.meeting_needs_update,
         calendarEventId: row.calendar_event_id,
+        embeddedView: row.embedded_view || false, // Add the embeddedView field
         createdAt: row.created_at,
         // Add the coach information
         coach: {
@@ -247,7 +248,8 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
       scheduledAt, 
       duration, 
       topic, 
-      meetingType 
+      meetingType,
+      embeddedView
     } = req.body;
 
     if (isNaN(sessionId)) {
@@ -303,6 +305,8 @@ coachingRouter.patch('/:id', requireAuth, async (req: Request, res: Response) =>
         duration: duration || session.duration,
         topic: topic || session.topic,
         meetingType: meetingType || session.meetingType,
+        // Only update embeddedView if it's provided in the request
+        ...(embeddedView !== undefined ? { embeddedView } : {}),
         // Reset calendar invite flag if scheduling changed
         ...(shouldResetCalendarInvite && { calendarInviteSent: false }),
         ...(shouldResetCalendarInvite && { meetingNeedsUpdate: true })
