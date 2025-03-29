@@ -200,14 +200,12 @@ export function registerSessionNotesRoutes(app: Express) {
         });
       }
 
-      // Extract fields to update from request body
+      // Extract fields to update from request body - only use fields that exist in the database
       const {
         noteType,
         content,
         isPrivate,
         isAction,
-        actionDueDate,
-        actionAssignee,
         actionCompleted
       } = req.body;
 
@@ -234,28 +232,20 @@ export function registerSessionNotesRoutes(app: Express) {
         index++;
       }
       
-      if (isAction !== undefined) {
-        setClauses.push(`is_action = $${index}`);
-        params.push(isAction);
-        index++;
-      }
-      
-      if (actionDueDate !== undefined) {
-        setClauses.push(`action_due_date = $${index}`);
-        params.push(actionDueDate ? new Date(actionDueDate) : null);
-        index++;
-      }
-      
-      if (actionAssignee !== undefined) {
-        setClauses.push(`action_assignee = $${index}`);
-        params.push(actionAssignee);
-        index++;
-      }
-      
-      if (actionCompleted !== undefined) {
-        setClauses.push(`action_completed = $${index}`);
-        params.push(actionCompleted);
-        index++;
+      // If isAction or actionCompleted are changed, update noteType instead since we don't have separate columns
+      if (isAction !== undefined || actionCompleted !== undefined) {
+        // If the note is now an action item, set note_type to 'action_item'
+        if (isAction) {
+          setClauses.push(`note_type = $${index}`);
+          params.push('action_item');
+          index++;
+        } 
+        // If the note is no longer an action item, set note_type to 'note'
+        else if (isAction === false) {
+          setClauses.push(`note_type = $${index}`);
+          params.push('note');
+          index++;
+        }
       }
 
       // If no fields to update were provided, return an error
@@ -280,10 +270,6 @@ export function registerSessionNotesRoutes(app: Express) {
           note_type as "noteType",
           timestamp, 
           is_private as "isPrivate",
-          is_action as "isAction",
-          action_due_date as "actionDueDate",
-          action_assignee as "actionAssignee",
-          action_completed as "actionCompleted",
           created_at as "createdAt",
           updated_at as "updatedAt"
       `;

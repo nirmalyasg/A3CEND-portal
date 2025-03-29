@@ -692,7 +692,7 @@ export default function CoachingSessionPage() {
                     roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
                     displayName={user?.displayName || user?.email || 'User'}
                     onClose={() => console.log("Jitsi meeting ended")}
-                    height="calc(100vh - 10rem)"
+                    height="calc(100vh - 12rem)"
                   />
                 </div>
               </div>
