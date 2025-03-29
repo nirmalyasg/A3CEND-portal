@@ -9,6 +9,9 @@ export const coachingRouter = Router();
 // Get all coaching sessions for the current user
 coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
   try {
+    // Debug log to see if endpoint is being called
+    console.log("[Coaching Router] GET / called by user:", req.user?.id);
+    
     // Ensure we have a valid userId
     const userId = req.user?.id;
     if (!userId) {
