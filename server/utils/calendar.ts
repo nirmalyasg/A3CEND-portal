@@ -129,6 +129,12 @@ export async function sendCalendarInvite(
   event: CalendarEvent
 ): Promise<{ success: boolean; message: string; details?: any }> {
   try {
+    console.log(`==== CALENDAR INVITE DEBUG START ====`);
+    console.log(`Calendar invite requested for: ${event.title}`);
+    console.log(`Organizer: ${event.organizer.name} <${event.organizer.email}>`);
+    console.log(`Attendees: ${event.attendees.map(a => `${a.name} <${a.email}>`).join(', ')}`);
+    console.log(`==== CALENDAR INVITE DEBUG END ====`);
+    
     // Generate iCalendar file
     const icalContent = generateICalendarEvent(event);
 
@@ -138,6 +144,11 @@ export async function sendCalendarInvite(
     // Verify SMTP configuration
     if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
       console.warn("Missing SMTP configuration. Calendar invite will be created but emails won't be sent.");
+      console.log("SMTP Configuration missing:", {
+        host: process.env.SMTP_HOST ? "Set" : "Missing",
+        user: process.env.SMTP_USER ? "Set" : "Missing",
+        pass: process.env.SMTP_PASS ? "Set" : "Missing"
+      });
       return {
         success: true, 
         message: "Teams meeting created but emails could not be sent due to missing SMTP configuration.",
@@ -230,9 +241,10 @@ export async function sendCalendarInvite(
 
     // Send email with calendar attachment
     try {
-      // Use SMTP_USER as the actual sender, ensuring email is sent properly
+      // Use SMTP_USER as the sender address (for SMTP authentication), but show the organizer email in the "Reply-To" header
       const mailOptions = {
         from: `"${event.organizer.name}" <${process.env.SMTP_USER}>`,
+        replyTo: event.organizer.email,
         to: allAttendees,
         subject: `Meeting Invitation: ${event.title}`,
         priority: "high" as const,

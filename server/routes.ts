@@ -3005,6 +3005,14 @@ export function registerRoutes(app: Express): Server {
         }
         
         const coach = coachResult.rows[0];
+        
+        // Debug coach information
+        console.log(`==== COACH DEBUG INFO ====`);
+        console.log(`Coach ID: ${coach.id}`);
+        console.log(`Coach Name: ${coach.name || coach.displayName}`);
+        console.log(`Coach Email from DB: ${coach.email}`);
+        console.log(`Coach User ID: ${coach.userId || coach.user_id}`);
+        console.log(`================================`);
 
         // Get user information
         const userResult = await pool.query(`
@@ -3102,7 +3110,7 @@ export function registerRoutes(app: Express): Server {
             url: meeting.meetingJoinUrl,
             organizer: {
               name: coach.displayName || coach.email.split('@')[0],
-              email: process.env.SMTP_USER || "noreply@example.com"  // Use SMTP_USER as the organizer email
+              email: coach.email  // Use the coach's actual email
             },
             attendees: attendees.map(a => ({
               name: a.email.split('@')[0],
