@@ -1556,7 +1556,7 @@ export const insertCoachingSessionSchema = createInsertSchema(coachingSessions).
   status: z.enum(['scheduled', 'completed', 'cancelled', 'rescheduled']),
   notes: z.string().nullable(),
   topic: z.string().nullable(),
-  meetingType: z.enum(['teams', 'zoom', 'meet', 'in-person']).default('teams'),
+  meetingType: z.enum(['teams', 'zoom', 'meet', 'in-person', 'jitsi']).default('teams'),
   meetingUrl: z.string().url("Must be a valid URL").nullable(),
   meetingId: z.string().nullable(),
   meetingPassword: z.string().nullable(),

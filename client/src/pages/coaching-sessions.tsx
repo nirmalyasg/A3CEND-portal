@@ -326,7 +326,7 @@ const sessionFormSchema = z.object({
     .max(180, "Duration cannot exceed 3 hours"),
   notes: z.string().optional(),
   topic: z.string().optional(),
-  meetingType: z.enum(["teams", "zoom", "meet", "in-person"])
+  meetingType: z.enum(["teams", "zoom", "meet", "in-person", "jitsi"])
 });
 
 type SessionFormValues = z.infer<typeof sessionFormSchema>;
@@ -682,6 +682,7 @@ function ScheduleSessionForm({ onScheduled }: { onScheduled: () => void }) {
                   <SelectItem value="zoom">Zoom</SelectItem>
                   <SelectItem value="meet">Google Meet</SelectItem>
                   <SelectItem value="in-person">In Person</SelectItem>
+                  <SelectItem value="jitsi">Jitsi Meet</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-sm text-muted-foreground mt-1">
@@ -715,7 +716,7 @@ const editSessionSchema = z.object({
     .max(180, "Duration cannot exceed 3 hours"),
   notes: z.string().optional(),
   topic: z.string().optional(),
-  meetingType: z.enum(["teams", "zoom", "meet", "in-person"]),
+  meetingType: z.enum(["teams", "zoom", "meet", "in-person", "jitsi"]),
   status: z.enum(["scheduled", "completed", "cancelled"])
 });
 
@@ -872,6 +873,7 @@ function EditSessionForm({ session, onUpdated, onCancel }: {
                   <SelectItem value="teams">Microsoft Teams</SelectItem>
                   <SelectItem value="zoom">Zoom</SelectItem>
                   <SelectItem value="meet">Google Meet</SelectItem>
+                  <SelectItem value="jitsi">Jitsi Meet</SelectItem>
                   <SelectItem value="in-person">In Person</SelectItem>
                 </SelectContent>
               </Select>

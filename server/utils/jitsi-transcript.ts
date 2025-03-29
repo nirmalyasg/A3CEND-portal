@@ -1,94 +1,151 @@
 /**
- * Utility functions for handling Jitsi Meet transcripts
- * This handles transcripts captured from Jitsi Meet using Web Speech API
+ * Utility functions for handling Jitsi meeting transcripts
  */
 
-interface TranscriptEntry {
-  text: string;
-  timestamp: number;
-  speaker: string;
+interface JitsiTranscriptEntry {
+  timestamp: string;
+  name: string;
+  message: string;
+}
+
+interface JitsiTranscriptData {
+  sessionId: number;
+  transcript: string;
+  entries?: JitsiTranscriptEntry[];
 }
 
 /**
- * Formats raw transcript data into human-readable format
- * @param rawTranscript The raw transcript data in JSON format
- * @returns Formatted transcript as a string
+ * Parse a raw Jitsi transcript into structured data
+ * 
+ * @param rawTranscript The raw transcript text
+ * @returns Structured transcript data
  */
-export function formatJitsiTranscript(rawTranscript: string): string {
+export function parseJitsiTranscript(rawTranscript: string): JitsiTranscriptEntry[] {
   try {
-    const transcriptData = JSON.parse(rawTranscript) as TranscriptEntry[];
+    // Simple parsing logic - can be customized based on actual format
+    const lines = rawTranscript.split('\n').filter(line => line.trim());
+    const entries: JitsiTranscriptEntry[] = [];
+    const currentTime = new Date();
     
-    if (!Array.isArray(transcriptData) || transcriptData.length === 0) {
-      return "No transcript content available";
-    }
-
-    // Group entries by speaker
-    const speakerGroups: { [speaker: string]: TranscriptEntry[] } = {};
-    
-    // Sort by timestamp first
-    transcriptData.sort((a, b) => a.timestamp - b.timestamp);
-    
-    // Group consecutive entries from the same speaker
-    let formattedContent = "";
-    let lastSpeaker = "";
-    
-    for (const entry of transcriptData) {
-      const timestamp = new Date(entry.timestamp);
-      const timeStr = timestamp.toLocaleTimeString();
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
       
-      if (entry.speaker !== lastSpeaker) {
-        // Add a new speaker section
-        formattedContent += `\n[${timeStr}] ${entry.speaker}:\n${entry.text}\n`;
-        lastSpeaker = entry.speaker;
-      } else {
-        // Continue with the same speaker
-        formattedContent += `${entry.text} `;
+      // Check if this line starts with a name followed by a colon
+      const colonIndex = line.indexOf(':');
+      if (colonIndex > 0) {
+        const name = line.substring(0, colonIndex).trim();
+        const message = line.substring(colonIndex + 1).trim();
+        
+        if (name && message) {
+          // Create a timestamp with slight offset for each entry
+          const entryTime = new Date(currentTime);
+          entryTime.setSeconds(currentTime.getSeconds() + i);
+          
+          entries.push({
+            timestamp: entryTime.toISOString(),
+            name,
+            message
+          });
+        }
       }
     }
     
-    return formattedContent.trim();
+    return entries;
   } catch (error) {
-    console.error("Error formatting Jitsi transcript:", error);
-    return "Error formatting transcript";
+    console.error('Error parsing Jitsi transcript:', error);
+    return [];
   }
 }
 
 /**
- * Validates that a transcript object is in the correct format
- * @param transcript The transcript object to validate
- * @returns true if valid, false otherwise
+ * Format Jitsi transcript entries into a readable string
+ * 
+ * @param entries Array of transcript entries
+ * @returns Formatted transcript text
  */
-export function validateJitsiTranscript(transcript: any): boolean {
-  if (!Array.isArray(transcript)) {
-    return false;
+export function formatJitsiTranscript(entries: JitsiTranscriptEntry[]): string {
+  if (!entries || !Array.isArray(entries) || entries.length === 0) {
+    return '';
   }
   
-  // Empty array is technically valid
-  if (transcript.length === 0) {
-    return true;
+  return entries.map(entry => {
+    try {
+      const time = entry.timestamp 
+        ? new Date(entry.timestamp).toLocaleTimeString() 
+        : '';
+      return `[${time}] ${entry.name}: ${entry.message}`;
+    } catch (error) {
+      console.error('Error formatting transcript entry:', error);
+      return '';
+    }
+  }).filter(Boolean).join('\n\n');
+}
+
+/**
+ * Generate a simple summary from transcript entries
+ * This is a placeholder - in a real app, you might use AI for this
+ * 
+ * @param entries Transcript entries
+ * @returns Simple meeting summary
+ */
+export function generateSimpleSummary(entries: JitsiTranscriptEntry[]): string {
+  if (!entries || entries.length === 0) {
+    return 'No transcript data available to summarize.';
   }
   
-  // Check that each entry has the required fields
-  for (const entry of transcript) {
-    if (!entry.text || !entry.timestamp || entry.text.trim() === '') {
-      return false;
-    }
-    
-    // Timestamp should be a number
-    if (typeof entry.timestamp !== 'number') {
-      return false;
-    }
-    
-    // Text should be a non-empty string
-    if (typeof entry.text !== 'string' || entry.text.trim() === '') {
-      return false;
-    }
-    
-    // Speaker should be a string, but can be empty
-    if (entry.speaker && typeof entry.speaker !== 'string') {
-      return false;
-    }
+  const participantNames = Array.from(new Set(entries.map(e => e.name)));
+  const messageCount = entries.length;
+  
+  let summary = `Meeting with ${participantNames.length} participants: ${participantNames.join(', ')}.\n\n`;
+  summary += `The conversation contained ${messageCount} exchanges.\n\n`;
+  
+  // Extract first and last few messages for context
+  const firstMessages = entries.slice(0, 2);
+  const lastMessages = entries.slice(-2);
+  
+  if (firstMessages.length) {
+    summary += 'The meeting began with discussions about: \n';
+    summary += firstMessages.map(m => `- ${m.message}`).join('\n');
+    summary += '\n\n';
   }
   
-  return true;
+  if (lastMessages.length) {
+    summary += 'The meeting concluded with: \n';
+    summary += lastMessages.map(m => `- ${m.message}`).join('\n');
+  }
+  
+  return summary;
+}
+
+/**
+ * Extract simple action items based on keywords
+ * This is a placeholder - in a real app, you might use AI for this
+ * 
+ * @param entries Transcript entries
+ * @returns Extracted action items
+ */
+export function extractActionItems(entries: JitsiTranscriptEntry[]): any[] {
+  if (!entries || entries.length === 0) {
+    return [];
+  }
+  
+  const actionItems: any[] = [];
+  const actionKeywords = ['action item', 'todo', 'to-do', 'task', 'follow up', 'will do', 'need to'];
+  
+  entries.forEach(entry => {
+    const lowercaseMessage = entry.message.toLowerCase();
+    
+    for (const keyword of actionKeywords) {
+      if (lowercaseMessage.includes(keyword)) {
+        actionItems.push({
+          description: entry.message,
+          assignee: entry.name,
+          timestamp: entry.timestamp
+        });
+        break;
+      }
+    }
+  });
+  
+  return actionItems;
 }

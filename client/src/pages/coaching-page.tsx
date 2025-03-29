@@ -375,6 +375,7 @@ No coaches are currently available in the system
                                         <SelectItem value="zoom">Zoom</SelectItem>
                                         <SelectItem value="meet">Google Meet</SelectItem>
                                         <SelectItem value="in-person">In Person</SelectItem>
+                                        <SelectItem value="jitsi">Jitsi Meet</SelectItem>
                                       </SelectContent>
                                     </Select>
                                     <p className="text-sm text-muted-foreground mt-1">

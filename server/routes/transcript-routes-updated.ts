@@ -7,6 +7,12 @@ import {
   users,
   coaches 
 } from '../../shared/schema';
+import { 
+  parseJitsiTranscript, 
+  formatJitsiTranscript, 
+  generateSimpleSummary, 
+  extractActionItems 
+} from '../utils/jitsi-transcript';
 
 /**
  * Check if a transcript exists for a given session ID
@@ -231,6 +237,9 @@ export async function getTranscript(req: Request, res: Response) {
         } else if (transcript.transcriptSource === 'whisper') {
           // Format Whisper transcripts
           formattedText = formatWhisperTranscript(rawData);
+        } else if (transcript.transcriptSource === 'jitsi') {
+          // Format Jitsi transcripts
+          formattedText = formatJitsiRawTranscript(rawData);
         }
 
         // Extract summary and action items if they exist
@@ -339,6 +348,146 @@ function formatTimestamp(seconds: number): string {
 }
 
 /**
+ * Save a transcript from Jitsi meeting
+ */
+export async function saveJitsiTranscript(req: Request, res: Response) {
+  try {
+    const { sessionId } = req.params;
+    const { transcriptText, displayNames } = req.body;
+    
+    if (!sessionId || isNaN(parseInt(sessionId))) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Invalid session ID' 
+      });
+    }
+
+    if (!transcriptText) {
+      return res.status(400).json({
+        success: false,
+        error: 'Transcript text is required'
+      });
+    }
+
+    // Check if the coaching session exists
+    const sessionQuery = await db
+      .select()
+      .from(coachingSessions)
+      .where(sql`${coachingSessions.id} = ${parseInt(sessionId)}`)
+      .limit(1);
+
+    if (sessionQuery.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'Coaching session not found'
+      });
+    }
+
+    // Process the transcript with our utility functions
+    const transcriptEntries = parseJitsiTranscript(transcriptText);
+    const formattedTranscript = formatJitsiTranscript(transcriptEntries);
+    const summary = generateSimpleSummary(transcriptEntries);
+    const actionItems = extractActionItems(transcriptEntries);
+
+    // Get the existing transcript or create a new one
+    const existingTranscripts = await db
+      .select()
+      .from(meetingTranscripts)
+      .where(sql`${meetingTranscripts.sessionId} = ${parseInt(sessionId)}`)
+      .limit(1);
+
+    const rawTranscriptData = {
+      type: "jitsi",
+      entries: transcriptEntries,
+      timestamp: new Date().toISOString(),
+      displayNames: displayNames || []
+    };
+
+    if (existingTranscripts.length > 0) {
+      // Update the existing transcript
+      const existingTranscript = existingTranscripts[0];
+      
+      await db
+        .update(meetingTranscripts)
+        .set({ 
+          formattedTranscript,
+          rawTranscript: JSON.stringify(rawTranscriptData),
+          summary,
+          actionItems: actionItems,
+          updatedAt: new Date(),
+          transcriptSource: "jitsi"
+        })
+        .where(sql`${meetingTranscripts.id} = ${existingTranscript.id}`);
+
+      // Update the session to indicate it has a transcript
+      await db
+        .update(coachingSessions)
+        .set({ hasTranscript: true })
+        .where(sql`${coachingSessions.id} = ${parseInt(sessionId)}`);
+
+      return res.json({
+        success: true,
+        message: 'Jitsi transcript updated successfully'
+      });
+    } else {
+      // Create a new transcript
+      await db
+        .insert(meetingTranscripts)
+        .values({
+          sessionId: parseInt(sessionId),
+          formattedTranscript,
+          rawTranscript: JSON.stringify(rawTranscriptData),
+          summary,
+          actionItems,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          transcriptSource: "jitsi",
+          recordedAt: new Date()
+        });
+
+      // Update the session to indicate it has a transcript
+      await db
+        .update(coachingSessions)
+        .set({ hasTranscript: true })
+        .where(sql`${coachingSessions.id} = ${parseInt(sessionId)}`);
+
+      return res.json({
+        success: true,
+        message: 'Jitsi transcript created successfully'
+      });
+    }
+  } catch (error) {
+    console.error('Error saving Jitsi transcript:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to save Jitsi transcript'
+    });
+  }
+}
+
+/**
+ * Format Jitsi transcripts when retrieving
+ */
+function formatJitsiRawTranscript(rawData: any): string {
+  try {
+    // Use our utility function if there are entries
+    if (rawData.entries && Array.isArray(rawData.entries)) {
+      return formatJitsiTranscript(rawData.entries);
+    }
+    
+    // Fallback for simple text
+    if (rawData.text) {
+      return rawData.text;
+    }
+    
+    return String(rawData || '');
+  } catch (error) {
+    console.error('Error formatting Jitsi raw transcript:', error);
+    return String(rawData || '');
+  }
+}
+
+/**
  * Register all transcript routes
  */
 export function registerTranscriptRoutes(app: any) {
@@ -351,5 +500,6 @@ export function registerTranscriptRoutes(app: any) {
   // Save Web Speech API transcript
   app.post('/api/transcripts/:sessionId/web-speech', saveWebSpeechTranscript);
   
-  // Add additional transcript endpoints as needed
+  // Save Jitsi meeting transcript
+  app.post('/api/transcripts/:sessionId/jitsi', saveJitsiTranscript);
 }

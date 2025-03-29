@@ -11,6 +11,43 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { ArrowLeft, Save, Copy, FileText, Clock, Video, Calendar } from 'lucide-react';
 import JitsiMeeting from './JitsiMeeting';
 
+// Types for coaching session data
+interface CoachingSession {
+  id: number;
+  userId: number;
+  coachId: number;
+  scheduledAt: string;
+  duration: number;
+  status: string;
+  notes?: string;
+  topic?: string;
+  meetingType?: string;
+  meetingUrl?: string;
+  hasTranscript?: boolean;
+  embeddedView?: boolean;
+}
+
+// Types for transcript data
+interface TranscriptData {
+  transcriptId: number;
+  sessionId: number;
+  formattedTranscript: string;
+  summary?: string;
+  actionItems?: Array<{
+    description: string;
+    assignee?: string;
+    dueDate?: string;
+  }>;
+  createdAt?: string;
+  updatedAt?: string;
+  transcriptSource?: string;
+}
+
+interface TranscriptResponse {
+  success: boolean;
+  data: TranscriptData;
+}
+
 export default function CoachingSessionMeeting() {
   const [params] = useParams();
   const sessionId = params?.id ? parseInt(params.id) : null;
@@ -19,16 +56,18 @@ export default function CoachingSessionMeeting() {
   const queryClient = useQueryClient();
 
   // Query for fetching the coaching session details
-  const { data: session, isLoading, error } = useQuery({
+  const { data: sessionResponse, isLoading, error } = useQuery<{ success: boolean, data: CoachingSession }>({
     queryKey: [`/api/coaching-sessions/${sessionId}`],
     enabled: !!sessionId,
   });
+  
+  const session = sessionResponse?.data || {} as CoachingSession;
 
   // Query for fetching session transcript (if available)
   const { 
     data: transcript, 
     isLoading: isLoadingTranscript 
-  } = useQuery({
+  } = useQuery<TranscriptResponse>({
     queryKey: [`/api/transcripts/${sessionId}`],
     enabled: !!sessionId && !!session?.hasTranscript,
   });
@@ -187,19 +226,23 @@ export default function CoachingSessionMeeting() {
                   sessionId={sessionId || 0} 
                   roomName={roomName} 
                   displayName={displayName}
+                  isHost={true}
+                  onClose={() => console.log("Meeting closed")}
+                  height="600px"
+                  width="100%"
                 />
               ) : session.meetingUrl ? (
                 <div className="text-center py-8">
                   <p className="mb-4">To join this meeting, please click the button below:</p>
-                  <Button 
-                    as="a" 
+                  <a 
                     href={session.meetingUrl} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="px-6"
                   >
-                    Join Meeting
-                  </Button>
+                    <Button className="px-6">
+                      Join Meeting
+                    </Button>
+                  </a>
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
