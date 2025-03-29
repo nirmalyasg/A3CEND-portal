@@ -1,7 +1,7 @@
 import express, { Router, Request, Response } from 'express';
 import { db } from '../db';
-import { coachingSessions } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+import { coachingSessions, coaches } from '@shared/schema';
+import { eq, inArray, desc } from 'drizzle-orm';
 import { requireAuth } from '../middleware/auth';
 
 export const coachingRouter = Router();
@@ -10,21 +10,43 @@ export const coachingRouter = Router();
 coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user.id;
-    const sessions = await db.query.coachingSessions.findMany({
-      where: (sessions, { eq }) => eq(sessions.userId, userId),
-      with: {
-        coach: {
-          with: {
-            user: true
-          }
+    
+    // Simplified query without using the relations to avoid the map issue
+    const sessions = await db.select().from(coachingSessions)
+      .where(eq(coachingSessions.userId, userId))
+      .orderBy(desc(coachingSessions.scheduledAt));
+    
+    if (!sessions) {
+      return res.json({
+        success: true,
+        data: []
+      });
+    }
+    
+    // Find all the coach IDs we need to fetch
+    const coachIds = [...new Set(sessions.map(s => s.coachId))];
+    
+    // Fetch coaches in a separate query
+    const coachesData = coachIds.length > 0 ? 
+      await db.query.coaches.findMany({
+        where: inArray(coaches.id, coachIds),
+        with: {
+          user: true
         }
-      },
-      orderBy: (sessions, { desc }) => [desc(sessions.scheduledAt)]
+      }) : [];
+    
+    // Map coaches to sessions
+    const sessionsWithCoaches = sessions.map(session => {
+      const coach = coachesData.find(c => c.id === session.coachId);
+      return {
+        ...session,
+        coach
+      };
     });
     
     return res.json({
       success: true,
-      data: sessions
+      data: sessionsWithCoaches
     });
   } catch (error) {
     console.error('[Coaching] Error fetching coaching sessions:', error);
