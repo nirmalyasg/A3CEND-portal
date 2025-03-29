@@ -28,11 +28,11 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
         cs.*,
         c.id as coach_id,
         c.name as coach_name,
-        c.userId as coach_user_id
+        c.user_id as coach_user_id
       FROM coaching_sessions cs
       LEFT JOIN coaches c ON cs.coach_id = c.id
-      WHERE cs.userId = ${userId}
-      ORDER BY cs.scheduledAt DESC
+      WHERE cs.user_id = ${userId}
+      ORDER BY cs.scheduled_at DESC
     `);
 
     // If no sessions found, return an empty array
@@ -47,18 +47,18 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
     const formattedSessions = result.rows.map(row => {
       return {
         id: row.id,
-        userId: row.userId,
-        coachId: row.coachId,
-        scheduledAt: row.scheduledAt,
+        userId: row.user_id,
+        coachId: row.coach_id,
+        scheduledAt: row.scheduled_at,
         duration: row.duration,
         status: row.status,
         notes: row.notes,
         topic: row.topic,
-        meetingType: row.meetingType,
-        meetingUrl: row.meetingUrl,
-        calendarInviteSent: row.calendarInviteSent,
-        meetingNeedsUpdate: row.meetingNeedsUpdate,
-        createdAt: row.createdAt,
+        meetingType: row.meeting_type,
+        meetingUrl: row.meeting_url,
+        calendarInviteSent: row.calendar_invite_sent,
+        meetingNeedsUpdate: row.meeting_needs_update,
+        createdAt: row.created_at,
         // Add the coach information
         coach: {
           id: row.coach_id || row.coachId,
