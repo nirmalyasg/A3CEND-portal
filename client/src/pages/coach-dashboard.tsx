@@ -9,6 +9,43 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CalendarIcon, UserIcon, ClipboardListIcon, UsersIcon } from 'lucide-react';
 
+// Define types for the API responses
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+}
+
+interface CoachProfile {
+  id: number;
+  name: string;
+  email: string;
+  bio: string;
+  briefProfile: string | null;
+  linkedinProfile: string | null;
+  expertiseAreas: string[] | null;
+  languages: string[] | null;
+  location: string;
+  profileImage: string | null;
+  availability: any;
+  isActive: boolean;
+  userId: number;
+}
+
+interface CoachSession {
+  id: number;
+  coachId: number;
+  userId: number;
+  topic: string;
+  description: string;
+  scheduledAt: string;
+  duration: number;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export default function CoachDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
@@ -17,25 +54,29 @@ export default function CoachDashboard() {
   // Determine if user is authenticated based on user object
   const isAuthenticated = !!user;
 
-  // Fetch the coach profile
+  // Fetch the coach profile with type
   const {
-    data: coachProfile,
+    data: coachProfileResponse,
     isLoading: profileLoading,
     error: profileError
-  } = useQuery({
+  } = useQuery<ApiResponse<CoachProfile>>({
     queryKey: ['/api/coach/profile'],
     enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
   });
 
-  // Fetch the coach's sessions
+  // Fetch the coach's sessions with type
   const {
-    data: coachSessions,
+    data: coachSessionsResponse,
     isLoading: sessionsLoading,
     error: sessionsError
-  } = useQuery({
+  } = useQuery<ApiResponse<CoachSession[]>>({
     queryKey: ['/api/coach/sessions'],
     enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
   });
+  
+  // Extract the data from the responses
+  const coachProfile = coachProfileResponse?.success ? coachProfileResponse : null;
+  const coachSessions = coachSessionsResponse?.success ? coachSessionsResponse : null;
 
   // Show loading state
   if (isLoading || profileLoading) {
@@ -119,32 +160,32 @@ export default function CoachDashboard() {
               <div className="h-24 bg-gray-200 rounded"></div>
               <div className="h-12 bg-gray-200 rounded"></div>
             </div>
-          ) : coachProfile?.success && coachProfile?.data ? (
+          ) : coachProfileResponse?.success && coachProfileResponse?.data ? (
             <Card>
               <CardHeader className="flex flex-row gap-4 items-start">
                 <Avatar className="h-20 w-20">
-                  <AvatarImage src={coachProfile.data.profileImage || ''} alt={coachProfile.data.name} />
-                  <AvatarFallback className="text-2xl">{coachProfile.data.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
+                  <AvatarImage src={coachProfileResponse.data.profileImage || ''} alt={coachProfileResponse.data.name} />
+                  <AvatarFallback className="text-2xl">{coachProfileResponse.data.name?.charAt(0) || user?.username?.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
-                  <CardTitle className="text-2xl">{coachProfile.data.name}</CardTitle>
-                  <CardDescription className="text-lg">{coachProfile.data.email}</CardDescription>
+                  <CardTitle className="text-2xl">{coachProfileResponse.data.name}</CardTitle>
+                  <CardDescription className="text-lg">{coachProfileResponse.data.email}</CardDescription>
                   <div className="text-sm text-muted-foreground mt-1">
-                    {coachProfile.data.location}
+                    {coachProfileResponse.data.location}
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
                   <h3 className="font-medium text-lg">Bio</h3>
-                  <p className="mt-1">{coachProfile.data.bio}</p>
+                  <p className="mt-1">{coachProfileResponse.data.bio}</p>
                 </div>
                 
-                {coachProfile.data.expertiseAreas && coachProfile.data.expertiseAreas.length > 0 && (
+                {coachProfileResponse.data.expertiseAreas && coachProfileResponse.data.expertiseAreas.length > 0 && (
                   <div>
                     <h3 className="font-medium text-lg">Areas of Expertise</h3>
                     <div className="flex flex-wrap gap-2 mt-1">
-                      {coachProfile.data.expertiseAreas.map((area: string, index: number) => (
+                      {coachProfileResponse.data.expertiseAreas.map((area: string, index: number) => (
                         <span key={index} className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm">
                           {area}
                         </span>
@@ -153,11 +194,11 @@ export default function CoachDashboard() {
                   </div>
                 )}
                 
-                {coachProfile.data.languages && coachProfile.data.languages.length > 0 && (
+                {coachProfileResponse.data.languages && coachProfileResponse.data.languages.length > 0 && (
                   <div>
                     <h3 className="font-medium text-lg">Languages</h3>
                     <div className="flex flex-wrap gap-2 mt-1">
-                      {coachProfile.data.languages.map((language: string, index: number) => (
+                      {coachProfileResponse.data.languages.map((language: string, index: number) => (
                         <span key={index} className="px-3 py-1 bg-secondary/50 text-secondary-foreground rounded-full text-sm">
                           {language}
                         </span>
@@ -200,12 +241,12 @@ export default function CoachDashboard() {
                       <div key={i} className="h-16 bg-gray-200 rounded"></div>
                     ))}
                   </div>
-                ) : coachSessions?.success && coachSessions?.data?.length > 0 ? (
+                ) : coachSessionsResponse?.success && coachSessionsResponse?.data?.length > 0 ? (
                   <div className="space-y-4">
-                    {coachSessions.data
-                      .filter((session: any) => new Date(session.scheduledAt) >= new Date())
-                      .sort((a: any, b: any) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
-                      .map((session: any) => (
+                    {coachSessionsResponse.data
+                      .filter((session: CoachSession) => new Date(session.scheduledAt) >= new Date())
+                      .sort((a: CoachSession, b: CoachSession) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+                      .map((session: CoachSession) => (
                         <Card key={session.id}>
                           <CardHeader className="p-4">
                             <div className="flex justify-between">
@@ -246,13 +287,13 @@ export default function CoachDashboard() {
                       <div key={i} className="h-16 bg-gray-200 rounded"></div>
                     ))}
                   </div>
-                ) : coachSessions?.success && coachSessions?.data?.length > 0 ? (
+                ) : coachSessionsResponse?.success && coachSessionsResponse?.data?.length > 0 ? (
                   <div className="space-y-4">
-                    {coachSessions.data
-                      .filter((session: any) => new Date(session.scheduledAt) < new Date())
-                      .sort((a: any, b: any) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
+                    {coachSessionsResponse.data
+                      .filter((session: CoachSession) => new Date(session.scheduledAt) < new Date())
+                      .sort((a: CoachSession, b: CoachSession) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
                       .slice(0, 5) // Show only 5 most recent
-                      .map((session: any) => (
+                      .map((session: CoachSession) => (
                         <Card key={session.id}>
                           <CardHeader className="p-4">
                             <div className="flex justify-between">
