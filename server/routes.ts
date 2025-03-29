@@ -1286,8 +1286,40 @@ export function registerRoutes(app: Express): Server {
       
       const updateData = req.body;
       
-      // Debug availability data
-      console.log("Updating coach profile with availability data:", JSON.stringify(updateData.availability, null, 2));
+      // Handle availability slots specifically to preserve data
+      if (updateData.availability) {
+        // Make sure the original availability is loaded
+        const existingAvailability = coach.availability || { 
+          generalAvailability: "", 
+          timezone: "UTC", 
+          availabilitySlots: [], 
+          recurringAvailability: [] 
+        };
+        
+        // Get the incoming slots
+        const incomingAvailability = updateData.availability;
+        
+        // If incoming slots are empty but existing slots aren't, preserve the existing slots
+        if (Array.isArray(incomingAvailability.availabilitySlots) && 
+            incomingAvailability.availabilitySlots.length === 0 && 
+            existingAvailability.availabilitySlots && 
+            existingAvailability.availabilitySlots.length > 0) {
+          console.log("Preserving existing availability slots:", existingAvailability.availabilitySlots);
+          incomingAvailability.availabilitySlots = existingAvailability.availabilitySlots;
+        }
+        
+        // Same for recurring availability
+        if (Array.isArray(incomingAvailability.recurringAvailability) && 
+            incomingAvailability.recurringAvailability.length === 0 && 
+            existingAvailability.recurringAvailability && 
+            existingAvailability.recurringAvailability.length > 0) {
+          console.log("Preserving existing recurring availability:", existingAvailability.recurringAvailability);
+          incomingAvailability.recurringAvailability = existingAvailability.recurringAvailability;
+        }
+        
+        // Debug availability data
+        console.log("Updating coach profile with availability data:", JSON.stringify(incomingAvailability, null, 2));
+      }
       
       const updatedCoach = await storage.updateCoach(coachId, updateData);
       
