@@ -120,7 +120,18 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     api.addListener('videoConferenceJoinFailed', (error: any) => {
       console.error('Failed to join video conference:', error);
       setHasError(true);
-      setErrorMessage('Failed to join the meeting room. Please try again.');
+      if (error && error.toString().includes('not-allowed')) {
+        setErrorMessage('Authentication failed. You are not allowed to join this call. This is likely due to an invalid or expired JWT token.');
+      } else {
+        setErrorMessage('Failed to join the meeting room. Error: ' + (error ? error.toString() : 'Unknown error'));
+      }
+    });
+    
+    // Additional error handler for auth errors
+    api.addListener('participantKicked', (error: any) => {
+      console.error('Participant kicked:', error);
+      setHasError(true);
+      setErrorMessage('You were removed from the meeting due to authentication issues.');
     });
   };
 
@@ -329,10 +340,16 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           userInfo={userInfo}
           onApiReady={handleApiReady}
           onReadyToClose={handleReadyToClose}
-          getIFrameRef={(iframeRef: HTMLIFrameElement | null) => {
-            if (iframeRef) {
-              iframeRef.style.height = height;
-              iframeRef.style.width = width;
+          getIFrameRef={(node) => {
+            // The type definition in the SDK seems incorrect
+            // It expects an HTMLDivElement but we need to set iframe styles
+            if (node) {
+              // Find the iframe inside the container if it exists
+              const iframe = node.querySelector('iframe');
+              if (iframe) {
+                iframe.style.height = height;
+                iframe.style.width = width;
+              }
             }
           }}
           spinner={Spinner}
