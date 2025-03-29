@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { 
   Loader2, ArrowLeft, Briefcase, MapPin, Clock, Edit, Save, X, Upload, 
-  CalendarDays, CalendarClock, Plus, Mail, Globe2, Languages, 
+  CalendarDays, CalendarClock, Plus, Mail, Globe2, Globe, Languages, Award,
   User, Info, Calendar as CalendarIcon, CalendarRange, Clock2, Clock3, 
   Clock4, ClockIcon, Building2, ClipboardList, ExternalLink, Tags
 } from "lucide-react";
@@ -1210,6 +1210,48 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     </Card>
                   )}
                   
+                  {/* Certifications Section */}
+                  {coach?.certifications && Array.isArray(coach.certifications) && coach.certifications.length > 0 && (
+                    <Card>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center">
+                          <Award className="h-5 w-5 mr-2 text-primary" />
+                          Certifications
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex flex-wrap gap-2">
+                          {coach.certifications.map((cert: string, index: number) => (
+                            <Badge key={index} variant="outline" className="text-sm py-1 px-3 border-primary/30">
+                              {cert}
+                            </Badge>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  
+                  {/* Languages Section */}
+                  {coach?.languages && Array.isArray(coach.languages) && coach.languages.length > 0 && (
+                    <Card>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center">
+                          <Globe className="h-5 w-5 mr-2 text-primary" />
+                          Languages
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex flex-wrap gap-2">
+                          {coach.languages.map((language: string, index: number) => (
+                            <Badge key={index} variant="secondary" className="text-sm py-1 px-3">
+                              {language}
+                            </Badge>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  
                   {/* Availability Section */}
                   <Card>
                     <CardHeader className="flex flex-row items-start pb-3">
@@ -1319,19 +1361,6 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         <div>
                           <p className="text-sm text-muted-foreground">Email</p>
                           <p className="font-medium">{coach?.email || "Email not available"}</p>
-                        </div>
-                      )}
-                      
-                      {coach?.languages && Array.isArray(coach.languages) && coach.languages.length > 0 && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">Languages</p>
-                          <div className="flex flex-wrap gap-2 mt-1">
-                            {coach.languages.map((language: string, index: number) => (
-                              <Badge key={index} variant="outline">
-                                {language}
-                              </Badge>
-                            ))}
-                          </div>
                         </div>
                       )}
                     </CardContent>
