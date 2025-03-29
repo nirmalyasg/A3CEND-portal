@@ -1,9 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Video, ExternalLink, AlertCircle, Clock, Calendar, Users } from "lucide-react";
-import { format } from 'date-fns';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Loader2, Video, ExternalLink, AlertCircle, Clock, Calendar, Users, Timer, CheckCircle2 } from "lucide-react";
+import { format, differenceInSeconds } from 'date-fns';
+import { 
+  Tooltip, 
+  TooltipContent, 
+  TooltipProvider, 
+  TooltipTrigger 
+} from "@/components/ui/tooltip";
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 
 interface EmbeddedTeamsMeetingProps {
   meetingUrl: string;
@@ -26,11 +42,17 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
   onNotesChange 
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [notes, setNotes] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [meetingError, setMeetingError] = useState<string | null>(null);
   const [notesExpanded, setNotesExpanded] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [isMeetingActive, setIsMeetingActive] = useState(false);
+  const [meetingStartTime, setMeetingStartTime] = useState<Date | null>(null);
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const [autoFocusNotes, setAutoFocusNotes] = useState(false);
 
   // Format date and time
   const formattedDate = sessionDetails?.scheduledAt 
@@ -63,10 +85,57 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
     };
   }, [meetingUrl, setMeetingError, setIsLoading]);
 
-  // Open meeting in a new tab
-  const openMeetingInNewTab = () => {
+  // Timer effect to track elapsed time
+  useEffect(() => {
+    if (isMeetingActive && meetingStartTime) {
+      // Set up interval to update elapsed time
+      timerRef.current = setInterval(() => {
+        const now = new Date();
+        const elapsed = differenceInSeconds(now, meetingStartTime);
+        setElapsedTime(elapsed);
+      }, 1000);
+      
+      // Auto-focus notes area after 10 seconds of meeting
+      if (!autoFocusNotes) {
+        setTimeout(() => {
+          setNotesExpanded(true);
+          setAutoFocusNotes(true);
+        }, 10000);
+      }
+    }
+    
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, [isMeetingActive, meetingStartTime, autoFocusNotes]);
+  
+  // Format elapsed time for display
+  const formatElapsedTime = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+  
+  // Handle initiation of a meeting
+  const initiateTeamsMeeting = () => {
+    setConfirmDialogOpen(true);
+  };
+  
+  // Start the Teams meeting after confirmation
+  const startTeamsMeeting = () => {
     if (meetingUrl) {
+      // Open Teams meeting in a new tab
       window.open(meetingUrl, '_blank');
+      
+      // Mark meeting as active and record start time
+      setMeetingStartTime(new Date());
+      setIsMeetingActive(true);
+      setConfirmDialogOpen(false);
+      
       console.log("Teams meeting opened in new tab");
     }
   };
@@ -142,6 +211,14 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
   const toggleNotesExpanded = () => {
     setNotesExpanded(!notesExpanded);
   };
+  
+  // Function to rejoin the meeting if needed
+  const rejoinMeeting = () => {
+    if (meetingUrl) {
+      window.open(meetingUrl, '_blank');
+      console.log("Rejoining Teams meeting in new tab");
+    }
+  };
 
   return (
     <div className="embedded-meeting-container flex flex-col h-full rounded-md overflow-hidden border border-gray-200">
@@ -199,21 +276,76 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
                   </div>
                   
                   <div className="flex flex-col sm:flex-row gap-3 w-full">
-                    <Button 
-                      onClick={openMeetingInNewTab}
-                      className="flex items-center justify-center gap-2 flex-1"
-                      size="lg"
-                    >
-                      <Video className="h-5 w-5" />
-                      Join Microsoft Teams Meeting
-                    </Button>
+                    {isMeetingActive ? (
+                      <div className="w-full p-4 bg-green-50 border border-green-100 rounded-md text-center">
+                        <div className="flex items-center justify-center gap-2 mb-2">
+                          <CheckCircle2 className="h-5 w-5 text-green-600" />
+                          <span className="font-medium text-green-700">Meeting Active</span>
+                          <Badge variant="outline" className="ml-2 bg-green-100 text-green-800">
+                            <Timer className="h-3 w-3 mr-1" />
+                            {formatElapsedTime(elapsedTime)}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-green-700 mb-3">
+                          Your meeting is running in a separate window.
+                        </p>
+                        <Button 
+                          onClick={toggleNotesExpanded}
+                          size="sm"
+                          variant="secondary"
+                          className="w-full sm:w-auto"
+                        >
+                          {notesExpanded ? "Show Meeting Details" : "Take Session Notes"}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button 
+                        onClick={initiateTeamsMeeting}
+                        className="flex items-center justify-center gap-2 flex-1"
+                        size="lg"
+                      >
+                        <Video className="h-5 w-5" />
+                        Join Microsoft Teams Meeting
+                      </Button>
+                    )}
                   </div>
                   
                   <div className="mt-6 text-center">
-                    <p className="text-sm text-muted-foreground">
-                      After joining, you can return to this page to take notes during your session.
-                    </p>
+                    {!isMeetingActive ? (
+                      <p className="text-sm text-muted-foreground">
+                        The meeting will open in a separate tab or in the Microsoft Teams app if installed.
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Use this page to take notes during your coaching session.
+                      </p>
+                    )}
                   </div>
+                  
+                  {/* Confirmation Dialog */}
+                  <AlertDialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Join Microsoft Teams Meeting</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          <p className="mb-4">
+                            This will open your meeting in a separate browser tab or in the Microsoft Teams app.
+                          </p>
+                          <p>
+                            Due to technical limitations with the Microsoft Teams platform, we cannot
+                            embed the meeting directly in this application. However, you can return
+                            to this page to take notes during your session.
+                          </p>
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={startTeamsMeeting}>
+                          Join Meeting
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </div>
               
@@ -232,6 +364,12 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
             <div className="flex justify-between items-center p-4 border-t border-b border-gray-200">
               <div className="flex items-center">
                 <h3 className="font-semibold">Session Notes</h3>
+                {isMeetingActive && (
+                  <Badge variant="outline" className="ml-2 bg-green-100 text-green-800">
+                    <Timer className="h-3 w-3 mr-1" />
+                    {formatElapsedTime(elapsedTime)}
+                  </Badge>
+                )}
                 {notesExpanded && (
                   <Button
                     variant="ghost"
@@ -265,6 +403,13 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
             </div>
             
             <div className="p-4">
+              {isMeetingActive && !notesExpanded && (
+                <div className="mb-4 p-3 bg-green-50 border border-green-100 rounded-md flex items-center text-green-700">
+                  <CheckCircle2 className="h-5 w-5 mr-2 flex-shrink-0" />
+                  <p className="text-sm">Your meeting is active. Take notes here while you participate.</p>
+                </div>
+              )}
+              
               <Textarea
                 value={notes}
                 onChange={handleNotesChange}
@@ -273,9 +418,23 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
                 rows={notesExpanded ? 15 : 6}
               />
               
-              <p className="mt-2 text-xs text-muted-foreground">
-                These notes will be saved with your coaching session and can be accessed later.
-              </p>
+              <div className="mt-4 flex justify-between items-center">
+                <p className="text-xs text-muted-foreground">
+                  These notes will be saved with your coaching session and can be accessed later.
+                </p>
+                
+                {isMeetingActive && (
+                  <Button 
+                    variant="ghost"
+                    size="sm"
+                    onClick={rejoinMeeting}
+                    className="ml-2 text-xs"
+                  >
+                    <ExternalLink className="h-3 w-3 mr-1" />
+                    Rejoin Meeting
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </>
