@@ -184,57 +184,93 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
 calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkCalendarCredentials, async (req: Request, res: Response) => {
   try {
     const sessionId = parseInt(req.params.id);
-    // Fetch coaching session with its related coach
-    const session = await db.query.coachingSessions.findFirst({
-      where: (sessions, { eq }) => eq(sessions.id, sessionId),
-      with: {
-        coach: {
-          with: {
-            user: true
-          }
-        }
-      }
-    });
-
-    if (!session) {
+    
+    // Use a direct SQL query instead of relations to avoid Drizzle ORM mapping issues
+    // First get the coaching session
+    const { pool } = await import('../db');
+    
+    const sessionResult = await pool.query(`
+      SELECT 
+        id, 
+        coach_id as "coachId", 
+        user_id as "userId", 
+        scheduled_at as "scheduledAt",
+        duration,
+        status,
+        notes,
+        topic,
+        meeting_type as "meetingType" 
+      FROM coaching_sessions 
+      WHERE id = $1
+    `, [sessionId]);
+    
+    if (!sessionResult?.rows?.length) {
       return res.status(404).json({ 
         success: false, 
         error: "Coaching session not found" 
       });
     }
-
-    // Access coach user through relation
-    const coachUser = session.coach.user;
-
-    if (!coachUser?.email) {
-      return res.status(400).json({ 
+    
+    const session = sessionResult.rows[0];
+    
+    // Get coach data
+    const coachResult = await pool.query(`
+      SELECT 
+        c.id,
+        c.name,
+        c.user_id as "userId",
+        u.email,
+        u.display_name as "displayName"
+      FROM coaches c
+      JOIN users u ON u.id = c.user_id
+      WHERE c.id = $1
+    `, [session.coachId]);
+    
+    if (!coachResult?.rows?.length) {
+      return res.status(404).json({ 
         success: false, 
-        error: "Coach email not found" 
+        error: "Coach not found" 
       });
     }
+    
+    const coach = coachResult.rows[0];
 
     // Get user information
-    const user = await db.query.users.findFirst({
-      where: (users, { eq }) => eq(users.id, session.userId)
-    });
-
-    if (!user?.email) {
+    const userResult = await pool.query(`
+      SELECT 
+        id,
+        email,
+        display_name as "displayName"
+      FROM users
+      WHERE id = $1
+    `, [session.userId]);
+    
+    if (!userResult?.rows?.length || !userResult.rows[0].email) {
       return res.status(400).json({ 
         success: false, 
         error: "User email not found" 
       });
     }
-
+    
+    const user = userResult.rows[0];
+    
     // Get current user (admin) email
-    const currentUser = await db.query.users.findFirst({
-      where: (users, { eq }) => eq(users.id, (req.session as SessionData).userId || 1)
-    });
+    const currentUserResult = await pool.query(`
+      SELECT 
+        id,
+        email,
+        display_name as "displayName"
+      FROM users
+      WHERE id = $1
+    `, [(req.session as SessionData).userId || 1]);
+    
+    const currentUser = currentUserResult?.rows?.[0] || {};
     
     // Ensure all relevant people are included in the meeting
     const attendees = [
       // Include current admin user who is creating the meeting
-      { email: currentUser?.email || process.env.SMTP_USER || 'admin@example.com' },
-      { email: coachUser.email },
+      { email: currentUser.email || process.env.SMTP_USER || 'admin@example.com' },
+      { email: coach.email },
       { email: user.email }
     ].filter((a): a is { email: string } => Boolean(a.email))
      .filter((value, index, self) => 
@@ -262,8 +298,8 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
         location: meeting.meetingJoinUrl,
         url: meeting.meetingJoinUrl,
         organizer: {
-          name: coachUser.displayName || coachUser.email.split('@')[0],
-          email: process.env.SMTP_USER || coachUser.email
+          name: coach.displayName || coach.email.split('@')[0],
+          email: process.env.SMTP_USER || coach.email
         },
         attendees: attendees.map(a => ({
           name: a.email.split('@')[0],
@@ -271,14 +307,22 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, checkC
         }))
       };
 
-      // Update coaching session with meeting details
-      await db.update(coachingSessions).set({
-        meetingUrl: meeting.meetingJoinUrl,
-        meetingId: meeting.meetingId,
-        calendarEventId: meeting.conferenceId,
-        calendarInviteSent: true,
-        meetingNeedsUpdate: false // Reset the update flag after regenerating the invite
-      }).where(eq(coachingSessions.id, sessionId));
+      // Update coaching session with meeting details using direct SQL query
+      await pool.query(`
+        UPDATE coaching_sessions
+        SET 
+          meeting_url = $1,
+          meeting_id = $2,
+          calendar_event_id = $3,
+          calendar_invite_sent = true,
+          meeting_needs_update = false
+        WHERE id = $4
+      `, [
+        meeting.meetingJoinUrl,
+        meeting.meetingId, 
+        meeting.conferenceId,
+        sessionId
+      ]);
 
       // Send calendar invites
       const result = await sendCalendarInvite(calendarEvent);
