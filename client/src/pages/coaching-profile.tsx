@@ -103,6 +103,17 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   
   const { data: coach, isLoading, isError } = useQuery<Coach>({
     queryKey: ['/api/coaches', coachId],
+    queryFn: async () => {
+      console.log(`Fetching coach with ID: ${coachId}`);
+      const result = await fetch(`/api/coaches/${coachId}`);
+      if (!result.ok) {
+        console.error(`Error fetching coach: ${result.status}`);
+        throw new Error('Failed to load coach profile');
+      }
+      const data = await result.json();
+      console.log('Coach data received:', data);
+      return data;
+    },
     enabled: !!coachId,
     retryOnMount: true
   });
