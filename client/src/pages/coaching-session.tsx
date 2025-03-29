@@ -33,6 +33,9 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
   const { toast } = useToast();
   const [noteContent, setNoteContent] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [isAction, setIsAction] = useState(false);
+  const [actionDueDate, setActionDueDate] = useState<Date | undefined>(undefined);
+  const [actionAssignee, setActionAssignee] = useState("");
 
   // Define the SessionNote interface
   interface SessionNoteType {
@@ -42,6 +45,10 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
     content: string;
     timestamp: string;
     isPrivate: boolean;
+    isAction?: boolean;
+    actionDueDate?: string;
+    actionAssignee?: string;
+    actionCompleted?: boolean;
     author?: {
       id: number;
       displayName: string;
@@ -67,13 +74,37 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       });
     },
     onSuccess: () => {
-      toast({ title: "Note saved successfully" });
+      toast({ title: isAction ? "Action item saved successfully" : "Note saved successfully" });
       setNoteContent(""); // Clear the input field
+      setIsAction(false);
+      setActionDueDate(undefined);
+      setActionAssignee("");
       refetchNotes(); // Refresh the notes list
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to save note",
+        title: isAction ? "Failed to save action item" : "Failed to save note",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Mutation to update a note/action item
+  const updateNoteMutation = useMutation({
+    mutationFn: async ({ noteId, data }: { noteId: number, data: Partial<SessionNoteType> }) => {
+      return await apiRequest(`/api/coaching-sessions/${sessionId}/notes/${noteId}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      toast({ title: "Updated successfully" });
+      refetchNotes(); // Refresh the notes list
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update",
         description: error.message,
         variant: "destructive",
       });
@@ -89,7 +120,7 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       return;
     }
 
-    const newNote: InsertSessionNote = {
+    const newNote: any = {  // Using any temporarily while we update the schema
       sessionId,
       authorId: userId,
       content: noteContent,
@@ -97,7 +128,28 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       isPrivate
     };
 
+    // Add action properties if it's an action item
+    if (isAction) {
+      newNote.isAction = true;
+      if (actionDueDate) {
+        newNote.actionDueDate = actionDueDate;
+      }
+      if (actionAssignee) {
+        newNote.actionAssignee = actionAssignee;
+      }
+      newNote.actionCompleted = false;
+    }
+
     createNoteMutation.mutate(newNote);
+  };
+
+  const handleToggleActionComplete = (note: SessionNoteType) => {
+    if (note.id) {
+      updateNoteMutation.mutate({
+        noteId: note.id,
+        data: { actionCompleted: !note.actionCompleted }
+      });
+    }
   };
 
   const handleCopyAllNotes = () => {
@@ -114,8 +166,18 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       .map(note => {
         const author = note.author?.displayName || 'Unknown';
         const time = format(new Date(note.timestamp), 'MMM d, yyyy HH:mm');
-        const privacy = note.isPrivate ? '[Private]' : '';
-        return `${privacy} ${author} (${time}):\n${note.content}\n`;
+        const privacy = note.isPrivate ? '[Private] ' : '';
+        const actionPrefix = note.isAction ? '[ACTION] ' : '';
+        const actionStatus = note.isAction ? (note.actionCompleted ? '[COMPLETED] ' : '[PENDING] ') : '';
+        const actionDue = note.actionDueDate ? `Due: ${format(new Date(note.actionDueDate), 'MMM d, yyyy')}` : '';
+        const actionAssignee = note.actionAssignee ? `Assigned to: ${note.actionAssignee}` : '';
+        
+        let header = `${privacy}${actionPrefix}${actionStatus}${author} (${time})`;
+        if (actionDue || actionAssignee) {
+          header += ` - ${actionDue} ${actionAssignee}`;
+        }
+        
+        return `${header}:\n${note.content}\n`;
       })
       .join('\n');
 
@@ -136,7 +198,7 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
     <div className="flex flex-col h-full">
       {/* Header */}
       <div className="flex justify-between items-center mb-2">
-        <h3 className="text-lg font-medium">Session Notes</h3>
+        <h3 className="text-lg font-medium">Session Notes & Actions</h3>
         <Button 
           variant="outline" 
           size="sm" 
@@ -160,24 +222,72 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
             .map(note => (
               <div 
                 key={note.id} 
-                className={`p-3 rounded-md ${note.isPrivate ? 'bg-yellow-50 border border-yellow-100' : 'bg-gray-50 border border-gray-100'}`}
+                className={`p-3 rounded-md ${
+                  note.isAction 
+                    ? note.actionCompleted 
+                      ? 'bg-green-50 border border-green-100' 
+                      : 'bg-blue-50 border border-blue-100'
+                    : note.isPrivate 
+                      ? 'bg-yellow-50 border border-yellow-100' 
+                      : 'bg-gray-50 border border-gray-100'
+                }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center">
+                  <div className="flex items-center flex-wrap">
                     <Avatar className="h-6 w-6 mr-2">
                       <AvatarImage src={note.author?.photoUrl || undefined} alt={note.author?.displayName || 'User'} />
                       <AvatarFallback>{getInitials(note.author?.displayName || 'User')}</AvatarFallback>
                     </Avatar>
                     <span className="text-sm font-medium">{note.author?.displayName || 'Unknown'}</span>
+                    
                     {note.isPrivate && (
                       <span className="ml-2 text-xs px-1.5 py-0.5 bg-yellow-100 text-yellow-800 rounded">Private</span>
+                    )}
+                    
+                    {note.isAction && (
+                      <>
+                        <span className="ml-2 text-xs px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">Action</span>
+                        <span className={`ml-2 text-xs px-1.5 py-0.5 ${
+                          note.actionCompleted 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-amber-100 text-amber-800'
+                        } rounded`}>
+                          {note.actionCompleted ? 'Completed' : 'Pending'}
+                        </span>
+                      </>
                     )}
                   </div>
                   <span className="text-xs text-muted-foreground">
                     {format(new Date(note.timestamp), 'MMM d, HH:mm')}
                   </span>
                 </div>
-                <p className="text-sm whitespace-pre-wrap">{note.content}</p>
+                
+                {note.isAction && (
+                  <div className="flex flex-wrap text-xs text-muted-foreground mb-1 mt-1">
+                    {note.actionDueDate && (
+                      <span className="mr-3">Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
+                    )}
+                    {note.actionAssignee && (
+                      <span>Assigned to: {note.actionAssignee}</span>
+                    )}
+                  </div>
+                )}
+                
+                <div className="flex items-start">
+                  {note.isAction && (
+                    <div className="mr-2 mt-1">
+                      <input 
+                        type="checkbox" 
+                        checked={note.actionCompleted} 
+                        onChange={() => handleToggleActionComplete(note)} 
+                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                      />
+                    </div>
+                  )}
+                  <p className={`text-sm whitespace-pre-wrap ${note.isAction && note.actionCompleted ? 'line-through opacity-70' : ''}`}>
+                    {note.content}
+                  </p>
+                </div>
               </div>
             ))
         ) : (
@@ -188,23 +298,63 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       </div>
 
       {/* Note input */}
-      <div className="mt-auto">
-        <Textarea 
-          placeholder="Add session notes here..." 
-          value={noteContent}
-          onChange={(e) => setNoteContent(e.target.value)}
-          className="mb-2 min-h-24"
-        />
-        <div className="flex items-center justify-between">
-          <label className="flex items-center text-sm">
+      <div className="mt-auto border-t pt-3">
+        <div className="flex mb-2 items-center">
+          <label className="flex items-center text-sm mr-4">
             <input 
               type="checkbox" 
               checked={isPrivate}
               onChange={(e) => setIsPrivate(e.target.checked)}
               className="mr-2"
             />
-            Private (only visible to you)
+            Private
           </label>
+          
+          <label className="flex items-center text-sm">
+            <input 
+              type="checkbox" 
+              checked={isAction}
+              onChange={(e) => setIsAction(e.target.checked)}
+              className="mr-2"
+            />
+            Action Item
+          </label>
+        </div>
+        
+        {isAction && (
+          <div className="flex flex-wrap mb-2 gap-2">
+            <div className="w-full md:w-1/2">
+              <label className="text-sm block mb-1">Due Date (Optional)</label>
+              <input 
+                type="date"
+                onChange={(e) => {
+                  const date = e.target.value ? new Date(e.target.value) : undefined;
+                  setActionDueDate(date);
+                }}
+                className="w-full px-3 py-1 border rounded text-sm"
+              />
+            </div>
+            <div className="w-full md:w-1/2">
+              <label className="text-sm block mb-1">Assignee (Optional)</label>
+              <input 
+                type="text"
+                value={actionAssignee}
+                onChange={(e) => setActionAssignee(e.target.value)}
+                placeholder="Name of person responsible"
+                className="w-full px-3 py-1 border rounded text-sm"
+              />
+            </div>
+          </div>
+        )}
+        
+        <Textarea 
+          placeholder={isAction ? "Describe the action to be taken..." : "Add session notes here..."} 
+          value={noteContent}
+          onChange={(e) => setNoteContent(e.target.value)}
+          className="mb-2 min-h-24"
+        />
+        
+        <div className="flex justify-end">
           <Button 
             onClick={handleSaveNote} 
             disabled={createNoteMutation.isPending || !noteContent.trim()} 
@@ -212,10 +362,12 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
           >
             {createNoteMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isAction ? (
+              <FileText className="h-4 w-4" />
             ) : (
               <Save className="h-4 w-4" />
             )}
-            Save Note
+            {isAction ? 'Save Action Item' : 'Save Note'}
           </Button>
         </div>
       </div>
@@ -409,34 +561,15 @@ export default function CoachingSessionPage() {
           <ResizablePanel defaultSize={50} minSize={25}>
             <div className="h-full p-4 overflow-hidden">
               <Tabs defaultValue="notes" className="h-full flex flex-col">
-                <TabsList className="mb-4 grid grid-cols-2">
+                <TabsList className="mb-4 grid grid-cols-1">
                   <TabsTrigger value="notes" className="flex items-center gap-1">
                     <Save className="h-4 w-4" />
-                    Notes
-                  </TabsTrigger>
-                  <TabsTrigger value="transcript" className="flex items-center gap-1">
-                    <FileText className="h-4 w-4" />
-                    Transcript
+                    Session Notes & Actions
                   </TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="notes" className="flex-1 overflow-hidden">
                   <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
-                </TabsContent>
-                
-                <TabsContent value="transcript" className="flex-1 overflow-hidden">
-                  {/* Teams meeting must be type="teams" to show transcript */}
-                  {session.meetingType === 'teams' ? (
-                    <TranscriptViewer sessionId={parseInt(sessionId || "0")} />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-full text-center p-4">
-                      <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-                      <h3 className="text-lg font-medium mb-2">Transcript Not Available</h3>
-                      <p className="text-muted-foreground">
-                        Automatic transcript capture is only available for Microsoft Teams meetings.
-                      </p>
-                    </div>
-                  )}
                 </TabsContent>
               </Tabs>
             </div>
