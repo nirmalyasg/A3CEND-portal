@@ -81,11 +81,15 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
   // User info object compatible with both JitsiMeeting and JaaSMeeting
   // Making sure email is always present to satisfy type requirements
-  const userInfo: JitsiUserInfo = { 
+  const userInfo = { 
     displayName, 
     // Provide a default email if the displayName is not an email
     email: displayName.includes('@') ? displayName : `${displayName.toLowerCase().replace(/\s+/g, '.')}@example.com`
-  };
+  } as const;
+  
+  // Log information about the environment variables (without revealing their values)
+  console.log(`JaaS App ID available: ${Boolean(jaasAppId)}`);
+  console.log(`JaaS JWT available: ${Boolean(jwt)}`);
 
   // Define the spinner component
   const spinner: JitsiSpinner = (
