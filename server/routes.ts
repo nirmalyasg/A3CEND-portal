@@ -95,8 +95,7 @@ export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
   app.use(fileUpload({
     limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max file size
-    useTempFiles: true,
-    tempFileDir: '/tmp/',
+    useTempFiles: false, // Keep files in memory for better handling
     abortOnLimit: true,
     debug: true,
     safeFileNames: true,
@@ -1331,12 +1330,16 @@ export function registerRoutes(app: Express): Server {
         size: uploadedFile.size,
         mimetype: uploadedFile.mimetype,
         hasData: !!uploadedFile.data,
-        dataLength: uploadedFile.data ? uploadedFile.data.length : 0
+        dataLength: uploadedFile.data ? uploadedFile.data.length : 0,
+        isTempFile: !!uploadedFile.tempFilePath
       });
+      
+      // Ensure we have the file data as a buffer
+      let fileBuffer = uploadedFile.data;
       
       // Upload to S3 (reusing the course content upload utility with a different prefix)
       const { fileKey, url } = await uploadCourseContent(
-        uploadedFile.data,
+        fileBuffer,
         fileName,
         uploadedFile.mimetype,
         `coach-profiles/${coachId}/`
