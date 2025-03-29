@@ -7,7 +7,10 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Save, Video, ArrowLeft, Copy, FileText } from "lucide-react";
+import { 
+  Loader2, Save, Video, ArrowLeft, Copy, FileText, 
+  Calendar as CalendarIcon, Clock, Maximize2, FileEdit
+} from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -240,7 +243,7 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center flex-wrap">
                     <Avatar className="h-5 w-5 mr-1.5">
-                      <AvatarImage src={note.author?.photoUrl || undefined} alt={note.author?.displayName || 'User'} />
+                      <AvatarImage src={note.author?.profileImage || undefined} alt={note.author?.displayName || 'User'} />
                       <AvatarFallback className="text-xs">{getInitials(note.author?.displayName || 'User')}</AvatarFallback>
                     </Avatar>
                     <span className="text-xs font-medium">{note.author?.displayName || 'Unknown'}</span>
@@ -504,115 +507,156 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-4 h-[calc(100vh-4rem)] overflow-hidden">
-        <div className="flex items-center justify-between mb-4">
+      <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col bg-muted/5">
+        {/* Header with session info */}
+        <div className="flex items-center justify-between p-4 bg-white border-b shadow-sm">
           <div className="flex items-center">
-            <Button asChild variant="outline" size="sm" className="mr-4">
+            <Button asChild variant="ghost" size="sm" className="mr-4 rounded-full">
               <Link to="/coaching/sessions">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Sessions
+                Back
               </Link>
             </Button>
-            <h1 className="text-xl font-bold">Coaching Session</h1>
-            {session.topic && <span className="ml-2 text-muted-foreground">({session.topic})</span>}
+            <div className="flex flex-col">
+              <h1 className="text-xl font-bold flex items-center">
+                {session.topic || 'Coaching Session'}
+                <div className="ml-3 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                  Session #{sessionId}
+                </div>
+              </h1>
+              <div className="text-sm text-muted-foreground flex items-center mt-1">
+                <CalendarIcon className="h-3.5 w-3.5 mr-1.5" />
+                {format(new Date(session.scheduledAt), "PPP p")}
+                <Clock className="h-3.5 w-3.5 ml-3 mr-1.5" />
+                {session.duration} minutes
+              </div>
+            </div>
           </div>
-          <div className="text-sm text-muted-foreground">
-            {format(new Date(session.scheduledAt), "PPP p")} • {session.duration} minutes
+          <div className="flex items-center gap-2">
+            {user && (
+              <div className="flex items-center bg-muted/10 px-3 py-1 rounded-full">
+                <Avatar className="h-6 w-6 mr-2">
+                  <AvatarImage src={user?.profileImage || undefined} alt={user?.displayName || 'User'} />
+                  <AvatarFallback>{getInitials(user?.displayName || 'User')}</AvatarFallback>
+                </Avatar>
+                <span className="text-sm">{user?.displayName || user?.email || 'User'}</span>
+              </div>
+            )}
           </div>
         </div>
 
-        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-8rem)] overflow-hidden">
-          {/* Meeting panel */}
-          <ResizablePanel defaultSize={60} minSize={40}>
-            <div className="h-full relative overflow-hidden rounded-md border border-gray-200 bg-background">
-              {/* Splash screen */}
-              {showSplash && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50 z-10">
-                  <Video className="h-12 w-12 text-primary mb-4 animate-pulse" />
-                  <h2 className="text-xl font-semibold mb-2">Preparing Your Meeting</h2>
-                  <p className="text-muted-foreground">
-                    {session.meetingType === 'jitsi' 
-                      ? 'Setting up Jitsi Meeting...' 
-                      : session.meetingType === 'teams'
-                      ? 'Connecting to Microsoft Teams...'
-                      : 'Connecting to your meeting...'}
-                  </p>
-                </div>
-              )}
+        {/* Main content area */}
+        <div className="flex-grow overflow-hidden">
+          <ResizablePanelGroup direction="horizontal" className="h-full">
+            {/* Meeting panel */}
+            <ResizablePanel defaultSize={60} minSize={40}>
+              <div className="h-full relative overflow-hidden bg-background border-r">
+                {/* Splash screen */}
+                {showSplash && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-background to-muted/20 z-10">
+                    <div className="relative w-16 h-16 mb-4">
+                      <Video className="h-16 w-16 text-primary absolute top-0 left-0 animate-pulse opacity-70" />
+                      <Loader2 className="h-16 w-16 text-primary animate-spin absolute top-0 left-0" />
+                    </div>
+                    <h2 className="text-xl font-semibold mb-2">Preparing Your Meeting</h2>
+                    <p className="text-muted-foreground">
+                      {session.meetingType === 'jitsi' 
+                        ? 'Setting up Jitsi Meet video conference...' 
+                        : session.meetingType === 'teams'
+                        ? 'Connecting to Microsoft Teams meeting...'
+                        : 'Connecting to your meeting...'}
+                    </p>
+                  </div>
+                )}
 
-              {/* Meeting Component */}
-              {showSplash ? (
-                null  // Splash screen is shown separately
-              ) : session.meetingType === 'jitsi' ? (
-                <div className="h-full flex flex-col">
-                  <div className="p-2 bg-muted/30 border-b flex items-center justify-between">
-                    <h3 className="text-sm font-medium flex items-center">
-                      <Video className="h-4 w-4 mr-2 text-primary" />
-                      Active Meeting: Session {sessionId}
-                    </h3>
-                    <div className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
-                      Live
+                {/* Meeting Component */}
+                {showSplash ? (
+                  null  // Splash screen is shown separately
+                ) : session.meetingType === 'jitsi' ? (
+                  <div className="h-full flex flex-col">
+                    <div className="py-2 px-4 bg-background border-b flex items-center justify-between">
+                      <h3 className="text-sm font-medium flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></div>
+                        <Video className="h-4 w-4 mr-2 text-primary" />
+                        Active Meeting
+                      </h3>
+                      <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
+                          <Maximize2 className="h-4 w-4" />
+                          <span className="sr-only">Fullscreen</span>
+                        </Button>
+                        <div className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
+                          Live
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex-grow relative">
+                      <JitsiMeeting 
+                        sessionId={parseInt(sessionId || "0")}
+                        roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
+                        displayName={user?.displayName || user?.email || 'User'}
+                        onClose={() => console.log("Jitsi meeting ended")}
+                        height="calc(100vh - 10rem)"
+                      />
                     </div>
                   </div>
-                  <div className="flex-grow">
-                    <JitsiMeeting 
-                      sessionId={parseInt(sessionId || "0")}
-                      roomName={`coaching-session-${sessionId}-${session.coachId}-${session.userId}`}
-                      displayName={user?.displayName || user?.email || 'User'}
-                      onClose={() => console.log("Jitsi meeting ended")}
-                      height="calc(100vh - 10rem)"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="h-full flex flex-col">
-                  <div className="p-2 bg-muted/30 border-b flex items-center justify-between">
-                    <h3 className="text-sm font-medium flex items-center">
-                      <Video className="h-4 w-4 mr-2 text-primary" />
-                      Microsoft Teams Meeting: {session.topic || 'Coaching Session'}
-                    </h3>
-                    <div className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                      Teams
+                ) : (
+                  <div className="h-full flex flex-col">
+                    <div className="py-2 px-4 bg-background border-b flex items-center justify-between">
+                      <h3 className="text-sm font-medium flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-blue-500 mr-2 animate-pulse"></div>
+                        <Video className="h-4 w-4 mr-2 text-primary" />
+                        Microsoft Teams Meeting
+                      </h3>
+                      <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full">
+                          <Maximize2 className="h-4 w-4" />
+                          <span className="sr-only">Fullscreen</span>
+                        </Button>
+                        <div className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                          Teams
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex-grow">
+                      <EmbeddedTeamsMeeting 
+                        meetingUrl={session.meetingUrl || ''}
+                        sessionId={parseInt(sessionId || "0")}
+                        userId={user?.id || 0}
+                        sessionDetails={{
+                          title: session.topic || 'Coaching Session',
+                          scheduledAt: session.scheduledAt,
+                          duration: session.duration,
+                          coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
+                        }}
+                      />
                     </div>
                   </div>
-                  <div className="flex-grow">
-                    <EmbeddedTeamsMeeting 
-                      meetingUrl={session.meetingUrl || ''}
-                      sessionId={parseInt(sessionId || "0")}
-                      userId={user?.id || 0}
-                      sessionDetails={{
-                        title: session.topic || 'Coaching Session',
-                        scheduledAt: session.scheduledAt,
-                        duration: session.duration,
-                        coach: { name: 'Coach' } // Using a placeholder since coach details might not be available directly
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          </ResizablePanel>
+                )}
+              </div>
+            </ResizablePanel>
 
-          <ResizableHandle withHandle />
+            <ResizableHandle className="bg-muted/20 hover:bg-primary/20 transition-colors" withHandle />
 
-          {/* Notes and Transcript panel */}
-          <ResizablePanel defaultSize={40} minSize={30}>
-            <div className="h-full overflow-hidden border-l">
-              <Tabs defaultValue="notes" className="h-full flex flex-col">
-                <TabsList className="px-4 pt-2 bg-muted/30 border-b">
-                  <TabsTrigger value="notes" className="flex items-center gap-1">
-                    <Save className="h-4 w-4" />
-                    Session Notes & Actions
-                  </TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="notes" className="flex-1 overflow-hidden p-0">
-                  <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
-                </TabsContent>
-              </Tabs>
-            </div>
-          </ResizablePanel>
-        </ResizablePanelGroup>
+            {/* Notes and Transcript panel */}
+            <ResizablePanel defaultSize={40} minSize={30}>
+              <div className="h-full overflow-hidden bg-background">
+                <Tabs defaultValue="notes" className="h-full flex flex-col">
+                  <TabsList className="px-4 pt-2 bg-background border-b shadow-sm flex justify-start w-full">
+                    <TabsTrigger value="notes" className="flex items-center gap-1 px-4">
+                      <FileEdit className="h-4 w-4" />
+                      <span>Session Notes</span>
+                    </TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="notes" className="flex-1 overflow-hidden p-0">
+                    <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
+                  </TabsContent>
+                </Tabs>
+              </div>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </div>
       </div>
     </DashboardLayout>
   );
