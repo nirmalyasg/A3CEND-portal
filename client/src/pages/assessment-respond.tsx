@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useLocation, useRoute } from "wouter";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,10 +33,16 @@ const responseSchema = z.object({
 
 type ResponseFormValues = z.infer<typeof responseSchema>;
 
-export default function AssessmentRespondPage() {
-  const { token } = useParams<{ token: string }>();
+interface AssessmentRespondPageProps {
+  params: {
+    token: string;
+  };
+}
+
+export default function AssessmentRespondPage({ params }: AssessmentRespondPageProps) {
+  const token = params?.token;
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [assessmentData, setAssessmentData] = useState<any>(null);

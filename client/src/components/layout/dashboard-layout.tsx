@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "wouter";
 import {
   Home,
   BookOpen,
@@ -220,21 +220,21 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
 
 // Main navigation menu item component
 const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
-  const location = useLocation();
-  const isActive = location.pathname === item.to || 
-                  (item.to !== '/' && location.pathname.startsWith(item.to));
+  const [location] = useLocation();
+  const isActive = location === item.to || 
+                  (item.to !== '/' && location.startsWith(item.to));
   const hasSubItems = item.items && item.items.length > 0;
   const [isOpen, setIsOpen] = useState(isActive);
   
   // Expand the menu if a child item is active
   useEffect(() => {
     if (hasSubItems && item.items?.some(subItem => 
-      location.pathname === subItem.to || 
-      (subItem.to !== '/' && location.pathname.startsWith(subItem.to))
+      location === subItem.to || 
+      (subItem.to !== '/' && location.startsWith(subItem.to))
     )) {
       setIsOpen(true);
     }
-  }, [location.pathname, hasSubItems, item.items]);
+  }, [location, hasSubItems, item.items]);
   
   if (hasSubItems) {
     return (
@@ -386,7 +386,7 @@ export default function DashboardLayout({
   isToggling
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
-  const location = useLocation();
+  const [location] = useLocation();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   
   // Get navigation configuration based on user role
@@ -407,12 +407,12 @@ export default function DashboardLayout({
     return "dashboard"; // Default to dashboard if no match found
   };
   
-  const [activeSection, setActiveSection] = useState(getActiveSectionFromPath(location.pathname));
+  const [activeSection, setActiveSection] = useState(getActiveSectionFromPath(location));
   
   // Update active section when route changes
   useEffect(() => {
-    setActiveSection(getActiveSectionFromPath(location.pathname));
-  }, [location.pathname]);
+    setActiveSection(getActiveSectionFromPath(location));
+  }, [location]);
   
   const handleLogout = async () => {
     try {
