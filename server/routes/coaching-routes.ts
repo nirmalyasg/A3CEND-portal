@@ -21,40 +21,52 @@ coachingRouter.get('/', requireAuth, async (req: Request, res: Response) => {
       });
     }
 
-    // First, get just the coaching sessions without relations
-    const sessions = await db.select()
-      .from(coachingSessions)
-      .where(eq(coachingSessions.userId, userId));
-    
-    if (!sessions || sessions.length === 0) {
+    // Use a direct SQL query to fetch sessions and join with coaches
+    // This avoids any ORM-related complexities that might be causing issues
+    const result = await db.execute(sql`
+      SELECT 
+        cs.*,
+        c.id as coach_id,
+        c.name as coach_name,
+        c.userId as coach_user_id
+      FROM coaching_sessions cs
+      LEFT JOIN coaches c ON cs.coachId = c.id
+      WHERE cs.userId = ${userId}
+      ORDER BY cs.scheduledAt DESC
+    `);
+
+    // If no sessions found, return an empty array
+    if (!result.rows || result.rows.length === 0) {
       return res.json({
         success: true,
         data: []
       });
     }
-
-    // Get all coach IDs from the sessions
-    const coachIds = sessions.map(session => session.coachId);
     
-    // Fetch coaches and their associated users in separate queries
-    const coachesData = coachIds.length > 0 ? 
-      await db.select().from(coaches).where(eq(coaches.id, coachIds[0])) : []; // Just fetch the first one for simplicity
-      
-    // Since we don't have nested user data, fake it for now
-    const formattedSessions = sessions.map(session => {
-      const coach = coachesData.find(c => c.id === session.coachId) || { 
-        id: session.coachId,
-        name: "Coach",
-        userId: 1
-      };
-      
+    // Format the sessions with proper structure
+    const formattedSessions = result.rows.map(row => {
       return {
-        ...session,
+        id: row.id,
+        userId: row.userId,
+        coachId: row.coachId,
+        scheduledAt: row.scheduledAt,
+        duration: row.duration,
+        status: row.status,
+        notes: row.notes,
+        topic: row.topic,
+        meetingType: row.meetingType,
+        meetingUrl: row.meetingUrl,
+        calendarInviteSent: row.calendarInviteSent,
+        meetingNeedsUpdate: row.meetingNeedsUpdate,
+        createdAt: row.createdAt,
+        // Add the coach information
         coach: {
-          ...coach,
+          id: row.coach_id || row.coachId,
+          name: row.coach_name || "Coach",
+          userId: row.coach_user_id || 1,
           user: {
-            id: coach.userId,
-            displayName: coach.name
+            id: row.coach_user_id || 1,
+            displayName: row.coach_name || "Coach"
           }
         }
       };

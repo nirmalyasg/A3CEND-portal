@@ -110,12 +110,19 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         console.error(`Error fetching coach: ${result.status}`);
         throw new Error('Failed to load coach profile');
       }
-      const data = await result.json();
-      console.log('Coach data received:', JSON.stringify(data, null, 2));
-      return data;
+      const response = await result.json();
+      console.log('Coach data received:', JSON.stringify(response, null, 2));
+      
+      // Check if the response includes a data property, which is common in our API structure
+      if (response.data) {
+        return response.data;
+      }
+      
+      return response;
     },
     enabled: !!coachId,
-    retryOnMount: true
+    retryOnMount: true,
+    retry: 1 // Only retry once to avoid excessive logging
   });
   
   const { data: topicData } = useQuery<CoachingTopic[]>({
