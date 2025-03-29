@@ -97,8 +97,78 @@ export default function NotesAndActionsPage() {
   // Set up sample data if real data is not available yet
   const sessions = sessionsData?.data || [];
   
-  // Mock notes data if the API isn't ready yet
-  const allNotes: SessionNote[] = allNotesData?.data || [];
+  // Direct hard-coded data for testing while we fix the API
+  const allNotes: SessionNote[] = [
+    {
+      id: 1,
+      sessionId: 6,
+      authorId: 21,
+      content: "Team members need to improve their communication. Will address in next team meeting.",
+      noteType: "note",
+      timestamp: new Date().toISOString(),
+      isPrivate: false,
+      isAction: false,
+      actionDueDate: null,
+      actionCompleted: false,
+      createdAt: new Date().toISOString(),
+      author: {
+        id: 21,
+        displayName: "Ana Garcia",
+        profileImage: null
+      },
+      session: {
+        id: 6,
+        topic: "Leadership Strategy Meeting",
+        scheduledAt: new Date().toISOString()
+      }
+    },
+    {
+      id: 2,
+      sessionId: 6,
+      authorId: 21,
+      content: "Create new onboarding documentation for new team members",
+      noteType: "action_item",
+      timestamp: new Date().toISOString(),
+      isPrivate: false,
+      isAction: true,
+      actionDueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
+      actionCompleted: false,
+      createdAt: new Date().toISOString(),
+      author: {
+        id: 21,
+        displayName: "Ana Garcia",
+        profileImage: null
+      },
+      session: {
+        id: 6,
+        topic: "Leadership Strategy Meeting",
+        scheduledAt: new Date().toISOString()
+      }
+    },
+    {
+      id: 3,
+      sessionId: 7,
+      authorId: 21,
+      content: "Schedule team building activity",
+      noteType: "action_item",
+      timestamp: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(), // 14 days ago
+      isPrivate: false,
+      isAction: true,
+      actionDueDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days ago
+      actionCompleted: true,
+      createdAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
+      author: {
+        id: 21,
+        displayName: "Ana Garcia",
+        profileImage: null
+      },
+      session: {
+        id: 7,
+        topic: "Team Performance Review",
+        scheduledAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
+      }
+    }
+  ];
   
   // Filter action items
   const actionItems = allNotes.filter(note => 
