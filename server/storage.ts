@@ -818,34 +818,76 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Getting coach with ID: ${id}`);
       
-      const result = await db.execute(`
-        SELECT 
-          id, 
-          user_id, 
-          name, 
-          email, 
-          bio, 
-          brief_profile, 
-          linkedin_profile, 
-          expertise_areas, 
-          languages, 
-          location, 
-          profile_image, 
-          availability, 
-          is_active, 
-          created_at, 
-          currency,
-          certifications
-        FROM coaches
-        WHERE id = $1
-      `, [id]);
+      // First try using drizzle's query builder
+      try {
+        const result = await db.query.coaches.findFirst({
+          where: eq(coaches.id, id)
+        });
+        
+        if (result) {
+          console.log(`[Storage] Found coach: ${result.name}`);
+          
+          // Convert drizzle result object to our Coach type
+          return {
+            id: result.id,
+            userId: result.userId,
+            name: result.name,
+            email: result.email || '',
+            bio: result.bio || '',
+            briefProfile: result.briefProfile || '',
+            linkedinProfile: result.linkedinProfile || '',
+            location: result.location || '',
+            profileImage: result.profileImage || null,
+            isActive: result.isActive !== false,
+            createdAt: result.createdAt || null,
+            currency: result.currency || 'USD',
+            availability: typeof result.availability === 'object' ? result.availability : 
+                        (typeof result.availability === 'string' ? JSON.parse(result.availability) : 
+                        { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
+            certifications: typeof result.certifications === 'object' ? result.certifications : 
+                          (typeof result.certifications === 'string' ? JSON.parse(result.certifications) : []),
+            expertiseAreas: typeof result.expertiseAreas === 'object' ? result.expertiseAreas : 
+                          (typeof result.expertiseAreas === 'string' ? JSON.parse(result.expertiseAreas) : []),
+            languages: typeof result.languages === 'object' ? result.languages : 
+                      (typeof result.languages === 'string' ? JSON.parse(result.languages) : [])
+          };
+        }
+      } catch (drizzleError) {
+        console.warn(`[Storage] Error in drizzle query for coach ${id}:`, drizzleError);
+      }
       
-      if (!result || !Array.isArray(result) || result.length === 0) {
+      // Fallback to raw SQL query if drizzle query fails
+      const result = await db.execute({
+        text: `
+          SELECT 
+            id, 
+            user_id, 
+            name, 
+            email, 
+            bio, 
+            brief_profile, 
+            linkedin_profile, 
+            expertise_areas, 
+            languages, 
+            location, 
+            profile_image, 
+            availability, 
+            is_active, 
+            created_at, 
+            currency,
+            certifications
+          FROM coaches
+          WHERE id = $1
+        `,
+        values: [id]
+      });
+      
+      if (!result || !result.rows || result.rows.length === 0) {
         console.log(`[Storage] No coach found with ID: ${id}`);
         return undefined;
       }
       
-      const coach = result[0];
+      const coach = result.rows[0];
       console.log(`[Storage] Found coach: ${coach.name}`);
       
       // Convert snake_case to camelCase for consistency
@@ -1000,10 +1042,91 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Updating coach with ID: ${id}`);
       
-      // Create an update object that maps the camelCase fields to snake_case for DB
+      // First try using drizzle's query builder
+      try {
+        // Create an update object with camelCase for drizzle
+        const updateObj: Partial<typeof coaches.$inferInsert> = {};
+        
+        // Map camelCase fields to drizzle fields
+        if (data.name !== undefined) updateObj.name = data.name;
+        if (data.email !== undefined) updateObj.email = data.email;
+        if (data.bio !== undefined) updateObj.bio = data.bio;
+        if (data.location !== undefined) updateObj.location = data.location;
+        if (data.profileImage !== undefined) updateObj.profileImage = data.profileImage;
+        if (data.isActive !== undefined) updateObj.isActive = data.isActive;
+        if (data.currency !== undefined) updateObj.currency = data.currency;
+        if (data.briefProfile !== undefined) updateObj.briefProfile = data.briefProfile;
+        if (data.linkedinProfile !== undefined) updateObj.linkedinProfile = data.linkedinProfile;
+        
+        // Handle complex objects and arrays
+        if (data.certifications !== undefined) {
+          updateObj.certifications = Array.isArray(data.certifications) 
+            ? data.certifications 
+            : (data.certifications ? [data.certifications] : []);
+        }
+        
+        if (data.expertiseAreas !== undefined) {
+          updateObj.expertiseAreas = Array.isArray(data.expertiseAreas) 
+            ? data.expertiseAreas 
+            : (data.expertiseAreas ? [data.expertiseAreas] : []);
+        }
+        
+        if (data.languages !== undefined) {
+          updateObj.languages = Array.isArray(data.languages) 
+            ? data.languages 
+            : (data.languages ? [data.languages] : []);
+        }
+        
+        if (data.availability !== undefined) {
+          updateObj.availability = data.availability;
+        }
+        
+        console.log(`[Storage] Drizzle update object: ${JSON.stringify(updateObj)}`);
+        
+        // Execute drizzle update
+        const result = await db.update(coaches)
+          .set(updateObj)
+          .where(eq(coaches.id, id))
+          .returning();
+        
+        if (result && result.length > 0) {
+          const coach = result[0];
+          console.log(`[Storage] Successfully updated coach: ${coach.name}`);
+          
+          // Convert drizzle result to our Coach type
+          return {
+            id: coach.id,
+            userId: coach.userId,
+            name: coach.name,
+            email: coach.email || '',
+            bio: coach.bio || '',
+            briefProfile: coach.briefProfile || '',
+            linkedinProfile: coach.linkedinProfile || '',
+            location: coach.location || '',
+            profileImage: coach.profileImage || null,
+            isActive: coach.isActive !== false,
+            createdAt: coach.createdAt || null,
+            currency: coach.currency || 'USD',
+            availability: typeof coach.availability === 'object' ? coach.availability : 
+                        (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
+                        { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
+            certifications: typeof coach.certifications === 'object' ? coach.certifications : 
+                          (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
+            expertiseAreas: typeof coach.expertiseAreas === 'object' ? coach.expertiseAreas : 
+                          (typeof coach.expertiseAreas === 'string' ? JSON.parse(coach.expertiseAreas) : []),
+            languages: typeof coach.languages === 'object' ? coach.languages : 
+                      (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
+          };
+        }
+      } catch (drizzleError) {
+        console.warn(`[Storage] Error in drizzle update for coach ${id}:`, drizzleError);
+      }
+      
+      // Fallback to raw SQL query approach
+      // Create a snake_case update object for SQL
       const updateObj: Record<string, any> = {};
       
-      // Handle basic fields
+      // Map camelCase fields to snake_case for raw SQL
       if (data.name !== undefined) updateObj.name = data.name;
       if (data.email !== undefined) updateObj.email = data.email;
       if (data.bio !== undefined) updateObj.bio = data.bio;
@@ -1037,25 +1160,29 @@ export class DatabaseStorage implements IStorage {
         updateObj.availability = data.availability;
       }
       
-      console.log(`[Storage] Update object: ${JSON.stringify(updateObj)}`);
+      console.log(`[Storage] SQL update object: ${JSON.stringify(updateObj)}`);
       
-      // Execute the update query
-      const result = await db.execute(`
-        UPDATE coaches
-        SET ${Object.keys(updateObj).map(key => `${key} = $${key}`).join(', ')}
-        WHERE id = $id
-        RETURNING *
-      `, { 
-        ...updateObj,
-        id 
+      // Build SQL query with properly prepared parameters
+      const setClause = Object.keys(updateObj).map((key, index) => `${key} = $${index + 1}`).join(', ');
+      const values = Object.values(updateObj);
+      
+      // Execute the update query with proper parameterization
+      const result = await db.execute({
+        text: `
+          UPDATE coaches
+          SET ${setClause}
+          WHERE id = $${values.length + 1}
+          RETURNING *
+        `,
+        values: [...values, id]
       });
       
-      if (!result || !Array.isArray(result) || result.length === 0) {
+      if (!result || !result.rows || result.rows.length === 0) {
         console.log(`[Storage] Failed to update coach with ID: ${id}`);
         throw new Error(`Coach with ID ${id} not found or update failed`);
       }
       
-      const coach = result[0];
+      const coach = result.rows[0];
       console.log(`[Storage] Successfully updated coach: ${coach.name}`);
       
       // Convert snake_case to camelCase for consistency
@@ -1092,23 +1219,63 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log(`[Storage] Updating coach profile image with ID: ${id}`);
       
-      // Execute the update query
-      const result = await db.execute(`
-        UPDATE coaches
-        SET profile_image = $imageUrl
-        WHERE id = $id
-        RETURNING *
-      `, { 
-        imageUrl,
-        id 
+      // First try using drizzle's query builder
+      try {
+        const result = await db.update(coaches)
+          .set({ profileImage: imageUrl })
+          .where(eq(coaches.id, id))
+          .returning();
+        
+        if (result && result.length > 0) {
+          const coach = result[0];
+          console.log(`[Storage] Successfully updated coach profile image: ${coach.name}`);
+          
+          // Convert drizzle result to our Coach type
+          return {
+            id: coach.id,
+            userId: coach.userId,
+            name: coach.name,
+            email: coach.email || '',
+            bio: coach.bio || '',
+            briefProfile: coach.briefProfile || '',
+            linkedinProfile: coach.linkedinProfile || '',
+            location: coach.location || '',
+            profileImage: coach.profileImage || null,
+            isActive: coach.isActive !== false,
+            createdAt: coach.createdAt || null,
+            currency: coach.currency || 'USD',
+            availability: typeof coach.availability === 'object' ? coach.availability : 
+                        (typeof coach.availability === 'string' ? JSON.parse(coach.availability) : 
+                        { availabilitySlots: [], recurringAvailability: [], generalAvailability: '', timezone: 'UTC' }),
+            certifications: typeof coach.certifications === 'object' ? coach.certifications : 
+                          (typeof coach.certifications === 'string' ? JSON.parse(coach.certifications) : []),
+            expertiseAreas: typeof coach.expertiseAreas === 'object' ? coach.expertiseAreas : 
+                          (typeof coach.expertiseAreas === 'string' ? JSON.parse(coach.expertiseAreas) : []),
+            languages: typeof coach.languages === 'object' ? coach.languages : 
+                      (typeof coach.languages === 'string' ? JSON.parse(coach.languages) : [])
+          };
+        }
+      } catch (drizzleError) {
+        console.warn(`[Storage] Error in drizzle update for coach profile image ${id}:`, drizzleError);
+      }
+      
+      // Fallback to raw SQL with proper query parameterization
+      const result = await db.execute({
+        text: `
+          UPDATE coaches
+          SET profile_image = $1
+          WHERE id = $2
+          RETURNING *
+        `,
+        values: [imageUrl, id]
       });
       
-      if (!result || !Array.isArray(result) || result.length === 0) {
+      if (!result || !result.rows || result.rows.length === 0) {
         console.log(`[Storage] Failed to update coach profile image with ID: ${id}`);
         throw new Error(`Coach with ID ${id} not found or update failed`);
       }
       
-      const coach = result[0];
+      const coach = result.rows[0];
       console.log(`[Storage] Successfully updated coach profile image: ${coach.name}`);
       
       // Convert snake_case to camelCase for consistency

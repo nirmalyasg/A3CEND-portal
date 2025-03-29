@@ -1505,13 +1505,38 @@ export function registerRoutes(app: Express): Server {
   // Both PUT and PATCH endpoints for updating coach profiles
   const handleCoachUpdate = async (req: Request, res: Response) => {
     try {
-      const coachId = parseInt(req.params.id);
+      // Safely extract coach ID from params
+      const coachIdParam = req.params['id'];
+      if (!coachIdParam) {
+        return res.status(400).json({ message: "Missing coach ID parameter" });
+      }
+
+      const coachId = parseInt(coachIdParam);
+      if (isNaN(coachId)) {
+        return res.status(400).json({ message: "Invalid coach ID format" });
+      }
+
+      console.log(`[API] Updating coach with ID: ${coachId}`);
+      
+      // Get the current coach data
       const coach = await storage.getCoach(coachId);
       if (!coach) {
+        console.log(`[API] Coach not found with ID: ${coachId}`);
         return res.status(404).json({ message: "Coach not found" });
       }
       
-      const updateData = req.body;
+      // Parse request body if needed
+      let updateData = req.body;
+      if (typeof updateData === 'string') {
+        try {
+          updateData = JSON.parse(updateData);
+        } catch (parseError) {
+          console.error(`[API] Error parsing request body: ${parseError}`);
+          return res.status(400).json({ message: "Invalid request body format" });
+        }
+      }
+      
+      console.log(`[API] Update data:`, JSON.stringify(updateData, null, 2));
       
       // Handle availability data properly to ensure no data loss
       if (updateData.availability) {
@@ -1632,14 +1657,16 @@ export function registerRoutes(app: Express): Server {
         console.log("Final availability data for update:", JSON.stringify(updateData.availability, null, 2));
       }
       
+      // Update the coach profile
       const updatedCoach = await storage.updateCoach(coachId, updateData);
       
       // Log updated coach data
-      console.log("Updated coach availability:", JSON.stringify(updatedCoach.availability, null, 2));
+      console.log("[API] Coach updated successfully:", updatedCoach.id);
+      console.log("[API] Updated coach availability:", JSON.stringify(updatedCoach.availability, null, 2));
       
       res.json(updatedCoach);
     } catch (error) {
-      console.error("Error updating coach:", error);
+      console.error("[API] Error updating coach:", error);
       res.status(500).json({
         message: "Failed to update coach",
         error: error instanceof Error ? error.message : 'Unknown error'
@@ -1660,9 +1687,23 @@ export function registerRoutes(app: Express): Server {
         });
       }
       
-      const coachId = parseInt(req.params.id);
+      // Safely extract coach ID from params
+      const coachIdParam = req.params['id'];
+      if (!coachIdParam) {
+        return res.status(400).json({ message: "Missing coach ID parameter" });
+      }
+
+      const coachId = parseInt(coachIdParam);
+      if (isNaN(coachId)) {
+        return res.status(400).json({ message: "Invalid coach ID format" });
+      }
+      
+      console.log(`[API] Uploading profile image for coach with ID: ${coachId}`);
+      
+      // Verify coach exists
       const coach = await storage.getCoach(coachId);
       if (!coach) {
+        console.log(`[API] Coach not found with ID: ${coachId}`);
         return res.status(404).json({ message: "Coach not found" });
       }
       
@@ -1679,7 +1720,7 @@ export function registerRoutes(app: Express): Server {
       // Use the same S3 utility function that's used for course content
       const { uploadCourseContent } = await import("./utils/s3");
       
-      console.log("File details:", {
+      console.log("[API] File details:", {
         name: uploadedFile.name,
         size: uploadedFile.size,
         mimetype: uploadedFile.mimetype,
@@ -1699,8 +1740,12 @@ export function registerRoutes(app: Express): Server {
         `coach-profiles/${coachId}/`
       );
       
+      console.log(`[API] File uploaded successfully to S3, URL: ${url}`);
+      
       // Update the coach profile with the image URL
       const updatedCoach = await storage.updateCoachProfileImage(coachId, url);
+      
+      console.log(`[API] Coach profile image updated successfully for coach ID: ${coachId}`);
       
       res.json({
         success: true,
@@ -1708,7 +1753,7 @@ export function registerRoutes(app: Express): Server {
         message: "Profile image uploaded successfully"
       });
     } catch (error) {
-      console.error("Error uploading coach profile image:", error);
+      console.error("[API] Error uploading coach profile image:", error);
       res.status(500).json({
         message: "Failed to upload profile image",
         error: error instanceof Error ? error.message : 'Unknown error'
