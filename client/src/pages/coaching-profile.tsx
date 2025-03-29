@@ -111,7 +111,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         throw new Error('Failed to load coach profile');
       }
       const data = await result.json();
-      console.log('Coach data received:', data);
+      console.log('Coach data received:', JSON.stringify(data, null, 2));
       return data;
     },
     enabled: !!coachId,
@@ -548,9 +548,9 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <div className="relative">
-                <Avatar className="h-20 w-20">
+                <Avatar className="h-20 w-20 border-2 border-primary/20">
                   <AvatarImage 
-                    src={coach.profileImage ? coach.profileImage : undefined} 
+                    src={coach.profileImage || ''} 
                     alt={coach.name || 'Coach'} 
                   />
                   <AvatarFallback>{coach.name ? coach.name.split(' ').map(n => n[0]).join('') : 'C'}</AvatarFallback>
@@ -1357,12 +1357,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         <p className="font-medium">{coach?.location || "Location not specified"}</p>
                       </div>
                       
-                      {user?.isAdmin && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">Email</p>
-                          <p className="font-medium">{coach?.email || "Email not available"}</p>
-                        </div>
-                      )}
+
                     </CardContent>
                   </Card>
                   
