@@ -133,7 +133,21 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
       setIsMeetingActive(true);
       setConfirmDialogOpen(false);
       
+      // Load the Teams meeting in the iframe
       console.log("Teams meeting embedded in iframe");
+      
+      // Force a small timeout to ensure the UI updates before attempting to load the iframe
+      setTimeout(() => {
+        try {
+          // Try to focus the iframe to improve user experience
+          const iframe = document.querySelector('.teams-iframe') as HTMLIFrameElement;
+          if (iframe) {
+            iframe.focus();
+          }
+        } catch (e) {
+          console.error("Error focusing iframe:", e);
+        }
+      }, 500);
     }
   };
 
@@ -232,9 +246,10 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
               <div className="h-full flex flex-col">
                 <iframe 
                   src={meetingUrl}
-                  className="w-full h-full border-none"
-                  allow="camera; microphone; fullscreen; display-capture; autoplay"
-                  sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
+                  className="w-full h-full border-none teams-iframe"
+                  allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-read; clipboard-write; cross-origin-isolated"
+                  sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-storage-access-by-user-activation"
+                  referrerPolicy="origin"
                 ></iframe>
               </div>
             ) : (
