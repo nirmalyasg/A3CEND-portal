@@ -1,7 +1,7 @@
 import { Express, Request, Response } from "express";
 import { db } from "../db";
 import { sessionNotes, users, insertSessionNoteSchema } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 export function registerSessionNotesRoutes(app: Express) {
   // Get notes for a specific coaching session
@@ -14,27 +14,40 @@ export function registerSessionNotesRoutes(app: Express) {
         return res.status(401).json({ success: false, message: "Unauthorized" });
       }
 
-      // Get all notes for this session, with author information
-      const notes = await db
-        .select({
-          id: sessionNotes.id,
-          sessionId: sessionNotes.sessionId,
-          authorId: sessionNotes.authorId,
-          content: sessionNotes.content,
-          timestamp: sessionNotes.timestamp,
-          isPrivate: sessionNotes.isPrivate,
-          createdAt: sessionNotes.createdAt,
-          author: {
-            id: users.id,
-            displayName: users.displayName,
-            // @ts-ignore - photoUrl exists in schema
-            photoUrl: users.photoUrl
-          }
-        })
-        .from(sessionNotes)
-        .leftJoin(users, eq(sessionNotes.authorId, users.id))
-        .where(eq(sessionNotes.sessionId, parseInt(sessionId, 10)))
-        .orderBy(sessionNotes.timestamp);
+      // Use raw SQL to avoid ORM issues
+      const result = await db.execute(sql`
+        SELECT 
+          sn.id,
+          sn.session_id as "sessionId",
+          sn.author_id as "authorId",
+          sn.content,
+          sn.timestamp,
+          sn.is_private as "isPrivate",
+          sn.created_at as "createdAt",
+          u.id as "author_id",
+          u.display_name as "author_displayName",
+          u.profile_image as "author_profileImage"
+        FROM session_notes sn
+        LEFT JOIN users u ON sn.author_id = u.id
+        WHERE sn.session_id = ${parseInt(sessionId, 10)}
+        ORDER BY sn.timestamp
+      `);
+      
+      // Format notes with proper structure
+      const notes = result.rows.map(row => ({
+        id: row.id,
+        sessionId: row.sessionId,
+        authorId: row.authorId,
+        content: row.content,
+        timestamp: row.timestamp,
+        isPrivate: row.isPrivate,
+        createdAt: row.createdAt,
+        author: {
+          id: row.author_id,
+          displayName: row.author_displayName,
+          profileImage: row.author_profileImage
+        }
+      }));
 
       // Return the notes
       return res.json({
@@ -71,22 +84,54 @@ export function registerSessionNotesRoutes(app: Express) {
         });
       }
 
-      // Parse the timestamps properly
-      const noteData = {
-        ...validationResult.data,
-        sessionId: parseInt(sessionId, 10),
-        // @ts-ignore - User is added by authentication middleware
-        authorId: req.user.id,
-        timestamp: new Date(validationResult.data.timestamp)
-      };
+      // Parse the input data
+      const sessionIdNum = parseInt(sessionId, 10);
+      const authorId = req.user.id;
+      const content = validationResult.data.content;
+      const timestamp = new Date(validationResult.data.timestamp);
+      const isPrivate = validationResult.data.isPrivate || false;
 
-      // Insert the note into the database
-      const newNote = await db.insert(sessionNotes).values(noteData).returning();
+      // Insert the note using raw SQL to avoid ORM issues
+      const result = await db.execute(sql`
+        INSERT INTO session_notes (
+          session_id, 
+          author_id, 
+          content, 
+          timestamp, 
+          is_private, 
+          created_at
+        ) VALUES (
+          ${sessionIdNum}, 
+          ${authorId}, 
+          ${content}, 
+          ${timestamp}, 
+          ${isPrivate}, 
+          NOW()
+        ) 
+        RETURNING 
+          id, 
+          session_id as "sessionId", 
+          author_id as "authorId", 
+          content, 
+          timestamp, 
+          is_private as "isPrivate", 
+          created_at as "createdAt"
+      `);
+      
+      // Get the newly inserted note from the result
+      const newNote = result.rows.length > 0 ? result.rows[0] : null;
+      
+      if (!newNote) {
+        return res.status(500).json({
+          success: false,
+          message: "Failed to create note - no data returned"
+        });
+      }
 
       // Return the created note
       return res.status(201).json({
         success: true,
-        data: newNote[0]
+        data: newNote
       });
     } catch (error) {
       console.error("Error creating session note:", error);
@@ -108,33 +153,39 @@ export function registerSessionNotesRoutes(app: Express) {
         return res.status(401).json({ success: false, message: "Unauthorized" });
       }
 
-      // Get the note to check ownership
-      const note = await db
-        .select()
-        .from(sessionNotes)
-        .where(eq(sessionNotes.id, parseInt(noteId, 10)))
-        .limit(1);
+      // Get the note to check ownership using raw SQL
+      const noteResult = await db.execute(sql`
+        SELECT 
+          id,
+          author_id as "authorId"
+        FROM session_notes
+        WHERE id = ${parseInt(noteId, 10)}
+        LIMIT 1
+      `);
 
-      if (note.length === 0) {
+      if (noteResult.rows.length === 0) {
         return res.status(404).json({
           success: false,
           message: "Note not found"
         });
       }
 
+      const note = noteResult.rows[0];
+      
       // Only allow deletion if user is the author or an admin
       // @ts-ignore - User is added by authentication middleware
-      if (note[0].authorId !== req.user.id && !req.user.isAdmin) {
+      if (note.authorId !== req.user.id && !req.user.isAdmin) {
         return res.status(403).json({
           success: false,
           message: "You don't have permission to delete this note"
         });
       }
 
-      // Delete the note
-      await db
-        .delete(sessionNotes)
-        .where(eq(sessionNotes.id, parseInt(noteId, 10)));
+      // Delete the note using raw SQL
+      await db.execute(sql`
+        DELETE FROM session_notes
+        WHERE id = ${parseInt(noteId, 10)}
+      `);
 
       return res.json({
         success: true,
