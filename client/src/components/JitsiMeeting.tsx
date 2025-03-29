@@ -238,13 +238,24 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
     
     // After saving transcript (or trying to), proceed with closing
-    if (typeof onClose === 'function') {
-      onClose();
-    } else {
-      console.error('onClose is not a function');
-      // If we can't close properly, show a message
-      setHasError(true);
-      setErrorMessage('Meeting ended but unable to close. Please return to dashboard manually.');
+    try {
+      if (typeof onClose === 'function') {
+        onClose();
+      } else {
+        throw new Error('onClose is not a function');
+      }
+    } catch (error) {
+      console.error('Error in onClose handler:', error);
+      // If we can't close properly through the callback, use direct navigation
+      try {
+        // First try using window.location for maximum reliability
+        window.location.href = "/coaching-sessions";
+      } catch (navError) {
+        console.error('Failed direct navigation:', navError);
+        // If all else fails, show a message to the user
+        setHasError(true);
+        setErrorMessage('Meeting ended but unable to close. Please return to dashboard manually.');
+      }
     }
   };
 
@@ -403,12 +414,22 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         
         <Button 
           onClick={() => {
-            if (typeof onClose === 'function') {
-              onClose();
-            } else {
-              console.error('onClose is not a function in error state');
-              // Try to redirect to a safe fallback
-              window.history.back();
+            try {
+              if (typeof onClose === 'function') {
+                onClose();
+              } else {
+                // Navigate directly to coaching sessions page
+                window.location.href = "/coaching-sessions";
+              }
+            } catch (error) {
+              console.error('Error in error state navigation:', error);
+              // Last resort fallback: try history
+              try {
+                window.history.back();
+              } catch (backError) {
+                console.error('History back failed:', backError);
+                alert('Please navigate to the Coaching Sessions page manually.');
+              }
             }
           }} 
           variant="ghost" 
@@ -434,12 +455,22 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         
         <Button 
           onClick={() => {
-            if (typeof onClose === 'function') {
-              onClose();
-            } else {
-              console.error('onClose is not a function in config error state');
-              // Try to redirect to a safe fallback
-              window.history.back();
+            try {
+              if (typeof onClose === 'function') {
+                onClose();
+              } else {
+                // Navigate directly to coaching sessions page
+                window.location.href = "/coaching-sessions";
+              }
+            } catch (error) {
+              console.error('Error in config error state navigation:', error);
+              // Try backup navigation methods
+              try {
+                window.history.back();
+              } catch (backError) {
+                console.error('History back failed:', backError);
+                alert('Please navigate to the Coaching Sessions page manually.');
+              }
             }
           }} 
           variant="ghost" 
