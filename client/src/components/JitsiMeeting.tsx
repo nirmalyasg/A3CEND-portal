@@ -47,9 +47,77 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   // Get the JaaS App ID from environment variables
   const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
   
+  // DOM-based error detection
+  useEffect(() => {
+    let observer: MutationObserver | null = null;
+    
+    // Function to check the DOM for auth error messages
+    const checkForAuthErrors = () => {
+      // Common error text elements that might appear in the Jitsi iframe
+      const errorElements = document.querySelectorAll('.error-dialog, .dialog-error, .error-text, .error-message');
+      let foundError = false;
+      
+      errorElements.forEach(element => {
+        const text = element.textContent?.toLowerCase() || '';
+        if (text.includes('not allowed') || 
+            text.includes('authentication') || 
+            text.includes('not authorized') ||
+            text.includes('permission denied')) {
+          console.log('DOM-based auth error detected:', text);
+          foundError = true;
+          
+          // Force token refresh and reload the component
+          const sessionKey = `jitsi_token_${roomName}_${displayName}`;
+          sessionStorage.removeItem(sessionKey);
+          
+          toast({
+            title: "Authentication issue detected",
+            description: "Refreshing your meeting credentials automatically...",
+          });
+          
+          setTimeout(() => {
+            setHasError(false);
+            setIsLoading(true);
+            setJwt(undefined); // Clear JWT to force refresh
+          }, 1000);
+        }
+      });
+      
+      return foundError;
+    };
+    
+    // Set up mutation observer to watch for error dialogs being added to the DOM
+    if (typeof window !== 'undefined' && !isLoading && !hasError) {
+      observer = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+            if (checkForAuthErrors()) {
+              // If we found and handled an error, disconnect observer temporarily
+              observer?.disconnect();
+              break;
+            }
+          }
+        }
+      });
+      
+      // Start observing document body for DOM changes
+      observer.observe(document.body, { childList: true, subtree: true });
+      
+      // Also run a check immediately
+      checkForAuthErrors();
+    }
+    
+    // Clean up observer on unmount or when component state changes
+    return () => {
+      if (observer) {
+        observer.disconnect();
+      }
+    };
+  }, [isLoading, hasError, roomName, displayName, toast]);
+
   // Fetch JWT token from server with multiple retries and increased resilience
   useEffect(() => {
-    const maxRetries = 3;
+    const maxRetries = 5; // Increase from 3 to 5 retries
     let retryCount = 0;
     let retryTimeout: NodeJS.Timeout;
     
@@ -58,53 +126,34 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         setIsLoading(true);
         setHasError(false); // Reset error state on new attempt
         
-        // Try to get a cached token first if available from sessionStorage
+        // Always clear cached token when explicitly loading
         const sessionKey = `jitsi_token_${roomName}_${displayName}`;
-        const cachedToken = sessionStorage.getItem(sessionKey);
+        sessionStorage.removeItem(sessionKey);
         
-        if (cachedToken) {
-          try {
-            const tokenData = JSON.parse(cachedToken);
-            // Check if the token is still valid (not expired)
-            if (tokenData.expiresAt && new Date(tokenData.expiresAt) > new Date()) {
-              console.log('Using cached JWT token from session storage');
-              setJwt(tokenData.token);
-              setIsLoading(false);
-              return;
-            } else {
-              console.log('Cached token expired, requesting new one');
-              // Remove expired token
-              sessionStorage.removeItem(sessionKey);
-            }
-          } catch (e) {
-            console.error('Error parsing cached token:', e);
-            // Continue to fetch a new token
-          }
-        }
-        
-        // Fetch a new token
-        console.log(`Fetching JWT token (attempt ${retryCount + 1}/${maxRetries})`);
+        // Force regenerate a new token on each attempt - more reliable with Jitsi
+        console.log(`Fetching fresh JWT token (attempt ${retryCount + 1}/${maxRetries})`);
         const response = await apiRequest('/api/jitsi/generate-token', {
           method: 'POST',
           body: JSON.stringify({
             roomName,
             displayName,
             isHost,
-            email: undefined // Optional - can be added if needed
+            email: undefined, // Optional - can be added if needed
+            // Add a randomized element to avoid any caching issues
+            timestamp: new Date().getTime()
           })
         });
         
         if (response.success && response.token) {
           console.log('Successfully fetched JWT token');
-          console.log('Token debug info:', response.tokenInfo || 'No token info available');
           
           // Store token in state
           setJwt(response.token);
           setIsLoading(false);
           
-          // Cache the token with expiry time (1 hour in the future)
+          // Cache the token with a shorter expiry time (15 minutes)
           const expiresAt = new Date();
-          expiresAt.setHours(expiresAt.getHours() + 1);
+          expiresAt.setMinutes(expiresAt.getMinutes() + 15);
           try {
             sessionStorage.setItem(sessionKey, JSON.stringify({
               token: response.token,
@@ -133,12 +182,12 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
           if (retryTimeout) clearTimeout(retryTimeout);
           
           // Try again with exponential backoff
-          const backoffTime = 2000 * Math.pow(2, retryCount - 1); // 2s, 4s, 8s...
+          const backoffTime = 1500 * Math.pow(1.5, retryCount - 1); // 1.5s, 2.25s, 3.4s...
           console.log(`Will retry in ${backoffTime}ms (attempt ${retryCount}/${maxRetries})`);
           
           toast({
             title: "Connection issue detected",
-            description: `Retrying in ${backoffTime/1000} seconds... (${retryCount}/${maxRetries})`,
+            description: `Retrying in ${(backoffTime/1000).toFixed(1)} seconds... (${retryCount}/${maxRetries})`,
           });
           
           retryTimeout = setTimeout(fetchJwtToken, backoffTime);
@@ -153,26 +202,28 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         if (error instanceof Error) {
           if (error.message.includes('administrator command') || 
               error.message.includes('terminating connection')) {
-            setErrorMessage('Database connection issue. Please reload the page to try again.');
+            setErrorMessage('Connection issue detected. Please try refreshing the page or opening in a new window.');
           } else if (error.message.includes('network') || error.message.includes('failed to fetch')) {
-            setErrorMessage('Network connection issue. Please check your internet connection and reload the page.');
+            setErrorMessage('Network connection issue. Please check your internet connection and try again.');
           } else {
-            setErrorMessage(`Failed to generate authentication token: ${error.message}`);
+            setErrorMessage(`Authentication issue detected: ${error.message}. Please click "Refresh Authentication" below.`);
           }
         } else {
-          setErrorMessage('Failed to generate authentication token for the meeting. Please reload the page.');
+          setErrorMessage('Meeting authentication failed. Please try refreshing your authentication or opening in a new window.');
         }
       }
     };
     
-    // Start the fetch process
-    fetchJwtToken();
+    // Start the fetch process if we don't have a token or if a refresh was requested
+    if (!jwt || isLoading) {
+      fetchJwtToken();
+    }
     
     // Cleanup timeout on unmount
     return () => {
       if (retryTimeout) clearTimeout(retryTimeout);
     };
-  }, [roomName, displayName, isHost, toast]);
+  }, [roomName, displayName, isHost, toast, jwt, isLoading]);
 
   // JaaS configuration
   const configOverwrite = {
@@ -501,40 +552,59 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
   if (hasError) {
     return (
-      <div className="flex flex-col items-center justify-center" style={{ height }}>
-        <Alert variant="destructive" className="mb-4">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Connection Error</AlertTitle>
-          <AlertDescription>{errorMessage}</AlertDescription>
+      <div className="flex flex-col items-center justify-center bg-background rounded-md p-6 shadow-sm border border-border" style={{ height }}>
+        <Alert variant="destructive" className="mb-4 max-w-lg">
+          <AlertCircle className="h-5 w-5" />
+          <AlertTitle>Authentication Issue</AlertTitle>
+          <AlertDescription className="mt-2">{errorMessage}</AlertDescription>
         </Alert>
         
-        <div className="text-xs text-muted-foreground mb-4 p-3 bg-muted rounded-md w-full max-w-lg">
-          <p><strong>Debug Info:</strong></p>
-          <p>Room name: {roomName}</p>
-          <p>App ID available: {jaasAppId ? 'Yes' : 'No'}</p>
-          <p>JWT available: {jwt ? 'Yes' : 'No'}</p>
-          <p>JWT length: {jwt ? jwt.length : 0}</p>
+        <div className="text-sm text-muted-foreground mb-6 p-4 bg-muted rounded-md w-full max-w-lg">
+          <p className="font-medium mb-2">The "not allowed to join this call" error is a known issue with Jitsi authentication that can happen even with valid credentials.</p>
+          <p>We'll automatically attempt to refresh your authentication and reconnect.</p>
         </div>
         
-        <div className="flex flex-row space-x-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 w-full max-w-lg">
           <Button 
             onClick={() => {
+              const sessionKey = `jitsi_token_${roomName}_${displayName}`;
+              sessionStorage.removeItem(sessionKey);
+              setJwt(undefined);
               setHasError(false);
               setIsLoading(true);
-              // The component will re-render and reinitialize
+              toast({
+                title: "Refreshing authentication",
+                description: "Generating new credentials for your meeting...",
+              });
             }} 
-            variant="outline"
+            variant="default"
+            className="flex items-center justify-center"
+            size="lg"
           >
             <RefreshCw className="h-4 w-4 mr-2" />
-            Retry Connection
+            Refresh Authentication
           </Button>
           
           <Button 
             onClick={openInNewWindow}
+            variant="outline"
+            className="flex items-center justify-center"
+            size="lg"
           >
             <ExternalLink className="h-4 w-4 mr-2" />
             Open in New Window
           </Button>
+        </div>
+        
+        <div className="flex flex-col w-full max-w-lg">
+          <p className="text-xs text-muted-foreground mb-2">Advanced debug information:</p>
+          <div className="text-xs text-muted-foreground mb-4 p-3 bg-muted rounded-md w-full font-mono">
+            <p>Room: {roomName}</p>
+            <p>Session ID: {sessionId}</p>
+            <p>App ID: {jaasAppId ? '✓ Available' : '✗ Missing'}</p>
+            <p>JWT: {jwt ? '✓ Present' : '✗ Missing'} (Length: {jwt ? jwt.length : 0})</p>
+            <p>User: {displayName} (Host: {isHost ? 'Yes' : 'No'})</p>
+          </div>
         </div>
         
         <Button 
@@ -561,9 +631,9 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
             }
           }} 
           variant="ghost" 
-          className="mt-2"
+          className="mt-4"
         >
-          Cancel and Return
+          Cancel and Return to Sessions
         </Button>
       </div>
     );
@@ -572,14 +642,19 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   // If JaaS App ID is not available, show error
   if (!jaasAppId) {
     return (
-      <div className="flex flex-col items-center justify-center" style={{ height }}>
-        <Alert variant="destructive" className="mb-4">
-          <AlertCircle className="h-4 w-4" />
+      <div className="flex flex-col items-center justify-center bg-background rounded-md p-6 shadow-sm border border-border" style={{ height }}>
+        <Alert variant="destructive" className="mb-4 max-w-lg">
+          <AlertCircle className="h-5 w-5" />
           <AlertTitle>Configuration Error</AlertTitle>
-          <AlertDescription>
-            JaaS App ID is not configured. Please set the VITE_JAAS_APP_ID environment variable.
+          <AlertDescription className="mt-2">
+            The Jitsi Meeting integration is not properly configured. The application is missing the VITE_JAAS_APP_ID environment variable.
           </AlertDescription>
         </Alert>
+        
+        <div className="text-sm text-muted-foreground mb-6 p-4 bg-muted rounded-md w-full max-w-lg">
+          <p className="font-medium mb-2">Administrator Action Required</p>
+          <p>Please contact your system administrator to set up the Jitsi video conferencing integration. In the meantime, you can return to the coaching sessions dashboard.</p>
+        </div>
         
         <Button 
           onClick={() => {
@@ -604,10 +679,11 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
               }
             }
           }} 
-          variant="ghost" 
+          variant="default" 
           className="mt-4"
+          size="lg"
         >
-          Return to Dashboard
+          Return to Sessions Dashboard
         </Button>
       </div>
     );
