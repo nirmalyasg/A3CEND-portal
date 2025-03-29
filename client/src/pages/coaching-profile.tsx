@@ -138,8 +138,44 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
     }
   });
   
-  const onSubmit = (data: any) => {
-    updateCoachMutation.mutateAsync(data);
+  const onSubmit = async (data: any) => {
+    try {
+      // Log the data being submitted to see what's in the availability field
+      console.log("Submitting coach profile data:", {
+        ...data,
+        availability: {
+          generalAvailability: data.availability?.generalAvailability,
+          timezone: data.availability?.timezone,
+          availabilitySlots: data.availability?.availabilitySlots?.length,
+          recurringAvailability: data.availability?.recurringAvailability?.length,
+          availabilityDetails: JSON.stringify(data.availability, null, 2)
+        }
+      });
+      
+      // Make sure availability is properly structured
+      const formattedData = {
+        ...data,
+        availability: {
+          generalAvailability: data.availability?.generalAvailability || "",
+          timezone: data.availability?.timezone || "UTC",
+          availabilitySlots: Array.isArray(data.availability?.availabilitySlots) 
+            ? data.availability.availabilitySlots 
+            : [],
+          recurringAvailability: Array.isArray(data.availability?.recurringAvailability) 
+            ? data.availability.recurringAvailability 
+            : []
+        }
+      };
+      
+      await updateCoachMutation.mutateAsync(formattedData);
+    } catch (error) {
+      console.error("Error submitting coach profile:", error);
+      toast({
+        title: "Submission error",
+        description: "There was an error saving your profile. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
   
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -355,51 +391,60 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       <h3 className="text-lg font-medium">Availability</h3>
                       
                       <div className="space-y-4">
-                        <FormLabel>General Availability Description</FormLabel>
-                        <Textarea 
-                          placeholder="E.g. Available weekdays 9am-5pm EST, or by appointment"
-                          value={form.watch('availability.generalAvailability') || ''}
-                          onChange={(e) => {
-                            const availability = form.getValues('availability') || {};
-                            form.setValue('availability', {
-                              ...availability,
-                              generalAvailability: e.target.value
-                            });
-                          }}
+                        <FormField
+                          control={form.control}
+                          name="availability.generalAvailability"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>General Availability Description</FormLabel>
+                              <FormControl>
+                                <Textarea 
+                                  placeholder="E.g. Available weekdays 9am-5pm EST, or by appointment"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
                         />
                       </div>
                       
                       <div className="space-y-4">
-                        <FormLabel>Timezone</FormLabel>
-                        <Select
-                          value={form.watch('availability.timezone') || 'UTC'}
-                          onValueChange={(value) => {
-                            const availability = form.getValues('availability') || {};
-                            form.setValue('availability', {
-                              ...availability,
-                              timezone: value
-                            });
-                          }}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a timezone" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              <SelectLabel>Common Timezones</SelectLabel>
-                              <SelectItem value="UTC">UTC</SelectItem>
-                              <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
-                              <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
-                              <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
-                              <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
-                              <SelectItem value="Europe/London">London (GMT)</SelectItem>
-                              <SelectItem value="Europe/Paris">Paris (CET)</SelectItem>
-                              <SelectItem value="Asia/Tokyo">Tokyo (JST)</SelectItem>
-                              <SelectItem value="Asia/Shanghai">Shanghai (CST)</SelectItem>
-                              <SelectItem value="Australia/Sydney">Sydney (AEST)</SelectItem>
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
+                        <FormField
+                          control={form.control}
+                          name="availability.timezone"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Timezone</FormLabel>
+                              <Select
+                                value={field.value || 'UTC'}
+                                onValueChange={field.onChange}
+                              >
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select a timezone" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    <SelectLabel>Common Timezones</SelectLabel>
+                                    <SelectItem value="UTC">UTC</SelectItem>
+                                    <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
+                                    <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
+                                    <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
+                                    <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
+                                    <SelectItem value="Europe/London">London (GMT)</SelectItem>
+                                    <SelectItem value="Europe/Paris">Paris (CET)</SelectItem>
+                                    <SelectItem value="Asia/Tokyo">Tokyo (JST)</SelectItem>
+                                    <SelectItem value="Asia/Shanghai">Shanghai (CST)</SelectItem>
+                                    <SelectItem value="Australia/Sydney">Sydney (AEST)</SelectItem>
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                       </div>
                       
                       {/* Calendar-based Availability Slots */}

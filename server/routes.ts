@@ -1285,7 +1285,14 @@ export function registerRoutes(app: Express): Server {
       }
       
       const updateData = req.body;
+      
+      // Debug availability data
+      console.log("Updating coach profile with availability data:", JSON.stringify(updateData.availability, null, 2));
+      
       const updatedCoach = await storage.updateCoach(coachId, updateData);
+      
+      // Log updated coach data
+      console.log("Updated coach availability:", JSON.stringify(updatedCoach.availability, null, 2));
       
       res.json(updatedCoach);
     } catch (error) {
