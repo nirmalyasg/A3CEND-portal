@@ -152,6 +152,14 @@ export async function createTeamsMeeting(
       attendeesCount: attendees.length
     });
     
+    // Check for required environment variables
+    if (!process.env.MICROSOFT_TENANT_ID || 
+        !process.env.MICROSOFT_CLIENT_ID || 
+        !process.env.MICROSOFT_CLIENT_SECRET || 
+        !process.env.MICROSOFT_USER_EMAIL) {
+      throw new Error("Microsoft Teams integration requires MICROSOFT_TENANT_ID, MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, and MICROSOFT_USER_EMAIL environment variables. Please set them up or use standard meeting type instead.");
+    }
+    
     // Verify required environment variables
     if (!process.env.MICROSOFT_TENANT_ID || 
         !process.env.MICROSOFT_CLIENT_ID || 

@@ -7,7 +7,7 @@ export interface CalendarEvent {
   startTime: Date;
   endTime: Date;
   location: string;
-  url?: string;
+  url?: string | null;
   organizer: {
     name: string;
     email: string;
@@ -286,27 +286,76 @@ This invitation has been sent from the Learning Management System.
         ]
       };
 
-      const info = await transporter.sendMail(mailOptions);
-      
-      // Log but avoid direct property access in case info structure changes
-      console.log("==== EMAIL SENT SUCCESSFULLY ====");
-      console.log("Calendar invite email details:", JSON.stringify({
-        messageId: info.messageId,
-        accepted: info.accepted,
-        rejected: info.rejected,
-        response: info.response,
-        envelope: info.envelope
-      }, null, 2));
-
-      return {
-        success: true,
-        message: "Teams meeting created and calendar invites sent successfully.",
-        details: {
-          meetingUrl: meetingUrl,
-          emailSent: true,
-          emailInfo: JSON.stringify(info)
+      // Add more detailed email options, including reply-to and read receipt
+      const enhancedMailOptions = {
+        ...mailOptions,
+        replyTo: event.organizer.email, // Coach's email for replies
+        headers: {
+          'X-Priority': '1', // High priority
+          'X-Mailer': 'Learning Management System',
+          'Disposition-Notification-To': process.env.SMTP_USER // Request read receipt
         }
       };
+      
+      console.log("Sending email with following options:", {
+        from: enhancedMailOptions.from,
+        to: enhancedMailOptions.to,
+        subject: enhancedMailOptions.subject,
+        replyTo: enhancedMailOptions.replyTo,
+        headers: enhancedMailOptions.headers,
+        attachments: enhancedMailOptions.attachments ? enhancedMailOptions.attachments.map(a => ({
+          filename: a.filename,
+          contentType: a.contentType,
+          contentLength: a.content ? (a.content as Buffer).length : 0
+        })) : []
+      });
+      
+      try {
+        const info = await transporter.sendMail(enhancedMailOptions);
+        
+        // Log but avoid direct property access in case info structure changes
+        console.log("==== EMAIL SENT SUCCESSFULLY ====");
+        console.log("Calendar invite email details:", JSON.stringify({
+          messageId: info.messageId,
+          accepted: info.accepted,
+          rejected: info.rejected,
+          response: info.response,
+          envelope: info.envelope
+        }, null, 2));
+        
+        return {
+          success: true,
+          message: "Calendar invite sent successfully",
+          details: {
+            meetingUrl: meetingUrl,
+            emailSent: true,
+            emailInfo: JSON.stringify(info)
+          }
+        };
+      } catch (innerEmailError) {
+        console.error("Failed to send email with nodemailer:", innerEmailError);
+        
+        // Additional diagnostics
+        if (innerEmailError instanceof Error) {
+          console.error("Error name:", innerEmailError.name);
+          console.error("Error message:", innerEmailError.message);
+          
+          // Check for common SMTP errors
+          if (innerEmailError.message.includes('ECONNREFUSED')) {
+            console.error("Connection refused - SMTP server is not accepting connections");
+          } else if (innerEmailError.message.includes('ETIMEDOUT')) {
+            console.error("Connection timed out - SMTP server may be down or blocked");
+          } else if (innerEmailError.message.includes('EAUTH')) {
+            console.error("Authentication failed - check SMTP_USER and SMTP_PASS");
+          } else if (innerEmailError.message.includes('certificate')) {
+            console.error("SSL/TLS certificate issue - may need to set secure=false or configure tls options");
+          }
+        }
+        
+        throw innerEmailError; // Re-throw for proper error handling
+      }
+
+      // Return is handled inside the try/catch block above
     } catch (emailError) {
       console.error("Error sending calendar invite email:", emailError);
       
