@@ -2,22 +2,34 @@ import { Express, Request, Response } from "express";
 import { db } from "../db";
 import { sql } from "drizzle-orm";
 
-// Super simple version to bypass all authentication issues
+// Routes for getting all coaching session notes
 export function registerAllNotesRoutes(app: Express) {
-  app.get("/api/coaching-sessions/all-notes", async (_req: Request, res: Response) => {
+  app.get("/api/coaching-sessions/all-notes", async (req: Request, res: Response) => {
     console.log("=== API ENDPOINT CALLED: /api/coaching-sessions/all-notes ===");
     try {
-      // Always use Ana Garcia (user ID 21)
-      const userId = 21;
-      console.log("Using fixed user ID:", userId);
+      // Get the authenticated user
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ 
+          success: false, 
+          message: "Authentication required" 
+        });
+      }
       
-      // Very simple direct query
+      const userId = req.user.id;
+      console.log("Using authenticated user ID:", userId);
+      
+      // Get notes from sessions where the user is either:
+      // 1. The author of the note
+      // 2. The user in the coaching session
+      // 3. The coach in the coaching session
       const query = `
         SELECT 
           sn.*,
           u.display_name as author_name,
           cs.topic as session_topic,
-          cs.scheduled_at as session_scheduled_at
+          cs.scheduled_at as session_scheduled_at,
+          cs.user_id as session_user_id,
+          cs.coach_id as session_coach_id
         FROM 
           session_notes sn
         LEFT JOIN 
@@ -25,7 +37,9 @@ export function registerAllNotesRoutes(app: Express) {
         LEFT JOIN 
           coaching_sessions cs ON sn.session_id = cs.id
         WHERE 
-          sn.author_id = $1
+          sn.author_id = $1 OR
+          cs.user_id = $1 OR
+          (cs.coach_id IN (SELECT id FROM coaches WHERE user_id = $1))
       `;
       
       const result = await db.execute(sql.raw(query, [userId]));

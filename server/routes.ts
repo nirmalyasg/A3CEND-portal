@@ -393,13 +393,24 @@ export function registerRoutes(app: Express): Server {
   // Register coach-specific routes
   app.use("/api/coach", coachRoutes);
   
-  // Direct endpoint for accessing notes without authentication
-  app.get("/api/direct-notes", async (_req, res) => {
+  // Direct endpoint for accessing notes - only shows notes from sessions the user is part of
+  app.get("/api/direct-notes", async (req, res) => {
     try {
-      // Hard-coded user ID for Ana Garcia
-      const userId = 21;
+      // Get the authenticated user
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ 
+          success: false, 
+          message: "Authentication required" 
+        });
+      }
       
-      // Use raw SQL query instead of Drizzle
+      const userId = req.user.id;
+      console.log(`Fetching notes for authenticated user: ${userId}`);
+      
+      // Use raw SQL query to get notes from sessions where the user is either:
+      // 1. The author of the note
+      // 2. The user in the coaching session
+      // 3. The coach in the coaching session
       const result = await db.execute(`
         SELECT 
           n.id, 
@@ -414,14 +425,19 @@ export function registerRoutes(app: Express): Server {
           n.action_due_date,
           u.display_name AS author_name,
           cs.topic AS session_topic,
-          cs.scheduled_at AS session_scheduled_at
+          cs.scheduled_at AS session_scheduled_at,
+          cs.user_id AS session_user_id,
+          cs.coach_id AS session_coach_id
         FROM session_notes n
         JOIN users u ON n.author_id = u.id
         JOIN coaching_sessions cs ON n.session_id = cs.id
-        WHERE n.author_id = ${userId}
+        WHERE 
+          n.author_id = ${userId} OR
+          cs.user_id = ${userId} OR
+          (cs.coach_id IN (SELECT id FROM coaches WHERE user_id = ${userId}))
       `);
       
-      console.log(`Found ${result.rows.length} real notes for user ${userId}`);
+      console.log(`Found ${result.rows.length} notes for user ${userId}`);
       
       // Format data for frontend
       const notes = result.rows.map((note: any) => ({
