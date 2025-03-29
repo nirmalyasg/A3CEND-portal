@@ -331,31 +331,31 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-4 h-[calc(100vh-4rem)] overflow-hidden bg-slate-50">
-        <div className="flex items-center justify-between mb-4 bg-gradient-to-r from-blue-50 to-indigo-50 p-3 rounded-lg shadow-sm border border-blue-100">
+      <div className="px-4 pt-2 pb-4 h-[calc(100vh-4rem)] overflow-hidden bg-slate-50">
+        <div className="flex items-center justify-between mb-2 bg-gradient-to-r from-blue-50 to-indigo-50 p-2 rounded-lg shadow-sm border border-blue-100">
           <div className="flex items-center">
-            <Button asChild variant="ghost" size="sm" className="mr-3 hover:bg-blue-100">
+            <Button asChild variant="ghost" size="sm" className="mr-2 hover:bg-blue-100 h-8 px-2">
               <Link to="/coaching/sessions">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Sessions
+                <ArrowLeft className="mr-1 h-4 w-4" />
+                Back
               </Link>
             </Button>
             <div>
-              <h1 className="text-xl font-bold text-primary">{session.topic || 'Coaching Session'}</h1>
-              <div className="text-sm text-muted-foreground flex items-center mt-1">
-                <Calendar className="h-3.5 w-3.5 mr-1.5" />
+              <h1 className="text-lg font-bold text-primary">{session.topic || 'Coaching Session'}</h1>
+              <div className="text-xs text-muted-foreground flex items-center">
+                <Calendar className="h-3 w-3 mr-1" />
                 {format(new Date(session.scheduledAt), "PPP")}
-                <Clock className="h-3.5 w-3.5 ml-3 mr-1.5" />
+                <Clock className="h-3 w-3 ml-2 mr-1" />
                 {format(new Date(session.scheduledAt), "p")}
-                <span className="mx-2">•</span>
-                {session.duration} minutes
+                <span className="mx-1">•</span>
+                {session.duration} min
               </div>
             </div>
           </div>
           <Button 
             variant="default" 
             size="sm" 
-            className="bg-red-500 hover:bg-red-600 text-white font-medium px-4"
+            className="bg-red-500 hover:bg-red-600 text-white font-medium px-3 h-8"
             onClick={() => {
               if (confirm("Are you sure you want to end this meeting?")) {
                 window.location.href = "/coaching/sessions";
@@ -366,7 +366,7 @@ export default function CoachingSessionPage() {
           </Button>
         </div>
 
-        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-10rem)] overflow-hidden rounded-lg shadow-md border border-gray-200">
+        <ResizablePanelGroup direction="horizontal" className="h-[calc(100vh-7rem)] overflow-hidden rounded-lg shadow-md border border-gray-200">
           {/* Meeting panel */}
           <ResizablePanel defaultSize={75} minSize={60}>
             <div className="h-full relative overflow-hidden rounded-l-lg bg-white">
