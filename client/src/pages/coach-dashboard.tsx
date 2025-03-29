@@ -10,9 +10,12 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CalendarIcon, UserIcon, ClipboardListIcon, UsersIcon } from 'lucide-react';
 
 export default function CoachDashboard() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("profile");
+  
+  // Determine if user is authenticated based on user object
+  const isAuthenticated = !!user;
 
   // Fetch the coach profile
   const {
