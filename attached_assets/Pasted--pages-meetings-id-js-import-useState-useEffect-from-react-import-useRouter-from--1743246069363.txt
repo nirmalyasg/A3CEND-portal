@@ -1,0 +1,165 @@
+// pages/meetings/[id].js
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
+import Head from 'next/head';
+import EmbeddedTeamsMeeting from '../../components/EmbeddedTeamsMeeting';
+
+export default function MeetingPage() {
+  const router = useRouter();
+  const { id } = router.query;
+  const [meetingData, setMeetingData] = useState(null);
+  const [notes, setNotes] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  
+  useEffect(() => {
+    if (!id) return;
+    
+    // Fetch meeting data from your API
+    const fetchMeetingData = async () => {
+      try {
+        const response = await fetch(`/api/meetings/${id}`);
+        if (!response.ok) throw new Error('Failed to load meeting');
+        
+        const data = await response.json();
+        setMeetingData(data);
+        setNotes(data.notes || '');
+      } catch (error) {
+        console.error('Error loading meeting:', error);
+      }
+    };
+    
+    fetchMeetingData();
+  }, [id]);
+  
+  const handleNotesChange = (newNotes) => {
+    setNotes(newNotes);
+  };
+  
+  const saveNotes = async () => {
+    if (!id) return;
+    
+    setIsSaving(true);
+    try {
+      const response = await fetch(`/api/meetings/${id}/notes`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ notes }),
+      });
+      
+      if (!response.ok) throw new Error('Failed to save notes');
+      
+      // Handle successful save
+      alert('Notes saved successfully!');
+    } catch (error) {
+      console.error('Error saving notes:', error);
+      alert('Failed to save notes. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  
+  if (!meetingData) {
+    return <div className="loading">Loading meeting...</div>;
+  }
+  
+  return (
+    <div className="meeting-page-container">
+      <Head>
+        <title>{meetingData.title || 'Coaching Session'} | Your App</title>
+      </Head>
+      
+      <div className="meeting-header">
+        <h1>{meetingData.title || 'Coaching Session'}</h1>
+        <div className="meeting-meta">
+          <p>Date: {new Date(meetingData.startTime).toLocaleDateString()}</p>
+          <p>Time: {new Date(meetingData.startTime).toLocaleTimeString()} - {new Date(meetingData.endTime).toLocaleTimeString()}</p>
+          <p>Coach: {meetingData.coach?.name}</p>
+        </div>
+      </div>
+      
+      <div className="meeting-content">
+        <EmbeddedTeamsMeeting 
+          meetingUrl={meetingData.joinUrl} 
+          onNotesChange={handleNotesChange}
+        />
+      </div>
+      
+      <div className="actions">
+        <button 
+          className="save-btn"
+          onClick={saveNotes}
+          disabled={isSaving}
+        >
+          {isSaving ? 'Saving...' : 'Save Notes'}
+        </button>
+        <button 
+          className="back-btn"
+          onClick={() => router.push('/dashboard')}
+        >
+          Back to Dashboard
+        </button>
+      </div>
+      
+      <style jsx>{`
+        .meeting-page-container {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 24px;
+        }
+        
+        .meeting-header {
+          margin-bottom: 24px;
+        }
+        
+        .meeting-meta {
+          display: flex;
+          gap: 24px;
+          margin-top: 8px;
+        }
+        
+        .meeting-content {
+          margin-bottom: 24px;
+        }
+        
+        .actions {
+          display: flex;
+          gap: 12px;
+        }
+        
+        .save-btn, .back-btn {
+          padding: 10px 20px;
+          border-radius: 4px;
+          cursor: pointer;
+          font-weight: 500;
+        }
+        
+        .save-btn {
+          background: #0078d4;
+          color: white;
+          border: none;
+        }
+        
+        .save-btn:hover {
+          background: #005a9e;
+        }
+        
+        .save-btn:disabled {
+          background: #ccc;
+          cursor: not-allowed;
+        }
+        
+        .back-btn {
+          background: white;
+          color: #333;
+          border: 1px solid #ddd;
+        }
+        
+        .back-btn:hover {
+          background: #f5f5f5;
+        }
+      `}</style>
+    </div>
+  );
+}

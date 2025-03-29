@@ -13,8 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import * as microsoftTeams from "@microsoft/teams-js";
 import { Link } from "react-router-dom";
+import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
 
 // Utility function to get the initials from a name
 const getInitials = (name: string): string => {
@@ -224,8 +224,6 @@ export default function CoachingSessionPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
-  const teamsIframeRef = useRef<HTMLIFrameElement>(null);
-  const [teamsInitialized, setTeamsInitialized] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
 
   // Query to fetch the coaching session
@@ -371,33 +369,15 @@ export default function CoachingSessionPage() {
               )}
 
               {/* Teams Meeting Component */}
-              <div className="w-full h-full flex flex-col">
-                {/* Microsoft Teams Embed */}
-                <div className="flex-grow">
-                  <iframe
-                    ref={teamsIframeRef}
-                    src={session.meetingUrl}
-                    className="w-full h-full border-0"
-                    allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write; clipboard-read"
-                    sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
-                    title="Microsoft Teams Meeting"
-                  ></iframe>
-                </div>
-                
-                {/* Fallback button if iframe doesn't work */}
-                <div className="p-4 bg-gray-50 border-t">
-                  <p className="text-sm text-gray-500 mb-2">
-                    If the Teams meeting doesn't load properly above, you can join directly:
-                  </p>
-                  <Button 
-                    onClick={() => window.open(session.meetingUrl, '_blank')}
-                    className="w-full"
-                    variant="outline"
-                  >
-                    Join Teams Meeting in New Tab
-                  </Button>
-                </div>
-              </div>
+              {showSplash ? (
+                null  // Splash screen is shown separately
+              ) : (
+                <EmbeddedTeamsMeeting 
+                  meetingUrl={session.meetingUrl || ''}
+                  sessionId={parseInt(sessionId || "0")}
+                  userId={user?.id || 0}
+                />
+              )}
             </div>
           </ResizablePanel>
 

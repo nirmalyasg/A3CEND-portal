@@ -1,0 +1,126 @@
+// components/EmbeddedTeamsMeeting.js
+import React, { useEffect, useRef, useState } from 'react';
+import * as microsoftTeams from '@microsoft/teams-js';
+
+const EmbeddedTeamsMeeting = ({ meetingUrl, onNotesChange }) => {
+  const containerRef = useRef(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [notes, setNotes] = useState('');
+  
+  useEffect(() => {
+    // Initialize the Teams SDK
+    microsoftTeams.app.initialize().then(() => {
+      // Extract meeting join info from the meeting URL
+      // Note: You might need server-side help to get the exact meeting join URL format
+      if (containerRef.current && meetingUrl) {
+        // Use the Teams Embed API to render the meeting
+        microsoftTeams.meeting.renderMeeting({
+          joinUrl: meetingUrl,
+          element: containerRef.current,
+          width: '100%',
+          height: '70vh',
+        }).then(() => {
+          setIsLoading(false);
+        }).catch(error => {
+          console.error('Failed to render Teams meeting:', error);
+          setIsLoading(false);
+        });
+      }
+    });
+    
+    return () => {
+      // Clean up if needed
+    };
+  }, [meetingUrl]);
+  
+  const handleNotesChange = (e) => {
+    const newNotes = e.target.value;
+    setNotes(newNotes);
+    if (onNotesChange) {
+      onNotesChange(newNotes);
+    }
+  };
+  
+  return (
+    <div className="embedded-meeting-container">
+      <div className="meeting-window">
+        {isLoading && <div className="loader">Loading meeting...</div>}
+        <div ref={containerRef} className="teams-container"></div>
+      </div>
+      <div className="meeting-notes-panel">
+        <h3>Session Notes</h3>
+        <textarea 
+          value={notes}
+          onChange={handleNotesChange}
+          placeholder="Capture important points from your session here..."
+          className="notes-area"
+          rows={10}
+        />
+        <button 
+          className="save-notes-btn"
+          onClick={() => console.log('Save notes functionality')}
+        >
+          Save Notes
+        </button>
+      </div>
+      
+      <style jsx>{`
+        .embedded-meeting-container {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          border-radius: 8px;
+          overflow: hidden;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .meeting-window {
+          position: relative;
+          height: 70vh;
+          background: #f3f3f3;
+        }
+        
+        .teams-container {
+          width: 100%;
+          height: 100%;
+        }
+        
+        .loader {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+        }
+        
+        .meeting-notes-panel {
+          padding: 16px;
+          background: white;
+        }
+        
+        .notes-area {
+          width: 100%;
+          padding: 12px;
+          border: 1px solid #ddd;
+          border-radius: 4px;
+          resize: vertical;
+          margin-bottom: 16px;
+        }
+        
+        .save-notes-btn {
+          padding: 8px 16px;
+          background: #0078d4;
+          color: white;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+        }
+        
+        .save-notes-btn:hover {
+          background: #005a9e;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default EmbeddedTeamsMeeting;
