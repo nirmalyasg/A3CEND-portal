@@ -102,68 +102,81 @@ coachingRouter.get('/:id', requireAuth, async (req: Request, res: Response) => {
       });
     }
     
-    // First get the session
-    const session = await db.select()
-      .from(coachingSessions)
-      .where(eq(coachingSessions.id, sessionId))
-      .limit(1);
+    // Use raw SQL query to avoid ORM array mapping issues
+    const sessionResult = await db.execute(sql`
+      SELECT 
+        cs.*,
+        c.id as coach_id,
+        c.name as coach_name,
+        c.user_id as coach_user_id,
+        c.email as coach_email,
+        c.bio as coach_bio,
+        c.profile_image as coach_profile_image,
+        u.id as user_id,
+        u.display_name as user_display_name,
+        u.email as user_email,
+        u.profile_image as user_profile_image
+      FROM coaching_sessions cs
+      LEFT JOIN coaches c ON cs.coach_id = c.id
+      LEFT JOIN users u ON cs.user_id = u.id
+      WHERE cs.id = ${sessionId}
+      LIMIT 1
+    `);
 
-    if (!session || session.length === 0) {
+    if (!sessionResult.rows || sessionResult.rows.length === 0) {
       return res.status(404).json({ 
         success: false, 
         message: 'Coaching session not found' 
       });
     }
 
-    const sessionData = session[0];
+    const row = sessionResult.rows[0];
     
-    // Get the associated coach
-    const coach = await db.select()
-      .from(coaches)
-      .where(eq(coaches.id, sessionData.coachId))
-      .limit(1);
-      
-    // Get the user for the coach
-    const coachUser = coach.length > 0 ? await db.select()
-      .from(users)
-      .where(eq(users.id, coach[0].userId))
-      .limit(1) : [];
-    
-    // Get the session user
-    const sessionUser = await db.select()
-      .from(users)
-      .where(eq(users.id, sessionData.userId))
-      .limit(1);
-    
-    // Format the data
+    // Format the data with a manual mapping to avoid any array issues
     const formattedSession = {
-      ...sessionData,
-      coach: coach.length > 0 ? {
-        ...coach[0],
-        user: coachUser.length > 0 ? coachUser[0] : {
-          id: coach[0].userId,
-          displayName: coach[0].name
-        }
-      } : {
-        id: sessionData.coachId,
-        name: "Coach",
-        userId: 1,
+      id: row.id,
+      userId: row.user_id,
+      coachId: row.coach_id,
+      scheduledAt: row.scheduled_at,
+      duration: row.duration,
+      status: row.status,
+      notes: row.notes,
+      topic: row.topic,
+      meetingType: row.meeting_type,
+      meetingUrl: row.meeting_url,
+      meetingId: row.meeting_id,
+      meetingPassword: row.meeting_password,
+      calendarInviteSent: row.calendar_invite_sent,
+      meetingNeedsUpdate: row.meeting_needs_update,
+      calendarEventId: row.calendar_event_id,
+      embeddedView: row.embedded_view || false,
+      createdAt: row.created_at,
+      coach: {
+        id: row.coach_id,
+        name: row.coach_name || "Coach",
+        userId: row.coach_user_id || 1,
+        email: row.coach_email,
+        bio: row.coach_bio,
+        profileImage: row.coach_profile_image,
         user: {
-          id: 1,
-          displayName: "Coach"
+          id: row.coach_user_id || 1,
+          displayName: row.coach_name || "Coach",
+          email: row.coach_email
         }
       },
-      user: sessionUser.length > 0 ? sessionUser[0] : {
-        id: sessionData.userId,
-        displayName: "User"
+      user: {
+        id: row.user_id,
+        displayName: row.user_display_name || "User",
+        email: row.user_email,
+        profileImage: row.user_profile_image
       }
     };
 
     // Check permissions - only admin or the session participants can view it
     const userId = req.user?.id;
-    const coachUserId = coach.length > 0 ? coach[0].userId : null;
+    const coachUserId = row.coach_user_id;
     
-    if (!req.user?.isAdmin && sessionData.userId !== userId && coachUserId !== userId) {
+    if (!req.user?.isAdmin && row.user_id !== userId && coachUserId !== userId) {
       return res.status(403).json({
         success: false,
         message: 'You don\'t have permission to view this coaching session'
