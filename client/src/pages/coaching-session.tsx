@@ -216,7 +216,7 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       </div>
 
       {/* Notes list */}
-      <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2.5 bg-muted/10">
+      <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2.5 bg-muted/10 pb-4 mb-[170px]">
         {loadingNotes ? (
           <div className="flex justify-center items-center h-20">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -304,60 +304,61 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
       </div>
 
       {/* Note input */}
-      <div className="mt-auto border-t bg-background px-4 py-3">
-        <div className="flex mb-2 items-center space-x-4">
-          <label className="flex items-center text-xs">
-            <input 
-              type="checkbox" 
-              checked={isPrivate}
-              onChange={(e) => setIsPrivate(e.target.checked)}
-              className="mr-1.5 h-3.5 w-3.5"
-            />
-            Private
-          </label>
-          
-          <label className="flex items-center text-xs">
-            <input 
-              type="checkbox" 
-              checked={isAction}
-              onChange={(e) => setIsAction(e.target.checked)}
-              className="mr-1.5 h-3.5 w-3.5"
-            />
-            Action Item
-          </label>
-        </div>
-        
-        {isAction && (
-          <div className="flex flex-wrap mb-2 gap-2">
-            <div className="w-full md:w-1/2">
-              <label className="text-xs block mb-1">Due Date (Optional)</label>
+      <div className="sticky bottom-0 border-t bg-background px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+        <div className="flex mb-2 items-center gap-4">
+          <div className="flex items-center space-x-4">
+            <label className="flex items-center text-xs">
               <input 
-                type="date"
-                onChange={(e) => {
-                  const date = e.target.value ? new Date(e.target.value) : undefined;
-                  setActionDueDate(date);
-                }}
-                className="w-full px-2 py-1 border rounded text-xs"
+                type="checkbox" 
+                checked={isPrivate}
+                onChange={(e) => setIsPrivate(e.target.checked)}
+                className="mr-1.5 h-3.5 w-3.5"
               />
-            </div>
-            <div className="w-full md:w-1/2">
-              <label className="text-xs block mb-1">Assignee (Optional)</label>
+              Private
+            </label>
+            
+            <label className="flex items-center text-xs">
               <input 
-                type="text"
-                value={actionAssignee}
-                onChange={(e) => setActionAssignee(e.target.value)}
-                placeholder="Name of person responsible"
-                className="w-full px-2 py-1 border rounded text-xs"
+                type="checkbox" 
+                checked={isAction}
+                onChange={(e) => setIsAction(e.target.checked)}
+                className="mr-1.5 h-3.5 w-3.5"
               />
-            </div>
+              Action Item
+            </label>
           </div>
-        )}
+          
+          {isAction && (
+            <div className="flex items-center gap-2 ml-auto">
+              <div>
+                <input 
+                  type="date"
+                  onChange={(e) => {
+                    const date = e.target.value ? new Date(e.target.value) : undefined;
+                    setActionDueDate(date);
+                  }}
+                  className="w-24 px-2 py-1 border rounded text-xs"
+                  placeholder="Due date"
+                />
+              </div>
+              <div>
+                <input 
+                  type="text"
+                  value={actionAssignee}
+                  onChange={(e) => setActionAssignee(e.target.value)}
+                  placeholder="Assignee"
+                  className="w-32 px-2 py-1 border rounded text-xs"
+                />
+              </div>
+            </div>
+          )}
+        </div>
         
         <Textarea 
           placeholder={isAction ? "Describe the action to be taken..." : "Add session notes here..."} 
           value={noteContent}
           onChange={(e) => setNoteContent(e.target.value)}
-          className="mb-2 min-h-20 text-sm resize-none"
+          className="mb-3 min-h-[100px] text-sm resize-none focus:ring-1 focus:ring-primary focus:border-primary"
         />
         
         <div className="flex justify-between items-center">
@@ -367,17 +368,17 @@ const SessionNotesPanel = ({ sessionId, userId }: { sessionId: number, userId: n
           <Button 
             onClick={handleSaveNote} 
             disabled={createNoteMutation.isPending || !noteContent.trim()} 
-            size="sm"
+            size="default"
             className="flex items-center gap-1.5"
           >
             {createNoteMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : isAction ? (
-              <FileText className="h-3.5 w-3.5" />
+              <FileText className="h-4 w-4" />
             ) : (
-              <Save className="h-3.5 w-3.5" />
+              <Save className="h-4 w-4" />
             )}
-            {isAction ? 'Save Action' : 'Save Note'}
+            {isAction ? 'Save Action Item' : 'Save Note'}
           </Button>
         </div>
       </div>
