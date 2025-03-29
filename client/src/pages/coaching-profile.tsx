@@ -16,7 +16,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 
 export default function CoachingProfilePage({ params }: { params?: { id: string } }) {
   const navigate = useNavigate();
@@ -49,7 +49,13 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
       bio: "",
       location: "",
       expertiseAreas: [] as string[],
-      languages: [] as string[]
+      languages: [] as string[],
+      availability: {
+        generalAvailability: "",
+        timezone: "UTC",
+        availabilitySlots: [] as any[],
+        recurringAvailability: [] as any[]
+      }
     }
   });
   
@@ -62,27 +68,27 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
         bio: coach.bio,
         location: coach.location,
         expertiseAreas: coach.expertiseAreas || [],
-        languages: coach.languages || []
+        languages: coach.languages || [],
+        availability: {
+          generalAvailability: coach.availability?.generalAvailability || "",
+          timezone: coach.availability?.timezone || "UTC",
+          availabilitySlots: coach.availability?.availabilitySlots || [],
+          recurringAvailability: coach.availability?.recurringAvailability || []
+        }
       });
     }
   }, [coach, form]);
   
   const updateCoachMutation = useMutation({
     mutationFn: async (data: any) => {
-      const response = await apiRequest(`/api/coaches/${coachId}`, {
+      // The apiRequest function already handles error responses and JSON conversion
+      return await apiRequest(`/api/coaches/${coachId}`, {
         method: "PUT",
         body: JSON.stringify(data),
         headers: {
           "Content-Type": "application/json"
         }
       });
-      
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to update coach profile");
-      }
-      
-      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/coaches/${coachId}`] });
@@ -103,17 +109,11 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   
   const uploadImageMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      const response = await apiRequest(`/api/coaches/${coachId}/profile-image`, {
+      // The apiRequest function already handles error responses and JSON conversion
+      return await apiRequest(`/api/coaches/${coachId}/profile-image`, {
         method: "POST",
         body: formData,
       });
-      
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to upload image");
-      }
-      
-      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/coaches/${coachId}`] });
@@ -344,6 +344,59 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       )}
                     />
                     
+                    {/* Availability Section */}
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-medium">Availability</h3>
+                      
+                      <div className="space-y-4">
+                        <FormLabel>General Availability Description</FormLabel>
+                        <Textarea 
+                          placeholder="E.g. Available weekdays 9am-5pm EST, or by appointment"
+                          value={form.watch('availability.generalAvailability') || ''}
+                          onChange={(e) => {
+                            const availability = form.getValues('availability') || {};
+                            form.setValue('availability', {
+                              ...availability,
+                              generalAvailability: e.target.value
+                            });
+                          }}
+                        />
+                      </div>
+                      
+                      <div className="space-y-4">
+                        <FormLabel>Timezone</FormLabel>
+                        <Select
+                          value={form.watch('availability.timezone') || 'UTC'}
+                          onValueChange={(value) => {
+                            const availability = form.getValues('availability') || {};
+                            form.setValue('availability', {
+                              ...availability,
+                              timezone: value
+                            });
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a timezone" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              <SelectLabel>Common Timezones</SelectLabel>
+                              <SelectItem value="UTC">UTC</SelectItem>
+                              <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
+                              <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
+                              <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
+                              <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
+                              <SelectItem value="Europe/London">London (GMT)</SelectItem>
+                              <SelectItem value="Europe/Paris">Paris (CET)</SelectItem>
+                              <SelectItem value="Asia/Tokyo">Tokyo (JST)</SelectItem>
+                              <SelectItem value="Asia/Shanghai">Shanghai (CST)</SelectItem>
+                              <SelectItem value="Australia/Sydney">Sydney (AEST)</SelectItem>
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    
                     <div className="flex justify-end space-x-2">
                       <Button 
                         variant="outline" 
@@ -390,6 +443,11 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                     <div className="text-lg font-medium">
                       {coach.availability?.generalAvailability || "Contact for availability"}
                     </div>
+                    {coach.availability?.timezone && (
+                      <div className="text-sm text-muted-foreground mt-1">
+                        Timezone: {coach.availability.timezone}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
                 
@@ -431,6 +489,12 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                         <p className="font-medium text-sm">Account Created:</p>
                         <p>{coach.createdAt ? new Date(coach.createdAt).toLocaleDateString() : "N/A"}</p>
                       </div>
+                      {coach.availability?.timezone && (
+                        <div>
+                          <p className="font-medium text-sm">Timezone:</p>
+                          <p>{coach.availability.timezone}</p>
+                        </div>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
