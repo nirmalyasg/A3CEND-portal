@@ -7,14 +7,16 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Save, Video, ArrowLeft, Copy } from "lucide-react";
+import { Loader2, Save, Video, ArrowLeft, Copy, FileText } from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "react-router-dom";
 import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
+import { TranscriptViewer } from "@/components/meeting/TranscriptViewer";
 
 // Utility function to get the initials from a name
 const getInitials = (name: string): string => {
@@ -389,10 +391,40 @@ export default function CoachingSessionPage() {
 
           <ResizableHandle withHandle />
 
-          {/* Notes panel */}
+          {/* Notes and Transcript panel */}
           <ResizablePanel defaultSize={30} minSize={25}>
             <div className="h-full p-4 overflow-hidden">
-              <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
+              <Tabs defaultValue="notes" className="h-full flex flex-col">
+                <TabsList className="mb-4 grid grid-cols-2">
+                  <TabsTrigger value="notes" className="flex items-center gap-1">
+                    <Save className="h-4 w-4" />
+                    Notes
+                  </TabsTrigger>
+                  <TabsTrigger value="transcript" className="flex items-center gap-1">
+                    <FileText className="h-4 w-4" />
+                    Transcript
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="notes" className="flex-1 overflow-hidden">
+                  <SessionNotesPanel sessionId={parseInt(sessionId || "0")} userId={user?.id || 0} />
+                </TabsContent>
+                
+                <TabsContent value="transcript" className="flex-1 overflow-hidden">
+                  {/* Teams meeting must be type="teams" to show transcript */}
+                  {session.meetingType === 'teams' ? (
+                    <TranscriptViewer sessionId={parseInt(sessionId || "0")} />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-center p-4">
+                      <FileText className="h-12 w-12 text-muted-foreground mb-4" />
+                      <h3 className="text-lg font-medium mb-2">Transcript Not Available</h3>
+                      <p className="text-muted-foreground">
+                        Automatic transcript capture is only available for Microsoft Teams meetings.
+                      </p>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
             </div>
           </ResizablePanel>
         </ResizablePanelGroup>

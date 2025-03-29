@@ -32,6 +32,7 @@ import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
+import { transcriptRouter } from "./routes/transcript-routes"; // Teams transcript routes
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
@@ -158,6 +159,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount improved debug assessment tools (authentication required)
   app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);
+  
+  // Mount transcript routes for Teams meeting integration
+  app.use("/api/transcripts", transcriptRouter);
   
   // Create a second router instance for minimal development plans
   const minimalDevPlansRouter = express.Router();

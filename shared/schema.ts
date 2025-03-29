@@ -633,6 +633,9 @@ export const coachingSessions = pgTable("coaching_sessions", {
   calendarInviteSent: boolean("calendar_invite_sent").default(false),
   meetingNeedsUpdate: boolean("meeting_needs_update").default(false), // Flag to indicate calendar needs regeneration
   embeddedView: boolean("embedded_view").default(false), // Flag to indicate if this session should use embedded Teams view
+  teamsTranscriptEnabled: boolean("teams_transcript_enabled").default(true), // Flag to enable Microsoft Teams transcription
+  hasTranscript: boolean("has_transcript").default(false), // Flag to indicate a transcript is available
+  lastTranscriptCheck: timestamp("last_transcript_check"), // Last time transcript availability was checked
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -648,6 +651,26 @@ export const sessionNotes = pgTable("session_notes", {
   updatedAt: timestamp("updated_at"),
 });
 
+// Meeting transcripts from Microsoft Teams
+export const meetingTranscripts = pgTable("meeting_transcripts", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => coachingSessions.id),
+  teamsTranscriptId: text("teams_transcript_id"), // ID of the transcript in Microsoft Teams
+  rawTranscript: text("raw_transcript"), // The original transcript content
+  formattedTranscript: text("formatted_transcript"), // Human-readable formatted transcript
+  summary: text("summary"), // AI-generated summary of the transcript
+  actionItems: jsonb("action_items").$type<{
+    description: string;
+    assignee: string;
+    dueDate?: string;
+  }[]>().default([]),
+  keyPoints: text("key_points").array().default([]),
+  recordedAt: timestamp("recorded_at"), // When the transcript was recorded
+  processedAt: timestamp("processed_at"), // When the transcript was processed
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 export const coachingSessionsRelations = relations(coachingSessions, ({ one, many }) => ({
   coach: one(coaches, {
     fields: [coachingSessions.coachId],
@@ -658,6 +681,7 @@ export const coachingSessionsRelations = relations(coachingSessions, ({ one, man
     references: [users.id],
   }),
   notes: many(sessionNotes),
+  transcripts: many(meetingTranscripts),
 }));
 
 export const sessionNotesRelations = relations(sessionNotes, ({ one }) => ({
@@ -668,6 +692,13 @@ export const sessionNotesRelations = relations(sessionNotes, ({ one }) => ({
   author: one(users, {
     fields: [sessionNotes.authorId],
     references: [users.id],
+  }),
+}));
+
+export const meetingTranscriptsRelations = relations(meetingTranscripts, ({ one }) => ({
+  session: one(coachingSessions, {
+    fields: [meetingTranscripts.sessionId],
+    references: [coachingSessions.id],
   }),
 }));
 
@@ -1266,6 +1297,7 @@ export type EventRegistration = typeof eventRegistrations.$inferSelect;
 export type CoachingSession = typeof coachingSessions.$inferSelect;
 export type SessionNote = typeof sessionNotes.$inferSelect;
 export type InsertSessionNote = z.infer<typeof insertSessionNoteSchema>;
+export type InsertMeetingTranscript = z.infer<typeof insertMeetingTranscriptSchema>;
 export type CoachCohort = typeof coachCohorts.$inferSelect;
 export type CohortCoach = typeof cohortCoaches.$inferSelect;
 export type HrmsProfile = typeof hrmsProfiles.$inferSelect;
@@ -1275,6 +1307,7 @@ export type CohortLearningPathAssignment = typeof cohortLearningPathAssignments.
 export type UserDocument = typeof userDocuments.$inferSelect;
 export type ElearningCourse = typeof elearningCourses.$inferSelect;
 export type UserGoal = typeof userGoals.$inferSelect;
+export type MeetingTranscript = typeof meetingTranscripts.$inferSelect;
 
 // 360 Assessment types
 export type AssessmentAssignment = typeof assessmentAssignments.$inferSelect;
@@ -1537,6 +1570,22 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
   content: z.string().min(1, "Note content cannot be empty"),
   timestamp: z.coerce.date().default(() => new Date()),
   isPrivate: z.boolean().default(false),
+});
+
+export const insertMeetingTranscriptSchema = createInsertSchema(meetingTranscripts).extend({
+  sessionId: z.number(),
+  teamsTranscriptId: z.string().optional(),
+  rawTranscript: z.string().optional(),
+  formattedTranscript: z.string().optional(),
+  summary: z.string().optional(),
+  actionItems: z.array(z.object({
+    description: z.string(),
+    assignee: z.string(),
+    dueDate: z.string().optional(),
+  })).default([]),
+  keyPoints: z.array(z.string()).default([]),
+  recordedAt: z.coerce.date().optional(),
+  processedAt: z.coerce.date().optional(),
 });
 export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
   name: z.string().min(1, "Name is required"),
