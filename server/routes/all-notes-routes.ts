@@ -15,6 +15,7 @@ export function registerAllNotesRoutes(app: Express) {
       const userId = req.user.id;
       
       // Use raw SQL to fetch all notes from sessions where the user is involved
+      // Be sure to only select columns that actually exist in the database
       const result = await db.execute(sql`
         SELECT 
           sn.id,
@@ -39,6 +40,14 @@ export function registerAllNotesRoutes(app: Express) {
         ORDER BY sn.timestamp DESC
       `);
       
+      if (!result.rows || result.rows.length === 0) {
+        // Return an empty array if no notes are found
+        return res.json({
+          success: true,
+          data: []
+        });
+      }
+      
       // Format notes with proper structure
       const notes = result.rows.map(row => {
         // Determine if this is an action item based on note_type
@@ -51,20 +60,20 @@ export function registerAllNotesRoutes(app: Express) {
           content: row.content,
           noteType: row.noteType || 'note',
           timestamp: row.timestamp,
-          isPrivate: row.isPrivate,
+          isPrivate: row.isPrivate || false,
           isAction: isAction,
-          // Action item properties will be derived from the note type
-          actionDueDate: null, // Due date is not in database now
-          actionCompleted: false, // Completed status is not in database now
+          // For action items, add these derived fields for client-side compatibility
+          actionDueDate: null, // Will be added in future
+          actionCompleted: false, // Will be added in future
           createdAt: row.createdAt,
           author: {
             id: row.author_id,
-            displayName: row.author_displayName,
+            displayName: row.author_displayName || 'Unknown User',
             profileImage: row.author_profileImage
           },
           session: {
             id: row.sessionId,
-            topic: row.session_topic,
+            topic: row.session_topic || `Session ${row.sessionId}`,
             scheduledAt: row.session_scheduledAt
           }
         };
@@ -76,10 +85,10 @@ export function registerAllNotesRoutes(app: Express) {
       });
     } catch (error) {
       console.error("Error fetching all session notes:", error);
-      return res.status(500).json({
+      return res.status(400).json({
         success: false,
         message: "Failed to fetch all session notes",
-        error: (error as Error).message
+        error: (error instanceof Error) ? error.message : String(error)
       });
     }
   });
