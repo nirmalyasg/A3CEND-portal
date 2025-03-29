@@ -24,6 +24,10 @@ export function registerSessionNotesRoutes(app: Express) {
           sn.note_type as "noteType",
           sn.timestamp,
           sn.is_private as "isPrivate",
+          sn.is_action as "isAction",
+          sn.action_due_date as "actionDueDate",
+          sn.action_assignee as "actionAssignee",
+          sn.action_completed as "actionCompleted",
           sn.created_at as "createdAt",
           u.id as "author_id",
           u.display_name as "author_displayName",
@@ -36,9 +40,6 @@ export function registerSessionNotesRoutes(app: Express) {
       
       // Format notes with proper structure
       const notes = result.rows.map(row => {
-        // Determine if this is an action item based on note_type
-        const isAction = row.noteType === 'action_item';
-        
         return {
           id: row.id,
           sessionId: row.sessionId,
@@ -47,10 +48,10 @@ export function registerSessionNotesRoutes(app: Express) {
           noteType: row.noteType || 'note',
           timestamp: row.timestamp,
           isPrivate: row.isPrivate,
-          isAction: isAction,
-          // Action item properties will be derived from the note type
-          actionDueDate: null, // Due date is not in database now
-          actionCompleted: false, // Completed status is not in database now
+          isAction: row.isAction || false,
+          actionDueDate: row.actionDueDate,
+          actionAssignee: row.actionAssignee,
+          actionCompleted: row.actionCompleted || false,
           createdAt: row.createdAt,
           author: {
             id: row.author_id,
@@ -107,7 +108,7 @@ export function registerSessionNotesRoutes(app: Express) {
       const actionAssignee = validationResult.data.actionAssignee || null;
       const actionCompleted = validationResult.data.actionCompleted || false;
 
-      // Insert the note using raw SQL to avoid ORM issues - only using fields that exist in the database
+      // Insert the note using raw SQL to avoid ORM issues - including all relevant fields
       const result = await db.execute(sql`
         INSERT INTO session_notes (
           session_id, 
@@ -116,6 +117,10 @@ export function registerSessionNotesRoutes(app: Express) {
           note_type, 
           timestamp, 
           is_private,
+          is_action,
+          action_due_date,
+          action_assignee,
+          action_completed,
           created_at
         ) VALUES (
           ${sessionIdNum}, 
@@ -124,6 +129,10 @@ export function registerSessionNotesRoutes(app: Express) {
           ${noteType},
           ${timestamp}, 
           ${isPrivate},
+          ${isAction},
+          ${actionDueDate},
+          ${actionAssignee},
+          ${actionCompleted},
           NOW()
         ) 
         RETURNING 
@@ -134,6 +143,10 @@ export function registerSessionNotesRoutes(app: Express) {
           note_type as "noteType",
           timestamp, 
           is_private as "isPrivate",
+          is_action as "isAction",
+          action_due_date as "actionDueDate",
+          action_assignee as "actionAssignee",
+          action_completed as "actionCompleted",
           created_at as "createdAt"
       `);
       
@@ -200,12 +213,14 @@ export function registerSessionNotesRoutes(app: Express) {
         });
       }
 
-      // Extract fields to update from request body - only use fields that exist in the database
+      // Extract fields to update from request body - including all available fields
       const {
         noteType,
         content,
         isPrivate,
         isAction,
+        actionDueDate,
+        actionAssignee,
         actionCompleted
       } = req.body;
 
@@ -232,20 +247,34 @@ export function registerSessionNotesRoutes(app: Express) {
         index++;
       }
       
-      // If isAction or actionCompleted are changed, update noteType instead since we don't have separate columns
-      if (isAction !== undefined || actionCompleted !== undefined) {
-        // If the note is now an action item, set note_type to 'action_item'
-        if (isAction) {
-          setClauses.push(`note_type = $${index}`);
-          params.push('action_item');
-          index++;
-        } 
-        // If the note is no longer an action item, set note_type to 'note'
-        else if (isAction === false) {
-          setClauses.push(`note_type = $${index}`);
-          params.push('note');
-          index++;
-        }
+      // Handle action-related fields properly
+      if (isAction !== undefined) {
+        setClauses.push(`is_action = $${index}`);
+        params.push(isAction);
+        index++;
+        
+        // Also update note_type to match action status
+        setClauses.push(`note_type = $${index}`);
+        params.push(isAction ? 'action_item' : 'note');
+        index++;
+      }
+      
+      if (actionDueDate !== undefined) {
+        setClauses.push(`action_due_date = $${index}`);
+        params.push(actionDueDate ? new Date(actionDueDate) : null);
+        index++;
+      }
+      
+      if (actionAssignee !== undefined) {
+        setClauses.push(`action_assignee = $${index}`);
+        params.push(actionAssignee);
+        index++;
+      }
+      
+      if (actionCompleted !== undefined) {
+        setClauses.push(`action_completed = $${index}`);
+        params.push(actionCompleted);
+        index++;
       }
 
       // If no fields to update were provided, return an error
@@ -270,6 +299,10 @@ export function registerSessionNotesRoutes(app: Express) {
           note_type as "noteType",
           timestamp, 
           is_private as "isPrivate",
+          is_action as "isAction",
+          action_due_date as "actionDueDate",
+          action_assignee as "actionAssignee",
+          action_completed as "actionCompleted",
           created_at as "createdAt",
           updated_at as "updatedAt"
       `;

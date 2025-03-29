@@ -122,6 +122,8 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
   
   // Handle initiation of a meeting
   const initiateTeamsMeeting = () => {
+    // Clear any existing notes when starting a new meeting
+    setNotes("");
     setConfirmDialogOpen(true);
   };
   
@@ -287,6 +289,8 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
     if (meetingUrl) {
       // If the window was closed, reopen it
       if (!isWindowOpen) {
+        // Clear notes when reopening a closed meeting window
+        setNotes("");
         startTeamsMeeting();
       } else if (meetingWindowRef.current) {
         // If window exists, focus it
@@ -303,6 +307,8 @@ const EmbeddedTeamsMeeting: React.FC<EmbeddedTeamsMeetingProps> = ({
     } else {
       // If active but window closed, reopen it
       if (!isWindowOpen) {
+        // For a window that was closed and reopened, clear the notes to start fresh
+        setNotes("");
         startTeamsMeeting();
       } else if (meetingWindowRef.current) {
         // If window exists, focus it
