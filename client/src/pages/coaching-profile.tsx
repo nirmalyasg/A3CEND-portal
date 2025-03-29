@@ -430,10 +430,10 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             <div className="flex items-center space-x-4">
               <div className="relative">
                 <Avatar className="h-20 w-20">
-                  <AvatarImage src={coach.profileImage || undefined} alt={coach.name} />
-                  <AvatarFallback>{coach.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                  <AvatarImage src={coach?.profileImage || undefined} alt={coach?.name || 'Coach'} />
+                  <AvatarFallback>{coach?.name ? coach.name.split(' ').map(n => n[0]).join('') : 'C'}</AvatarFallback>
                 </Avatar>
-                {(user?.isAdmin || user?.id === coach.userId) && (
+                {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
                   <Button 
                     variant="outline" 
                     size="icon" 
@@ -452,15 +452,15 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                 />
               </div>
               <div>
-                <h1 className="text-3xl font-bold">{coach.name}</h1>
+                <h1 className="text-3xl font-bold">{coach?.name || 'Coach'}</h1>
                 <p className="text-muted-foreground">Coach</p>
-                {user?.isAdmin && (
+                {user?.isAdmin && coach?.email && (
                   <p className="text-sm text-muted-foreground">{coach.email}</p>
                 )}
               </div>
             </div>
             
-            {(user?.isAdmin || user?.id === coach.userId) && (
+            {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
               <Button 
                 variant="outline"
                 onClick={() => setIsEditing(true)}
@@ -1052,7 +1052,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                   <Card className="overflow-hidden">
                     <CardHeader className="bg-background border-b">
                       <CardTitle className="flex items-center text-xl">
-                        About {coach.name.split(' ')[0]}
+                        About {coach?.name ? coach.name.split(' ')[0] : 'Coach'}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="pt-6">
