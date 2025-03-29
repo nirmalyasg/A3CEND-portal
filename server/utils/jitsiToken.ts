@@ -6,6 +6,7 @@ interface JitsiTokenPayload {
   sub: string;
   room: string;
   exp?: number;
+  nbf?: number;
   context: {
     user: {
       name: string;
@@ -23,11 +24,18 @@ interface JitsiTokenPayload {
   };
 }
 
+// Define JitsiJwtHeader to extend the standard JwtHeader with kid
+interface JitsiJwtHeader {
+  alg: string;
+  typ: string;
+  kid: string;
+}
+
 /**
  * Generate a JWT token for Jitsi as a Service (JaaS)
  * 
  * @param appId - The Jitsi App ID (e.g., vpaas-magic-cookie-...)
- * @param appSecret - The JWT token secret from environment variables
+ * @param privateKey - The JWT secret key (password or private key)
  * @param roomName - The name of the meeting room
  * @param userName - The display name of the participant
  * @param userEmail - Optional email of the participant
@@ -37,27 +45,36 @@ interface JitsiTokenPayload {
  */
 export function generateJitsiToken(
   appId: string,
-  appSecret: string,
+  privateKey: string,
   roomName: string, 
   userName: string,
   userEmail?: string,
   isModerator: boolean = false,
   expiresIn: number = 86400 // 24 hours
 ): string {
-  if (!appId || !appSecret) {
-    throw new Error('Missing Jitsi App ID or JWT Secret');
+  if (!appId || !privateKey) {
+    throw new Error('Missing Jitsi App ID or Private Key');
   }
 
-  // Format the application ID properly
-  const formattedAppId = appId.replace('vpaas-magic-cookie-', '');
+  // Extract the application ID from the AppID
+  // The format is: vpaas-magic-cookie-{AppID}
+  const appIdParts = appId.split('vpaas-magic-cookie-');
+  const formattedAppId = appIdParts.length > 1 ? appIdParts[1] : appId;
+  
+  // Current time in seconds
+  const now = Math.floor(Date.now() / 1000);
 
-  // Create the JWT payload
+  // Create the JWT payload according to JaaS specification
   const payload: JitsiTokenPayload = {
+    // Standard JWT fields
     aud: 'jitsi',
     iss: 'chat',
     sub: appId,
     room: roomName,
-    exp: Math.floor(Date.now() / 1000) + expiresIn,
+    nbf: now - 10, // Valid from 10 seconds ago (to account for clock skew)
+    exp: now + expiresIn,
+    
+    // User context and features
     context: {
       user: {
         name: userName,
@@ -73,17 +90,32 @@ export function generateJitsiToken(
     }
   };
 
-  // Sign and return the JWT token
-  return jwt.sign(payload, appSecret, { algorithm: 'HS256' });
+  // Sign the token using HS256 algorithm which is simpler and works with any private key
+  try {
+    // Create JWT with header including kid
+    const token = jwt.sign(payload, privateKey, { 
+      algorithm: 'HS256',
+      header: {
+        alg: 'HS256',
+        typ: 'JWT',
+        kid: formattedAppId // Using the appId as the Key ID (kid)
+      }
+    });
+    
+    return token;
+  } catch (error) {
+    console.error('Error signing JWT token:', error);
+    throw new Error(`Failed to sign JWT token: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
-// Helper function to extract key info from current VITE_JAAS_JWT
-export function analyzeExistingJwtToken(token: string | undefined): any {
+// Helper function to extract key info from JWT token
+export function analyzeJwtToken(token: string | undefined): any {
   if (!token) return { error: 'No token provided' };
   
   try {
     // This doesn't verify the signature, just decodes the payload
-    const decoded = jwt.decode(token);
+    const decoded = jwt.decode(token, { complete: true });
     return { decoded };
   } catch (error) {
     return { 

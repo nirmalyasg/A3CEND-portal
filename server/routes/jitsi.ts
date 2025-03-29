@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { generateJitsiToken, analyzeExistingJwtToken } from '../utils/jitsiToken';
+import { generateJitsiToken, analyzeJwtToken } from '../utils/jitsiToken';
 
 const router = Router();
 
@@ -15,11 +15,11 @@ router.post('/generate-token', (req: Request, res: Response) => {
       });
     }
 
-    // Get the Jitsi App ID and JWT secret from environment variables
+    // Get the Jitsi App ID and JWT private key from environment variables
     const appId = process.env.VITE_JAAS_APP_ID;
-    const jwtSecret = process.env.VITE_JAAS_JWT;
+    const privateKey = process.env.VITE_JAAS_JWT;
     
-    if (!appId || !jwtSecret) {
+    if (!appId || !privateKey) {
       return res.status(500).json({ 
         success: false, 
         error: 'Jitsi configuration missing. Please set VITE_JAAS_APP_ID and VITE_JAAS_JWT environment variables.' 
@@ -29,7 +29,7 @@ router.post('/generate-token', (req: Request, res: Response) => {
     // Generate the JWT token
     const token = generateJitsiToken(
       appId,
-      jwtSecret,
+      privateKey,
       roomName,
       displayName,
       email,
@@ -62,7 +62,7 @@ router.post('/analyze-token', (req: Request, res: Response) => {
       });
     }
 
-    const analysis = analyzeExistingJwtToken(token);
+    const analysis = analyzeJwtToken(token);
     return res.json({ 
       success: true, 
       analysis
@@ -72,6 +72,39 @@ router.post('/analyze-token', (req: Request, res: Response) => {
     return res.status(500).json({ 
       success: false, 
       error: error instanceof Error ? error.message : 'Unknown error analyzing token'
+    });
+  }
+});
+
+// JaaS connection test endpoint
+router.get('/test-config', (req: Request, res: Response) => {
+  try {
+    const appId = process.env.VITE_JAAS_APP_ID;
+    const privateKey = process.env.VITE_JAAS_JWT;
+    
+    // Check if configuration exists
+    const hasAppId = !!appId;
+    const hasPrivateKey = !!privateKey;
+    
+    // Check format of private key (should start with -----BEGIN RSA PRIVATE KEY-----)
+    const isValidPrivateKeyFormat = hasPrivateKey && 
+      (privateKey?.includes('BEGIN RSA PRIVATE KEY') || 
+       privateKey?.includes('BEGIN PRIVATE KEY'));
+    
+    return res.json({
+      success: true,
+      config: {
+        hasAppId,
+        hasPrivateKey,
+        isValidPrivateKeyFormat,
+        appIdPreview: hasAppId ? `${appId?.substring(0, 15)}...` : null
+      }
+    });
+  } catch (error) {
+    console.error('Error checking Jitsi configuration:', error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error checking Jitsi configuration'
     });
   }
 });

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { JaaSMeeting } from '@jitsi/react-sdk';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -37,12 +37,44 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [transcriptText, setTranscriptText] = useState<string>('');
   const [participantNames, setParticipantNames] = useState<string[]>([]);
+  const [jwt, setJwt] = useState<string | undefined>(undefined);
   const apiRef = useRef<any>(null);
   const { toast } = useToast();
 
   // Get the JaaS App ID from environment variables
   const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
-  const jwt = import.meta.env.VITE_JAAS_JWT as string || undefined;
+  
+  // Fetch JWT token from server
+  useEffect(() => {
+    const fetchJwtToken = async () => {
+      try {
+        setIsLoading(true);
+        
+        const response = await apiRequest('/api/jitsi/generate-token', {
+          method: 'POST',
+          body: JSON.stringify({
+            roomName,
+            displayName,
+            isHost,
+            email: undefined // Optional - can be added if needed
+          })
+        });
+        
+        if (response.success && response.token) {
+          console.log('Successfully fetched JWT token');
+          setJwt(response.token);
+        } else {
+          throw new Error(response.error || 'Failed to generate JWT token');
+        }
+      } catch (error) {
+        console.error('Error fetching JWT token:', error);
+        setHasError(true);
+        setErrorMessage('Failed to generate authentication token for the meeting. Please try again.');
+      }
+    };
+    
+    fetchJwtToken();
+  }, [roomName, displayName, isHost]);
 
   // JaaS configuration
   const configOverwrite = {
