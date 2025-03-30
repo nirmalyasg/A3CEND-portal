@@ -291,6 +291,17 @@ export default function CoachDashboard() {
   
   // Determine if user is authenticated
   const isAuthenticated = !!user;
+  
+  // Handle user type checking with useEffect (must be before any conditional rendering)
+  useEffect(() => {
+    if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to access the coach dashboard.",
+        variant: "destructive"
+      });
+    }
+  }, [isLoading, user, toast]);
 
   // Fetch the coach profile with type
   const {
@@ -457,17 +468,6 @@ export default function CoachDashboard() {
   if (!isLoading && !user) {
     return <Navigate to="/auth" />;
   }
-
-  // Check access with useEffect to avoid re-renders
-  useEffect(() => {
-    if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
-      toast({
-        title: "Access Denied",
-        description: "You don't have permission to access the coach dashboard.",
-        variant: "destructive"
-      });
-    }
-  }, [isLoading, user, toast]);
 
   // Handle coach access redirection
   if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
