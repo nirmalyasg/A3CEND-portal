@@ -59,6 +59,12 @@ const StatsCard = ({ title, value, description, icon: Icon }: {
 
 export default function HomePage() {
   const { user } = useAuth();
+  
+  // Redirect coach users to the coach dashboard
+  if (user?.userType === 'coach') {
+    window.location.href = '/coach-dashboard';
+    return null;
+  }
 
   // Regular user queries
   const { data: enrollments, isLoading: loadingEnrollments } = useQuery<Enrollment[]>({

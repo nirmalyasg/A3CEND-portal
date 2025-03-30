@@ -383,14 +383,15 @@ export default function DashboardLayout({
   courseId,
   aiEnabled,
   onToggleAI,
-  isToggling
+  isToggling,
+  navSections: customNavSections
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
   const location = useLocation();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   
-  // Get navigation configuration based on user role
-  const navSections = getNavigationConfig(user?.isAdmin || false);
+  // Get navigation configuration based on user role or use the provided custom sections
+  const navSections = customNavSections || getNavigationConfig(user?.isAdmin || false);
   
   // Determine active section based on current path
   const getActiveSectionFromPath = (path: string): string => {
@@ -552,4 +553,5 @@ interface DashboardLayoutProps {
   aiEnabled?: boolean;
   onToggleAI?: (enabled: boolean) => void;
   isToggling?: boolean;
+  navSections?: NavSection[];
 }
