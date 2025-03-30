@@ -327,6 +327,37 @@ export default function CoachDashboard() {
   const coachProfile = coachProfileResponse?.success ? coachProfileResponse.data : null;
   const coachSessions = coachSessionsResponse?.success ? coachSessionsResponse.data : null;
   const sessionNotes = coachNotesResponse?.success ? coachNotesResponse.data : null;
+  
+  // Handle errors with useEffect to avoid re-renders
+  useEffect(() => {
+    if (profileError) {
+      toast({
+        title: "Error",
+        description: "Failed to load coach profile. Please try again later.",
+        variant: "destructive"
+      });
+    }
+  }, [profileError, toast]);
+  
+  useEffect(() => {
+    if (sessionsError) {
+      toast({
+        title: "Error",
+        description: "Failed to load coaching sessions. Please try again later.",
+        variant: "destructive"
+      });
+    }
+  }, [sessionsError, toast]);
+  
+  useEffect(() => {
+    if (notesError) {
+      toast({
+        title: "Error",
+        description: "Failed to load session notes. Please try again later.",
+        variant: "destructive"
+      });
+    }
+  }, [notesError, toast]);
 
   // Set up mutation for updating coach profile
   const updateCoachMutation = useMutation({
@@ -427,13 +458,19 @@ export default function CoachDashboard() {
     return <Navigate to="/auth" />;
   }
 
-  // Check if user is a coach
+  // Check access with useEffect to avoid re-renders
+  useEffect(() => {
+    if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to access the coach dashboard.",
+        variant: "destructive"
+      });
+    }
+  }, [isLoading, user, toast]);
+
+  // Handle coach access redirection
   if (!isLoading && user && user?.userType !== 'coach' && !user?.isAdmin) {
-    toast({
-      title: "Access Denied",
-      description: "You don't have permission to access the coach dashboard.",
-      variant: "destructive"
-    });
     return <Navigate to="/" />;
   }
 
@@ -442,33 +479,6 @@ export default function CoachDashboard() {
     const date = new Date(dateString);
     return date.toLocaleDateString() + ' at ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
-
-  // Handle profile error
-  if (profileError) {
-    toast({
-      title: "Error",
-      description: "Failed to load coach profile. Please try again later.",
-      variant: "destructive"
-    });
-  }
-
-  // Handle sessions error
-  if (sessionsError) {
-    toast({
-      title: "Error",
-      description: "Failed to load coaching sessions. Please try again later.",
-      variant: "destructive"
-    });
-  }
-  
-  // Handle notes error
-  if (notesError) {
-    toast({
-      title: "Error",
-      description: "Failed to load session notes. Please try again later.",
-      variant: "destructive"
-    });
-  }
 
   // Handle adding new availability slot
   const handleAddAvailabilitySlot = () => {
