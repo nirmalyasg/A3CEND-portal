@@ -489,7 +489,7 @@ export default function DashboardLayout({
                     {user.displayName || user.username}
                   </span>
                   <span className="text-xs text-muted-foreground mt-1">
-                    {user.isAdmin ? 'Administrator' : 'Learner'}
+                    {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
                   </span>
                 </div>
               </div>
