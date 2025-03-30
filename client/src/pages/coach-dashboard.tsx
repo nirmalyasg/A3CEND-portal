@@ -27,7 +27,9 @@ import {
   PencilIcon,
   Plus,
   CheckCircle,
-  ArrowRight
+  ArrowRight,
+  CheckSquare,
+  AlertCircle
 } from 'lucide-react';
 
 // Define types for the API responses
@@ -147,9 +149,20 @@ export default function CoachDashboard() {
     enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
   });
   
+  // Fetch the coach's session notes
+  const {
+    data: coachNotesResponse,
+    isLoading: notesLoading,
+    error: notesError
+  } = useQuery<ApiResponse<SessionNote[]>>({
+    queryKey: ['/api/coach/notes'],
+    enabled: isAuthenticated && (user?.userType === 'coach' || user?.isAdmin)
+  });
+  
   // Extract the data from the responses
   const coachProfile = coachProfileResponse?.success ? coachProfileResponse.data : null;
   const coachSessions = coachSessionsResponse?.success ? coachSessionsResponse.data : null;
+  const sessionNotes = coachNotesResponse?.success ? coachNotesResponse.data : null;
 
   // Set up mutation for updating coach profile
   const updateCoachMutation = useMutation({
@@ -280,6 +293,15 @@ export default function CoachDashboard() {
     toast({
       title: "Error",
       description: "Failed to load coaching sessions. Please try again later.",
+      variant: "destructive"
+    });
+  }
+  
+  // Handle notes error
+  if (notesError) {
+    toast({
+      title: "Error",
+      description: "Failed to load session notes. Please try again later.",
       variant: "destructive"
     });
   }
@@ -642,25 +664,156 @@ export default function CoachDashboard() {
           {/* Notes & Actions Tab */}
           <TabsContent value="notes" className="space-y-6">
             <div className="grid gap-6 md:grid-cols-2">
-              <Card className="md:col-span-2">
+              {/* Session Notes Card */}
+              <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <ClipboardListIcon className="h-5 w-5 text-primary" />
-                    Session Notes & Action Items
+                    Session Notes
                   </CardTitle>
                   <CardDescription>
-                    View and manage notes and action items from your coaching sessions
+                    Recent notes from your coaching sessions
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="p-6">
-                  <div className="text-center py-8">
-                    <p className="text-muted-foreground mb-2">You can view session notes by selecting a specific coaching session</p>
-                    <Button asChild>
-                      <Link to="/coaching-sessions">
-                        View Your Sessions
-                      </Link>
-                    </Button>
-                  </div>
+                <CardContent>
+                  {notesLoading ? (
+                    <div className="animate-pulse space-y-4">
+                      {[1, 2, 3].map(i => (
+                        <div key={i} className="h-16 bg-muted rounded"></div>
+                      ))}
+                    </div>
+                  ) : sessionNotes && sessionNotes.length > 0 ? (
+                    <div className="space-y-4">
+                      {sessionNotes
+                        .filter(note => note.noteType === 'note' || !note.noteType)
+                        .slice(0, 5)
+                        .map((note) => (
+                          <Card key={note.id} className="overflow-hidden">
+                            <div className="border-l-4 border-primary/70">
+                              <CardHeader className="p-4">
+                                <div className="flex justify-between">
+                                  <CardTitle className="text-md">
+                                    {note.session?.topic || 'Coaching Session'}
+                                  </CardTitle>
+                                  <span className="text-sm text-muted-foreground">
+                                    {formatDate(note.session?.scheduledAt || note.timestamp)}
+                                  </span>
+                                </div>
+                              </CardHeader>
+                              <CardContent className="p-4 pt-0">
+                                <p className="text-sm">{note.content}</p>
+                              </CardContent>
+                              <CardFooter className="p-4 pt-0 flex justify-end">
+                                <Button variant="outline" size="sm" asChild>
+                                  <Link to={`/coaching-sessions/${note.sessionId}`}>View Session</Link>
+                                </Button>
+                              </CardFooter>
+                            </div>
+                          </Card>
+                        ))}
+                      {sessionNotes.filter(note => note.noteType === 'note' || !note.noteType).length > 5 && (
+                        <div className="text-center mt-4">
+                          <Button variant="link" asChild>
+                            <Link to="/coaching-sessions">
+                              View All Notes
+                              <ArrowRight className="ml-2 h-4 w-4" />
+                            </Link>
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground mb-2">No session notes found</p>
+                      <Button variant="outline" asChild>
+                        <Link to="/coaching-sessions">
+                          View Your Sessions
+                        </Link>
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+              
+              {/* Action Items Card */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <CheckSquare className="h-5 w-5 text-primary" />
+                    Action Items
+                  </CardTitle>
+                  <CardDescription>
+                    Tasks and follow-ups from your coaching sessions
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {notesLoading ? (
+                    <div className="animate-pulse space-y-4">
+                      {[1, 2, 3].map(i => (
+                        <div key={i} className="h-16 bg-muted rounded"></div>
+                      ))}
+                    </div>
+                  ) : sessionNotes && sessionNotes.filter(note => note.noteType === 'action_item' || note.isAction).length > 0 ? (
+                    <div className="space-y-4">
+                      {sessionNotes
+                        .filter(note => note.noteType === 'action_item' || note.isAction)
+                        .slice(0, 5)
+                        .map((note) => (
+                          <Card key={note.id} className="overflow-hidden">
+                            <div className={`border-l-4 ${note.actionCompleted ? 'border-green-500' : 'border-orange-500'}`}>
+                              <CardHeader className="p-4">
+                                <div className="flex gap-2 items-center">
+                                  {note.actionCompleted ? (
+                                    <CheckCircle className="h-4 w-4 text-green-500" />
+                                  ) : (
+                                    <AlertCircle className="h-4 w-4 text-orange-500" />
+                                  )}
+                                  <CardTitle className="text-md flex-1">
+                                    {note.content}
+                                  </CardTitle>
+                                </div>
+                              </CardHeader>
+                              <CardContent className="p-4 pt-0">
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-muted-foreground">
+                                    From: {note.session?.topic || 'Coaching Session'}
+                                  </span>
+                                  {note.actionDueDate && (
+                                    <span className={`text-sm ${new Date(note.actionDueDate) < new Date() && !note.actionCompleted ? 'text-red-500' : 'text-muted-foreground'}`}>
+                                      Due: {format(new Date(note.actionDueDate), 'MMM d, yyyy')}
+                                    </span>
+                                  )}
+                                </div>
+                              </CardContent>
+                              <CardFooter className="p-4 pt-0 flex justify-end">
+                                <Button variant="outline" size="sm" asChild>
+                                  <Link to={`/coaching-sessions/${note.sessionId}`}>View Session</Link>
+                                </Button>
+                              </CardFooter>
+                            </div>
+                          </Card>
+                        ))}
+                      {sessionNotes.filter(note => note.noteType === 'action_item' || note.isAction).length > 5 && (
+                        <div className="text-center mt-4">
+                          <Button variant="link" asChild>
+                            <Link to="/coaching-sessions">
+                              View All Action Items
+                              <ArrowRight className="ml-2 h-4 w-4" />
+                            </Link>
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground mb-2">No action items found</p>
+                      <Button variant="outline" asChild>
+                        <Link to="/coaching-sessions">
+                          View Your Sessions
+                        </Link>
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
