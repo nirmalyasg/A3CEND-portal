@@ -1,0 +1,262 @@
+import { Router } from "express";
+import { storage } from "../storage";
+import { z } from "zod";
+import { insertCourseEnrollmentSchema, insertWebinarEnrollmentSchema } from "@shared/schema";
+
+const router = Router();
+
+// Course enrollment routes
+router.post("/courses", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    
+    // Validate input
+    const enrollmentData = insertCourseEnrollmentSchema.parse(req.body);
+    
+    // Create enrollment
+    const enrollment = await storage.createCourseEnrollment(enrollmentData);
+    
+    return res.status(201).json(enrollment);
+  } catch (error) {
+    console.error("Error creating course enrollment:", error);
+    
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/courses/:courseId", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    const courseId = parseInt(req.params.courseId);
+    
+    if (isNaN(courseId)) {
+      return res.status(400).json({ error: "Invalid course ID" });
+    }
+    
+    // Get enrollments
+    const enrollments = await storage.getCourseEnrollments(courseId);
+    
+    return res.json(enrollments);
+  } catch (error) {
+    console.error("Error getting course enrollments:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/courses/employee/:employeeId", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    const { employeeId } = req.params;
+    
+    // Get enrollments
+    const enrollments = await storage.getEmployeeCourseEnrollments(employeeId);
+    
+    return res.json(enrollments);
+  } catch (error) {
+    console.error("Error getting employee course enrollments:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/courses/:id", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    const enrollmentId = parseInt(req.params.id);
+    
+    if (isNaN(enrollmentId)) {
+      return res.status(400).json({ error: "Invalid enrollment ID" });
+    }
+    
+    // Validate input
+    const enrollmentData = z.object({
+      status: z.string().optional(),
+      progressPercentage: z.number().min(0).max(100).optional(),
+      completedAt: z.date().optional().nullable(),
+    }).parse(req.body);
+    
+    // Update enrollment
+    const enrollment = await storage.updateCourseEnrollment(enrollmentId, enrollmentData);
+    
+    return res.json(enrollment);
+  } catch (error) {
+    console.error("Error updating course enrollment:", error);
+    
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/courses/:id", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    const enrollmentId = parseInt(req.params.id);
+    
+    if (isNaN(enrollmentId)) {
+      return res.status(400).json({ error: "Invalid enrollment ID" });
+    }
+    
+    // Delete enrollment
+    await storage.deleteCourseEnrollment(enrollmentId);
+    
+    return res.status(204).end();
+  } catch (error) {
+    console.error("Error deleting course enrollment:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Webinar enrollment routes
+router.post("/webinars", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    
+    // Validate input
+    const enrollmentData = insertWebinarEnrollmentSchema.parse(req.body);
+    
+    // Create enrollment
+    const enrollment = await storage.createWebinarEnrollment(enrollmentData);
+    
+    return res.status(201).json(enrollment);
+  } catch (error) {
+    console.error("Error creating webinar enrollment:", error);
+    
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/webinars/:webinarId", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    const webinarId = parseInt(req.params.webinarId);
+    
+    if (isNaN(webinarId)) {
+      return res.status(400).json({ error: "Invalid webinar ID" });
+    }
+    
+    // Get enrollments
+    const enrollments = await storage.getWebinarEnrollments(webinarId);
+    
+    return res.json(enrollments);
+  } catch (error) {
+    console.error("Error getting webinar enrollments:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/webinars/employee/:employeeId", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    const { employeeId } = req.params;
+    
+    // Get enrollments
+    const enrollments = await storage.getEmployeeWebinarEnrollments(employeeId);
+    
+    return res.json(enrollments);
+  } catch (error) {
+    console.error("Error getting employee webinar enrollments:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/webinars/:id", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    const enrollmentId = parseInt(req.params.id);
+    
+    if (isNaN(enrollmentId)) {
+      return res.status(400).json({ error: "Invalid enrollment ID" });
+    }
+    
+    // Validate input
+    const enrollmentData = z.object({
+      status: z.string().optional(),
+      attendanceStatus: z.string().optional(),
+      feedbackProvided: z.boolean().optional(),
+    }).parse(req.body);
+    
+    // Update enrollment
+    const enrollment = await storage.updateWebinarEnrollment(enrollmentId, enrollmentData);
+    
+    return res.json(enrollment);
+  } catch (error) {
+    console.error("Error updating webinar enrollment:", error);
+    
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: "Invalid data", details: error.errors });
+    }
+    
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/webinars/:id", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    const enrollmentId = parseInt(req.params.id);
+    
+    if (isNaN(enrollmentId)) {
+      return res.status(400).json({ error: "Invalid enrollment ID" });
+    }
+    
+    // Delete enrollment
+    await storage.deleteWebinarEnrollment(enrollmentId);
+    
+    return res.status(204).end();
+  } catch (error) {
+    console.error("Error deleting webinar enrollment:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;

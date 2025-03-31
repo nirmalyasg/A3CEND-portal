@@ -1757,6 +1757,47 @@ export const insertAssessmentResponseSchema = createInsertSchema(assessmentRespo
   }),
 });
 
+// Course Enrollments - Track individual employees assigned to courses
+export const courseEnrollments = pgTable("course_enrollments", {
+  id: serial("id").primaryKey(),
+  courseId: integer("course_id").notNull().references(() => courses.id),
+  employeeId: text("employee_id").notNull(), // Using employee_id from hrms_profiles
+  assignedBy: integer("assigned_by").notNull().references(() => users.id), // Admin who assigned the course
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+  dueDate: timestamp("due_date"),
+  status: text("status").notNull().default("assigned"), // assigned, in_progress, completed
+  progress: integer("progress").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+// Webinar Enrollments - Track individual employees assigned to webinars
+export const webinarEnrollments = pgTable("webinar_enrollments", {
+  id: serial("id").primaryKey(),
+  webinarId: integer("webinar_id").notNull().references(() => webinars.id),
+  employeeId: text("employee_id").notNull(), // Using employee_id from hrms_profiles
+  assignedBy: integer("assigned_by").notNull().references(() => users.id), // Admin who assigned the webinar
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  attendanceStatus: text("attendance_status").default("pending"), // pending, attended, no_show
+  feedback: text("feedback"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
+export const insertCourseEnrollmentSchema = createInsertSchema(courseEnrollments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertWebinarEnrollmentSchema = createInsertSchema(webinarEnrollments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertAssessmentReportSchema = createInsertSchema(assessmentReports).extend({
   assessmentAssignmentId: z.number(),
   reportData: z.object({

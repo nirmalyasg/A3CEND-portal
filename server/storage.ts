@@ -9,7 +9,8 @@ import { users, User, courses, Course, learningPaths, LearningPath, skills, Skil
   tmsProfiles, TmsProfile, employeeCohorts, learningPathAssignments, 
   cohortLearningPathAssignments, LearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument,
   assessmentAssignments, AssessmentAssignment, assessmentRespondents, AssessmentRespondent,
-  assessmentResponses, AssessmentResponse, assessmentReports, AssessmentReport } from "@shared/schema";
+  assessmentResponses, AssessmentResponse, assessmentReports, AssessmentReport,
+  courseEnrollments, webinarEnrollments } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -291,6 +292,22 @@ export interface IStorage {
   getAllCourseContent(courseId: number): Promise<CourseContent[]>;
   updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent>;
   updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent>;
+  
+  // Course Enrollments
+  createCourseEnrollment(enrollment: Omit<typeof courseEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof courseEnrollments.$inferSelect>;
+  getCourseEnrollment(courseId: number, employeeId: string): Promise<typeof courseEnrollments.$inferSelect | undefined>;
+  getCourseEnrollments(courseId: number): Promise<typeof courseEnrollments.$inferSelect[]>;
+  getEmployeeCourseEnrollments(employeeId: string): Promise<typeof courseEnrollments.$inferSelect[]>;
+  updateCourseEnrollment(id: number, data: Partial<typeof courseEnrollments.$inferInsert>): Promise<typeof courseEnrollments.$inferSelect>;
+  deleteCourseEnrollment(id: number): Promise<void>;
+  
+  // Webinar Enrollments
+  createWebinarEnrollment(enrollment: Omit<typeof webinarEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof webinarEnrollments.$inferSelect>;
+  getWebinarEnrollment(webinarId: number, employeeId: string): Promise<typeof webinarEnrollments.$inferSelect | undefined>;
+  getWebinarEnrollments(webinarId: number): Promise<typeof webinarEnrollments.$inferSelect[]>;
+  getEmployeeWebinarEnrollments(employeeId: string): Promise<typeof webinarEnrollments.$inferSelect[]>;
+  updateWebinarEnrollment(id: number, data: Partial<typeof webinarEnrollments.$inferInsert>): Promise<typeof webinarEnrollments.$inferSelect>;
+  deleteWebinarEnrollment(id: number): Promise<void>;
 
   // Document Management
   createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument>;
@@ -4460,6 +4477,188 @@ Format your response as a structured JSON with the following fields:
     } catch (err) {
       console.error('Error updating course content status:', err);
       throw err;
+    }
+  }
+  
+  // Course Enrollments
+  async createCourseEnrollment(enrollment: Omit<typeof courseEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof courseEnrollments.$inferSelect> {
+    try {
+      console.log(`Creating course enrollment: courseId=${enrollment.courseId}, employeeId=${enrollment.employeeId}`);
+      
+      const [created] = await db.insert(courseEnrollments).values({
+        ...enrollment,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+      
+      console.log(`Course enrollment created successfully: id=${created.id}`);
+      return created;
+    } catch (error) {
+      console.error("Error creating course enrollment:", error);
+      throw error;
+    }
+  }
+  
+  async getCourseEnrollment(courseId: number, employeeId: string): Promise<typeof courseEnrollments.$inferSelect | undefined> {
+    try {
+      const [enrollment] = await db
+        .select()
+        .from(courseEnrollments)
+        .where(and(
+          eq(courseEnrollments.courseId, courseId),
+          eq(courseEnrollments.employeeId, employeeId)
+        ));
+      
+      return enrollment;
+    } catch (error) {
+      console.error("Error getting course enrollment:", error);
+      throw error;
+    }
+  }
+  
+  async getCourseEnrollments(courseId: number): Promise<typeof courseEnrollments.$inferSelect[]> {
+    try {
+      return await db
+        .select()
+        .from(courseEnrollments)
+        .where(eq(courseEnrollments.courseId, courseId))
+        .orderBy(desc(courseEnrollments.createdAt));
+    } catch (error) {
+      console.error("Error getting course enrollments:", error);
+      throw error;
+    }
+  }
+  
+  async getEmployeeCourseEnrollments(employeeId: string): Promise<typeof courseEnrollments.$inferSelect[]> {
+    try {
+      return await db
+        .select()
+        .from(courseEnrollments)
+        .where(eq(courseEnrollments.employeeId, employeeId))
+        .orderBy(desc(courseEnrollments.createdAt));
+    } catch (error) {
+      console.error("Error getting employee course enrollments:", error);
+      throw error;
+    }
+  }
+  
+  async updateCourseEnrollment(id: number, data: Partial<typeof courseEnrollments.$inferInsert>): Promise<typeof courseEnrollments.$inferSelect> {
+    try {
+      const [updated] = await db
+        .update(courseEnrollments)
+        .set({
+          ...data,
+          updatedAt: new Date()
+        })
+        .where(eq(courseEnrollments.id, id))
+        .returning();
+      
+      return updated;
+    } catch (error) {
+      console.error("Error updating course enrollment:", error);
+      throw error;
+    }
+  }
+  
+  async deleteCourseEnrollment(id: number): Promise<void> {
+    try {
+      await db
+        .delete(courseEnrollments)
+        .where(eq(courseEnrollments.id, id));
+    } catch (error) {
+      console.error("Error deleting course enrollment:", error);
+      throw error;
+    }
+  }
+  
+  // Webinar Enrollments
+  async createWebinarEnrollment(enrollment: Omit<typeof webinarEnrollments.$inferInsert, "id" | "createdAt" | "updatedAt">): Promise<typeof webinarEnrollments.$inferSelect> {
+    try {
+      console.log(`Creating webinar enrollment: webinarId=${enrollment.webinarId}, employeeId=${enrollment.employeeId}`);
+      
+      const [created] = await db.insert(webinarEnrollments).values({
+        ...enrollment,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+      
+      console.log(`Webinar enrollment created successfully: id=${created.id}`);
+      return created;
+    } catch (error) {
+      console.error("Error creating webinar enrollment:", error);
+      throw error;
+    }
+  }
+  
+  async getWebinarEnrollment(webinarId: number, employeeId: string): Promise<typeof webinarEnrollments.$inferSelect | undefined> {
+    try {
+      const [enrollment] = await db
+        .select()
+        .from(webinarEnrollments)
+        .where(and(
+          eq(webinarEnrollments.webinarId, webinarId),
+          eq(webinarEnrollments.employeeId, employeeId)
+        ));
+      
+      return enrollment;
+    } catch (error) {
+      console.error("Error getting webinar enrollment:", error);
+      throw error;
+    }
+  }
+  
+  async getWebinarEnrollments(webinarId: number): Promise<typeof webinarEnrollments.$inferSelect[]> {
+    try {
+      return await db
+        .select()
+        .from(webinarEnrollments)
+        .where(eq(webinarEnrollments.webinarId, webinarId))
+        .orderBy(desc(webinarEnrollments.createdAt));
+    } catch (error) {
+      console.error("Error getting webinar enrollments:", error);
+      throw error;
+    }
+  }
+  
+  async getEmployeeWebinarEnrollments(employeeId: string): Promise<typeof webinarEnrollments.$inferSelect[]> {
+    try {
+      return await db
+        .select()
+        .from(webinarEnrollments)
+        .where(eq(webinarEnrollments.employeeId, employeeId))
+        .orderBy(desc(webinarEnrollments.createdAt));
+    } catch (error) {
+      console.error("Error getting employee webinar enrollments:", error);
+      throw error;
+    }
+  }
+  
+  async updateWebinarEnrollment(id: number, data: Partial<typeof webinarEnrollments.$inferInsert>): Promise<typeof webinarEnrollments.$inferSelect> {
+    try {
+      const [updated] = await db
+        .update(webinarEnrollments)
+        .set({
+          ...data,
+          updatedAt: new Date()
+        })
+        .where(eq(webinarEnrollments.id, id))
+        .returning();
+      
+      return updated;
+    } catch (error) {
+      console.error("Error updating webinar enrollment:", error);
+      throw error;
+    }
+  }
+  
+  async deleteWebinarEnrollment(id: number): Promise<void> {
+    try {
+      await db
+        .delete(webinarEnrollments)
+        .where(eq(webinarEnrollments.id, id));
+    } catch (error) {
+      console.error("Error deleting webinar enrollment:", error);
+      throw error;
     }
   }
 }
