@@ -53,6 +53,7 @@ interface NavItem {
   icon: any;
   adminOnly?: boolean;
   items?: NavItem[];
+  onClick?: () => void;
 }
 
 // Define the navigation section interface
@@ -278,6 +279,31 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
     );
   }
   
+  // If onClick is provided, use a button instead of a link
+  if (item.onClick) {
+    return (
+      <button
+        onClick={item.onClick}
+        className={cn(
+          "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-300 w-full text-left",
+          isActive
+            ? "bg-gradient-to-r from-[#1CC6CE]/10 to-transparent text-[#1CC6CE] font-medium shadow-sm"
+            : "hover:bg-white/80 text-gray-600 hover:text-gray-800 hover:shadow-sm",
+          depth > 0 && "ml-4"
+        )}
+      >
+        <div className={cn(
+          "p-1.5 rounded-full transition-all",
+          isActive ? "bg-[#1CC6CE]/20" : "bg-[#1CC6CE]/5"
+        )}>
+          <item.icon className={cn("h-4 w-4", isActive ? "text-[#1CC6CE]" : "text-gray-500")} />
+        </div>
+        <span className="text-sm font-medium">{item.label}</span>
+      </button>
+    );
+  }
+
+  // Otherwise use a regular link
   return (
     <Link
       to={item.to}

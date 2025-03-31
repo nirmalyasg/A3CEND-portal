@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -35,7 +36,8 @@ import {
   LifeBuoy,
   Settings,
   Menu,
-  LogOut
+  LogOut,
+  Trash2
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import { cn } from '@/lib/utils';
@@ -119,14 +121,14 @@ interface SessionNote {
   };
 }
 
-// Coach navigation sections - updated with the four required features
-const coachNavSections = [
+// Define the navigation section structure
+const createCoachNavSections = (setTabFn: (tab: string) => void) => [
   {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
     items: [
-      { to: "/coach-dashboard", label: "Coach Dashboard", icon: Home },
+      { to: "#", onClick: () => setTabFn('dashboard'), label: "Coach Dashboard", icon: Home },
     ]
   },
   {
@@ -134,7 +136,7 @@ const coachNavSections = [
     label: "Profile",
     icon: UserIcon,
     items: [
-      { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: UserIcon },
+      { to: "#", onClick: () => setTabFn('profile'), label: "My Profile", icon: UserIcon },
     ]
   },
   {
@@ -142,7 +144,7 @@ const coachNavSections = [
     label: "Sessions",
     icon: CalendarIcon,
     items: [
-      { to: "/coach-dashboard?tab=sessions", label: "Upcoming Sessions", icon: CalendarIcon },
+      { to: "#", onClick: () => setTabFn('sessions'), label: "Upcoming Sessions", icon: CalendarIcon },
     ]
   },
   {
@@ -150,7 +152,7 @@ const coachNavSections = [
     label: "Notes & Actions",
     icon: ClipboardListIcon,
     items: [
-      { to: "/coach-dashboard?tab=notes", label: "Session Notes", icon: ClipboardListIcon },
+      { to: "#", onClick: () => setTabFn('notes'), label: "Session Notes", icon: ClipboardListIcon },
     ]
   },
   {
@@ -158,7 +160,7 @@ const coachNavSections = [
     label: "Availability",
     icon: Clock,
     items: [
-      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: CalendarDays },
+      { to: "#", onClick: () => setTabFn('availability'), label: "Manage Availability", icon: CalendarDays },
     ]
   },
 ];
@@ -463,6 +465,9 @@ export default function CoachDashboard() {
       setTimezone(coachProfile.availability.timezone || "UTC");
     }
   }, [coachProfile]);
+
+  // Create the coach navigation sections with the actual setActiveTab function
+  const coachNavSections = createCoachNavSections(setActiveTab);
 
   // Show loading state
   if (isLoading || profileLoading) {
