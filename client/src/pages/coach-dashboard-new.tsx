@@ -110,7 +110,7 @@ interface SessionNote {
   sessionId: number;
   authorId: number;
   content: string;
-  noteType?: 'note' | 'key_point' | 'action_item';
+  noteType?: 'note' | 'action_item';
   timestamp: string;
   isPrivate: boolean;
   isAction?: boolean;
@@ -161,7 +161,7 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     icon: ClipboardListIcon,
     items: [
       { to: "#", onClick: () => setTabFn('notes'), label: "Session Notes", icon: ClipboardListIcon },
-      { to: "/coaching/notes-and-actions", label: "All Notes & Actions", icon: NotebookPen },
+      // "All Notes & Actions" link removed
     ]
   },
   {
@@ -748,11 +748,7 @@ export default function CoachDashboard() {
             </div>
             <p className="text-sm text-muted-foreground mt-1">Pending action items</p>
           </CardContent>
-          <CardFooter>
-            <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link to="/coaching/notes-and-actions">View All Notes & Actions</Link>
-            </Button>
-          </CardFooter>
+          {/* "View All Notes & Actions" button removed */}
         </Card>
         
         <Card>
@@ -1153,10 +1149,9 @@ export default function CoachDashboard() {
           </div>
         ) : sessionNotes && sessionNotes.length > 0 ? (
           <Tabs defaultValue="all" className="w-full">
-            <TabsList className="grid grid-cols-3 mb-4">
+            <TabsList className="grid grid-cols-2 mb-4">
               <TabsTrigger value="all">All Notes</TabsTrigger>
               <TabsTrigger value="actions">Action Items</TabsTrigger>
-              <TabsTrigger value="key_points">Key Points</TabsTrigger>
             </TabsList>
             
             <TabsContent value="all" className="space-y-4">
@@ -1173,8 +1168,6 @@ export default function CoachDashboard() {
                           )}
                           {note.noteType === 'action_item' || note.isAction ? (
                             <Badge>Action Item</Badge>
-                          ) : note.noteType === 'key_point' ? (
-                            <Badge variant="secondary">Key Point</Badge>
                           ) : (
                             <Badge variant="outline">Note</Badge>
                           )}
@@ -1256,38 +1249,7 @@ export default function CoachDashboard() {
               )}
             </TabsContent>
             
-            <TabsContent value="key_points" className="space-y-4">
-              {sessionNotes.filter(note => note.noteType === 'key_point').length > 0 ? (
-                sessionNotes
-                  .filter(note => note.noteType === 'key_point')
-                  .map((note) => (
-                    <Card key={note.id} className="overflow-hidden">
-                      <CardHeader className="p-4">
-                        <div className="flex items-center gap-2 mb-1">
-                          {note.session && (
-                            <Badge variant="outline" className="font-normal">
-                              {note.session.topic || `Session ${note.sessionId}`}
-                            </Badge>
-                          )}
-                          <Badge variant="secondary">Key Point</Badge>
-                        </div>
-                        <CardTitle className="text-base font-medium">{note.content}</CardTitle>
-                        <CardDescription className="flex items-center gap-1 mt-1 text-xs">
-                          {note.session && note.session.scheduledAt && formatDate(note.session.scheduledAt)}
-                        </CardDescription>
-                      </CardHeader>
-                    </Card>
-                  ))
-              ) : (
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="text-center">
-                      <p className="text-muted-foreground">No key points found</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
+            {/* Key Points tab removed */}
           </Tabs>
         ) : (
           <Card>
