@@ -729,7 +729,7 @@ export default function CoachDashboard() {
           </CardContent>
           <CardFooter>
             <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link to="/coaching-sessions">View All Sessions</Link>
+              <Link to="/coaching/sessions">View All Sessions</Link>
             </Button>
           </CardFooter>
         </Card>
@@ -1586,8 +1586,8 @@ export default function CoachDashboard() {
                   ))}
                   {upcomingSessions.length > 3 && (
                     <div className="text-center mt-4">
-                      <Button variant="outline" onClick={() => setActiveTab('sessions')}>
-                        View All Sessions
+                      <Button variant="outline" asChild>
+                        <Link to="/coaching/sessions">View All Sessions</Link>
                       </Button>
                     </div>
                   )}
