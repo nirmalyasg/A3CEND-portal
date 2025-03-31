@@ -323,9 +323,14 @@ const learnerItems: NavItemType[] = [
 
 function NavItem({ item, isNested = false }: { item: NavItemType, isNested?: boolean }) {
   const [location] = useLocation();
+  // Always start expanded for better visibility
   const [isOpen, setIsOpen] = useState(true);
-
+  
+  // Log when a nav item is rendered to debug issues
+  console.log("Rendering nav item:", item.title, "with href:", item.href, "isNested:", isNested);
+  
   if (item.items) {
+    console.log("Item has children:", item.title, "children count:", item.items.length);
     return (
       <Collapsible open={isOpen} onOpenChange={setIsOpen} className="space-y-2">
         <CollapsibleTrigger asChild>
@@ -386,6 +391,10 @@ export default function Sidebar() {
   } else if (user?.isAdmin) {
     navigationItems = adminItems;
   }
+  
+  // Debug log to check what role the user has and which menu they're seeing
+  console.log("Current user:", user);
+  console.log("Navigation items:", navigationItems);
 
   return (
     <div className="border-r bg-card w-[240px] h-full">
