@@ -4,21 +4,31 @@ import {
   useMutation,
   UseMutationResult,
 } from "@tanstack/react-query";
-import { insertUserSchema, User as SelectUser, InsertUser } from "@shared/schema";
+import { User } from "@shared/schema";
 import { getQueryFn, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
-type AuthContextType = {
-  user: SelectUser | null;
-  isLoading: boolean;
-  error: Error | null;
-  loginMutation: UseMutationResult<SelectUser, Error, LoginData>;
-  logoutMutation: UseMutationResult<void, Error, void>;
-  registerMutation: UseMutationResult<SelectUser, Error, InsertUser>;
-  logout: () => void;
+type LoginData = {
+  username: string;
+  password: string;
 };
 
-type LoginData = Pick<InsertUser, "username" | "password">;
+type RegisterData = {
+  username: string;
+  password: string;
+  email: string;
+  displayName?: string;
+};
+
+type AuthContextType = {
+  user: User | null;
+  isLoading: boolean;
+  error: Error | null;
+  loginMutation: UseMutationResult<User, Error, LoginData>;
+  logoutMutation: UseMutationResult<void, Error, void>;
+  registerMutation: UseMutationResult<User, Error, RegisterData>;
+  logout: () => void;
+};
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -28,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     data: user,
     error,
     isLoading,
-  } = useQuery<SelectUser | null, Error>({
+  } = useQuery<User | null, Error>({
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
@@ -55,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("Login failed. Please try again.");
       }
     },
-    onSuccess: (loggedInUser: SelectUser) => {
+    onSuccess: (loggedInUser: User) => {
       queryClient.setQueryData(["/api/user"], loggedInUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       
@@ -78,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const registerMutation = useMutation({
-    mutationFn: async (credentials: InsertUser) => {
+    mutationFn: async (credentials: RegisterData) => {
       try {
         const response = await fetch('/api/register', {
           method: 'POST',
@@ -99,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error("Registration failed. Please try again.");
       }
     },
-    onSuccess: (registeredUser: SelectUser) => {
+    onSuccess: (registeredUser: User) => {
       queryClient.setQueryData(["/api/user"], registeredUser);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       
