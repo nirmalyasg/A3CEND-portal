@@ -76,12 +76,12 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
       { to: "/user-profile", label: "My Profile", icon: User },
-      { to: "/learning-paths", label: "Learning Paths", icon: RouteIcon },
+      { to: "/reports", label: "Reports", icon: FileText },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
   
-  // Learning section - Only courses for coaches
+  // Learning section - Courses, Learning Paths, and Webinars
   const learningSection: NavSection = {
     id: "learning",
     label: "Learning",
@@ -91,16 +91,29 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
         to: "/courses", 
         label: "Courses", 
         icon: BookOpen,
+      },
+      { 
+        to: "/learning-paths", 
+        label: "Learning Paths", 
+        icon: RouteIcon
+      },
+      { 
+        to: "/webinars", 
+        label: "Webinars", 
+        icon: Video
       }
     ]
   };
   
-  // Development section - Notes & Actions
+  // Development section - Assessments, Development Plan, Notes & Actions
   const developmentSection: NavSection = {
     id: "development",
     label: "Development",
     icon: Trophy,
     items: [
+      { to: "/assessments", label: "Assessments", icon: Award },
+      { to: "/development-plan", label: "Development Plan", icon: Target },
+      { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 },
       { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: FileText }
     ]
   };
