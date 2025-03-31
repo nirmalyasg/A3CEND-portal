@@ -178,10 +178,8 @@ const getNavigationConfig = (user: any): NavSection[] => {
     developmentSection
   ];
   
-  // Add coaching section for coach users
-  if (user?.userType === 'coach') {
-    navSections.push(coachingSection);
-  }
+  // Add coaching section - temporarily showing for all users for testing
+  navSections.push(coachingSection);
   
   // Add admin sections for admin users
   if (isAdmin) {
