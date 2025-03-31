@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (loggedInUser.userType === 'coach') {
         window.location.href = '/coach-dashboard';
       } else if (loggedInUser.isAdmin) {
-        window.location.href = '/admin';
+        window.location.href = '/'; // Redirect to home which has admin dashboard
       } else {
         window.location.href = '/';
       }
@@ -107,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (registeredUser.userType === 'coach') {
         window.location.href = '/coach-dashboard';
       } else if (registeredUser.isAdmin) {
-        window.location.href = '/admin';
+        window.location.href = '/'; // Redirect to home which has admin dashboard
       } else {
         window.location.href = '/';
       }
