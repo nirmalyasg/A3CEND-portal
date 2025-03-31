@@ -81,7 +81,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Learning section - Courses and webinars
+  // Learning section - Only courses for coaches
   const learningSection: NavSection = {
     id: "learning",
     label: "Learning",
@@ -91,17 +91,6 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
         to: "/courses", 
         label: "Courses", 
         icon: BookOpen,
-      },
-      { 
-        to: "/webinars", 
-        label: "Webinars", 
-        icon: Video,
-      },
-      {
-        to: "/elearning",
-        label: "E-Learning",
-        icon: FileText,
-        adminOnly: true
       }
     ]
   };
