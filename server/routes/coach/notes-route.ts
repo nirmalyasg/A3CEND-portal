@@ -4,6 +4,7 @@ import { requireCoach } from '../../middleware/coach-auth';
 import { eq, and, or } from 'drizzle-orm';
 import { coachingSessions, sessionNotes, users } from '@shared/schema';
 import { db } from '../../db';
+import { sql } from 'drizzle-orm';
 
 const router = Router();
 
@@ -33,28 +34,48 @@ router.get('/notes', requireCoach, async (req, res) => {
     // Get session IDs
     const sessionIds = sessions.map(session => session.id);
     
-    // Get all notes for these sessions
-    const notes = await db.query.sessionNotes.findMany({
-      where: (notes, { inArray }) => inArray(notes.sessionId, sessionIds),
-      with: {
-        author: {
-          columns: {
-            id: true,
-            displayName: true,
-            email: true,
-            profileImage: true
-          }
-        },
-        session: {
-          columns: {
-            id: true,
-            topic: true,
-            scheduledAt: true
-          }
-        }
+    // Use a simpler query approach to avoid schema issues
+    const result = await db.execute(sql`
+      SELECT 
+        sn.*,
+        u.display_name as author_display_name,
+        u.profile_image as author_profile_image,
+        cs.topic as session_topic,
+        cs.scheduled_at as session_scheduled_at
+      FROM 
+        session_notes sn
+      LEFT JOIN 
+        users u ON sn.author_id = u.id
+      LEFT JOIN 
+        coaching_sessions cs ON sn.session_id = cs.id
+      WHERE 
+        sn.session_id IN (${sql.join(sessionIds, sql`, `)})
+      ORDER BY 
+        sn.timestamp DESC
+    `);
+    
+    // Process the raw SQL results into properly structured objects
+    const notes = result.rows.map(row => ({
+      id: row.id,
+      sessionId: row.session_id,
+      authorId: row.author_id,
+      content: row.content,
+      noteType: row.note_type,
+      timestamp: row.timestamp,
+      isPrivate: row.is_private,
+      actionDueDate: row.action_due_date,
+      actionCompleted: row.action_completed,
+      author: {
+        id: row.author_id,
+        displayName: row.author_display_name,
+        profileImage: row.author_profile_image
       },
-      orderBy: (notes, { desc }) => [desc(notes.timestamp)]
-    });
+      session: {
+        id: row.session_id,
+        topic: row.session_topic,
+        scheduledAt: row.session_scheduled_at
+      }
+    }));
     
     return res.json({
       success: true,
