@@ -119,24 +119,38 @@ interface SessionNote {
   };
 }
 
-// Coach navigation sections
+// Coach navigation sections - updated with the four required features
 const coachNavSections = [
   {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
     items: [
-      { to: "/coach-dashboard", label: "Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: UserIcon },
+      { to: "/coach-dashboard", label: "Coach Dashboard", icon: Home },
+    ]
+  },
+  {
+    id: "profile",
+    label: "Profile",
+    icon: UserIcon,
+    items: [
+      { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: UserIcon },
     ]
   },
   {
     id: "sessions",
-    label: "Coaching",
+    label: "Sessions",
     icon: CalendarIcon,
     items: [
-      { to: "/coaching-sessions", label: "Upcoming Sessions", icon: CalendarIcon },
-      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: ClipboardListIcon },
+      { to: "/coach-dashboard?tab=sessions", label: "Upcoming Sessions", icon: CalendarIcon },
+    ]
+  },
+  {
+    id: "notes",
+    label: "Notes & Actions",
+    icon: ClipboardListIcon,
+    items: [
+      { to: "/coach-dashboard?tab=notes", label: "Session Notes", icon: ClipboardListIcon },
     ]
   },
   {
@@ -635,25 +649,488 @@ export default function CoachDashboard() {
     );
   };
 
-  return (
-    <DashboardLayout navSections={coachNavSections}>
-      <div className="container py-6 px-4 max-w-6xl">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Coach Dashboard</h1>
+  // Sessions tab component
+  const SessionsTab = () => {
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-semibold">Upcoming Coaching Sessions</h2>
         </div>
         
-        {/* Main content area */}
-        <div className="space-y-8">
-          {/* Overview section */}
-          <section>
-            <h2 className="text-2xl font-semibold mb-4">Overview</h2>
-            <DashboardSummary />
-          </section>
+        {sessionsLoading ? (
+          <div className="animate-pulse space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-16 bg-muted rounded"></div>
+            ))}
+          </div>
+        ) : upcomingSessions && upcomingSessions.length > 0 ? (
+          <div className="space-y-4">
+            {upcomingSessions.map((session) => (
+              <Card key={session.id} className="overflow-hidden">
+                <div className="border-l-4 border-primary">
+                  <CardHeader className="p-4">
+                    <div className="flex justify-between">
+                      <CardTitle className="text-lg">{session.topic}</CardTitle>
+                      <Badge>{session.status}</Badge>
+                    </div>
+                    <CardDescription className="flex items-center gap-1 mt-1">
+                      <Clock className="h-3 w-3" />
+                      {formatDate(session.scheduledAt)} ({session.duration} minutes)
+                    </CardDescription>
+                  </CardHeader>
+                  <CardFooter className="p-4 pt-0 flex justify-end gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
+                    </Button>
+                    <Button size="sm" asChild>
+                      <Link to={`/coaching-sessions/${session.id}`}>Join Session</Link>
+                    </Button>
+                  </CardFooter>
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-6">
+              <div className="text-center">
+                <p className="text-muted-foreground mb-4">No upcoming sessions scheduled</p>
+                <Button variant="outline" asChild>
+                  <Link to="/coaching">Schedule a Session</Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+        
+        {pastSessions && pastSessions.length > 0 && (
+          <>
+            <div className="flex justify-between items-center mt-8">
+              <h2 className="text-2xl font-semibold">Past Sessions</h2>
+            </div>
+            <div className="space-y-4">
+              {pastSessions.slice(0, 5).map((session) => (
+                <Card key={session.id} className="overflow-hidden">
+                  <div className="border-l-4 border-muted">
+                    <CardHeader className="p-4">
+                      <div className="flex justify-between">
+                        <CardTitle className="text-lg">{session.topic}</CardTitle>
+                        <Badge variant="outline">{session.status}</Badge>
+                      </div>
+                      <CardDescription className="flex items-center gap-1 mt-1">
+                        <Clock className="h-3 w-3" />
+                        {formatDate(session.scheduledAt)} ({session.duration} minutes)
+                      </CardDescription>
+                    </CardHeader>
+                    <CardFooter className="p-4 pt-0 flex justify-end gap-2">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
+                      </Button>
+                    </CardFooter>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  // Notes tab component
+  const NotesTab = () => {
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-semibold">Session Notes & Action Items</h2>
+        </div>
+        
+        {notesLoading ? (
+          <div className="animate-pulse space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-16 bg-muted rounded"></div>
+            ))}
+          </div>
+        ) : sessionNotes && sessionNotes.length > 0 ? (
+          <Tabs defaultValue="all" className="w-full">
+            <TabsList className="grid grid-cols-3 mb-4">
+              <TabsTrigger value="all">All Notes</TabsTrigger>
+              <TabsTrigger value="actions">Action Items</TabsTrigger>
+              <TabsTrigger value="key_points">Key Points</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="all" className="space-y-4">
+              {sessionNotes.map((note) => (
+                <Card key={note.id} className={`overflow-hidden ${note.noteType === 'action_item' || note.isAction ? 'border-l-4 border-primary' : ''}`}>
+                  <CardHeader className="p-4">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          {note.session && (
+                            <Badge variant="outline" className="font-normal">
+                              {note.session.topic || `Session ${note.sessionId}`}
+                            </Badge>
+                          )}
+                          {note.noteType === 'action_item' || note.isAction ? (
+                            <Badge>Action Item</Badge>
+                          ) : note.noteType === 'key_point' ? (
+                            <Badge variant="secondary">Key Point</Badge>
+                          ) : (
+                            <Badge variant="outline">Note</Badge>
+                          )}
+                        </div>
+                        <CardTitle className="text-base font-medium">
+                          {note.content.length > 100 ? note.content.substring(0, 100) + '...' : note.content}
+                        </CardTitle>
+                        <CardDescription className="flex items-center gap-1 mt-1 text-xs">
+                          {note.session && note.session.scheduledAt && formatDate(note.session.scheduledAt)}
+                        </CardDescription>
+                      </div>
+                      {(note.noteType === 'action_item' || note.isAction) && (
+                        <Checkbox id={`action-${note.id}`} />
+                      )}
+                    </div>
+                  </CardHeader>
+                </Card>
+              ))}
+            </TabsContent>
+            
+            <TabsContent value="actions" className="space-y-4">
+              {sessionNotes.filter(note => note.noteType === 'action_item' || note.isAction).length > 0 ? (
+                sessionNotes
+                  .filter(note => note.noteType === 'action_item' || note.isAction)
+                  .map((note) => (
+                    <Card key={note.id} className="overflow-hidden border-l-4 border-primary">
+                      <CardHeader className="p-4">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              {note.session && (
+                                <Badge variant="outline" className="font-normal">
+                                  {note.session.topic || `Session ${note.sessionId}`}
+                                </Badge>
+                              )}
+                              <Badge>Action Item</Badge>
+                            </div>
+                            <CardTitle className="text-base font-medium">{note.content}</CardTitle>
+                            <CardDescription className="flex items-center gap-1 mt-1 text-xs">
+                              {note.session && note.session.scheduledAt && formatDate(note.session.scheduledAt)}
+                              {note.actionDueDate && (
+                                <span className="ml-2 text-destructive">Due: {new Date(note.actionDueDate).toLocaleDateString()}</span>
+                              )}
+                            </CardDescription>
+                          </div>
+                          <Checkbox id={`action-${note.id}`} checked={note.actionCompleted} />
+                        </div>
+                      </CardHeader>
+                    </Card>
+                  ))
+              ) : (
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="text-center">
+                      <p className="text-muted-foreground">No action items found</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+            
+            <TabsContent value="key_points" className="space-y-4">
+              {sessionNotes.filter(note => note.noteType === 'key_point').length > 0 ? (
+                sessionNotes
+                  .filter(note => note.noteType === 'key_point')
+                  .map((note) => (
+                    <Card key={note.id} className="overflow-hidden">
+                      <CardHeader className="p-4">
+                        <div className="flex items-center gap-2 mb-1">
+                          {note.session && (
+                            <Badge variant="outline" className="font-normal">
+                              {note.session.topic || `Session ${note.sessionId}`}
+                            </Badge>
+                          )}
+                          <Badge variant="secondary">Key Point</Badge>
+                        </div>
+                        <CardTitle className="text-base font-medium">{note.content}</CardTitle>
+                        <CardDescription className="flex items-center gap-1 mt-1 text-xs">
+                          {note.session && note.session.scheduledAt && formatDate(note.session.scheduledAt)}
+                        </CardDescription>
+                      </CardHeader>
+                    </Card>
+                  ))
+              ) : (
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="text-center">
+                      <p className="text-muted-foreground">No key points found</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+          </Tabs>
+        ) : (
+          <Card>
+            <CardContent className="p-6">
+              <div className="text-center">
+                <p className="text-muted-foreground mb-4">No session notes found</p>
+                <Button variant="outline" asChild>
+                  <Link to="/coaching-sessions">Go to Sessions</Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // Availability tab component
+  const AvailabilityTab = () => {
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-semibold">Manage Availability</h2>
+        </div>
+        
+        <Tabs defaultValue="general" className="w-full">
+          <TabsList className="grid grid-cols-2 mb-4">
+            <TabsTrigger value="general">General Settings</TabsTrigger>
+            <TabsTrigger value="specific">Specific Time Slots</TabsTrigger>
+          </TabsList>
           
-          {/* Profile section */}
-          <section>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-2xl font-semibold">Coach Profile</h2>
+          <TabsContent value="general" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>General Availability Settings</CardTitle>
+                <CardDescription>Set your general working hours and timezone</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="timezone">Timezone</Label>
+                  <Select value={timezone} onValueChange={setTimezone}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a timezone" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="UTC">UTC</SelectItem>
+                      <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
+                      <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
+                      <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
+                      <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
+                      <SelectItem value="Europe/London">London (GMT)</SelectItem>
+                      <SelectItem value="Europe/Paris">Central European Time (CET)</SelectItem>
+                      <SelectItem value="Asia/Tokyo">Japan (JST)</SelectItem>
+                      <SelectItem value="Asia/Shanghai">China (CST)</SelectItem>
+                      <SelectItem value="Asia/Kolkata">India (IST)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label htmlFor="generalAvailability">General Availability Description</Label>
+                  <Textarea 
+                    id="generalAvailability" 
+                    placeholder="E.g. Available Monday-Friday, 9 AM - 5 PM" 
+                    value={generalAvailability}
+                    onChange={(e) => setGeneralAvailability(e.target.value)}
+                    className="min-h-[100px]"
+                  />
+                </div>
+                
+                <Button onClick={handleUpdateGeneralAvailability}>
+                  Save General Availability
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Recurring Availability</CardTitle>
+                <CardDescription>Set specific recurring days and times when you're available for coaching</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {coachProfile?.availability?.recurringAvailability && coachProfile.availability.recurringAvailability.length > 0 ? (
+                  <div className="space-y-4">
+                    {coachProfile.availability.recurringAvailability.map((recur, index) => (
+                      <div key={index} className="flex justify-between items-center p-3 border rounded-md">
+                        <div>
+                          <p className="font-medium">{recur.day}</p>
+                          <div className="text-sm text-muted-foreground">
+                            {recur.slots.map((slot, slotIndex) => (
+                              <span key={slotIndex}>
+                                {slot.startTime} - {slot.endTime}
+                                {slotIndex < recur.slots.length - 1 ? ', ' : ''}
+                              </span>
+                            ))}
+                          </div>
+                          <div className="text-xs mt-1">
+                            {recur.repeatWeekly ? "Repeats weekly" : "One-time only"}
+                          </div>
+                        </div>
+                        <Button variant="outline" size="sm">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center p-4 border border-dashed rounded-md">
+                    <p className="text-muted-foreground">No recurring availability set up yet</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="specific" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Add Specific Time Slot</CardTitle>
+                <CardDescription>Add a specific date and time when you're available for coaching</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="date">Date</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-start text-left font-normal"
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {selectedDate ? format(selectedDate, 'PPP') : <span>Pick a date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar
+                          mode="single"
+                          selected={selectedDate}
+                          onSelect={setSelectedDate}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="startTime">Start Time</Label>
+                      <Select value={startTime} onValueChange={setStartTime}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Start time" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Array.from({length: 24}, (_, i) => {
+                            const hour = i.toString().padStart(2, '0');
+                            return (
+                              <React.Fragment key={hour}>
+                                <SelectItem value={`${hour}:00`}>{`${hour}:00`}</SelectItem>
+                                <SelectItem value={`${hour}:30`}>{`${hour}:30`}</SelectItem>
+                              </React.Fragment>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="endTime">End Time</Label>
+                      <Select value={endTime} onValueChange={setEndTime}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="End time" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Array.from({length: 24}, (_, i) => {
+                            const hour = i.toString().padStart(2, '0');
+                            return (
+                              <React.Fragment key={hour}>
+                                <SelectItem value={`${hour}:00`}>{`${hour}:00`}</SelectItem>
+                                <SelectItem value={`${hour}:30`}>{`${hour}:30`}</SelectItem>
+                              </React.Fragment>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+                
+                <Button 
+                  onClick={handleAddAvailabilitySlot}
+                  disabled={!selectedDate || addAvailabilityMutation.isPending}
+                  className="w-full mt-4"
+                >
+                  {addAvailabilityMutation.isPending ? (
+                    <>
+                      <span className="animate-spin mr-2">⟳</span>
+                      Adding...
+                    </>
+                  ) : (
+                    "Add Availability Slot"
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Your Availability Slots</CardTitle>
+                <CardDescription>Manage your specific availability time slots</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {coachProfile?.availability?.availabilitySlots && coachProfile.availability.availabilitySlots.length > 0 ? (
+                  <div className="space-y-4">
+                    {coachProfile.availability.availabilitySlots
+                      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                      .map((slot, index) => (
+                        <div 
+                          key={index} 
+                          className={`flex justify-between items-center p-3 border rounded-md ${
+                            slot.status === 'booked' ? 'bg-muted' : ''
+                          }`}
+                        >
+                          <div>
+                            <p className="font-medium">
+                              {new Date(slot.date).toLocaleDateString()}
+                            </p>
+                            <div className="text-sm text-muted-foreground">
+                              {slot.startTime} - {slot.endTime}
+                            </div>
+                            <Badge variant={slot.status === 'available' ? 'outline' : 'secondary'}>
+                              {slot.status}
+                            </Badge>
+                          </div>
+                          {slot.status === 'available' && (
+                            <Button variant="outline" size="sm">
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                ) : (
+                  <div className="text-center p-4 border border-dashed rounded-md">
+                    <p className="text-muted-foreground">No availability slots added yet</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    );
+  };
+
+  // Render based on active tab
+  const renderActiveTabContent = () => {
+    switch (activeTab) {
+      case 'profile':
+        return (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-semibold">My Profile</h2>
               {!showEditProfile && (
                 <Button variant="outline" size="sm" onClick={() => setShowEditProfile(true)}>
                   <PencilIcon className="h-4 w-4 mr-2" />
@@ -688,73 +1165,98 @@ export default function CoachDashboard() {
                 </Button>
               </div>
             )}
-          </section>
-          
-          {/* Upcoming sessions section */}
-          <section>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-2xl font-semibold">Upcoming Sessions</h2>
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/coaching-sessions">View All</Link>
-              </Button>
-            </div>
+          </div>
+        );
+      case 'sessions':
+        return <SessionsTab />;
+      case 'notes':
+        return <NotesTab />;
+      case 'availability':
+        return <AvailabilityTab />;
+      default:
+        // Dashboard is the default view
+        return (
+          <div className="space-y-8">
+            <section>
+              <h2 className="text-2xl font-semibold mb-4">Overview</h2>
+              <DashboardSummary />
+            </section>
             
-            {sessionsLoading ? (
-              <div className="animate-pulse space-y-4">
-                {[1, 2].map(i => (
-                  <div key={i} className="h-16 bg-muted rounded"></div>
-                ))}
+            <section>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-semibold">Upcoming Sessions</h2>
+                <Button variant="outline" size="sm" onClick={() => setActiveTab('sessions')}>
+                  View All
+                </Button>
               </div>
-            ) : upcomingSessions && upcomingSessions.length > 0 ? (
-              <div className="space-y-4">
-                {upcomingSessions.slice(0, 3).map((session) => (
-                  <Card key={session.id} className="overflow-hidden">
-                    <div className="border-l-4 border-primary">
-                      <CardHeader className="p-4">
-                        <div className="flex justify-between">
-                          <CardTitle className="text-lg">{session.topic}</CardTitle>
-                          <Badge>{session.status}</Badge>
-                        </div>
-                        <CardDescription className="flex items-center gap-1 mt-1">
-                          <Clock className="h-3 w-3" />
-                          {formatDate(session.scheduledAt)} ({session.duration} minutes)
-                        </CardDescription>
-                      </CardHeader>
-                      <CardFooter className="p-4 pt-0 flex justify-end gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                          <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
-                        </Button>
-                        <Button size="sm" asChild>
-                          <Link to={`/coaching-sessions/${session.id}`}>Join Session</Link>
-                        </Button>
-                      </CardFooter>
+              
+              {sessionsLoading ? (
+                <div className="animate-pulse space-y-4">
+                  {[1, 2].map(i => (
+                    <div key={i} className="h-16 bg-muted rounded"></div>
+                  ))}
+                </div>
+              ) : upcomingSessions && upcomingSessions.length > 0 ? (
+                <div className="space-y-4">
+                  {upcomingSessions.slice(0, 3).map((session) => (
+                    <Card key={session.id} className="overflow-hidden">
+                      <div className="border-l-4 border-primary">
+                        <CardHeader className="p-4">
+                          <div className="flex justify-between">
+                            <CardTitle className="text-lg">{session.topic}</CardTitle>
+                            <Badge>{session.status}</Badge>
+                          </div>
+                          <CardDescription className="flex items-center gap-1 mt-1">
+                            <Clock className="h-3 w-3" />
+                            {formatDate(session.scheduledAt)} ({session.duration} minutes)
+                          </CardDescription>
+                        </CardHeader>
+                        <CardFooter className="p-4 pt-0 flex justify-end gap-2">
+                          <Button variant="outline" size="sm" asChild>
+                            <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
+                          </Button>
+                          <Button size="sm" asChild>
+                            <Link to={`/coaching-sessions/${session.id}`}>Join Session</Link>
+                          </Button>
+                        </CardFooter>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="text-center">
+                      <p className="text-muted-foreground mb-4">No upcoming sessions scheduled</p>
+                      <Button variant="outline" asChild>
+                        <Link to="/coaching">Schedule a Session</Link>
+                      </Button>
                     </div>
-                  </Card>
-                ))}
-                {upcomingSessions.length > 3 && (
-                  <div className="text-center mt-4">
-                    <Button variant="link" asChild>
-                      <Link to="/coaching-sessions">
-                        View All Sessions ({upcomingSessions.length})
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Card>
-                <CardContent className="p-6">
-                  <div className="text-center">
-                    <p className="text-muted-foreground mb-4">No upcoming sessions scheduled</p>
-                    <Button variant="outline" asChild>
-                      <Link to="/coaching">Schedule a Session</Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </section>
+                  </CardContent>
+                </Card>
+              )}
+            </section>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <DashboardLayout navSections={coachNavSections}>
+      <div className="container py-6 px-4 max-w-6xl">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">
+            {activeTab === 'dashboard' && 'Coach Dashboard'}
+            {activeTab === 'profile' && 'My Profile'}
+            {activeTab === 'sessions' && 'Coaching Sessions'}
+            {activeTab === 'notes' && 'Session Notes & Actions'}
+            {activeTab === 'availability' && 'Manage Availability'}
+          </h1>
+        </div>
+        
+        {/* Main content area */}
+        <div>
+          {renderActiveTabContent()}
         </div>
       </div>
     </DashboardLayout>
