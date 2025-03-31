@@ -579,12 +579,7 @@ export default function NotesAndActionsPage() {
                 <CardTitle>Quick Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <Link to="/coaching/sessions">
-                  <Button variant="outline" className="w-full justify-start">
-                    <Calendar className="h-4 w-4 mr-2" />
-                    View All Sessions
-                  </Button>
-                </Link>
+
                 <Link to="/coaching">
                   <Button variant="outline" className="w-full justify-start">
                     <Video className="h-4 w-4 mr-2" />

@@ -731,9 +731,7 @@ export default function CoachDashboard() {
             <p className="text-sm text-muted-foreground mt-1">Scheduled coaching sessions</p>
           </CardContent>
           <CardFooter>
-            <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link to="/coaching/sessions">View All Sessions</Link>
-            </Button>
+            {/* View All Sessions button removed */}
           </CardFooter>
         </Card>
         
@@ -1589,9 +1587,7 @@ export default function CoachDashboard() {
                   ))}
                   {upcomingSessions.length > 3 && (
                     <div className="text-center mt-4">
-                      <Button variant="outline" asChild>
-                        <Link to="/coaching/sessions">View All Sessions</Link>
-                      </Button>
+                      {/* View All Sessions button removed */}
                     </div>
                   )}
                 </div>

@@ -197,16 +197,7 @@ export default function CoachingPage() {
               Browse available coaches and schedule coaching sessions
             </p>
           </div>
-          <div className="flex gap-2">
-            <Button 
-              onClick={() => navigate('/coaching/sessions')}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-2"
-              size="lg"
-            >
-              <Calendar className="h-5 w-5" />
-              View & Manage Your Sessions
-            </Button>
-          </div>
+          {/* All Sessions button removed */}
         </div>
 
         <Tabs defaultValue="coaches" className="space-y-4">
@@ -403,16 +394,7 @@ No coaches are currently available in the system
           </TabsContent>
 
           <TabsContent value="sessions">
-            <div className="mb-4 flex justify-end">
-              <Button
-                onClick={() => navigate('/coaching/sessions')}
-                variant="outline"
-                className="flex items-center gap-2"
-              >
-                <Calendar className="h-4 w-4" />
-                View All Sessions
-              </Button>
-            </div>
+            {/* View All Sessions button removed */}
             
             {!sessions || sessions.length === 0 ? (
               <div className="text-center py-8">
