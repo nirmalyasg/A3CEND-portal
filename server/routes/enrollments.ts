@@ -17,15 +17,20 @@ router.get("/", async (req, res) => {
     // Get the employee ID from hrms_profiles for this user
     const employee = await storage.getEmployeeByUserId(userId);
     
+    console.log(`GET /api/enrollments - User ID: ${userId}, Found employee:`, employee);
+    
     if (!employee || !employee.employeeId) {
+      console.log(`No employee record found for user ID ${userId}`);
       return res.json([]);
     }
     
     // Get course enrollments using the actual employee ID
     const courseEnrollments = await storage.getEmployeeCourseEnrollments(employee.employeeId);
+    console.log(`Course enrollments for employee ${employee.employeeId}:`, JSON.stringify(courseEnrollments));
     
     // Get webinar enrollments using the actual employee ID
     const webinarEnrollments = await storage.getEmployeeWebinarEnrollments(employee.employeeId);
+    console.log(`Webinar enrollments for employee ${employee.employeeId}:`, JSON.stringify(webinarEnrollments));
     
     // Add related data for UI display and ensure proper type differentiation
     const enrichedCourseEnrollments = courseEnrollments.map((enrollment: CourseEnrollment) => ({
