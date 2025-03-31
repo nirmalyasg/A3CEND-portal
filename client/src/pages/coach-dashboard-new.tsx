@@ -43,7 +43,8 @@ import {
   Search,
   SearchX,
   History,
-  X
+  X,
+  PenLine as NotebookPen
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import { cn } from '@/lib/utils';
@@ -151,6 +152,7 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     icon: CalendarIcon,
     items: [
       { to: "#", onClick: () => setTabFn('sessions'), label: "Upcoming Sessions", icon: CalendarIcon },
+      { to: "/coaching/sessions", label: "All Sessions", icon: CalendarClock },
     ]
   },
   {
@@ -159,6 +161,7 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     icon: ClipboardListIcon,
     items: [
       { to: "#", onClick: () => setTabFn('notes'), label: "Session Notes", icon: ClipboardListIcon },
+      { to: "/coaching/notes-and-actions", label: "All Notes & Actions", icon: NotebookPen },
     ]
   },
   {
@@ -749,7 +752,7 @@ export default function CoachDashboard() {
           </CardContent>
           <CardFooter>
             <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link to="/coaching/notes-and-actions">View Actions</Link>
+              <Link to="/coaching/notes-and-actions">View All Notes & Actions</Link>
             </Button>
           </CardFooter>
         </Card>
