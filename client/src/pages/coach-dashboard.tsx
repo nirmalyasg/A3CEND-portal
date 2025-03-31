@@ -419,6 +419,41 @@ export default function CoachDashboard() {
       });
     },
   });
+  
+  // Set up mutation for toggling action item completion status
+  const toggleActionCompleteMutation = useMutation({
+    mutationFn: async ({ id, completed }: { id: number, completed: boolean }) => {
+      const response = await fetch(`/api/notes/${id}/complete`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ completed }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to update action item status');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      // Refetch notes data after successful update
+      queryClient.invalidateQueries({ queryKey: ['/api/coach/notes'] });
+      toast({
+        title: "Action item updated",
+        description: "The status has been updated successfully",
+      });
+    },
+    onError: (error) => {
+      console.error("Error updating action item:", error);
+      toast({
+        title: "Update failed",
+        description: "There was a problem updating the action item",
+        variant: "destructive",
+      });
+    },
+  });
 
   // Set up mutation for adding availability slot
   const addAvailabilityMutation = useMutation({
@@ -792,7 +827,17 @@ export default function CoachDashboard() {
                         </CardDescription>
                       </div>
                       {(note.noteType === 'action_item' || note.isAction) && (
-                        <Checkbox id={`action-${note.id}`} />
+                        <Checkbox 
+                          id={`action-${note.id}`}
+                          checked={note.actionCompleted || false}
+                          onCheckedChange={(checked) => 
+                            toggleActionCompleteMutation.mutate({ 
+                              id: note.id, 
+                              completed: checked === true 
+                            })
+                          }
+                          disabled={toggleActionCompleteMutation.isPending}
+                        />
                       )}
                     </div>
                   </CardHeader>
@@ -825,7 +870,17 @@ export default function CoachDashboard() {
                               )}
                             </CardDescription>
                           </div>
-                          <Checkbox id={`action-${note.id}`} checked={note.actionCompleted} />
+                          <Checkbox 
+                            id={`action-${note.id}`} 
+                            checked={note.actionCompleted || false}
+                            onCheckedChange={(checked) => 
+                              toggleActionCompleteMutation.mutate({ 
+                                id: note.id, 
+                                completed: checked === true 
+                              })
+                            }
+                            disabled={toggleActionCompleteMutation.isPending}
+                          />
                         </div>
                       </CardHeader>
                     </Card>
