@@ -116,7 +116,8 @@ const AssignWebinarForm = ({ webinarId, onAssignmentSuccess }: AssignWebinarForm
           ...values,
           status: "registered", // Default status
           attendanceStatus: "pending",
-          feedbackProvided: false
+          feedbackProvided: false,
+          assignedBy: user?.id
         }),
       });
     },
@@ -164,7 +165,8 @@ const AssignWebinarForm = ({ webinarId, onAssignmentSuccess }: AssignWebinarForm
             employeeId,
             status: "registered",
             attendanceStatus: "pending",
-            feedbackProvided: false
+            feedbackProvided: false,
+            assignedBy: user?.id
           }),
         })
       );
@@ -224,7 +226,8 @@ const AssignWebinarForm = ({ webinarId, onAssignmentSuccess }: AssignWebinarForm
             employeeId,
             status: "registered",
             attendanceStatus: "pending",
-            feedbackProvided: false
+            feedbackProvided: false,
+            assignedBy: user?.id
           }),
         })
       );

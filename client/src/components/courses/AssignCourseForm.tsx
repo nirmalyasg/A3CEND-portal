@@ -115,7 +115,8 @@ const AssignCourseForm = ({ courseId, onAssignmentSuccess }: AssignCourseFormPro
         body: JSON.stringify({
           ...values,
           status: "assigned", // Default status
-          progress: 0
+          progress: 0,
+          assignedBy: user?.id // Add the assignedBy field
         }),
       });
     },
@@ -162,7 +163,8 @@ const AssignCourseForm = ({ courseId, onAssignmentSuccess }: AssignCourseFormPro
             courseId: values.courseId,
             employeeId,
             status: "assigned",
-            progress: 0
+            progress: 0,
+            assignedBy: user?.id
           }),
         })
       );
@@ -221,7 +223,8 @@ const AssignCourseForm = ({ courseId, onAssignmentSuccess }: AssignCourseFormPro
             courseId: values.courseId,
             employeeId,
             status: "assigned",
-            progress: 0
+            progress: 0,
+            assignedBy: user?.id
           }),
         })
       );
