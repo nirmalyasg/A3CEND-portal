@@ -52,6 +52,7 @@ interface NavItem {
   label: string;
   icon: any;
   adminOnly?: boolean;
+  coach?: boolean;  // Add property for coach-only items
   items?: NavItem[];
   onClick?: () => void;
 }
@@ -126,7 +127,8 @@ const getNavigationConfig = (user: any): NavSection[] => {
     icon: Headphones,
     items: [
       { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar },
-      { to: "/coaching/clients", label: "My Clients", icon: Users },
+      // My Clients - only visible for coaches
+      { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true },
       { to: "/coaching/notes", label: "Session Notes", icon: FileText }
     ]
   };
@@ -178,15 +180,17 @@ const getNavigationConfig = (user: any): NavSection[] => {
     developmentSection
   ];
   
-  // Add coaching section - temporarily showing for all users for testing
-  navSections.push(coachingSection);
+  // Add coaching section for coach users
+  if (user?.userType === 'coach') {
+    navSections.push(coachingSection);
+  }
   
   // Add admin sections for admin users
   if (isAdmin) {
     navSections.push(skillsSection, peopleSection, configSection);
   }
   
-  // Filter out admin-only items for non-admin users, and filter adminOnly: false items for admin users
+  // Filter out admin-only items for non-admin users, and filter coach-only items for non-coaches
   return navSections.map(section => {
     if (!isAdmin && section.adminOnly) {
       return null;
@@ -195,6 +199,11 @@ const getNavigationConfig = (user: any): NavSection[] => {
     return {
       ...section,
       items: section.items.filter(item => {
+        // Check coach-only items
+        if (item.coach) {
+          return user?.userType === 'coach';
+        }
+        
         // If item has adminOnly: false, only show for non-admin users
         if (item.adminOnly === false) {
           return !isAdmin;
@@ -206,7 +215,12 @@ const getNavigationConfig = (user: any): NavSection[] => {
           return {
             ...item,
             items: item.items.filter(subItem => {
-              // Apply the same logic to nested items
+              // Check coach-only items for nested items
+              if (subItem.coach) {
+                return user?.userType === 'coach';
+              }
+              
+              // Apply the admin logic to nested items
               if (subItem.adminOnly === false) {
                 return !isAdmin;
               }
