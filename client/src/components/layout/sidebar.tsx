@@ -66,197 +66,8 @@ interface NavItemWithoutChildren {
 
 type NavItemType = NavItemWithChildren | NavItemWithoutChildren;
 
-// Define navigation items for each user role
-const adminItems: NavItemType[] = [
-  {
-    title: "Dashboard",
-    icon: Layout,
-    href: "/",
-  },
-  {
-    title: "Skills & Competencies",
-    icon: Award,
-    items: [
-      {
-        title: "Skill Framework",
-        icon: GitBranch,
-        href: "/skill-framework",
-      },
-      {
-        title: "Skill Management",
-        icon: ListChecks,
-        href: "/skill-management",
-      },
-      {
-        title: "Skill Analytics",
-        icon: BarChart,
-        href: "/skill-analytics",
-      }
-    ]
-  },
-  {
-    title: "Learning",
-    icon: Book,
-    items: [
-      {
-        title: "Courses",
-        icon: BookOpen,
-        href: "/courses",
-      },
-      {
-        title: "Learning Paths",
-        icon: BookMarked,
-        href: "/learning-paths",
-      },
-      {
-        title: "Webinars",
-        icon: Video,
-        href: "/webinars",
-      }
-    ]
-  },
-  {
-    title: "Assessments",
-    icon: FileCheck,
-    href: "/assessments",
-  },
-  {
-    title: "Coaching",
-    icon: Users,
-    href: "/coaching",
-  },
-  {
-    title: "Administration",
-    icon: Settings,
-    items: [
-      {
-        title: "Employee Administration",
-        icon: Users2,
-        items: [
-          {
-            title: "Manage Employees",
-            icon: UserCog,
-            href: "/admin/employees",
-          },
-          {
-            title: "Employee Cohorts",
-            icon: Users,
-            href: "/employee-cohorts",
-          },
-          {
-            title: "Roles Management",
-            icon: Briefcase,
-            href: "/admin/roles",
-          }
-        ]
-      },
-      {
-        title: "Coaching Management",
-        icon: Users,
-        items: [
-          {
-            title: "Coach Administration",
-            icon: Settings,
-            href: "/coaching-admin",
-          },
-          {
-            title: "Coach Cohorts",
-            icon: Briefcase,
-            href: "/coaching/cohorts",
-          }
-        ]
-      },
-      {
-        title: "System Configuration",
-        icon: Settings,
-        items: [
-          {
-            title: "Teams Configuration",
-            icon: Users,
-            href: "/teams-config",
-          },
-          {
-            title: "Email Configuration",
-            icon: Settings,
-            href: "/email-test",
-          }
-        ]
-      }
-    ]
-  },
-  {
-    title: "My Profile",
-    icon: User,
-    href: "/user-profile",
-  }
-];
-
-const coachItems: NavItemType[] = [
-  {
-    title: "Coach Dashboard",
-    icon: Layout,
-    href: "/coach-dashboard",
-  },
-  {
-    title: "My Profile",
-    icon: UserCircle,
-    href: "/coaching-profile",
-  },
-  {
-    title: "Coaching Sessions",
-    icon: Calendar,
-    href: "/coaching/sessions",
-  },
-  {
-    title: "Notes & Actions",
-    icon: ClipboardList,
-    href: "/coaching/notes-and-actions",
-  },
-  {
-    title: "Learning",
-    icon: Book,
-    items: [
-      {
-        title: "Courses",
-        icon: BookOpen,
-        href: "/courses",
-      },
-      {
-        title: "Learning Paths",
-        icon: BookMarked,
-        href: "/learning-paths",
-      },
-      {
-        title: "Webinars",
-        icon: Video,
-        href: "/webinars",
-      }
-    ]
-  },
-  {
-    title: "Development",
-    icon: GraduationCap,
-    items: [
-      {
-        title: "Assessments",
-        icon: FileCheck,
-        href: "/assessments",
-      },
-      {
-        title: "Development Plan",
-        icon: GraduationCap,
-        href: "/development-plan",
-      },
-      {
-        title: "Assessment Analysis",
-        icon: BarChart,
-        href: "/assessment-analysis",
-      }
-    ]
-  }
-];
-
-const learnerItems: NavItemType[] = [
+// Define common navigation structure
+const navItems: NavItemType[] = [
   {
     title: "Dashboard",
     icon: Layout,
@@ -318,6 +129,83 @@ const learnerItems: NavItemType[] = [
     title: "My Profile",
     icon: User,
     href: "/user-profile",
+  }
+];
+
+// Admin-only items that will be added to the navigation for admin users
+const adminOnlyItems: NavItemType[] = [
+  {
+    title: "Administration",
+    icon: Settings,
+    items: [
+      {
+        title: "Employee Administration",
+        icon: Users2,
+        items: [
+          {
+            title: "Manage Employees",
+            icon: UserCog,
+            href: "/admin/employees",
+          },
+          {
+            title: "Employee Cohorts",
+            icon: Users,
+            href: "/employee-cohorts",
+          },
+          {
+            title: "Roles Management",
+            icon: Briefcase,
+            href: "/admin/roles",
+          }
+        ]
+      },
+      {
+        title: "Coaching Management",
+        icon: Users,
+        items: [
+          {
+            title: "Coach Administration",
+            icon: Settings,
+            href: "/coaching-admin",
+          },
+          {
+            title: "Coach Cohorts",
+            icon: Briefcase,
+            href: "/coaching/cohorts",
+          }
+        ]
+      },
+      {
+        title: "System Configuration",
+        icon: Settings,
+        items: [
+          {
+            title: "Teams Configuration",
+            icon: Users,
+            href: "/teams-config",
+          },
+          {
+            title: "Email Configuration",
+            icon: Settings,
+            href: "/email-test",
+          }
+        ]
+      }
+    ]
+  }
+];
+
+// Coach-specific items 
+const coachSpecificItems: NavItemType[] = [
+  {
+    title: "Coaching Sessions",
+    icon: Calendar,
+    href: "/coaching/sessions",
+  },
+  {
+    title: "Notes & Actions",
+    icon: ClipboardList,
+    href: "/coaching/notes-and-actions",
   }
 ];
 
@@ -383,13 +271,19 @@ function NavItem({ item, isNested = false }: { item: NavItemType, isNested?: boo
 export default function Sidebar() {
   const { user } = useAuth();
   
-  // Determine which navigation items to display based on user role
-  let navigationItems: NavItemType[] = learnerItems;
+  // Start with the common navigation items
+  let navigationItems: NavItemType[] = [...navItems];
   
+  // Add coach-specific items if the user is a coach
   if (user?.userType === 'coach') {
-    navigationItems = coachItems;
-  } else if (user?.isAdmin) {
-    navigationItems = adminItems;
+    // Insert coach-specific items after Dashboard
+    navigationItems.splice(1, 0, ...coachSpecificItems);
+  }
+  
+  // Add admin-only items if the user is an admin
+  if (user?.isAdmin) {
+    // Add admin items at the end of the navigation
+    navigationItems = [...navigationItems, ...adminOnlyItems];
   }
   
   // Debug log to check what role the user has and which menu they're seeing
