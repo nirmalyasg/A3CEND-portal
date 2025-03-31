@@ -177,6 +177,20 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   };
   
+  // Content Management section for administrators
+  const contentManagementSection: NavSection = {
+    id: "content-management",
+    label: "Content Management",
+    icon: FileText,
+    adminOnly: true,
+    items: [
+      { to: "/courses", label: "Manage Courses", icon: BookOpen, adminOnly: true },
+      { to: "/webinars", label: "Manage Webinars", icon: Video, adminOnly: true },
+      { to: "/course-enrollments", label: "Course Enrollments", icon: Users, adminOnly: true },
+      { to: "/webinar-enrollments", label: "Webinar Enrollments", icon: Users, adminOnly: true }
+    ]
+  };
+
   // Create the navigation array based on user role
   const navSections = [
     dashboardSection,
@@ -189,7 +203,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
   
   // Add admin sections for admin users
   if (isAdmin) {
-    navSections.push(skillsSection, peopleSection, configSection);
+    navSections.push(contentManagementSection, skillsSection, peopleSection, configSection);
   }
   
   // Filter out admin-only items for non-admin users, and filter coach-only items for non-coaches

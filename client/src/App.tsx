@@ -96,9 +96,11 @@ function AppRoutes() {
       />
       <Route path="/courses/:id" element={<ProtectedRoute>{withRouteParams(CourseDetailsPage)()}</ProtectedRoute>} />
       <Route path="/courses/:id/enrollments" element={<ProtectedRoute>{withRouteParams(CourseEnrollmentsList)()}</ProtectedRoute>} />
+      <Route path="/course-enrollments" element={<ProtectedRoute><CourseEnrollmentsList /></ProtectedRoute>} />
       <Route path="/webinars" element={<ProtectedRoute><WebinarsPage /></ProtectedRoute>} />
       <Route path="/webinars/:id" element={<ProtectedRoute>{withRouteParams(WebinarDetailsPage)()}</ProtectedRoute>} />
       <Route path="/webinars/:id/enrollments" element={<ProtectedRoute>{withRouteParams(WebinarEnrollmentsList)()}</ProtectedRoute>} />
+      <Route path="/webinar-enrollments" element={<ProtectedRoute><WebinarEnrollmentsList /></ProtectedRoute>} />
       <Route path="/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
       <Route path="/assessments/:id" element={<ProtectedRoute>{withRouteParams(AssessmentDetailsPage)()}</ProtectedRoute>} />
       <Route path="/assessments/:id/assign" element={<ProtectedRoute>{withRouteParams(AssessmentAssignmentsListPage)()}</ProtectedRoute>} />
