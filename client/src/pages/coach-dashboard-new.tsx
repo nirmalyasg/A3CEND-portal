@@ -152,7 +152,7 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     icon: CalendarIcon,
     items: [
       { to: "#", onClick: () => setTabFn('sessions'), label: "Upcoming Sessions", icon: CalendarIcon },
-      { to: "/coaching/sessions", label: "All Sessions", icon: CalendarClock },
+      // "All Sessions" link removed
     ]
   },
   {
