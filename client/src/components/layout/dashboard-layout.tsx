@@ -105,16 +105,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Coaching section - All coaching related items
-  const coachingSection: NavSection = {
-    id: "coaching",
-    label: "Coaching",
-    icon: Headphones,
-    items: [
-      { to: "/coaching", label: "Coaching Dashboard", icon: Headphones },
-      { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar }
-    ]
-  };
+  // Removed coaching section as per requirements
   
   // Skills management section - Admin tools for skills framework
   const skillsSection: NavSection = {
@@ -160,8 +151,7 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
   const navSections = [
     dashboardSection,
     learningSection,
-    developmentSection,
-    coachingSection
+    developmentSection
   ];
   
   // Add admin sections for admin users
