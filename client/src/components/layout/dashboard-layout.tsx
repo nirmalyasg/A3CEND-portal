@@ -130,10 +130,10 @@ const getNavigationConfig = (user: any): NavSection[] => {
     items: [
       // Items for all users
       { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
-      { to: "/coaching/find-coaches", label: "Find Coaches", icon: Users2 },
-      { to: "/coaching/schedule", label: "Book a Session", icon: Calendar },
-      { to: "/coaching/notes", label: "Session Notes", icon: FileText },
-      // My Clients - only visible for coaches
+      { to: "/coaching", label: "Find Coaches", icon: Users2 },
+      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: FileText },
+      // Items only visible for coaches
+      { to: "/coach-dashboard", label: "Coach Dashboard", icon: LayoutDashboard, coach: true },
       { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
     ]
   };
