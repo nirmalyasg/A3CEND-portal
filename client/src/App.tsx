@@ -66,7 +66,7 @@ import UserAssessmentTest from "@/pages/user-assessment-test";
 import PdfAnalysisDebug from "@/pages/pdf-analysis-debug";
 import AssessmentAnalysisPage from "@/pages/assessment-analysis";
 import TestDevPaths from "@/test-dev-paths";
-import CoachDashboard from "@/pages/coach-dashboard";
+import CoachDashboard from "@/pages/coach-dashboard-new";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log

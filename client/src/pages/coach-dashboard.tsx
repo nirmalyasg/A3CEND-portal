@@ -37,7 +37,13 @@ import {
   Settings,
   Menu,
   LogOut,
-  Trash2
+  Trash2,
+  Eye,
+  Video,
+  Search,
+  SearchX,
+  History,
+  X
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import { cn } from '@/lib/utils';
@@ -785,61 +791,84 @@ export default function CoachDashboard() {
   const SessionsTab = () => {
     // State for filtering sessions
     const [sessionView, setSessionView] = useState("upcoming");
+    const [statusFilter, setStatusFilter] = useState("all_statuses");
+    const [timeFilter, setTimeFilter] = useState("recent");
+    const [searchTerm, setSearchTerm] = useState("");
     
     // Session card renderer for consistent UI
     const renderSessionCard = (session: CoachSession, showJoin: boolean = false) => {
-      // Color coding for different session statuses
-      const getBorderColor = () => {
-        if (session.status === 'completed') return 'border-green-500';
-        if (session.status === 'cancelled') return 'border-red-500';
-        if (session.status === 'rescheduled') return 'border-yellow-500';
-        
-        // Default border for active upcoming sessions based on timing
-        const sessionDate = new Date(session.scheduledAt);
-        const now = new Date();
-        
-        // Color code based on how soon the upcoming session is
-        if (sessionDate.toDateString() === now.toDateString()) {
-          // Today's sessions
-          return 'border-primary';
-        } else if (sessionDate > now && sessionDate < new Date(now.getTime() + 24 * 60 * 60 * 1000)) {
-          // Tomorrow's sessions
-          return 'border-blue-500';
-        } else {
-          return 'border-primary/70';
+      const sessionDate = new Date(session.scheduledAt);
+      const now = new Date();
+      const isToday = sessionDate.toDateString() === now.toDateString();
+      const canJoin = isToday && showJoin;
+      
+      // Check if session is upcoming (scheduled for future)
+      const isUpcoming = sessionDate >= now;
+      
+      // Status badge styling
+      const getStatusBadge = () => {
+        switch(session.status) {
+          case 'scheduled':
+            return <Badge className="bg-primary text-primary-foreground">Scheduled</Badge>;
+          case 'completed':
+            return <Badge variant="outline" className="bg-green-100 text-green-800 border-green-300">Completed</Badge>;
+          case 'cancelled':
+            return <Badge variant="outline" className="bg-red-100 text-red-800 border-red-300">Cancelled</Badge>;
+          case 'rescheduled':
+            return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">Rescheduled</Badge>;
+          default:
+            return <Badge variant="outline">{session.status}</Badge>;
         }
       };
       
+      // Format time from session.scheduledAt
+      const formatTime = (dateStr: string) => {
+        const date = new Date(dateStr);
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      };
+      
       return (
-        <Card key={session.id} className="overflow-hidden">
-          <div className={`border-l-4 ${getBorderColor()}`}>
-            <CardHeader className="p-4">
-              <div className="flex justify-between">
-                <CardTitle className="text-lg">{session.topic}</CardTitle>
-                <Badge 
-                  variant={session.status === 'scheduled' ? 'default' : 'outline'}
-                  className={session.status === 'cancelled' ? 'bg-red-100 text-red-800 hover:bg-red-100' : ''}
-                >
-                  {session.status}
-                </Badge>
+        <div className="bg-white rounded-md border border-border overflow-hidden shadow-sm hover:shadow transition-all duration-200 mb-4">
+          <div className={`${isUpcoming ? 'border-l-4 border-primary' : 'border-l-4 border-muted'}`}>
+            <div className="p-4">
+              <div className="flex justify-between items-start gap-4">
+                <div className="flex-1">
+                  <h3 className="font-medium text-lg mb-1">{session.topic}</h3>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span className="font-medium text-foreground">{formatDate(session.scheduledAt)}</span>
+                    <span>at {formatTime(session.scheduledAt)}</span>
+                    <span className="text-muted-foreground">({session.duration} min)</span>
+                  </div>
+                </div>
+                <div>
+                  {getStatusBadge()}
+                </div>
               </div>
-              <CardDescription className="flex items-center gap-1 mt-1">
-                <Clock className="h-3 w-3" />
-                {formatDate(session.scheduledAt)} ({session.duration} minutes)
-              </CardDescription>
-            </CardHeader>
-            <CardFooter className="p-4 pt-0 flex justify-end gap-2">
-              <Button variant="outline" size="sm" asChild>
-                <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
-              </Button>
-              {showJoin && (
-                <Button size="sm" asChild>
-                  <Link to={`/coaching-sessions/${session.id}`}>Join Session</Link>
+              
+              <div className="flex justify-end gap-2 mt-3">
+                <Button variant="outline" size="sm" asChild className="h-8 px-3 py-1 text-xs">
+                  <Link to={`/coaching-sessions/${session.id}`}>
+                    <span className="flex items-center gap-1">
+                      <Eye className="h-3.5 w-3.5" />
+                      View Details
+                    </span>
+                  </Link>
                 </Button>
-              )}
-            </CardFooter>
+                {canJoin && (
+                  <Button size="sm" asChild className="h-8 px-3 py-1 text-xs bg-primary hover:bg-primary/90">
+                    <Link to={`/coaching-sessions/${session.id}`}>
+                      <span className="flex items-center gap-1">
+                        <Video className="h-3.5 w-3.5" />
+                        Join Session
+                      </span>
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
-        </Card>
+        </div>
       );
     };
     
@@ -847,93 +876,140 @@ export default function CoachDashboard() {
     const renderSessionSection = (title: string, sessions: CoachSession[] | undefined, showJoin: boolean = false) => {
       if (!sessions || sessions.length === 0) return null;
       
+      // Filter sessions by search term if there is one
+      const filteredSessions = searchTerm 
+        ? sessions.filter(session => session.topic.toLowerCase().includes(searchTerm.toLowerCase()))
+        : sessions;
+        
+      if (filteredSessions.length === 0) return null;
+      
       return (
-        <>
-          <div className="flex justify-between items-center mt-6">
-            <h3 className="text-lg font-medium">{title}</h3>
-            <Badge variant="outline" className="text-xs">{sessions.length}</Badge>
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-3">
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-medium">{title}</h3>
+              <Badge variant="outline" className="rounded-full px-2 py-0.5 text-xs font-normal">
+                {filteredSessions.length}
+              </Badge>
+            </div>
           </div>
-          <div className="space-y-4 mt-2">
-            {sessions.map(session => renderSessionCard(session, showJoin))}
+          <div>
+            {filteredSessions.map((session) => renderSessionCard(session, showJoin))}
           </div>
-        </>
+        </div>
       );
     };
     
     // If loading
     if (sessionsLoading) {
       return (
-        <div className="animate-pulse space-y-4">
+        <div className="space-y-4">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-16 bg-muted rounded"></div>
+            <div key={i} className="p-4 border rounded-md animate-pulse">
+              <div className="h-5 bg-muted rounded w-1/3 mb-4"></div>
+              <div className="h-4 bg-muted rounded w-1/2 mb-2"></div>
+              <div className="h-4 bg-muted rounded w-1/4"></div>
+              <div className="flex justify-end mt-4">
+                <div className="h-8 bg-muted rounded w-24"></div>
+              </div>
+            </div>
           ))}
         </div>
       );
     }
     
+    // Filter sessions based on search term and other filters
+    const filterSessions = (sessions: CoachSession[] | undefined) => {
+      if (!sessions) return [];
+      
+      let filtered = sessions;
+      
+      // Apply search filter
+      if (searchTerm) {
+        filtered = filtered.filter(session => 
+          session.topic.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+      }
+      
+      // Apply status filter for all and past views
+      if (statusFilter !== "all_statuses" && (sessionView === "past" || sessionView === "all")) {
+        filtered = filtered.filter(session => session.status === statusFilter);
+      }
+      
+      return filtered;
+    };
+    
     // If no sessions at all
     if (!coachSessions || coachSessions.length === 0) {
       return (
-        <Card>
-          <CardContent className="p-6">
-            <div className="text-center">
-              <p className="text-muted-foreground mb-4">No coaching sessions found</p>
-              <Button variant="outline" asChild>
-                <Link to="/coaching">Schedule a Session</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="bg-white rounded-lg border p-8 text-center">
+          <div className="flex flex-col items-center justify-center max-w-md mx-auto">
+            <CalendarClock className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-xl font-medium mb-2">No coaching sessions found</h3>
+            <p className="text-muted-foreground mb-6">You don't have any coaching sessions yet. Get started by scheduling your first session.</p>
+            <Button asChild>
+              <Link to="/coaching">Schedule a Session</Link>
+            </Button>
+          </div>
+        </div>
       );
     }
     
     return (
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
+        {/* Header with title and tabs */}
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
           <h2 className="text-2xl font-semibold">Coaching Sessions</h2>
           <Tabs value={sessionView} onValueChange={setSessionView} className="w-auto">
-            <TabsList className="grid grid-cols-3 h-8">
-              <TabsTrigger value="upcoming" className="text-xs">Upcoming</TabsTrigger>
-              <TabsTrigger value="past" className="text-xs">Past</TabsTrigger>
-              <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
+            <TabsList className="grid grid-cols-3">
+              <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+              <TabsTrigger value="past">Past</TabsTrigger>
+              <TabsTrigger value="all">All</TabsTrigger>
             </TabsList>
           </Tabs>
+        </div>
+        
+        {/* Search bar for all views */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search sessions by topic..." 
+            className="pl-10 w-full md:max-w-sm"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
         
         {/* Upcoming Sessions View */}
         {sessionView === 'upcoming' && (
           <>
-            {upcomingSessions && upcomingSessions.length > 0 ? (
+            {filterSessions(upcomingSessions).length > 0 ? (
               <div>
-                {renderSessionSection("Today", todaySessions, true)}
-                {renderSessionSection("Tomorrow", tomorrowSessions, false)}
-                {renderSessionSection("This Week", thisWeekSessions, false)}
-                {renderSessionSection("Later", laterSessions, false)}
+                {renderSessionSection("Today", filterSessions(todaySessions), true)}
+                {renderSessionSection("Tomorrow", filterSessions(tomorrowSessions), false)}
+                {renderSessionSection("This Week", filterSessions(thisWeekSessions), false)}
+                {renderSessionSection("Later", filterSessions(laterSessions), false)}
                 
-                {upcomingSessions.length === 0 && (
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="text-center">
-                        <p className="text-muted-foreground mb-4">No upcoming sessions scheduled</p>
-                        <Button variant="outline" asChild>
-                          <Link to="/coaching">Schedule a Session</Link>
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
+                {filterSessions(upcomingSessions).length === 0 && searchTerm && (
+                  <div className="text-center p-8 border rounded-md bg-white">
+                    <SearchX className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+                    <h3 className="text-lg font-medium mb-1">No matching sessions</h3>
+                    <p className="text-muted-foreground mb-4">No sessions found matching "{searchTerm}"</p>
+                    <Button variant="outline" onClick={() => setSearchTerm("")}>
+                      Clear Search
+                    </Button>
+                  </div>
                 )}
               </div>
             ) : (
-              <Card>
-                <CardContent className="p-6">
-                  <div className="text-center">
-                    <p className="text-muted-foreground mb-4">No upcoming sessions scheduled</p>
-                    <Button variant="outline" asChild>
-                      <Link to="/coaching">Schedule a Session</Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="text-center p-8 border rounded-md bg-white">
+                <CalendarClock className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+                <h3 className="text-lg font-medium mb-1">No upcoming sessions</h3>
+                <p className="text-muted-foreground mb-4">You don't have any upcoming coaching sessions scheduled.</p>
+                <Button asChild>
+                  <Link to="/coaching">Schedule a Session</Link>
+                </Button>
+              </div>
             )}
           </>
         )}
@@ -941,44 +1017,64 @@ export default function CoachDashboard() {
         {/* Past Sessions View */}
         {sessionView === 'past' && (
           <>
-            {pastSessions && pastSessions.length > 0 ? (
-              <div>
-                <div className="flex justify-between items-center">
-                  <Select defaultValue="recent" onValueChange={(value) => console.log(value)}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Filter by time" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="recent">Recent (Last Week)</SelectItem>
-                      <SelectItem value="last_month">Last Month</SelectItem>
-                      <SelectItem value="all_past">All Past Sessions</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  
-                  <Select defaultValue="all_statuses" onValueChange={(value) => console.log(value)}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Filter by status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all_statuses">All Statuses</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                      <SelectItem value="cancelled">Cancelled</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+            <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full sm:w-[180px]">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all_statuses">All Statuses</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                  <SelectItem value="scheduled">Scheduled</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Select value={timeFilter} onValueChange={setTimeFilter}>
+                <SelectTrigger className="w-full sm:w-[180px]">
+                  <SelectValue placeholder="Filter by time" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recent">Last Week</SelectItem>
+                  <SelectItem value="last_month">Last Month</SelectItem>
+                  <SelectItem value="all_past">All Past Sessions</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {filterSessions(pastSessions).length > 0 ? (
+              <div className="mt-6">
+                {timeFilter === 'recent' && renderSessionSection("Last Week", filterSessions(recentSessions))}
+                {timeFilter === 'last_month' && renderSessionSection("Last Month", filterSessions(olderSessions))}
+                {timeFilter === 'all_past' && renderSessionSection("All Past Sessions", filterSessions(pastSessions))}
                 
-                {renderSessionSection("Last Week", recentSessions)}
-                {renderSessionSection("Last Month", olderSessions)}
-                {renderSessionSection("Older", archivedSessions)}
+                {filterSessions(pastSessions).length === 0 && (
+                  <div className="text-center p-8 border rounded-md bg-white">
+                    <SearchX className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+                    <h3 className="text-lg font-medium mb-1">No matching sessions</h3>
+                    <p className="text-muted-foreground mb-4">
+                      {searchTerm 
+                        ? `No sessions found matching "${searchTerm}"`
+                        : "No sessions found with the selected filters"}
+                    </p>
+                    <Button variant="outline" onClick={() => {
+                      setSearchTerm("");
+                      setStatusFilter("all_statuses");
+                    }}>
+                      Clear Filters
+                    </Button>
+                  </div>
+                )}
               </div>
             ) : (
-              <Card>
-                <CardContent className="p-6">
-                  <div className="text-center">
-                    <p className="text-muted-foreground">No past sessions found</p>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="text-center p-8 border rounded-md bg-white mt-6">
+                <History className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+                <h3 className="text-lg font-medium mb-1">No past sessions</h3>
+                <p className="text-muted-foreground mb-4">You don't have any past coaching sessions.</p>
+                <Button asChild>
+                  <Link to="/coaching">Schedule Your First Session</Link>
+                </Button>
+              </div>
             )}
           </>
         )}
@@ -986,37 +1082,59 @@ export default function CoachDashboard() {
         {/* All Sessions View */}
         {sessionView === 'all' && (
           <>
-            <div className="flex justify-between items-center">
-              <Select defaultValue="all" onValueChange={(value) => console.log(value)}>
-                <SelectTrigger className="w-[180px]">
+            <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full sm:w-[180px]">
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Sessions</SelectItem>
+                  <SelectItem value="all_statuses">All Statuses</SelectItem>
                   <SelectItem value="scheduled">Scheduled</SelectItem>
                   <SelectItem value="completed">Completed</SelectItem>
                   <SelectItem value="cancelled">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
               
-              <Input placeholder="Search by topic or name" className="max-w-xs" />
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className={cn(
+                  "flex items-center gap-1",
+                  !(searchTerm || statusFilter !== "all_statuses") && "invisible"
+                )}
+                onClick={() => {
+                  setSearchTerm("");
+                  setStatusFilter("all_statuses");
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+                Clear Filters
+              </Button>
             </div>
             
-            <div className="space-y-6">
-              {coachSessions.length > 0 ? (
-                <div className="space-y-4">
-                  {coachSessions
+            <div className="mt-6">
+              {filterSessions(coachSessions).length > 0 ? (
+                <div>
+                  {filterSessions(coachSessions)
                     .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
                     .map(session => renderSessionCard(session, new Date(session.scheduledAt) >= new Date()))}
                 </div>
               ) : (
-                <Card>
-                  <CardContent className="p-6">
-                    <div className="text-center">
-                      <p className="text-muted-foreground">No sessions found</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                <div className="text-center p-8 border rounded-md bg-white">
+                  <SearchX className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
+                  <h3 className="text-lg font-medium mb-1">No matching sessions</h3>
+                  <p className="text-muted-foreground mb-4">
+                    {searchTerm 
+                      ? `No sessions found matching "${searchTerm}"`
+                      : "No sessions found with the selected filters"}
+                  </p>
+                  <Button variant="outline" onClick={() => {
+                    setSearchTerm("");
+                    setStatusFilter("all_statuses");
+                  }}>
+                    Clear Filters
+                  </Button>
+                </div>
               )}
             </div>
           </>
