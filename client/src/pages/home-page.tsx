@@ -96,6 +96,15 @@ export default function HomePage() {
     queryKey: [`/api/learning-paths/components/${user?.id}`],
     enabled: !user?.isAdmin && !!user?.id,
   });
+  
+  // For debugging - get all courses to make sure we have them available
+  const { data: allCourses, isLoading: loadingAllCourses } = useQuery<{
+    success: boolean;
+    data: Course[];
+  }>({
+    queryKey: ["/api/courses"],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
 
   // Admin queries
   const { data: employees, isLoading: loadingEmployees } = useQuery<HrmsProfile[]>({
@@ -357,6 +366,15 @@ export default function HomePage() {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-5">
+                {/* Debug Info */}
+                <div className="mb-4 p-2 border border-yellow-200 bg-yellow-50 rounded-md">
+                  <p className="text-xs text-muted-foreground">
+                    Debug: Found {enrollments?.length || 0} total enrollments, 
+                    {enrollments?.filter(e => e.type === 'course').length || 0} course enrollments,
+                    {enrollments?.filter(e => e.type === 'webinar').length || 0} webinar enrollments
+                  </p>
+                </div>
+                
                 {enrollments && enrollments.some(e => e.type === 'course') ? (
                   <div className="space-y-4">
                     {enrollments
@@ -364,8 +382,18 @@ export default function HomePage() {
                       .map(enrollment => {
                         // We know this is a course enrollment
                         const courseEnrollment = enrollment as (CourseEnrollment & { type: 'course' });
-                        // Find the course in userComponents if available
-                        const course = userComponents?.courses?.find(c => c.id === courseEnrollment.courseId);
+                        // Use direct course ID for rendering - we'll fetch course details separately when viewing it
+                        // This helps avoid issues when course might not be in learning paths  
+                        // If we have course in userComponents or allCourses, use it, otherwise use a placeholder
+                        const courseFromComponents = userComponents?.courses?.find(c => c.id === courseEnrollment.courseId);
+                        const courseFromAllCourses = allCourses?.data?.find(c => c.id === courseEnrollment.courseId);
+                        // Use whichever course data is available
+                        const course = courseFromComponents || courseFromAllCourses;
+                        
+                        // Get course title from course data, or use a placeholder with the course ID
+                        const courseTitle = course?.title || `Course ${courseEnrollment.courseId}`;
+                        
+                        console.log("Rendering course enrollment:", courseEnrollment);
                         
                         return (
                           <div key={courseEnrollment.id} className="bg-white p-4 rounded-lg border border-primary/5 hover:shadow-md transition-shadow">
@@ -374,11 +402,14 @@ export default function HomePage() {
                                 to={`/courses/${courseEnrollment.courseId}`}
                                 className="hover:text-primary transition-colors font-medium text-base"
                               >
-                                {course?.title || `Course ${courseEnrollment.courseId}`}
+                                {courseTitle}
                               </Link>
                               <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">
                                 {courseEnrollment.progress || 0}%
                               </Badge>
+                            </div>
+                            <div className="text-xs text-muted-foreground mb-2">
+                              Course ID: {courseEnrollment.courseId} | Enrollment ID: {courseEnrollment.id}
                             </div>
                             <div className="space-y-2">
                               <Progress
@@ -468,10 +499,13 @@ export default function HomePage() {
                           // Find the webinar in userComponents if available
                           const webinar = userComponents?.webinars?.find(w => w.id === webinarEnrollment.webinarId);
                           
+                          // Get webinar title from webinar data, or use a placeholder with the webinar ID
+                          const webinarTitle = webinar?.title || `Webinar ${webinarEnrollment.webinarId}`;
+                          
                           return (
                             <div key={`enrollment-${webinarEnrollment.id}`} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
                               <div>
-                                <p className="font-medium">{webinar?.title || `Webinar ${webinarEnrollment.webinarId}`}</p>
+                                <p className="font-medium">{webinarTitle}</p>
                                 <p className="text-sm text-muted-foreground">
                                   {webinar?.scheduledAt ? 
                                     `${new Date(webinar.scheduledAt).toLocaleDateString()} - ${webinar.format || 'Online'}` :
