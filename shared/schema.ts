@@ -1800,6 +1800,10 @@ export const insertWebinarEnrollmentSchema = createInsertSchema(webinarEnrollmen
 
 export type CourseEnrollment = typeof courseEnrollments.$inferSelect;
 export type WebinarEnrollment = typeof webinarEnrollments.$inferSelect;
+
+// Extended types with the type property added for frontend discrimination
+export type CourseEnrollmentWithType = CourseEnrollment & { type: 'course' };
+export type WebinarEnrollmentWithType = WebinarEnrollment & { type: 'webinar' };
 export type InsertCourseEnrollment = z.infer<typeof insertCourseEnrollmentSchema>;
 export type InsertWebinarEnrollment = z.infer<typeof insertWebinarEnrollmentSchema>;
 

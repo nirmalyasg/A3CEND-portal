@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { z } from "zod";
-import { insertCourseEnrollmentSchema, insertWebinarEnrollmentSchema } from "@shared/schema";
+import { insertCourseEnrollmentSchema, insertWebinarEnrollmentSchema, CourseEnrollment, WebinarEnrollment } from "@shared/schema";
 
 const router = Router();
 
@@ -14,14 +14,38 @@ router.get("/", async (req, res) => {
     
     const userId = req.user.id;
     
-    // Get course enrollments by converting user ID to string for employee ID
-    const courseEnrollments = await storage.getEmployeeCourseEnrollments(userId.toString());
+    // Get the employee ID from hrms_profiles for this user
+    const employee = await storage.getEmployeeByUserId(userId);
     
-    // Get webinar enrollments by converting user ID to string for employee ID
-    const webinarEnrollments = await storage.getEmployeeWebinarEnrollments(userId.toString());
+    if (!employee || !employee.employeeId) {
+      return res.json([]);
+    }
+    
+    // Get course enrollments using the actual employee ID
+    const courseEnrollments = await storage.getEmployeeCourseEnrollments(employee.employeeId);
+    
+    // Get webinar enrollments using the actual employee ID
+    const webinarEnrollments = await storage.getEmployeeWebinarEnrollments(employee.employeeId);
+    
+    // Add related data for UI display and ensure proper type differentiation
+    const enrichedCourseEnrollments = courseEnrollments.map((enrollment: CourseEnrollment) => ({
+      ...enrollment,
+      type: 'course', // Add a type marker to differentiate in the frontend
+      employee,
+      user: req.user
+    }));
+    
+    const enrichedWebinarEnrollments = webinarEnrollments.map((enrollment: WebinarEnrollment) => ({
+      ...enrollment,
+      type: 'webinar', // Add a type marker to differentiate in the frontend
+      employee,
+      user: req.user
+    }));
+    
+    console.log(`Retrieved ${courseEnrollments.length} course enrollments and ${webinarEnrollments.length} webinar enrollments for user ID ${userId}`);
     
     // Combine and return both types of enrollments
-    return res.json([...courseEnrollments, ...webinarEnrollments]);
+    return res.json([...enrichedCourseEnrollments, ...enrichedWebinarEnrollments]);
   } catch (error) {
     console.error("Error getting user enrollments:", error);
     return res.status(500).json({ error: "Internal server error" });
