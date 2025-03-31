@@ -81,6 +81,7 @@ const navItems: NavItemType[] = [
   {
     title: "Learning",
     icon: Book,
+    href: "/learning",
     items: [
       {
         title: "Courses",
@@ -102,6 +103,7 @@ const navItems: NavItemType[] = [
   {
     title: "Development",
     icon: GraduationCap,
+    href: "/development",
     items: [
       {
         title: "Assessments",
@@ -211,42 +213,70 @@ const coachSpecificItems: NavItemType[] = [
 
 function NavItem({ item, isNested = false }: { item: NavItemType, isNested?: boolean }) {
   const [location] = useLocation();
-  // Always start expanded for better visibility
+  // Force all items to be expanded by default
   const [isOpen, setIsOpen] = useState(true);
   
-  // Log when a nav item is rendered to debug issues
-  console.log("Rendering nav item:", item.title, "with href:", item.href, "isNested:", isNested);
+  // Check if the current route matches any child item
+  const isActiveParent = item.items?.some(subItem => 
+    location === subItem.href || 
+    (typeof subItem === 'object' && 'items' in subItem && 
+      subItem.items?.some(grandChild => location === grandChild.href))
+  );
   
   if (item.items) {
-    console.log("Item has children:", item.title, "children count:", item.items.length);
     return (
-      <Collapsible open={isOpen} onOpenChange={setIsOpen} className="space-y-2">
-        <CollapsibleTrigger asChild>
+      <div className="relative">
+        {/* Make the parent item clickable if it has an href */}
+        {item.href && (
           <Button
-            variant="ghost"
-            className={cn(
-              "w-full justify-between",
-              isNested && "pl-6"
-            )}
+            variant={location === item.href ? "secondary" : "ghost"}
+            className="w-full justify-start mb-1"
             size="sm"
+            asChild
           >
-            <span className="flex items-center">
+            <Link href={item.href}>
               <item.icon className="mr-2 h-4 w-4" />
               {item.title}
-            </span>
-            {isOpen ? (
-              <ChevronDown className="h-4 w-4" />
-            ) : (
-              <ChevronRight className="h-4 w-4" />
-            )}
+            </Link>
           </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="space-y-2">
-          {item.items.map((subItem) => (
-            <NavItem key={subItem.href || subItem.title} item={subItem} isNested />
-          ))}
-        </CollapsibleContent>
-      </Collapsible>
+        )}
+        
+        <Collapsible 
+          open={true} 
+          defaultOpen={true}
+          className="space-y-1"
+        >
+          {!item.href && (
+            <CollapsibleTrigger asChild>
+              <Button
+                variant={isActiveParent ? "secondary" : "ghost"}
+                className={cn(
+                  "w-full justify-between",
+                  isNested && "pl-6"
+                )}
+                size="sm"
+                onClick={() => setIsOpen(!isOpen)}
+              >
+                <span className="flex items-center">
+                  <item.icon className="mr-2 h-4 w-4" />
+                  {item.title}
+                </span>
+                {isOpen ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
+                )}
+              </Button>
+            </CollapsibleTrigger>
+          )}
+          
+          <CollapsibleContent className="space-y-1 pl-4">
+            {item.items.map((subItem) => (
+              <NavItem key={subItem.href || subItem.title} item={subItem} isNested={true} />
+            ))}
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
     );
   }
 
