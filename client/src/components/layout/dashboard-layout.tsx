@@ -106,15 +106,12 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Development section - Assessments, plans, and goals
+  // Development section - Notes & Actions
   const developmentSection: NavSection = {
     id: "development",
     label: "Development",
     icon: Trophy,
     items: [
-      { to: "/assessments", label: "Assessments", icon: GraduationCap },
-      { to: "/assessment-analysis", label: "Assessment Analysis", icon: FileText },
-      { to: "/development-plan", label: "Development Plan", icon: Target, adminOnly: false }, // Only for regular users
       { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: FileText }
     ]
   };
