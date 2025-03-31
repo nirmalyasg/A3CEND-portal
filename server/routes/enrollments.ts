@@ -28,6 +28,23 @@ router.get("/", async (req, res) => {
     const courseEnrollments = await storage.getEmployeeCourseEnrollments(employee.employeeId);
     console.log(`Course enrollments for employee ${employee.employeeId}:`, JSON.stringify(courseEnrollments));
     
+    // Check directly in the database to confirm enrollments exist
+    try {
+      const { db } = await import('../db');
+      const { courseEnrollments: courseEnrollmentsTable } = await import('@shared/schema');
+      const { eq } = await import('drizzle-orm');
+      
+      const dbEnrollments = await db
+        .select()
+        .from(courseEnrollmentsTable)
+        .where(eq(courseEnrollmentsTable.employeeId, employee.employeeId));
+      
+      console.log(`DIRECT DB QUERY - Found ${dbEnrollments.length} course enrollments in database for employee ${employee.employeeId}:`, 
+        JSON.stringify(dbEnrollments));
+    } catch (error) {
+      console.error("Error in direct DB query:", error);
+    }
+    
     // Get webinar enrollments using the actual employee ID
     const webinarEnrollments = await storage.getEmployeeWebinarEnrollments(employee.employeeId);
     console.log(`Webinar enrollments for employee ${employee.employeeId}:`, JSON.stringify(webinarEnrollments));
@@ -48,6 +65,7 @@ router.get("/", async (req, res) => {
     }));
     
     console.log(`Retrieved ${courseEnrollments.length} course enrollments and ${webinarEnrollments.length} webinar enrollments for user ID ${userId}`);
+    console.log("Combined enrollments response:", JSON.stringify([...enrichedCourseEnrollments, ...enrichedWebinarEnrollments]));
     
     // Combine and return both types of enrollments
     return res.json([...enrichedCourseEnrollments, ...enrichedWebinarEnrollments]);
