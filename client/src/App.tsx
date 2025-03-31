@@ -19,7 +19,9 @@ import AuthPage from "@/pages/auth-page";
 import HomePage from "@/pages/home-page";
 import CoursesPage from "@/pages/courses-page";
 import CourseDetailsPage from "@/pages/course-details";
+import CourseEnrollmentsList from "@/pages/course-enrollments-list";
 import WebinarDetailsPage from "@/pages/webinar-details";
+import WebinarEnrollmentsList from "@/pages/webinar-enrollments-list";
 import AssessmentDetailsPage from "@/pages/assessment-details";
 import AssessmentAssignmentPage from "@/pages/assessment-assignment";
 import AssessmentAssignmentsListPage from "@/pages/assessment-assignments-list";
@@ -93,8 +95,10 @@ function AppRoutes() {
         } 
       />
       <Route path="/courses/:id" element={<ProtectedRoute>{withRouteParams(CourseDetailsPage)()}</ProtectedRoute>} />
+      <Route path="/courses/:id/enrollments" element={<ProtectedRoute>{withRouteParams(CourseEnrollmentsList)()}</ProtectedRoute>} />
       <Route path="/webinars" element={<ProtectedRoute><WebinarsPage /></ProtectedRoute>} />
       <Route path="/webinars/:id" element={<ProtectedRoute>{withRouteParams(WebinarDetailsPage)()}</ProtectedRoute>} />
+      <Route path="/webinars/:id/enrollments" element={<ProtectedRoute>{withRouteParams(WebinarEnrollmentsList)()}</ProtectedRoute>} />
       <Route path="/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
       <Route path="/assessments/:id" element={<ProtectedRoute>{withRouteParams(AssessmentDetailsPage)()}</ProtectedRoute>} />
       <Route path="/assessments/:id/assign" element={<ProtectedRoute>{withRouteParams(AssessmentAssignmentsListPage)()}</ProtectedRoute>} />
