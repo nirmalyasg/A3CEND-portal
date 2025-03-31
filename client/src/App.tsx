@@ -67,6 +67,8 @@ import PdfAnalysisDebug from "@/pages/pdf-analysis-debug";
 import AssessmentAnalysisPage from "@/pages/assessment-analysis";
 import TestDevPaths from "@/test-dev-paths";
 import CoachDashboard from "@/pages/coach-dashboard-new";
+import LearningPage from "@/pages/learning";
+import DevelopmentPage from "@/pages/development";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -116,6 +118,10 @@ function AppRoutes() {
       <Route path="/profile/:id" element={<ProtectedRoute>{withRouteParams(UserProfile)()}</ProtectedRoute>} />
       <Route path="/development-plan" element={<ProtectedRoute><DevelopmentPlanPage /></ProtectedRoute>} />
       <Route path="/elearning" element={<ProtectedRoute><ElearningPage /></ProtectedRoute>} />
+      
+      {/* Main Learning and Development Pages */}
+      <Route path="/learning" element={<ProtectedRoute><LearningPage /></ProtectedRoute>} />
+      <Route path="/development" element={<ProtectedRoute><DevelopmentPage /></ProtectedRoute>} />
       
       {/* Coach Routes */}
       <Route path="/coach-dashboard" element={<ProtectedRoute><CoachDashboard /></ProtectedRoute>} />
