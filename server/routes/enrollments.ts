@@ -5,6 +5,29 @@ import { insertCourseEnrollmentSchema, insertWebinarEnrollmentSchema } from "@sh
 
 const router = Router();
 
+// Get all enrollments (both courses and webinars) for current user
+router.get("/", async (req, res) => {
+  try {
+    if (!req.isAuthenticated() || !req.user?.id) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    const userId = req.user.id;
+    
+    // Get course enrollments by converting user ID to string for employee ID
+    const courseEnrollments = await storage.getEmployeeCourseEnrollments(userId.toString());
+    
+    // Get webinar enrollments by converting user ID to string for employee ID
+    const webinarEnrollments = await storage.getEmployeeWebinarEnrollments(userId.toString());
+    
+    // Combine and return both types of enrollments
+    return res.json([...courseEnrollments, ...webinarEnrollments]);
+  } catch (error) {
+    console.error("Error getting user enrollments:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // Course enrollment routes
 router.post("/courses", async (req, res) => {
   try {

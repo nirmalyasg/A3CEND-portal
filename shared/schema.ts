@@ -1798,6 +1798,11 @@ export const insertWebinarEnrollmentSchema = createInsertSchema(webinarEnrollmen
   updatedAt: true,
 });
 
+export type CourseEnrollment = typeof courseEnrollments.$inferSelect;
+export type WebinarEnrollment = typeof webinarEnrollments.$inferSelect;
+export type InsertCourseEnrollment = z.infer<typeof insertCourseEnrollmentSchema>;
+export type InsertWebinarEnrollment = z.infer<typeof insertWebinarEnrollmentSchema>;
+
 export const insertAssessmentReportSchema = createInsertSchema(assessmentReports).extend({
   assessmentAssignmentId: z.number(),
   reportData: z.object({

@@ -1,7 +1,17 @@
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { Course, Enrollment, LearningPath, HrmsProfile, CoachCohort, Assessment, Webinar, CoachingTopic } from "@shared/schema";
+import { 
+  Course, 
+  LearningPath, 
+  HrmsProfile, 
+  CoachCohort, 
+  Assessment, 
+  Webinar, 
+  CoachingTopic,
+  CourseEnrollment,
+  WebinarEnrollment
+} from "@shared/schema";
 import { Progress } from "@/components/ui/progress";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -67,7 +77,7 @@ export default function HomePage() {
   }
 
   // Regular user queries
-  const { data: enrollments, isLoading: loadingEnrollments } = useQuery<Enrollment[]>({
+  const { data: enrollments, isLoading: loadingEnrollments } = useQuery<(CourseEnrollment | WebinarEnrollment)[]>({
     queryKey: ["/api/enrollments"],
     enabled: !user?.isAdmin,
   });
@@ -256,7 +266,7 @@ export default function HomePage() {
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <CheckCircle className="h-4 w-4 text-primary/70" />
                     <span>
-                      {enrollments?.filter((e) => e.progress === 100).length || 0} courses completed
+                      {enrollments?.filter((e) => 'courseId' in e && e.progress === 100).length || 0} courses completed
                     </span>
                   </div>
                 </div>
@@ -274,16 +284,16 @@ export default function HomePage() {
                       <span className="text-muted-foreground">Course Completion</span>
                       <span className="font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
                         {Math.round(
-                          (enrollments?.filter((e) => e.progress === 100).length || 0) /
-                            (enrollments?.length || 1) *
+                          (enrollments?.filter((e) => 'courseId' in e && e.progress === 100).length || 0) /
+                            (enrollments?.filter(e => 'courseId' in e).length || 1) *
                             100
                         )}%
                       </span>
                     </div>
                     <Progress
                       value={
-                        (enrollments?.filter((e) => e.progress === 100).length || 0) /
-                        (enrollments?.length || 1) *
+                        (enrollments?.filter((e) => 'courseId' in e && e.progress === 100).length || 0) /
+                        (enrollments?.filter(e => 'courseId' in e).length || 1) *
                         100
                       }
                       className="h-2 bg-primary/10"
@@ -292,7 +302,7 @@ export default function HomePage() {
                   
                   <div className="mt-4 flex justify-between items-center text-sm">
                     <span className="text-muted-foreground">Active Enrollments</span>
-                    <span className="font-medium">{enrollments?.length || 0} courses</span>
+                    <span className="font-medium">{enrollments?.filter(e => 'courseId' in e).length || 0} courses</span>
                   </div>
                 </div>
               </div>
@@ -343,32 +353,42 @@ export default function HomePage() {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-5">
-                {userComponents?.courses && userComponents.courses.length > 0 ? (
-                  userComponents.courses.map((course) => (
-                    <div key={course.id} className="bg-white p-4 rounded-lg border border-primary/5 hover:shadow-md transition-shadow">
-                      <div className="flex justify-between items-start mb-3">
-                        <Link
-                          to={`/courses/${course.id}`}
-                          className="hover:text-primary transition-colors font-medium text-base"
-                        >
-                          {course.title}
-                        </Link>
-                        <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">
-                          {enrollments?.find((e) => e.courseId === course.id)?.progress || 0}%
-                        </Badge>
-                      </div>
-                      <div className="space-y-2">
-                        <Progress
-                          value={enrollments?.find((e) => e.courseId === course.id)?.progress || 0}
-                          className="h-2 bg-primary/10"
-                        />
-                        <div className="flex justify-between text-xs text-muted-foreground">
-                          <span>Progress</span>
-                          <span>{course.difficulty}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))
+                {enrollments && enrollments.filter((e): e is CourseEnrollment => 'courseId' in e).length > 0 ? (
+                  <div className="space-y-4">
+                    {enrollments
+                      .filter((enrollment): enrollment is CourseEnrollment => 'courseId' in enrollment)
+                      .map(enrollment => {
+                        // Find the course in userComponents if available
+                        const course = userComponents?.courses?.find(c => c.id === enrollment.courseId);
+                        
+                        return (
+                          <div key={enrollment.id} className="bg-white p-4 rounded-lg border border-primary/5 hover:shadow-md transition-shadow">
+                            <div className="flex justify-between items-start mb-3">
+                              <Link
+                                to={`/courses/${enrollment.courseId}`}
+                                className="hover:text-primary transition-colors font-medium text-base"
+                              >
+                                {course?.title || `Course ${enrollment.courseId}`}
+                              </Link>
+                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">
+                                {enrollment.progress || 0}%
+                              </Badge>
+                            </div>
+                            <div className="space-y-2">
+                              <Progress
+                                value={enrollment.progress || 0}
+                                className="h-2 bg-primary/10"
+                              />
+                              <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>Progress</span>
+                                <span>{course?.difficulty || 'Intermediate'}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    }
+                  </div>
                 ) : (
                   <div className="text-center py-8">
                     <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
@@ -423,7 +443,8 @@ export default function HomePage() {
                   </div>
                 )}
 
-                {userComponents?.webinars && userComponents.webinars.length > 0 && (
+                {/* Webinars from both enrollments and learning paths */}
+                {(enrollments?.some((e): e is WebinarEnrollment => 'webinarId' in e) || (userComponents?.webinars && userComponents.webinars.length > 0)) && (
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2 text-base">
                       <div className="bg-primary/5 p-1 rounded-md">
@@ -432,26 +453,60 @@ export default function HomePage() {
                       <span>Upcoming Webinars</span>
                     </h4>
                     <div className="grid gap-3">
-                      {userComponents.webinars.map((webinar) => (
-                        <div key={webinar.id} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
-                          <div>
-                            <p className="font-medium">{webinar.title}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {new Date(webinar.scheduledAt).toLocaleDateString()} - {webinar.format}
-                            </p>
+                      {/* Show webinars from enrollments */}
+                      {enrollments
+                        ?.filter((enrollment): enrollment is WebinarEnrollment => 'webinarId' in enrollment)
+                        .map(enrollment => {
+                          // Find the webinar in userComponents if available
+                          const webinar = userComponents?.webinars?.find(w => w.id === enrollment.webinarId);
+                          
+                          return (
+                            <div key={`enrollment-${enrollment.id}`} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
+                              <div>
+                                <p className="font-medium">{webinar?.title || `Webinar ${enrollment.webinarId}`}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {webinar?.scheduledAt ? 
+                                    `${new Date(webinar.scheduledAt).toLocaleDateString()} - ${webinar.format || 'Online'}` :
+                                    `Status: ${enrollment.attendanceStatus || 'Enrolled'}`
+                                  }
+                                </p>
+                              </div>
+                              <Link to={`/webinars/${enrollment.webinarId}`}>
+                                <Button variant="outline" size="sm" className="border-primary/20 hover:bg-primary/5 hover:text-primary">
+                                  Join
+                                </Button>
+                              </Link>
+                            </div>
+                          );
+                        })
+                      }
+                      
+                      {/* Show webinars from learning path components that are not in enrollments */}
+                      {userComponents?.webinars
+                        ?.filter(webinar => !enrollments?.some((e): e is WebinarEnrollment => 'webinarId' in e && e.webinarId === webinar.id))
+                        .map(webinar => (
+                          <div key={`component-${webinar.id}`} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
+                            <div>
+                              <p className="font-medium">{webinar.title}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {new Date(webinar.scheduledAt).toLocaleDateString()} - {webinar.format}
+                              </p>
+                            </div>
+                            <Link to={`/webinars/${webinar.id}`}>
+                              <Button variant="outline" size="sm" className="border-primary/20 hover:bg-primary/5 hover:text-primary">
+                                Join
+                              </Button>
+                            </Link>
                           </div>
-                          <Link to={`/webinars/${webinar.id}`}>
-                            <Button variant="outline" size="sm" className="border-primary/20 hover:bg-primary/5 hover:text-primary">
-                              Join
-                            </Button>
-                          </Link>
-                        </div>
-                      ))}
+                        ))
+                      }
                     </div>
                   </div>
                 )}
 
-                {(!userComponents?.assessments?.length && !userComponents?.webinars?.length) && (
+                {(!userComponents?.assessments?.length && 
+                  !userComponents?.webinars?.length && 
+                  !enrollments?.some((e): e is WebinarEnrollment => 'webinarId' in e)) && (
                   <div className="text-center py-8">
                     <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
                       <Calendar className="h-6 w-6 text-primary/70" />
