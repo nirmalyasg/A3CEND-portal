@@ -1,6 +1,7 @@
 import { DashboardLayout } from "../components/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import AssignWebinarForm from "@/components/webinars/AssignWebinarForm";
 import {
   Card,
   CardContent,
@@ -227,6 +228,8 @@ export default function WebinarDetailsPage() {
 
           {user?.isAdmin && (
             <div className="flex space-x-2">
+              <AssignWebinarForm webinarId={webinar.id} />
+            
               <Button 
                 variant="outline"
                 onClick={async () => {

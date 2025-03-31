@@ -31,6 +31,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import AssignCourseForm from "@/components/courses/AssignCourseForm";
 
 // Constants for the knowledge base creation steps
 const CREATION_STEPS = ["details", "vector-store", "data-source", "embeddings", "review"] as const;
@@ -173,7 +174,12 @@ const CourseDetailsPage = () => {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Courses
           </Button>
-          {user?.isAdmin && <CourseEditDialog course={course} />}
+          {user?.isAdmin && (
+            <div className="flex space-x-2">
+              <AssignCourseForm courseId={course.id} />
+              <CourseEditDialog course={course} />
+            </div>
+          )}
         </div>
 
         {/* Course Title and Description */}
