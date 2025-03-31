@@ -21,6 +21,7 @@ import {
   Menu,
   ImageOff,
   Calendar,
+  CalendarPlus,
   ChevronDown,
   ChevronRight,
   FileText,
@@ -32,6 +33,7 @@ import {
   PanelRight,
   User,
   Mail,
+  Search,
   Target
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -120,16 +122,19 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   };
   
-  // Coaching section for coaches
+  // Coaching section for all users with different options based on role
   const coachingSection: NavSection = {
     id: "coaching",
     label: "Coaching",
     icon: Headphones,
     items: [
-      { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar },
+      // Items for all users
+      { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
+      { to: "/coaching/find-coaches", label: "Find Coaches", icon: Users2 },
+      { to: "/coaching/schedule", label: "Book a Session", icon: Calendar },
+      { to: "/coaching/notes", label: "Session Notes", icon: FileText },
       // My Clients - only visible for coaches
-      { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true },
-      { to: "/coaching/notes", label: "Session Notes", icon: FileText }
+      { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
     ]
   };
   
