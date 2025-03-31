@@ -65,7 +65,8 @@ interface NavSection {
   items: NavItem[];
 }
 
-const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
+const getNavigationConfig = (user: any): NavSection[] => {
+  const isAdmin = user?.isAdmin || false;
   // Define all possible navigation sections
   
   // Dashboard section - Home dashboard
@@ -118,7 +119,17 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     ]
   };
   
-  // Removed coaching section as per requirements
+  // Coaching section for coaches
+  const coachingSection: NavSection = {
+    id: "coaching",
+    label: "Coaching",
+    icon: Headphones,
+    items: [
+      { to: "/coaching/sessions", label: "Coaching Sessions", icon: Calendar },
+      { to: "/coaching/clients", label: "My Clients", icon: Users },
+      { to: "/coaching/notes", label: "Session Notes", icon: FileText }
+    ]
+  };
   
   // Skills management section - Admin tools for skills framework
   const skillsSection: NavSection = {
@@ -166,6 +177,11 @@ const getNavigationConfig = (isAdmin: boolean): NavSection[] => {
     learningSection,
     developmentSection
   ];
+  
+  // Add coaching section for coach users
+  if (user?.userType === 'coach') {
+    navSections.push(coachingSection);
+  }
   
   // Add admin sections for admin users
   if (isAdmin) {
@@ -406,7 +422,7 @@ export default function DashboardLayout({
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   
   // Get navigation configuration based on user role or use the provided custom sections
-  const navSections = customNavSections || getNavigationConfig(user?.isAdmin || false);
+  const navSections = customNavSections || getNavigationConfig(user);
   
   // Determine active section based on current path
   const getActiveSectionFromPath = (path: string): string => {
