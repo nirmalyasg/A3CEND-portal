@@ -126,16 +126,16 @@ const coachNavSections = [
     label: "Dashboard",
     icon: Home,
     items: [
-      { to: "/coach-dashboard", label: "My Dashboard", icon: Home },
+      { to: "/coach-dashboard", label: "Dashboard", icon: Home },
       { to: "/user-profile", label: "My Profile", icon: UserIcon },
     ]
   },
   {
-    id: "coaching",
+    id: "sessions",
     label: "Coaching",
-    icon: LifeBuoy,
+    icon: CalendarIcon,
     items: [
-      { to: "/coaching-sessions", label: "My Sessions", icon: CalendarIcon },
+      { to: "/coaching-sessions", label: "Upcoming Sessions", icon: CalendarIcon },
       { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: ClipboardListIcon },
     ]
   },
