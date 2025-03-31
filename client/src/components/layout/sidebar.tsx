@@ -95,23 +95,18 @@ const adminItems: NavItemType[] = [
     ]
   },
   {
-    title: "Learning Management",
+    title: "Learning",
     icon: Book,
     items: [
-      {
-        title: "Learning Paths",
-        icon: BookMarked,
-        href: "/learning-paths",
-      },
       {
         title: "Courses",
         icon: BookOpen,
         href: "/courses",
       },
       {
-        title: "Assessments",
-        icon: FileCheck,
-        href: "/assessments",
+        title: "Learning Paths",
+        icon: BookMarked,
+        href: "/learning-paths",
       },
       {
         title: "Webinars",
@@ -119,6 +114,11 @@ const adminItems: NavItemType[] = [
         href: "/webinars",
       }
     ]
+  },
+  {
+    title: "Assessments",
+    icon: FileCheck,
+    href: "/assessments",
   },
   {
     title: "Coaching",
@@ -213,9 +213,46 @@ const coachItems: NavItemType[] = [
     href: "/coaching/notes-and-actions",
   },
   {
-    title: "Resource Library",
-    icon: Library,
-    href: "/courses",
+    title: "Learning",
+    icon: Book,
+    items: [
+      {
+        title: "Courses",
+        icon: BookOpen,
+        href: "/courses",
+      },
+      {
+        title: "Learning Paths",
+        icon: BookMarked,
+        href: "/learning-paths",
+      },
+      {
+        title: "Webinars",
+        icon: Video,
+        href: "/webinars",
+      }
+    ]
+  },
+  {
+    title: "Development",
+    icon: GraduationCap,
+    items: [
+      {
+        title: "Assessments",
+        icon: FileCheck,
+        href: "/assessments",
+      },
+      {
+        title: "Development Plan",
+        icon: GraduationCap,
+        href: "/development-plan",
+      },
+      {
+        title: "Assessment Analysis",
+        icon: BarChart,
+        href: "/assessment-analysis",
+      }
+    ]
   }
 ];
 
@@ -235,14 +272,14 @@ const learnerItems: NavItemType[] = [
     icon: Book,
     items: [
       {
-        title: "Learning Paths",
-        icon: BookMarked,
-        href: "/learning-paths",
-      },
-      {
         title: "Courses",
         icon: BookOpen,
         href: "/courses",
+      },
+      {
+        title: "Learning Paths",
+        icon: BookMarked,
+        href: "/learning-paths",
       },
       {
         title: "Webinars",
