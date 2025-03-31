@@ -213,49 +213,70 @@ const coachSpecificItems: NavItemType[] = [
 
 function NavItemWithSubItems({ item }: { item: NavItemWithChildren }) {
   const [location] = useLocation();
+  const [isOpen, setIsOpen] = useState(true);
   
   return (
     <div className="space-y-1">
-      {/* Parent menu item */}
-      {item.href && (
-        <Button
-          variant={location === item.href ? "secondary" : "ghost"}
-          className="w-full justify-start"
-          size="sm"
-          asChild
-        >
-          <Link href={item.href}>
-            <item.icon className="mr-2 h-4 w-4" />
-            {item.title}
-          </Link>
-        </Button>
-      )}
-      
-      {/* Subitems - always displayed */}
-      <div className="ml-4 border-l border-gray-200 pl-2 space-y-1">
-        {item.items.map((subItem) => {
-          // If the subitem has its own children
-          if ('items' in subItem) {
-            return <NavItemWithSubItems key={subItem.title} item={subItem as NavItemWithChildren} />;
-          }
-          
-          // Regular subitem
-          return (
-            <Button
-              key={subItem.href}
-              variant={location === subItem.href ? "secondary" : "ghost"}
-              className="w-full justify-start"
-              size="sm"
-              asChild
-            >
-              <Link href={subItem.href}>
-                <subItem.icon className="mr-2 h-4 w-4" />
-                {subItem.title}
-              </Link>
-            </Button>
-          );
-        })}
-      </div>
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        {/* Parent menu item */}
+        <CollapsibleTrigger asChild>
+          <Button
+            variant={location === item.href ? "secondary" : "ghost"}
+            className="w-full justify-between"
+            size="sm"
+          >
+            <span className="flex items-center">
+              <item.icon className="mr-2 h-4 w-4" />
+              {item.title}
+            </span>
+            {isOpen ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
+            )}
+          </Button>
+        </CollapsibleTrigger>
+        
+        {/* If the parent has its own link */}
+        {item.href && (
+          <Button
+            variant="ghost"
+            className="w-full justify-start pl-8 -mt-1"
+            size="sm"
+            asChild
+          >
+            <Link href={item.href}>View All {item.title}</Link>
+          </Button>
+        )}
+        
+        {/* Subitems - displayed when expanded */}
+        <CollapsibleContent>
+          <div className="ml-4 border-l border-gray-200 pl-2 space-y-1 mt-1">
+            {item.items.map((subItem) => {
+              // If the subitem has its own children
+              if ('items' in subItem) {
+                return <NavItemWithSubItems key={subItem.title} item={subItem as NavItemWithChildren} />;
+              }
+              
+              // Regular subitem
+              return (
+                <Button
+                  key={subItem.href}
+                  variant={location === subItem.href ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                  size="sm"
+                  asChild
+                >
+                  <Link href={subItem.href}>
+                    <subItem.icon className="mr-2 h-4 w-4" />
+                    {subItem.title}
+                  </Link>
+                </Button>
+              );
+            })}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 }

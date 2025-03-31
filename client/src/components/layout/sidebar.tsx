@@ -213,48 +213,64 @@ const coachSpecificItems: NavItemType[] = [
 
 function NavItem({ item, isNested = false }: { item: NavItemType, isNested?: boolean }) {
   const [location] = useLocation();
-  // Always expanded
   const [isOpen, setIsOpen] = useState(true);
   
   // If this item has children items
   if (item.items) {
     return (
       <div className="space-y-1">
-        {/* Parent item */}
-        <Button
-          variant={location === item.href ? "secondary" : "ghost"}
-          className="w-full justify-between"
-          size="sm"
-          onClick={() => {
-            if (item.href) {
-              window.location.href = item.href;
-            }
-          }}
-        >
-          <span className="flex items-center">
-            <item.icon className="mr-2 h-4 w-4" />
-            {item.title}
-          </span>
-          <ChevronDown className="h-4 w-4" />
-        </Button>
-        
-        {/* Children items - always displayed */}
-        <div className="ml-4 pl-2 border-l border-gray-200 space-y-1">
-          {item.items.map((subItem) => (
+        {/* Parent item with collapsible trigger */}
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CollapsibleTrigger asChild>
             <Button
-              key={subItem.href || subItem.title}
-              variant={location === subItem.href ? "secondary" : "ghost"}
-              className="w-full justify-start"
+              variant={location === item.href ? "secondary" : "ghost"}
+              className="w-full justify-between"
+              size="sm"
+            >
+              <span className="flex items-center">
+                <item.icon className="mr-2 h-4 w-4" />
+                {item.title}
+              </span>
+              {isOpen ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )}
+            </Button>
+          </CollapsibleTrigger>
+          
+          {/* If the parent has its own link */}
+          {item.href && (
+            <Button
+              variant="ghost"
+              className="w-full justify-start pl-8 -mt-1"
               size="sm"
               asChild
             >
-              <Link href={subItem.href || "#"}>
-                <subItem.icon className="mr-2 h-4 w-4" />
-                {subItem.title}
-              </Link>
+              <Link href={item.href}>View All {item.title}</Link>
             </Button>
-          ))}
-        </div>
+          )}
+          
+          {/* Children items */}
+          <CollapsibleContent>
+            <div className="ml-4 pl-2 border-l border-gray-200 space-y-1 mt-1">
+              {item.items.map((subItem) => (
+                <Button
+                  key={subItem.href || subItem.title}
+                  variant={location === subItem.href ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                  size="sm"
+                  asChild
+                >
+                  <Link href={subItem.href || "#"}>
+                    <subItem.icon className="mr-2 h-4 w-4" />
+                    {subItem.title}
+                  </Link>
+                </Button>
+              ))}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     );
   }
