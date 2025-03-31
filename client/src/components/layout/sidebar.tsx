@@ -183,6 +183,11 @@ const adminItems: NavItemType[] = [
         ]
       }
     ]
+  },
+  {
+    title: "My Profile",
+    icon: User,
+    href: "/user-profile",
   }
 ];
 
@@ -208,30 +213,9 @@ const coachItems: NavItemType[] = [
     href: "/coaching/notes-and-actions",
   },
   {
-    title: "Learning Resources",
-    icon: Book,
-    items: [
-      {
-        title: "Courses",
-        icon: BookOpen,
-        href: "/courses",
-      },
-      {
-        title: "Learning Paths",
-        icon: BookMarked,
-        href: "/learning-paths",
-      },
-      {
-        title: "Assessments",
-        icon: FileCheck,
-        href: "/assessments",
-      },
-      {
-        title: "Webinars",
-        icon: Video,
-        href: "/webinars",
-      }
-    ]
+    title: "Resource Library",
+    icon: Library,
+    href: "/courses",
   }
 ];
 
@@ -244,18 +228,7 @@ const learnerItems: NavItemType[] = [
   {
     title: "Skills & Competencies",
     icon: Award,
-    items: [
-      {
-        title: "My Skills",
-        icon: Award,
-        href: "/skills",
-      },
-      {
-        title: "Skill Analytics",
-        icon: BarChart,
-        href: "/skill-analytics",
-      }
-    ]
+    href: "/skills",
   },
   {
     title: "Learning",
@@ -272,11 +245,6 @@ const learnerItems: NavItemType[] = [
         href: "/courses",
       },
       {
-        title: "Assessments",
-        icon: FileCheck,
-        href: "/assessments",
-      },
-      {
         title: "Webinars",
         icon: Video,
         href: "/webinars",
@@ -284,14 +252,30 @@ const learnerItems: NavItemType[] = [
     ]
   },
   {
+    title: "Development",
+    icon: GraduationCap,
+    items: [
+      {
+        title: "Assessments",
+        icon: FileCheck,
+        href: "/assessments",
+      },
+      {
+        title: "Development Plan",
+        icon: GraduationCap,
+        href: "/development-plan",
+      },
+      {
+        title: "Assessment Analysis",
+        icon: BarChart,
+        href: "/assessment-analysis",
+      }
+    ]
+  },
+  {
     title: "Coaching",
     icon: Users,
     href: "/coaching",
-  },
-  {
-    title: "Development Plan",
-    icon: GraduationCap,
-    href: "/development-plan",
   },
   {
     title: "My Profile",
