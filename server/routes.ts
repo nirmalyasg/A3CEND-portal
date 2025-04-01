@@ -104,7 +104,8 @@ export function registerRoutes(app: Express): Server {
   // Configure file upload middleware first
   app.use(fileUpload({
     limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max file size
-    useTempFiles: false, // Keep files in memory for better handling
+    useTempFiles: true, // Use temp files for better reliability
+    tempFileDir: '/tmp/',
     abortOnLimit: true,
     debug: true,
     safeFileNames: true,
