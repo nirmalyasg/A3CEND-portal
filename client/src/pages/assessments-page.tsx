@@ -392,7 +392,7 @@ export default function AssessmentsPage() {
                   {allAssessments && allAssessments.map((assessment) => (
                     <Card
                       key={`assessment-${assessment.id}`}
-                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                       onClick={() => navigate(`/assessments/${assessment.id}`)}
                     >
                       <CardHeader>
@@ -525,7 +525,7 @@ export default function AssessmentsPage() {
                   {assessmentAssignments.data.map((assignment) => (
                     <Card
                       key={assignment.id}
-                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                       onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
                     >
                       <CardHeader>
@@ -595,7 +595,7 @@ export default function AssessmentsPage() {
                 {assessmentAssignments.data.map((assignment) => (
                   <Card
                     key={assignment.id}
-                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                     onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
                   >
                     <CardHeader>

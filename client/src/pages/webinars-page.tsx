@@ -636,7 +636,7 @@ export default function WebinarsPage() {
               return (
                 <Card
                   key={webinar.id}
-                  className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                  className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                   onClick={() => navigate(`/webinars/${webinar.id}`)}
                 >
                   <CardHeader>

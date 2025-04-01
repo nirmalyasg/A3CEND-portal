@@ -348,7 +348,7 @@ export default function CoursesPage() {
               return (
                 <Card
                   key={course.id}
-                  className="cursor-pointer hover:shadow-md transition-shadow"
+                  className="cursor-pointer hover:shadow-md transition-shadow bg-gradient-to-br from-white to-blue-50"
                   onClick={() => navigate(`/courses/${course.id}`)}
                 >
                   <CardHeader>
