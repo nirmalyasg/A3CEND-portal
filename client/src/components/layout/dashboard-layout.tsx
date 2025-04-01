@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
   BookOpen,
@@ -458,6 +458,7 @@ export default function DashboardLayout({
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   
   // Get navigation configuration based on user role or use the provided custom sections
@@ -488,7 +489,7 @@ export default function DashboardLayout({
   const handleLogout = async () => {
     try {
       await logoutMutation.mutateAsync();
-      window.location.href = '/auth';
+      navigate('/auth');
     } catch (error) {
       console.error('Logout failed:', error);
     }
@@ -542,7 +543,7 @@ export default function DashboardLayout({
                     setActiveSection(section.id);
                     // Navigate to the first link in the section if it exists
                     if (section.items && section.items.length > 0) {
-                      window.location.href = section.items[0].to;
+                      navigate(section.items[0].to);
                     }
                   }}
                 />
