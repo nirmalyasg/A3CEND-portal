@@ -539,6 +539,21 @@ export default function CoachDashboard() {
 
   // Create the coach navigation sections with activeTab and setActiveTab
   const coachNavSections = createCoachNavSections(activeTab, setActiveTab);
+  
+  // When a top menu item is clicked, automatically select the corresponding first sidebar item
+  const handleTopMenuClick = (tab: string) => {
+    setActiveTab(tab);
+    
+    // Find the appropriate section in the navigation based on the tab
+    const section = coachNavSections.find(section => section.id === tab);
+    if (section && section.items && section.items.length > 0) {
+      // Call the first item's onClick handler to ensure proper content is displayed
+      const firstItem = section.items[0];
+      if (firstItem.onClick) {
+        firstItem.onClick();
+      }
+    }
+  };
 
   // Show loading state
   if (isLoading || profileLoading) {
@@ -1708,6 +1723,62 @@ export default function CoachDashboard() {
             {activeTab === 'notes' && 'Session Notes & Actions'}
             {activeTab === 'availability' && 'Manage Availability'}
           </h1>
+        </div>
+        
+        {/* Top navigation menu */}
+        <div className="mb-6">
+          <div className="border-b flex">
+            <button 
+              onClick={() => handleTopMenuClick('dashboard')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'dashboard' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Dashboard
+            </button>
+            <button 
+              onClick={() => handleTopMenuClick('profile')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'profile' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Profile
+            </button>
+            <button 
+              onClick={() => handleTopMenuClick('sessions')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'sessions' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Sessions
+            </button>
+            <button 
+              onClick={() => handleTopMenuClick('notes')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'notes' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Notes & Actions
+            </button>
+            <button 
+              onClick={() => handleTopMenuClick('availability')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'availability' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Availability
+            </button>
+          </div>
         </div>
         
         {/* Main content area */}
