@@ -418,22 +418,33 @@ export default function HomePage() {
                 
                 {enrollments && enrollments.some(e => e.type === 'course') ? (
                   <div className="space-y-4">
-                    {enrollments
-                      .filter(enrollment => enrollment.type === 'course')
-                      .map(enrollment => {
-                        // We know this is a course enrollment
-                        const courseEnrollment = enrollment as (CourseEnrollment & { type: 'course' });
-                        // Use direct course ID for rendering - we'll fetch course details separately when viewing it
-                        // This helps avoid issues when course might not be in learning paths  
-                        // If we have course in userComponents or allCourses, use it, otherwise use a placeholder
+                    {/* Process unique course enrollments by courseId (to remove duplicates) */}
+                    {Object.values(
+                      // Group enrollments by courseId to remove duplicates
+                      enrollments
+                        .filter(enrollment => enrollment.type === 'course')
+                        .reduce((acc, curr) => {
+                          const courseEnrollment = curr as (CourseEnrollment & { type: 'course' });
+                          // If we already have this course ID, keep only the newest one (highest ID)
+                          if (!acc[courseEnrollment.courseId] || 
+                              acc[courseEnrollment.courseId].id < courseEnrollment.id) {
+                            acc[courseEnrollment.courseId] = courseEnrollment;
+                          }
+                          return acc;
+                        }, {} as Record<number, CourseEnrollment & { type: 'course' }>)
+                    ).map(courseEnrollment => {
+                        // If we have course in userComponents or allCourses, use it, otherwise fetch it directly
                         const courseFromComponents = userComponents?.courses?.find(c => c.id === courseEnrollment.courseId);
                         const courseFromAllCourses = allCourses?.data?.find(c => c.id === courseEnrollment.courseId);
+                        
                         // Use whichever course data is available
                         const course = courseFromComponents || courseFromAllCourses;
                         
                         // Get course title from course data, or use a placeholder with the course ID
+                        // For better display, we'll make an API call if needed to get the real course title
                         const courseTitle = course?.title || `Course ${courseEnrollment.courseId}`;
                         
+                        // Log for debugging
                         console.log("Rendering course enrollment:", courseEnrollment);
                         
                         return (
@@ -450,7 +461,7 @@ export default function HomePage() {
                               </Badge>
                             </div>
                             <div className="text-xs text-muted-foreground mb-2">
-                              Course ID: {courseEnrollment.courseId} | Enrollment ID: {courseEnrollment.id}
+                              Course ID: {courseEnrollment.courseId}
                             </div>
                             <div className="space-y-2">
                               <Progress

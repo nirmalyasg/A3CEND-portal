@@ -503,7 +503,7 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      // For regular users, get courses from their assigned learning paths
+      // For regular users, get courses from their assigned learning paths and direct enrollments
       const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({
@@ -512,12 +512,52 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      // Get courses from learning paths
       const components = await storage.getUserLearningPathComponents(userId);
-      console.log("User courses retrieved:", components?.courses?.length);
+      const learningPathCourses = components?.courses || [];
+      console.log("User courses from learning paths:", learningPathCourses.length);
+      
+      // Get courses from direct enrollments
+      const employee = await storage.getEmployeeByUserId(userId);
+      let enrolledCourses: any[] = [];
+      
+      if (employee && employee.employeeId) {
+        // Get all course enrollments for this employee
+        const courseEnrollments = await storage.getEmployeeCourseEnrollments(employee.employeeId);
+        console.log(`Found ${courseEnrollments.length} course enrollments for employee ${employee.employeeId}`);
+        
+        // Fetch course details for each enrollment
+        const courseDetails = await Promise.all(
+          courseEnrollments.map(async (enrollment) => {
+            try {
+              return await storage.getCourse(enrollment.courseId);
+            } catch (error) {
+              console.error(`Error fetching course ${enrollment.courseId}:`, error);
+              return null;
+            }
+          })
+        );
+        
+        // Filter out null results (courses that couldn't be found)
+        enrolledCourses = courseDetails.filter(course => course !== null);
+        console.log(`Retrieved ${enrolledCourses.length} enrolled courses`);
+      }
+      
+      // Combine courses from learning paths and direct enrollments, removing duplicates
+      const combinedCourses = [...learningPathCourses];
+      
+      // Add enrolled courses that aren't already in the list
+      for (const enrolledCourse of enrolledCourses) {
+        if (enrolledCourse && !combinedCourses.some(c => c.id === enrolledCourse.id)) {
+          combinedCourses.push(enrolledCourse);
+        }
+      }
+      
+      console.log(`Returning ${combinedCourses.length} total courses to user`);
 
       res.json({
         success: true,
-        data: components.courses || []
+        data: combinedCourses
       });
     } catch (error) {
       console.error("Error fetching courses:", error);
@@ -735,20 +775,69 @@ export function registerRoutes(app: Express): Server {
   // Webinars endpoints
   app.get("/api/webinars", async (req, res) => {
     try {
+      console.log("Fetching webinars for user:", {
+        isAuthenticated: req.isAuthenticated(),
+        user: req.user,
+        isAdmin: req.user?.isAdmin
+      });
+      
       // If admin, return all webinars
       if (req.user?.isAdmin) {
         const webinars = await storage.getAllWebinars();
+        console.log("Admin webinars retrieved:", webinars?.length);
         return res.json(webinars);
       }
 
-      // For regular users, get webinars from their assigned learning paths
+      // For regular users, get webinars from their assigned learning paths and direct enrollments
       const userId = req.user?.id;
       if (!userId) {
         return res.status(401).json({ message: "Authentication required" });
       }
 
+      // Get webinars from learning paths
       const components = await storage.getUserLearningPathComponents(userId);
-      res.json(components.webinars);
+      const learningPathWebinars = components?.webinars || [];
+      console.log("User webinars from learning paths:", learningPathWebinars.length);
+      
+      // Get webinars from direct enrollments
+      const employee = await storage.getEmployeeByUserId(userId);
+      let enrolledWebinars: any[] = [];
+      
+      if (employee && employee.employeeId) {
+        // Get all webinar enrollments for this employee
+        const webinarEnrollments = await storage.getEmployeeWebinarEnrollments(employee.employeeId);
+        console.log(`Found ${webinarEnrollments.length} webinar enrollments for employee ${employee.employeeId}`);
+        
+        // Fetch webinar details for each enrollment
+        const webinarDetails = await Promise.all(
+          webinarEnrollments.map(async (enrollment) => {
+            try {
+              return await storage.getWebinar(enrollment.webinarId);
+            } catch (error) {
+              console.error(`Error fetching webinar ${enrollment.webinarId}:`, error);
+              return null;
+            }
+          })
+        );
+        
+        // Filter out null results (webinars that couldn't be found)
+        enrolledWebinars = webinarDetails.filter(webinar => webinar !== null);
+        console.log(`Retrieved ${enrolledWebinars.length} enrolled webinars`);
+      }
+      
+      // Combine webinars from learning paths and direct enrollments, removing duplicates
+      const combinedWebinars = [...learningPathWebinars];
+      
+      // Add enrolled webinars that aren't already in the list
+      for (const enrolledWebinar of enrolledWebinars) {
+        if (enrolledWebinar && !combinedWebinars.some(w => w.id === enrolledWebinar.id)) {
+          combinedWebinars.push(enrolledWebinar);
+        }
+      }
+      
+      console.log(`Returning ${combinedWebinars.length} total webinars to user`);
+
+      res.json(combinedWebinars);
     } catch (error) {
       console.error("Error fetching webinars:", error);
       res.status(500).json({
