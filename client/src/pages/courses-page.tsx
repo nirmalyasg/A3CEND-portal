@@ -240,7 +240,10 @@ function DocumentUploadSection({
               {isUploading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Uploading...
+                  {uploadDocumentMutation.isPending ? 
+                    "Processing document..." : 
+                    "Uploading..."
+                  }
                 </>
               ) : (
                 <>
@@ -249,6 +252,11 @@ function DocumentUploadSection({
                 </>
               )}
             </Button>
+            {isUploading && uploadDocumentMutation.isPending && (
+              <div className="mt-2 text-sm text-amber-600">
+                <p>Extracting content and generating summary... this may take a minute for large documents.</p>
+              </div>
+            )}
             
             <Button 
               type="button" 
