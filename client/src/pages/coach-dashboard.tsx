@@ -542,13 +542,31 @@ export default function CoachDashboard() {
   
   // When a top menu item is clicked, automatically select the corresponding first sidebar item
   const handleTopMenuClick = (tab: string) => {
+    // Set the active tab which will update the heading
     setActiveTab(tab);
     
     // Find the appropriate section in the navigation based on the tab
     const section = coachNavSections.find(section => section.id === tab);
+    
+    // Check if we found the appropriate section and it has items
     if (section && section.items && section.items.length > 0) {
-      // Call the first item's onClick handler to ensure proper content is displayed
+      // Get the first item in the section
       const firstItem = section.items[0];
+      
+      // Mark only this item as active in the navigation
+      coachNavSections.forEach(section => {
+        section.items.forEach(item => {
+          // Set all items to inactive
+          item.active = false;
+          
+          // Set the corresponding sidebar item to active
+          if (section.id === tab && item === firstItem) {
+            item.active = true;
+          }
+        });
+      });
+      
+      // Call the first item's onClick handler to ensure proper content is displayed
       if (firstItem.onClick) {
         firstItem.onClick();
       }
