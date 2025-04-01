@@ -128,13 +128,19 @@ interface SessionNote {
 }
 
 // Define the navigation section structure
-const createCoachNavSections = (setTabFn: (tab: string) => void) => [
+const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => void) => [
   {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
     items: [
-      { to: "#", onClick: () => setTabFn('dashboard'), label: "Coach Dashboard", icon: Home },
+      { 
+        to: "#", 
+        onClick: () => setTabFn('dashboard'), 
+        label: "Coach Dashboard", 
+        icon: Home,
+        active: activeTab === 'dashboard'
+      },
     ]
   },
   {
@@ -142,7 +148,13 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     label: "Profile",
     icon: UserIcon,
     items: [
-      { to: "#", onClick: () => setTabFn('profile'), label: "My Profile", icon: UserIcon },
+      { 
+        to: "#", 
+        onClick: () => setTabFn('profile'), 
+        label: "My Profile", 
+        icon: UserIcon,
+        active: activeTab === 'profile'
+      },
     ]
   },
   {
@@ -150,7 +162,13 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     label: "Sessions",
     icon: CalendarIcon,
     items: [
-      { to: "#", onClick: () => setTabFn('sessions'), label: "Upcoming Sessions", icon: CalendarIcon },
+      { 
+        to: "#", 
+        onClick: () => setTabFn('sessions'), 
+        label: "Upcoming Sessions", 
+        icon: CalendarIcon,
+        active: activeTab === 'sessions'
+      },
     ]
   },
   {
@@ -158,7 +176,13 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     label: "Notes & Actions",
     icon: ClipboardListIcon,
     items: [
-      { to: "#", onClick: () => setTabFn('notes'), label: "Session Notes", icon: ClipboardListIcon },
+      { 
+        to: "#", 
+        onClick: () => setTabFn('notes'), 
+        label: "Session Notes", 
+        icon: ClipboardListIcon,
+        active: activeTab === 'notes'
+      },
     ]
   },
   {
@@ -166,7 +190,13 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     label: "Availability",
     icon: Clock,
     items: [
-      { to: "#", onClick: () => setTabFn('availability'), label: "Manage Availability", icon: CalendarDays },
+      { 
+        to: "#", 
+        onClick: () => setTabFn('availability'), 
+        label: "Manage Availability", 
+        icon: CalendarDays,
+        active: activeTab === 'availability'
+      },
     ]
   },
 ];
@@ -507,8 +537,8 @@ export default function CoachDashboard() {
     }
   }, [coachProfile]);
 
-  // Create the coach navigation sections with the actual setActiveTab function
-  const coachNavSections = createCoachNavSections(setActiveTab);
+  // Create the coach navigation sections with activeTab and setActiveTab
+  const coachNavSections = createCoachNavSections(activeTab, setActiveTab);
 
   // Show loading state
   if (isLoading || profileLoading) {
