@@ -389,32 +389,20 @@ const SectionButton = ({
 }) => {
   return (
     <Button
-      variant={isActive ? "default" : "ghost"}
+      variant="ghost"
       className={cn(
-        "relative flex items-center gap-2 px-5 py-2 rounded-lg transition-all duration-300",
+        "relative flex items-center gap-2 px-4 py-2 text-sm transition-all duration-200",
         isActive
-          ? "bg-white text-[#FF8BA8] shadow-md hover:shadow-lg border border-[#FF8BA8]/20"
-          : "hover:bg-white text-gray-600 hover:text-[#FF8BA8]"
+          ? "text-[#FF8BA8] font-medium"
+          : "text-gray-500 hover:text-[#FF8BA8]"
       )}
       onClick={onClick}
     >
+      <section.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-400")} />
+      <span>{section.label}</span>
       {isActive && (
-        <span className="absolute inset-x-0 -bottom-px h-[2px] bg-gradient-to-r from-[#FF8BA8] to-[#FFA3B5]" />
+        <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#FF8BA8]" />
       )}
-      <div className={cn(
-        "p-1.5 rounded-full transition-all",
-        isActive 
-          ? "bg-[#FF8BA8]/10" 
-          : "bg-transparent"
-      )}>
-        <section.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
-      </div>
-      <span className={cn(
-        "font-medium text-sm",
-        isActive ? "text-[#FF8BA8]" : "text-gray-600"
-      )}>
-        {section.label}
-      </span>
     </Button>
   );
 };
@@ -516,18 +504,18 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#FF8BA8]/5 to-white">
       {/* Top Header Bar */}
-      <header className="h-16 sticky top-0 z-50 bg-white shadow-md">
-        <div className="flex items-center h-full max-w-[1400px] mx-auto px-4">
+      <header className="h-16 sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100">
+        <div className="flex items-center justify-between h-full max-w-[1400px] mx-auto px-6">
           {/* Left side - Logo and mobile menu */}
-          <div className="flex items-center mr-4">
+          <div className="flex items-center">
             {/* Mobile Navigation Menu */}
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
-                <Button variant="ghost" size="icon" className="hover:bg-[#FF8BA8]/10 text-[#FF8BA8] mr-2">
+                <Button variant="ghost" size="icon" className="mr-2 text-gray-500 hover:text-[#FF8BA8] hover:bg-transparent">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[300px] p-0 border-r-[#FF8BA8]/20">
+              <SheetContent side="left" className="w-[300px] p-0 border-r-gray-100">
                 <MobileNavigation 
                   navSections={navSections} 
                   onClose={() => setIsMobileNavOpen(false)} 
@@ -537,67 +525,70 @@ export default function DashboardLayout({
             
             {/* A3CEND Logo */}
             <Link to="/" className="flex items-center">
-              <div className="h-8">
+              <div className="h-7">
                 <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/logo-horizontal.png" alt="A3CEND" className="h-full" />
               </div>
             </Link>
           </div>
 
-          {/* Center - Main Navigation Tabs */}
-          <nav className="hidden md:flex items-center justify-center flex-1 gap-2">
-            {/* Section buttons */}
-            {navSections.map(section => (
-              <SectionButton
-                key={section.id}
-                section={section}
-                isActive={activeSection === section.id}
-                onClick={() => {
-                  setActiveSection(section.id);
-                  // Navigate to the first link in the section if it exists
-                  if (section.items && section.items.length > 0) {
-                    navigate(section.items[0].to);
-                  }
-                }}
-              />
-            ))}
-          </nav>
+          {/* Right side - Navigation Links, User Profile and Logout */}
+          <div className="flex items-center space-x-6">
+            {/* Main Navigation Tabs */}
+            <nav className="hidden md:flex items-center gap-1">
+              {/* Section buttons */}
+              {navSections.map(section => (
+                <SectionButton
+                  key={section.id}
+                  section={section}
+                  isActive={activeSection === section.id}
+                  onClick={() => {
+                    setActiveSection(section.id);
+                    // Navigate to the first link in the section if it exists
+                    if (section.items && section.items.length > 0) {
+                      navigate(section.items[0].to);
+                    }
+                  }}
+                />
+              ))}
+            </nav>
 
-          {/* Right side - User Profile and Logout */}
-          {user && (
-            <div className="flex items-center gap-3 md:gap-2 ml-auto">
-              <div className="hidden md:flex items-center gap-3 bg-white shadow-sm px-4 py-1.5 rounded-lg border border-gray-100">
-                <Avatar className="h-9 w-9 ring-1 ring-[#FF8BA8]/20 transition-shadow hover:ring-[#FF8BA8]/40 border-2 border-white">
-                  <AvatarImage src={user.profileImage || undefined} />
-                  <AvatarFallback className="bg-gradient-to-br from-[#FF8BA8]/20 to-[#FF8BA8]/10 text-[#FF8BA8]">
-                    {user.displayName?.[0] || user.username[0]}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold leading-none text-gray-800">
-                    {user.displayName || user.username}
-                  </span>
-                  <span className="text-xs text-[#FF8BA8] mt-1 font-medium">
-                    {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
-                  </span>
+            {/* User Profile and Logout */}
+            {user && (
+              <div className="flex items-center gap-4">
+                <div className="hidden md:flex items-center gap-2">
+                  <Avatar className="h-8 w-8 ring-1 ring-gray-100">
+                    <AvatarImage src={user.profileImage || undefined} />
+                    <AvatarFallback className="bg-gray-50 text-[#FF8BA8]">
+                      {user.displayName?.[0] || user.username[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium leading-none text-gray-700">
+                      {user.displayName || user.username}
+                    </span>
+                    <span className="text-xs text-gray-500 mt-0.5">
+                      {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              <Button
-                onClick={handleLogout}
-                variant="outline"
-                size="sm"
-                className="border border-gray-200 bg-white shadow-sm hover:shadow text-gray-700 hover:text-[#FF8BA8] hover:bg-white hover:border-[#FF8BA8]/30 transition-all rounded-lg"
-                disabled={logoutMutation.isPending}
-              >
-                {logoutMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <LogOut className="h-4 w-4" />
-                )}
-                <span className="hidden md:block ml-2 font-medium">Logout</span>
-              </Button>
-            </div>
-          )}
+                <Button
+                  onClick={handleLogout}
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-600 hover:text-[#FF8BA8] hover:bg-transparent"
+                  disabled={logoutMutation.isPending}
+                >
+                  {logoutMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LogOut className="h-4 w-4" />
+                  )}
+                  <span className="hidden md:block ml-2">Logout</span>
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
