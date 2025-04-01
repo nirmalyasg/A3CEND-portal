@@ -285,8 +285,8 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
   // Expand the menu if a child item is active
   useEffect(() => {
     if (hasSubItems && item.items?.some(subItem => 
-      location === subItem.to || 
-      (subItem.to !== '/' && location.startsWith(subItem.to))
+      location.pathname === subItem.to || 
+      (subItem.to !== '/' && location.pathname.startsWith(subItem.to))
     )) {
       setIsOpen(true);
     }
@@ -460,21 +460,21 @@ export default function DashboardLayout({
   const navSections = customNavSections || getNavigationConfig(user);
   
   // Determine active section based on current path
-  const getActiveSectionFromPath = (path: string): string => {
+  const getActiveSectionFromPath = (pathname: string): string => {
     // Safeguard against undefined path
-    if (!path) return "dashboard";
+    if (!pathname) return "dashboard";
     
     for (const section of navSections) {
       if (section.items && section.items.some(item => {
         // Check if the current path matches this item
-        const matchesItem = path === item.to;
+        const matchesItem = pathname === item.to;
         
         // Check if the current path is a child of this item (only if item.to is not root '/')
-        const isChildOfItem = item.to !== '/' && path.startsWith(item.to);
+        const isChildOfItem = item.to !== '/' && pathname.startsWith(item.to);
         
         // Check for nested subItems match
         const hasMatchingSubItem = item.items && item.items.some(subItem => 
-          path === subItem.to || (subItem.to !== '/' && path.startsWith(subItem.to))
+          pathname === subItem.to || (subItem.to !== '/' && pathname.startsWith(subItem.to))
         );
         
         return matchesItem || isChildOfItem || hasMatchingSubItem;
@@ -488,12 +488,12 @@ export default function DashboardLayout({
   
   // If initialActiveSection is provided, use it; otherwise, determine from the path
   const [activeSection, setActiveSection] = useState(
-    initialActiveSection || getActiveSectionFromPath(location)
+    initialActiveSection || getActiveSectionFromPath(location.pathname)
   );
   
   // Update active section when route changes
   useEffect(() => {
-    setActiveSection(getActiveSectionFromPath(location));
+    setActiveSection(getActiveSectionFromPath(location.pathname));
   }, [location]);
   
   const handleLogout = async () => {
