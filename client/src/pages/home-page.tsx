@@ -516,10 +516,9 @@ export default function HomePage() {
                 </div>
               ) : (
                 <Tabs defaultValue="actions" className="w-full">
-                  <TabsList className="grid grid-cols-4 mb-4">
+                  <TabsList className="grid grid-cols-3 mb-4">
                     <TabsTrigger value="actions">Action Items</TabsTrigger>
                     <TabsTrigger value="upcoming">Upcoming Sessions</TabsTrigger>
-                    <TabsTrigger value="notes">All Notes</TabsTrigger>
                     <TabsTrigger value="assessments">Assessments & Webinars</TabsTrigger>
                   </TabsList>
                   
@@ -701,7 +700,10 @@ export default function HomePage() {
                   <TabsContent value="upcoming" className="space-y-4">
                     {/* Upcoming Coaching Sessions */}
                     {coachingSessionsData?.data && coachingSessionsData.data
-                      .filter(session => ['scheduled', 'confirmed'].includes(session.status.toLowerCase()))
+                      .filter(session => 
+                        ['scheduled', 'confirmed'].includes(session.status.toLowerCase()) && 
+                        new Date(session.scheduledAt) > new Date()
+                      )
                       .length > 0 ? (
                       <>
                         <h4 className="font-medium flex items-center gap-2 text-base">
@@ -712,7 +714,10 @@ export default function HomePage() {
                         </h4>
                         <div className="grid gap-3">
                           {coachingSessionsData.data
-                            .filter(session => ['scheduled', 'confirmed'].includes(session.status.toLowerCase()))
+                            .filter(session => 
+                              ['scheduled', 'confirmed'].includes(session.status.toLowerCase()) && 
+                              new Date(session.scheduledAt) > new Date()
+                            )
                             .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
                             .map((session) => (
                               <div key={session.id} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
@@ -752,73 +757,7 @@ export default function HomePage() {
                     )}
                   </TabsContent>
                   
-                  {/* All Notes Tab */}
-                  <TabsContent value="notes" className="space-y-4">
-                    {allNotesData?.data && allNotesData.data.length > 0 ? (
-                      <>
-                        <h4 className="font-medium flex items-center gap-2 text-base">
-                          <div className="bg-primary/5 p-1 rounded-md">
-                            <MessageSquare className="h-4 w-4 text-primary" />
-                          </div>
-                          <span>Recent Notes</span>
-                        </h4>
-                        <div className="grid gap-3">
-                          {allNotesData.data
-                            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-                            .slice(0, 5) // Show only the 5 most recent notes
-                            .map(note => (
-                              <div key={note.id} className={`border p-3 rounded-lg bg-white hover:shadow-sm ${
-                                note.noteType === 'action_item' || note.isAction ? 'border-l-4 border-primary' : 'border-primary/5'
-                              }`}>
-                                <div className="flex items-center justify-between mb-2">
-                                  <div className="flex items-center gap-2">
-                                    <Badge variant="outline" className="font-normal">
-                                      {note.session?.topic || 'Coaching Session'}
-                                    </Badge>
-                                    {(note.noteType === 'action_item' || note.isAction) && (
-                                      <Badge>Action Item</Badge>
-                                    )}
-                                    {note.isPrivate && (
-                                      <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-100">
-                                        Private
-                                      </Badge>
-                                    )}
-                                  </div>
-                                  <span className="text-xs text-muted-foreground">
-                                    {new Date(note.timestamp).toLocaleDateString()}
-                                  </span>
-                                </div>
-                                <p className={`${
-                                  (note.noteType === 'action_item' || note.isAction) && note.actionCompleted ? 
-                                  'line-through text-muted-foreground' : ''
-                                }`}>
-                                  {note.content}
-                                </p>
-                              </div>
-                            ))
-                          }
-                        </div>
-                        <div className="flex justify-end mt-4">
-                          <Button asChild variant="outline" size="sm">
-                            <Link to="/coaching/notes-and-actions" className="flex items-center gap-1">
-                              <ExternalLink className="h-4 w-4" />
-                              <span>View All Notes</span>
-                            </Link>
-                          </Button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="text-center py-8">
-                        <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
-                          <MessageSquare className="h-6 w-6 text-primary/70" />
-                        </div>
-                        <h3 className="text-lg font-medium mb-1">No Notes</h3>
-                        <p className="text-sm text-muted-foreground mb-4">
-                          You don't have any session notes yet
-                        </p>
-                      </div>
-                    )}
-                  </TabsContent>
+
                   
                   {/* Assessments & Webinars Tab */}
                   <TabsContent value="assessments" className="space-y-8">
@@ -878,7 +817,13 @@ export default function HomePage() {
                         <div className="grid gap-3">
                           {/* Show webinars from user enrollments */}
                           {enrollments
-                            ?.filter(enrollment => enrollment.type === 'webinar')
+                            ?.filter(enrollment => 
+                              enrollment.type === 'webinar' && 
+                              // Check if the webinar is in the future
+                              (userComponents?.webinars?.find(w => w.id === (enrollment as WebinarEnrollmentWithType).webinarId)?.scheduledAt ?
+                                new Date(userComponents.webinars.find(w => w.id === (enrollment as WebinarEnrollmentWithType).webinarId)?.scheduledAt || '') > new Date() : 
+                                true) // If we can't find the scheduledAt, still show it
+                            )
                             .map(enrollment => {
                               // We know this is a webinar enrollment
                               const webinarEnrollment = enrollment as (WebinarEnrollment & { type: 'webinar' });
@@ -911,7 +856,11 @@ export default function HomePage() {
                           
                           {/* Show webinars from learning path components that are assigned to the user */}
                           {userComponents?.webinars
-                            ?.filter(webinar => !enrollments?.some(e => e.type === 'webinar' && (e as WebinarEnrollmentWithType).webinarId === webinar.id))
+                            ?.filter(webinar => 
+                              // Only show webinars not already in enrollments and scheduled in the future
+                              !enrollments?.some(e => e.type === 'webinar' && (e as WebinarEnrollmentWithType).webinarId === webinar.id) &&
+                              new Date(webinar.scheduledAt) > new Date()
+                            )
                             .map(webinar => (
                               <div key={`component-${webinar.id}`} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
                                 <div>
