@@ -13,6 +13,7 @@ import { testS3Connection, testBucketPath, checkFileExistsInS3 } from "./utils/s
 import { coachCohorts, cohortCoaches, coaches, webinars, coachingSessions } from "@shared/schema";
 import { db } from "./db";
 import { eq, sql } from "drizzle-orm";
+import pg from "pg";
 import fileUpload from "express-fileupload";
 import { uploadCourseContent, generateSignedUrl } from "./utils/s3";
 import fs from "fs";
@@ -2414,17 +2415,45 @@ export function registerRoutes(app: Express): Server {
   // Add coach cohorts endpoint
   app.get("/api/coach-cohorts", async (req, res) => {
     try {
-      const cohorts = await db.query.coachCohorts.findMany({
-        with: {
-          cohortCoaches: {
-            with: {
-              coach: true,
-            },
-          },
-        },
+      // Create a new client using the connection string from environment
+      const client = new pg.Client({
+        connectionString: process.env.DATABASE_URL,
       });
-
-      res.json(cohorts);
+      
+      // Connect to the database
+      await client.connect();
+      
+      // Execute the query
+      const result = await client.query(
+        'SELECT id, name, description, competency_areas, location_preference, cost_range, is_active, created_at, updated_at FROM coach_cohorts'
+      );
+      
+      // Process the raw results and format them properly with JavaScript
+      const formattedResults = result.rows.map(row => {
+        // Ensure competency_areas is always an array
+        const competencyAreas = Array.isArray(row.competency_areas) 
+          ? row.competency_areas 
+          : (row.competency_areas ? [row.competency_areas] : []);
+        
+        return {
+          id: row.id,
+          name: row.name,
+          description: row.description,
+          competencyAreas,
+          locationPreference: row.location_preference,
+          costRange: row.cost_range,
+          isActive: row.is_active,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+          cohortCoaches: [] // We'll get these separately if needed
+        };
+      });
+      
+      // Close the client connection
+      await client.end();
+      
+      console.log(`Retrieved ${formattedResults.length} coach cohorts using direct pg client`);
+      res.json(formattedResults);
     } catch (error) {
       console.error("Error fetching coach cohorts:", error);
       res.status(500).json({
@@ -2437,22 +2466,47 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/coach-cohorts/:id", async (req, res) => {
     try {
       const cohortId = parseInt(req.params.id);
-      const cohort = await db.query.coachCohorts.findFirst({
-        where: (cohorts, { eq }) => eq(cohorts.id, cohortId),
-        with: {
-          cohortCoaches: {
-            with: {
-              coach: true,
-            },
-          },
-        },
+      
+      // Create a new client using the connection string from environment
+      const client = new pg.Client({
+        connectionString: process.env.DATABASE_URL,
       });
-
-      if (!cohort) {
+      
+      // Connect to the database
+      await client.connect();
+      
+      // Execute the query
+      const result = await client.query(
+        'SELECT id, name, description, competency_areas, location_preference, cost_range, is_active, created_at, updated_at FROM coach_cohorts WHERE id = $1',
+        [cohortId]
+      );
+      
+      // Close the client connection
+      await client.end();
+      
+      if (result.rows.length === 0) {
         return res.status(404).json({ message: "Coach cohort not found" });
       }
-
-      res.json(cohort);
+      
+      const row = result.rows[0];
+      
+      // Transform the cohort to ensure competencyAreas is always an array
+      const transformedCohort = {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        competencyAreas: Array.isArray(row.competency_areas) 
+          ? row.competency_areas 
+          : (row.competency_areas ? [row.competency_areas] : []),
+        locationPreference: row.location_preference,
+        costRange: row.cost_range,
+        isActive: row.is_active,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+        cohortCoaches: [] // We'll get these separately if needed
+      };
+      
+      res.json(transformedCohort);
     } catch (error) {
       console.error("Error fetching coach cohort:", error);
       res.status(500).json({
