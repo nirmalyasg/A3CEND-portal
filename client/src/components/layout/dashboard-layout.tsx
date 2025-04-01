@@ -386,7 +386,7 @@ const SectionButton = ({
     <Button
       variant="ghost"
       className={cn(
-        "relative flex items-center gap-2 px-4 py-2 text-sm transition-all duration-200",
+        "relative flex items-center gap-2 px-5 py-2 text-sm transition-all duration-200",
         isActive
           ? "text-[#FF8BA8] font-medium"
           : "text-gray-500 hover:text-[#FF8BA8]"
@@ -499,14 +499,14 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#FF8BA8]/5 to-white">
       {/* Top Header Bar */}
-      <header className="h-16 sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100">
-        <div className="flex items-center justify-between h-full max-w-[1400px] mx-auto px-6">
+      <header className="h-20 sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100">
+        <div className="flex items-center justify-between h-full max-w-[1400px] mx-auto px-6 py-3">
           {/* Left side - Logo and mobile menu */}
           <div className="flex items-center">
             {/* Mobile Navigation Menu */}
             <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
               <SheetTrigger asChild className="lg:hidden">
-                <Button variant="ghost" size="icon" className="mr-2 text-gray-500 hover:text-[#FF8BA8] hover:bg-transparent">
+                <Button variant="ghost" size="icon" className="mr-2 text-gray-500 hover:text-[#00A0B0] hover:bg-transparent">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
@@ -526,76 +526,72 @@ export default function DashboardLayout({
             </Link>
           </div>
 
-          {/* Right side - Navigation Links, User Profile and Logout */}
-          <div className="flex items-center space-x-6">
-            {/* Main Navigation Tabs */}
-            <nav className="hidden md:flex items-center gap-1">
-              {/* Section buttons */}
-              {navSections.map(section => (
-                <SectionButton
-                  key={section.id}
-                  section={section}
-                  isActive={activeSection === section.id}
-                  onClick={() => {
-                    setActiveSection(section.id);
-                    // Navigate to the first link in the section if it exists
-                    if (section.items && section.items.length > 0) {
-                      navigate(section.items[0].to);
-                    }
-                  }}
-                />
-              ))}
-            </nav>
+          {/* Center - Main Navigation Tabs */}
+          <nav className="hidden md:flex items-center absolute left-1/2 transform -translate-x-1/2">
+            {/* Section buttons */}
+            {navSections.map(section => (
+              <SectionButton
+                key={section.id}
+                section={section}
+                isActive={activeSection === section.id}
+                onClick={() => {
+                  setActiveSection(section.id);
+                  // Navigate to the first link in the section if it exists
+                  if (section.items && section.items.length > 0) {
+                    navigate(section.items[0].to);
+                  }
+                }}
+              />
+            ))}
+          </nav>
 
-            {/* User Profile and Logout */}
-            {user && (
-              <div className="flex items-center gap-4">
-                <div className="flex flex-col items-end">
-                  <div className="flex items-center gap-2">
-                    <div className="hidden md:flex flex-col items-end">
-                      <span className="text-sm font-medium leading-none text-gray-700">
-                        {user.displayName || user.username}
-                      </span>
-                      <span className="text-xs text-gray-500 mt-0.5">
-                        {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
-                      </span>
-                    </div>
-                    <Avatar className="h-8 w-8 ring-1 ring-gray-100">
-                      <AvatarImage src={user.profileImage || undefined} />
-                      <AvatarFallback className="bg-gray-50 text-[#FF8BA8]">
-                        {user.displayName?.[0] || user.username[0]}
-                      </AvatarFallback>
-                    </Avatar>
+          {/* Right side - User Profile and Logout */}
+          {user && (
+            <div className="flex items-center">
+              <div className="flex flex-col">
+                <div className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-gray-50 transition-colors">
+                  <Avatar className="h-9 w-9 ring-1 ring-gray-100">
+                    <AvatarImage src={user.profileImage || undefined} />
+                    <AvatarFallback className="bg-gray-50 text-[#FF8BA8]">
+                      {user.displayName?.[0] || user.username[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="md:flex flex-col">
+                    <span className="text-sm font-medium leading-none text-gray-700">
+                      {user.displayName || user.username}
+                    </span>
+                    <span className="text-xs text-gray-500 mt-1">
+                      {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
+                    </span>
+                    <Button
+                      onClick={handleLogout}
+                      variant="ghost"
+                      size="sm"
+                      className="mt-1 text-xs text-red-500 hover:text-red-600 hover:bg-red-50 h-6 px-2 py-0"
+                      disabled={logoutMutation.isPending}
+                    >
+                      {logoutMutation.isPending ? (
+                        <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                      ) : (
+                        <LogOut className="mr-1 h-3 w-3" />
+                      )}
+                      <span>Logout</span>
+                    </Button>
                   </div>
-                  
-                  <Button
-                    onClick={handleLogout}
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1 text-sm text-red-500 hover:text-red-600 hover:bg-red-50 h-7 px-2 py-0"
-                    disabled={logoutMutation.isPending}
-                  >
-                    {logoutMutation.isPending ? (
-                      <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                    ) : (
-                      <LogOut className="mr-1 h-3 w-3" />
-                    )}
-                    <span>Logout</span>
-                  </Button>
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </header>
 
       {/* Main Content Area with Sidebar and Content */}
-      <div className="flex min-h-[calc(100vh-4rem)] max-w-[1400px] mx-auto">
+      <div className="flex min-h-[calc(100vh-5rem)] max-w-[1400px] mx-auto">
         {/* Sidebar Navigation with Pink Color Scheme */}
         <aside className="hidden lg:block w-64 border-r pt-10 bg-gradient-to-b from-white to-[#FF8BA8]/10">
           {currentSection && (
             <div className="px-6 space-y-6">
-              <ScrollArea className="h-[calc(100vh-90px)]">
+              <ScrollArea className="h-[calc(100vh-100px)]">
                 <div className="pr-4 pb-10 space-y-2 mt-2">
                   {currentSection.items.map((item) => (
                     <MenuLink key={item.to} item={item} />
