@@ -67,7 +67,7 @@ export default function AuthPage() {
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <img 
-              src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/logo-horizontal.png" 
+              src="/a3cend-logo.png" 
               alt="A3CEND Learning" 
               className="h-12 mx-auto mb-6"
             />

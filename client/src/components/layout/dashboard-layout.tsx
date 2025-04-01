@@ -424,7 +424,7 @@ const MobileNavigation = ({
       <div className="px-6 mb-8">
         <Link to="/" className="cursor-pointer" onClick={onClose}>
           <div className="p-2 rounded-md inline-block">
-            <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/logo-horizontal.png" alt="A3CEND" className="h-8" />
+            <img src="/a3cend-logo.png" alt="A3CEND" className="h-8" />
           </div>
         </Link>
       </div>
@@ -535,7 +535,7 @@ export default function DashboardLayout({
                   className="flex items-center gap-2 px-5 py-2 rounded-full transition-all duration-200 hover:bg-[#FF8BA8]/5 text-muted-foreground hover:text-[#FF8BA8]"
                 >
                   <div className="h-8">
-                    <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/logo-horizontal.png" alt="A3CEND" className="h-full" />
+                    <img src="/a3cend-logo.png" alt="A3CEND" className="h-full" />
                   </div>
                 </Button>
               </Link>
