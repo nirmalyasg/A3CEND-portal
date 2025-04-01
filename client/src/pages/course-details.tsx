@@ -136,7 +136,7 @@ const CourseDetailsPage = () => {
     enabled: !!courseId
   });
 
-  const { data: courseContent, isLoading: isLoadingContent } = useQuery({
+  const { data: courseContent, isLoading: isLoadingContent } = useQuery<any[]>({
     queryKey: [`/api/courses/${courseId}/content`],
     enabled: !!courseId
   });
@@ -322,6 +322,10 @@ const StatCard = ({ icon: Icon, title, value }: { icon: any, title: string, valu
 
 
 const ContentItem = ({ content }: { content: CourseContent }) => {
+  // Debug log for this specific content item
+  console.log('ContentItem rendering with content:', content);
+  console.log('ContentItem metadata:', content.metadata);
+  
   const getIcon = () => {
     switch (content.contentType) {
       case 'video':
