@@ -155,7 +155,71 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
 }
 
 // Update uploadFileToS3 function with better error handling
+// Generic file upload function that supports direct buffer uploads
 export async function uploadFileToS3(
+  fileBuffer: Buffer,
+  fileKey: string,
+  contentType: string,
+  makePublic: boolean = false
+): Promise<{ fileKey: string; url: string } | null> {
+  try {
+    if (!BUCKET_NAME) {
+      console.warn('S3_BUCKET_NAME environment variable is not properly configured. Using fallback URL.');
+      
+      // Return a placeholder URL based on file type
+      if (fileKey.includes('/coach-profiles/')) {
+        return {
+          fileKey: fileKey,
+          url: `https://placehold.co/400x400/png?text=${encodeURIComponent('Coach Profile')}`
+        };
+      }
+      
+      return {
+        fileKey: fileKey,
+        url: `https://placehold.co/800x400/png?text=${encodeURIComponent('Content')}`
+      };
+    }
+    
+    console.log('Uploading file to S3:', {
+      bucket: BUCKET_NAME,
+      key: fileKey,
+      contentType,
+      size: fileBuffer.length,
+      makePublic
+    });
+    
+    const upload = new Upload({
+      client: s3Client,
+      params: {
+        Bucket: BUCKET_NAME,
+        Key: fileKey,
+        Body: fileBuffer,
+        ContentType: contentType,
+        ACL: makePublic ? 'public-read' : 'private'
+      },
+    });
+    
+    await upload.done();
+    console.log('File uploaded successfully:', fileKey);
+    
+    let url;
+    if (makePublic) {
+      // For public files, construct a direct URL
+      url = `https://${BUCKET_NAME}.s3.${s3ClientConfig.region}.amazonaws.com/${fileKey}`;
+    } else {
+      // For private files, generate a signed URL
+      url = await generateSignedUrl(fileKey, contentType);
+    }
+    
+    return { fileKey, url };
+  } catch (error) {
+    console.error('Error uploading file to S3:', error);
+    return null;
+  }
+}
+
+// Original document upload function (compatibility layer)
+export async function uploadFileToS3WithMeta(
   fileBuffer: Buffer,
   fileName: string,
   contentType: string,
