@@ -542,37 +542,56 @@ export default function DashboardLayout({
             {/* User Profile and Logout */}
             {user && (
               <div className="flex items-center gap-4">
-                <div className="hidden md:flex items-center gap-2">
-                  <Avatar className="h-8 w-8 ring-1 ring-gray-100">
-                    <AvatarImage src={user.profileImage || undefined} />
-                    <AvatarFallback className="bg-gray-50 text-[#FF8BA8]">
-                      {user.displayName?.[0] || user.username[0]}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium leading-none text-gray-700">
-                      {user.displayName || user.username}
-                    </span>
-                    <span className="text-xs text-gray-500 mt-0.5">
-                      {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
-                    </span>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleLogout}
-                  variant="ghost"
-                  size="sm"
-                  className="text-gray-600 hover:text-[#FF8BA8] hover:bg-transparent"
-                  disabled={logoutMutation.isPending}
-                >
-                  {logoutMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <LogOut className="h-4 w-4" />
-                  )}
-                  <span className="hidden md:block ml-2">Logout</span>
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="px-2 rounded-full hover:bg-gray-50">
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-8 w-8 ring-1 ring-gray-100">
+                          <AvatarImage src={user.profileImage || undefined} />
+                          <AvatarFallback className="bg-gray-50 text-[#FF8BA8]">
+                            {user.displayName?.[0] || user.username[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="hidden md:flex flex-col text-left">
+                          <span className="text-sm font-medium leading-none text-gray-700">
+                            {user.displayName || user.username}
+                          </span>
+                          <span className="text-xs text-gray-500 mt-0.5">
+                            {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
+                          </span>
+                        </div>
+                      </div>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{user.displayName || user.username}</p>
+                        <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link to="/user-profile" className="flex items-center cursor-pointer">
+                        <User className="mr-2 h-4 w-4" />
+                        <span>My Profile</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      disabled={logoutMutation.isPending}
+                      className="text-red-600 focus:text-red-500 cursor-pointer"
+                    >
+                      {logoutMutation.isPending ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <LogOut className="mr-2 h-4 w-4" />
+                      )}
+                      <span>Logout</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             )}
           </div>

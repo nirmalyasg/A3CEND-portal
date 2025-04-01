@@ -4,10 +4,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { Loader2, User, LogOut } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function Navbar() {
   const { user, logoutMutation } = useAuth();
@@ -15,26 +18,54 @@ export default function Navbar() {
   return (
     <header className="h-16 border-b px-4">
       <div className="h-full flex items-center justify-between">
-        <div className="font-bold text-xl">LMS</div>
+        <div className="font-bold text-xl">
+          <img 
+            src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" 
+            alt="A3CEND" 
+            className="h-8" 
+          />
+        </div>
 
         {user && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+              <Button variant="ghost" className="relative flex items-center gap-2 px-2 rounded-full">
                 <Avatar className="h-8 w-8">
                   <AvatarFallback>
                     {user.displayName?.[0] ?? user.username[0].toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
+                <span className="font-medium text-sm hidden md:inline-block">
+                  {user.displayName || user.username}
+                </span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  <p className="text-sm font-medium leading-none">{user.displayName}</p>
+                  <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/user-profile" className="flex items-center cursor-pointer">
+                  <User className="mr-2 h-4 w-4" />
+                  <span>My Profile</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => logoutMutation.mutate()}
                 disabled={logoutMutation.isPending}
+                className="text-red-600 focus:text-red-600"
               >
-                {logoutMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Log out
+                {logoutMutation.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <LogOut className="mr-2 h-4 w-4" />
+                )}
+                Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
