@@ -241,37 +241,58 @@ export default function HomePage() {
         id: "learning",
         label: "Learning",
         icon: BookOpen,
-        to: "#learning"
+        items: [
+          { to: "/courses", label: "Manage Courses", icon: BookOpen },
+          { to: "/webinars", label: "Manage Webinars", icon: Video },
+          { to: "/learning-paths", label: "Learning Paths", icon: BookMarked }
+        ]
       },
       {
         id: "development",
         label: "Development",
-        icon: GraduationCap, 
-        to: "#development"
+        icon: GraduationCap,
+        items: [
+          { to: "/assessments", label: "Assessments", icon: Award },
+          { to: "/development-plan", label: "Development Plan", icon: Target }
+        ]
       },
       {
         id: "coaching",
         label: "Coaching",
         icon: MessageSquare,
-        to: "#coaching"
+        items: [
+          { to: "/coaching-sessions", label: "Coaching Sessions", icon: MessageSquare },
+          { to: "/coaches", label: "Coaches", icon: Users }
+        ]
       },
       {
         id: "content",
         label: "Content Management",
         icon: BookMarked,
-        to: "#content"
+        items: [
+          { to: "/courses", label: "Manage Courses", icon: BookOpen },
+          { to: "/webinars", label: "Manage Webinars", icon: Video },
+          { to: "/course-enrollments", label: "Course Enrollments", icon: Users },
+          { to: "/webinar-enrollments", label: "Webinar Enrollments", icon: Users }
+        ]
       },
       {
         id: "skills",
         label: "Skills Framework",
         icon: Award,
-        to: "#skills"
+        items: [
+          { to: "/skills", label: "Skills", icon: Award },
+          { to: "/competencies", label: "Competencies", icon: CheckCircle }
+        ]
       },
       {
         id: "people",
         label: "People",
         icon: Users,
-        to: "#people"
+        items: [
+          { to: "/admin/employees", label: "Employees", icon: Users },
+          { to: "/employee-cohorts", label: "Cohorts", icon: Users }
+        ]
       }
     ];
     

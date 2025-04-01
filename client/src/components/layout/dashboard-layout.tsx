@@ -210,12 +210,16 @@ const getNavigationConfig = (user: any): NavSection[] => {
   };
 
   // Create the navigation array based on user role
-  const navSections = [
+  let navSections = [
     dashboardSection,
     learningSection,
-    developmentSection,
-    notesAndActionsSection
+    developmentSection
   ];
+  
+  // Only add Notes & Actions for non-admin users
+  if (!isAdmin) {
+    navSections.push(notesAndActionsSection);
+  }
   
   // Add coaching section for all users (both learners and coaches)
   navSections.push(coachingSection);
@@ -466,7 +470,7 @@ export default function DashboardLayout({
   // Determine active section based on current path
   const getActiveSectionFromPath = (path: string): string => {
     for (const section of navSections) {
-      if (section.items.some(item => 
+      if (section.items && section.items.some(item => 
         path === item.to || (item.to !== '/' && path.startsWith(item.to)) ||
         (item.items && item.items.some(subItem => 
           path === subItem.to || (subItem.to !== '/' && path.startsWith(subItem.to))
