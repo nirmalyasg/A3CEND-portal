@@ -510,7 +510,17 @@ export default function DashboardLayout({
       setActiveSection('dashboard');
       return;
     }
-    setActiveSection(getActiveSectionFromPath(location.pathname));
+    
+    // Check if we're navigating to any dashboard menu item
+    const dashboardLinks = ['/user-profile', '/reports', '/dashboard'];
+    if (dashboardLinks.some(link => location.pathname === link)) {
+      setActiveSection('dashboard');
+      return;
+    }
+    
+    // Otherwise use path detection for other sections
+    const detectedSection = getActiveSectionFromPath(location.pathname);
+    setActiveSection(detectedSection);
   }, [location]);
   
   const handleLogout = async () => {
@@ -522,25 +532,27 @@ export default function DashboardLayout({
     }
   };
   
+  // Create a default dashboard section that's always available
+  const defaultDashboardSection = {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: Home,
+    items: [
+      { to: "/", label: "My Dashboard", icon: Home },
+      { to: "/user-profile", label: "My Profile", icon: User },
+      { to: "/reports", label: "Reports", icon: FileText }
+    ]
+  };
+  
   // Get current active section
-  // If activeSection is 'dashboard', ensure we're showing the dashboard section
-  // This is a safeguard in case the dashboard section was filtered out
+  // If activeSection is 'dashboard', always use the default dashboard section
+  // This guarantees the dashboard menu is always available
   let currentSection;
   if (activeSection === 'dashboard') {
-    // Create a default dashboard section if not found in navSections
-    const defaultDashboardSection = {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: Home,
-      items: [
-        { to: "/", label: "My Dashboard", icon: Home },
-        { to: "/user-profile", label: "My Profile", icon: User },
-        { to: "/reports", label: "Reports", icon: FileText }
-      ]
-    };
-    currentSection = navSections.find(section => section.id === 'dashboard') || defaultDashboardSection;
+    currentSection = defaultDashboardSection;
   } else {
-    currentSection = navSections.find(section => section.id === activeSection);
+    // For other sections, try to find them in the navSections array
+    currentSection = navSections.find(section => section.id === activeSection) || defaultDashboardSection;
   }
 
   return (
@@ -575,8 +587,28 @@ export default function DashboardLayout({
 
           {/* Center - Main Navigation Tabs */}
           <nav className="hidden md:flex items-center absolute left-1/2 transform -translate-x-1/2">
-            {/* Section buttons */}
-            {navSections.map(section => (
+            {/* Dashboard button always first and guaranteed to be visible */}
+            <SectionButton
+              key="dashboard"
+              section={{
+                id: "dashboard",
+                label: "Dashboard",
+                icon: Home,
+                items: [
+                  { to: "/", label: "My Dashboard", icon: Home },
+                  { to: "/user-profile", label: "My Profile", icon: User },
+                  { to: "/reports", label: "Reports", icon: FileText }
+                ]
+              }}
+              isActive={activeSection === "dashboard"}
+              onClick={() => {
+                setActiveSection("dashboard");
+                navigate("/");
+              }}
+            />
+            
+            {/* Other section buttons */}
+            {navSections.filter(section => section.id !== "dashboard").map(section => (
               <SectionButton
                 key={section.id}
                 section={section}
