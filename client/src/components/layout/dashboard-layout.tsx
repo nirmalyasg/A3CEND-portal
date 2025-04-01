@@ -538,7 +538,13 @@ export default function DashboardLayout({
                   key={section.id}
                   section={section}
                   isActive={activeSection === section.id}
-                  onClick={() => setActiveSection(section.id)}
+                  onClick={() => {
+                    setActiveSection(section.id);
+                    // Navigate to the first link in the section if it exists
+                    if (section.items && section.items.length > 0) {
+                      window.location.href = section.items[0].to;
+                    }
+                  }}
                 />
               ))}
             </nav>
