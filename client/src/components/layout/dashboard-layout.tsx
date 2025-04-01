@@ -295,25 +295,22 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
         onOpenChange={setIsOpen}
         className={cn(
           "w-full",
-          depth > 0 && "ml-4"
+          depth > 0 && "ml-3"
         )}
       >
         <CollapsibleTrigger asChild>
           <Button
             variant="ghost"
             className={cn(
-              "w-full justify-between hover:bg-white/80 px-4 py-2.5 rounded-lg transition-all duration-300",
-              isActive && "bg-gradient-to-r from-[#FF8BA8]/10 to-transparent text-[#FF8BA8] font-medium shadow-sm"
+              "w-full justify-between px-3 py-2 rounded-md transition-colors",
+              isActive 
+                ? "text-[#FF8BA8] bg-white font-medium" 
+                : "text-gray-700 hover:text-[#FF8BA8] hover:bg-white"
             )}
           >
-            <div className="flex items-center gap-3">
-              <div className={cn(
-                "p-1.5 rounded-full transition-all",
-                isActive ? "bg-[#FF8BA8]/20" : "bg-[#FF8BA8]/5"
-              )}>
-                <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
-              </div>
-              <span className={cn("text-sm font-medium", isActive ? "text-[#FF8BA8]" : "text-gray-600")}>{item.label}</span>
+            <div className="flex items-center gap-2.5">
+              <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
+              <span className="text-sm">{item.label}</span>
             </div>
             {isOpen ? 
               <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-400")} /> : 
@@ -321,7 +318,7 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
             }
           </Button>
         </CollapsibleTrigger>
-        <CollapsibleContent className="mt-1 space-y-1.5 pl-2">
+        <CollapsibleContent className="mt-1 space-y-1 pl-2">
           {item.items?.map((subItem) => (
             <MenuLink key={subItem.to} item={subItem} depth={depth + 1} />
           ))}
@@ -336,20 +333,15 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
       <button
         onClick={item.onClick}
         className={cn(
-          "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-300 w-full text-left",
+          "flex items-center gap-2.5 w-full text-left py-2 px-3 rounded-md transition-colors",
           isActive
-            ? "bg-gradient-to-r from-[#FF8BA8]/10 to-transparent text-[#FF8BA8] font-medium shadow-sm"
-            : "hover:bg-white/80 text-gray-600 hover:text-gray-800 hover:shadow-sm",
-          depth > 0 && "ml-4"
+            ? "text-[#FF8BA8] bg-white font-medium"
+            : "text-gray-700 hover:text-[#FF8BA8] hover:bg-white",
+          depth > 0 && "ml-3"
         )}
       >
-        <div className={cn(
-          "p-1.5 rounded-full transition-all",
-          isActive ? "bg-[#FF8BA8]/20" : "bg-[#FF8BA8]/5"
-        )}>
-          <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
-        </div>
-        <span className="text-sm font-medium">{item.label}</span>
+        <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
+        <span className="text-sm">{item.label}</span>
       </button>
     );
   }
@@ -359,20 +351,15 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
     <Link
       to={item.to}
       className={cn(
-        "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-300",
+        "flex items-center gap-2.5 py-2 px-3 rounded-md transition-colors",
         isActive
-          ? "bg-gradient-to-r from-[#FF8BA8]/10 to-transparent text-[#FF8BA8] font-medium shadow-sm"
-          : "hover:bg-white/80 text-gray-600 hover:text-gray-800 hover:shadow-sm",
-        depth > 0 && "ml-4"
+            ? "text-[#FF8BA8] bg-white font-medium"
+            : "text-gray-700 hover:text-[#FF8BA8] hover:bg-white",
+        depth > 0 && "ml-3"
       )}
     >
-      <div className={cn(
-        "p-1.5 rounded-full transition-all",
-        isActive ? "bg-[#FF8BA8]/20" : "bg-[#FF8BA8]/5"
-      )}>
-        <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
-      </div>
-      <span className="text-sm font-medium">{item.label}</span>
+      <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
+      <span className="text-sm">{item.label}</span>
     </Link>
   );
 };
@@ -420,7 +407,7 @@ const MobileNavigation = ({
       <div className="px-6 mb-8">
         <Link to="/" className="cursor-pointer" onClick={onClose}>
           <div className="p-2 rounded-md inline-block">
-            <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/logo-horizontal.png" alt="A3CEND" className="h-8" />
+            <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND" className="h-9" />
           </div>
         </Link>
       </div>
@@ -525,8 +512,8 @@ export default function DashboardLayout({
             
             {/* A3CEND Logo */}
             <Link to="/" className="flex items-center">
-              <div className="h-7">
-                <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/logo-horizontal.png" alt="A3CEND" className="h-full" />
+              <div className="h-8 pl-1">
+                <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND" className="h-full" />
               </div>
             </Link>
           </div>
@@ -598,16 +585,8 @@ export default function DashboardLayout({
         <aside className="hidden lg:block w-64 border-r pt-10 bg-gradient-to-b from-white to-[#FF8BA8]/10">
           {currentSection && (
             <div className="px-6 space-y-6">
-              <div className="flex items-center gap-3 mb-8 px-2">
-                <div className="p-2.5 rounded-full bg-gradient-to-r from-[#FF8BA8]/30 to-[#FF8BA8]/10 shadow-sm">
-                  <currentSection.icon className="h-5 w-5 text-[#FF8BA8]" />
-                </div>
-                <h2 className="font-semibold text-lg bg-gradient-to-r from-[#FF8BA8] to-[#FFA3B5] bg-clip-text text-transparent">
-                  {currentSection.label}
-                </h2>
-              </div>
-              <ScrollArea className="h-[calc(100vh-140px)]">
-                <div className="pr-4 pb-10 space-y-2">
+              <ScrollArea className="h-[calc(100vh-90px)]">
+                <div className="pr-4 pb-10 space-y-2 mt-2">
                   {currentSection.items.map((item) => (
                     <MenuLink key={item.to} item={item} />
                   ))}
