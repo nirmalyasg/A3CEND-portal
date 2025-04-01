@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "wouter";
 import {
   Home,
   BookOpen,
@@ -269,15 +269,15 @@ const getNavigationConfig = (user: any): NavSection[] => {
 
 // Main navigation menu item component
 const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
-  const location = useLocation();
+  const [location] = useLocation();
   
   // More precise active check to avoid highlighting parent paths for specific children
-  const isActive = location.pathname === item.to || 
+  const isActive = location === item.to || 
                   (item.to !== '/' && 
                    // For /coaching and /coaching/sessions, be more strict
                    (item.to === '/coaching' ? 
-                      location.pathname === '/coaching' : 
-                      location.pathname.startsWith(item.to)));
+                      location === '/coaching' : 
+                      location.startsWith(item.to)));
   
   const hasSubItems = item.items && item.items.length > 0;
   const [isOpen, setIsOpen] = useState(isActive);
@@ -285,12 +285,12 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
   // Expand the menu if a child item is active
   useEffect(() => {
     if (hasSubItems && item.items?.some(subItem => 
-      location.pathname === subItem.to || 
-      (subItem.to !== '/' && location.pathname.startsWith(subItem.to))
+      location === subItem.to || 
+      (subItem.to !== '/' && location.startsWith(subItem.to))
     )) {
       setIsOpen(true);
     }
-  }, [location.pathname, hasSubItems, item.items]);
+  }, [location, hasSubItems, item.items]);
   
   if (hasSubItems) {
     return (
@@ -452,8 +452,7 @@ export default function DashboardLayout({
   initialActiveSection
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
+  const [location, navigate] = useLocation();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   
   // Get navigation configuration based on user role or use the provided custom sections
@@ -461,28 +460,40 @@ export default function DashboardLayout({
   
   // Determine active section based on current path
   const getActiveSectionFromPath = (path: string): string => {
+    // Safeguard against undefined path
+    if (!path) return "dashboard";
+    
     for (const section of navSections) {
-      if (section.items && section.items.some(item => 
-        path === item.to || (item.to !== '/' && path.startsWith(item.to)) ||
-        (item.items && item.items.some(subItem => 
+      if (section.items && section.items.some(item => {
+        // Check if the current path matches this item
+        const matchesItem = path === item.to;
+        
+        // Check if the current path is a child of this item (only if item.to is not root '/')
+        const isChildOfItem = item.to !== '/' && path.startsWith(item.to);
+        
+        // Check for nested subItems match
+        const hasMatchingSubItem = item.items && item.items.some(subItem => 
           path === subItem.to || (subItem.to !== '/' && path.startsWith(subItem.to))
-        ))
-      )) {
+        );
+        
+        return matchesItem || isChildOfItem || hasMatchingSubItem;
+      })) {
         return section.id;
       }
     }
+    
     return "dashboard"; // Default to dashboard if no match found
   };
   
   // If initialActiveSection is provided, use it; otherwise, determine from the path
   const [activeSection, setActiveSection] = useState(
-    initialActiveSection || getActiveSectionFromPath(location.pathname)
+    initialActiveSection || getActiveSectionFromPath(location)
   );
   
   // Update active section when route changes
   useEffect(() => {
-    setActiveSection(getActiveSectionFromPath(location.pathname));
-  }, [location.pathname]);
+    setActiveSection(getActiveSectionFromPath(location));
+  }, [location]);
   
   const handleLogout = async () => {
     try {
