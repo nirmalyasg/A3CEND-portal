@@ -1,7 +1,7 @@
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { 
   Course, 
   LearningPath, 
@@ -111,34 +111,7 @@ export default function HomePage() {
     return null;
   }
   
-  // Add a debugging effect to log API responses
-  useEffect(() => {
-    // Function to fetch and log API data directly
-    const fetchAndLogData = async () => {
-      try {
-        console.log('Fetching enrollments and courses data for debugging...');
-        const enrollmentsResponse = await fetch('/api/enrollments');
-        const enrollmentsData = await enrollmentsResponse.json();
-        console.log('Direct API call to /api/enrollments returned:', enrollmentsData);
-        
-        const coursesResponse = await fetch('/api/courses');
-        const coursesData = await coursesResponse.json();
-        console.log('Direct API call to /api/courses returned:', coursesData);
-        
-        if (user?.id) {
-          const componentsResponse = await fetch(`/api/learning-paths/components/${user.id}`);
-          const componentsData = await componentsResponse.json();
-          console.log('Direct API call to learning-paths/components returned:', componentsData);
-        }
-      } catch (error) {
-        console.error('Error in debug API calls:', error);
-      }
-    };
-    
-    if (user && !user.isAdmin) {
-      fetchAndLogData();
-    }
-  }, [user]);
+  // No debug logging in production
 
   // Regular user queries
   const { data: enrollments, isLoading: loadingEnrollments } = useQuery<
@@ -168,14 +141,40 @@ export default function HomePage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
   
-  // Fetch session notes and action items
-  const { data: allNotesData, isLoading: loadingNotes } = useQuery<{
+  // Fetch coaching session notes directly for action items
+  const { data: coachingSessions } = useQuery<{
     success: boolean;
-    data: SessionNote[];
+    data: {
+      id: number;
+      notes: string;
+      sessionNotes?: SessionNote[];
+    }[];
   }>({
-    queryKey: ["/api/coaching-sessions/all-notes"],
+    queryKey: ["/api/coaching-sessions"],  
     enabled: !user?.isAdmin && !!user?.id,
   });
+  
+  // Extract action items from coaching sessions
+  const sessionActionItems = useMemo(() => {
+    if (!coachingSessions?.data) return [];
+    
+    // Collect all action items from all coaching sessions
+    const actionItems: SessionNote[] = [];
+    
+    coachingSessions.data.forEach(session => {
+      if (session.sessionNotes) {
+        const sessionActions = session.sessionNotes.filter(note => 
+          note.noteType === 'action_item' || note.isAction
+        );
+        actionItems.push(...sessionActions);
+      }
+    });
+    
+    return {
+      success: true,
+      data: actionItems
+    };
+  }, [coachingSessions]);
   
   // Fetch upcoming coaching sessions
   const { data: coachingSessionsData, isLoading: loadingCoachingSessions } = useQuery<{
@@ -238,7 +237,7 @@ export default function HomePage() {
   });
 
   const isLoading = loadingEnrollments || loadingComponents || loadingEmployees ||
-                    loadingCohorts || loadingCourses || loadingPaths || loadingNotes;
+                    loadingCohorts || loadingCourses || loadingPaths;
 
   if (isLoading) {
     return (
@@ -474,23 +473,14 @@ export default function HomePage() {
               <CardDescription>View and manage your notes and action items from all coaching sessions</CardDescription>
             </CardHeader>
             <CardContent className="p-6">
-              {/* Debug Info */}
-              <div className="mb-4 p-2 border border-yellow-200 bg-yellow-50 rounded-md">
-                <p className="text-xs text-muted-foreground">
-                  <strong>Debug Info:</strong><br/>
-                  Found {allNotesData?.data?.length || 0} total notes,
-                  {allNotesData?.data?.filter(note => 
-                    note.noteType === 'action_item' || note.isAction
-                  ).length || 0} action items
-                </p>
-              </div>
+
             
               {/* Empty state when no activities or actions are found */}
               {(!userComponents?.assessments?.length && 
                 !userComponents?.webinars?.length && 
                 !(enrollments && enrollments.some(e => e.type === 'webinar')) && 
                 (!coachingSessionsData?.data || coachingSessionsData.data.length === 0) &&
-                (!allNotesData?.data || !allNotesData.data.some(note => note.noteType === 'action_item' || note.isAction))) ? (
+                (!sessionActionItems?.data || sessionActionItems.data.length === 0)) ? (
                 <div className="text-center py-8">
                   <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
                     <Calendar className="h-6 w-6 text-primary/70" />
@@ -524,7 +514,7 @@ export default function HomePage() {
                   
                   {/* Action Items Tab */}
                   <TabsContent value="actions" className="space-y-4">
-                    {allNotesData?.data && allNotesData.data
+                    {sessionActionItems?.data && sessionActionItems.data
                       .filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
                       .length > 0 ? (
                       <>
@@ -535,7 +525,7 @@ export default function HomePage() {
                           <span>Action Items</span>
                         </h4>
                         <div className="grid gap-3">
-                          {allNotesData.data
+                          {sessionActionItems.data
                             .filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
                             .sort((a, b) => {
                               // Sort by due date (if available) then by timestamp
@@ -619,7 +609,7 @@ export default function HomePage() {
                         </div>
                         
                         {/* Recently Completed Actions */}
-                        {allNotesData.data
+                        {sessionActionItems.data
                           .filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
                           .length > 0 && (
                           <div className="space-y-4 mt-8">
