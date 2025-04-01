@@ -154,27 +154,11 @@ export default function HomePage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
   
-  // Extract action items from coaching sessions
-  const sessionActionItems = useMemo<{ success: boolean; data: SessionNote[] }>(() => {
-    if (!coachingSessions?.data) return { success: true, data: [] };
-    
-    // Collect all action items from all coaching sessions
-    const actionItems: SessionNote[] = [];
-    
-    coachingSessions.data.forEach(session => {
-      if (session.sessionNotes) {
-        const sessionActions = session.sessionNotes.filter(note => 
-          note.noteType === 'action_item' || note.isAction
-        );
-        actionItems.push(...sessionActions);
-      }
-    });
-    
-    return {
-      success: true,
-      data: actionItems
-    };
-  }, [coachingSessions]);
+  // Fetch action items directly from the direct-notes API
+  const { data: sessionActionItems, isLoading: loadingActionItems } = useQuery<{ success: boolean; data: SessionNote[] }>({
+    queryKey: ["/api/direct-notes"],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
   
   // Fetch upcoming coaching sessions
   const { data: coachingSessionsData, isLoading: loadingCoachingSessions } = useQuery<{
@@ -210,8 +194,9 @@ export default function HomePage() {
       });
     },
     onSuccess: () => {
-      // Invalidate the all-notes query to refetch the data
+      // Invalidate both notes API queries to refetch the data
       queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions/all-notes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/direct-notes"] });
     },
   });
 
@@ -237,7 +222,7 @@ export default function HomePage() {
   });
 
   const isLoading = loadingEnrollments || loadingComponents || loadingEmployees ||
-                    loadingCohorts || loadingCourses || loadingPaths;
+                    loadingCohorts || loadingCourses || loadingPaths || loadingActionItems;
 
   if (isLoading) {
     return (
