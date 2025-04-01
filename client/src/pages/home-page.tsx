@@ -1,6 +1,7 @@
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { 
   Course, 
   LearningPath, 
@@ -77,6 +78,35 @@ export default function HomePage() {
     window.location.href = '/coach-dashboard';
     return null;
   }
+  
+  // Add a debugging effect to log API responses
+  useEffect(() => {
+    // Function to fetch and log API data directly
+    const fetchAndLogData = async () => {
+      try {
+        console.log('Fetching enrollments and courses data for debugging...');
+        const enrollmentsResponse = await fetch('/api/enrollments');
+        const enrollmentsData = await enrollmentsResponse.json();
+        console.log('Direct API call to /api/enrollments returned:', enrollmentsData);
+        
+        const coursesResponse = await fetch('/api/courses');
+        const coursesData = await coursesResponse.json();
+        console.log('Direct API call to /api/courses returned:', coursesData);
+        
+        if (user?.id) {
+          const componentsResponse = await fetch(`/api/learning-paths/components/${user.id}`);
+          const componentsData = await componentsResponse.json();
+          console.log('Direct API call to learning-paths/components returned:', componentsData);
+        }
+      } catch (error) {
+        console.error('Error in debug API calls:', error);
+      }
+    };
+    
+    if (user && !user.isAdmin) {
+      fetchAndLogData();
+    }
+  }, [user]);
 
   // Regular user queries
   const { data: enrollments, isLoading: loadingEnrollments } = useQuery<
@@ -369,9 +399,20 @@ export default function HomePage() {
                 {/* Debug Info */}
                 <div className="mb-4 p-2 border border-yellow-200 bg-yellow-50 rounded-md">
                   <p className="text-xs text-muted-foreground">
-                    Debug: Found {enrollments?.length || 0} total enrollments, 
+                    <strong>Debug Info:</strong><br/>
+                    Found {enrollments?.length || 0} total enrollments,  
                     {enrollments?.filter(e => e.type === 'course').length || 0} course enrollments,
-                    {enrollments?.filter(e => e.type === 'webinar').length || 0} webinar enrollments
+                    {enrollments?.filter(e => e.type === 'webinar').length || 0} webinar enrollments<br/>
+                    
+                    <strong>Course enrollments:</strong>{" "}
+                    {enrollments?.filter(e => e.type === 'course')
+                      .map(e => `Course ID: ${(e as any).courseId}`)
+                      .join(', ') || 'None'}
+                    <br/>
+                    
+                    <strong>Learning path components:</strong><br/>
+                    Courses: {userComponents?.courses?.map(c => c.id).join(', ') || 'None'}<br/>
+                    All courses from API: {allCourses?.data?.map(c => c.id).join(', ') || 'None'}
                   </p>
                 </div>
                 
