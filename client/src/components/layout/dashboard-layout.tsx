@@ -34,7 +34,8 @@ import {
   User,
   Mail,
   Search,
-  Target
+  Target,
+  CheckSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -109,7 +110,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   };
   
-  // Development section - Assessments, Development Plan, Notes & Actions
+  // Development section - Assessments, Development Plan
   const developmentSection: NavSection = {
     id: "development",
     label: "Development",
@@ -118,7 +119,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
       { to: "/assessments", label: "Assessments", icon: Award },
       { to: "/development-plan", label: "Development Plan", icon: Target },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 },
-      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: FileText }
+      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: CheckSquare }
     ]
   };
   
