@@ -4486,6 +4486,16 @@ Format your response as a structured JSON with the following fields:
     try {
       console.log(`Creating course enrollment: courseId=${enrollment.courseId}, employeeId=${enrollment.employeeId}`);
       
+      // Check if the enrollment already exists
+      const existingEnrollment = await this.getCourseEnrollment(enrollment.courseId, enrollment.employeeId);
+      
+      // If enrollment already exists, return the existing one
+      if (existingEnrollment) {
+        console.log(`Enrollment already exists: id=${existingEnrollment.id}`);
+        return existingEnrollment;
+      }
+      
+      // If no existing enrollment, create a new one
       const [created] = await db.insert(courseEnrollments).values({
         ...enrollment,
         createdAt: new Date(),
@@ -4577,6 +4587,16 @@ Format your response as a structured JSON with the following fields:
     try {
       console.log(`Creating webinar enrollment: webinarId=${enrollment.webinarId}, employeeId=${enrollment.employeeId}`);
       
+      // Check if the enrollment already exists
+      const existingEnrollment = await this.getWebinarEnrollment(enrollment.webinarId, enrollment.employeeId);
+      
+      // If enrollment already exists, return the existing one
+      if (existingEnrollment) {
+        console.log(`Enrollment already exists: id=${existingEnrollment.id}`);
+        return existingEnrollment;
+      }
+      
+      // If no existing enrollment, create a new one
       const [created] = await db.insert(webinarEnrollments).values({
         ...enrollment,
         createdAt: new Date(),
