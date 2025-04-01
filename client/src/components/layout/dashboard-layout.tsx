@@ -218,7 +218,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
   
   // Add admin sections for admin users
   if (isAdmin) {
-    navSections.push(contentManagementSection, skillsSection, peopleSection, configSection);
+    navSections.push(contentManagementSection, peopleSection, configSection);
   }
   
   // Filter out admin-only items for non-admin users, and filter coach-only items for non-coaches
