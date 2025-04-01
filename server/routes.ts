@@ -2543,7 +2543,44 @@ export function registerRoutes(app: Express): Server {
           courseFolderName
         );
 
-        // Create content record
+        // Get file content from S3 for processing
+        let summary = null;
+        try {
+          console.log('Getting file content from S3 for processing:', fileKey);
+          const fileContent = await getFileContentFromS3(fileKey);
+          
+          // Check file type and extract text
+          let textContent = '';
+          if (fileMimeType.includes('pdf')) {
+            // If fileContent is already text, use it directly
+            if (typeof fileContent === 'string') {
+              textContent = fileContent;
+            }
+            // If it's a Buffer, it contains the PDF data and has already been processed
+            else if (Buffer.isBuffer(fileContent)) {
+              // The pdf-parse module already processed it in getFileContentFromS3
+              textContent = fileContent.toString('utf8');
+            }
+          } else if (fileMimeType.includes('text')) {
+            // For text files, convert buffer to string if needed
+            textContent = Buffer.isBuffer(fileContent) ? fileContent.toString('utf8') : fileContent;
+          } else {
+            // For other file types, use a generic message
+            textContent = `Content file: ${fileName} (${fileMimeType})`;
+          }
+          
+          // Generate summary using OpenAI if there's content to summarize
+          if (textContent && textContent.length > 20) {
+            console.log(`Generating summary for file with content length: ${textContent.length}`);
+            summary = await summarizeCourseContent(textContent);
+            console.log('Generated summary:', summary);
+          }
+        } catch (processingError) {
+          console.error('Error processing document content:', processingError);
+          // Continue without summary if there's an error
+        }
+
+        // Create content record with summary in metadata if available
         const contentData = {
           courseId,
           title: title.trim(),
@@ -2558,7 +2595,8 @@ export function registerRoutes(app: Express): Server {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
             fileName: fileName,
-            uploadedAt: new Date().toISOString()
+            uploadedAt: new Date().toISOString(),
+            summary: summary || null
           },
           createdAt: new Date(),
           updatedAt: new Date()
