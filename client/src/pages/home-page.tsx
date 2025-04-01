@@ -155,8 +155,8 @@ export default function HomePage() {
   });
   
   // Extract action items from coaching sessions
-  const sessionActionItems = useMemo(() => {
-    if (!coachingSessions?.data) return [];
+  const sessionActionItems = useMemo<{ success: boolean; data: SessionNote[] }>(() => {
+    if (!coachingSessions?.data) return { success: true, data: [] };
     
     // Collect all action items from all coaching sessions
     const actionItems: SessionNote[] = [];
@@ -515,7 +515,7 @@ export default function HomePage() {
                   {/* Action Items Tab */}
                   <TabsContent value="actions" className="space-y-4">
                     {sessionActionItems?.data && sessionActionItems.data
-                      .filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
+                      .filter((note: SessionNote) => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
                       .length > 0 ? (
                       <>
                         <h4 className="font-medium flex items-center gap-2 text-base">
@@ -526,8 +526,8 @@ export default function HomePage() {
                         </h4>
                         <div className="grid gap-3">
                           {sessionActionItems.data
-                            .filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
-                            .sort((a, b) => {
+                            .filter((note: SessionNote) => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
+                            .sort((a: SessionNote, b: SessionNote) => {
                               // Sort by due date (if available) then by timestamp
                               if (a.actionDueDate && b.actionDueDate) {
                                 return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
@@ -539,7 +539,7 @@ export default function HomePage() {
                                 return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
                               }
                             })
-                            .map(note => {
+                            .map((note: SessionNote) => {
                               const dueDate = note.actionDueDate ? new Date(note.actionDueDate) : null;
                               const isPastDue = dueDate && dueDate < new Date();
                               const isToday = dueDate && dueDate.toDateString() === new Date().toDateString();
@@ -610,7 +610,7 @@ export default function HomePage() {
                         
                         {/* Recently Completed Actions */}
                         {sessionActionItems.data
-                          .filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
+                          .filter((note: SessionNote) => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
                           .length > 0 && (
                           <div className="space-y-4 mt-8">
                             <h4 className="font-medium flex items-center gap-2 text-base">
@@ -620,11 +620,11 @@ export default function HomePage() {
                               <span>Recently Completed</span>
                             </h4>
                             <div className="grid gap-3">
-                              {allNotesData.data
-                                .filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
-                                .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+                              {sessionActionItems.data
+                                .filter((note: SessionNote) => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
+                                .sort((a: SessionNote, b: SessionNote) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
                                 .slice(0, 3) // Show only the 3 most recently completed action items
-                                .map(note => (
+                                .map((note: SessionNote) => (
                                   <div 
                                     key={note.id} 
                                     className="flex justify-between items-center border border-green-100 p-3 rounded-lg bg-white hover:shadow-sm"
