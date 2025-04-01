@@ -118,7 +118,16 @@ const getNavigationConfig = (user: any): NavSection[] => {
     items: [
       { to: "/assessments", label: "Assessments", icon: Award },
       { to: "/development-plan", label: "Development Plan", icon: Target },
-      { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 },
+      { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 }
+    ]
+  };
+  
+  // Notes & Actions section
+  const notesAndActionsSection: NavSection = {
+    id: "notes-actions",
+    label: "Notes & Actions",
+    icon: CheckSquare,
+    items: [
       { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: CheckSquare }
     ]
   };
@@ -196,7 +205,8 @@ const getNavigationConfig = (user: any): NavSection[] => {
   const navSections = [
     dashboardSection,
     learningSection,
-    developmentSection
+    developmentSection,
+    notesAndActionsSection
   ];
   
   // Add coaching section for all users (both learners and coaches)
