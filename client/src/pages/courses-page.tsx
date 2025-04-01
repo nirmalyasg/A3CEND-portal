@@ -10,15 +10,17 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2, Plus, Upload, ChevronRight, ChevronLeft, File, FileText, Check, X, ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Form validation schema
 const createCourseSchema = z.object({
@@ -34,6 +36,278 @@ const createCourseSchema = z.object({
 });
 
 type CourseFormData = z.infer<typeof createCourseSchema>;
+
+// Define the DocumentUploadSection component for the second step
+interface DocumentUploadSectionProps {
+  courseId: number | null;
+  uploadedDocuments: Array<{
+    id: number;
+    title: string;
+    fileName: string;
+    summary?: string;
+    url?: string;
+  }>;
+  onDocumentUpload: (data: {
+    title: string;
+    description: string;
+    category: string;
+    file: File;
+    isRequired: boolean;
+  }) => Promise<void>;
+  isUploading: boolean;
+  onFinish: () => void;
+}
+
+function DocumentUploadSection({
+  courseId,
+  uploadedDocuments,
+  onDocumentUpload,
+  isUploading,
+  onFinish
+}: DocumentUploadSectionProps) {
+  const { toast } = useToast();
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>("");
+  
+  // Document upload form state
+  const uploadForm = useForm({
+    defaultValues: {
+      title: "",
+      description: "",
+      category: "General",
+      file: null as unknown as File,
+      isRequired: false
+    }
+  });
+  
+  // Allowed file types for upload
+  const allowedFileTypes = [
+    '.pdf', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx',
+    '.odt', '.odp', '.ods', '.txt', '.csv', '.json', '.xml'
+  ];
+  
+  // Handle file change
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const fileExtension = file.name.toLowerCase().split('.').pop();
+      if (!fileExtension || !allowedFileTypes.includes(`.${fileExtension}`)) {
+        toast({
+          title: "File type not supported",
+          description: `Supported file types: ${allowedFileTypes.join(', ')}`,
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      setSelectedFile(file);
+      uploadForm.setValue("file", file);
+      
+      // Create a preview URL for the file if it's a PDF
+      if (fileExtension === 'pdf') {
+        const url = URL.createObjectURL(file);
+        setPreviewUrl(url);
+      } else {
+        setPreviewUrl("");
+      }
+      
+      // Auto-fill title if empty
+      if (!uploadForm.getValues("title")) {
+        // Use file name without extension as default title
+        const titleFromFileName = file.name.split('.').slice(0, -1).join('.');
+        uploadForm.setValue("title", titleFromFileName);
+      }
+    }
+  };
+  
+  // Handle document form submit
+  const handleSubmit = async (data: any) => {
+    if (!data.file) {
+      toast({
+        title: "Please select a file",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    try {
+      await onDocumentUpload(data);
+      uploadForm.reset();
+      setSelectedFile(null);
+      setPreviewUrl("");
+    } catch (error) {
+      console.error("Error uploading document:", error);
+    }
+  };
+  
+  return (
+    <div className="flex flex-col md:flex-row gap-6 h-[70vh]">
+      <div className="flex-1">
+        <form onSubmit={uploadForm.handleSubmit(handleSubmit)} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={uploadForm.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Title</FormLabel>
+                  <FormControl>
+                    <Input{...field} required />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={uploadForm.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="e.g., Introduction, Reference Material" required />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          
+          <FormField
+            control={uploadForm.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description</FormLabel>
+                <FormControl>
+                  <Textarea {...field} placeholder="Description of this document" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={uploadForm.control}
+            name="file"
+            render={({ field: { onChange, value, ...field } }) => (
+              <FormItem>
+                <FormLabel>File</FormLabel>
+                <FormControl>
+                  <Input
+                    type="file"
+                    accept={allowedFileTypes.join(',')}
+                    onChange={(e) => {
+                      handleFileChange(e);
+                    }}
+                    {...field}
+                    required
+                  />
+                </FormControl>
+                <FormDescription>
+                  Supported formats: PDF, Word, PowerPoint, Excel, and text files
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={uploadForm.control}
+            name="isRequired"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <div className="space-y-1 leading-none">
+                  <FormLabel>Required Content</FormLabel>
+                  <FormDescription>
+                    Mark this document as required for course completion
+                  </FormDescription>
+                </div>
+              </FormItem>
+            )}
+          />
+          
+          <div className="flex space-x-2">
+            <Button type="submit" disabled={isUploading}>
+              {isUploading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <Upload className="mr-2 h-4 w-4" />
+                  Upload Document
+                </>
+              )}
+            </Button>
+            
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={onFinish} 
+              disabled={isUploading}
+            >
+              Finish
+            </Button>
+          </div>
+        </form>
+      </div>
+      
+      <div className="w-full md:w-1/2 bg-muted/20 rounded-md p-4 flex flex-col">
+        <h3 className="text-lg font-semibold mb-2">Uploaded Documents</h3>
+        
+        {uploadedDocuments.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+            <FileText className="h-12 w-12 mb-2" />
+            <p>No documents uploaded yet</p>
+            <p className="text-sm">Upload documents using the form</p>
+          </div>
+        ) : (
+          <div className="space-y-3 overflow-auto flex-grow">
+            {uploadedDocuments.map(doc => (
+              <div key={doc.id} className="border rounded-md p-3 bg-white">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <File className="h-5 w-5 mr-2 text-blue-500" />
+                    <div>
+                      <h4 className="font-medium">{doc.title}</h4>
+                      <p className="text-xs text-muted-foreground">{doc.fileName}</p>
+                    </div>
+                  </div>
+                  {doc.url && (
+                    <a 
+                      href={doc.url} 
+                      target="_blank" 
+                      rel="noreferrer" 
+                      className="text-blue-500 hover:text-blue-700"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  )}
+                </div>
+                {doc.summary && (
+                  <div className="mt-2 text-sm">
+                    <p className="text-xs font-medium text-muted-foreground mb-1">Summary:</p>
+                    <p className="text-sm">{doc.summary}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function CoursesPage() {
   console.log("CoursesPage component mounting"); // Debug log
@@ -67,6 +341,17 @@ export default function CoursesPage() {
     label: skill.name,
   })) || [];
 
+  // State for multi-step course creation
+  const [currentStep, setCurrentStep] = useState<'details' | 'documents'>('details');
+  const [createdCourseId, setCreatedCourseId] = useState<number | null>(null);
+  const [uploadedDocuments, setUploadedDocuments] = useState<{
+    id: number;
+    title: string;
+    fileName: string;
+    summary?: string;
+    url?: string;
+  }[]>([]);
+  
   const form = useForm<CourseFormData>({
     resolver: zodResolver(createCourseSchema),
     defaultValues: {
@@ -82,14 +367,15 @@ export default function CoursesPage() {
     },
   });
 
+  // Clean strings for validation
+  const sanitizeString = (str: string | null | undefined): string => {
+    if (!str) return '';
+    return str.replace(/[<>]/g, '').trim();
+  };
+
+  // Create a course
   const createMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
-      // Clean and validate all strings to ensure no HTML content
-      const sanitizeString = (str: string | null | undefined): string => {
-        if (!str) return '';
-        return str.replace(/[<>]/g, '').trim();
-      };
-
       const courseData = {
         title: sanitizeString(data.title),
         description: sanitizeString(data.description),
@@ -103,7 +389,7 @@ export default function CoursesPage() {
         isActive: true
       };
 
-      // Update to properly handle the response using apiRequest
+      // Call API to create the course
       const result = await apiRequest('/api/courses', {
         method: 'POST',
         body: JSON.stringify(courseData),
@@ -118,11 +404,15 @@ export default function CoursesPage() {
 
       return result.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
-      toast({ title: "Course created successfully" });
-      setOpen(false);
-      form.reset();
+    onSuccess: (data) => {
+      toast({ 
+        title: "Course created successfully",
+        description: "Now you can add documents to this course"
+      });
+      
+      // Save the created course ID and move to document upload step
+      setCreatedCourseId(data.id);
+      setCurrentStep('documents');
     },
     onError: (error: Error) => {
       toast({
@@ -132,6 +422,96 @@ export default function CoursesPage() {
       });
     },
   });
+  
+  // Document upload mutation
+  const uploadDocumentMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      if (!createdCourseId) {
+        throw new Error('No course ID available for document upload');
+      }
+      
+      const response = await fetch(`/api/courses/${createdCourseId}/content`, {
+        method: "POST",
+        credentials: 'include',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to upload document");
+      }
+
+      return response.json();
+    },
+    onSuccess: (result) => {
+      if (result.success && result.data) {
+        // Add the uploaded document to the list
+        setUploadedDocuments(prev => [
+          ...prev, 
+          {
+            id: result.data.id,
+            title: result.data.title,
+            fileName: result.data.metadata?.fileName || 'Document',
+            summary: result.data.metadata?.summary,
+            url: result.data.url
+          }
+        ]);
+        
+        toast({
+          title: "Document uploaded successfully",
+        });
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to upload document",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+  
+  // Function to handle document upload
+  const handleDocumentUpload = async (data: {
+    title: string;
+    description: string;
+    category: string;
+    file: File;
+    isRequired: boolean;
+  }) => {
+    if (!createdCourseId) {
+      toast({
+        title: "Error",
+        description: "No course available to upload documents to",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    const formData = new FormData();
+    formData.append("file", data.file);
+    formData.append("title", data.title.trim());
+    formData.append("description", data.description?.trim() || "");
+    formData.append("category", data.category.trim());
+    formData.append("isRequired", String(data.isRequired));
+    formData.append("courseId", createdCourseId.toString());
+    
+    await uploadDocumentMutation.mutateAsync(formData);
+  };
+  
+  // Function to close dialog and reset state
+  const handleDialogClose = (open: boolean) => {
+    if (!open) {
+      // Only reset everything if the dialog is being closed
+      setOpen(false);
+      setCurrentStep('details');
+      setCreatedCourseId(null);
+      setUploadedDocuments([]);
+      form.reset();
+    } else {
+      setOpen(true);
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -147,184 +527,214 @@ export default function CoursesPage() {
             </p>
           </div>
           {user?.isAdmin && (
-            <Dialog open={open} onOpenChange={setOpen}>
+            <Dialog open={open} onOpenChange={handleDialogClose}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="mr-2 h-4 w-4" />
                   Create Course
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-5xl">
                 <DialogHeader>
-                  <DialogTitle>Create New Course</DialogTitle>
+                  <DialogTitle>{currentStep === 'details' ? 'Create New Course' : 'Add Course Documents'}</DialogTitle>
+                  <DialogDescription>
+                    {currentStep === 'details' 
+                      ? 'Enter the course details below. You can add documents in the next step.'
+                      : 'Upload documents that will be associated with this course. Each document will be processed and summarized.'}
+                  </DialogDescription>
                 </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(data => createMutation.mutate(data))} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="title"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Title</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description</FormLabel>
-                          <FormControl>
-                            <Textarea {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="category"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Category</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="skillIds"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Skills</FormLabel>
-                          <FormControl>
-                            <MultiSelect
-                              options={skillOptions}
-                              selected={field.value.map(id => ({
-                                value: id.toString(),
-                                label: skillOptions.find(opt => opt.value === id.toString())?.label || id.toString()
-                              }))}
-                              onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
-                              placeholder="Select skills..."
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="format"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Format</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
+                
+                {currentStep === 'details' ? (
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(data => createMutation.mutate(data))} className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Title</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select format" />
-                              </SelectTrigger>
+                              <Input {...field} />
                             </FormControl>
-                            <SelectContent>
-                              {["self-paced", "instructor-led", "hybrid"].map((format) => (
-                                <SelectItem key={format} value={format}>
-                                  {format.charAt(0).toUpperCase() + format.slice(1)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <FormField
-                      control={form.control}
-                      name="difficulty"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Difficulty</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
+                      <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Description</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select difficulty" />
-                              </SelectTrigger>
+                              <Textarea {...field} />
                             </FormControl>
-                            <SelectContent>
-                              {["beginner", "intermediate", "advanced"].map((level) => (
-                                <SelectItem key={level} value={level}>
-                                  {level.charAt(0).toUpperCase() + level.slice(1)}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <FormField
-                      control={form.control}
-                      name="estimatedDuration"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Estimated Duration (minutes)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                      <FormField
+                        control={form.control}
+                        name="category"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Category</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <FormField
-                      control={form.control}
-                      name="learningObjectives"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Learning Objectives</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Enter learning objectives (one per line)"
-                              onChange={(e) => {
-                                const objectives = e.target.value.split('\n').filter(Boolean);
-                                field.onChange(objectives);
-                              }}
-                              value={field.value?.join('\n') || ''}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                      <FormField
+                        control={form.control}
+                        name="skillIds"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Skills</FormLabel>
+                            <FormControl>
+                              <MultiSelect
+                                options={skillOptions}
+                                selected={field.value.map(id => ({
+                                  value: id.toString(),
+                                  label: skillOptions.find(opt => opt.value === id.toString())?.label || id.toString()
+                                }))}
+                                onChange={selected => field.onChange(selected.map(s => parseInt(s.value)))}
+                                placeholder="Select skills..."
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <Button type="submit" disabled={createMutation.isPending}>
-                      {createMutation.isPending ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Creating...
-                        </>
-                      ) : (
-                        'Create Course'
-                      )}
-                    </Button>
-                  </form>
-                </Form>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="format"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Format</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select format" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {["self-paced", "instructor-led", "hybrid"].map((format) => (
+                                    <SelectItem key={format} value={format}>
+                                      {format.charAt(0).toUpperCase() + format.slice(1)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="difficulty"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Difficulty</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select difficulty" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {["beginner", "intermediate", "advanced"].map((level) => (
+                                    <SelectItem key={level} value={level}>
+                                      {level.charAt(0).toUpperCase() + level.slice(1)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="estimatedDuration"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Estimated Duration (minutes)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="learningObjectives"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Learning Objectives</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder="Enter learning objectives (one per line)"
+                                onChange={(e) => {
+                                  const objectives = e.target.value.split('\n').filter(Boolean);
+                                  field.onChange(objectives);
+                                }}
+                                value={field.value?.join('\n') || ''}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <Button type="submit" disabled={createMutation.isPending}>
+                        {createMutation.isPending ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Creating...
+                          </>
+                        ) : (
+                          <>
+                            Create Course
+                            <ChevronRight className="ml-2 h-4 w-4" />
+                          </>
+                        )}
+                      </Button>
+                    </form>
+                  </Form>
+                ) : (
+                  <DocumentUploadSection 
+                    courseId={createdCourseId} 
+                    uploadedDocuments={uploadedDocuments}
+                    onDocumentUpload={handleDocumentUpload}
+                    isUploading={uploadDocumentMutation.isPending}
+                    onFinish={() => {
+                      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+                      if (createdCourseId) {
+                        navigate(`/courses/${createdCourseId}`);
+                      }
+                      setOpen(false);
+                      setCurrentStep('details');
+                      setCreatedCourseId(null);
+                      setUploadedDocuments([]);
+                    }}
+                  />
+                )}
               </DialogContent>
             </Dialog>
           )}
