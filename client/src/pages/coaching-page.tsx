@@ -237,7 +237,7 @@ No coaches are currently available in the system
                 {filteredCoaches.map((coach) => (
                   <Card
                     key={coach.id}
-                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate(`/coaching/profile/${coach.id}`);
@@ -403,7 +403,7 @@ No coaches are currently available in the system
             ) : (
               <div className="grid gap-6 md:grid-cols-2">
                 {sessions.map((session) => (
-                  <Card key={session.id} className="flex flex-col">
+                  <Card key={session.id} className="flex flex-col bg-gradient-to-br from-white to-blue-50">
                     <CardHeader className="flex flex-col items-center sm:items-start sm:flex-row sm:gap-4">
                       <Avatar className="h-12 w-12 mb-2 sm:mb-0">
                         {(() => {
