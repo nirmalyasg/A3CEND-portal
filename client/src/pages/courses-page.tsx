@@ -240,10 +240,7 @@ function DocumentUploadSection({
               {isUploading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {uploadDocumentMutation.isPending ? 
-                    "Processing document..." : 
-                    "Uploading..."
-                  }
+                  Uploading...
                 </>
               ) : (
                 <>
@@ -252,9 +249,16 @@ function DocumentUploadSection({
                 </>
               )}
             </Button>
-            {isUploading && uploadDocumentMutation.isPending && (
-              <div className="mt-2 text-sm text-amber-600">
-                <p>Extracting content and generating summary... this may take a minute for large documents.</p>
+            {isUploading && (
+              <div className="mt-2 text-sm space-y-1">
+                <div className="flex items-center text-amber-600">
+                  <Loader2 className="h-3 w-3 mr-2 animate-spin" />
+                  <p>Processing document in chunks for improved performance...</p>
+                </div>
+                <div className="text-xs text-muted-foreground pl-5">
+                  <p>Large documents are processed in smaller chunks to improve speed and accuracy.</p>
+                  <p>This optimization may take a few moments to complete.</p>
+                </div>
               </div>
             )}
             
@@ -438,6 +442,12 @@ export default function CoursesPage() {
         throw new Error('No course ID available for document upload');
       }
       
+      const file = formData.get('file') as File;
+      const fileSize = file?.size || 0;
+      const isLargeDocument = fileSize > 1000000; // 1MB threshold for "large" documents
+      
+      console.log(`Uploading document: ${file?.name}, size: ${fileSize} bytes`);
+      
       const response = await fetch(`/api/courses/${createdCourseId}/content`, {
         method: "POST",
         credentials: 'include',
@@ -446,6 +456,9 @@ export default function CoursesPage() {
 
       if (!response.ok) {
         const errorData = await response.json();
+        if (isLargeDocument && response.status === 504) {
+          throw new Error("Document processing timed out. The document may be too large or complex to process quickly. Try a smaller document or try again later.");
+        }
         throw new Error(errorData.message || "Failed to upload document");
       }
 
@@ -467,6 +480,9 @@ export default function CoursesPage() {
         
         toast({
           title: "Document uploaded successfully",
+          description: result.data.metadata?.summary 
+            ? "Document processed and summarized successfully." 
+            : "Document uploaded but no summary was generated."
         });
       }
     },

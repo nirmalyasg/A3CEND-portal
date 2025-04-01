@@ -806,32 +806,83 @@ export async function summarizeCourseContent(text: string): Promise<string> {
       return "No content available to summarize.";
     }
     
-    const prompt = `
-      Summarize the following course content in 2-3 concise paragraphs:
+    // For very long documents, first create chunk summaries, then summarize those
+    const MAX_CHUNK_SIZE = 3000; // Smaller chunks for faster processing
+    const OVERLAP_SIZE = 100;
+    
+    if (text.length <= MAX_CHUNK_SIZE * 1.5) {
+      // For smaller documents, summarize directly
+      console.log(`Summarizing document directly (length: ${text.length})`);
+      return await generateSummaryFromText(text);
+    } else {
+      // For larger documents, break into chunks, summarize each, then combine
+      console.log(`Chunking document for summarization (length: ${text.length})`);
       
-      ${text.substring(0, 8000)}
-      ${text.length > 8000 ? '... [text truncated for length]' : ''}
-    `;
-    
-    const response = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",
-      messages: [
-        {
-          role: "system",
-          content: "You are a learning content expert who creates concise, informative summaries of educational materials."
-        },
-        { role: "user", content: prompt }
-      ],
-      temperature: 0.5,
-      max_tokens: 350
-    });
-    
-    return response.choices[0]?.message?.content || "Summary could not be generated.";
-    
+      // Split text into chunks with some overlap for context
+      const chunks: string[] = [];
+      let position = 0;
+      
+      while (position < text.length) {
+        const end = Math.min(position + MAX_CHUNK_SIZE, text.length);
+        chunks.push(text.substring(position, end));
+        position = end - OVERLAP_SIZE; // Overlap to maintain context
+        
+        // If we're near the end, just include the rest
+        if (position + MAX_CHUNK_SIZE >= text.length) {
+          position = text.length;
+        }
+      }
+      
+      console.log(`Created ${chunks.length} chunks for summarization`);
+      
+      // Process chunks in parallel with a concurrency limit of 2
+      const chunkSummaries: string[] = [];
+      const CONCURRENCY_LIMIT = 2;
+      
+      // Process chunks in batches to control concurrency
+      for (let i = 0; i < chunks.length; i += CONCURRENCY_LIMIT) {
+        const batch = chunks.slice(i, i + CONCURRENCY_LIMIT);
+        const batchSummaries = await Promise.all(
+          batch.map(chunk => generateSummaryFromText(chunk, true))
+        );
+        chunkSummaries.push(...batchSummaries);
+      }
+      
+      // Now summarize the combined chunk summaries
+      const combinedChunkSummary = chunkSummaries.join("\n\n");
+      console.log(`Generating final summary from ${chunkSummaries.length} chunk summaries`);
+      
+      return await generateSummaryFromText(combinedChunkSummary);
+    }
   } catch (error) {
     console.error('Error summarizing course content with OpenAI:', error);
     return "Unable to generate summary at this time.";
   }
+}
+
+// Helper function to generate a summary from text
+async function generateSummaryFromText(text: string, isChunk: boolean = false): Promise<string> {
+  const prompt = isChunk
+    ? `Summarize the following section of course content in a brief paragraph:
+       ${text.substring(0, Math.min(text.length, 3000))}`
+    : `Summarize the following course content in 2-3 concise paragraphs:
+       ${text.substring(0, Math.min(text.length, 4000))}`;
+  
+  const response = await openai.chat.completions.create({
+    model: "gpt-3.5-turbo",
+    messages: [
+      {
+        role: "system",
+        content: "You are a learning content expert who creates concise, informative summaries of educational materials."
+      },
+      { role: "user", content: prompt }
+    ],
+    temperature: 0.5,
+    max_tokens: isChunk ? 250 : 350
+  });
+
+  // Extract and return the summary
+  return response.choices[0]?.message?.content || (isChunk ? "Section summary unavailable." : "Summary could not be generated.");
 }
 
 /**
