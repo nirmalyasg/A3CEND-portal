@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { Navigate, Link, useLocation } from 'react-router-dom';
+import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -326,6 +326,7 @@ export default function CoachDashboard() {
   const { user, isLoading } = useAuth();
   const { toast } = useToast();
   const location = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   
   // Get the tab from URL query parameters if exists
@@ -553,13 +554,13 @@ export default function CoachDashboard() {
       // Get the first item in the section
       const firstItem = section.items[0];
       
-      // Use a direct approach - instead of modifying the nav sections
-      // Just call the onClick handler of the first item
-      if (firstItem.onClick) {
-        // Execute the onClick handler to update content
-        firstItem.onClick();
-      } else if (firstItem.to && firstItem.to !== '#') {
-        // If there's no onClick but there is a route, navigate to it
+      // We don't need to call firstItem.onClick() as it will cause recursion
+      // Just set the active tab and let the content update naturally
+      // The sidebar active state is already handled through the createCoachNavSections function
+      // which checks if activeTab === tab for each item
+      
+      // If there is a route in the first item, navigate to it (though we're using # for route in coach dashboard)
+      if (firstItem.to && firstItem.to !== '#') {
         navigate(firstItem.to);
       }
     }
