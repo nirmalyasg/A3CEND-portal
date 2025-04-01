@@ -67,13 +67,9 @@ export default function AuthPage() {
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <img 
-              src="/attached_assets/Logo horizontal.png" 
+              src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/logo-horizontal.png" 
               alt="A3CEND Learning" 
               className="h-12 mx-auto mb-6"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.src = '/logo-horizontal.png';
-              }}
             />
             <h1 className="text-3xl font-bold gradient-text mb-2">Welcome to A3CEND</h1>
             <p className="text-gray-600">Sign in or create an account to access your personalized learning experience</p>
