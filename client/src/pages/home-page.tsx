@@ -460,21 +460,20 @@ export default function HomePage() {
           </Button>
         </div>
 
-        {/* Learning Components */}
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Action Items */}
+        <div className="grid gap-6 md:grid-cols-1">
+          {/* Combined Dashboard - Activities and Actions */}
           <Card className="border border-primary/10 shadow-sm">
             <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent pb-4 border-b border-primary/5">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <div className="bg-white p-1.5 rounded-md shadow-sm">
-                  <CheckSquare className="h-5 w-5 text-primary" />
+                  <Calendar className="h-5 w-5 text-primary" />
                 </div>
-                <span>Action Items</span>
+                <span>My Dashboard</span>
               </CardTitle>
-              <CardDescription>All tasks and actions from your coaching sessions</CardDescription>
+              <CardDescription>Your upcoming activities and action items from coaching sessions</CardDescription>
             </CardHeader>
             <CardContent className="p-6">
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {/* Debug Info */}
                 <div className="mb-4 p-2 border border-yellow-200 bg-yellow-50 rounded-md">
                   <p className="text-xs text-muted-foreground">
@@ -485,201 +484,11 @@ export default function HomePage() {
                     ).length || 0} action items
                   </p>
                 </div>
-                
-                {allNotesData?.data && allNotesData.data.some(note => note.noteType === 'action_item' || note.isAction) ? (
-                  <div className="space-y-4">
-                    <h4 className="font-medium flex items-center gap-2 text-base mb-3">
-                      <div className="bg-primary/5 p-1 rounded-md">
-                        <ClipboardList className="h-4 w-4 text-primary" />
-                      </div>
-                      <span>Pending Actions</span>
-                    </h4>
-                    
-                    {allNotesData.data
-                      .filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
-                      .sort((a, b) => {
-                        // Sort by due date (if available) then by timestamp
-                        if (a.actionDueDate && b.actionDueDate) {
-                          return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
-                        } else if (a.actionDueDate) {
-                          return -1; // a has due date, b doesn't
-                        } else if (b.actionDueDate) {
-                          return 1; // b has due date, a doesn't
-                        } else {
-                          return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
-                        }
-                      })
-                      .slice(0, 4) // Show only the 4 most recent/urgent pending action items
-                      .map(note => {
-                        const dueDate = note.actionDueDate ? new Date(note.actionDueDate) : null;
-                        const isPastDue = dueDate && dueDate < new Date();
-                        const isToday = dueDate && dueDate.toDateString() === new Date().toDateString();
-                        
-                        return (
-                          <div 
-                            key={note.id} 
-                            className={`bg-white p-4 rounded-lg border ${
-                              note.actionCompleted 
-                                ? 'border-green-100' 
-                                : isPastDue 
-                                ? 'border-red-100' 
-                                : isToday 
-                                ? 'border-yellow-100' 
-                                : 'border-primary/5'
-                            } hover:shadow-md transition-shadow`}
-                          >
-                            <div className="flex items-start gap-3">
-                              <Checkbox 
-                                id={`action-${note.id}`}
-                                checked={note.actionCompleted}
-                                onCheckedChange={(checked) => {
-                                  toggleActionCompleteMutation.mutate({
-                                    id: note.id,
-                                    completed: !!checked
-                                  });
-                                }}
-                                className={`mt-1 ${note.actionCompleted ? 'bg-green-500' : ''}`}
-                              />
-                              <div className="flex-1">
-                                <div className="flex justify-between items-start">
-                                  <label 
-                                    htmlFor={`action-${note.id}`}
-                                    className={`font-medium ${note.actionCompleted ? 'line-through text-muted-foreground' : ''}`}
-                                  >
-                                    {note.content}
-                                  </label>
-                                  {isPastDue && !note.actionCompleted && (
-                                    <Badge variant="outline" className="bg-red-50 text-red-500 border-red-100">
-                                      Overdue
-                                    </Badge>
-                                  )}
-                                  {isToday && !note.actionCompleted && !isPastDue && (
-                                    <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-100">
-                                      Today
-                                    </Badge>
-                                  )}
-                                </div>
-                                
-                                {note.session && (
-                                  <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                                    <MessageSquare className="h-3 w-3" />
-                                    <span>{note.session.topic || 'Coaching Session'}</span>
-                                  </div>
-                                )}
-                                
-                                {dueDate && (
-                                  <div className={`text-xs mt-1 flex items-center gap-1 ${
-                                    isPastDue && !note.actionCompleted ? 'text-red-500' : 'text-muted-foreground'
-                                  }`}>
-                                    <Calendar className="h-3 w-3" />
-                                    <span>Due: {dueDate.toLocaleDateString()}</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })
-                    }
-                    
-                    {/* Completed Actions */}
-                    {allNotesData.data.filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted).length > 0 && (
-                      <div className="mt-6">
-                        <h4 className="font-medium flex items-center gap-2 text-base mb-3">
-                          <div className="bg-primary/5 p-1 rounded-md">
-                            <CheckSquare className="h-4 w-4 text-primary" />
-                          </div>
-                          <span>Recently Completed</span>
-                        </h4>
-                        
-                        {allNotesData.data
-                          .filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
-                          .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-                          .slice(0, 2) // Show only the 2 most recently completed items
-                          .map(note => (
-                            <div 
-                              key={note.id} 
-                              className="bg-white p-4 rounded-lg border border-green-100 mb-3 hover:shadow-sm transition-shadow"
-                            >
-                              <div className="flex items-start gap-3">
-                                <Checkbox 
-                                  id={`action-${note.id}`}
-                                  checked={true}
-                                  onCheckedChange={(checked) => {
-                                    toggleActionCompleteMutation.mutate({
-                                      id: note.id,
-                                      completed: !!checked
-                                    });
-                                  }}
-                                  className="mt-1 bg-green-500"
-                                />
-                                <div className="flex-1">
-                                  <label 
-                                    htmlFor={`action-${note.id}`}
-                                    className="font-medium line-through text-muted-foreground"
-                                  >
-                                    {note.content}
-                                  </label>
-                                  
-                                  {note.session && (
-                                    <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                                      <MessageSquare className="h-3 w-3" />
-                                      <span>{note.session.topic || 'Coaching Session'}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          ))
-                        }
-                      </div>
-                    )}
-                    
-                    <div className="flex justify-end mt-2">
-                      <Button asChild variant="outline" size="sm" className="text-xs">
-                        <Link to="/coaching/notes-and-actions" className="flex items-center gap-1">
-                          <ExternalLink className="h-3 w-3" />
-                          <span>View All Actions</span>
-                        </Link>
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-center py-8">
-                    <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
-                      <CheckSquare className="h-6 w-6 text-primary/70" />
-                    </div>
-                    <h3 className="text-lg font-medium mb-1">No Action Items</h3>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      You don't have any pending action items from your coaching sessions
-                    </p>
-                    <Button asChild variant="outline" size="sm">
-                      <Link to="/coaching/find-coach" className="flex items-center gap-2">
-                        <UserIcon className="h-4 w-4" />
-                        <span>Find a Coach</span>
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Upcoming Activities */}
-          <Card className="border border-primary/10 shadow-sm">
-            <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent pb-4 border-b border-primary/5">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <div className="bg-white p-1.5 rounded-md shadow-sm">
-                  <Calendar className="h-5 w-5 text-primary" />
-                </div>
-                <span>Upcoming Activities</span>
-              </CardTitle>
-              <CardDescription>Your scheduled assessments, webinars and coaching sessions</CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-6">
+              
                 {/* Upcoming Coaching Sessions */}
-                {coachingSessionsData?.data && coachingSessionsData.data.length > 0 && (
+                {coachingSessionsData?.data && coachingSessionsData.data
+                  .filter(session => ['scheduled', 'confirmed'].includes(session.status.toLowerCase()))
+                  .length > 0 && (
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2 text-base">
                       <div className="bg-primary/5 p-1 rounded-md">
@@ -713,7 +522,113 @@ export default function HomePage() {
                   </div>
                 )}
 
-                {/* Assessments */}
+                {/* Pending Action Items */}
+                {allNotesData?.data && allNotesData.data
+                  .filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
+                  .length > 0 && (
+                  <div className="space-y-4">
+                    <h4 className="font-medium flex items-center gap-2 text-base">
+                      <div className="bg-primary/5 p-1 rounded-md">
+                        <ClipboardList className="h-4 w-4 text-primary" />
+                      </div>
+                      <span>Action Items</span>
+                    </h4>
+                    <div className="grid gap-3">
+                      {allNotesData.data
+                        .filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
+                        .sort((a, b) => {
+                          // Sort by due date (if available) then by timestamp
+                          if (a.actionDueDate && b.actionDueDate) {
+                            return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
+                          } else if (a.actionDueDate) {
+                            return -1; // a has due date, b doesn't
+                          } else if (b.actionDueDate) {
+                            return 1; // b has due date, a doesn't
+                          } else {
+                            return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+                          }
+                        })
+                        .slice(0, 3) // Show only the 3 most recent/urgent pending action items
+                        .map(note => {
+                          const dueDate = note.actionDueDate ? new Date(note.actionDueDate) : null;
+                          const isPastDue = dueDate && dueDate < new Date();
+                          const isToday = dueDate && dueDate.toDateString() === new Date().toDateString();
+                          
+                          return (
+                            <div 
+                              key={note.id} 
+                              className={`flex justify-between items-center border p-3 rounded-lg bg-white hover:shadow-sm ${
+                                isPastDue ? 'border-red-100' : isToday ? 'border-yellow-100' : 'border-primary/5'
+                              }`}
+                            >
+                              <div className="flex items-start gap-3">
+                                <Checkbox 
+                                  id={`action-${note.id}`}
+                                  checked={note.actionCompleted}
+                                  onCheckedChange={(checked) => {
+                                    toggleActionCompleteMutation.mutate({
+                                      id: note.id,
+                                      completed: !!checked
+                                    });
+                                  }}
+                                  className="mt-1"
+                                />
+                                <div>
+                                  <div className="flex items-start gap-2">
+                                    <label 
+                                      htmlFor={`action-${note.id}`}
+                                      className="font-medium"
+                                    >
+                                      {note.content}
+                                    </label>
+                                    {isPastDue && (
+                                      <Badge variant="outline" className="bg-red-50 text-red-500 border-red-100 ml-2">
+                                        Overdue
+                                      </Badge>
+                                    )}
+                                    {isToday && !isPastDue && (
+                                      <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-100 ml-2">
+                                        Today
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  
+                                  <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3">
+                                    {note.session && (
+                                      <div className="flex items-center gap-1">
+                                        <MessageSquare className="h-3 w-3" />
+                                        <span>{note.session.topic || 'Coaching Session'}</span>
+                                      </div>
+                                    )}
+                                    
+                                    {dueDate && (
+                                      <div className={`flex items-center gap-1 ${
+                                        isPastDue ? 'text-red-500' : 'text-muted-foreground'
+                                      }`}>
+                                        <Calendar className="h-3 w-3" />
+                                        <span>Due: {dueDate.toLocaleDateString()}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      }
+                      <div className="flex justify-end mt-1">
+                        <Button asChild variant="link" size="sm" className="text-xs h-6 px-2">
+                          <Link to="/coaching/notes-and-actions" className="flex items-center gap-1">
+                            <ExternalLink className="h-3 w-3" />
+                            <span>View All Actions</span>
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Assessments - only show if assigned to user */}
                 {userComponents?.assessments && userComponents.assessments.length > 0 && (
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2 text-base">
@@ -740,8 +655,9 @@ export default function HomePage() {
                   </div>
                 )}
 
-                {/* Webinars from both enrollments and learning paths */}
-                {((enrollments && enrollments.some(e => e.type === 'webinar')) || (userComponents?.webinars && userComponents.webinars.length > 0)) && (
+                {/* Webinars - only show if assigned to user */}
+                {((enrollments && enrollments.some(e => e.type === 'webinar')) || 
+                  (userComponents?.webinars && userComponents.webinars.length > 0)) && (
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2 text-base">
                       <div className="bg-primary/5 p-1 rounded-md">
@@ -750,7 +666,7 @@ export default function HomePage() {
                       <span>Upcoming Webinars</span>
                     </h4>
                     <div className="grid gap-3">
-                      {/* Show webinars from enrollments */}
+                      {/* Show webinars from user enrollments */}
                       {enrollments
                         ?.filter(enrollment => enrollment.type === 'webinar')
                         .map(enrollment => {
@@ -783,7 +699,7 @@ export default function HomePage() {
                         })
                       }
                       
-                      {/* Show webinars from learning path components that are not in enrollments */}
+                      {/* Show webinars from learning path components that are assigned to the user */}
                       {userComponents?.webinars
                         ?.filter(webinar => !enrollments?.some(e => e.type === 'webinar' && (e as WebinarEnrollmentWithType).webinarId === webinar.id))
                         .map(webinar => (
@@ -806,18 +722,90 @@ export default function HomePage() {
                   </div>
                 )}
 
+                {/* Recently Completed Actions */}
+                {allNotesData?.data && allNotesData.data
+                  .filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
+                  .length > 0 && (
+                  <div className="space-y-4">
+                    <h4 className="font-medium flex items-center gap-2 text-base">
+                      <div className="bg-primary/5 p-1 rounded-md">
+                        <CheckSquare className="h-4 w-4 text-primary" />
+                      </div>
+                      <span>Recently Completed</span>
+                    </h4>
+                    <div className="grid gap-3">
+                      {allNotesData.data
+                        .filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
+                        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+                        .slice(0, 2) // Show only the 2 most recently completed action items
+                        .map(note => (
+                          <div 
+                            key={note.id} 
+                            className="flex justify-between items-center border border-green-100 p-3 rounded-lg bg-white hover:shadow-sm"
+                          >
+                            <div className="flex items-start gap-3">
+                              <Checkbox 
+                                id={`action-${note.id}`}
+                                checked={true}
+                                onCheckedChange={(checked) => {
+                                  toggleActionCompleteMutation.mutate({
+                                    id: note.id,
+                                    completed: !!checked
+                                  });
+                                }}
+                                className="mt-1 bg-green-500"
+                              />
+                              <div>
+                                <label 
+                                  htmlFor={`action-${note.id}`}
+                                  className="font-medium line-through text-muted-foreground"
+                                >
+                                  {note.content}
+                                </label>
+                                
+                                {note.session && (
+                                  <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                                    <MessageSquare className="h-3 w-3" />
+                                    <span>{note.session.topic || 'Coaching Session'}</span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      }
+                    </div>
+                  </div>
+                )}
+
+                {/* Empty state when no activities or actions are found */}
                 {(!userComponents?.assessments?.length && 
                   !userComponents?.webinars?.length && 
                   !(enrollments && enrollments.some(e => e.type === 'webinar')) && 
-                  (!coachingSessionsData?.data || coachingSessionsData.data.length === 0)) && (
+                  (!coachingSessionsData?.data || coachingSessionsData.data.length === 0) &&
+                  (!allNotesData?.data || !allNotesData.data.some(note => note.noteType === 'action_item' || note.isAction))) && (
                   <div className="text-center py-8">
                     <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
                       <Calendar className="h-6 w-6 text-primary/70" />
                     </div>
-                    <p className="text-muted-foreground">No upcoming activities</p>
-                    <Button asChild variant="link" className="mt-2">
-                      <Link to="/assessments">Browse assessments</Link>
-                    </Button>
+                    <h3 className="text-lg font-medium mb-1">No Activities</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      You don't have any upcoming activities or action items
+                    </p>
+                    <div className="flex justify-center gap-2">
+                      <Button asChild variant="outline" size="sm">
+                        <Link to="/assessments" className="flex items-center gap-2">
+                          <GraduationCap className="h-4 w-4" />
+                          <span>Browse Assessments</span>
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" size="sm">
+                        <Link to="/coaching/find-coach" className="flex items-center gap-2">
+                          <UserIcon className="h-4 w-4" />
+                          <span>Find a Coach</span>
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
