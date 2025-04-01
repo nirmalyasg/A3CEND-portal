@@ -37,8 +37,8 @@ import {
   Target,
   User as UserIcon,
   ClipboardList,
-  AlertCircle,
   CheckSquare,
+  AlertCircle,
   MessageSquare,
   ExternalLink
 } from "lucide-react";
@@ -678,6 +678,42 @@ export default function HomePage() {
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-6">
+                {/* Upcoming Coaching Sessions */}
+                {coachingSessionsData?.data && coachingSessionsData.data.length > 0 && (
+                  <div className="space-y-4">
+                    <h4 className="font-medium flex items-center gap-2 text-base">
+                      <div className="bg-primary/5 p-1 rounded-md">
+                        <UserIcon className="h-4 w-4 text-primary" />
+                      </div>
+                      <span>Upcoming Coaching Sessions</span>
+                    </h4>
+                    <div className="grid gap-3">
+                      {coachingSessionsData.data
+                        .filter(session => ['scheduled', 'confirmed'].includes(session.status.toLowerCase()))
+                        .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+                        .slice(0, 3) // Show only the 3 nearest upcoming sessions
+                        .map((session) => (
+                          <div key={session.id} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
+                            <div>
+                              <p className="font-medium">{session.topic || 'Coaching Session'}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {new Date(session.scheduledAt).toLocaleDateString()} {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} 
+                                {session.coach && <span> - {session.coach.name}</span>}
+                              </p>
+                            </div>
+                            <Link to={`/coaching/sessions/${session.id}`}>
+                              <Button variant="outline" size="sm" className="border-primary/20 hover:bg-primary/5 hover:text-primary">
+                                Join
+                              </Button>
+                            </Link>
+                          </div>
+                        ))
+                      }
+                    </div>
+                  </div>
+                )}
+
+                {/* Assessments */}
                 {userComponents?.assessments && userComponents.assessments.length > 0 && (
                   <div className="space-y-4">
                     <h4 className="font-medium flex items-center gap-2 text-base">
@@ -772,7 +808,8 @@ export default function HomePage() {
 
                 {(!userComponents?.assessments?.length && 
                   !userComponents?.webinars?.length && 
-                  !(enrollments && enrollments.some(e => e.type === 'webinar'))) && (
+                  !(enrollments && enrollments.some(e => e.type === 'webinar')) && 
+                  (!coachingSessionsData?.data || coachingSessionsData.data.length === 0)) && (
                   <div className="text-center py-8">
                     <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
                       <Calendar className="h-6 w-6 text-primary/70" />
