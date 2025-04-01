@@ -81,6 +81,15 @@ type CourseContent = {
   fileKey?: string;
   category?: string;
   isRequired: boolean;
+  metadata?: {
+    fileSize?: number;
+    mimeType?: string;
+    fileName?: string;
+    uploadedAt?: string;
+    summary?: string;
+    keyPoints?: string[];
+    estimatedReadingTime?: number;
+  };
 };
 
 const COURSE_FORMATS = ["self-paced", "instructor-led", "hybrid"] as const;
@@ -338,6 +347,15 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
         {content.description && (
           <p className="mt-1 text-sm text-gray-500">{content.description}</p>
         )}
+        
+        {/* Display document summary if available */}
+        {content.metadata?.summary && (
+          <div className="mt-3 mb-2 bg-muted/50 p-3 rounded-md">
+            <p className="text-xs font-medium text-muted-foreground mb-1">Summary:</p>
+            <p className="text-sm">{content.metadata.summary}</p>
+          </div>
+        )}
+        
         {content.url ? (
           <a
             href={content.url}
