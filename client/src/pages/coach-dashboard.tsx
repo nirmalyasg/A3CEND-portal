@@ -128,78 +128,83 @@ interface SessionNote {
 }
 
 // Define the navigation section structure
-const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => void) => [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: Home,
-    items: [
-      { 
-        to: "#", 
-        onClick: () => setTabFn('dashboard'), 
-        label: "Coach Dashboard", 
-        icon: Home,
-        active: activeTab === 'dashboard'
-      },
-    ]
-  },
-  {
-    id: "profile",
-    label: "Profile",
-    icon: UserIcon,
-    items: [
-      { 
-        to: "#", 
-        onClick: () => setTabFn('profile'), 
-        label: "My Profile", 
-        icon: UserIcon,
-        active: activeTab === 'profile'
-      },
-    ]
-  },
-  {
-    id: "sessions",
-    label: "Sessions",
-    icon: CalendarIcon,
-    items: [
-      { 
-        to: "#", 
-        onClick: () => setTabFn('sessions'), 
-        label: "Upcoming Sessions", 
-        icon: CalendarIcon,
-        active: activeTab === 'sessions'
-      },
-    ]
-  },
-  {
-    id: "notes",
-    label: "Notes & Actions",
-    icon: ClipboardListIcon,
-    items: [
-      { 
-        to: "#", 
-        onClick: () => setTabFn('notes'), 
-        label: "Session Notes", 
-        icon: ClipboardListIcon,
-        active: activeTab === 'notes'
-      },
-    ]
-  },
-  {
-    id: "availability",
-    label: "Availability",
-    icon: Clock,
-    items: [
-      { 
-        to: "#", 
-        onClick: () => setTabFn('availability'), 
-        label: "Manage Availability", 
-        icon: CalendarDays,
-        active: activeTab === 'availability'
-      },
-    ]
-  },
-];
+// We create a function that returns the sections rather than a constant
+// This ensures that every time activeTab changes, the sections are updated properly
+const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => void) => {
+  // Return the navigation sections with updated active states
+  return [
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      icon: Home,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('dashboard'), 
+          label: "Coach Dashboard", 
+          icon: Home,
+          active: activeTab === 'dashboard'
+        },
+      ]
+    },
+    {
+      id: "profile",
+      label: "Profile",
+      icon: UserIcon,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('profile'), 
+          label: "My Profile", 
+          icon: UserIcon,
+          active: activeTab === 'profile'
+        },
+      ]
+    },
+    {
+      id: "sessions",
+      label: "Sessions",
+      icon: CalendarIcon,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('sessions'), 
+          label: "Upcoming Sessions", 
+          icon: CalendarIcon,
+          active: activeTab === 'sessions'
+        },
+      ]
+    },
+    {
+      id: "notes",
+      label: "Notes & Actions",
+      icon: ClipboardListIcon,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('notes'), 
+          label: "Session Notes", 
+          icon: ClipboardListIcon,
+          active: activeTab === 'notes'
+        },
+      ]
+    },
+    {
+      id: "availability",
+      label: "Availability",
+      icon: Clock,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('availability'), 
+          label: "Manage Availability", 
+          icon: CalendarDays,
+          active: activeTab === 'availability'
+        },
+      ]
+    },
+  ];
+};
 
 // Profile Tab Component type
 interface ProfileTabProps {
@@ -541,35 +546,32 @@ export default function CoachDashboard() {
   // Create the coach navigation sections with activeTab and setActiveTab
   const coachNavSections = createCoachNavSections(activeTab, setActiveTab);
   
-  // When a top menu item is clicked, automatically select the corresponding first sidebar item
+  // When a top menu item is clicked, select that section and update all UI components accordingly
   const handleTopMenuClick = (tab: string) => {
-    // Set the active tab which will update the heading
+    console.log(`Top menu clicked: ${tab}`);
+    
+    // Update the URL query parameter to include the tab
+    const searchParams = new URLSearchParams(location.search);
+    searchParams.set('tab', tab);
+    
+    // Update the browser URL without reloading the page
+    navigate(`${location.pathname}?${searchParams.toString()}`);
+    
+    // Set the active tab - this will be passed to DashboardLayout via initialActiveSection
+    // and will synchronize the top menu with the sidebar navigation
     setActiveTab(tab);
     
-    // Find the appropriate section in the navigation based on the tab
-    const section = coachNavSections.find(section => section.id === tab);
-    
-    // Check if we found the appropriate section and it has items
-    if (section && section.items && section.items.length > 0) {
-      // Get the first item in the section
-      const firstItem = section.items[0];
-      
-      // We don't need to call firstItem.onClick() as it will cause recursion
-      // Just set the active tab and let the content update naturally
-      // The sidebar active state is already handled through the createCoachNavSections function
-      // which checks if activeTab === tab for each item
-      
-      // If there is a route in the first item, navigate to it (though we're using # for route in coach dashboard)
-      if (firstItem.to && firstItem.to !== '#') {
-        navigate(firstItem.to);
-      }
-    }
+    // No need to manually update navSections - the initialActiveSection will
+    // handle synchronizing between top menu and sidebar
   };
 
   // Show loading state
   if (isLoading || profileLoading) {
     return (
-      <DashboardLayout navSections={coachNavSections}>
+      <DashboardLayout 
+        navSections={coachNavSections}
+        initialActiveSection={activeTab}
+      >
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
@@ -1724,7 +1726,10 @@ export default function CoachDashboard() {
   };
 
   return (
-    <DashboardLayout navSections={coachNavSections}>
+    <DashboardLayout 
+      navSections={coachNavSections}
+      initialActiveSection={activeTab}
+    >
       <div className="container py-6 px-4 max-w-6xl">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">

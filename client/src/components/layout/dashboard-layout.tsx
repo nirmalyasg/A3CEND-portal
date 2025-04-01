@@ -452,7 +452,8 @@ export default function DashboardLayout({
   aiEnabled,
   onToggleAI,
   isToggling,
-  navSections: customNavSections
+  navSections: customNavSections,
+  initialActiveSection
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
   const location = useLocation();
@@ -477,7 +478,10 @@ export default function DashboardLayout({
     return "dashboard"; // Default to dashboard if no match found
   };
   
-  const [activeSection, setActiveSection] = useState(getActiveSectionFromPath(location.pathname));
+  // If initialActiveSection is provided, use it; otherwise, determine from the path
+  const [activeSection, setActiveSection] = useState(
+    initialActiveSection || getActiveSectionFromPath(location.pathname)
+  );
   
   // Update active section when route changes
   useEffect(() => {
@@ -618,4 +622,6 @@ interface DashboardLayoutProps {
   onToggleAI?: (enabled: boolean) => void;
   isToggling?: boolean;
   navSections?: NavSection[];
+  // Add prop to directly control the active section
+  initialActiveSection?: string;
 }
