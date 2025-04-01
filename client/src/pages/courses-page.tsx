@@ -448,21 +448,40 @@ export default function CoursesPage() {
       
       console.log(`Uploading document: ${file?.name}, size: ${fileSize} bytes`);
       
-      const response = await fetch(`/api/courses/${createdCourseId}/content`, {
-        method: "POST",
-        credentials: 'include',
-        body: formData,
-      });
+      try {
+        // Set a timeout for very large documents that might take a long time
+        const timeoutMs = isLargeDocument ? 60000 : 30000; // 1 minute for large docs, 30 seconds for others
+        
+        // Create an AbortController to handle timeouts
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+        
+        const response = await fetch(`/api/courses/${createdCourseId}/content`, {
+          method: "POST",
+          credentials: 'include',
+          body: formData,
+          signal: controller.signal
+        });
+        
+        // Clear the timeout since the request is complete
+        clearTimeout(timeoutId);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        if (isLargeDocument && response.status === 504) {
-          throw new Error("Document processing timed out. The document may be too large or complex to process quickly. Try a smaller document or try again later.");
+        if (!response.ok) {
+          const errorData = await response.json();
+          if (isLargeDocument && response.status === 504) {
+            throw new Error("Document processing timed out. The document may be too large or complex to process quickly. Try a smaller document or try again later.");
+          }
+          throw new Error(errorData.message || "Failed to upload document");
         }
-        throw new Error(errorData.message || "Failed to upload document");
-      }
 
-      return response.json();
+        return await response.json();
+      } catch (error) {
+        console.error("Document upload error:", error);
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          throw new Error("Document upload timed out. The server might still be processing the document in the background.");
+        }
+        throw error;
+      }
     },
     onSuccess: (result) => {
       if (result.success && result.data) {
@@ -484,6 +503,9 @@ export default function CoursesPage() {
             ? "Document processed and summarized successfully." 
             : "Document uploaded but no summary was generated."
         });
+        
+        // Query the course content again to ensure we have the latest data, including summaries
+        queryClient.invalidateQueries({ queryKey: [`/api/courses/${createdCourseId}/content`] });
       }
     },
     onError: (error: Error) => {
