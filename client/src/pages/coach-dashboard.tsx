@@ -553,22 +553,14 @@ export default function CoachDashboard() {
       // Get the first item in the section
       const firstItem = section.items[0];
       
-      // Mark only this item as active in the navigation
-      coachNavSections.forEach(section => {
-        section.items.forEach(item => {
-          // Set all items to inactive
-          item.active = false;
-          
-          // Set the corresponding sidebar item to active
-          if (section.id === tab && item === firstItem) {
-            item.active = true;
-          }
-        });
-      });
-      
-      // Call the first item's onClick handler to ensure proper content is displayed
+      // Use a direct approach - instead of modifying the nav sections
+      // Just call the onClick handler of the first item
       if (firstItem.onClick) {
+        // Execute the onClick handler to update content
         firstItem.onClick();
+      } else if (firstItem.to && firstItem.to !== '#') {
+        // If there's no onClick but there is a route, navigate to it
+        navigate(firstItem.to);
       }
     }
   };
