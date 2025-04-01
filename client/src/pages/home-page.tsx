@@ -176,6 +176,30 @@ export default function HomePage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
   
+  // Fetch upcoming coaching sessions
+  const { data: coachingSessionsData, isLoading: loadingCoachingSessions } = useQuery<{
+    success: boolean;
+    data: {
+      id: number;
+      coachId: number;
+      employeeId: string;
+      topic: string;
+      scheduledAt: string;
+      duration: number;
+      status: string;
+      notes: string;
+      coach: {
+        id: number;
+        name: string;
+        email: string;
+        profileImage?: string;
+      };
+    }[];
+  }>({
+    queryKey: ["/api/coaching-sessions"],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+  
   // Mutation for toggling action item completion status
   const toggleActionCompleteMutation = useMutation({
     mutationFn: async ({ id, completed }: { id: number, completed: boolean }) => {
@@ -447,7 +471,7 @@ export default function HomePage() {
                 </div>
                 <span>Action Items</span>
               </CardTitle>
-              <CardDescription>Your upcoming tasks and actions</CardDescription>
+              <CardDescription>All tasks and actions from your coaching sessions</CardDescription>
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-4">
@@ -464,8 +488,15 @@ export default function HomePage() {
                 
                 {allNotesData?.data && allNotesData.data.some(note => note.noteType === 'action_item' || note.isAction) ? (
                   <div className="space-y-4">
+                    <h4 className="font-medium flex items-center gap-2 text-base mb-3">
+                      <div className="bg-primary/5 p-1 rounded-md">
+                        <ClipboardList className="h-4 w-4 text-primary" />
+                      </div>
+                      <span>Pending Actions</span>
+                    </h4>
+                    
                     {allNotesData.data
-                      .filter(note => note.noteType === 'action_item' || note.isAction)
+                      .filter(note => (note.noteType === 'action_item' || note.isAction) && !note.actionCompleted)
                       .sort((a, b) => {
                         // Sort by due date (if available) then by timestamp
                         if (a.actionDueDate && b.actionDueDate) {
@@ -478,7 +509,7 @@ export default function HomePage() {
                           return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
                         }
                       })
-                      .slice(0, 5) // Show only the 5 most recent/urgent action items
+                      .slice(0, 4) // Show only the 4 most recent/urgent pending action items
                       .map(note => {
                         const dueDate = note.actionDueDate ? new Date(note.actionDueDate) : null;
                         const isPastDue = dueDate && dueDate < new Date();
@@ -551,7 +582,60 @@ export default function HomePage() {
                       })
                     }
                     
-                    <div className="flex justify-end">
+                    {/* Completed Actions */}
+                    {allNotesData.data.filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted).length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="font-medium flex items-center gap-2 text-base mb-3">
+                          <div className="bg-primary/5 p-1 rounded-md">
+                            <CheckSquare className="h-4 w-4 text-primary" />
+                          </div>
+                          <span>Recently Completed</span>
+                        </h4>
+                        
+                        {allNotesData.data
+                          .filter(note => (note.noteType === 'action_item' || note.isAction) && note.actionCompleted)
+                          .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+                          .slice(0, 2) // Show only the 2 most recently completed items
+                          .map(note => (
+                            <div 
+                              key={note.id} 
+                              className="bg-white p-4 rounded-lg border border-green-100 mb-3 hover:shadow-sm transition-shadow"
+                            >
+                              <div className="flex items-start gap-3">
+                                <Checkbox 
+                                  id={`action-${note.id}`}
+                                  checked={true}
+                                  onCheckedChange={(checked) => {
+                                    toggleActionCompleteMutation.mutate({
+                                      id: note.id,
+                                      completed: !!checked
+                                    });
+                                  }}
+                                  className="mt-1 bg-green-500"
+                                />
+                                <div className="flex-1">
+                                  <label 
+                                    htmlFor={`action-${note.id}`}
+                                    className="font-medium line-through text-muted-foreground"
+                                  >
+                                    {note.content}
+                                  </label>
+                                  
+                                  {note.session && (
+                                    <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                                      <MessageSquare className="h-3 w-3" />
+                                      <span>{note.session.topic || 'Coaching Session'}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        }
+                      </div>
+                    )}
+                    
+                    <div className="flex justify-end mt-2">
                       <Button asChild variant="outline" size="sm" className="text-xs">
                         <Link to="/coaching/notes-and-actions" className="flex items-center gap-1">
                           <ExternalLink className="h-3 w-3" />
@@ -590,7 +674,7 @@ export default function HomePage() {
                 </div>
                 <span>Upcoming Activities</span>
               </CardTitle>
-              <CardDescription>Your scheduled assessments and webinars</CardDescription>
+              <CardDescription>Your scheduled assessments, webinars and coaching sessions</CardDescription>
             </CardHeader>
             <CardContent className="p-6">
               <div className="space-y-6">
