@@ -155,18 +155,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   };
   
-  // Skills management section - Admin tools for skills framework
-  const skillsSection: NavSection = {
-    id: "skills",
-    label: "Skills Framework",
-    icon: Network,
-    adminOnly: true,
-    items: [
-      { to: "/skill-framework", label: "Skill Framework", icon: Network, adminOnly: true },
-      { to: "/skill-management", label: "Skill Management", icon: Settings, adminOnly: true },
-      { to: "/lominger-import", label: "Lominger Import", icon: Database, adminOnly: true }
-    ]
-  };
+  // NOTE: Skills framework has been moved to the Configuration section per client request
   
   // People management section - User and employee management
   const peopleSection: NavSection = {
@@ -183,7 +172,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   };
   
-  // System configuration section for admins only
+  // System configuration section for admins only (includes Skills Framework)
   const configSection: NavSection = {
     id: "configuration",
     label: "Configuration",
@@ -191,7 +180,10 @@ const getNavigationConfig = (user: any): NavSection[] => {
     adminOnly: true,
     items: [
       { to: "/teams-config", label: "Teams Integration", icon: Calendar },
-      { to: "/email-test", label: "Email Configuration", icon: Mail }
+      { to: "/email-test", label: "Email Configuration", icon: Mail },
+      { to: "/skill-framework", label: "Skill Framework", icon: Network, adminOnly: true },
+      { to: "/skill-management", label: "Skill Management", icon: Settings, adminOnly: true },
+      { to: "/lominger-import", label: "Lominger Import", icon: Database, adminOnly: true }
     ]
   };
   
