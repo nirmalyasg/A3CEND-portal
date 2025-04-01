@@ -235,8 +235,48 @@ export default function HomePage() {
   }
 
   if (user?.isAdmin) {
+    // Define admin dashboard menu sections based on the reference image
+    const adminNavSections = [
+      {
+        id: "learning",
+        label: "Learning",
+        icon: BookOpen,
+        to: "#learning"
+      },
+      {
+        id: "development",
+        label: "Development",
+        icon: GraduationCap, 
+        to: "#development"
+      },
+      {
+        id: "coaching",
+        label: "Coaching",
+        icon: MessageSquare,
+        to: "#coaching"
+      },
+      {
+        id: "content",
+        label: "Content Management",
+        icon: BookMarked,
+        to: "#content"
+      },
+      {
+        id: "skills",
+        label: "Skills Framework",
+        icon: Award,
+        to: "#skills"
+      },
+      {
+        id: "people",
+        label: "People",
+        icon: Users,
+        to: "#people"
+      }
+    ];
+    
     return (
-      <DashboardLayout>
+      <DashboardLayout navSections={adminNavSections} initialActiveSection="learning">
         <div className="p-6 space-y-6">
           {/* Header */}
           <div>
