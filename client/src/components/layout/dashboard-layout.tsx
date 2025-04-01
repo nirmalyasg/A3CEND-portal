@@ -266,8 +266,15 @@ const getNavigationConfig = (user: any): NavSection[] => {
 // Main navigation menu item component
 const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
   const location = useLocation();
+  
+  // More precise active check to avoid highlighting parent paths for specific children
   const isActive = location.pathname === item.to || 
-                  (item.to !== '/' && location.pathname.startsWith(item.to));
+                  (item.to !== '/' && 
+                   // For /coaching and /coaching/sessions, be more strict
+                   (item.to === '/coaching' ? 
+                      location.pathname === '/coaching' : 
+                      location.pathname.startsWith(item.to)));
+  
   const hasSubItems = item.items && item.items.length > 0;
   const [isOpen, setIsOpen] = useState(isActive);
   
