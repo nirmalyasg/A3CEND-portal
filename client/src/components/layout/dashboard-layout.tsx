@@ -527,7 +527,18 @@ export default function DashboardLayout({
   // This is a safeguard in case the dashboard section was filtered out
   let currentSection;
   if (activeSection === 'dashboard') {
-    currentSection = navSections.find(section => section.id === 'dashboard') || dashboardSection;
+    // Create a default dashboard section if not found in navSections
+    const defaultDashboardSection = {
+      id: "dashboard",
+      label: "Dashboard",
+      icon: Home,
+      items: [
+        { to: "/", label: "My Dashboard", icon: Home },
+        { to: "/user-profile", label: "My Profile", icon: User },
+        { to: "/reports", label: "Reports", icon: FileText }
+      ]
+    };
+    currentSection = navSections.find(section => section.id === 'dashboard') || defaultDashboardSection;
   } else {
     currentSection = navSections.find(section => section.id === activeSection);
   }
