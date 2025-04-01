@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
   BookOpen,
@@ -269,15 +269,15 @@ const getNavigationConfig = (user: any): NavSection[] => {
 
 // Main navigation menu item component
 const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
-  const [location] = useLocation();
+  const location = useLocation();
   
   // More precise active check to avoid highlighting parent paths for specific children
-  const isActive = location === item.to || 
+  const isActive = location.pathname === item.to || 
                   (item.to !== '/' && 
                    // For /coaching and /coaching/sessions, be more strict
                    (item.to === '/coaching' ? 
-                      location === '/coaching' : 
-                      location.startsWith(item.to)));
+                      location.pathname === '/coaching' : 
+                      location.pathname.startsWith(item.to)));
   
   const hasSubItems = item.items && item.items.length > 0;
   const [isOpen, setIsOpen] = useState(isActive);
@@ -452,7 +452,8 @@ export default function DashboardLayout({
   initialActiveSection
 }: DashboardLayoutProps) {
   const { user, logoutMutation } = useAuth();
-  const [location, navigate] = useLocation();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   
   // Get navigation configuration based on user role or use the provided custom sections
