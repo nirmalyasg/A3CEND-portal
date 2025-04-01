@@ -1,6 +1,6 @@
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { 
   Course, 
@@ -18,6 +18,9 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   BookOpen,
   GraduationCap,
@@ -32,11 +35,15 @@ import {
   CheckCircle,
   Clock,
   Target,
-  User as UserIcon
+  User as UserIcon,
+  ClipboardList,
+  AlertCircle,
+  CheckSquare,
+  MessageSquare,
+  ExternalLink
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 
 const LoadingSkeleton = () => (
   <div className="space-y-4">
@@ -69,6 +76,30 @@ const StatsCard = ({ title, value, description, icon: Icon }: {
     </CardContent>
   </Card>
 );
+
+// Define SessionNote interface
+interface SessionNote {
+  id: number;
+  sessionId: number;
+  authorId: number;
+  content: string;
+  noteType?: 'note' | 'key_point' | 'action_item';
+  timestamp: string;
+  isPrivate: boolean;
+  isAction?: boolean;
+  actionDueDate?: string;
+  actionCompleted?: boolean;
+  author?: {
+    id: number;
+    displayName: string;
+    profileImage?: string;
+  };
+  session?: {
+    id: number;
+    topic?: string;
+    scheduledAt: string;
+  };
+}
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -135,6 +166,30 @@ export default function HomePage() {
     queryKey: ["/api/courses"],
     enabled: !user?.isAdmin && !!user?.id,
   });
+  
+  // Fetch session notes and action items
+  const { data: allNotesData, isLoading: loadingNotes } = useQuery<{
+    success: boolean;
+    data: SessionNote[];
+  }>({
+    queryKey: ["/api/coaching-sessions/all-notes"],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+  
+  // Mutation for toggling action item completion status
+  const toggleActionCompleteMutation = useMutation({
+    mutationFn: async ({ id, completed }: { id: number, completed: boolean }) => {
+      return apiRequest(`/api/notes/${id}/complete`, {
+        method: 'PATCH',
+        body: JSON.stringify({ completed })
+        // The content-type header is automatically added by apiRequest when body is JSON
+      });
+    },
+    onSuccess: () => {
+      // Invalidate the all-notes query to refetch the data
+      queryClient.invalidateQueries({ queryKey: ["/api/coaching-sessions/all-notes"] });
+    },
+  });
 
   // Admin queries
   const { data: employees, isLoading: loadingEmployees } = useQuery<HrmsProfile[]>({
@@ -158,7 +213,7 @@ export default function HomePage() {
   });
 
   const isLoading = loadingEnrollments || loadingComponents || loadingEmployees ||
-                    loadingCohorts || loadingCourses || loadingPaths;
+                    loadingCohorts || loadingCourses || loadingPaths || loadingNotes;
 
   if (isLoading) {
     return (
@@ -383,109 +438,142 @@ export default function HomePage() {
 
         {/* Learning Components */}
         <div className="grid gap-6 md:grid-cols-2">
-          {/* Current Courses */}
+          {/* Action Items */}
           <Card className="border border-primary/10 shadow-sm">
             <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent pb-4 border-b border-primary/5">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <div className="bg-white p-1.5 rounded-md shadow-sm">
-                  <BookOpen className="h-5 w-5 text-primary" />
+                  <CheckSquare className="h-5 w-5 text-primary" />
                 </div>
-                <span>My Courses</span>
+                <span>Action Items</span>
               </CardTitle>
-              <CardDescription>Your active course enrollments</CardDescription>
+              <CardDescription>Your upcoming tasks and actions</CardDescription>
             </CardHeader>
             <CardContent className="p-6">
-              <div className="space-y-5">
+              <div className="space-y-4">
                 {/* Debug Info */}
                 <div className="mb-4 p-2 border border-yellow-200 bg-yellow-50 rounded-md">
                   <p className="text-xs text-muted-foreground">
                     <strong>Debug Info:</strong><br/>
-                    Found {enrollments?.length || 0} total enrollments,  
-                    {enrollments?.filter(e => e.type === 'course').length || 0} course enrollments,
-                    {enrollments?.filter(e => e.type === 'webinar').length || 0} webinar enrollments<br/>
-                    
-                    <strong>Course enrollments:</strong>{" "}
-                    {enrollments?.filter(e => e.type === 'course')
-                      .map(e => `Course ID: ${(e as any).courseId}`)
-                      .join(', ') || 'None'}
-                    <br/>
-                    
-                    <strong>Learning path components:</strong><br/>
-                    Courses: {userComponents?.courses?.map(c => c.id).join(', ') || 'None'}<br/>
-                    All courses from API: {allCourses?.data?.map(c => c.id).join(', ') || 'None'}
+                    Found {allNotesData?.data?.length || 0} total notes,
+                    {allNotesData?.data?.filter(note => 
+                      note.noteType === 'action_item' || note.isAction
+                    ).length || 0} action items
                   </p>
                 </div>
                 
-                {enrollments && enrollments.some(e => e.type === 'course') ? (
+                {allNotesData?.data && allNotesData.data.some(note => note.noteType === 'action_item' || note.isAction) ? (
                   <div className="space-y-4">
-                    {/* Process unique course enrollments by courseId (to remove duplicates) */}
-                    {Object.values(
-                      // Group enrollments by courseId to remove duplicates
-                      enrollments
-                        .filter(enrollment => enrollment.type === 'course')
-                        .reduce((acc, curr) => {
-                          const courseEnrollment = curr as (CourseEnrollment & { type: 'course' });
-                          // If we already have this course ID, keep only the newest one (highest ID)
-                          if (!acc[courseEnrollment.courseId] || 
-                              acc[courseEnrollment.courseId].id < courseEnrollment.id) {
-                            acc[courseEnrollment.courseId] = courseEnrollment;
-                          }
-                          return acc;
-                        }, {} as Record<number, CourseEnrollment & { type: 'course' }>)
-                    ).map(courseEnrollment => {
-                        // If we have course in userComponents or allCourses, use it, otherwise fetch it directly
-                        const courseFromComponents = userComponents?.courses?.find(c => c.id === courseEnrollment.courseId);
-                        const courseFromAllCourses = allCourses?.data?.find(c => c.id === courseEnrollment.courseId);
-                        
-                        // Use whichever course data is available
-                        const course = courseFromComponents || courseFromAllCourses;
-                        
-                        // Get course title from course data, or use a placeholder with the course ID
-                        // For better display, we'll make an API call if needed to get the real course title
-                        const courseTitle = course?.title || `Course ${courseEnrollment.courseId}`;
-                        
-                        // Log for debugging
-                        console.log("Rendering course enrollment:", courseEnrollment);
+                    {allNotesData.data
+                      .filter(note => note.noteType === 'action_item' || note.isAction)
+                      .sort((a, b) => {
+                        // Sort by due date (if available) then by timestamp
+                        if (a.actionDueDate && b.actionDueDate) {
+                          return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
+                        } else if (a.actionDueDate) {
+                          return -1; // a has due date, b doesn't
+                        } else if (b.actionDueDate) {
+                          return 1; // b has due date, a doesn't
+                        } else {
+                          return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+                        }
+                      })
+                      .slice(0, 5) // Show only the 5 most recent/urgent action items
+                      .map(note => {
+                        const dueDate = note.actionDueDate ? new Date(note.actionDueDate) : null;
+                        const isPastDue = dueDate && dueDate < new Date();
+                        const isToday = dueDate && dueDate.toDateString() === new Date().toDateString();
                         
                         return (
-                          <div key={courseEnrollment.id} className="bg-white p-4 rounded-lg border border-primary/5 hover:shadow-md transition-shadow">
-                            <div className="flex justify-between items-start mb-3">
-                              <Link
-                                to={`/courses/${courseEnrollment.courseId}`}
-                                className="hover:text-primary transition-colors font-medium text-base"
-                              >
-                                {courseTitle}
-                              </Link>
-                              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">
-                                {courseEnrollment.progress || 0}%
-                              </Badge>
-                            </div>
-                            <div className="text-xs text-muted-foreground mb-2">
-                              Course ID: {courseEnrollment.courseId}
-                            </div>
-                            <div className="space-y-2">
-                              <Progress
-                                value={courseEnrollment.progress || 0}
-                                className="h-2 bg-primary/10"
+                          <div 
+                            key={note.id} 
+                            className={`bg-white p-4 rounded-lg border ${
+                              note.actionCompleted 
+                                ? 'border-green-100' 
+                                : isPastDue 
+                                ? 'border-red-100' 
+                                : isToday 
+                                ? 'border-yellow-100' 
+                                : 'border-primary/5'
+                            } hover:shadow-md transition-shadow`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <Checkbox 
+                                id={`action-${note.id}`}
+                                checked={note.actionCompleted}
+                                onCheckedChange={(checked) => {
+                                  toggleActionCompleteMutation.mutate({
+                                    id: note.id,
+                                    completed: !!checked
+                                  });
+                                }}
+                                className={`mt-1 ${note.actionCompleted ? 'bg-green-500' : ''}`}
                               />
-                              <div className="flex justify-between text-xs text-muted-foreground">
-                                <span>Progress</span>
-                                <span>{course?.difficulty || 'Intermediate'}</span>
+                              <div className="flex-1">
+                                <div className="flex justify-between items-start">
+                                  <label 
+                                    htmlFor={`action-${note.id}`}
+                                    className={`font-medium ${note.actionCompleted ? 'line-through text-muted-foreground' : ''}`}
+                                  >
+                                    {note.content}
+                                  </label>
+                                  {isPastDue && !note.actionCompleted && (
+                                    <Badge variant="outline" className="bg-red-50 text-red-500 border-red-100">
+                                      Overdue
+                                    </Badge>
+                                  )}
+                                  {isToday && !note.actionCompleted && !isPastDue && (
+                                    <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-100">
+                                      Today
+                                    </Badge>
+                                  )}
+                                </div>
+                                
+                                {note.session && (
+                                  <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                                    <MessageSquare className="h-3 w-3" />
+                                    <span>{note.session.topic || 'Coaching Session'}</span>
+                                  </div>
+                                )}
+                                
+                                {dueDate && (
+                                  <div className={`text-xs mt-1 flex items-center gap-1 ${
+                                    isPastDue && !note.actionCompleted ? 'text-red-500' : 'text-muted-foreground'
+                                  }`}>
+                                    <Calendar className="h-3 w-3" />
+                                    <span>Due: {dueDate.toLocaleDateString()}</span>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </div>
                         );
                       })
                     }
+                    
+                    <div className="flex justify-end">
+                      <Button asChild variant="outline" size="sm" className="text-xs">
+                        <Link to="/coaching/notes-and-actions" className="flex items-center gap-1">
+                          <ExternalLink className="h-3 w-3" />
+                          <span>View All Actions</span>
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <div className="text-center py-8">
                     <div className="bg-primary/5 inline-flex items-center justify-center p-3 rounded-full mb-3">
-                      <BookOpen className="h-6 w-6 text-primary/70" />
+                      <CheckSquare className="h-6 w-6 text-primary/70" />
                     </div>
-                    <p className="text-muted-foreground">No courses currently assigned</p>
-                    <Button asChild variant="link" className="mt-2">
-                      <Link to="/courses">Browse available courses</Link>
+                    <h3 className="text-lg font-medium mb-1">No Action Items</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      You don't have any pending action items from your coaching sessions
+                    </p>
+                    <Button asChild variant="outline" size="sm">
+                      <Link to="/coaching/find-coach" className="flex items-center gap-2">
+                        <UserIcon className="h-4 w-4" />
+                        <span>Find a Coach</span>
+                      </Link>
                     </Button>
                   </div>
                 )}
