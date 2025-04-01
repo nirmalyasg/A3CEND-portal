@@ -221,6 +221,11 @@ const getNavigationConfig = (user: any): NavSection[] => {
     navSections.push(contentManagementSection, peopleSection, configSection);
   }
   
+  // Ensure dashboard section is always included
+  if (!navSections.some(section => section.id === 'dashboard')) {
+    navSections.unshift(dashboardSection);
+  }
+  
   // Filter out admin-only items for non-admin users, and filter coach-only items for non-coaches
   return navSections.map(section => {
     if (!isAdmin && section.adminOnly) {
@@ -461,6 +466,9 @@ export default function DashboardLayout({
   
   // Determine active section based on current path
   const getActiveSectionFromPath = (pathname: string): string => {
+    // Special handling for root path - always assign to dashboard
+    if (pathname === '/' || pathname === '') return "dashboard";
+    
     // Safeguard against undefined path
     if (!pathname) return "dashboard";
     
@@ -487,12 +495,21 @@ export default function DashboardLayout({
   };
   
   // If initialActiveSection is provided, use it; otherwise, determine from the path
-  const [activeSection, setActiveSection] = useState(
-    initialActiveSection || getActiveSectionFromPath(location.pathname)
-  );
+  const [activeSection, setActiveSection] = useState(() => {
+    // Always default to dashboard section if at root path
+    if (location.pathname === '/' || initialActiveSection === 'dashboard') {
+      return 'dashboard';
+    }
+    return initialActiveSection || getActiveSectionFromPath(location.pathname);
+  });
   
   // Update active section when route changes
   useEffect(() => {
+    // Special handling for root path - always set to dashboard
+    if (location.pathname === '/') {
+      setActiveSection('dashboard');
+      return;
+    }
     setActiveSection(getActiveSectionFromPath(location.pathname));
   }, [location]);
   
@@ -506,7 +523,14 @@ export default function DashboardLayout({
   };
   
   // Get current active section
-  const currentSection = navSections.find(section => section.id === activeSection);
+  // If activeSection is 'dashboard', ensure we're showing the dashboard section
+  // This is a safeguard in case the dashboard section was filtered out
+  let currentSection;
+  if (activeSection === 'dashboard') {
+    currentSection = navSections.find(section => section.id === 'dashboard') || dashboardSection;
+  } else {
+    currentSection = navSections.find(section => section.id === activeSection);
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-[#FF8BA8]/5 to-white">
