@@ -2468,6 +2468,10 @@ export function registerRoutes(app: Express): Server {
     try {
       console.log("⭐ DOCUMENT UPLOAD: Received upload request for course content");
       
+      // Check for skipSummary parameter
+      const skipSummary = req.query.skipSummary === 'true';
+      console.log(`🔄 DOCUMENT UPLOAD: Skip summary generation? ${skipSummary ? 'Yes' : 'No'}`);
+      
       // Input validation
       const courseId = parseInt(req.params.courseId);
       if (isNaN(courseId)) {
@@ -2688,43 +2692,68 @@ export function registerRoutes(app: Express): Server {
         // Import it here to avoid circular dependencies
         const { documentProcessor } = await import('./services/document-processor');
         
-        // Schedule background processing whether the initial summary exists or not
-        // This ensures we use our robust document processing pipeline
-        console.log('Scheduling document processing with the improved processor...');
-        setTimeout(async () => {
-          try {
-            console.log(`Background process: Processing document for content ID ${uploadedContent.id}`);
-            
-            // Create a processing request with all the needed information
-            const processingRequest = {
-              fileKey,
-              contentId: uploadedContent.id,
-              courseId: courseId,
-              title: title.trim(),
-              metadata: {
-                mimeType: fileMimeType,
-                fileName: file.name,
-                fileSize: file.size,
-                uploadDate: new Date().toISOString()
+        // Process the document if skipSummary is false, otherwise just mark as pending
+        if (skipSummary) {
+          console.log(`⏩ DOCUMENT UPLOAD: Skipping summary generation as requested`);
+          
+          // Update the content status to 'pending' to indicate it needs processing later
+          await storage.updateCourseContent(uploadedContent.id, {
+            status: 'pending',
+            error: null
+          });
+          
+          console.log(`✅ Content ${uploadedContent.id} marked as pending for summary generation`);
+        } else {
+          // Schedule background processing with the improved processor
+          console.log('Scheduling document processing with the improved processor...');
+          setTimeout(async () => {
+            try {
+              console.log(`Background process: Processing document for content ID ${uploadedContent.id}`);
+              
+              // Create a processing request with all the needed information
+              const processingRequest = {
+                fileKey,
+                contentId: uploadedContent.id,
+                courseId: courseId,
+                title: title.trim(),
+                contentType: fileMimeType.split('/')[0],
+                metadata: {
+                  mimeType: fileMimeType,
+                  fileName: uploadedFile.name,
+                  fileSize: uploadedFile.size,
+                  uploadDate: new Date().toISOString()
+                }
+              };
+              
+              // Process the document using our improved processor
+              const processingResult = await documentProcessor.processDocument(processingRequest);
+              
+              if (processingResult.success) {
+                console.log(`✅ Background process: Content ${uploadedContent.id} successfully processed`, {
+                  hasSummary: processingResult.metadata?.hasSummary,
+                  processingTime: processingResult.metadata?.processingTime,
+                  contentLength: processingResult.metadata?.contentLength
+                });
+              } else {
+                console.error(`❌ Document processing failed:`, processingResult.error);
+                
+                // Update content status to 'error'
+                await storage.updateCourseContent(uploadedContent.id, { 
+                  status: 'error',
+                  error: processingResult.error
+                });
               }
-            };
-            
-            // Process the document using our improved processor
-            const processingResult = await documentProcessor.processDocument(processingRequest);
-            
-            if (processingResult.success) {
-              console.log(`✅ Background process: Content ${uploadedContent.id} successfully processed`, {
-                hasSummary: processingResult.metadata.hasSummary,
-                processingTime: processingResult.metadata.processingTime,
-                contentLength: processingResult.metadata.contentLength
+            } catch (backgroundError) {
+              console.error('Error in background document processing:', backgroundError);
+              
+              // Update content status to 'error'
+              await storage.updateCourseContent(uploadedContent.id, { 
+                status: 'error', 
+                error: backgroundError instanceof Error ? backgroundError.message : "Document processing failed"
               });
-            } else {
-              console.error(`❌ Document processing failed:`, processingResult.error);
             }
-          } catch (backgroundError) {
-            console.error('Error in background document processing:', backgroundError);
-          }
-        }, 100); // Short timeout to let the response complete first
+          }, 100); // Short timeout to let the response complete first
+        }
 
         console.log('Debug - Upload successful:', uploadedContent);
 
@@ -3770,6 +3799,111 @@ export function registerRoutes(app: Express): Server {
         success: false,
         message: "Failed to check permissions",
         error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Generate summary for existing content
+  app.post("/api/content/:contentId/generate-summary", async (req, res) => {
+    try {
+      const contentId = parseInt(req.params.contentId);
+      
+      // Validate content ID
+      if (isNaN(contentId)) {
+        return res.status(400).json({ success: false, message: "Invalid content ID" });
+      }
+      
+      console.log(`🔄 Generating summary for content ID ${contentId}`);
+      
+      // Get content details
+      const content = await storage.getCourseContentById(contentId);
+      
+      if (!content) {
+        return res.status(404).json({ success: false, message: "Content not found" });
+      }
+      
+      if (!content.fileKey) {
+        return res.status(400).json({ success: false, message: "Content has no associated file" });
+      }
+      
+      // Update content status to 'processing'
+      await storage.updateCourseContent(contentId, { 
+        status: 'processing',
+        error: null // Clear any previous errors
+      });
+      
+      // Import document processor dynamically to avoid circular dependencies
+      try {
+        const { documentProcessor } = await import('./services/document-processor');
+        
+        // Start background processing
+        setTimeout(async () => {
+          try {
+            console.log(`🔄 Background: Processing document ${contentId}`);
+            
+            // Create a processing request with all required information
+            const processingRequest = {
+              fileKey: content.fileKey,
+              contentId: content.id,
+              courseId: content.courseId,
+              title: content.title,
+              contentType: content.contentType
+            };
+            
+            // Process the document
+            const processingResult = await documentProcessor.processDocument(processingRequest);
+            
+            if (processingResult.success) {
+              console.log(`✅ Background: Document ${contentId} processed successfully:`, {
+                hasSummary: processingResult.metadata?.hasSummary,
+                processingTime: processingResult.metadata?.processingTime,
+                contentLength: processingResult.metadata?.contentLength
+              });
+            } else {
+              console.error(`❌ Background: Document ${contentId} processing failed:`, processingResult.error);
+              
+              // Update content status to 'error'
+              await storage.updateCourseContent(contentId, { 
+                status: 'error',
+                error: processingResult.error
+              });
+            }
+          } catch (procError) {
+            console.error(`❌ Background: Failed to process document ${contentId}:`, procError);
+            // Update content status to 'error'
+            await storage.updateCourseContent(contentId, { 
+              status: 'error',
+              error: procError instanceof Error ? procError.message : "Document processing failed"
+            });
+          }
+        }, 100); // Short delay to return response quickly
+        
+        // Return success immediately, processing continues in the background
+        return res.status(200).json({ 
+          success: true, 
+          message: "Summary generation started", 
+          contentId,
+          courseId: content.courseId
+        });
+      } catch (importError) {
+        console.error('❌ Failed to import document processor:', importError);
+        
+        // Update content status to 'error'
+        await storage.updateCourseContent(contentId, { 
+          status: 'error',
+          error: importError instanceof Error ? importError.message : "Failed to load document processor"
+        });
+        
+        return res.status(500).json({ 
+          success: false, 
+          message: "Failed to initiate summary generation"
+        });
+      }
+    } catch (error) {
+      console.error('Error generating summary:', error);
+      return res.status(500).json({ 
+        success: false, 
+        message: error instanceof Error ? error.message : "Failed to generate summary" 
       });
     }
   });

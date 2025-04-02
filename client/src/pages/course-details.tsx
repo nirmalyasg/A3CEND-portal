@@ -21,7 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Brain, Settings, Upload, Loader2, Send, ArrowLeft, BookOpen,
-  Clock, BarChart, Edit, File, LinkIcon, Video, Music,
+  Clock, BarChart, Edit, File, FileText, LinkIcon, Video, Music,
   Lightbulb, CalendarCheck, Users, BookMarked, AlertCircle,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -342,6 +342,10 @@ const StatCard = ({ icon: Icon, title, value }: { icon: any, title: string, valu
 
 
 const ContentItem = ({ content }: { content: CourseContent }) => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  
   // Enhanced debug logging for content
   console.log('📄 CONTENT_DISPLAY: ContentItem rendering:', {
     id: content.id,
@@ -374,6 +378,47 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
     status: content.status || 'unknown',
     error: content.error || 'none'
   });
+  
+  // Function to trigger summary generation
+  const generateSummary = async () => {
+    try {
+      setIsGeneratingSummary(true);
+      console.log('🔄 Generating summary for content:', content.id);
+      
+      const response = await fetch(`/api/content/${content.id}/generate-summary`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to generate summary');
+      }
+      
+      const data = await response.json();
+      
+      toast({
+        title: 'Summary generation started',
+        description: 'Summary generation is in progress. This may take a minute.',
+        variant: 'default',
+      });
+      
+      // Refresh the content data to show updated status
+      queryClient.invalidateQueries({ queryKey: [`/api/courses/${data.courseId}/content`] });
+    } catch (error) {
+      console.error('Error generating summary:', error);
+      toast({
+        title: 'Summary generation failed',
+        description: error.message || 'Failed to generate summary',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsGeneratingSummary(false);
+    }
+  };
   
   const getIcon = () => {
     switch (content.contentType) {
@@ -451,27 +496,52 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
           </div>
         )}
         
-        {content.url ? (
-          <a
-            href={content.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
-          >
-            Access Content
-            <LinkIcon className="ml-1 h-3 w-3" />
-          </a>
-        ) : content.fileKey && (
-          <a
-            href={`/api/content/${content.fileKey}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
-          >
-            Download Content
-            <File className="ml-1 h-3 w-3" />
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-4 mt-2">
+          {content.url ? (
+            <a
+              href={content.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+            >
+              Access Content
+              <LinkIcon className="ml-1 h-3 w-3" />
+            </a>
+          ) : content.fileKey && (
+            <a
+              href={`/api/content/${content.fileKey}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+            >
+              Download Content
+              <File className="ml-1 h-3 w-3" />
+            </a>
+          )}
+          
+          {/* Generate Summary button - show only if no summary exists and not currently processing */}
+          {!content.summary && !content.metadata?.summary && content.status !== 'processing' && content.fileKey && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={generateSummary}
+              disabled={isGeneratingSummary}
+              className="h-7 text-xs"
+            >
+              {isGeneratingSummary ? (
+                <>
+                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <FileText className="mr-1 h-3 w-3" />
+                  Generate Summary
+                </>
+              )}
+            </Button>
+          )}
+        </div>
       </div>
       {content.isRequired && (
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
@@ -663,6 +733,7 @@ const CourseChat = ({ course }: { course: Course }) => {
 const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
+  const [skipSummary, setSkipSummary] = useState(true); // Default to skip summary generation during upload
   const queryClient = useQueryClient();
 
   const allowedFileTypes = [
@@ -689,12 +760,16 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       setIsUploading(true);
       try {
         console.log("⬆️ UPLOAD: Starting fetch request to upload content");
+        console.log("⬆️ UPLOAD: Skip summary generation:", skipSummary);
         
         // Add a timeout to prevent hanging requests
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
         
-        const response = await fetch(`/api/courses/${courseId}/content`, {
+        // Append skipSummary flag to the URL as a query parameter
+        const url = `/api/courses/${courseId}/content${skipSummary ? '?skipSummary=true' : ''}`;
+        
+        const response = await fetch(url, {
           method: "POST",
           credentials: 'include',
           body: data,
@@ -735,11 +810,18 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
     },
     onSuccess: (data) => {
       console.log("⬆️ UPLOAD: Upload successful, data:", data);
+      
+      let description = data.message || "Your content is now available";
+      if (skipSummary && data.data?.id) {
+        description += ". Click 'Generate Summary' once it appears in the list.";
+      }
+      
       toast({
         title: "Content uploaded successfully",
-        description: data.message || "Your content is now available",
+        description: description,
         variant: "default"
       });
+      
       form.reset();
       onUploadSuccess();
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
@@ -761,6 +843,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         description: data.description,
         category: data.category,
         isRequired: data.isRequired,
+        skipSummary: skipSummary,
         fileInfo: data.file ? {
           name: data.file.name,
           type: data.file.type,
@@ -910,6 +993,26 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
               </FormItem>
             )}
           />
+          
+          {/* Option to skip summary generation */}
+          <div className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+            <Checkbox
+              checked={skipSummary}
+              onCheckedChange={(checked) => setSkipSummary(!!checked)}
+              id="skipSummary"
+            />
+            <div className="space-y-1 leading-none">
+              <label
+                htmlFor="skipSummary"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              >
+                Two-step Upload Process
+              </label>
+              <p className="text-sm text-muted-foreground">
+                Upload the document first, then generate the summary later (recommended for large files)
+              </p>
+            </div>
+          </div>
           <DialogFooter>
             <Button
               type="submit"
