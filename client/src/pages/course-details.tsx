@@ -140,6 +140,22 @@ const CourseDetailsPage = () => {
     queryKey: [`/api/courses/${courseId}/content`],
     enabled: !!courseId
   });
+  
+  // Log content details for debugging
+  useEffect(() => {
+    if (courseContent) {
+      console.log('Course content loaded:', {
+        courseId,
+        contentCount: courseContent.length || 0,
+        contents: courseContent.map(item => ({
+          id: item.id,
+          title: item.title,
+          hasSummary: !!item.metadata?.summary,
+          hasFileKey: !!item.fileKey
+        }))
+      });
+    }
+  }, [courseId, courseContent]);
 
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],

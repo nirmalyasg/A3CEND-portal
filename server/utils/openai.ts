@@ -869,12 +869,13 @@ export async function analyzeSkillGaps(
  * @returns A concise summary of the course content
  */
 export async function summarizeCourseContent(text: string): Promise<string> {
-  const MAX_RETRY_ATTEMPTS = 2;
+  const MAX_RETRY_ATTEMPTS = 3;  // Increased from 2 to 3 for better reliability
+  const EXPONENTIAL_BACKOFF_BASE = 1500; // Base time in ms for exponential backoff
   
   try {
     console.log('📝 OPENAI_SUMMARY: Starting document summarization process');
     
-    // Validate OpenAI setup
+    // Validate OpenAI setup with more detailed logging
     if (!openaiKeyValid) {
       console.error('❌ OPENAI_SUMMARY: OpenAI API key validation failed! Cannot generate summary.');
       return "Summary not available due to configuration issues.";
@@ -885,11 +886,18 @@ export async function summarizeCourseContent(text: string): Promise<string> {
       console.error('❌ OPENAI_SUMMARY: API key not available! Cannot generate summary.');
       return "Summary not available due to configuration issues.";
     }
+
+    console.log(`✅ OPENAI_SUMMARY: OpenAI API key validation passed. Key length: ${process.env.OPENAI_API_KEY.length}`);
     
-    // Verify text content
+    // Verify text content with improved checks
     if (!text) {
       console.error('❌ OPENAI_SUMMARY: Text is null or undefined');
       return "No content available to summarize.";
+    }
+    
+    if (typeof text !== 'string') {
+      console.error(`❌ OPENAI_SUMMARY: Invalid text type: ${typeof text}`);
+      return "Invalid content format for summarization.";
     }
     
     if (text.length < 10) {
@@ -922,21 +930,32 @@ export async function summarizeCourseContent(text: string): Promise<string> {
     });
     
     if (text.length <= MAX_CHUNK_SIZE * 1.5) {
-      // For smaller documents, summarize directly with retry logic
+      // For smaller documents, summarize directly with enhanced retry logic
       console.log(`🔍 OPENAI_SUMMARY: Document small enough for direct summarization (length: ${text.length})`);
       
       let lastError;
       for (let attempt = 0; attempt <= MAX_RETRY_ATTEMPTS; attempt++) {
         try {
+          // Add a small delay between attempts to prevent API rate issues
+          if (attempt > 0) {
+            // Use exponential backoff with jitter for better retry distribution
+            const baseWaitTime = EXPONENTIAL_BACKOFF_BASE * Math.pow(2, attempt - 1);
+            const jitter = Math.random() * 500; // Add up to 500ms of random jitter
+            const waitTime = baseWaitTime + jitter;
+            
+            console.log(`⏱️ OPENAI_SUMMARY: Waiting ${Math.round(waitTime)}ms before retry ${attempt + 1}/${MAX_RETRY_ATTEMPTS + 1}`);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+          }
+          
+          console.log(`🔄 OPENAI_SUMMARY: Starting direct summarization attempt ${attempt + 1}/${MAX_RETRY_ATTEMPTS + 1}`);
           const summary = await generateSummaryFromText(text);
+          
           console.log(`✅ OPENAI_SUMMARY: Direct summarization complete on attempt ${attempt + 1}. Summary length: ${summary.length}`);
           return summary;
         } catch (err) {
           lastError = err;
           if (attempt < MAX_RETRY_ATTEMPTS) {
-            const waitTime = 1500 * (attempt + 1);
-            console.warn(`⚠️ OPENAI_SUMMARY: Summary attempt ${attempt + 1} failed, retrying in ${waitTime}ms...`, err);
-            await new Promise(resolve => setTimeout(resolve, waitTime));
+            console.warn(`⚠️ OPENAI_SUMMARY: Summary attempt ${attempt + 1} failed, will retry...`, err);
           }
         }
       }
@@ -983,15 +1002,27 @@ export async function summarizeCourseContent(text: string): Promise<string> {
             const chunkNumber = i + index + 1;
             console.log(`🔍 OPENAI_SUMMARY: Processing chunk ${chunkNumber}/${chunks.length} (length: ${chunk.length})`);
             
-            // Add retry logic for each chunk
+            // Add retry logic for each chunk with exponential backoff
             for (let attempt = 0; attempt <= MAX_RETRY_ATTEMPTS; attempt++) {
               try {
-                return await generateSummaryFromText(chunk, true);
+                // Add a small delay between attempts to prevent API rate issues
+                if (attempt > 0) {
+                  // Use exponential backoff with jitter for better retry distribution
+                  const baseWaitTime = EXPONENTIAL_BACKOFF_BASE * Math.pow(1.5, attempt - 1);
+                  const jitter = Math.random() * 300; // Add up to 300ms of random jitter
+                  const waitTime = baseWaitTime + jitter;
+                  
+                  console.log(`⏱️ OPENAI_SUMMARY: Chunk ${chunkNumber} - Waiting ${Math.round(waitTime)}ms before retry ${attempt + 1}/${MAX_RETRY_ATTEMPTS + 1}`);
+                  await new Promise(resolve => setTimeout(resolve, waitTime));
+                }
+                
+                console.log(`🔄 OPENAI_SUMMARY: Starting chunk ${chunkNumber} summarization attempt ${attempt + 1}/${MAX_RETRY_ATTEMPTS + 1}`);
+                const result = await generateSummaryFromText(chunk, true);
+                console.log(`✅ OPENAI_SUMMARY: Chunk ${chunkNumber} summarization complete on attempt ${attempt + 1}.`);
+                return result;
               } catch (err) {
                 if (attempt < MAX_RETRY_ATTEMPTS) {
-                  const waitTime = 1500 * (attempt + 1);
-                  console.warn(`⚠️ OPENAI_SUMMARY: Chunk ${chunkNumber} attempt ${attempt + 1} failed, retrying in ${waitTime}ms...`, err);
-                  await new Promise(resolve => setTimeout(resolve, waitTime));
+                  console.warn(`⚠️ OPENAI_SUMMARY: Chunk ${chunkNumber} attempt ${attempt + 1} failed, will retry...`, err);
                 } else {
                   console.error(`❌ OPENAI_SUMMARY: All attempts for chunk ${chunkNumber} failed`);
                   failedChunks++;
@@ -1022,19 +1053,30 @@ export async function summarizeCourseContent(text: string): Promise<string> {
         failedChunks
       });
       
-      // Add retry logic for final summary
+      // Add enhanced retry logic for final summary with exponential backoff
       let lastFinalError;
       for (let attempt = 0; attempt <= MAX_RETRY_ATTEMPTS; attempt++) {
         try {
+          // Add a small delay between attempts to prevent API rate issues
+          if (attempt > 0) {
+            // Use exponential backoff with jitter for better retry distribution
+            // Use a higher base value for final summary since it's more important
+            const baseWaitTime = EXPONENTIAL_BACKOFF_BASE * 1.5 * Math.pow(2, attempt - 1);
+            const jitter = Math.random() * 700; // Add up to 700ms of random jitter
+            const waitTime = baseWaitTime + jitter;
+            
+            console.log(`⏱️ OPENAI_SUMMARY: Final Summary - Waiting ${Math.round(waitTime)}ms before retry ${attempt + 1}/${MAX_RETRY_ATTEMPTS + 1}`);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+          }
+          
+          console.log(`🔄 OPENAI_SUMMARY: Starting final summary generation attempt ${attempt + 1}/${MAX_RETRY_ATTEMPTS + 1}`);
           const finalSummary = await generateSummaryFromText(combinedChunkSummary);
           console.log(`✅ OPENAI_SUMMARY: Final summary generation complete on attempt ${attempt + 1}. Summary length: ${finalSummary.length}`);
           return finalSummary;
         } catch (err) {
           lastFinalError = err;
           if (attempt < MAX_RETRY_ATTEMPTS) {
-            const waitTime = 2000 * (attempt + 1);
-            console.warn(`⚠️ OPENAI_SUMMARY: Final summary attempt ${attempt + 1} failed, retrying in ${waitTime}ms...`, err);
-            await new Promise(resolve => setTimeout(resolve, waitTime));
+            console.warn(`⚠️ OPENAI_SUMMARY: Final summary attempt ${attempt + 1} failed, will retry with backoff...`, err);
           }
         }
       }

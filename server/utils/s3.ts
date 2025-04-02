@@ -293,28 +293,32 @@ export async function uploadFileToS3WithMeta(
 
 // Get file content from S3 with enhanced logging
 export async function getFileContentFromS3(fileKey: string): Promise<string | Buffer> {
-  console.log('🔍 S3_RETRIEVE: Starting file content retrieval for:', fileKey);
+  // Track document retrieval time for analytics
+  const startTime = Date.now();
   
-  // Check if OpenAI API key is configured
+  console.log(`📄 S3_RETRIEVE: Retrieving file content for: ${fileKey}`);
+  
+  // Verify we have all necessary configurations
   if (!process.env.OPENAI_API_KEY) {
     console.error('⚠️ S3_RETRIEVE: OPENAI_API_KEY is not configured! This will affect document summarization.');
   } else {
     console.log('✅ S3_RETRIEVE: OPENAI_API_KEY is configured.');
   }
   
+  // Validate input
+  if (!fileKey) {
+    console.error('❌ S3_RETRIEVE: Empty file key provided');
+    throw new Error('Empty file key provided to getFileContentFromS3');
+  }
+  
   if (!BUCKET_NAME) {
-    console.warn('⚠️ S3_RETRIEVE: S3_BUCKET_NAME environment variable is not properly configured. Using placeholder content.');
-    
-    // For assessment documents, return a dummy PDF buffer
-    if (fileKey.includes('/assessment/')) {
-      // Return an empty buffer for downstream processing to handle
-      console.log('⚠️ S3_RETRIEVE: Returning placeholder buffer for assessment document');
-      return Buffer.from('Placeholder for assessment document');
-    }
-    
-    // For default fallback
-    console.log('⚠️ S3_RETRIEVE: Returning placeholder text content');
-    return "This is placeholder content since S3 is not configured.";
+    console.error('❌ S3_RETRIEVE: S3_BUCKET_NAME environment variable is not properly configured.');
+    throw new Error('S3 bucket not configured. Please set up AWS credentials and bucket name.');
+  }
+  
+  if (!s3ClientConfig.credentials.accessKeyId || !s3ClientConfig.credentials.secretAccessKey) {
+    console.error('❌ S3_RETRIEVE: Missing AWS credentials for S3 access');
+    throw new Error('Missing AWS credentials for S3 access. Please configure AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.');
   }
 
   try {
@@ -379,14 +383,16 @@ export async function getFileContentFromS3(fileKey: string): Promise<string | Bu
       stream.on('end', async () => {
         try {
           const fullBuffer = Buffer.concat(chunks);
-          console.log('[S3] Total buffer size:', fullBuffer.length);
+          const downloadTime = Date.now() - startTime;
+          console.log('[S3] Total buffer size:', fullBuffer.length, `(Downloaded in ${downloadTime}ms)`);
 
           if (fullBuffer.length === 0) {
-            throw new Error('Received empty buffer from S3');
+            console.error('[S3] Empty buffer received from S3');
+            throw new Error('Received empty buffer from S3. The file may be corrupt or empty.');
           }
 
           const contentType = response.ContentType?.toLowerCase() || '';
-          console.log('[S3] Processing content type:', contentType);
+          console.log('[S3] Processing content type:', contentType, 'for file:', cleanFileKey);
 
           // For PDFs, use pdf-parse if requested via file extension or content type
           if (contentType.includes('pdf') || cleanFileKey.toLowerCase().endsWith('.pdf')) {
@@ -397,24 +403,54 @@ export async function getFileContentFromS3(fileKey: string): Promise<string | Bu
               return fullBuffer; 
             }
             
-            console.log('[S3] Starting PDF processing...');
+            console.log('[S3] Starting PDF processing for file:', cleanFileKey);
+            const pdfStartTime = Date.now();
             try {
               // Import dynamically to avoid issues
               const pdfParse = await import('pdf-parse/lib/pdf-parse.js');
-              const data = await pdfParse.default(fullBuffer);
+              
+              // Process with timeouts and error handling
+              const pdfParsePromise = pdfParse.default(fullBuffer);
+              
+              // Set a timeout for PDF parsing (30 seconds max)
+              const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => reject(new Error('PDF parsing timed out after 30 seconds')), 30000);
+              });
+              
+              // Race between parsing and timeout
+              const data = await Promise.race([pdfParsePromise, timeoutPromise]) as any;
+              
+              const processingTime = Date.now() - pdfStartTime;
               console.log('[S3] PDF processing complete:', {
                 pages: data.numpages,
-                textLength: data.text?.length || 0
+                textLength: data.text?.length || 0,
+                processingTimeMs: processingTime,
+                fileKey: cleanFileKey
               });
 
               if (!data.text || data.text.length === 0) {
-                console.warn('[S3] No text extracted from PDF - returning raw buffer');
+                console.warn('[S3] No text extracted from PDF - may be image-based or encrypted');
                 return fullBuffer;
               }
-
+              
+              // Return extracted text for processing
               return data.text;
             } catch (pdfError: any) {
-              console.error('[S3] PDF parsing error:', pdfError);
+              const errorTime = Date.now() - pdfStartTime;
+              console.error('[S3] PDF parsing error:', {
+                error: pdfError.message || 'Unknown PDF parsing error',
+                fileKey: cleanFileKey,
+                timeSpentMs: errorTime,
+                bufferSize: fullBuffer.length
+              });
+              
+              // Provide more specific error information
+              if (pdfError.message?.includes('file is encrypted')) {
+                console.warn('[S3] Cannot extract text from password-protected PDF');
+              } else if (pdfError.message?.includes('timed out')) {
+                console.warn('[S3] PDF processing timed out - file may be too large or complex');
+              }
+              
               console.log('[S3] Returning raw buffer due to PDF parsing error');
               // Return the buffer if parsing fails, let the route handler decide what to do
               return fullBuffer;

@@ -216,6 +216,9 @@ export const courseContent = pgTable("course_content", {
     thumbnailUrl?: string;
     order?: number;
     summary?: string;
+    summaryGeneratedAt?: string;   // ISO timestamp when summary was generated
+    textProcessed?: number;        // Size of text processed for summary
+    lastUpdated?: string;          // ISO timestamp of last metadata update
     keyPoints?: string[];
     estimatedReadingTime?: number;
     relevanceScore?: number;
@@ -223,6 +226,8 @@ export const courseContent = pgTable("course_content", {
       analysis: string;
       recommendations: string[];
     };
+    summaryError?: string;         // Error message if summary generation failed
+    summaryErrorTime?: string;     // Timestamp when summary error occurred
   }>(),
   isRequired: boolean("is_required").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),

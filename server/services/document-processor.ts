@@ -36,19 +36,58 @@ export class DocumentProcessor {
   async processDocument(request: DocumentProcessingRequest): Promise<ProcessingResult> {
     const startTime = Date.now();
     try {
-      console.log(`Starting document processing for ${request.fileKey}`);
+      console.log(`📄 Starting document processing for ${request.fileKey}`);
+
+      // Validate request parameters
+      if (!request.fileKey) {
+        console.error('❌ Missing required parameter: fileKey');
+        return {
+          success: false,
+          error: 'Missing required parameter: fileKey'
+        };
+      }
+
+      if (!request.courseId || !request.contentId) {
+        console.error(`❌ Missing required parameters: courseId=${request.courseId}, contentId=${request.contentId}`);
+        return {
+          success: false,
+          error: 'Missing required parameters: courseId or contentId'
+        };
+      }
 
       // 1. Validate the course exists
+      console.log(`🔍 Verifying course ${request.courseId} exists`);
       const course = await storage.getCourse(request.courseId);
       if (!course) {
+        console.error(`❌ Course ${request.courseId} not found`);
         throw new Error(`Course ${request.courseId} not found`);
       }
+      
+      console.log(`✅ Course ${request.courseId} found: "${course.title}"`);
+      
 
       // 2. Extract content from S3
       console.log(`Extracting content from S3: ${request.fileKey}`);
-      const content = await getFileContentFromS3(request.fileKey);
-      if (!content) {
-        throw new Error('Failed to extract content from S3');
+      let content;
+      try {
+        content = await getFileContentFromS3(request.fileKey);
+        
+        if (!content) {
+          console.error(`❌ S3 returned null/undefined content for: ${request.fileKey}`);
+          throw new Error('Failed to extract content from S3: Empty content returned');
+        }
+        
+        // Log content information for debugging
+        if (Buffer.isBuffer(content)) {
+          console.log(`✅ Retrieved buffer from S3: ${content.length} bytes, MIME: ${request.metadata.mimeType}`);
+        } else if (typeof content === 'string') {
+          console.log(`✅ Retrieved text from S3: ${content.length} characters, MIME: ${request.metadata.mimeType}`);
+        } else {
+          console.warn(`⚠️ Unexpected content type from S3: ${typeof content}`);
+        }
+      } catch (s3Error) {
+        console.error(`❌ Error retrieving content from S3:`, s3Error);
+        throw new Error(`Failed to extract content from S3: ${s3Error instanceof Error ? s3Error.message : 'Unknown error'}`);
       }
 
       // 3. Process and index in Pinecone
@@ -73,39 +112,84 @@ export class DocumentProcessor {
         
         // Convert Buffer to string if needed and limit size if too large
         let textContent = '';
-        const MAX_CONTENT_SIZE = 500000; // 500KB max to avoid memory issues
+        const MAX_CONTENT_SIZE = 800000; // 800KB max to avoid memory issues but allow larger docs
+        const MIN_CONTENT_SIZE = 100;    // Don't process tiny documents
         
-        if (typeof content === 'string') {
-          textContent = content.length > MAX_CONTENT_SIZE 
-            ? content.substring(0, MAX_CONTENT_SIZE) + "... [content truncated for processing]" 
-            : content;
-        } else if (Buffer.isBuffer(content)) {
-          // Extra safeguard for buffer size
-          const safeBuffer = content.length > MAX_CONTENT_SIZE 
-            ? content.slice(0, MAX_CONTENT_SIZE) 
-            : content;
-          textContent = safeBuffer.toString('utf-8');
-          
-          if (content.length > MAX_CONTENT_SIZE) {
-            textContent += "... [content truncated for processing]";
+        try {
+          // Process based on content type
+          if (typeof content === 'string') {
+            // For string content
+            if (content.length < MIN_CONTENT_SIZE) {
+              console.warn(`Content too small (${content.length} chars) for effective summarization`);
+              textContent = content;
+            } else if (content.length > MAX_CONTENT_SIZE) {
+              console.warn(`Content too large (${content.length} chars), truncating to ${MAX_CONTENT_SIZE} chars`);
+              // Take first 70% and last 30% of allowed size to capture both beginning and end of document
+              const firstPart = Math.floor(MAX_CONTENT_SIZE * 0.7);
+              const lastPart = MAX_CONTENT_SIZE - firstPart;
+              textContent = content.substring(0, firstPart) + 
+                "\n\n... [content truncated for processing] ...\n\n" + 
+                content.substring(content.length - lastPart);
+            } else {
+              textContent = content;
+            }
+          } else if (Buffer.isBuffer(content)) {
+            // For buffer content
+            const contentLength = content.length;
+            
+            if (contentLength < MIN_CONTENT_SIZE) {
+              console.warn(`Buffer too small (${contentLength} bytes) for effective summarization`);
+              textContent = content.toString('utf-8');
+            } else if (contentLength > MAX_CONTENT_SIZE) {
+              console.warn(`Buffer too large (${contentLength} bytes), truncating to ${MAX_CONTENT_SIZE} bytes`);
+              // Take first 70% and last 30% of allowed size to capture both beginning and end of document
+              const firstPart = Math.floor(MAX_CONTENT_SIZE * 0.7);
+              const lastPart = MAX_CONTENT_SIZE - firstPart;
+              
+              const firstBuffer = content.slice(0, firstPart);
+              const lastBuffer = content.slice(content.length - lastPart);
+              
+              textContent = firstBuffer.toString('utf-8') + 
+                "\n\n... [content truncated for processing] ...\n\n" + 
+                lastBuffer.toString('utf-8');
+            } else {
+              textContent = content.toString('utf-8');
+            }
+          } else {
+            console.warn(`⚠️ Unexpected content type: ${typeof content}. Attempting to convert to string.`);
+            textContent = String(content);
           }
-        } else {
-          console.warn(`Unexpected content type: ${typeof content}. Attempting to convert to string.`);
-          textContent = String(content);
+        } catch (textProcessingError) {
+          console.error('❌ Error processing text content:', textProcessingError);
+          throw new Error(`Text processing failed: ${textProcessingError instanceof Error ? textProcessingError.message : 'Unknown error'}`);
         }
         
-        console.log(`Prepared text content for summarization: ${textContent.length} characters`);
+        // Log content stats for debugging
+        console.log(`✅ Prepared text content for summarization:`, {
+          originalType: Buffer.isBuffer(content) ? 'Buffer' : typeof content,
+          originalSize: Buffer.isBuffer(content) ? content.length + ' bytes' : (typeof content === 'string' ? content.length + ' chars' : 'unknown'),
+          processedSize: textContent.length,
+          truncated: Buffer.isBuffer(content) ? content.length > MAX_CONTENT_SIZE : 
+                    (typeof content === 'string' ? content.length > MAX_CONTENT_SIZE : false)
+        });
         
         // Track start time for performance monitoring
-        const summaryStartTime = Date.now(); 
+        const summaryStartTime = Date.now();
         
-        // Call OpenAI for summarization with a timeout
-        summary = await Promise.race([
-          summarizeCourseContent(textContent),
-          new Promise<string>((_, reject) => 
-            setTimeout(() => reject(new Error('Summary generation timed out')), 60000) // 60 second timeout
-          )
-        ]);
+        // Call OpenAI for summarization with improved error handling and timeout
+        try {
+          console.log(`🤖 Calling AI service to generate summary...`);
+          summary = await Promise.race([
+            summarizeCourseContent(textContent),
+            new Promise<string>((_, reject) => 
+              setTimeout(() => reject(new Error('Summary generation timed out after 90 seconds')), 90000) // 90 second timeout
+            )
+          ]);
+        } catch (aiError) {
+          console.error(`❌ AI summary generation error:`, aiError);
+          // Will be caught by the outer catch block
+          throw aiError;
+        }
         
         console.log(`Summary generated successfully in ${Date.now() - summaryStartTime}ms - length: ${summary?.length || 0} characters`);
         
@@ -113,9 +197,8 @@ export class DocumentProcessor {
         if (summary) {
           console.log(`Updating course content ${request.contentId} with summary`);
           
-          // Get the current content to preserve existing metadata
-          const contentItems = await storage.getCourseContent(request.courseId);
-          const currentContent = contentItems.find(item => item.id === request.contentId);
+          // Get the current content directly by ID to preserve existing metadata
+          const currentContent = await storage.getCourseContentById(request.contentId);
           
           if (currentContent) {
             // Create updated metadata object with the summary
@@ -147,6 +230,26 @@ export class DocumentProcessor {
                   console.log(`✅ Course content ${request.contentId} updated with simplified summary`);
                 } else {
                   console.error(`Failed to update course content ${request.contentId} even with simplified approach`);
+                  
+                  // Implement a third retry with timeout
+                  console.log(`🔄 Final retry for content ${request.contentId} with timeout`);
+                  try {
+                    await new Promise((resolve) => setTimeout(resolve, 1000)); // Wait 1 second
+                    const finalRetryResult = await storage.updateCourseContent(request.contentId, {
+                      metadata: { 
+                        summary,
+                        summaryGeneratedAt: new Date().toISOString(),
+                      }
+                    });
+                    
+                    if (finalRetryResult) {
+                      console.log(`✅ Content ${request.contentId} updated on final retry`);
+                    } else {
+                      console.error(`❌ All attempts to update content ${request.contentId} failed`);
+                    }
+                  } catch (finalError) {
+                    console.error(`❌ Final retry also failed for content ${request.contentId}:`, finalError);
+                  }
                 }
               }
             } catch (updateError) {
@@ -164,9 +267,8 @@ export class DocumentProcessor {
         summary = "This document could not be automatically summarized. Please review the full content.";
         
         try {
-          // Still try to save the error message in metadata
-          const contentItems = await storage.getCourseContent(request.courseId);
-          const currentContent = contentItems.find(item => item.id === request.contentId);
+          // Still try to save the error message in metadata, using direct lookup
+          const currentContent = await storage.getCourseContentById(request.contentId);
           
           if (currentContent) {
             const updatedMetadata = {

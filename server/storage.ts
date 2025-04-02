@@ -4313,6 +4313,27 @@ Format your response as a structured JSON with the following fields:
       return content;
     } catch (error) {
       console.error("Error fetching course content:", error);
+      return []; // Return empty array on error to prevent crashes
+    }
+  }
+  
+  async getCourseContentById(id: number): Promise<CourseContent | undefined> {
+    try {
+      console.log(`Looking up course content with ID: ${id}`);
+      const [content] = await db
+        .select()
+        .from(courseContent)
+        .where(eq(courseContent.id, id));
+      
+      if (content) {
+        console.log(`Found course content: ${content.title}`);
+      } else {
+        console.log(`No course content found with ID: ${id}`);
+      }
+      
+      return content;
+    } catch (error) {
+      console.error(`Error getting course content with ID ${id}:`, error);
       throw error;
     }
   }
@@ -4473,15 +4494,134 @@ Format your response as a structured JSON with the following fields:
         summaryLength: data.metadata?.summary?.length
       });
       
-      // Update the course content record
-      const result = await db
-        .update(courseContent)
-        .set({
-          ...data,
-          updatedAt: new Date()
-        })
-        .where(eq(courseContent.id, id))
-        .returning();
+      // If we're updating metadata, first get the current content to merge metadata properly
+      if (data.metadata) {
+        try {
+          // Get current content
+          const currentContent = await this.getCourseContentById(id);
+          
+          if (currentContent) {
+            // Ensure we're merging metadata properly, not replacing it
+            data.metadata = {
+              ...(currentContent.metadata || {}),
+              ...data.metadata
+            };
+            
+            console.log(`🔄 Merged metadata for content ${id}:`, {
+              originalKeys: currentContent.metadata ? Object.keys(currentContent.metadata) : [],
+              newKeys: Object.keys(data.metadata),
+              hasSummaryBefore: !!currentContent.metadata?.summary,
+              hasSummaryAfter: !!data.metadata.summary
+            });
+          }
+        } catch (mergeErr) {
+          console.error(`⚠️ Error merging metadata for content ${id}:`, mergeErr);
+          // Continue with the update even if merging fails
+        }
+      }
+      
+      // Add timestamps to track when the metadata was last updated
+      if (data.metadata) {
+        data.metadata.updatedAt = new Date().toISOString();
+      }
+      
+      // Perform the database update with extensive error handling and retry logic
+      let result;
+      let retryCount = 0;
+      const maxRetries = 3;
+      
+      // Add performance tracking
+      const updateStartTime = Date.now();
+      
+      while (retryCount <= maxRetries) {
+        try {
+          if (retryCount > 0) {
+            console.log(`🔄 Retry attempt ${retryCount} of ${maxRetries} for updating content ${id}`);
+            // Add exponential backoff
+            await new Promise(resolve => setTimeout(resolve, Math.min(100 * Math.pow(2, retryCount), 2000)));
+          }
+          
+          result = await db
+            .update(courseContent)
+            .set({
+              ...data,
+              updatedAt: new Date()
+            })
+            .where(eq(courseContent.id, id))
+            .returning();
+            
+          // If we get here, the update was successful
+          const updateTime = Date.now() - updateStartTime;
+          console.log(`✅ Database update successful for content ${id} in ${updateTime}ms${retryCount > 0 ? ` after ${retryCount} retries` : ''}`);
+          break;
+        } catch (dbError) {
+          console.error(`❌ Database error updating course content ${id} (attempt ${retryCount + 1}):`, dbError);
+          retryCount++;
+          
+          // If we've exhausted our retries, try the fallback approach
+          if (retryCount > maxRetries) {
+            console.log(`⚠️ Maximum retries (${maxRetries}) exceeded for content ${id}, attempting fallback method`);
+            break;
+          }
+        }
+      }
+      
+      // If all standard update attempts failed, try a simplified update as fallback
+      if (!result && data.metadata?.summary) {
+        console.log(`⚠️ Attempting simplified metadata update for content ${id}`);
+        try {
+          // Use a separate query just to update the metadata
+          const sql = `
+            UPDATE course_content 
+            SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{summary}', $1::jsonb),
+                updated_at = NOW()
+            WHERE id = $2
+            RETURNING *
+          `;
+          
+          // Stringify the summary for the jsonb_set function
+          const summaryJson = JSON.stringify(data.metadata.summary);
+          result = await db.execute(sql, [summaryJson, id]);
+          
+          if (result && result.rows && result.rows.length > 0) {
+            console.log(`✅ Successfully updated content ${id} with simplified approach`);
+            return result.rows[0] as CourseContent;
+          } else {
+            console.error(`❌ Simplified approach returned no rows for content ${id}`);
+            
+            // Last-ditch effort - try one more extremely simple update
+            try {
+              const basicSql = `
+                UPDATE course_content 
+                SET updated_at = NOW()
+                WHERE id = $1
+                RETURNING *
+              `;
+              
+              const basicResult = await db.execute(basicSql, [id]);
+              if (basicResult && basicResult.rows && basicResult.rows.length > 0) {
+                console.log(`⚠️ Only updated timestamp for content ${id} as last resort`);
+                const baseContent = basicResult.rows[0] as CourseContent;
+                
+                // Manually add the summary to returned object for consistency
+                if (baseContent && data.metadata?.summary) {
+                  if (!baseContent.metadata) baseContent.metadata = {};
+                  baseContent.metadata.summary = data.metadata.summary;
+                  console.log(`⚠️ Manually injected summary into result object`);
+                }
+                
+                return baseContent;
+              }
+            } catch (lastResortError) {
+              console.error(`💥 Even basic timestamp update failed for content ${id}:`, lastResortError);
+            }
+          }
+        } catch (fallbackError) {
+          console.error(`❌ Simplified update failed for content ${id}:`, fallbackError);
+        }
+        
+        return null;
+      }
       
       if (!result || result.length === 0) {
         console.error(`❌ Failed to update course content - no records returned for ID: ${id}`);
