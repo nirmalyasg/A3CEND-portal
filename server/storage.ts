@@ -4463,12 +4463,18 @@ Format your response as a structured JSON with the following fields:
       throw err;
     }
   }
-  async updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent> {
+  async updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent | null> {
     try {
-      console.log(`Updating course content with id: ${id}, data:`, data);
+      console.log(`Updating course content with id: ${id}, data:`, {
+        id,
+        dataKeys: Object.keys(data),
+        hasMetadata: !!data.metadata,
+        hasSummary: !!data.metadata?.summary,
+        summaryLength: data.metadata?.summary?.length
+      });
       
       // Update the course content record
-      const [updated] = await db
+      const result = await db
         .update(courseContent)
         .set({
           ...data,
@@ -4477,15 +4483,25 @@ Format your response as a structured JSON with the following fields:
         .where(eq(courseContent.id, id))
         .returning();
       
-      console.log(`Course content updated: ${updated.id} - ${updated.title}`);
+      if (!result || result.length === 0) {
+        console.error(`❌ Failed to update course content - no records returned for ID: ${id}`);
+        return null;
+      }
+      
+      const updated = result[0];
+      console.log(`✅ Course content updated: ${updated.id} - ${updated.title}`);
+      
       if (data.metadata?.summary) {
-        console.log(`Updated content includes summary of length: ${data.metadata.summary.length} characters`);
+        console.log(`📝 Updated content includes summary of length: ${data.metadata.summary.length} characters`);
       }
       
       return updated;
     } catch (err) {
       console.error('Error updating course content:', err);
-      throw err;
+      console.error(`Failed to update course content ID: ${id}`);
+      
+      // Return null instead of throwing to allow upstream code to handle gracefully
+      return null;
     }
   }
 

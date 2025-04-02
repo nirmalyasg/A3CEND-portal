@@ -869,6 +869,8 @@ export async function analyzeSkillGaps(
  * @returns A concise summary of the course content
  */
 export async function summarizeCourseContent(text: string): Promise<string> {
+  const MAX_RETRY_ATTEMPTS = 2;
+  
   try {
     console.log('📝 OPENAI_SUMMARY: Starting document summarization process');
     
@@ -895,26 +897,52 @@ export async function summarizeCourseContent(text: string): Promise<string> {
       return "Document content too short to summarize.";
     }
     
-    console.log(`📝 OPENAI_SUMMARY: Beginning summarization of document with ${text.length} characters`);
+    // Limit text length to prevent excessive API usage and timeouts
+    const MAX_TOTAL_TEXT_LENGTH = 100000; // Cap at 100K chars for reasonable processing time
+    let processedText = text;
+    
+    if (text.length > MAX_TOTAL_TEXT_LENGTH) {
+      console.log(`⚠️ OPENAI_SUMMARY: Text length (${text.length}) exceeds maximum allowed (${MAX_TOTAL_TEXT_LENGTH}). Truncating...`);
+      processedText = text.substring(0, MAX_TOTAL_TEXT_LENGTH);
+    }
+    
+    console.log(`📝 OPENAI_SUMMARY: Beginning summarization of document with ${processedText.length} characters`);
     
     // For very long documents, first create chunk summaries, then summarize those
     const MAX_CHUNK_SIZE = 3000; // Smaller chunks for faster processing
     const OVERLAP_SIZE = 100;
     
     console.log(`📊 OPENAI_SUMMARY: Document statistics:`, {
-      textLength: text.length,
-      firstChars: text.substring(0, 50).replace(/\n/g, ' '),
-      lastChars: text.substring(text.length - 50).replace(/\n/g, ' '),
+      textLength: processedText.length,
+      firstChars: processedText.substring(0, 50).replace(/\n/g, ' '),
+      lastChars: processedText.substring(Math.max(0, processedText.length - 50)).replace(/\n/g, ' '),
       maxChunkSize: MAX_CHUNK_SIZE,
-      overlapSize: OVERLAP_SIZE
+      overlapSize: OVERLAP_SIZE,
+      wasTruncated: processedText.length < text.length
     });
     
     if (text.length <= MAX_CHUNK_SIZE * 1.5) {
-      // For smaller documents, summarize directly
+      // For smaller documents, summarize directly with retry logic
       console.log(`🔍 OPENAI_SUMMARY: Document small enough for direct summarization (length: ${text.length})`);
-      const summary = await generateSummaryFromText(text);
-      console.log(`✅ OPENAI_SUMMARY: Direct summarization complete. Summary length: ${summary.length}`);
-      return summary;
+      
+      let lastError;
+      for (let attempt = 0; attempt <= MAX_RETRY_ATTEMPTS; attempt++) {
+        try {
+          const summary = await generateSummaryFromText(text);
+          console.log(`✅ OPENAI_SUMMARY: Direct summarization complete on attempt ${attempt + 1}. Summary length: ${summary.length}`);
+          return summary;
+        } catch (err) {
+          lastError = err;
+          if (attempt < MAX_RETRY_ATTEMPTS) {
+            const waitTime = 1500 * (attempt + 1);
+            console.warn(`⚠️ OPENAI_SUMMARY: Summary attempt ${attempt + 1} failed, retrying in ${waitTime}ms...`, err);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+          }
+        }
+      }
+      
+      console.error(`❌ OPENAI_SUMMARY: All ${MAX_RETRY_ATTEMPTS + 1} direct summarization attempts failed`, lastError);
+      return "Unable to generate summary after multiple attempts. Please try again later.";
     } else {
       // For larger documents, break into chunks, summarize each, then combine
       console.log(`📋 OPENAI_SUMMARY: Large document detected. Chunking for summarization (length: ${text.length})`);
@@ -943,6 +971,7 @@ export async function summarizeCourseContent(text: string): Promise<string> {
       // Process chunks in parallel with a concurrency limit of 2
       const chunkSummaries: string[] = [];
       const CONCURRENCY_LIMIT = 2;
+      let failedChunks = 0;
       
       // Process chunks in batches to control concurrency
       for (let i = 0; i < chunks.length; i += CONCURRENCY_LIMIT) {
@@ -951,8 +980,28 @@ export async function summarizeCourseContent(text: string): Promise<string> {
         
         const batchSummaries = await Promise.all(
           batch.map(async (chunk, index) => {
-            console.log(`🔍 OPENAI_SUMMARY: Processing chunk ${i + index + 1}/${chunks.length} (length: ${chunk.length})`);
-            return generateSummaryFromText(chunk, true);
+            const chunkNumber = i + index + 1;
+            console.log(`🔍 OPENAI_SUMMARY: Processing chunk ${chunkNumber}/${chunks.length} (length: ${chunk.length})`);
+            
+            // Add retry logic for each chunk
+            for (let attempt = 0; attempt <= MAX_RETRY_ATTEMPTS; attempt++) {
+              try {
+                return await generateSummaryFromText(chunk, true);
+              } catch (err) {
+                if (attempt < MAX_RETRY_ATTEMPTS) {
+                  const waitTime = 1500 * (attempt + 1);
+                  console.warn(`⚠️ OPENAI_SUMMARY: Chunk ${chunkNumber} attempt ${attempt + 1} failed, retrying in ${waitTime}ms...`, err);
+                  await new Promise(resolve => setTimeout(resolve, waitTime));
+                } else {
+                  console.error(`❌ OPENAI_SUMMARY: All attempts for chunk ${chunkNumber} failed`);
+                  failedChunks++;
+                  return `[Content section ${chunkNumber} could not be summarized after ${MAX_RETRY_ATTEMPTS + 1} attempts]`;
+                }
+              }
+            }
+            
+            // Should never reach here due to return in the loop
+            return "[Error processing chunk]";
           })
         );
         
@@ -960,20 +1009,46 @@ export async function summarizeCourseContent(text: string): Promise<string> {
         console.log(`✅ OPENAI_SUMMARY: Batch ${Math.floor(i/CONCURRENCY_LIMIT) + 1} summarization complete`);
       }
       
-      // Now summarize the combined chunk summaries
+      if (failedChunks === chunks.length) {
+        console.error(`❌ OPENAI_SUMMARY: All chunk summarizations failed!`);
+        return "Unable to generate summary. All document sections failed to process.";
+      }
+      
+      // Now summarize the combined chunk summaries with retry logic
       const combinedChunkSummary = chunkSummaries.join("\n\n");
       console.log(`🔄 OPENAI_SUMMARY: Generating final summary from ${chunkSummaries.length} chunk summaries`, {
         totalLength: combinedChunkSummary.length,
-        sampleSummaries: chunkSummaries.slice(0, 2).map(s => s.substring(0, 100) + '...')
+        sampleSummaries: chunkSummaries.slice(0, 2).map(s => s.substring(0, 100) + '...'),
+        failedChunks
       });
       
-      const finalSummary = await generateSummaryFromText(combinedChunkSummary);
-      console.log(`✅ OPENAI_SUMMARY: Final summary generation complete. Summary length: ${finalSummary.length}`);
-      return finalSummary;
+      // Add retry logic for final summary
+      let lastFinalError;
+      for (let attempt = 0; attempt <= MAX_RETRY_ATTEMPTS; attempt++) {
+        try {
+          const finalSummary = await generateSummaryFromText(combinedChunkSummary);
+          console.log(`✅ OPENAI_SUMMARY: Final summary generation complete on attempt ${attempt + 1}. Summary length: ${finalSummary.length}`);
+          return finalSummary;
+        } catch (err) {
+          lastFinalError = err;
+          if (attempt < MAX_RETRY_ATTEMPTS) {
+            const waitTime = 2000 * (attempt + 1);
+            console.warn(`⚠️ OPENAI_SUMMARY: Final summary attempt ${attempt + 1} failed, retrying in ${waitTime}ms...`, err);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+          }
+        }
+      }
+      
+      console.error(`❌ OPENAI_SUMMARY: All ${MAX_RETRY_ATTEMPTS + 1} final summary attempts failed`, lastFinalError);
+      
+      // Fallback: return the combined chunk summaries if final summary generation fails
+      return failedChunks > 0
+        ? `${combinedChunkSummary}\n\n[Note: This is a compilation of section summaries. Some sections could not be processed. A cohesive summary could not be generated.]`
+        : `${combinedChunkSummary}\n\n[Note: This is a compilation of section summaries. A cohesive summary could not be generated.]`;
     }
   } catch (error) {
     console.error('❌ OPENAI_SUMMARY: Error summarizing course content:', error);
-    return "Unable to generate summary at this time.";
+    return "Unable to generate summary at this time. Please try again later.";
   }
 }
 

@@ -638,25 +638,56 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
     mutationFn: async (data: FormData) => {
       setIsUploading(true);
       try {
+        console.log("⬆️ UPLOAD: Starting fetch request to upload content");
+        
+        // Add a timeout to prevent hanging requests
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
+        
         const response = await fetch(`/api/courses/${courseId}/content`, {
           method: "POST",
           credentials: 'include',
           body: data,
+          signal: controller.signal
         });
+        
+        clearTimeout(timeoutId);
+        console.log(`⬆️ UPLOAD: Received response with status ${response.status}`);
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || "Failed to upload content");
+          let errorMessage = "Failed to upload content";
+          try {
+            const errorData = await response.json();
+            errorMessage = errorData.message || errorMessage;
+          } catch (e) {
+            console.error("⬆️ UPLOAD: Error parsing error response:", e);
+          }
+          throw new Error(errorMessage);
         }
 
-        return response.json();
+        const responseData = await response.json();
+        console.log("⬆️ UPLOAD: Successfully parsed response:", {
+          success: responseData.success,
+          hasData: !!responseData.data,
+          message: responseData.message
+        });
+        
+        return responseData;
+      } catch (error) {
+        console.error("⬆️ UPLOAD: Error in upload mutation:", error);
+        if (error.name === 'AbortError') {
+          throw new Error("Upload request timed out. The file might be too large or the server is busy.");
+        }
+        throw error;
       } finally {
         setIsUploading(false);
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("⬆️ UPLOAD: Upload successful, data:", data);
       toast({
         title: "Content uploaded successfully",
+        description: data.message || "Your content is now available",
         variant: "default"
       });
       form.reset();
@@ -664,6 +695,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
     },
     onError: (error: Error) => {
+      console.error("⬆️ UPLOAD: Upload mutation error:", error);
       toast({
         title: "Failed to upload content",
         description: error.message,

@@ -70,39 +70,129 @@ export class DocumentProcessor {
       let summary = null;
       try {
         console.log(`Generating summary for document: ${request.fileKey}`);
-        // Convert Buffer to string if needed
-        const textContent = typeof content === 'string' ? content : content.toString('utf-8');
-        summary = await summarizeCourseContent(textContent);
-        console.log(`Summary generated successfully - length: ${summary?.length || 0} characters`);
+        
+        // Convert Buffer to string if needed and limit size if too large
+        let textContent = '';
+        const MAX_CONTENT_SIZE = 500000; // 500KB max to avoid memory issues
+        
+        if (typeof content === 'string') {
+          textContent = content.length > MAX_CONTENT_SIZE 
+            ? content.substring(0, MAX_CONTENT_SIZE) + "... [content truncated for processing]" 
+            : content;
+        } else if (Buffer.isBuffer(content)) {
+          // Extra safeguard for buffer size
+          const safeBuffer = content.length > MAX_CONTENT_SIZE 
+            ? content.slice(0, MAX_CONTENT_SIZE) 
+            : content;
+          textContent = safeBuffer.toString('utf-8');
+          
+          if (content.length > MAX_CONTENT_SIZE) {
+            textContent += "... [content truncated for processing]";
+          }
+        } else {
+          console.warn(`Unexpected content type: ${typeof content}. Attempting to convert to string.`);
+          textContent = String(content);
+        }
+        
+        console.log(`Prepared text content for summarization: ${textContent.length} characters`);
+        
+        // Track start time for performance monitoring
+        const summaryStartTime = Date.now(); 
+        
+        // Call OpenAI for summarization with a timeout
+        summary = await Promise.race([
+          summarizeCourseContent(textContent),
+          new Promise<string>((_, reject) => 
+            setTimeout(() => reject(new Error('Summary generation timed out')), 60000) // 60 second timeout
+          )
+        ]);
+        
+        console.log(`Summary generated successfully in ${Date.now() - summaryStartTime}ms - length: ${summary?.length || 0} characters`);
         
         // 5. Update the course content metadata with the summary
         if (summary) {
           console.log(`Updating course content ${request.contentId} with summary`);
           
           // Get the current content to preserve existing metadata
-          const contentItem = await storage.getCourseContent(request.courseId);
-          const currentContent = contentItem.find(item => item.id === request.contentId);
+          const contentItems = await storage.getCourseContent(request.courseId);
+          const currentContent = contentItems.find(item => item.id === request.contentId);
           
           if (currentContent) {
             // Create updated metadata object with the summary
             const updatedMetadata = {
               ...(currentContent.metadata || {}),
-              summary: summary
+              summary: summary,
+              summaryGeneratedAt: new Date().toISOString(),
+              textProcessed: textContent.length
             };
             
-            // Update the content in the database
-            await storage.updateCourseContent(request.contentId, {
-              metadata: updatedMetadata
-            });
-            
-            console.log(`✅ Course content ${request.contentId} updated with summary`);
+            // Update the content in the database with better error handling
+            try {
+              const updateResult = await storage.updateCourseContent(request.contentId, {
+                metadata: updatedMetadata
+              });
+              
+              if (updateResult) {
+                console.log(`✅ Course content ${request.contentId} updated with summary`);
+              } else {
+                console.error(`Failed to update course content ${request.contentId} with summary - null result returned`);
+                
+                // Try again with a simplified operation
+                console.log(`Attempting simplified metadata update for content ${request.contentId}`);
+                const retryResult = await storage.updateCourseContent(request.contentId, {
+                  metadata: { summary }
+                });
+                
+                if (retryResult) {
+                  console.log(`✅ Course content ${request.contentId} updated with simplified summary`);
+                } else {
+                  console.error(`Failed to update course content ${request.contentId} even with simplified approach`);
+                }
+              }
+            } catch (updateError) {
+              console.error(`❌ Error updating content ${request.contentId} with summary:`, updateError);
+            }
           } else {
             console.warn(`Could not find course content ${request.contentId} to update summary`);
           }
+        } else {
+          console.warn(`No summary was generated for content ID ${request.contentId}`);
         }
       } catch (summaryError) {
         console.error('Error generating or saving summary:', summaryError);
-        // Continue processing even if summarization fails
+        // Create a fallback summary if error occurs
+        summary = "This document could not be automatically summarized. Please review the full content.";
+        
+        try {
+          // Still try to save the error message in metadata
+          const contentItems = await storage.getCourseContent(request.courseId);
+          const currentContent = contentItems.find(item => item.id === request.contentId);
+          
+          if (currentContent) {
+            const updatedMetadata = {
+              ...(currentContent.metadata || {}),
+              summary,
+              summaryError: summaryError instanceof Error ? summaryError.message : 'Unknown error',
+              summaryErrorTime: new Date().toISOString()
+            };
+            
+            try {
+              const updateResult = await storage.updateCourseContent(request.contentId, {
+                metadata: updatedMetadata
+              });
+              
+              if (updateResult) {
+                console.log(`⚠️ Course content ${request.contentId} updated with error summary`);
+              } else {
+                console.error(`Failed to update content ${request.contentId} with error summary metadata`);
+              }
+            } catch (updateErr) {
+              console.error(`❌ Exception updating content ${request.contentId} with error summary:`, updateErr);
+            }
+          }
+        } catch (metadataUpdateError) {
+          console.error('Failed to update content with error summary:', metadataUpdateError);
+        }
       }
 
       // Create result object with metadata including summary status
