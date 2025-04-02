@@ -769,9 +769,9 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         console.log("⬆️ UPLOAD: Starting fetch request to upload content");
         console.log("⬆️ UPLOAD: Skip summary generation:", skipSummary);
         
-        // Add a timeout to prevent hanging requests
+        // Use a longer timeout for larger files
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 minute timeout
+        const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minute timeout
         
         // Append skipSummary flag to the URL as a query parameter
         const url = `/api/courses/${courseId}/content${skipSummary ? '?skipSummary=true' : ''}`;

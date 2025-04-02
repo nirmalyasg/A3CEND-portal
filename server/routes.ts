@@ -2707,6 +2707,9 @@ export function registerRoutes(app: Express): Server {
         } else {
           // Schedule background processing with the improved processor
           console.log('Scheduling document processing with the improved processor...');
+          
+          // Use a longer timeout to ensure the response is sent before processing begins
+          // This prevents client-side timeouts by separating upload from processing
           setTimeout(async () => {
             try {
               console.log(`Background process: Processing document for content ID ${uploadedContent.id}`);
@@ -2726,8 +2729,19 @@ export function registerRoutes(app: Express): Server {
                 }
               };
               
-              // Process the document using our improved processor
-              const processingResult = await documentProcessor.processDocument(processingRequest);
+              // Add timeout handling for the document processor
+              const processingTimeout = 240000; // 4 minutes max processing time
+              
+              // Create a promise that rejects after the timeout
+              const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => reject(new Error("Document processing timed out")), processingTimeout);
+              });
+              
+              // Race the document processing against the timeout
+              const processingResult = await Promise.race([
+                documentProcessor.processDocument(processingRequest),
+                timeoutPromise
+              ]);
               
               if (processingResult.success) {
                 console.log(`✅ Background process: Content ${uploadedContent.id} successfully processed`, {
@@ -2747,13 +2761,13 @@ export function registerRoutes(app: Express): Server {
             } catch (backgroundError) {
               console.error('Error in background document processing:', backgroundError);
               
-              // Update content status to 'error'
+              // Update content status to 'error' but allow for retry through the Generate Summary button
               await storage.updateCourseContent(uploadedContent.id, { 
                 status: 'error', 
                 error: backgroundError instanceof Error ? backgroundError.message : "Document processing failed"
               });
             }
-          }, 100); // Short timeout to let the response complete first
+          }, 500); // Longer timeout to ensure response is sent before processing begins
         }
 
         console.log('Debug - Upload successful:', uploadedContent);
@@ -2761,7 +2775,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(200).json({
           success: true,
           data: uploadedContent,
-          message: "Content uploaded successfully"
+          message: skipSummary ? 
+            "Content uploaded successfully. Click 'Generate Summary' when the document appears in the list." : 
+            "Content uploaded successfully and summary processing has been scheduled."
         });
 
       } catch (uploadError) {
