@@ -209,6 +209,7 @@ export const courseContent = pgTable("course_content", {
   category: text("category").notNull(),
   url: text("url"),
   fileKey: text("file_key"),
+  summary: text("summary"),        // Dedicated column for document summary
   status: text("status").default('pending').$type<'pending' | 'processing' | 'completed' | 'error'>(),
   error: text("error"),
   metadata: jsonb("metadata").$type<{
@@ -217,7 +218,6 @@ export const courseContent = pgTable("course_content", {
     mimeType?: string;
     thumbnailUrl?: string;
     order?: number;
-    summary?: string;
     summaryGeneratedAt?: string;   // ISO timestamp when summary was generated
     textProcessed?: number;        // Size of text processed for summary
     lastUpdated?: string;          // ISO timestamp of last metadata update

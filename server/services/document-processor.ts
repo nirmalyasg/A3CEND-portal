@@ -201,18 +201,19 @@ export class DocumentProcessor {
           const currentContent = await storage.getCourseContentById(request.contentId);
           
           if (currentContent) {
-            // Create updated metadata object with the summary
+            // Create updated metadata object with summary metadata (but not the summary itself)
             const updatedMetadata = {
               ...(currentContent.metadata || {}),
-              summary: summary,
               summaryGeneratedAt: new Date().toISOString(),
-              textProcessed: textContent.length
+              textProcessed: textContent.length,
+              hasSummary: true
             };
             
             // Update the content in the database with better error handling
             try {
               const updateResult = await storage.updateCourseContent(request.contentId, {
                 metadata: updatedMetadata,
+                summary: summary, // Store summary in the dedicated column
                 status: 'completed' // Update status to completed when summary is successful
               });
               
@@ -224,7 +225,8 @@ export class DocumentProcessor {
                 // Try again with a simplified operation
                 console.log(`Attempting simplified metadata update for content ${request.contentId}`);
                 const retryResult = await storage.updateCourseContent(request.contentId, {
-                  metadata: { summary },
+                  metadata: { hasSummary: true },
+                  summary: summary,
                   status: 'completed'
                 });
                 
@@ -239,9 +241,10 @@ export class DocumentProcessor {
                     await new Promise((resolve) => setTimeout(resolve, 1000)); // Wait 1 second
                     const finalRetryResult = await storage.updateCourseContent(request.contentId, {
                       metadata: { 
-                        summary,
                         summaryGeneratedAt: new Date().toISOString(),
+                        hasSummary: true
                       },
+                      summary: summary,
                       status: 'completed'
                     });
                     
@@ -276,14 +279,15 @@ export class DocumentProcessor {
           if (currentContent) {
             const updatedMetadata = {
               ...(currentContent.metadata || {}),
-              summary,
               summaryError: summaryError instanceof Error ? summaryError.message : 'Unknown error',
-              summaryErrorTime: new Date().toISOString()
+              summaryErrorTime: new Date().toISOString(),
+              hasSummary: true  // We do have a fallback summary
             };
             
             try {
               const updateResult = await storage.updateCourseContent(request.contentId, {
                 metadata: updatedMetadata,
+                summary: summary, // Save the error fallback message in dedicated summary field
                 status: 'error', // Set status to error when summarization fails
                 error: summaryError instanceof Error ? summaryError.message : 'Unknown summarization error'
               });
@@ -297,7 +301,8 @@ export class DocumentProcessor {
                 console.log(`Attempting simplified error update for content ${request.contentId}`);
                 const retryResult = await storage.updateCourseContent(request.contentId, {
                   status: 'error',
-                  error: 'Summarization failed'
+                  error: 'Summarization failed',
+                  summary: summary // Still store the fallback message in dedicated summary field
                 });
                 
                 if (retryResult) {

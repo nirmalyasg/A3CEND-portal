@@ -83,12 +83,13 @@ type CourseContent = {
   isRequired: boolean;
   status?: 'pending' | 'processing' | 'completed' | 'error';
   error?: string;
+  summary?: string;  // Dedicated column for document summary
   metadata?: {
     fileSize?: number;
     mimeType?: string;
     fileName?: string;
     uploadedAt?: string;
-    summary?: string;
+    summary?: string;  // Legacy - for backward compatibility
     keyPoints?: string[];
     estimatedReadingTime?: number;
   };
@@ -152,7 +153,8 @@ const CourseDetailsPage = () => {
         contents: courseContent.map(item => ({
           id: item.id,
           title: item.title,
-          hasSummary: !!item.metadata?.summary,
+          hasSummaryColumn: !!item.summary,
+          hasSummaryMetadata: !!item.metadata?.summary,
           hasFileKey: !!item.fileKey
         }))
       });
@@ -346,8 +348,9 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
     title: content.title,
     contentType: content.contentType,
     hasMetadata: !!content.metadata,
-    hasSummary: !!content.metadata?.summary,
-    summaryLength: content.metadata?.summary?.length,
+    hasSummaryColumn: !!content.summary,
+    hasSummaryMetadata: !!content.metadata?.summary,
+    summaryLength: content.summary?.length || content.metadata?.summary?.length,
     fileKey: content.fileKey,
     url: content.url
   });
@@ -436,11 +439,11 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
           </div>
         )}
         
-        {/* Display document summary if available */}
-        {content.metadata?.summary ? (
+        {/* Display document summary if available - check dedicated column first, then metadata */}
+        {content.summary || content.metadata?.summary ? (
           <div className="mt-3 mb-2 bg-muted/50 p-3 rounded-md">
             <p className="text-xs font-medium text-muted-foreground mb-1">Summary:</p>
-            <p className="text-sm">{content.metadata.summary}</p>
+            <p className="text-sm">{content.summary || content.metadata?.summary}</p>
           </div>
         ) : (
           <div className="mt-1 text-xs text-muted-foreground">
