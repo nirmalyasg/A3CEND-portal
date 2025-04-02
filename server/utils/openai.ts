@@ -22,10 +22,78 @@ export interface TextChunk {
   };
 }
 
-// Initialize OpenAI with API key from environment variable
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
-});
+// Enhanced API key validation
+const validateOpenAIKey = () => {
+  try {
+    if (!process.env.OPENAI_API_KEY) {
+      console.error('🔴 CRITICAL: OpenAI API key is not configured in environment variables!');
+      return false;
+    }
+    
+    if (process.env.OPENAI_API_KEY.startsWith('sk-') && process.env.OPENAI_API_KEY.length > 20) {
+      console.log('✅ OpenAI API key is properly formatted and available');
+      return true;
+    } else {
+      console.error('🔴 CRITICAL: OpenAI API key appears malformed or invalid:', 
+        process.env.OPENAI_API_KEY.substring(0, 5) + '...');
+      return false;
+    }
+  } catch (error) {
+    console.error('🔴 CRITICAL: Error validating OpenAI API key:', error);
+    return false;
+  }
+};
+
+// Log OpenAI setup status at startup
+const openaiKeyValid = validateOpenAIKey();
+console.log(`⚡ OpenAI API Configuration Status: ${openaiKeyValid ? 'VALID' : 'INVALID'}`);
+
+// Initialize OpenAI with API key from environment variable with error handling
+let openai: OpenAI;
+try {
+  console.log('🔄 Initializing OpenAI client...');
+  openai = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY
+  });
+  console.log('✅ OpenAI client initialized successfully');
+  
+  // Test the OpenAI client with a simple request to verify it's working
+  (async () => {
+    try {
+      console.log('🧪 Testing OpenAI client with a simple completion request...');
+      const testResponse = await openai.chat.completions.create({
+        model: "gpt-3.5-turbo",
+        messages: [
+          { role: "system", content: "You are a helpful assistant." },
+          { role: "user", content: "Say hello!" }
+        ],
+        max_tokens: 10
+      });
+      
+      if (testResponse && testResponse.choices && testResponse.choices.length > 0) {
+        console.log('✅ OpenAI test successful! Response:', testResponse.choices[0]?.message?.content);
+      } else {
+        console.error('❌ OpenAI test failed: Invalid response structure', testResponse);
+      }
+    } catch (testError) {
+      console.error('❌ OpenAI test request failed:', testError);
+      throw new Error(`OpenAI initialization failed: ${testError.message}`);
+    }
+  })();
+} catch (error) {
+  console.error('🔴 CRITICAL: Failed to initialize OpenAI client:', error);
+  // Create a dummy client that will log errors instead of crashing
+  openai = {
+    chat: {
+      completions: {
+        create: async () => {
+          console.error('❌ OpenAI client failed to initialize properly. Cannot make API calls.');
+          throw new Error('OpenAI client not properly initialized');
+        }
+      }
+    }
+  } as unknown as OpenAI;
+}
 
 // Type definition for the analysis result
 export interface AssessmentAnalysisResult {
@@ -804,16 +872,30 @@ export async function summarizeCourseContent(text: string): Promise<string> {
   try {
     console.log('📝 OPENAI_SUMMARY: Starting document summarization process');
     
-    // Check for OpenAI API key first
+    // Validate OpenAI setup
+    if (!openaiKeyValid) {
+      console.error('❌ OPENAI_SUMMARY: OpenAI API key validation failed! Cannot generate summary.');
+      return "Summary not available due to configuration issues.";
+    }
+    
+    // Double-check OpenAI API key is still available
     if (!process.env.OPENAI_API_KEY) {
       console.error('❌ OPENAI_SUMMARY: API key not available! Cannot generate summary.');
       return "Summary not available due to configuration issues.";
     }
     
-    if (!text || text.length < 10) {
-      console.log('⚠️ OPENAI_SUMMARY: Text too short or empty for summarization');
+    // Verify text content
+    if (!text) {
+      console.error('❌ OPENAI_SUMMARY: Text is null or undefined');
       return "No content available to summarize.";
     }
+    
+    if (text.length < 10) {
+      console.log('⚠️ OPENAI_SUMMARY: Text too short for summarization (length: ' + text.length + ')');
+      return "Document content too short to summarize.";
+    }
+    
+    console.log(`📝 OPENAI_SUMMARY: Beginning summarization of document with ${text.length} characters`);
     
     // For very long documents, first create chunk summaries, then summarize those
     const MAX_CHUNK_SIZE = 3000; // Smaller chunks for faster processing

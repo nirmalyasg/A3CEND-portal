@@ -1,0 +1,37 @@
+Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+Understand this errorAI
+chrome-extension://fofjcndophjadilglgimelemjkjblgpf/index.html:61 Refused to execute inline event handler because it violates the following Content Security Policy directive: "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'". Either the 'unsafe-inline' keyword, a hash ('sha256-...'), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present.
+Understand this errorAI
+index.bundle.js:1 Page params from reachout package: 👇
+index.bundle.js:1 Object
+main.2226ee4c252a19e3.js:1 Before - https://login.zoominfo.com/chrome-extension-login
+main.2226ee4c252a19e3.js:1 Posted a message to RO :: loadingFinished
+main.2226ee4c252a19e3.js:1 Resetting Amplitude user...
+190.1eed880867a951a3.js:1 Datadog Browser SDK: service value doesn't meet tag requirements and will be sanitized. More details: https://docs.datadoghq.com/getting_started/tagging/#defining-tags
+ze @ 190.1eed880867a951a3.js:1Understand this warningAI
+ 📄 CONTENT_DISPLAY: ContentItem rendering: ObjectcontentType: "application"fileKey: "courses/course_11_11_the_golden_circle/1743501869715-goldencirclemodelonpurpose.pdf"hasMetadata: truehasSummary: falseid: 34summaryLength: undefinedtitle: "The Golden Circle"url: "https://a3cend-kb.s3.ap-south-1.amazonaws.com/courses/course_11_11_the_golden_circle/1743501869715-goldencirclemodelonpurpose.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIAR3HUOH5JU35DTJUX%2F20250402%2Fap-south-1%2Fs3%2Faws4_request&X-Amz-Date=20250402T053403Z&X-Amz-Expires=3600&X-Amz-Signature=3ccf0b5c564d9a8ca0ceb782cd856f1048c2456b9e66f80b88bafc6faf95d64e&X-Amz-SignedHeaders=host&response-content-disposition=inline%3B%20filename%3D%221743501869715-goldencirclemodelonpurpose.pdf%22&response-content-type=application%2Fpdf&x-amz-checksum-mode=ENABLED&x-id=GetObject"[[Prototype]]: Object
+ 📝 CONTENT_METADATA: ObjectfileName: "GoldenCirclemodelonPurpose.pdf"fileSize: 126598mimeType: "application/pdf"summary: "No summary available"uploadedAt: "2025-04-01T10:04:31.312Z"[[Prototype]]: Object
+ 📄 CONTENT_DISPLAY: ContentItem rendering: ObjectcontentType: "application"fileKey: "courses/course_11_11_the_golden_circle/1743501869715-goldencirclemodelonpurpose.pdf"hasMetadata: truehasSummary: falseid: 34summaryLength: undefinedtitle: "The Golden Circle"url: "https://a3cend-kb.s3.ap-south-1.amazonaws.com/courses/course_11_11_the_golden_circle/1743501869715-goldencirclemodelonpurpose.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIAR3HUOH5JU35DTJUX%2F20250402%2Fap-south-1%2Fs3%2Faws4_request&X-Amz-Date=20250402T053403Z&X-Amz-Expires=3600&X-Amz-Signature=3ccf0b5c564d9a8ca0ceb782cd856f1048c2456b9e66f80b88bafc6faf95d64e&X-Amz-SignedHeaders=host&response-content-disposition=inline%3B%20filename%3D%221743501869715-goldencirclemodelonpurpose.pdf%22&response-content-type=application%2Fpdf&x-amz-checksum-mode=ENABLED&x-id=GetObject"[[Prototype]]: Object
+ 📝 CONTENT_METADATA: ObjectfileName: "GoldenCirclemodelonPurpose.pdf"fileSize: 126598mimeType: "application/pdf"summary: "No summary available"uploadedAt: "2025-04-01T10:04:31.312Z"[[Prototype]]: Object
+VM6547:1 Uncaught ReferenceError: _cq is not defined
+    at <anonymous>:1:1
+    at gtm.js?id=GTM-PHWTRTJ:853:429
+    at iN (gtm.js?id=GTM-PHWTRTJ:855:31)
+    at dd.hN (gtm.js?id=GTM-PHWTRTJ:852:174)
+    at dd.<anonymous> (gtm.js?id=GTM-PHWTRTJ:369:187)
+    at h.invoke (gtm.js?id=GTM-PHWTRTJ:277:361)
+    at La (gtm.js?id=GTM-PHWTRTJ:243:927)
+    at Ka (gtm.js?id=GTM-PHWTRTJ:243:683)
+    at dd.<anonymous> (gtm.js?id=GTM-PHWTRTJ:301:466)
+    at h.invoke (gtm.js?id=GTM-PHWTRTJ:277:361)Understand this errorAI
+ Upload form submission started with data: Object
+ File extension detected: pdf
+ Creating FormData for upload...
+ FormData created successfully Object
+ Starting upload with mutation...
+2
+                
+          
+          
+          
+         Chrome is moving towards a new experience that allows users to choose to browse without third-party cookies.Understand this warningAI
