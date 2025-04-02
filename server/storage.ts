@@ -4463,6 +4463,32 @@ Format your response as a structured JSON with the following fields:
       throw err;
     }
   }
+  async updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent> {
+    try {
+      console.log(`Updating course content with id: ${id}, data:`, data);
+      
+      // Update the course content record
+      const [updated] = await db
+        .update(courseContent)
+        .set({
+          ...data,
+          updatedAt: new Date()
+        })
+        .where(eq(courseContent.id, id))
+        .returning();
+      
+      console.log(`Course content updated: ${updated.id} - ${updated.title}`);
+      if (data.metadata?.summary) {
+        console.log(`Updated content includes summary of length: ${data.metadata.summary.length} characters`);
+      }
+      
+      return updated;
+    } catch (err) {
+      console.error('Error updating course content:', err);
+      throw err;
+    }
+  }
+
   async updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent> {
     try {
             const [updated] = await db

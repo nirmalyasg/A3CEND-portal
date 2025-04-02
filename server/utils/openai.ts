@@ -980,7 +980,7 @@ export async function summarizeCourseContent(text: string): Promise<string> {
 // Helper function to generate a summary from text
 async function generateSummaryFromText(text: string, isChunk: boolean = false): Promise<string> {
   try {
-    console.log(`🔄 OPENAI_SUMMARY: Generating ${isChunk ? 'chunk' : 'full'} summary for text of length ${text.length}`);
+    console.log(`🔆🔆🔆 OPENAI_SUMMARY: Generating ${isChunk ? 'chunk' : 'full'} summary for text of length ${text.length}`);
     
     // Build the prompt based on whether this is a chunk or full summary
     const prompt = isChunk
@@ -991,47 +991,107 @@ async function generateSummaryFromText(text: string, isChunk: boolean = false): 
     
     const maxTokens = isChunk ? 250 : 350;
     
-    console.log(`📋 OPENAI_SUMMARY: Sending request to OpenAI API`, {
+    // Validate OpenAI setup again at point of use
+    if (!process.env.OPENAI_API_KEY) {
+      console.error('⛔⛔⛔ OPENAI_SUMMARY: API key not available! Cannot generate summary.');
+      return "Summary not available due to configuration issues.";
+    }
+    
+    // Log detailed information for debugging
+    console.log(`📋 OPENAI_SUMMARY: About to send request to OpenAI API with the following parameters`, {
       model: "gpt-3.5-turbo",
       promptLength: prompt.length,
+      promptStart: prompt.substring(0, 100) + "...",
       maxTokens,
-      isChunk
+      isChunk,
+      hasApiKey: process.env.OPENAI_API_KEY ? "Yes" : "No",
+      apiKeyFormat: process.env.OPENAI_API_KEY ? 
+        `Starts with ${process.env.OPENAI_API_KEY.substring(0, 5)}... and is ${process.env.OPENAI_API_KEY.length} chars long` : 
+        "Missing"
     });
     
-    // Execute the API call with timing
+    // Create a fresh OpenAI client instance for this request
+    const localOpenai = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY
+    });
+    
+    // Execute the API call with timing and extensive error handling
     const startTime = Date.now();
-    const response = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",
-      messages: [
-        {
-          role: "system",
-          content: "You are a learning content expert who creates concise, informative summaries of educational materials."
-        },
-        { role: "user", content: prompt }
-      ],
-      temperature: 0.5,
-      max_tokens: maxTokens
-    });
-    const endTime = Date.now();
+    console.log('🚀 OPENAI_SUMMARY: Sending request to OpenAI API now...');
     
-    // Check the response and log the results
-    const summary = response.choices[0]?.message?.content;
-    
-    if (summary) {
-      console.log(`✅ OPENAI_SUMMARY: Received summary in ${endTime - startTime}ms:`, {
-        length: summary.length,
-        preview: summary.substring(0, 100) + (summary.length > 100 ? '...' : ''),
-        usage: response.usage,
-        requestTimeMs: endTime - startTime
+    try {
+      const response = await localOpenai.chat.completions.create({
+        model: "gpt-3.5-turbo",
+        messages: [
+          {
+            role: "system",
+            content: "You are a learning content expert who creates concise, informative summaries of educational materials."
+          },
+          { role: "user", content: prompt }
+        ],
+        temperature: 0.5,
+        max_tokens: maxTokens
       });
-      return summary;
-    } else {
-      console.error(`❌ OPENAI_SUMMARY: No content in OpenAI response:`, response);
-      return isChunk ? "Section summary unavailable." : "Summary could not be generated.";
+      
+      const endTime = Date.now();
+      console.log(`⏱️ OPENAI_SUMMARY: Request completed in ${endTime - startTime}ms`);
+      
+      // Check the response and log the results
+      const summary = response.choices[0]?.message?.content;
+      
+      if (summary) {
+        console.log(`✅ OPENAI_SUMMARY: Received summary in ${endTime - startTime}ms:`, {
+          length: summary.length,
+          preview: summary.substring(0, 100) + (summary.length > 100 ? '...' : ''),
+          usage: response.usage,
+          requestTimeMs: endTime - startTime
+        });
+        return summary;
+      } else {
+        console.error(`❌ OPENAI_SUMMARY: No content in OpenAI response:`, JSON.stringify(response));
+        return isChunk ? "Section summary unavailable." : "Summary could not be generated.";
+      }
+    } catch (apiError) {
+      // Catch specific OpenAI API errors
+      console.error(`🔥 OPENAI_SUMMARY: OpenAI API error during summarization:`, {
+        message: apiError.message,
+        stack: apiError.stack,
+        name: apiError.name,
+        cause: apiError.cause,
+        status: apiError.status,
+        headers: apiError.headers,
+        error: apiError
+      });
+      
+      // Attempt to create a meaningful message from the error
+      let errorMessage = "Unknown API error";
+      if (apiError.message) {
+        errorMessage = apiError.message;
+      }
+
+      // Check if this is a specific type of known OpenAI error
+      if (errorMessage.includes("rate limit") || errorMessage.includes("billing")) {
+        return "Summary unavailable: API rate limit or billing issue detected.";
+      } else if (errorMessage.includes("authentication") || errorMessage.includes("invalid")) {
+        return "Summary unavailable: API authentication issue detected.";
+      } else if (errorMessage.includes("timeout") || errorMessage.includes("timed out")) {
+        return "Summary unavailable: API request timed out.";
+      }
+      
+      return isChunk 
+        ? `Error generating section summary: ${errorMessage}` 
+        : `Error generating document summary: ${errorMessage}`;
     }
   } catch (error) {
-    console.error(`❌ OPENAI_SUMMARY: Error generating ${isChunk ? 'chunk' : 'full'} summary:`, error);
-    return isChunk ? "Error generating section summary." : "Error generating document summary.";
+    // Catch unexpected errors outside the OpenAI request
+    console.error(`💥 OPENAI_SUMMARY: Unexpected error in summarization function:`, {
+      message: error.message,
+      stack: error.stack,
+      error
+    });
+    return isChunk 
+      ? "Error generating section summary: unexpected error." 
+      : "Error generating document summary: unexpected error.";
   }
 }
 

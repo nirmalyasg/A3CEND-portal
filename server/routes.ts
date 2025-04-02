@@ -45,6 +45,7 @@ import { BUCKET_NAME } from "./config";
 import { listAvailableS3Buckets, validateBucketAccess } from "./utils/s3";
 import { createTeamsMeeting } from "./utils/teams";
 import { SessionData } from "./utils/session";
+import OpenAI from "openai";
 
 
 // Use the getFileContentFromS3 helper from s3.ts instead of implementing it here
@@ -2591,9 +2592,57 @@ export function registerRoutes(app: Express): Server {
           
           // Generate summary using OpenAI if there's content to summarize
           if (textContent && textContent.length > 20) {
-            console.log(`Generating summary for file with content length: ${textContent.length}`);
-            summary = await summarizeCourseContent(textContent);
-            console.log('Generated summary:', summary);
+            console.log(`⚡⚡⚡ DEBUGGING: Generating summary for file with content length: ${textContent.length}`);
+            
+            try {
+              // Add a direct OpenAI test first to validate connectivity
+              console.log('🧪 DIRECT OPENAI TEST: Creating new instance of OpenAI client');
+              
+              // Create a new OpenAI client for this request
+              const directOpenAI = new OpenAI({
+                apiKey: process.env.OPENAI_API_KEY || ''
+              });
+              
+              console.log('🧪 DIRECT OPENAI TEST: API key available?', process.env.OPENAI_API_KEY ? 'Yes' : 'No');
+              console.log('🧪 DIRECT OPENAI TEST: API key format:', 
+                process.env.OPENAI_API_KEY ? 
+                `Starts with ${process.env.OPENAI_API_KEY.substring(0, 5)}... and is ${process.env.OPENAI_API_KEY.length} chars long` : 
+                'Missing');
+                
+              console.log('🧪 DIRECT OPENAI TEST: Attempting direct call to OpenAI API');
+              
+              const directStartTime = Date.now();
+              try {
+                const directResponse = await directOpenAI.chat.completions.create({
+                  model: "gpt-3.5-turbo",
+                  messages: [
+                    { role: "system", content: "You are a helpful assistant." },
+                    { role: "user", content: "Respond with 'OpenAI test successful!' if you receive this message." }
+                  ],
+                  max_tokens: 20
+                });
+                
+                const directEndTime = Date.now();
+                const directTestResult = directResponse.choices[0]?.message?.content || "No response";
+                
+                console.log(`✅ DIRECT OPENAI TEST: Success in ${directEndTime - directStartTime}ms - Result: ${directTestResult}`);
+              } catch (directTestError) {
+                console.error('❌ DIRECT OPENAI TEST: Failed direct API call test:', directTestError);
+              }
+              
+              // Now proceed with the actual summary generation
+              console.log('🚀 DIRECT DEBUG: About to call summarizeCourseContent');
+              summary = await summarizeCourseContent(textContent);
+              console.log('✅ DIRECT DEBUG: Generated summary:', summary);
+            } catch (summaryError) {
+              console.error('❌ DIRECT DEBUG: Error calling summarizeCourseContent:', summaryError);
+              console.error('❌ DIRECT DEBUG: Error details:', {
+                name: summaryError.name,
+                message: summaryError.message,
+                stack: summaryError.stack
+              });
+              summary = "Error generating summary: " + (summaryError.message || "Unknown error");
+            }
           }
         } catch (processingError) {
           console.error('Error processing document content:', processingError);
@@ -2886,6 +2935,96 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Add this new test endpoint after the existing chat endpoints
+
+  // Direct test endpoint for OpenAI summarization functionality
+  app.post("/api/test/openai-summarize", async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: "Only administrators can access this test endpoint"
+        });
+      }
+      
+      const { text } = req.body;
+      
+      if (!text || typeof text !== 'string' || text.length < 10) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid text content is required (minimum 10 characters)"
+        });
+      }
+      
+      console.log('⭐⭐⭐ DIRECT OPENAI TEST: Starting direct test of summarizeCourseContent');
+      
+      try {
+        // First try with the utility function
+        console.log(`🔄 Attempting summarization with main utility function (text length: ${text.length})`);
+        const summary = await summarizeCourseContent(text);
+        
+        return res.json({
+          success: true,
+          summary,
+          method: 'utility',
+          textLength: text.length,
+          apiKey: process.env.OPENAI_API_KEY ? 'Available' : 'Missing'
+        });
+      } catch (utilityError) {
+        console.error('❌ Failed with utility function:', utilityError);
+        
+        // Fall back to a direct OpenAI call
+        try {
+          console.log('🔄 Attempting direct OpenAI API call');
+          
+          const openai = new OpenAI({
+            apiKey: process.env.OPENAI_API_KEY
+          });
+          
+          const response = await openai.chat.completions.create({
+            model: "gpt-3.5-turbo",
+            messages: [
+              {
+                role: "system",
+                content: "You are a learning content expert who summarizes educational materials concisely."
+              },
+              { 
+                role: "user", 
+                content: `Summarize the following text in one paragraph:\n\n${text.substring(0, 1000)}${text.length > 1000 ? '...' : ''}`
+              }
+            ],
+            max_tokens: 300
+          });
+          
+          const directSummary = response.choices[0]?.message?.content || "No summary generated";
+          
+          return res.json({
+            success: true,
+            summary: directSummary,
+            method: 'direct',
+            textLength: text.length,
+            apiKey: process.env.OPENAI_API_KEY ? 'Available' : 'Missing',
+            error: utilityError.message
+          });
+        } catch (directError) {
+          console.error('❌ Direct OpenAI API call also failed:', directError);
+          
+          return res.status(500).json({
+            success: false,
+            message: "Both utility function and direct API call failed",
+            utilityError: utilityError.message,
+            directError: directError.message
+          });
+        }
+      }
+    } catch (error) {
+      console.error('❌ Error in test route:', error);
+      return res.status(500).json({
+        success: false,
+        message: "Test failed",
+        error: error.message
+      });
+    }
+  });
 
   // Add test endpoint for chat functionality
   app.get("/api/courses/:courseId/chat/diagnostic", async (req, res) => {
