@@ -4321,8 +4321,9 @@ Format your response as a structured JSON with the following fields:
           // Use a SQL query that doesn't select the status column
           const sql = `
             SELECT 
-              id, course_id, title, description, content_type, category, 
-              url, file_key, metadata, is_active, created_at, updated_at
+              id, course_id as "courseId", title, description, content_type as "contentType", category, 
+              url, file_key as "fileKey", metadata, is_active as "isActive", created_at as "createdAt", updated_at as "updatedAt",
+              is_required as "isRequired"
             FROM course_content 
             WHERE course_id = $1
           `;
@@ -4330,12 +4331,37 @@ Format your response as a structured JSON with the following fields:
           const result = await db.execute(sql, [courseId]);
           const fallbackContent = result.rows || [];
           
-          // Add default status values for UI compatibility
-          return fallbackContent.map(item => ({
-            ...item,
-            status: item.metadata?.summary ? 'completed' : 'pending',
-            error: null
-          }));
+          console.log("Retrieved content using fallback: ", 
+            fallbackContent.length > 0 ? 
+              `${fallbackContent.length} items, first item: ${JSON.stringify(fallbackContent[0], null, 2)}` : 
+              "No content found");
+          
+          // Transform raw DB results to match the CourseContent format expected by the frontend
+          return fallbackContent.map(item => {
+            // Convert snake_case DB result to camelCase while preserving original structure
+            const contentItem = {
+              id: item.id,
+              courseId: item.courseId,
+              title: item.title,
+              description: item.description,
+              contentType: item.contentType,
+              category: item.category,
+              url: item.url,
+              fileKey: item.fileKey,
+              metadata: item.metadata || {},
+              isActive: item.isActive,
+              isRequired: item.isRequired || false,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt,
+              // Add status based on metadata
+              status: (item.metadata && item.metadata.summary) ? 'completed' : 
+                     (item.metadata && item.metadata.processingStatus) ? item.metadata.processingStatus : 
+                     'pending',
+              error: (item.metadata && item.metadata.processingError) ? item.metadata.processingError : null
+            };
+            
+            return contentItem;
+          });
         } else {
           // For other errors, rethrow to be caught by the outer catch
           throw queryError;
@@ -4369,11 +4395,12 @@ Format your response as a structured JSON with the following fields:
         if (queryError.message && queryError.message.includes('column "status" does not exist')) {
           console.log("Status column not found in getCourseContentById, using fallback query");
           
-          // Use a SQL query that doesn't select the status column
+          // Use a SQL query that doesn't select the status column but properly formats column names
           const sql = `
             SELECT 
-              id, course_id, title, description, content_type, category, 
-              url, file_key, metadata, is_active, created_at, updated_at
+              id, course_id as "courseId", title, description, content_type as "contentType", category, 
+              url, file_key as "fileKey", metadata, is_active as "isActive", created_at as "createdAt", 
+              updated_at as "updatedAt", is_required as "isRequired"
             FROM course_content 
             WHERE id = $1
             LIMIT 1
@@ -4382,11 +4409,27 @@ Format your response as a structured JSON with the following fields:
           const result = await db.execute(sql, [id]);
           
           if (result.rows && result.rows.length > 0) {
-            // Add default status values for UI compatibility
+            // Add default status values for UI compatibility and ensure all expected properties exist
+            const item = result.rows[0];
             const content = {
-              ...result.rows[0],
-              status: result.rows[0].metadata?.summary ? 'completed' : 'pending',
-              error: null
+              id: item.id,
+              courseId: item.courseId,
+              title: item.title,
+              description: item.description,
+              contentType: item.contentType,
+              category: item.category,
+              url: item.url,
+              fileKey: item.fileKey,
+              metadata: item.metadata || {},
+              isActive: item.isActive,
+              isRequired: item.isRequired || false,
+              createdAt: item.createdAt,
+              updatedAt: item.updatedAt,
+              // Add status based on metadata
+              status: (item.metadata && item.metadata.summary) ? 'completed' : 
+                     (item.metadata && item.metadata.processingStatus) ? item.metadata.processingStatus : 
+                     'pending',
+              error: (item.metadata && item.metadata.processingError) ? item.metadata.processingError : null
             };
             
             console.log(`Found course content using fallback: ${content.title}`);
