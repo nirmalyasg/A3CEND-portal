@@ -209,6 +209,8 @@ export const courseContent = pgTable("course_content", {
   category: text("category").notNull(),
   url: text("url"),
   fileKey: text("file_key"),
+  status: text("status").default('pending').$type<'pending' | 'processing' | 'completed' | 'error'>(),
+  error: text("error"),
   metadata: jsonb("metadata").$type<{
     fileSize?: number;
     duration?: number;
@@ -228,6 +230,9 @@ export const courseContent = pgTable("course_content", {
     };
     summaryError?: string;         // Error message if summary generation failed
     summaryErrorTime?: string;     // Timestamp when summary error occurred
+    processingTime?: number;       // Time in ms to process the document
+    contentLength?: number;        // Length of content extracted from document
+    hasSummary?: boolean;          // Flag indicating if summary was successfully generated 
   }>(),
   isRequired: boolean("is_required").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),

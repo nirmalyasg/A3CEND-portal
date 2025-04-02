@@ -22,7 +22,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Brain, Settings, Upload, Loader2, Send, ArrowLeft, BookOpen,
   Clock, BarChart, Edit, File, LinkIcon, Video, Music,
-  Lightbulb, CalendarCheck, Users, BookMarked,
+  Lightbulb, CalendarCheck, Users, BookMarked, AlertCircle,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -81,6 +81,8 @@ type CourseContent = {
   fileKey?: string;
   category?: string;
   isRequired: boolean;
+  status?: 'pending' | 'processing' | 'completed' | 'error';
+  error?: string;
   metadata?: {
     fileSize?: number;
     mimeType?: string;
@@ -363,6 +365,13 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
     });
   }
   
+  // Log status for debugging
+  console.log('🔄 CONTENT_STATUS:', {
+    id: content.id,
+    status: content.status || 'unknown',
+    error: content.error || 'none'
+  });
+  
   const getIcon = () => {
     switch (content.contentType) {
       case 'video':
@@ -403,6 +412,28 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
         
         {content.description && (
           <p className="mt-1 text-sm text-gray-500">{content.description}</p>
+        )}
+        
+        {/* Display processing status */}
+        {content.status === 'processing' && (
+          <div className="mt-2 flex items-center space-x-2 text-xs text-amber-600">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            <span>Processing document...</span>
+          </div>
+        )}
+        
+        {content.status === 'pending' && (
+          <div className="mt-2 flex items-center space-x-2 text-xs text-blue-600">
+            <Clock className="h-3 w-3" />
+            <span>Waiting to process document...</span>
+          </div>
+        )}
+        
+        {content.status === 'error' && (
+          <div className="mt-2 flex items-center space-x-2 text-xs text-red-600">
+            <AlertCircle className="h-3 w-3" />
+            <span>Error processing document: {content.error || 'Unknown error'}</span>
+          </div>
         )}
         
         {/* Display document summary if available */}

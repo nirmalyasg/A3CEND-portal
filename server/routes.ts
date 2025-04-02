@@ -2660,6 +2660,8 @@ export function registerRoutes(app: Express): Server {
           url,
           isRequired: isRequired === 'true',
           isActive: true,
+          status: 'processing', // Set initial status to processing for tracking
+          error: null, // Initialize with no errors
           metadata: {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
@@ -2682,35 +2684,47 @@ export function registerRoutes(app: Express): Server {
         // This ensures textContent is properly defined for the background process
         const extractedTextContent = textContent || '';
         
-        // If the initial summary attempt failed, trigger summarization as a background process
-        if (!summary && extractedTextContent && extractedTextContent.length > 0) {
-          console.log('Scheduling background summarization for newly created content...');
-          setTimeout(async () => {
-            try {
-              console.log(`Background process: Generating summary for content ID ${uploadedContent.id}`);
-              const backgroundSummary = await summarizeCourseContent(extractedTextContent);
-              
-              if (backgroundSummary) {
-                console.log(`Background process: Updating content ${uploadedContent.id} with summary (${backgroundSummary.length} chars)`);
-                
-                // Update the metadata with the new summary
-                const updatedMetadata = {
-                  ...(uploadedContent.metadata || {}),
-                  summary: backgroundSummary
-                };
-                
-                // Save the updated metadata with the summary
-                await storage.updateCourseContent(uploadedContent.id, {
-                  metadata: updatedMetadata
-                });
-                
-                console.log(`✅ Background process: Content ${uploadedContent.id} successfully updated with summary`);
+        // Use the improved document processor for reliable content processing
+        // Import it here to avoid circular dependencies
+        const { documentProcessor } = await import('./services/document-processor');
+        
+        // Schedule background processing whether the initial summary exists or not
+        // This ensures we use our robust document processing pipeline
+        console.log('Scheduling document processing with the improved processor...');
+        setTimeout(async () => {
+          try {
+            console.log(`Background process: Processing document for content ID ${uploadedContent.id}`);
+            
+            // Create a processing request with all the needed information
+            const processingRequest = {
+              fileKey,
+              contentId: uploadedContent.id,
+              courseId: courseId,
+              title: title.trim(),
+              metadata: {
+                mimeType: fileMimeType,
+                fileName: file.name,
+                fileSize: file.size,
+                uploadDate: new Date().toISOString()
               }
-            } catch (backgroundError) {
-              console.error('Error in background summarization process:', backgroundError);
+            };
+            
+            // Process the document using our improved processor
+            const processingResult = await documentProcessor.processDocument(processingRequest);
+            
+            if (processingResult.success) {
+              console.log(`✅ Background process: Content ${uploadedContent.id} successfully processed`, {
+                hasSummary: processingResult.metadata.hasSummary,
+                processingTime: processingResult.metadata.processingTime,
+                contentLength: processingResult.metadata.contentLength
+              });
+            } else {
+              console.error(`❌ Document processing failed:`, processingResult.error);
             }
-          }, 100); // Short timeout to let the response complete first
-        }
+          } catch (backgroundError) {
+            console.error('Error in background document processing:', backgroundError);
+          }
+        }, 100); // Short timeout to let the response complete first
 
         console.log('Debug - Upload successful:', uploadedContent);
 
@@ -2746,13 +2760,32 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
+      console.log(`📚 Fetching content for course ${courseId}`);
+
       // Get all content items for the course
       const content = await storage.getCourseContent(courseId);
-      console.log(`Retrieved ${content.length} content items for course ${courseId}`);
+      console.log(`📋 Retrieved ${content.length} content items for course ${courseId}`);
 
       // Filter out inactive content
       const activeContent = content.filter(item => item.isActive);
-      console.log(`${activeContent.length} active content items found`);
+      console.log(`✅ ${activeContent.length} active content items found`);
+      
+      // Check if any items have summaries
+      const contentWithSummaries = activeContent.filter(item => item.metadata?.summary);
+      console.log(`📝 ${contentWithSummaries.length}/${activeContent.length} items have summaries`);
+      
+      // Log metadata info for debugging
+      activeContent.forEach(item => {
+        const metadata = item.metadata || {};
+        console.log(`Item #${item.id} "${item.title}":`, {
+          fileKey: item.fileKey ? `${item.fileKey.substring(0, 20)}...` : 'null',
+          hasSummary: !!metadata.summary,
+          summaryLength: metadata.summary?.length || 0,
+          lastProcessed: metadata.summaryGeneratedAt || 'never',
+          fileSize: metadata.fileSize || 'unknown',
+          mimeType: metadata.mimeType || 'unknown'
+        });
+      });
 
       // Check existence in S3 and generate signed URLs
       const contentWithUrls = await Promise.all(
@@ -2763,9 +2796,9 @@ export function registerRoutes(app: Express): Server {
               const exists = await checkFileExistsInS3(item.fileKey);
 
               if (!exists) {
-                console.log(`File not found in S3: ${item.fileKey}`);
+                console.log(`❌ File not found in S3: ${item.fileKey}`);
                 // Update item status in database to mark as unavailable
-                await storage.updateCourseContentStatus(item.id, false);
+                await storage.updateCourseContentStatus(item.id, 'error', 'File not found in storage');
                 return {
                   ...item,
                   isActive: false,
@@ -2775,11 +2808,49 @@ export function registerRoutes(app: Express): Server {
               }
 
               // Generate signed URL only if file exists
-              console.log(`Generating signed URL for content: ${item.title}, fileKey: ${item.fileKey}`);
+              console.log(`🔗 Generating signed URL for content: ${item.title}`);
               const url = await generateSignedUrl(
                 item.fileKey,
                 item.metadata?.mimeType || 'application/octet-stream'
               );
+              
+              // If the item doesn't have a summary but should have one, try to trigger background processing
+              if (!item.metadata?.summary && item.contentType === 'document') {
+                console.log(`⚠️ Document ${item.id} is missing a summary, will schedule background processing`);
+                // Import document processor
+                try {
+                  const { documentProcessor } = await import('./services/document-processor');
+                  
+                  // Schedule background processing
+                  setTimeout(async () => {
+                    try {
+                      console.log(`🔄 Background: Scheduling processing for document ${item.id}`);
+                      
+                      // Create a processing request
+                      const processingRequest = {
+                        fileKey: item.fileKey,
+                        contentId: item.id,
+                        courseId,
+                        title: item.title,
+                        metadata: {
+                          mimeType: item.metadata?.mimeType || 'application/octet-stream',
+                          fileName: item.title,
+                          fileSize: item.metadata?.fileSize || 0,
+                          uploadDate: new Date().toISOString()
+                        }
+                      };
+                      
+                      // Process the document
+                      await documentProcessor.processDocument(processingRequest);
+                      console.log(`✅ Background: Started processing for document ${item.id}`);
+                    } catch (procError) {
+                      console.error(`❌ Background: Failed to process document ${item.id}:`, procError);
+                    }
+                  }, 500); // Delay to avoid overwhelming the server
+                } catch (importError) {
+                  console.error('❌ Failed to import document processor:', importError);
+                }
+              }
 
               return {
                 ...item,
@@ -2788,7 +2859,7 @@ export function registerRoutes(app: Express): Server {
                 directDownload: true
               };
             } catch (error) {
-              console.error('Error processing content item:', {
+              console.error('❌ Error processing content item:', {
                 contentId: item.id,
                 fileKey: item.fileKey,
                 error
@@ -2809,15 +2880,16 @@ export function registerRoutes(app: Express): Server {
       // Only return items that are still active and accessible
       const availableContent = contentWithUrls.filter(item => item.isActive && !item.error);
 
-      console.log('Content response summary:', {
+      console.log('📊 Content response summary:', {
         totalItems: contentWithUrls.length,
         availableItems: availableContent.length,
-        itemsWithUrls: availableContent.filter(item => item.url).length
+        itemsWithUrls: availableContent.filter(item => item.url).length,
+        itemsWithSummaries: availableContent.filter(item => item.metadata?.summary).length
       });
 
       res.json(availableContent);
     } catch (error) {
-      console.error("Error fetching course content:", error);
+      console.error("❌ Error fetching course content:", error);
       res.status(500).json({
         success: false,
         message: "Failed to fetch course content",

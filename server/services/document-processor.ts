@@ -212,22 +212,24 @@ export class DocumentProcessor {
             // Update the content in the database with better error handling
             try {
               const updateResult = await storage.updateCourseContent(request.contentId, {
-                metadata: updatedMetadata
+                metadata: updatedMetadata,
+                status: 'completed' // Update status to completed when summary is successful
               });
               
               if (updateResult) {
-                console.log(`✅ Course content ${request.contentId} updated with summary`);
+                console.log(`✅ Course content ${request.contentId} updated with summary and status=completed`);
               } else {
                 console.error(`Failed to update course content ${request.contentId} with summary - null result returned`);
                 
                 // Try again with a simplified operation
                 console.log(`Attempting simplified metadata update for content ${request.contentId}`);
                 const retryResult = await storage.updateCourseContent(request.contentId, {
-                  metadata: { summary }
+                  metadata: { summary },
+                  status: 'completed'
                 });
                 
                 if (retryResult) {
-                  console.log(`✅ Course content ${request.contentId} updated with simplified summary`);
+                  console.log(`✅ Course content ${request.contentId} updated with simplified summary and status=completed`);
                 } else {
                   console.error(`Failed to update course content ${request.contentId} even with simplified approach`);
                   
@@ -239,11 +241,12 @@ export class DocumentProcessor {
                       metadata: { 
                         summary,
                         summaryGeneratedAt: new Date().toISOString(),
-                      }
+                      },
+                      status: 'completed'
                     });
                     
                     if (finalRetryResult) {
-                      console.log(`✅ Content ${request.contentId} updated on final retry`);
+                      console.log(`✅ Content ${request.contentId} updated on final retry with status=completed`);
                     } else {
                       console.error(`❌ All attempts to update content ${request.contentId} failed`);
                     }
@@ -280,13 +283,28 @@ export class DocumentProcessor {
             
             try {
               const updateResult = await storage.updateCourseContent(request.contentId, {
-                metadata: updatedMetadata
+                metadata: updatedMetadata,
+                status: 'error', // Set status to error when summarization fails
+                error: summaryError instanceof Error ? summaryError.message : 'Unknown summarization error'
               });
               
               if (updateResult) {
-                console.log(`⚠️ Course content ${request.contentId} updated with error summary`);
+                console.log(`⚠️ Course content ${request.contentId} updated with error summary and status=error`);
               } else {
                 console.error(`Failed to update content ${request.contentId} with error summary metadata`);
+                
+                // Try again with simplified approach
+                console.log(`Attempting simplified error update for content ${request.contentId}`);
+                const retryResult = await storage.updateCourseContent(request.contentId, {
+                  status: 'error',
+                  error: 'Summarization failed'
+                });
+                
+                if (retryResult) {
+                  console.log(`✅ Course content ${request.contentId} updated with status=error`);
+                } else {
+                  console.error(`Failed to update content ${request.contentId} even with simplified error status`);
+                }
               }
             } catch (updateErr) {
               console.error(`❌ Exception updating content ${request.contentId} with error summary:`, updateErr);
