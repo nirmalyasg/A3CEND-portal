@@ -4303,14 +4303,44 @@ Format your response as a structured JSON with the following fields:
   async getCourseContent(courseId: number): Promise<CourseContent[]> {
     try {
       console.log("Fetching content for course:", courseId);
-      // Simplified query without orderBy to debug the issue
-      const content = await db
-        .select()
-        .from(courseContent)
-        .where(eq(courseContent.courseId, courseId));
-
-      console.log("Found course content:", content);
-      return content;
+      
+      try {
+        // Simplified query without orderBy to debug the issue
+        const content = await db
+          .select()
+          .from(courseContent)
+          .where(eq(courseContent.courseId, courseId));
+        
+        console.log("Found course content:", content);
+        return content;
+      } catch (queryError) {
+        // If we get a column does not exist error, fallback to a raw SQL query that only selects known columns
+        if (queryError.message && queryError.message.includes('column "status" does not exist')) {
+          console.log("Status column not found, using fallback query without status fields");
+          
+          // Use a SQL query that doesn't select the status column
+          const sql = `
+            SELECT 
+              id, course_id, title, description, content_type, category, 
+              url, file_key, metadata, is_active, created_at, updated_at
+            FROM course_content 
+            WHERE course_id = $1
+          `;
+          
+          const result = await db.execute(sql, [courseId]);
+          const fallbackContent = result.rows || [];
+          
+          // Add default status values for UI compatibility
+          return fallbackContent.map(item => ({
+            ...item,
+            status: item.metadata?.summary ? 'completed' : 'pending',
+            error: null
+          }));
+        } else {
+          // For other errors, rethrow to be caught by the outer catch
+          throw queryError;
+        }
+      }
     } catch (error) {
       console.error("Error fetching course content:", error);
       return []; // Return empty array on error to prevent crashes
@@ -4320,18 +4350,56 @@ Format your response as a structured JSON with the following fields:
   async getCourseContentById(id: number): Promise<CourseContent | undefined> {
     try {
       console.log(`Looking up course content with ID: ${id}`);
-      const [content] = await db
-        .select()
-        .from(courseContent)
-        .where(eq(courseContent.id, id));
       
-      if (content) {
-        console.log(`Found course content: ${content.title}`);
-      } else {
-        console.log(`No course content found with ID: ${id}`);
+      try {
+        const [content] = await db
+          .select()
+          .from(courseContent)
+          .where(eq(courseContent.id, id));
+        
+        if (content) {
+          console.log(`Found course content: ${content.title}`);
+        } else {
+          console.log(`No course content found with ID: ${id}`);
+        }
+        
+        return content;
+      } catch (queryError) {
+        // If we get a column does not exist error, fallback to a raw SQL query that doesn't include status
+        if (queryError.message && queryError.message.includes('column "status" does not exist')) {
+          console.log("Status column not found in getCourseContentById, using fallback query");
+          
+          // Use a SQL query that doesn't select the status column
+          const sql = `
+            SELECT 
+              id, course_id, title, description, content_type, category, 
+              url, file_key, metadata, is_active, created_at, updated_at
+            FROM course_content 
+            WHERE id = $1
+            LIMIT 1
+          `;
+          
+          const result = await db.execute(sql, [id]);
+          
+          if (result.rows && result.rows.length > 0) {
+            // Add default status values for UI compatibility
+            const content = {
+              ...result.rows[0],
+              status: result.rows[0].metadata?.summary ? 'completed' : 'pending',
+              error: null
+            };
+            
+            console.log(`Found course content using fallback: ${content.title}`);
+            return content;
+          } else {
+            console.log(`No course content found with ID: ${id}`);
+            return undefined;
+          }
+        } else {
+          // For other errors, rethrow
+          throw queryError;
+        }
       }
-      
-      return content;
     } catch (error) {
       console.error(`Error getting course content with ID ${id}:`, error);
       throw error;
@@ -4647,16 +4715,68 @@ Format your response as a structured JSON with the following fields:
 
   async updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent> {
     try {
-            const [updated] = await db
-        .update(courseContent)
-        .set({
-          status,
-          error: error || null,
-          updatedAt: new Date()
-        })
-        .where(eq(courseContent.id, id))
-        .returning();
-      return updated;
+      try {
+        const [updated] = await db
+          .update(courseContent)
+          .set({
+            status,
+            error: error || null,
+            updatedAt: new Date()
+          })
+          .where(eq(courseContent.id, id))
+          .returning();
+        return updated;
+      } catch (updateError) {
+        // If we get a column does not exist error, try using a fallback approach with metadata
+        if (updateError.message && updateError.message.includes('column "status" does not exist')) {
+          console.log(`Status column not found in updateCourseContentStatus, using fallback metadata approach for ID: ${id}`);
+          
+          // Get the current content to merge with
+          const currentContent = await this.getCourseContentById(id);
+          
+          if (!currentContent) {
+            console.error(`Cannot update status - content with ID ${id} not found`);
+            throw new Error(`Content with ID ${id} not found`);
+          }
+          
+          // Store the status in metadata since we can't store it directly
+          let metadata = currentContent.metadata || {};
+          metadata = {
+            ...metadata,
+            processingStatus: status,
+            processingError: error || null,
+            statusUpdatedAt: new Date().toISOString()
+          };
+          
+          // Update with just the metadata
+          const sql = `
+            UPDATE course_content 
+            SET metadata = $1::jsonb,
+                updated_at = NOW()
+            WHERE id = $2
+            RETURNING *
+          `;
+          
+          const result = await db.execute(sql, [JSON.stringify(metadata), id]);
+          
+          if (result.rows && result.rows.length > 0) {
+            // Convert result to CourseContent with fake status field
+            const content = {
+              ...result.rows[0],
+              status,
+              error: error || null
+            };
+            
+            console.log(`Updated content ${id} status to "${status}" using metadata fallback`);
+            return content as CourseContent;
+          } else {
+            throw new Error(`Failed to update content ${id} status using fallback approach`);
+          }
+        } else {
+          // For other errors, rethrow
+          throw updateError;
+        }
+      }
     } catch (err) {
       console.error('Error updating course content status:', err);
       throw err;
