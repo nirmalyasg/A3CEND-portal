@@ -108,9 +108,12 @@ export function registerRoutes(app: Express): Server {
     useTempFiles: true, // Use temp files for better reliability
     tempFileDir: '/tmp/',
     abortOnLimit: true,
-    debug: true,
+    debug: true, // Enable debug to diagnose upload issues
     safeFileNames: true,
-    preserveExtension: true
+    preserveExtension: true,
+    parseNested: true, // Enable parsing of nested objects
+    createParentPath: true, // Create parent path if it doesn't exist
+    uploadTimeout: 0 // Disable upload timeout
   }));
 
   // Then configure other middleware
@@ -2467,6 +2470,9 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/courses/:courseId/content", async (req, res) => {
     try {
       console.log("⭐ DOCUMENT UPLOAD: Received upload request for course content");
+      console.log("DOCUMENT UPLOAD: Request headers:", JSON.stringify(req.headers, null, 2));
+      console.log("DOCUMENT UPLOAD: Request has files?", !!req.files);
+      console.log("DOCUMENT UPLOAD: Request body keys:", Object.keys(req.body || {}));
       
       // Check for skipSummary parameter
       const skipSummary = req.query.skipSummary === 'true';
@@ -2501,14 +2507,31 @@ export function registerRoutes(app: Express): Server {
       // File upload validation
       console.log("🔍 DOCUMENT UPLOAD: Checking file in request:", {
         hasFiles: !!req.files,
-        fileKeys: req.files ? Object.keys(req.files) : []
+        fileKeys: req.files ? Object.keys(req.files) : [],
+        requestContentType: req.headers['content-type'] || 'none'
+      });
+      
+      // Debug all request information
+      console.log("📋 DOCUMENT UPLOAD: Full request information:", {
+        method: req.method,
+        url: req.url,
+        headers: req.headers,
+        body: Object.keys(req.body || {}),
+        query: req.query,
+        params: req.params,
+        files: req.files ? Object.keys(req.files).map(key => ({
+          key,
+          name: req.files[key].name,
+          size: req.files[key].size,
+          type: req.files[key].mimetype
+        })) : 'No files',
       });
       
       if (!req.files || !('file' in req.files)) {
         console.log("❌ DOCUMENT UPLOAD: No file found in request");
         return res.status(400).json({
           success: false,
-          message: "No file uploaded"
+          message: "No file uploaded. Make sure the form includes a file field named 'file'."
         });
       }
 

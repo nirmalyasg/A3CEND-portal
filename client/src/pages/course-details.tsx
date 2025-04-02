@@ -779,6 +779,8 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         const response = await fetch(url, {
           method: "POST",
           credentials: 'include',
+          // Important: Do NOT set Content-Type header manually for FormData
+          // The browser will automatically set the correct boundary header
           body: data,
           signal: controller.signal
         });
@@ -888,9 +890,20 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       formData.append("category", data.category.trim());
       formData.append("isRequired", String(data.isRequired));
       formData.append("courseId", courseId.toString());
+      
+      // Log form data entries for debugging
+      console.log("FormData entries:");
+      for (let pair of formData.entries()) {
+        // Don't log the actual file content, just its name
+        const valueToPrint = pair[0] === 'file' ? `[File: ${data.file.name}]` : pair[1];
+        console.log(`- ${pair[0]}: ${valueToPrint}`);
+      }
+      
       console.log("FormData created successfully", {
         courseId,
-        fileSize: data.file.size
+        fileSize: data.file.size,
+        fileName: data.file.name,
+        fileType: data.file.type
       });
 
       console.log("Starting upload with mutation...");
