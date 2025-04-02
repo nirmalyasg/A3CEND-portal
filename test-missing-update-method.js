@@ -4,7 +4,7 @@
  */
 
 import 'dotenv/config';
-import { storage } from './server/storage.js';
+import { storage } from './server/storage.ts';
 import { OpenAI } from 'openai';
 
 // Configuration
