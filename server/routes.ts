@@ -2465,26 +2465,42 @@ export function registerRoutes(app: Express): Server {
   // Update the course content upload endpoint
   app.post("/api/courses/:courseId/content", async (req, res) => {
     try {
+      console.log("⭐ DOCUMENT UPLOAD: Received upload request for course content");
+      
       // Input validation
       const courseId = parseInt(req.params.courseId);
       if (isNaN(courseId)) {
+        console.log("❌ DOCUMENT UPLOAD: Invalid course ID format:", req.params.courseId);
         return res.status(400).json({
           success: false,
           message: "Invalid course ID"
         });
       }
+      console.log("✅ DOCUMENT UPLOAD: Course ID validated:", courseId);
 
       // Course existence check
+      console.log("🔍 DOCUMENT UPLOAD: Checking if course exists:", courseId);
       const course = await storage.getCourse(courseId);
       if (!course) {
+        console.log("❌ DOCUMENT UPLOAD: Course not found with ID:", courseId);
         return res.status(404).json({
           success: false,
           message: "Course not found"
         });
       }
+      console.log("✅ DOCUMENT UPLOAD: Course found:", {
+        id: course.id,
+        title: course.title
+      });
 
       // File upload validation
+      console.log("🔍 DOCUMENT UPLOAD: Checking file in request:", {
+        hasFiles: !!req.files,
+        fileKeys: req.files ? Object.keys(req.files) : []
+      });
+      
       if (!req.files || !('file' in req.files)) {
+        console.log("❌ DOCUMENT UPLOAD: No file found in request");
         return res.status(400).json({
           success: false,
           message: "No file uploaded"
@@ -2492,12 +2508,16 @@ export function registerRoutes(app: Express): Server {
       }
 
       const uploadedFile = req.files.file;
+      console.log("✅ DOCUMENT UPLOAD: File found in request");
+      
       if (Array.isArray(uploadedFile)) {
+        console.log("❌ DOCUMENT UPLOAD: Multiple files not supported");
         return res.status(400).json({
           success: false,
           message: "Multiple files not supported"
         });
       }
+      console.log("✅ DOCUMENT UPLOAD: Valid single file uploaded");
 
       // Metadata validation
       const { category, title, description, isRequired } = req.body;

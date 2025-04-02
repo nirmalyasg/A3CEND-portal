@@ -802,7 +802,16 @@ export async function analyzeSkillGaps(
  */
 export async function summarizeCourseContent(text: string): Promise<string> {
   try {
+    console.log('📝 OPENAI_SUMMARY: Starting document summarization process');
+    
+    // Check for OpenAI API key first
+    if (!process.env.OPENAI_API_KEY) {
+      console.error('❌ OPENAI_SUMMARY: API key not available! Cannot generate summary.');
+      return "Summary not available due to configuration issues.";
+    }
+    
     if (!text || text.length < 10) {
+      console.log('⚠️ OPENAI_SUMMARY: Text too short or empty for summarization');
       return "No content available to summarize.";
     }
     
@@ -810,13 +819,23 @@ export async function summarizeCourseContent(text: string): Promise<string> {
     const MAX_CHUNK_SIZE = 3000; // Smaller chunks for faster processing
     const OVERLAP_SIZE = 100;
     
+    console.log(`📊 OPENAI_SUMMARY: Document statistics:`, {
+      textLength: text.length,
+      firstChars: text.substring(0, 50).replace(/\n/g, ' '),
+      lastChars: text.substring(text.length - 50).replace(/\n/g, ' '),
+      maxChunkSize: MAX_CHUNK_SIZE,
+      overlapSize: OVERLAP_SIZE
+    });
+    
     if (text.length <= MAX_CHUNK_SIZE * 1.5) {
       // For smaller documents, summarize directly
-      console.log(`Summarizing document directly (length: ${text.length})`);
-      return await generateSummaryFromText(text);
+      console.log(`🔍 OPENAI_SUMMARY: Document small enough for direct summarization (length: ${text.length})`);
+      const summary = await generateSummaryFromText(text);
+      console.log(`✅ OPENAI_SUMMARY: Direct summarization complete. Summary length: ${summary.length}`);
+      return summary;
     } else {
       // For larger documents, break into chunks, summarize each, then combine
-      console.log(`Chunking document for summarization (length: ${text.length})`);
+      console.log(`📋 OPENAI_SUMMARY: Large document detected. Chunking for summarization (length: ${text.length})`);
       
       // Split text into chunks with some overlap for context
       const chunks: string[] = [];
@@ -833,7 +852,11 @@ export async function summarizeCourseContent(text: string): Promise<string> {
         }
       }
       
-      console.log(`Created ${chunks.length} chunks for summarization`);
+      console.log(`📋 OPENAI_SUMMARY: Created ${chunks.length} chunks for summarization`, {
+        avgChunkSize: chunks.reduce((sum, chunk) => sum + chunk.length, 0) / chunks.length,
+        smallestChunk: Math.min(...chunks.map(c => c.length)),
+        largestChunk: Math.max(...chunks.map(c => c.length))
+      });
       
       // Process chunks in parallel with a concurrency limit of 2
       const chunkSummaries: string[] = [];
@@ -842,47 +865,92 @@ export async function summarizeCourseContent(text: string): Promise<string> {
       // Process chunks in batches to control concurrency
       for (let i = 0; i < chunks.length; i += CONCURRENCY_LIMIT) {
         const batch = chunks.slice(i, i + CONCURRENCY_LIMIT);
+        console.log(`🔄 OPENAI_SUMMARY: Processing batch ${Math.floor(i/CONCURRENCY_LIMIT) + 1} of ${Math.ceil(chunks.length/CONCURRENCY_LIMIT)}`);
+        
         const batchSummaries = await Promise.all(
-          batch.map(chunk => generateSummaryFromText(chunk, true))
+          batch.map(async (chunk, index) => {
+            console.log(`🔍 OPENAI_SUMMARY: Processing chunk ${i + index + 1}/${chunks.length} (length: ${chunk.length})`);
+            return generateSummaryFromText(chunk, true);
+          })
         );
+        
         chunkSummaries.push(...batchSummaries);
+        console.log(`✅ OPENAI_SUMMARY: Batch ${Math.floor(i/CONCURRENCY_LIMIT) + 1} summarization complete`);
       }
       
       // Now summarize the combined chunk summaries
       const combinedChunkSummary = chunkSummaries.join("\n\n");
-      console.log(`Generating final summary from ${chunkSummaries.length} chunk summaries`);
+      console.log(`🔄 OPENAI_SUMMARY: Generating final summary from ${chunkSummaries.length} chunk summaries`, {
+        totalLength: combinedChunkSummary.length,
+        sampleSummaries: chunkSummaries.slice(0, 2).map(s => s.substring(0, 100) + '...')
+      });
       
-      return await generateSummaryFromText(combinedChunkSummary);
+      const finalSummary = await generateSummaryFromText(combinedChunkSummary);
+      console.log(`✅ OPENAI_SUMMARY: Final summary generation complete. Summary length: ${finalSummary.length}`);
+      return finalSummary;
     }
   } catch (error) {
-    console.error('Error summarizing course content with OpenAI:', error);
+    console.error('❌ OPENAI_SUMMARY: Error summarizing course content:', error);
     return "Unable to generate summary at this time.";
   }
 }
 
 // Helper function to generate a summary from text
 async function generateSummaryFromText(text: string, isChunk: boolean = false): Promise<string> {
-  const prompt = isChunk
-    ? `Summarize the following section of course content in a brief paragraph:
-       ${text.substring(0, Math.min(text.length, 3000))}`
-    : `Summarize the following course content in 2-3 concise paragraphs:
-       ${text.substring(0, Math.min(text.length, 4000))}`;
-  
-  const response = await openai.chat.completions.create({
-    model: "gpt-3.5-turbo",
-    messages: [
-      {
-        role: "system",
-        content: "You are a learning content expert who creates concise, informative summaries of educational materials."
-      },
-      { role: "user", content: prompt }
-    ],
-    temperature: 0.5,
-    max_tokens: isChunk ? 250 : 350
-  });
-
-  // Extract and return the summary
-  return response.choices[0]?.message?.content || (isChunk ? "Section summary unavailable." : "Summary could not be generated.");
+  try {
+    console.log(`🔄 OPENAI_SUMMARY: Generating ${isChunk ? 'chunk' : 'full'} summary for text of length ${text.length}`);
+    
+    // Build the prompt based on whether this is a chunk or full summary
+    const prompt = isChunk
+      ? `Summarize the following section of course content in a brief paragraph:
+         ${text.substring(0, Math.min(text.length, 3000))}`
+      : `Summarize the following course content in 2-3 concise paragraphs:
+         ${text.substring(0, Math.min(text.length, 4000))}`;
+    
+    const maxTokens = isChunk ? 250 : 350;
+    
+    console.log(`📋 OPENAI_SUMMARY: Sending request to OpenAI API`, {
+      model: "gpt-3.5-turbo",
+      promptLength: prompt.length,
+      maxTokens,
+      isChunk
+    });
+    
+    // Execute the API call with timing
+    const startTime = Date.now();
+    const response = await openai.chat.completions.create({
+      model: "gpt-3.5-turbo",
+      messages: [
+        {
+          role: "system",
+          content: "You are a learning content expert who creates concise, informative summaries of educational materials."
+        },
+        { role: "user", content: prompt }
+      ],
+      temperature: 0.5,
+      max_tokens: maxTokens
+    });
+    const endTime = Date.now();
+    
+    // Check the response and log the results
+    const summary = response.choices[0]?.message?.content;
+    
+    if (summary) {
+      console.log(`✅ OPENAI_SUMMARY: Received summary in ${endTime - startTime}ms:`, {
+        length: summary.length,
+        preview: summary.substring(0, 100) + (summary.length > 100 ? '...' : ''),
+        usage: response.usage,
+        requestTimeMs: endTime - startTime
+      });
+      return summary;
+    } else {
+      console.error(`❌ OPENAI_SUMMARY: No content in OpenAI response:`, response);
+      return isChunk ? "Section summary unavailable." : "Summary could not be generated.";
+    }
+  } catch (error) {
+    console.error(`❌ OPENAI_SUMMARY: Error generating ${isChunk ? 'chunk' : 'full'} summary:`, error);
+    return isChunk ? "Error generating section summary." : "Error generating document summary.";
+  }
 }
 
 /**

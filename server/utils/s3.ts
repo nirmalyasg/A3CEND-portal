@@ -293,16 +293,27 @@ export async function uploadFileToS3WithMeta(
 
 // Get file content from S3 with enhanced logging
 export async function getFileContentFromS3(fileKey: string): Promise<string | Buffer> {
+  console.log('🔍 S3_RETRIEVE: Starting file content retrieval for:', fileKey);
+  
+  // Check if OpenAI API key is configured
+  if (!process.env.OPENAI_API_KEY) {
+    console.error('⚠️ S3_RETRIEVE: OPENAI_API_KEY is not configured! This will affect document summarization.');
+  } else {
+    console.log('✅ S3_RETRIEVE: OPENAI_API_KEY is configured.');
+  }
+  
   if (!BUCKET_NAME) {
-    console.warn('S3_BUCKET_NAME environment variable is not properly configured. Using placeholder content.');
+    console.warn('⚠️ S3_RETRIEVE: S3_BUCKET_NAME environment variable is not properly configured. Using placeholder content.');
     
     // For assessment documents, return a dummy PDF buffer
     if (fileKey.includes('/assessment/')) {
       // Return an empty buffer for downstream processing to handle
+      console.log('⚠️ S3_RETRIEVE: Returning placeholder buffer for assessment document');
       return Buffer.from('Placeholder for assessment document');
     }
     
     // For default fallback
+    console.log('⚠️ S3_RETRIEVE: Returning placeholder text content');
     return "This is placeholder content since S3 is not configured.";
   }
 

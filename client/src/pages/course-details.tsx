@@ -322,9 +322,30 @@ const StatCard = ({ icon: Icon, title, value }: { icon: any, title: string, valu
 
 
 const ContentItem = ({ content }: { content: CourseContent }) => {
-  // Debug log for this specific content item
-  console.log('ContentItem rendering with content:', content);
-  console.log('ContentItem metadata:', content.metadata);
+  // Enhanced debug logging for content
+  console.log('📄 CONTENT_DISPLAY: ContentItem rendering:', {
+    id: content.id,
+    title: content.title,
+    contentType: content.contentType,
+    hasMetadata: !!content.metadata,
+    hasSummary: !!content.metadata?.summary,
+    summaryLength: content.metadata?.summary?.length,
+    fileKey: content.fileKey,
+    url: content.url
+  });
+  
+  // Additional specific debug logging for metadata content
+  if (content.metadata) {
+    console.log('📝 CONTENT_METADATA:', {
+      fileName: content.metadata.fileName,
+      fileSize: content.metadata.fileSize,
+      mimeType: content.metadata.mimeType,
+      uploadedAt: content.metadata.uploadedAt,
+      summary: content.metadata.summary ? 
+        `${content.metadata.summary.substring(0, 50)}...` : 
+        'No summary available'
+    });
+  }
   
   const getIcon = () => {
     switch (content.contentType) {
@@ -341,22 +362,42 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
     }
   };
 
+  // Helper function to format file size
+  const formatFileSize = (sizeInBytes?: number) => {
+    if (!sizeInBytes) return 'Unknown size';
+    if (sizeInBytes < 1024) return `${sizeInBytes} bytes`;
+    if (sizeInBytes < 1024 * 1024) return `${(sizeInBytes / 1024).toFixed(1)} KB`;
+    return `${(sizeInBytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
   return (
     <div className="flex items-start space-x-4 p-4 rounded-lg border">
       <div className="flex-shrink-0">
         {getIcon()}
       </div>
       <div className="flex-1 min-w-0">
-        <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
+        <div className="flex items-center justify-between">
+          <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
+          {content.metadata?.fileSize && (
+            <span className="text-xs text-muted-foreground">
+              {formatFileSize(content.metadata.fileSize)}
+            </span>
+          )}
+        </div>
+        
         {content.description && (
           <p className="mt-1 text-sm text-gray-500">{content.description}</p>
         )}
         
         {/* Display document summary if available */}
-        {content.metadata?.summary && (
+        {content.metadata?.summary ? (
           <div className="mt-3 mb-2 bg-muted/50 p-3 rounded-md">
             <p className="text-xs font-medium text-muted-foreground mb-1">Summary:</p>
             <p className="text-sm">{content.metadata.summary}</p>
+          </div>
+        ) : (
+          <div className="mt-1 text-xs text-muted-foreground">
+            {content.metadata ? 'No summary available' : 'No metadata available'}
           </div>
         )}
         
@@ -633,7 +674,20 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
 
   const onSubmit = async (data: any) => {
     try {
+      console.log("Upload form submission started with data:", {
+        title: data.title,
+        description: data.description,
+        category: data.category,
+        isRequired: data.isRequired,
+        fileInfo: data.file ? {
+          name: data.file.name,
+          type: data.file.type,
+          size: data.file.size
+        } : null
+      });
+      
       if (!data.file) {
+        console.log("Upload cancelled: No file selected");
         toast({
           title: "Please select a file",
           variant: "destructive"
@@ -642,7 +696,10 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       }
 
       const fileExtension = data.file.name.toLowerCase().split('.').pop();
+      console.log(`File extension detected: ${fileExtension}`);
+      
       if (!allowedFileTypes.includes(`.${fileExtension}`)) {
+        console.log(`Invalid file type: ${fileExtension} not in allowed list`);
         toast({
           title: "File type not supported",
           description: `Supported file types: ${allowedFileTypes.join(', ')}`,
@@ -651,6 +708,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         return;
       }
 
+      console.log("Creating FormData for upload...");
       const formData = new FormData();
       formData.append("file", data.file);
       formData.append("title", data.title.trim());
@@ -658,8 +716,14 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       formData.append("category", data.category.trim());
       formData.append("isRequired", String(data.isRequired));
       formData.append("courseId", courseId.toString());
+      console.log("FormData created successfully", {
+        courseId,
+        fileSize: data.file.size
+      });
 
+      console.log("Starting upload with mutation...");
       await uploadMutation.mutateAsync(formData);
+      console.log("Upload mutation completed successfully");
     } catch (error) {
       console.error("Error in form submission:", error);
     }
