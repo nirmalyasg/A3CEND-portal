@@ -2,6 +2,7 @@ import { getFileContentFromS3 } from '../utils/s3';
 import { generateEmbeddings } from '../utils/bedrock';
 import { processCourseContent } from '../utils/pinecone';
 import { storage } from '../storage';
+import { summarizeCourseContent } from '../utils/openai';
 
 // Types for document processing
 interface DocumentProcessingRequest {
@@ -26,6 +27,8 @@ interface ProcessingResult {
     processingTime: number;
     contentLength: number;
     embeddingDimensions: number;
+    // Add any additional metadata properties we need
+    [key: string]: any;
   };
 }
 
@@ -62,17 +65,61 @@ export class DocumentProcessor {
           contentLength: content.length
         }
       );
+      
+      // 4. Generate document summary using OpenAI
+      let summary = null;
+      try {
+        console.log(`Generating summary for document: ${request.fileKey}`);
+        // Convert Buffer to string if needed
+        const textContent = typeof content === 'string' ? content : content.toString('utf-8');
+        summary = await summarizeCourseContent(textContent);
+        console.log(`Summary generated successfully - length: ${summary?.length || 0} characters`);
+        
+        // 5. Update the course content metadata with the summary
+        if (summary) {
+          console.log(`Updating course content ${request.contentId} with summary`);
+          
+          // Get the current content to preserve existing metadata
+          const contentItem = await storage.getCourseContent(request.courseId);
+          const currentContent = contentItem.find(item => item.id === request.contentId);
+          
+          if (currentContent) {
+            // Create updated metadata object with the summary
+            const updatedMetadata = {
+              ...(currentContent.metadata || {}),
+              summary: summary
+            };
+            
+            // Update the content in the database
+            await storage.updateCourseContent(request.contentId, {
+              metadata: updatedMetadata
+            });
+            
+            console.log(`✅ Course content ${request.contentId} updated with summary`);
+          } else {
+            console.warn(`Could not find course content ${request.contentId} to update summary`);
+          }
+        }
+      } catch (summaryError) {
+        console.error('Error generating or saving summary:', summaryError);
+        // Continue processing even if summarization fails
+      }
 
-      return {
+      // Create result object with metadata including summary status
+      const result: ProcessingResult = {
         success,
         documentId: request.fileKey,
         vectorId: `${request.courseId}_${request.contentId}`,
         metadata: {
           processingTime: Date.now() - startTime,
           contentLength: content.length,
-          embeddingDimensions: 1536 // Standard dimension for most embedding models
+          embeddingDimensions: 1536, // Standard dimension for most embedding models
+          hasSummary: !!summary,      // Now this is valid with our [key: string]: any
+          summaryLength: summary ? summary.length : 0
         }
       };
+      
+      return result;
 
     } catch (error: any) {
       console.error('Error processing document:', error);

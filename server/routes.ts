@@ -2665,15 +2665,52 @@ export function registerRoutes(app: Express): Server {
             mimeType: fileMimeType,
             fileName: fileName,
             uploadedAt: new Date().toISOString(),
-            summary: summary || null
+            summary: summary || null  // Include summary if it was generated during upload
           },
           createdAt: new Date(),
           updatedAt: new Date()
         };
 
         console.log('Debug - Content data:', contentData);
+        console.log('Debug - Summary length:', summary?.length || 0);
 
+        // Create the course content record in the database
         const uploadedContent = await storage.createCourseContent(contentData);
+        console.log(`✅ Created course content with ID: ${uploadedContent.id}`);
+        
+        // Store the extracted text content for potential background processing
+        // This ensures textContent is properly defined for the background process
+        const extractedTextContent = textContent || '';
+        
+        // If the initial summary attempt failed, trigger summarization as a background process
+        if (!summary && extractedTextContent && extractedTextContent.length > 0) {
+          console.log('Scheduling background summarization for newly created content...');
+          setTimeout(async () => {
+            try {
+              console.log(`Background process: Generating summary for content ID ${uploadedContent.id}`);
+              const backgroundSummary = await summarizeCourseContent(extractedTextContent);
+              
+              if (backgroundSummary) {
+                console.log(`Background process: Updating content ${uploadedContent.id} with summary (${backgroundSummary.length} chars)`);
+                
+                // Update the metadata with the new summary
+                const updatedMetadata = {
+                  ...(uploadedContent.metadata || {}),
+                  summary: backgroundSummary
+                };
+                
+                // Save the updated metadata with the summary
+                await storage.updateCourseContent(uploadedContent.id, {
+                  metadata: updatedMetadata
+                });
+                
+                console.log(`✅ Background process: Content ${uploadedContent.id} successfully updated with summary`);
+              }
+            } catch (backgroundError) {
+              console.error('Error in background summarization process:', backgroundError);
+            }
+          }, 100); // Short timeout to let the response complete first
+        }
 
         console.log('Debug - Upload successful:', uploadedContent);
 
