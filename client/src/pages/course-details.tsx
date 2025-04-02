@@ -379,11 +379,18 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
     error: content.error || 'none'
   });
   
-  // Function to trigger summary generation
+  // Function to trigger summary generation for pending documents
   const generateSummary = async () => {
     try {
       setIsGeneratingSummary(true);
       console.log('🔄 Generating summary for content:', content.id);
+      
+      // Update UI status immediately to show processing
+      toast({
+        title: 'Summary generation started',
+        description: 'Starting summary generation process...',
+        variant: 'default',
+      });
       
       const response = await fetch(`/api/content/${content.id}/generate-summary`, {
         method: 'POST',
@@ -401,8 +408,8 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       const data = await response.json();
       
       toast({
-        title: 'Summary generation started',
-        description: 'Summary generation is in progress. This may take a minute.',
+        title: 'Summary generation in progress',
+        description: 'Processing has started. This may take a minute to complete.',
         variant: 'default',
       });
       
@@ -519,8 +526,8 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
             </a>
           )}
           
-          {/* Generate Summary button - show only if no summary exists and not currently processing */}
-          {!content.summary && !content.metadata?.summary && content.status !== 'processing' && content.fileKey && (
+          {/* Generate Summary button - show only if document is in 'pending' status */}
+          {content.contentType === 'document' && content.status === 'pending' && content.fileKey && (
             <Button 
               variant="outline" 
               size="sm" 
@@ -535,7 +542,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
                 </>
               ) : (
                 <>
-                  <FileText className="mr-1 h-3 w-3" />
+                  <Brain className="mr-1 h-3 w-3" />
                   Generate Summary
                 </>
               )}

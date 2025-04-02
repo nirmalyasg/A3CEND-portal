@@ -2653,7 +2653,7 @@ export function registerRoutes(app: Express): Server {
           // Continue without summary if there's an error
         }
 
-        // Create content record with summary in metadata if available
+        // Create content record with appropriate status based on skipSummary
         const contentData = {
           courseId,
           title: title.trim(),
@@ -2664,8 +2664,9 @@ export function registerRoutes(app: Express): Server {
           url,
           isRequired: isRequired === 'true',
           isActive: true,
-          status: 'processing', // Set initial status to processing for tracking
+          status: skipSummary ? 'pending' : 'processing', // Set to pending if skipSummary is true
           error: null, // Initialize with no errors
+          summary: null, // Initialize with no summary
           metadata: {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
