@@ -315,8 +315,7 @@ const CourseDetailsPage = () => {
           </CardContent>
         </Card>
 
-        {/* Chat Widget - Always show */}
-        <CourseChat course={course} />
+        {/* Chat Widget temporarily disabled */}
       </div>
     </DashboardLayout>
   );
@@ -559,183 +558,13 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
   );
 };
 
+// Course Assistant feature temporarily disabled
+/* 
 const CourseChat = ({ course }: { course: Course }) => {
-  const [message, setMessage] = useState("");
-  const [chatHistory, setChatHistory] = useState<Array<{
-    role: 'user' | 'assistant';
-    content: string;
-    timestamp: string;
-    sources?: Array<{ file: string; score: number }>;
-  }>>([]);
-  const { toast } = useToast();
-  const [error, setError] = useState<string | null>(null);
-  const chatContainerRef = useRef<HTMLDivElement>(null);
-
-  const chatMutation = useMutation({
-    mutationFn: async (message: string) => {
-      const response = await fetch('https://hljr7m0bq6.execute-api.ap-south-1.amazonaws.com/dev/query', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          query: message,
-          courseId: course.id,
-          courseName: course.title
-        })
-      });
-
-      const responseText = await response.text();
-
-      try {
-        const outerData = JSON.parse(responseText);
-        const middleData = outerData.body;
-        const innerData = typeof middleData.body === 'string'
-          ? JSON.parse(middleData.body)
-          : middleData.body;
-
-        if (!innerData.answer) {
-          throw new Error('No answer found in the response');
-        }
-
-        return {
-          answer: innerData.answer,
-          sources: innerData.sources || []
-        };
-
-      } catch (error: any) {
-        throw new Error(`Failed to parse chat response: ${error.message}`);
-      }
-    },
-    onSuccess: (data) => {
-      const newMessage = {
-        role: 'assistant' as const,
-        content: data.answer,
-        timestamp: new Date().toISOString(),
-        sources: data.sources
-      };
-
-      setChatHistory(prev => [...prev, newMessage]);
-      setMessage("");
-      setError(null);
-
-      if (chatContainerRef.current) {
-        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-      }
-    },
-    onError: (error: Error) => {
-      setError(error.message);
-      toast({
-        title: "Failed to send message",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim()) return;
-
-    const userMessage = {
-      role: 'user' as const,
-      content: message,
-      timestamp: new Date().toISOString()
-    };
-    setChatHistory(prev => [...prev, userMessage]);
-    chatMutation.mutate(message);
-  };
-
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  }, [chatHistory]);
-
-
-  return (
-    <div className="fixed bottom-4 right-4 z-50 bg-background border rounded-lg shadow-lg w-[400px] flex flex-col">
-      <div className="p-4 border-b flex items-center bg-primary text-primary-foreground rounded-t-lg">
-        <Brain className="h-5 w-5 mr-2" />
-        <h3 className="font-semibold">Course Assistant</h3>
-      </div>
-
-      <div
-        ref={chatContainerRef}
-        className="flex-1 h-[400px] overflow-y-auto p-4 space-y-4"
-      >
-        {chatHistory.map((msg, index) => (
-          <div
-            key={index}
-            className={`flex ${
-              msg.role === "user" ? "justify-end" : "justify-start"
-            }`}
-          >
-            <div
-              className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                msg.role === "user"
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted"
-              }`}
-            >
-              <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-              <div className="mt-2 text-xs opacity-70">
-                <time dateTime={msg.timestamp}>
-                  {new Date(msg.timestamp).toLocaleTimeString()}
-                </time>
-              </div>
-              {'sources' in msg && msg.sources && msg.sources.length > 0 && (
-                <div className="mt-2 text-xs border-t pt-2">
-                  <p className="font-medium">Sources:</p>
-                  <ul className="list-disc list-inside">
-                    {msg.sources.map((source: any, idx: number) => (
-                      <li key={idx} className="opacity-70">
-                        {source.file} ({Math.round(source.score * 100)}% match)
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-        {chatMutation.isPending && (
-          <div className="flex justify-center py-4">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        )}
-      </div>
-
-      <div className="p-4 border-t">
-        <form onSubmit={handleSendMessage}>
-          <div className="flex gap-2">
-            <Input
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Ask about the course materials..."
-              disabled={chatMutation.isPending}
-              className="flex-1"
-            />
-            <Button
-              type="submit"
-              disabled={chatMutation.isPending || !message.trim()}
-              size="icon"
-            >
-              {chatMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
-          {error && (
-            <p className="text-sm text-destructive mt-2">{error}</p>
-          )}
-        </form>
-      </div>
-    </div>
-  );
+  // Implementation temporarily removed
+  return null;
 };
+*/
 
 const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) => {
   const { toast } = useToast();
