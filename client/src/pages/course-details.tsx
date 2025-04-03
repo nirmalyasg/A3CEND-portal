@@ -404,9 +404,9 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       } catch (error) {
         console.error('Error generating summary:', error);
         throw error;
-      } finally {
-        setGenerating(false);
       }
+      // Note: Removing setGenerating(false) from finally block
+      // so it remains in "generating" state during the polling period
     },
     onSuccess: (data) => {
       // Make sure we have a valid course ID to use for query invalidation
@@ -420,18 +420,53 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       });
       
       // Create a polling function that checks for updates every few seconds
-      const pollForUpdates = (remainingAttempts = 10, interval = 3000) => {
+      const pollForUpdates = (remainingAttempts = 15, interval = 3000) => {
         if (remainingAttempts <= 0) {
           console.log("Polling complete - max attempts reached");
+          setGenerating(false); // Clear generating state after timeout
           return;
         }
         
         setTimeout(() => {
           console.log(`Polling for summary updates (${remainingAttempts} attempts remaining)`);
-          queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
           
-          // Continue polling
-          pollForUpdates(remainingAttempts - 1, interval);
+          // Fetch the latest content directly to check if summary is available
+          fetch(`/api/courses/${courseId}/content`)
+            .then(response => response.json())
+            .then(data => {
+              // Look for the specific content item by ID
+              const updatedContent = Array.isArray(data) 
+                ? data.find(item => item.id === content.id) 
+                : null;
+              
+              // If we found the content and it has a summary or error, stop polling
+              if (updatedContent) {
+                console.log("Found updated content:", {
+                  id: updatedContent.id,
+                  status: updatedContent.status,
+                  hasSummary: !!updatedContent.summary,
+                  hasError: !!updatedContent.error
+                });
+                
+                // If summary is available or there's an error, stop polling
+                if (updatedContent.summary || updatedContent.status === 'error' || updatedContent.status === 'completed') {
+                  console.log("Summary generation complete or failed, stopping polling");
+                  setGenerating(false);
+                  
+                  // Invalidate the query to update the UI
+                  queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
+                  return;
+                }
+              }
+              
+              // Continue polling if no result yet
+              pollForUpdates(remainingAttempts - 1, interval);
+            })
+            .catch(error => {
+              console.error("Error fetching content updates:", error);
+              // Continue polling despite error
+              pollForUpdates(remainingAttempts - 1, interval);
+            });
         }, interval);
       };
       
@@ -439,6 +474,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       pollForUpdates();
     },
     onError: (error: Error) => {
+      setGenerating(false); // Make sure to clear the generating state on error
       toast({
         title: "Failed to generate summary",
         description: error.message,
@@ -520,11 +556,19 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
             <p className="mt-1 text-sm text-gray-500">{content.description}</p>
           )}
           
-          {/* Display document summary if available */}
-          {content.summary && (
+          {/* Display document summary if available, or show a placeholder during processing */}
+          {content.summary ? (
             <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
               <div className="font-medium mb-1">Summary:</div>
               <p>{content.summary}</p>
+            </div>
+          ) : content.status === 'processing' && (
+            <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
+              <div className="font-medium mb-1 flex items-center">
+                <span className="mr-2">Summary</span>
+                <Loader2 className="h-3 w-3 animate-spin text-slate-400" />
+              </div>
+              <p className="text-slate-400 italic">Generating summary, please wait...</p>
             </div>
           )}
           
@@ -536,6 +580,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
           ) : null}
           
           <div className="flex flex-wrap items-center gap-4 mt-2">
+            {/* Always show a way to access content, regardless of summary status */}
             {content.url ? (
               <a
                 href={content.url}
@@ -558,27 +603,31 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
               </a>
             )}
             
-            {/* Show generate summary button if the content is not already processed or processing */}
-            {content.fileKey && !content.summary && content.status !== 'processing' && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => generateSummaryMutation.mutate()}
-                disabled={generating || generateSummaryMutation.isPending}
-                className="text-xs"
-              >
-                {generating || generateSummaryMutation.isPending ? (
-                  <>
+            {/* Display the Generate Summary button with improved visibility/state handling */}
+            {content.fileKey && (
+              <>
+                {content.status === 'processing' || generating || generateSummaryMutation.isPending ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={true}
+                    className="text-xs"
+                  >
                     <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
+                    Generating Summary...
+                  </Button>
+                ) : !content.summary && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => generateSummaryMutation.mutate()}
+                    className="text-xs"
+                  >
                     <File className="h-3 w-3 mr-1" />
                     Generate Summary
-                  </>
+                  </Button>
                 )}
-              </Button>
+              </>
             )}
             
             {/* Show error details if there was an error */}
