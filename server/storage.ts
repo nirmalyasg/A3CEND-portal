@@ -4323,13 +4323,15 @@ Format your response as a structured JSON with the following fields:
           const sql = `
             SELECT 
               id, course_id as "courseId", title, description, content_type as "contentType", category, 
-              url, file_key as "fileKey", metadata, is_active as "isActive", created_at as "createdAt", updated_at as "updatedAt",
+              url, file_key as "fileKey", summary, metadata, is_active as "isActive", created_at as "createdAt", updated_at as "updatedAt",
               is_required as "isRequired"
             FROM course_content 
             WHERE course_id = $1
           `;
           
-          const result = await db.execute(sql, [courseId]);
+          // Convert courseId to a proper number before executing
+          console.log("Executing raw SQL query with course ID:", courseId, "type:", typeof courseId);
+          const result = await db.execute(sql, [Number(courseId)]);
           const fallbackContent = result.rows || [];
           
           console.log("Retrieved content using fallback: ", 
@@ -4354,8 +4356,8 @@ Format your response as a structured JSON with the following fields:
               isRequired: item.isRequired || false,
               createdAt: item.createdAt,
               updatedAt: item.updatedAt,
-              // Add status based on metadata
-              status: (item.metadata && item.metadata.summary) ? 'completed' : 
+              // Add status based on summary column first, then fallback to metadata
+              status: (item.summary) ? 'completed' : 
                      (item.metadata && item.metadata.processingStatus) ? item.metadata.processingStatus : 
                      'pending',
               error: (item.metadata && item.metadata.processingError) ? item.metadata.processingError : null
@@ -4400,14 +4402,16 @@ Format your response as a structured JSON with the following fields:
           const sql = `
             SELECT 
               id, course_id as "courseId", title, description, content_type as "contentType", category, 
-              url, file_key as "fileKey", metadata, is_active as "isActive", created_at as "createdAt", 
+              url, file_key as "fileKey", summary, metadata, is_active as "isActive", created_at as "createdAt", 
               updated_at as "updatedAt", is_required as "isRequired"
             FROM course_content 
             WHERE id = $1
             LIMIT 1
           `;
           
-          const result = await db.execute(sql, [id]);
+          // Convert id to a proper number before executing
+          console.log("Executing raw SQL query for content ID:", id, "type:", typeof id);
+          const result = await db.execute(sql, [Number(id)]);
           
           if (result.rows && result.rows.length > 0) {
             // Add default status values for UI compatibility and ensure all expected properties exist
@@ -4426,8 +4430,8 @@ Format your response as a structured JSON with the following fields:
               isRequired: item.isRequired || false,
               createdAt: item.createdAt,
               updatedAt: item.updatedAt,
-              // Add status based on metadata
-              status: (item.metadata && item.metadata.summary) ? 'completed' : 
+              // Add status based on summary column first, then fallback to metadata
+              status: (item.summary) ? 'completed' : 
                      (item.metadata && item.metadata.processingStatus) ? item.metadata.processingStatus : 
                      'pending',
               error: (item.metadata && item.metadata.processingError) ? item.metadata.processingError : null
@@ -4602,8 +4606,8 @@ Format your response as a structured JSON with the following fields:
         id,
         dataKeys: Object.keys(data),
         hasMetadata: !!data.metadata,
-        hasSummary: !!data.metadata?.summary,
-        summaryLength: data.metadata?.summary?.length
+        hasSummary: !!data.summary, // Check for direct summary field
+        summaryLength: data.summary?.length || 0
       });
       
       // If we're updating metadata, first get the current content to merge metadata properly
@@ -4622,8 +4626,7 @@ Format your response as a structured JSON with the following fields:
             console.log(`🔄 Merged metadata for content ${id}:`, {
               originalKeys: currentContent.metadata ? Object.keys(currentContent.metadata) : [],
               newKeys: Object.keys(data.metadata),
-              hasSummaryBefore: !!currentContent.metadata?.summary,
-              hasSummaryAfter: !!data.metadata.summary
+              hasSummaryField: !!data.summary // Check if direct summary field is being used
             });
           }
         } catch (mergeErr) {
@@ -4679,21 +4682,23 @@ Format your response as a structured JSON with the following fields:
       }
       
       // If all standard update attempts failed, try a simplified update as fallback
-      if (!result && data.metadata?.summary) {
-        console.log(`⚠️ Attempting simplified metadata update for content ${id}`);
+      if (!result && (data.summary || data.metadata?.summary)) {
+        console.log(`⚠️ Attempting simplified summary update for content ${id}`);
         try {
-          // Use a separate query just to update the metadata
+          // Check if we have a direct summary field or one in metadata
+          const summary = data.summary || data.metadata?.summary;
+          
+          // Use a separate query to update the summary directly
           const sql = `
             UPDATE course_content 
-            SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{summary}', $1::jsonb),
+            SET summary = $1,
                 updated_at = NOW()
             WHERE id = $2
             RETURNING *
           `;
           
-          // Stringify the summary for the jsonb_set function
-          const summaryJson = JSON.stringify(data.metadata.summary);
-          result = await db.execute(sql, [summaryJson, id]);
+          console.log(`Using direct summary column update with value of length ${summary?.length || 0}`);
+          result = await db.execute(sql, [summary, Number(id)]);
           
           if (result && result.rows && result.rows.length > 0) {
             console.log(`✅ Successfully updated content ${id} with simplified approach`);
@@ -4743,8 +4748,10 @@ Format your response as a structured JSON with the following fields:
       const updated = result[0];
       console.log(`✅ Course content updated: ${updated.id} - ${updated.title}`);
       
-      if (data.metadata?.summary) {
-        console.log(`📝 Updated content includes summary of length: ${data.metadata.summary.length} characters`);
+      // Log summary length from either direct summary field or metadata
+      const summary = data.summary || data.metadata?.summary;
+      if (summary) {
+        console.log(`📝 Updated content includes summary of length: ${summary.length} characters`);
       }
       
       return updated;
@@ -4770,7 +4777,7 @@ Format your response as a structured JSON with the following fields:
           .where(eq(courseContent.id, id))
           .returning();
         return updated;
-      } catch (updateError) {
+      } catch (updateError: any) {
         // If we get a column does not exist error, try using a fallback approach with metadata
         if (updateError.message && updateError.message.includes('column "status" does not exist')) {
           console.log(`Status column not found in updateCourseContentStatus, using fallback metadata approach for ID: ${id}`);
@@ -4801,7 +4808,9 @@ Format your response as a structured JSON with the following fields:
             RETURNING *
           `;
           
-          const result = await db.execute(sql, [JSON.stringify(metadata), id]);
+          // Convert id to a proper number and stringify metadata
+          console.log("Executing raw SQL query with parameters:", {id: id, type: typeof id});
+          const result = await db.execute(sql, [JSON.stringify(metadata), Number(id)]);
           
           if (result.rows && result.rows.length > 0) {
             // Convert result to CourseContent with fake status field
