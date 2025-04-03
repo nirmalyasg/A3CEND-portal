@@ -454,6 +454,13 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const queryClient = useQueryClient();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  
+  // Query to get existing content to check for duplicates
+  const { data: existingContent } = useQuery<any[]>({
+    queryKey: [`/api/courses/${courseId}/content`],
+    enabled: !!courseId && dialogOpen
+  });
 
   const allowedFileTypes = [
     '.pdf',
@@ -558,7 +565,9 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         variant: "default"
       });
       
+      // Reset form and close dialog
       form.reset();
+      setDialogOpen(false); // Close the dialog after successful upload
       onUploadSuccess();
       queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
     },
@@ -607,6 +616,28 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         });
         return;
       }
+      
+      // Check for duplicate files by name
+      if (existingContent && existingContent.length > 0) {
+        const fileName = data.file.name;
+        const duplicateContent = existingContent.find(content => {
+          // Check if metadata exists and contains fileName
+          if (content.metadata && content.metadata.fileName) {
+            return content.metadata.fileName.toLowerCase() === fileName.toLowerCase();
+          }
+          return false;
+        });
+        
+        if (duplicateContent) {
+          console.log(`Duplicate file detected: ${fileName}`);
+          toast({
+            title: "File already exists",
+            description: `A file with the name "${fileName}" already exists in this course.`,
+            variant: "destructive"
+          });
+          return;
+        }
+      }
 
       console.log("Creating FormData for upload...");
       const formData = new FormData();
@@ -641,9 +672,9 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
   };
 
   return (
-    <Dialog>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button onClick={() => setDialogOpen(true)}>
           <Upload className="mr-2 h-4 w-4" />
           Upload Content
         </Button>
