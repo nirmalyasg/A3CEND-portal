@@ -1,19 +1,14 @@
 import { Router } from "express";
 import { storage } from "../storage";
-import { checkUserResumeExists } from "../utils/s3"; // Keep this for now for compatibility
+import { uploadFileToS3, getFileContentFromS3, checkUserResumeExists } from "../utils/s3";
 import { insertUserDocumentSchema, UserDocument } from "../../shared/schema";
 import { ZodError } from "zod";
 import fileUpload from "express-fileupload";
 import fs from "fs/promises";
 import fsSync from "fs";
-// Import unified document storage interfaces
-import { 
-  uploadFile,
-  getFileContent,
-  generateShareableUrl,
-  formatStorageKey,
-  storageProviderInfo
-} from "../utils/document-storage";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { s3Client } from "../utils/s3";
 import { extractSkillsFromResume, preprocessPdfText, analyzeAssessmentReport } from "../utils/openai";
 import { parsePdf } from "../utils/pdf-parser";
 import { eq } from 'drizzle-orm';
@@ -98,9 +93,9 @@ router.post("/upload", async (req, res) => {
         throw new Error('File content is empty');
       }
 
-      // Upload file to configured storage (S3 or OneDrive)
-      console.log(`Attempting file upload to ${storageProviderInfo.provider}`);
-      const { fileKey, url } = await uploadFile(
+      // Upload to S3 with user-specific folder structure
+      console.log("Attempting S3 upload");
+      const { fileKey, url } = await uploadFileToS3(
         fileBuffer,
         file.name,
         file.mimetype,
@@ -109,7 +104,7 @@ router.post("/upload", async (req, res) => {
         title,
         documentType
       );
-      console.log(`File uploaded to ${storageProviderInfo.provider}:`, { fileKey, size: fileBuffer.length });
+      console.log("File uploaded to S3:", { fileKey, size: fileBuffer.length });
 
       // Clean up temp file
       await fs.unlink(file.tempFilePath).catch(err =>
@@ -221,11 +216,15 @@ router.get("/:id/download", async (req, res) => {
       });
     }
 
-    // Generate a shareable URL using the appropriate storage provider
-    const url = await generateShareableUrl(
-      document.fileKey || '',
-      document.metadata?.mimeType || 'application/octet-stream'
-    );
+    // Generate a new signed URL for the AWS S3 SDK
+    // This is a fix for the type issue
+    const command = new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET_NAME || '',
+      Key: document.fileKey || '',
+    });
+
+    // Cast to any to avoid TypeScript errors with the AWS SDK types
+    const url = await getSignedUrl(s3Client as any, command as any, { expiresIn: 3600 });
 
     res.json({
       success: true,
