@@ -4,6 +4,7 @@ import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Readable } from "stream";
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+import crypto from 'crypto';
 import { storage } from "../storage";
 
 // S3 client configuration
@@ -182,7 +183,7 @@ export async function uploadFileToS3(
     }
     
     // Generate a content hash from the file buffer to identify duplicate files
-    const fileHash = require('crypto').createHash('md5').update(fileBuffer).digest('hex');
+    const fileHash = crypto.createHash('md5').update(fileBuffer).digest('hex');
     console.log(`File hash for ${fileKey}: ${fileHash}`);
     
     // Check if file already exists - first by key (exact match)
@@ -769,7 +770,7 @@ export async function uploadCourseContent(
     });
 
     // Generate a content hash from the file buffer to identify duplicate files
-    const fileHash = require('crypto').createHash('md5').update(fileBuffer).digest('hex');
+    const fileHash = crypto.createHash('md5').update(fileBuffer).digest('hex');
     console.log(`File hash for ${fileName}: ${fileHash}`);
 
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
