@@ -1,6 +1,6 @@
 import { HfInference } from '@huggingface/inference';
 import { storage } from "../storage";
-import { getFileContentFromS3 } from "./s3";
+import { getFileContent } from "./document-storage";
 
 // Initialize Hugging Face client with API key from environment
 const hf = new HfInference(process.env.HUGGINGFACE_API_KEY);
@@ -39,7 +39,7 @@ async function generateCourseResponse(courseId: number, userMessage: string): Pr
         .map(async (content) => {
           try {
             const cleanFileKey = content.fileKey!.replace(/\/+/g, '/');
-            const fileContent = await getFileContentFromS3(cleanFileKey);
+            const fileContent = await getFileContent(cleanFileKey);
 
             if (!fileContent?.trim()) {
               console.warn(`Empty content for ${cleanFileKey}`);

@@ -10,7 +10,7 @@ import {
   KnowledgeBaseStatus
 } from "@aws-sdk/client-bedrock-agent";
 import { storage } from "../storage";
-import { getFileContentFromS3 } from "./s3";
+import { getFileContent } from "./document-storage";
 import { BUCKET_NAME, AWS_REGION, BEDROCK_MODELS, AWS_ROLE_ARN } from "../config";
 import { Anthropic } from '@anthropic-ai/sdk';
 

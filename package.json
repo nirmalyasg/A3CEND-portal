@@ -24,6 +24,7 @@
     "@huggingface/inference": "^3.3.5",
     "@jitsi/react-sdk": "^1.4.4",
     "@jridgewell/trace-mapping": "^0.3.25",
+    "@microsoft/kiota-authentication-azure": "^1.0.0-preview.92",
     "@microsoft/microsoft-graph-client": "^3.0.7",
     "@microsoft/teams-js": "^2.35.0",
     "@neondatabase/serverless": "^0.10.4",
