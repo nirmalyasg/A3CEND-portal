@@ -4288,13 +4288,87 @@ Format your response as a structured JSON with the following fields:
   async createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent> {
     try {
       console.log("Creating course content:", content);
-      const [created] = await db.insert(courseContent).values({
-        ...content,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }).returning();
-      console.log("Created course content:", created);
-      return created;
+      
+      try {
+        // First try with standard ORM approach
+        const [created] = await db.insert(courseContent).values({
+          ...content,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }).returning();
+        
+        console.log("Created course content:", created);
+        return created;
+      } catch (insertError: any) {
+        // If we get a column does not exist error for status field, try a fallback approach
+        if (insertError.message && insertError.message.includes('column "status" does not exist')) {
+          console.log("Status column not found, using fallback insert approach without status field");
+          
+          // Create a cleaned content object without status field
+          const { status, error, ...cleanedContent } = content;
+          
+          // If status exists, store it in metadata
+          if (status || error) {
+            cleanedContent.metadata = {
+              ...(cleanedContent.metadata || {}),
+              processingStatus: status,
+              processingError: error
+            };
+          }
+          
+          // Use SQL to insert without the problematic fields
+          const columns = Object.keys(cleanedContent)
+            .filter(key => key !== 'id') // Skip id field which is auto-generated
+            .map(key => key === 'courseId' ? 'course_id' : 
+                       key === 'contentType' ? 'content_type' : 
+                       key === 'fileKey' ? 'file_key' : 
+                       key === 'isRequired' ? 'is_required' : 
+                       key === 'isActive' ? 'is_active' : 
+                       key === 'createdAt' ? 'created_at' : 
+                       key === 'updatedAt' ? 'updated_at' : key);
+          
+          const values = Object.keys(cleanedContent)
+            .filter(key => key !== 'id')
+            .map(key => {
+              const value = cleanedContent[key as keyof typeof cleanedContent];
+              if (value === undefined || value === null) return 'NULL';
+              if (key === 'metadata') return `'${JSON.stringify(value)}'::jsonb`;
+              if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
+              if (typeof value === 'number') return value;
+              if (value instanceof Date) return `'${value.toISOString()}'`;
+              return `'${String(value).replace(/'/g, "''")}'`;
+            });
+            
+          const sql = `
+            INSERT INTO course_content (${columns.join(', ')}, created_at, updated_at)
+            VALUES (${values.join(', ')}, NOW(), NOW())
+            RETURNING *
+          `;
+          
+          console.log("Executing fallback SQL insert");
+          const result = await db.execute(sql);
+          
+          if (result.rows && result.rows.length > 0) {
+            const insertedContent = result.rows[0];
+            
+            // Add virtual status properties from metadata if they were part of original request
+            if (status) {
+              insertedContent.status = status;
+            }
+            if (error) {
+              insertedContent.error = error;
+            }
+            
+            console.log("Created course content with fallback SQL:", insertedContent);
+            return insertedContent as CourseContent;
+          } else {
+            throw new Error("Failed to insert content using fallback approach");
+          }
+        } else {
+          // For other errors, rethrow
+          throw insertError;
+        }
+      }
     } catch (error) {
       console.error("Error creating course content:", error);
       throw error;

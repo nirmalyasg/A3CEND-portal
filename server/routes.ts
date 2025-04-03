@@ -102,18 +102,18 @@ async function checkAllRequiredPermissions() {
 
 
 export function registerRoutes(app: Express): Server {
-  // Configure file upload middleware first
+  // Configure file upload middleware first with enhanced settings
   app.use(fileUpload({
-    limits: { fileSize: 50 * 1024 * 1024 }, // 50MB max file size
-    useTempFiles: true, // Use temp files for better reliability
+    limits: { fileSize: 100 * 1024 * 1024 }, // 100MB max file size
+    useTempFiles: true, // Use temp files for better reliability with large files
     tempFileDir: '/tmp/',
-    abortOnLimit: true,
-    debug: true, // Enable debug to diagnose upload issues
-    safeFileNames: true,
+    abortOnLimit: true, // Abort immediately when file size is exceeded and return a 413 error
+    debug: true, // Enable debug mode to diagnose upload issues
+    safeFileNames: true, // Replace unsafe characters in filenames
     preserveExtension: true,
     parseNested: true, // Enable parsing of nested objects
     createParentPath: true, // Create parent path if it doesn't exist
-    uploadTimeout: 0 // Disable upload timeout
+    uploadTimeout: 300000, // 5 minute timeout (matching client side)
   }));
 
   // Then configure other middleware
@@ -2474,9 +2474,8 @@ export function registerRoutes(app: Express): Server {
       console.log("DOCUMENT UPLOAD: Request has files?", !!req.files);
       console.log("DOCUMENT UPLOAD: Request body keys:", Object.keys(req.body || {}));
       
-      // Check for skipSummary parameter
-      const skipSummary = req.query.skipSummary === 'true';
-      console.log(`🔄 DOCUMENT UPLOAD: Skip summary generation? ${skipSummary ? 'Yes' : 'No'}`);
+      // No longer using summary generation - all uploads go directly to storage
+      console.log(`🔄 DOCUMENT UPLOAD: Direct file upload without summary generation`);
       
       // Input validation
       const courseId = parseInt(req.params.courseId);
@@ -2591,92 +2590,12 @@ export function registerRoutes(app: Express): Server {
           courseFolderName
         );
 
-        // Get file content from S3 for processing
-        let summary = null;
-        try {
-          console.log('Getting file content from S3 for processing:', fileKey);
-          const fileContent = await getFileContentFromS3(fileKey);
-          
-          // Check file type and extract text
-          let textContent = '';
-          if (fileMimeType.includes('pdf')) {
-            // If fileContent is already text, use it directly
-            if (typeof fileContent === 'string') {
-              textContent = fileContent;
-            }
-            // If it's a Buffer, it contains the PDF data and has already been processed
-            else if (Buffer.isBuffer(fileContent)) {
-              // The pdf-parse module already processed it in getFileContentFromS3
-              textContent = fileContent.toString('utf8');
-            }
-          } else if (fileMimeType.includes('text')) {
-            // For text files, convert buffer to string if needed
-            textContent = Buffer.isBuffer(fileContent) ? fileContent.toString('utf8') : fileContent;
-          } else {
-            // For other file types, use a generic message
-            textContent = `Content file: ${fileName} (${fileMimeType})`;
-          }
-          
-          // Generate summary using OpenAI if there's content to summarize
-          if (textContent && textContent.length > 20) {
-            console.log(`⚡⚡⚡ DEBUGGING: Generating summary for file with content length: ${textContent.length}`);
-            
-            try {
-              // Add a direct OpenAI test first to validate connectivity
-              console.log('🧪 DIRECT OPENAI TEST: Creating new instance of OpenAI client');
-              
-              // Create a new OpenAI client for this request
-              const directOpenAI = new OpenAI({
-                apiKey: process.env.OPENAI_API_KEY || ''
-              });
-              
-              console.log('🧪 DIRECT OPENAI TEST: API key available?', process.env.OPENAI_API_KEY ? 'Yes' : 'No');
-              console.log('🧪 DIRECT OPENAI TEST: API key format:', 
-                process.env.OPENAI_API_KEY ? 
-                `Starts with ${process.env.OPENAI_API_KEY.substring(0, 5)}... and is ${process.env.OPENAI_API_KEY.length} chars long` : 
-                'Missing');
-                
-              console.log('🧪 DIRECT OPENAI TEST: Attempting direct call to OpenAI API');
-              
-              const directStartTime = Date.now();
-              try {
-                const directResponse = await directOpenAI.chat.completions.create({
-                  model: "gpt-3.5-turbo",
-                  messages: [
-                    { role: "system", content: "You are a helpful assistant." },
-                    { role: "user", content: "Respond with 'OpenAI test successful!' if you receive this message." }
-                  ],
-                  max_tokens: 20
-                });
-                
-                const directEndTime = Date.now();
-                const directTestResult = directResponse.choices[0]?.message?.content || "No response";
-                
-                console.log(`✅ DIRECT OPENAI TEST: Success in ${directEndTime - directStartTime}ms - Result: ${directTestResult}`);
-              } catch (directTestError) {
-                console.error('❌ DIRECT OPENAI TEST: Failed direct API call test:', directTestError);
-              }
-              
-              // Now proceed with the actual summary generation
-              console.log('🚀 DIRECT DEBUG: About to call summarizeCourseContent');
-              summary = await summarizeCourseContent(textContent);
-              console.log('✅ DIRECT DEBUG: Generated summary:', summary);
-            } catch (summaryError) {
-              console.error('❌ DIRECT DEBUG: Error calling summarizeCourseContent:', summaryError);
-              console.error('❌ DIRECT DEBUG: Error details:', {
-                name: summaryError.name,
-                message: summaryError.message,
-                stack: summaryError.stack
-              });
-              summary = "Error generating summary: " + (summaryError.message || "Unknown error");
-            }
-          }
-        } catch (processingError) {
-          console.error('Error processing document content:', processingError);
-          // Continue without summary if there's an error
-        }
+        // No longer extracting or summarizing content
+        console.log('Document uploaded to S3 with key:', fileKey);
+        
+        // Skip content processing - only store the file metadata and URL
 
-        // Create content record with appropriate status based on skipSummary
+        // Create content record without status field (as it may not exist in the DB)
         const contentData = {
           courseId,
           title: title.trim(),
@@ -2687,120 +2606,35 @@ export function registerRoutes(app: Express): Server {
           url,
           isRequired: isRequired === 'true',
           isActive: true,
-          status: skipSummary ? 'pending' : 'processing', // Set to pending if skipSummary is true
-          error: null, // Initialize with no errors
-          summary: null, // Initialize with no summary
+          // Removing status and error fields as they may not exist in the database
           metadata: {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
             fileName: fileName,
-            uploadedAt: new Date().toISOString(),
-            summary: summary || null  // Include summary if it was generated during upload
+            uploadedAt: new Date().toISOString()
           },
           createdAt: new Date(),
           updatedAt: new Date()
         };
 
         console.log('Debug - Content data:', contentData);
-        console.log('Debug - Summary length:', summary?.length || 0);
 
         // Create the course content record in the database
         const uploadedContent = await storage.createCourseContent(contentData);
         console.log(`✅ Created course content with ID: ${uploadedContent.id}`);
         
-        // Store the extracted text content for potential background processing
-        // This ensures textContent is properly defined for the background process
-        const extractedTextContent = textContent || '';
+        // No document processing or summarization needed
+        console.log(`✅ Document upload complete for content ${uploadedContent.id}`);
         
-        // Use the improved document processor for reliable content processing
-        // Import it here to avoid circular dependencies
-        const { documentProcessor } = await import('./services/document-processor');
-        
-        // Process the document if skipSummary is false, otherwise just mark as pending
-        if (skipSummary) {
-          console.log(`⏩ DOCUMENT UPLOAD: Skipping summary generation as requested`);
-          
-          // Update the content status to 'pending' to indicate it needs processing later
-          await storage.updateCourseContent(uploadedContent.id, {
-            status: 'pending',
-            error: null
-          });
-          
-          console.log(`✅ Content ${uploadedContent.id} marked as pending for summary generation`);
-        } else {
-          // Schedule background processing with the improved processor
-          console.log('Scheduling document processing with the improved processor...');
-          
-          // Use a longer timeout to ensure the response is sent before processing begins
-          // This prevents client-side timeouts by separating upload from processing
-          setTimeout(async () => {
-            try {
-              console.log(`Background process: Processing document for content ID ${uploadedContent.id}`);
-              
-              // Create a processing request with all the needed information
-              const processingRequest = {
-                fileKey,
-                contentId: uploadedContent.id,
-                courseId: courseId,
-                title: title.trim(),
-                contentType: fileMimeType.split('/')[0],
-                metadata: {
-                  mimeType: fileMimeType,
-                  fileName: uploadedFile.name,
-                  fileSize: uploadedFile.size,
-                  uploadDate: new Date().toISOString()
-                }
-              };
-              
-              // Add timeout handling for the document processor
-              const processingTimeout = 240000; // 4 minutes max processing time
-              
-              // Create a promise that rejects after the timeout
-              const timeoutPromise = new Promise((_, reject) => {
-                setTimeout(() => reject(new Error("Document processing timed out")), processingTimeout);
-              });
-              
-              // Race the document processing against the timeout
-              const processingResult = await Promise.race([
-                documentProcessor.processDocument(processingRequest),
-                timeoutPromise
-              ]);
-              
-              if (processingResult.success) {
-                console.log(`✅ Background process: Content ${uploadedContent.id} successfully processed`, {
-                  hasSummary: processingResult.metadata?.hasSummary,
-                  processingTime: processingResult.metadata?.processingTime,
-                  contentLength: processingResult.metadata?.contentLength
-                });
-              } else {
-                console.error(`❌ Document processing failed:`, processingResult.error);
-                
-                // Update content status to 'error'
-                await storage.updateCourseContent(uploadedContent.id, { 
-                  status: 'error',
-                  error: processingResult.error
-                });
-              }
-            } catch (backgroundError) {
-              console.error('Error in background document processing:', backgroundError);
-              
-              // Update content status to 'error' but allow for retry through the Generate Summary button
-              await storage.updateCourseContent(uploadedContent.id, { 
-                status: 'error', 
-                error: backgroundError instanceof Error ? backgroundError.message : "Document processing failed"
-              });
-            }
-          }, 500); // Longer timeout to ensure response is sent before processing begins
-        }
+        // No need to update status since we've removed it from the schema
+        // The content is already created successfully
 
         console.log('Debug - Upload successful:', uploadedContent);
 
         return res.status(200).json({
           success: true,
           data: uploadedContent,
-          message: skipSummary ? 
-            "Content uploaded successfully. Click 'Generate Summary' when the document appears in the list." : 
-            "Content uploaded successfully and summary processing has been scheduled."
+          message: "Content uploaded successfully."
         });
 
       } catch (uploadError) {
@@ -2839,18 +2673,11 @@ export function registerRoutes(app: Express): Server {
       const activeContent = content.filter(item => item.isActive);
       console.log(`✅ ${activeContent.length} active content items found`);
       
-      // Check if any items have summaries
-      const contentWithSummaries = activeContent.filter(item => item.metadata?.summary);
-      console.log(`📝 ${contentWithSummaries.length}/${activeContent.length} items have summaries`);
-      
       // Log metadata info for debugging
       activeContent.forEach(item => {
         const metadata = item.metadata || {};
         console.log(`Item #${item.id} "${item.title}":`, {
           fileKey: item.fileKey ? `${item.fileKey.substring(0, 20)}...` : 'null',
-          hasSummary: !!metadata.summary,
-          summaryLength: metadata.summary?.length || 0,
-          lastProcessed: metadata.summaryGeneratedAt || 'never',
           fileSize: metadata.fileSize || 'unknown',
           mimeType: metadata.mimeType || 'unknown'
         });
@@ -2866,8 +2693,12 @@ export function registerRoutes(app: Express): Server {
 
               if (!exists) {
                 console.log(`❌ File not found in S3: ${item.fileKey}`);
-                // Update item status in database to mark as unavailable
-                await storage.updateCourseContentStatus(item.id, 'error', 'File not found in storage');
+                // Update item metadata in database to mark as unavailable
+                try {
+                  await storage.updateCourseContentStatus(item.id, 'error', 'File not found in storage');
+                } catch (statusError) {
+                  console.error(`Could not update content status: ${statusError.message}`);
+                }
                 return {
                   ...item,
                   isActive: false,
@@ -2883,43 +2714,7 @@ export function registerRoutes(app: Express): Server {
                 item.metadata?.mimeType || 'application/octet-stream'
               );
               
-              // If the item doesn't have a summary but should have one, try to trigger background processing
-              if (!item.metadata?.summary && item.contentType === 'document') {
-                console.log(`⚠️ Document ${item.id} is missing a summary, will schedule background processing`);
-                // Import document processor
-                try {
-                  const { documentProcessor } = await import('./services/document-processor');
-                  
-                  // Schedule background processing
-                  setTimeout(async () => {
-                    try {
-                      console.log(`🔄 Background: Scheduling processing for document ${item.id}`);
-                      
-                      // Create a processing request
-                      const processingRequest = {
-                        fileKey: item.fileKey,
-                        contentId: item.id,
-                        courseId,
-                        title: item.title,
-                        metadata: {
-                          mimeType: item.metadata?.mimeType || 'application/octet-stream',
-                          fileName: item.title,
-                          fileSize: item.metadata?.fileSize || 0,
-                          uploadDate: new Date().toISOString()
-                        }
-                      };
-                      
-                      // Process the document
-                      await documentProcessor.processDocument(processingRequest);
-                      console.log(`✅ Background: Started processing for document ${item.id}`);
-                    } catch (procError) {
-                      console.error(`❌ Background: Failed to process document ${item.id}:`, procError);
-                    }
-                  }, 500); // Delay to avoid overwhelming the server
-                } catch (importError) {
-                  console.error('❌ Failed to import document processor:', importError);
-                }
-              }
+              // No background processing needed - all documents are ready to access immediately
 
               return {
                 ...item,
@@ -2952,8 +2747,7 @@ export function registerRoutes(app: Express): Server {
       console.log('📊 Content response summary:', {
         totalItems: contentWithUrls.length,
         availableItems: availableContent.length,
-        itemsWithUrls: availableContent.filter(item => item.url).length,
-        itemsWithSummaries: availableContent.filter(item => item.metadata?.summary).length
+        itemsWithUrls: availableContent.filter(item => item.url).length
       });
 
       res.json(availableContent);

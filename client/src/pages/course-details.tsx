@@ -83,15 +83,11 @@ type CourseContent = {
   isRequired: boolean;
   status?: 'pending' | 'processing' | 'completed' | 'error';
   error?: string;
-  summary?: string;  // Dedicated column for document summary
   metadata?: {
     fileSize?: number;
     mimeType?: string;
     fileName?: string;
     uploadedAt?: string;
-    summary?: string;  // Legacy - for backward compatibility
-    keyPoints?: string[];
-    estimatedReadingTime?: number;
   };
 };
 
@@ -153,8 +149,6 @@ const CourseDetailsPage = () => {
         contents: courseContent.map(item => ({
           id: item.id,
           title: item.title,
-          hasSummaryColumn: !!item.summary,
-          hasSummaryMetadata: !!item.metadata?.summary,
           hasFileKey: !!item.fileKey
         }))
       });
@@ -343,17 +337,13 @@ const StatCard = ({ icon: Icon, title, value }: { icon: any, title: string, valu
 const ContentItem = ({ content }: { content: CourseContent }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
   
-  // Enhanced debug logging for content
+  // Basic logging for content
   console.log('📄 CONTENT_DISPLAY: ContentItem rendering:', {
     id: content.id,
     title: content.title,
     contentType: content.contentType,
     hasMetadata: !!content.metadata,
-    hasSummaryColumn: !!content.summary,
-    hasSummaryMetadata: !!content.metadata?.summary,
-    summaryLength: content.summary?.length || content.metadata?.summary?.length,
     fileKey: content.fileKey,
     url: content.url
   });
@@ -364,67 +354,9 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       fileName: content.metadata.fileName,
       fileSize: content.metadata.fileSize,
       mimeType: content.metadata.mimeType,
-      uploadedAt: content.metadata.uploadedAt,
-      summary: content.metadata.summary ? 
-        `${content.metadata.summary.substring(0, 50)}...` : 
-        'No summary available'
+      uploadedAt: content.metadata.uploadedAt
     });
   }
-  
-  // Log status for debugging
-  console.log('🔄 CONTENT_STATUS:', {
-    id: content.id,
-    status: content.status || 'unknown',
-    error: content.error || 'none'
-  });
-  
-  // Function to trigger summary generation for pending documents
-  const generateSummary = async () => {
-    try {
-      setIsGeneratingSummary(true);
-      console.log('🔄 Generating summary for content:', content.id);
-      
-      // Update UI status immediately to show processing
-      toast({
-        title: 'Summary generation started',
-        description: 'Starting summary generation process...',
-        variant: 'default',
-      });
-      
-      const response = await fetch(`/api/content/${content.id}/generate-summary`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to generate summary');
-      }
-      
-      const data = await response.json();
-      
-      toast({
-        title: 'Summary generation in progress',
-        description: 'Processing has started. This may take a minute to complete.',
-        variant: 'default',
-      });
-      
-      // Refresh the content data to show updated status
-      queryClient.invalidateQueries({ queryKey: [`/api/courses/${data.courseId}/content`] });
-    } catch (error) {
-      console.error('Error generating summary:', error);
-      toast({
-        title: 'Summary generation failed',
-        description: error.message || 'Failed to generate summary',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsGeneratingSummary(false);
-    }
-  };
   
   const getIcon = () => {
     switch (content.contentType) {
@@ -468,39 +400,12 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
           <p className="mt-1 text-sm text-gray-500">{content.description}</p>
         )}
         
-        {/* Display processing status */}
-        {content.status === 'processing' && (
-          <div className="mt-2 flex items-center space-x-2 text-xs text-amber-600">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            <span>Processing document...</span>
+        {/* Display basic file information */}
+        {content.metadata ? (
+          <div className="mt-2 text-xs text-muted-foreground">
+            {content.metadata.fileName && <span>Filename: {content.metadata.fileName}</span>}
           </div>
-        )}
-        
-        {content.status === 'pending' && (
-          <div className="mt-2 flex items-center space-x-2 text-xs text-blue-600">
-            <Clock className="h-3 w-3" />
-            <span>Waiting to process document...</span>
-          </div>
-        )}
-        
-        {content.status === 'error' && (
-          <div className="mt-2 flex items-center space-x-2 text-xs text-red-600">
-            <AlertCircle className="h-3 w-3" />
-            <span>Error processing document: {content.error || 'Unknown error'}</span>
-          </div>
-        )}
-        
-        {/* Display document summary if available - check dedicated column first, then metadata */}
-        {content.summary || content.metadata?.summary ? (
-          <div className="mt-3 mb-2 bg-muted/50 p-3 rounded-md">
-            <p className="text-xs font-medium text-muted-foreground mb-1">Summary:</p>
-            <p className="text-sm">{content.summary || content.metadata?.summary}</p>
-          </div>
-        ) : (
-          <div className="mt-1 text-xs text-muted-foreground">
-            {content.metadata ? 'No summary available' : 'No metadata available'}
-          </div>
-        )}
+        ) : null}
         
         <div className="flex flex-wrap items-center gap-4 mt-2">
           {content.url ? (
@@ -525,28 +430,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
             </a>
           )}
           
-          {/* Generate Summary button - show only if document is in 'pending' status */}
-          {content.contentType === 'document' && content.status === 'pending' && content.fileKey && (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={generateSummary}
-              disabled={isGeneratingSummary}
-              className="h-7 text-xs"
-            >
-              {isGeneratingSummary ? (
-                <>
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <Brain className="mr-1 h-3 w-3" />
-                  Generate Summary
-                </>
-              )}
-            </Button>
-          )}
+          {/* No summary generation button needed */}
         </div>
       </div>
       {content.isRequired && (
@@ -569,7 +453,6 @@ const CourseChat = ({ course }: { course: Course }) => {
 const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) => {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
-  const [skipSummary, setSkipSummary] = useState(true); // Default to skip summary generation during upload
   const queryClient = useQueryClient();
 
   const allowedFileTypes = [
@@ -596,46 +479,64 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       setIsUploading(true);
       try {
         console.log("⬆️ UPLOAD: Starting fetch request to upload content");
-        console.log("⬆️ UPLOAD: Skip summary generation:", skipSummary);
         
-        // Use a longer timeout for larger files
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minute timeout
+        const fileSize = data.get('file') ? (data.get('file') as File).size : 0;
+        console.log(`⬆️ UPLOAD: File size is ${fileSize} bytes (${Math.round(fileSize/1024/1024 * 100) / 100}MB)`);
         
-        // Append skipSummary flag to the URL as a query parameter
-        const url = `/api/courses/${courseId}/content${skipSummary ? '?skipSummary=true' : ''}`;
-        
-        const response = await fetch(url, {
-          method: "POST",
-          credentials: 'include',
-          // Important: Do NOT set Content-Type header manually for FormData
-          // The browser will automatically set the correct boundary header
-          body: data,
-          signal: controller.signal
-        });
-        
-        clearTimeout(timeoutId);
-        console.log(`⬆️ UPLOAD: Received response with status ${response.status}`);
-
-        if (!response.ok) {
-          let errorMessage = "Failed to upload content";
-          try {
-            const errorData = await response.json();
-            errorMessage = errorData.message || errorMessage;
-          } catch (e) {
-            console.error("⬆️ UPLOAD: Error parsing error response:", e);
-          }
-          throw new Error(errorMessage);
+        // Use longer timeout for larger files based on file size
+        let timeoutMs = 300000; // Default 5 minute timeout
+        if (fileSize > 50 * 1024 * 1024) { // For files over 50MB
+          timeoutMs = 600000; // 10 minute timeout
         }
-
-        const responseData = await response.json();
-        console.log("⬆️ UPLOAD: Successfully parsed response:", {
-          success: responseData.success,
-          hasData: !!responseData.data,
-          message: responseData.message
-        });
         
-        return responseData;
+        console.log(`⬆️ UPLOAD: Using ${timeoutMs/1000} second timeout for upload`);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => {
+          console.log("⬆️ UPLOAD: Aborting fetch due to timeout");
+          controller.abort();
+        }, timeoutMs);
+        
+        // Direct upload without summary generation
+        const url = `/api/courses/${courseId}/content`;
+        
+        console.log(`⬆️ UPLOAD: Sending fetch request to ${url}`);
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            credentials: 'include',
+            // Important: Do NOT set Content-Type header manually for FormData
+            // The browser will automatically set the correct boundary header
+            body: data,
+            signal: controller.signal
+          });
+          
+          clearTimeout(timeoutId);
+          console.log(`⬆️ UPLOAD: Received response with status ${response.status}`);
+          
+          if (!response.ok) {
+            let errorMessage = "Failed to upload content";
+            try {
+              const errorData = await response.json();
+              errorMessage = errorData.message || errorMessage;
+            } catch (e) {
+              console.error("⬆️ UPLOAD: Error parsing error response:", e);
+            }
+            throw new Error(errorMessage);
+          }
+          
+          const responseData = await response.json();
+          console.log("⬆️ UPLOAD: Successfully parsed response:", {
+            success: responseData.success,
+            hasData: !!responseData.data,
+            message: responseData.message
+          });
+          
+          return responseData;
+        } catch (fetchError) {
+          clearTimeout(timeoutId);
+          console.error("⬆️ UPLOAD: Fetch error:", fetchError);
+          throw fetchError;
+        }
       } catch (error) {
         console.error("⬆️ UPLOAD: Error in upload mutation:", error);
         if (error.name === 'AbortError') {
@@ -650,9 +551,6 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       console.log("⬆️ UPLOAD: Upload successful, data:", data);
       
       let description = data.message || "Your content is now available";
-      if (skipSummary && data.data?.id) {
-        description += ". Click 'Generate Summary' once it appears in the list.";
-      }
       
       toast({
         title: "Content uploaded successfully",
@@ -681,7 +579,6 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         description: data.description,
         category: data.category,
         isRequired: data.isRequired,
-        skipSummary: skipSummary,
         fileInfo: data.file ? {
           name: data.file.name,
           type: data.file.type,
@@ -843,25 +740,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
             )}
           />
           
-          {/* Option to skip summary generation */}
-          <div className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-            <Checkbox
-              checked={skipSummary}
-              onCheckedChange={(checked) => setSkipSummary(!!checked)}
-              id="skipSummary"
-            />
-            <div className="space-y-1 leading-none">
-              <label
-                htmlFor="skipSummary"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-              >
-                Two-step Upload Process
-              </label>
-              <p className="text-sm text-muted-foreground">
-                Upload the document first, then generate the summary later (recommended for large files)
-              </p>
-            </div>
-          </div>
+          {/* No summary generation options needed */}
           <DialogFooter>
             <Button
               type="submit"

@@ -752,8 +752,8 @@ export async function uploadCourseContent(
       const courseNameMatch = folderName.match(/_([^/]+)$/);
       const courseName = courseNameMatch ? courseNameMatch[1] : '';
 
-      // Use a3cendkb/courses path as required
-      key = `a3cendkb/courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+      // Use a3cendkb/courses path as required by the client
+      key = `a3cendkb/courses/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
     }
 
     const isPdf = contentType.toLowerCase().includes('pdf');
