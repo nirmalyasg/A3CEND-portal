@@ -292,7 +292,7 @@ export interface IStorage {
   getCourseContent(courseId: number): Promise<CourseContent[]>;
   getAllCourseContent(courseId: number): Promise<CourseContent[]>;
   getCourseContentById(id: number): Promise<CourseContent | undefined>;
-  updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent>;
+  updateCourseContent(id: number, data: Partial<CourseContent>): Promise<CourseContent | null>;
   updateCourseContentStatus(id: number, status: 'pending' | 'processing' | 'completed' | 'error', error?: string): Promise<CourseContent>;
   
   // Course Enrollments

@@ -2723,10 +2723,21 @@ export function registerRoutes(app: Express): Server {
         contentId: contentId
       });
       
+      // Add detailed logging about the processing request
+      console.log(`🔄 Starting summarization for content ID ${contentId}:`, {
+        fileKey: processingRequest.fileKey,
+        contentId: processingRequest.contentId,
+        courseId: processingRequest.courseId,
+        title: processingRequest.title,
+        contentType: processingRequest.contentType,
+        hasMetadata: !!processingRequest.metadata,
+        metadataKeys: processingRequest.metadata ? Object.keys(processingRequest.metadata) : []
+      });
+      
       // Process the document after sending the response
       setTimeout(async () => {
         try {
-          console.log(`🔄 Manual summarization: Processing document ${contentId}`);
+          console.log(`🔄 Manual summarization: Processing document ${contentId} with file key: ${processingRequest.fileKey}`);
           
           // Process the document
           const processingResult = await documentProcessor.processDocument(processingRequest);

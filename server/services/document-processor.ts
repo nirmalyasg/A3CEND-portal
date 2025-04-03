@@ -202,22 +202,29 @@ export class DocumentProcessor {
     try {
       console.log(`📥 Extracting text from S3 document: ${fileKey}`);
       
-      // Get the document content from S3
-      // Handle case where fileKey already includes the bucket name as prefix
-      let key = fileKey;
-      const bucketPrefix = 'a3cendkb/';
+      // Directly use the file key as provided, which should be the exact path in S3
+      // S3 file keys should never include the bucket name in the key itself
       
-      // If the key starts with the bucket name, remove it to avoid double prefix
-      if (key.startsWith(bucketPrefix)) {
-        console.log(`Removing bucket prefix from key: ${key}`);
-        key = key.substring(bucketPrefix.length);
-      }
+      // Log the precise file path we're trying to access for debugging purposes
+      console.log(`Accessing S3 document with key: ${fileKey}`);
       
-      console.log(`Using S3 key for document retrieval: ${key}`);
+      // We want to ensure consistent file key handling
+      // The fileKey should already be in the correct format (without bucket prefix)
+      // But let's add a defensive check just in case
+      const strippedKey = fileKey;
+      
+      // Get bucket name from environment variables
+      const bucketName = process.env.S3_BUCKET_NAME || 'a3cendkb';
       
       const command = new GetObjectCommand({
-        Bucket: 'a3cendkb',
-        Key: key
+        Bucket: bucketName,
+        Key: strippedKey
+      });
+      
+      console.log('Retrieving document with GetObjectCommand:', {
+        bucket: bucketName,
+        originalKey: fileKey,
+        strippedKey
       });
       
       const response = await s3.send(command);

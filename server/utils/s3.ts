@@ -222,7 +222,7 @@ export async function uploadFileToS3(
         Key: fileKey,
         Body: fileBuffer,
         ContentType: contentType,
-        ACL: makePublic ? 'public-read' : 'private',
+        ACL: makePublic ? 'public-read' : 'private' as 'public-read' | 'private',
         Metadata: {
           contentHash: fileHash,
           uploadTimestamp: Date.now().toString()
@@ -303,7 +303,7 @@ export async function uploadFileToS3WithMeta(
         Key: key,
         Body: fileBuffer,
         ContentType: contentType,
-        ACL: 'private'
+        ACL: 'private' as 'private'
       },
     });
 
@@ -622,7 +622,7 @@ export async function testUpload() {
         Key: key,
         Body: testContent,
         ContentType: 'text/plain',
-        ACL: 'private'
+        ACL: 'private' as 'private'
       },
     });
 
@@ -674,7 +674,7 @@ export async function testFolderCreation() {
         Key: key,
         Body: testContent,
         ContentType: 'text/plain',
-        ACL: 'private'
+        ACL: 'private' as 'private'
       },
     });
 
@@ -798,12 +798,12 @@ export async function uploadCourseContent(
         // For now, we'll use a prefix-specific approach
         
         // Create a fixed key without timestamp to use for duplicate detection
-        const baseKey = `a3cendkb/courses/${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+        const baseKey = `courses/${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
         
         // List any existing objects with this prefix
         const command = new ListObjectsV2Command({
           Bucket: BUCKET_NAME,
-          Prefix: 'a3cendkb/courses/',
+          Prefix: 'courses/',
           MaxKeys: 1000
         });
         
@@ -843,7 +843,7 @@ export async function uploadCourseContent(
       } else {
         // Create a new key with timestamp
         const timestamp = Date.now();
-        key = `a3cendkb/courses/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+        key = `courses/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
       }
     }
 
@@ -1096,7 +1096,7 @@ export async function uploadElearningPackage(
         Key: key,
         Body: fileBuffer,
         ContentType: contentType,
-        ACL: 'private',
+        ACL: 'private' as 'private',
         Metadata: {
           courseType,
           courseId: courseId.toString(),
