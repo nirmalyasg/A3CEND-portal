@@ -4300,24 +4300,22 @@ Format your response as a structured JSON with the following fields:
         console.log("Created course content:", created);
         return created;
       } catch (insertError: any) {
-        // If we get a column does not exist error for status field, try a fallback approach
-        if (insertError.message && insertError.message.includes('column "status" does not exist')) {
-          console.log("Status column not found, using fallback insert approach without status field");
+        // For any database error during insert, provide more detailed logging and try the fallback
+        // The database schema has been updated with status, summary and error columns
+        console.log("Insert error:", insertError.message);
+        
+        if (insertError.message) {
+          console.log("Attempting fallback insert approach with direct SQL");
           
-          // Create a cleaned content object without status field
-          const { status, error, ...cleanedContent } = content;
-          
-          // If status exists, store it in metadata
-          if (status || error) {
-            cleanedContent.metadata = {
-              ...(cleanedContent.metadata || {}),
-              processingStatus: status,
-              processingError: error
-            };
-          }
+          // Keep all fields for the insert, don't strip them out
+          const contentWithTimestamps = {
+            ...content,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          };
           
           // Use SQL to insert without the problematic fields
-          const columns = Object.keys(cleanedContent)
+          const columns = Object.keys(contentWithTimestamps)
             .filter(key => key !== 'id') // Skip id field which is auto-generated
             .map(key => key === 'courseId' ? 'course_id' : 
                        key === 'contentType' ? 'content_type' : 
@@ -4327,10 +4325,10 @@ Format your response as a structured JSON with the following fields:
                        key === 'createdAt' ? 'created_at' : 
                        key === 'updatedAt' ? 'updated_at' : key);
           
-          const values = Object.keys(cleanedContent)
+          const values = Object.keys(contentWithTimestamps)
             .filter(key => key !== 'id')
             .map(key => {
-              const value = cleanedContent[key as keyof typeof cleanedContent];
+              const value = contentWithTimestamps[key as keyof typeof contentWithTimestamps];
               if (value === undefined || value === null) return 'NULL';
               if (key === 'metadata') return `'${JSON.stringify(value)}'::jsonb`;
               if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
@@ -4340,8 +4338,12 @@ Format your response as a structured JSON with the following fields:
             });
             
           const sql = `
-            INSERT INTO course_content (${columns.join(', ')}, created_at, updated_at)
-            VALUES (${values.join(', ')}, NOW(), NOW())
+            INSERT INTO course_content (${columns.join(', ')}, status, error, summary, created_at, updated_at)
+            VALUES (${values.join(', ')}, 
+              ${content.status ? `'${content.status}'` : 'NULL'}, 
+              ${content.error ? `'${content.error.replace(/'/g, "''")}'` : 'NULL'}, 
+              ${content.summary ? `'${content.summary.replace(/'/g, "''")}'` : 'NULL'}, 
+              NOW(), NOW())
             RETURNING *
           `;
           
@@ -4351,12 +4353,12 @@ Format your response as a structured JSON with the following fields:
           if (result.rows && result.rows.length > 0) {
             const insertedContent = result.rows[0];
             
-            // Add virtual status properties from metadata if they were part of original request
-            if (status) {
-              insertedContent.status = status;
+            // Add virtual status properties if they were part of original request
+            if (content.status) {
+              insertedContent.status = content.status;
             }
-            if (error) {
-              insertedContent.error = error;
+            if (content.error) {
+              insertedContent.error = content.error;
             }
             
             console.log("Created course content with fallback SQL:", insertedContent);
@@ -4393,12 +4395,12 @@ Format your response as a structured JSON with the following fields:
         if (queryError.message && queryError.message.includes('column "status" does not exist')) {
           console.log("Status column not found, using fallback query without status fields");
           
-          // Use a SQL query that doesn't select the status column
+          // Use a SQL query that includes all columns including status, error, and summary
           const sql = `
             SELECT 
               id, course_id as "courseId", title, description, content_type as "contentType", category, 
-              url, file_key as "fileKey", summary, metadata, is_active as "isActive", created_at as "createdAt", updated_at as "updatedAt",
-              is_required as "isRequired"
+              url, file_key as "fileKey", summary, metadata, is_active as "isActive", created_at as "createdAt", 
+              updated_at as "updatedAt", is_required as "isRequired", status, error
             FROM course_content 
             WHERE course_id = ${courseId}
           `;
@@ -4472,12 +4474,12 @@ Format your response as a structured JSON with the following fields:
         if (queryError.message && queryError.message.includes('column "status" does not exist')) {
           console.log("Status column not found in getCourseContentById, using fallback query");
           
-          // Use a SQL query that doesn't select the status column but properly formats column names
+          // Use a SQL query that includes all columns including status, error, and summary
           const sql = `
             SELECT 
               id, course_id as "courseId", title, description, content_type as "contentType", category, 
               url, file_key as "fileKey", summary, metadata, is_active as "isActive", created_at as "createdAt", 
-              updated_at as "updatedAt", is_required as "isRequired"
+              updated_at as "updatedAt", is_required as "isRequired", status, error
             FROM course_content 
             WHERE id = ${id}
             LIMIT 1

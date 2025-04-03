@@ -2595,7 +2595,7 @@ export function registerRoutes(app: Express): Server {
         
         // Skip content processing - only store the file metadata and URL
 
-        // Create content record without status field (as it may not exist in the DB)
+        // Create content record with status, error, and summary fields
         const contentData = {
           courseId,
           title: title.trim(),
@@ -2606,7 +2606,10 @@ export function registerRoutes(app: Express): Server {
           url,
           isRequired: isRequired === 'true',
           isActive: true,
-          // Removing status and error fields as they may not exist in the database
+          // Include status, error, and summary fields
+          status: 'pending' as 'pending' | 'processing' | 'completed' | 'error', // Initial status
+          error: null,
+          summary: null,
           metadata: {
             fileSize: uploadedFile.size,
             mimeType: fileMimeType,
@@ -2626,7 +2629,7 @@ export function registerRoutes(app: Express): Server {
         // No document processing or summarization needed
         console.log(`✅ Document upload complete for content ${uploadedContent.id}`);
         
-        // No need to update status since we've removed it from the schema
+        // Status is already set to 'pending' in the contentData object
         // The content is already created successfully
 
         console.log('Debug - Upload successful:', uploadedContent);
@@ -3774,7 +3777,8 @@ export function registerRoutes(app: Express): Server {
       
       // Import document processor dynamically to avoid circular dependencies
       try {
-        const { documentProcessor } = await import('./services/document-processor');
+        const { DocumentProcessor } = await import('./services/document-processor');
+        const documentProcessor = new DocumentProcessor();
         
         // Start background processing
         setTimeout(async () => {

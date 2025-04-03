@@ -24,8 +24,9 @@ import {
   Brain, Settings, Upload, Send, ArrowLeft, BookOpen,
   Clock, BarChart, Edit, File, FileText, LinkIcon, Video, Music,
   Lightbulb, CalendarCheck, Users, BookMarked, AlertCircle,
-  AlertTriangle, CheckCircle, Loader2
+  AlertTriangle, CheckCircle
 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";

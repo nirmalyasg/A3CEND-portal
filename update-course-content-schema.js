@@ -1,75 +1,88 @@
 /**
  * Script to push schema changes to the database
- * This adds status and error fields to the course_content table
+ * This adds status, summary, and error fields to the course_content table
  */
-import { neon } from '@neondatabase/serverless';
-import dotenv from 'dotenv';
+import 'dotenv/config';
+import pg from 'pg';
+const { Pool } = pg;
 
-dotenv.config();
-
-const DATABASE_URL = process.env.DATABASE_URL;
-
-if (!DATABASE_URL) {
-  console.error('DATABASE_URL environment variable is required');
-  process.exit(1);
-}
-
-// Connect to the database
-const sql = neon(DATABASE_URL);
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL
+});
 
 async function updateCourseContentTable() {
+  const client = await pool.connect();
   try {
-    console.log('Adding status and error columns to course_content table...');
+    console.log('Starting schema update for course_content table');
     
-    // Check if the columns already exist
-    const checkStatus = await sql`
+    // Check if summary column exists
+    const checkSummaryColumn = await client.query(`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name = 'course_content' AND column_name = 'summary'
+    `);
+    
+    if (checkSummaryColumn.rows.length === 0) {
+      console.log('Adding summary column');
+      await client.query(`
+        ALTER TABLE course_content 
+        ADD COLUMN summary TEXT
+      `);
+      console.log('summary column added successfully');
+    } else {
+      console.log('summary column already exists');
+    }
+    
+    // Check if status column exists
+    const checkStatusColumn = await client.query(`
       SELECT column_name 
       FROM information_schema.columns 
       WHERE table_name = 'course_content' AND column_name = 'status'
-    `;
+    `);
     
-    const checkError = await sql`
+    if (checkStatusColumn.rows.length === 0) {
+      console.log('Adding status column');
+      await client.query(`
+        ALTER TABLE course_content 
+        ADD COLUMN status TEXT DEFAULT 'pending'
+      `);
+      console.log('status column added successfully');
+    } else {
+      console.log('status column already exists');
+    }
+    
+    // Check if error column exists
+    const checkErrorColumn = await client.query(`
       SELECT column_name 
       FROM information_schema.columns 
       WHERE table_name = 'course_content' AND column_name = 'error'
-    `;
+    `);
     
-    // Add the status column if it doesn't exist
-    if (checkStatus.length === 0) {
-      await sql`
-        ALTER TABLE course_content 
-        ADD COLUMN status TEXT DEFAULT 'pending'
-      `;
-      console.log('✅ Added status column to course_content table');
-    } else {
-      console.log('Status column already exists in course_content table');
-    }
-    
-    // Add the error column if it doesn't exist
-    if (checkError.length === 0) {
-      await sql`
+    if (checkErrorColumn.rows.length === 0) {
+      console.log('Adding error column');
+      await client.query(`
         ALTER TABLE course_content 
         ADD COLUMN error TEXT
-      `;
-      console.log('✅ Added error column to course_content table');
+      `);
+      console.log('error column added successfully');
     } else {
-      console.log('Error column already exists in course_content table');
+      console.log('error column already exists');
     }
     
-    console.log('✅ Schema update complete');
+    console.log('Schema update completed successfully');
   } catch (error) {
     console.error('Error updating schema:', error);
-    throw error;
+  } finally {
+    client.release();
   }
 }
 
-// Run the update
 updateCourseContentTable()
   .then(() => {
-    console.log('Schema update successful');
+    console.log('Schema update script completed');
     process.exit(0);
   })
-  .catch((error) => {
-    console.error('Schema update failed:', error);
+  .catch(err => {
+    console.error('Error running schema update script:', err);
     process.exit(1);
   });
