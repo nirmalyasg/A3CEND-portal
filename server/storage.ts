@@ -4326,12 +4326,12 @@ Format your response as a structured JSON with the following fields:
               url, file_key as "fileKey", summary, metadata, is_active as "isActive", created_at as "createdAt", updated_at as "updatedAt",
               is_required as "isRequired"
             FROM course_content 
-            WHERE course_id = $1
+            WHERE course_id = ${courseId}
           `;
           
-          // Convert courseId to a proper number before executing
+          // Use direct string interpolation to avoid parameter issues
           console.log("Executing raw SQL query with course ID:", courseId, "type:", typeof courseId);
-          const result = await db.execute(sql, [Number(courseId)]);
+          const result = await db.execute(sql);
           const fallbackContent = result.rows || [];
           
           console.log("Retrieved content using fallback: ", 
@@ -4405,13 +4405,13 @@ Format your response as a structured JSON with the following fields:
               url, file_key as "fileKey", summary, metadata, is_active as "isActive", created_at as "createdAt", 
               updated_at as "updatedAt", is_required as "isRequired"
             FROM course_content 
-            WHERE id = $1
+            WHERE id = ${id}
             LIMIT 1
           `;
           
-          // Convert id to a proper number before executing
+          // Use direct string interpolation to avoid parameter issues
           console.log("Executing raw SQL query for content ID:", id, "type:", typeof id);
-          const result = await db.execute(sql, [Number(id)]);
+          const result = await db.execute(sql);
           
           if (result.rows && result.rows.length > 0) {
             // Add default status values for UI compatibility and ensure all expected properties exist
@@ -4691,14 +4691,14 @@ Format your response as a structured JSON with the following fields:
           // Use a separate query to update the summary directly
           const sql = `
             UPDATE course_content 
-            SET summary = $1,
+            SET summary = ${summary ? `'${summary.replace(/'/g, "''")}'` : 'NULL'},
                 updated_at = NOW()
-            WHERE id = $2
+            WHERE id = ${id}
             RETURNING *
           `;
           
           console.log(`Using direct summary column update with value of length ${summary?.length || 0}`);
-          result = await db.execute(sql, [summary, Number(id)]);
+          result = await db.execute(sql);
           
           if (result && result.rows && result.rows.length > 0) {
             console.log(`✅ Successfully updated content ${id} with simplified approach`);
@@ -4711,11 +4711,11 @@ Format your response as a structured JSON with the following fields:
               const basicSql = `
                 UPDATE course_content 
                 SET updated_at = NOW()
-                WHERE id = $1
+                WHERE id = ${id}
                 RETURNING *
               `;
               
-              const basicResult = await db.execute(basicSql, [id]);
+              const basicResult = await db.execute(basicSql);
               if (basicResult && basicResult.rows && basicResult.rows.length > 0) {
                 console.log(`⚠️ Only updated timestamp for content ${id} as last resort`);
                 const baseContent = basicResult.rows[0] as CourseContent;
@@ -4802,15 +4802,15 @@ Format your response as a structured JSON with the following fields:
           // Update with just the metadata
           const sql = `
             UPDATE course_content 
-            SET metadata = $1::jsonb,
+            SET metadata = '${JSON.stringify(metadata)}'::jsonb,
                 updated_at = NOW()
-            WHERE id = $2
+            WHERE id = ${id}
             RETURNING *
           `;
           
-          // Convert id to a proper number and stringify metadata
-          console.log("Executing raw SQL query with parameters:", {id: id, type: typeof id});
-          const result = await db.execute(sql, [JSON.stringify(metadata), Number(id)]);
+          // Use direct string interpolation to avoid parameter issues
+          console.log("Executing raw SQL query with id:", id, "metadata:", Object.keys(metadata));
+          const result = await db.execute(sql);
           
           if (result.rows && result.rows.length > 0) {
             // Convert result to CourseContent with fake status field
