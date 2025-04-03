@@ -393,15 +393,32 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       }
     },
     onSuccess: () => {
+      // Make sure we have a valid course ID to use for query invalidation
+      const courseId = content.courseId || course.id;
+      
       toast({
         title: "Summary generation started",
         description: "The document is being processed and summarized. This may take a moment.",
       });
       
-      // Invalidate the query cache to fetch the updated content with the summary
+      // Set up multiple refresh attempts to ensure we catch the updated content
+      // First attempt after 3 seconds
       setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: [`/api/courses/${content.courseId}/content`] });
-      }, 3000); // Wait 3 seconds before refreshing to give the server time to process
+        console.log("First refresh attempt for summary...");
+        queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
+      }, 3000);
+      
+      // Second attempt after 6 seconds
+      setTimeout(() => {
+        console.log("Second refresh attempt for summary...");
+        queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
+      }, 6000);
+      
+      // Third attempt after 10 seconds
+      setTimeout(() => {
+        console.log("Final refresh attempt for summary...");
+        queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
+      }, 10000);
     },
     onError: (error: Error) => {
       toast({
