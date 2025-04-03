@@ -2652,6 +2652,112 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Endpoint for manually triggering document summarization
+  app.post("/api/courses/:courseId/content/:contentId/summarize", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ success: false, message: 'Not authenticated' });
+      }
+      
+      const courseId = parseInt(req.params.courseId);
+      const contentId = parseInt(req.params.contentId);
+
+      if (isNaN(courseId) || isNaN(contentId)) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Invalid course or content ID' 
+        });
+      }
+      
+      // First, validate the content exists and belongs to the course
+      const content = await storage.getCourseContentById(contentId);
+      
+      if (!content) {
+        return res.status(404).json({
+          success: false,
+          message: 'Content not found'
+        });
+      }
+      
+      if (content.courseId !== courseId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Content does not belong to the specified course'
+        });
+      }
+      
+      if (!content.fileKey) {
+        return res.status(400).json({
+          success: false,
+          message: 'Content does not have an associated file'
+        });
+      }
+      
+      // Update content status to processing
+      await storage.updateCourseContent(contentId, {
+        status: 'processing',
+        error: null
+      });
+
+      // Import document processor dynamically to avoid circular dependencies
+      const { DocumentProcessor } = await import('./services/document-processor');
+      const documentProcessor = new DocumentProcessor();
+      
+      // Create a processing request with all required information
+      const processingRequest = {
+        fileKey: content.fileKey,
+        contentId: content.id,
+        courseId: content.courseId,
+        title: content.title,
+        contentType: content.contentType,
+        metadata: content.metadata
+      };
+      
+      // Start processing in the background
+      res.status(202).json({
+        success: true,
+        message: 'Summary generation started',
+        contentId: contentId
+      });
+      
+      // Process the document after sending the response
+      setTimeout(async () => {
+        try {
+          console.log(`🔄 Manual summarization: Processing document ${contentId}`);
+          
+          // Process the document
+          const processingResult = await documentProcessor.processDocument(processingRequest);
+          
+          console.log(`Manual summarization result for ${contentId}:`, {
+            success: processingResult.success,
+            hasSummary: processingResult.metadata?.hasSummary,
+            processingTime: processingResult.metadata?.processingTime,
+            contentLength: processingResult.metadata?.contentLength
+          });
+        } catch (processingError) {
+          console.error(`❌ Error during manual document summarization:`, processingError);
+          
+          // Update content status to 'error'
+          try {
+            await storage.updateCourseContent(contentId, { 
+              status: 'error',
+              error: processingError instanceof Error ? processingError.message : 'Unknown processing error'
+            });
+          } catch (updateError) {
+            console.error(`Failed to update content status after error:`, updateError);
+          }
+        }
+      }, 0);
+    } catch (error) {
+      console.error("❌ Error initiating document summarization:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to initiate document summarization",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Update the course content listing endpoint
   app.get("/api/courses/:courseId/content", async (req, res) => {
     try {

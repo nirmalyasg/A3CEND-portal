@@ -125,13 +125,22 @@ interface ExtendedCourse extends Course {
 }
 
 // Component Implementation
-const CourseDetailsPage = () => {
+// Adding a static property for the courseId to be referenced by child components
+interface CourseDetailsPageStatic {
+  courseId?: number;
+}
+
+const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   const { id: courseId } = useParams();
+  const numericCourseId = Number(courseId);
   const navigate = useNavigate();
   const { user } = useAuth();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  
+  // Set the static courseId property
+  CourseDetailsPage.courseId = numericCourseId;
 
   // Queries
   const { data: course, isLoading: isLoadingCourse } = useQuery<Course>({
@@ -369,9 +378,15 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
   const generateSummaryMutation = useMutation({
     mutationFn: async () => {
       setGenerating(true);
+      console.log(`Starting summary generation for content ID: ${content.id}, title: ${content.title}`);
+      
       try {
-        // Call the API endpoint to generate a summary
-        const response = await fetch(`/api/content/${content.id}/generate-summary`, {
+        const courseId = content.courseId || CourseDetailsPage.courseId; // Use static courseId as fallback
+        if (!courseId) {
+          throw new Error('Unable to determine course ID');
+        }
+        
+        const response = await fetch(`/api/courses/${courseId}/content/${content.id}/summarize`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -379,6 +394,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
         });
         
         const data = await response.json();
+        console.log(`Summary generation response:`, data);
         
         if (!response.ok) {
           throw new Error(data.message || 'Failed to generate summary');
@@ -392,33 +408,35 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
         setGenerating(false);
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       // Make sure we have a valid course ID to use for query invalidation
-      const courseId = content.courseId || course.id;
+      const courseId = content.courseId || CourseDetailsPage.courseId; // Use the static courseId as fallback
+      
+      console.log(`Summary generation started for document "${content.title}" (ID: ${content.id}) in course ${courseId}`);
       
       toast({
         title: "Summary generation started",
         description: "The document is being processed and summarized. This may take a moment.",
       });
       
-      // Set up multiple refresh attempts to ensure we catch the updated content
-      // First attempt after 3 seconds
-      setTimeout(() => {
-        console.log("First refresh attempt for summary...");
-        queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
-      }, 3000);
+      // Create a polling function that checks for updates every few seconds
+      const pollForUpdates = (remainingAttempts = 10, interval = 3000) => {
+        if (remainingAttempts <= 0) {
+          console.log("Polling complete - max attempts reached");
+          return;
+        }
+        
+        setTimeout(() => {
+          console.log(`Polling for summary updates (${remainingAttempts} attempts remaining)`);
+          queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
+          
+          // Continue polling
+          pollForUpdates(remainingAttempts - 1, interval);
+        }, interval);
+      };
       
-      // Second attempt after 6 seconds
-      setTimeout(() => {
-        console.log("Second refresh attempt for summary...");
-        queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
-      }, 6000);
-      
-      // Third attempt after 10 seconds
-      setTimeout(() => {
-        console.log("Final refresh attempt for summary...");
-        queryClient.invalidateQueries({ queryKey: [`/api/courses/${courseId}/content`] });
-      }, 10000);
+      // Start polling for updates
+      pollForUpdates();
     },
     onError: (error: Error) => {
       toast({
