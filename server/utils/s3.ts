@@ -663,7 +663,7 @@ export async function testFolderCreation() {
 export function getCleanS3Path(courseId: number, courseName: string = ''): string {
   // Sanitize course name for use in path and ensure consistent casing
   const sanitizedCourseName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  return `courses/course_${courseId}_${sanitizedCourseName}`.toLowerCase();
+  return `a3cendkb/courses/course_${courseId}_${sanitizedCourseName}`.toLowerCase();
 }
 
 export async function createCourseFolderInS3(courseId: number, courseName: string): Promise<boolean> {
@@ -752,8 +752,8 @@ export async function uploadCourseContent(
       const courseNameMatch = folderName.match(/_([^/]+)$/);
       const courseName = courseNameMatch ? courseNameMatch[1] : '';
 
-      // Clean up path to ensure no double slashes
-      key = `Courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+      // Use a3cendkb/courses path as required
+      key = `a3cendkb/courses/course_${courseId}_${courseName}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
     }
 
     const isPdf = contentType.toLowerCase().includes('pdf');
