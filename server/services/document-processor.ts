@@ -221,7 +221,7 @@ export class DocumentProcessor {
       const isPdf = fileExtensionIsPdf || contentTypeIsPdf;
       
       if (isPdf) {
-        console.log(`🔍 Detected PDF document, using pdf-parse library`);
+        console.log(`🔍 Detected PDF document, using enhanced pdf-parse extraction`);
         
         // For PDF, we need to convert to buffer and use pdf-parse
         const arrayBuffer = await response.Body.transformToByteArray();
@@ -240,23 +240,55 @@ export class DocumentProcessor {
             }
           }
           
-          // Set PDF parse options to improve text extraction
+          // Enhanced PDF extraction with more reliable text extraction options
           const options = {
-            // Prevent line breaks in sentences (where possible)
+            // We'll extract page by page for more reliable text extraction
             pagerender: function(pageData: any) {
               // Check if the page has content
               if (pageData && pageData.getTextContent) {
                 return pageData.getTextContent().then(function(textContent: any) {
-                  let lastY, text = '';
-                  // Extract text content with better formatting
-                  for (let item of textContent.items) {
-                    if (lastY == item.transform[5] || !lastY) {
+                  let lastY, lastX, text = '';
+                  const items = textContent.items || [];
+                  
+                  if (items.length === 0) {
+                    console.warn('Page had no text items');
+                    return '';
+                  }
+                  
+                  // More intelligent text positioning logic
+                  for (let i = 0; i < items.length; i++) {
+                    const item = items[i];
+                    
+                    // Check if this item is on same line as previous
+                    const isSameLine = lastY !== undefined && 
+                                      Math.abs(lastY - item.transform[5]) < 3; // Tolerance for slight y-position differences
+                    
+                    // Check if this item is far to the right of previous
+                    const isNewXPosition = lastX !== undefined && 
+                                          (item.transform[4] - lastX) > 15; // Tolerance for x-position gaps
+                    
+                    // Add appropriate spacing based on position
+                    if (!lastY) {
+                      // First item
                       text += item.str;
+                    } else if (isSameLine) {
+                      if (isNewXPosition) {
+                        // Same line but separated horizontally (might be columns or tabs)
+                        text += ' ' + item.str;
+                      } else {
+                        // Same line, adjacent text
+                        text += item.str;
+                      }
                     } else {
+                      // New line
                       text += '\n' + item.str;
                     }
+                    
+                    // Update positions for next iteration
                     lastY = item.transform[5];
+                    lastX = item.transform[4] + (item.width || 0);
                   }
+                  
                   return text;
                 });
               }
@@ -264,28 +296,66 @@ export class DocumentProcessor {
             }
           };
           
-          const pdfData = await pdfParse(buffer, options);
-          const extractedText = pdfData.text;
+          console.log('Starting PDF parsing with enhanced options');
           
-          // Additional cleanup: Remove PDF artifacts and control characters
-          const cleanedText = extractedText
-            .replace(/(\r\n|\n|\r)/gm, " ") // Replace line breaks with spaces
-            .replace(/\s+/g, " ") // Remove multiple spaces
+          // First attempt with enhanced options
+          let pdfData;
+          try {
+            pdfData = await pdfParse(buffer, options);
+          } catch (initialError) {
+            console.warn('Enhanced PDF parsing failed, falling back to basic parsing:', initialError);
+            // Fall back to basic parsing if enhanced fails
+            pdfData = await pdfParse(buffer);
+          }
+          
+          if (!pdfData || !pdfData.text) {
+            console.error('PDF parse returned empty or invalid result');
+            throw new Error('PDF parser returned invalid data');
+          }
+          
+          console.log(`Raw PDF extraction complete. Pages: ${pdfData.numpages}, Text length: ${pdfData.text.length}`);
+          
+          // Apply multiple cleaning passes to handle different PDF formatting issues
+          let cleanedText = pdfData.text;
+          
+          // First pass: handle basic formatting cleanup
+          cleanedText = cleanedText
+            .replace(/(\r\n){3,}/gm, "\n\n") // Replace multiple line breaks with double line break
+            .replace(/\t/g, " ")            // Replace tabs with spaces
+            .replace(/\f/g, "\n\n")         // Replace form feeds with paragraph breaks
+            .replace(/\u0000/g, "")         // Remove null bytes
             .replace(/[^\x20-\x7E\s]/g, "") // Remove non-printable ASCII characters
             .trim();
-            
-          console.log(`📄 Successfully extracted text from PDF, length: ${cleanedText.length}`);
           
-          // Only return if we have meaningful content (more than just a few characters)
+          // Second pass: fix common PDF formatting issues
+          cleanedText = cleanedText
+            .replace(/(\w)-\s*\n\s*(\w)/g, "$1$2") // Fix hyphenated words broken across lines
+            .replace(/(\w)\s*\n\s*(\w)/g, "$1 $2")  // Fix words broken across lines without hyphen
+            .replace(/\n([.,:;)])/g, "$1")         // Fix punctuation on new lines
+            .replace(/\s{2,}/g, " ")               // Replace multiple spaces with single space
+            .trim();
+            
+          console.log(`📄 Enhanced PDF text extraction complete, final length: ${cleanedText.length}`);
+          
+          // Verify we have meaningful content
           if (cleanedText.length > 50) {
             return cleanedText;
           } else {
-            console.warn("Extracted text too short, might be corrupted or empty PDF");
+            // Last resort - try raw text without any options or cleaning
+            console.warn("Extracted text too short, attempting alternate extraction method");
+            try {
+              const rawPdfData = await pdfParse(buffer);
+              if (rawPdfData && rawPdfData.text && rawPdfData.text.length > 50) {
+                console.log(`📄 Alternate extraction successful, length: ${rawPdfData.text.length}`);
+                return rawPdfData.text;
+              }
+            } catch (fallbackError) {
+              console.error("All PDF extraction methods failed:", fallbackError);
+            }
             throw new Error("PDF extraction produced insufficient text content");
           }
         } catch (pdfError) {
           console.error(`❌ Error parsing PDF:`, pdfError);
-          // Improved fallback - don't use raw binary data as it produces garbage
           throw new Error("PDF text extraction failed: " + (pdfError instanceof Error ? pdfError.message : "Unknown error"));
         }
       } else {
@@ -298,8 +368,8 @@ export class DocumentProcessor {
       const error = err as Error;
       console.error(`❌ Error extracting text from S3 document:`, error.message || 'Unknown error');
       
-      // In case of error, return empty string
-      return '';
+      // Throw error to properly handle the failure
+      throw new Error('Could not extract text content from document');
     }
   }
 }
