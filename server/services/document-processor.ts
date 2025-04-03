@@ -203,9 +203,21 @@ export class DocumentProcessor {
       console.log(`📥 Extracting text from S3 document: ${fileKey}`);
       
       // Get the document content from S3
+      // Handle case where fileKey already includes the bucket name as prefix
+      let key = fileKey;
+      const bucketPrefix = 'a3cendkb/';
+      
+      // If the key starts with the bucket name, remove it to avoid double prefix
+      if (key.startsWith(bucketPrefix)) {
+        console.log(`Removing bucket prefix from key: ${key}`);
+        key = key.substring(bucketPrefix.length);
+      }
+      
+      console.log(`Using S3 key for document retrieval: ${key}`);
+      
       const command = new GetObjectCommand({
         Bucket: 'a3cendkb',
-        Key: fileKey
+        Key: key
       });
       
       const response = await s3.send(command);
