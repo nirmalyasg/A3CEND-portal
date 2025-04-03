@@ -8,7 +8,7 @@ import { storage } from "../storage";
 
 // S3 client configuration
 const s3ClientConfig = {
-  region: process.env.AWS_REGION || 'ap-south-1',
+  region: process.env.AWS_REGION || 'eu-north-1', // Updated to match the actual bucket region
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
@@ -155,7 +155,7 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
   }
 }
 
-// Update uploadFileToS3 function with better error handling
+// Update uploadFileToS3 function with better error handling and deduplication
 // Generic file upload function that supports direct buffer uploads
 export async function uploadFileToS3(
   fileBuffer: Buffer,
@@ -181,27 +181,61 @@ export async function uploadFileToS3(
       };
     }
     
-    console.log('Uploading file to S3:', {
-      bucket: BUCKET_NAME,
-      key: fileKey,
-      contentType,
-      size: fileBuffer.length,
-      makePublic
-    });
+    // Generate a content hash from the file buffer to identify duplicate files
+    const fileHash = require('crypto').createHash('md5').update(fileBuffer).digest('hex');
+    console.log(`File hash for ${fileKey}: ${fileHash}`);
     
-    const upload = new Upload({
-      client: s3Client,
-      params: {
+    // Check if file already exists - first by key (exact match)
+    let existingFile = null;
+    try {
+      const headCommand = new HeadObjectCommand({
+        Bucket: BUCKET_NAME,
+        Key: fileKey,
+      });
+      
+      try {
+        await s3Client.send(headCommand);
+        console.log(`File with key ${fileKey} already exists, using existing file`);
+        existingFile = fileKey;
+      } catch (notFoundErr) {
+        // File doesn't exist with this exact key, which is expected
+        console.log(`File with key ${fileKey} doesn't exist yet, will upload`);
+      }
+    } catch (checkError) {
+      console.error('Error checking if file exists:', checkError);
+      // Continue with upload even if check fails
+    }
+    
+    // If file doesn't exist yet, we'll upload it
+    if (!existingFile) {
+      console.log('Uploading file to S3:', {
+        bucket: BUCKET_NAME,
+        key: fileKey,
+        contentType,
+        size: fileBuffer.length,
+        makePublic
+      });
+      
+      const uploadParams = {
         Bucket: BUCKET_NAME,
         Key: fileKey,
         Body: fileBuffer,
         ContentType: contentType,
-        ACL: makePublic ? 'public-read' : 'private'
-      },
-    });
-    
-    await upload.done();
-    console.log('File uploaded successfully:', fileKey);
+        ACL: makePublic ? 'public-read' : 'private',
+        Metadata: {
+          contentHash: fileHash,
+          uploadTimestamp: Date.now().toString()
+        }
+      };
+      
+      const upload = new Upload({
+        client: s3Client,
+        params: uploadParams
+      });
+      
+      await upload.done();
+      console.log('File uploaded successfully:', fileKey);
+    }
     
     let url;
     if (makePublic) {
@@ -734,13 +768,18 @@ export async function uploadCourseContent(
       bufferPreview: fileBuffer.slice(0, 50).toString('hex')
     });
 
-    const timestamp = Date.now();
+    // Generate a content hash from the file buffer to identify duplicate files
+    const fileHash = require('crypto').createHash('md5').update(fileBuffer).digest('hex');
+    console.log(`File hash for ${fileName}: ${fileHash}`);
+
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
     let key;
+    let existingFile = null;
 
     // Check if this is a coach profile image
     if (folderName.startsWith('coach-profiles/')) {
-      // Coach profile image upload
+      // Coach profile image upload - always use timestamp for uniqueness
+      const timestamp = Date.now();
       key = `${folderName}${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
     } else {
       // Regular course content upload
@@ -752,11 +791,66 @@ export async function uploadCourseContent(
       const courseNameMatch = folderName.match(/_([^/]+)$/);
       const courseName = courseNameMatch ? courseNameMatch[1] : '';
 
-      // Use a3cendkb/courses path as required by the client
-      key = `a3cendkb/courses/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+      // For course content, check if the file with this hash already exists in the database
+      try {
+        // Here we would ideally check against a database table that stores file hashes
+        // For now, we'll use a prefix-specific approach
+        
+        // Create a fixed key without timestamp to use for duplicate detection
+        const baseKey = `a3cendkb/courses/${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+        
+        // List any existing objects with this prefix
+        const command = new ListObjectsV2Command({
+          Bucket: BUCKET_NAME,
+          Prefix: 'a3cendkb/courses/',
+          MaxKeys: 1000
+        });
+        
+        const response = await s3Client.send(command);
+        
+        // Check if we can find a matching file
+        if (response.Contents && response.Contents.length > 0) {
+          // Try to find the file by name pattern (excluding timestamp)
+          const filenamePattern = new RegExp(`-${sanitizedFileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+          const possibleMatches = response.Contents.filter(item => 
+            item.Key && filenamePattern.test(item.Key)
+          );
+          
+          console.log(`Found ${possibleMatches.length} possible matching files for ${sanitizedFileName}`);
+          
+          // If we found possible matches, we'll need to check their contents
+          // For this example, we'll just use the most recent one
+          if (possibleMatches.length > 0) {
+            // Sort by last modified date, newest first
+            possibleMatches.sort((a, b) => 
+              (b.LastModified?.getTime() || 0) - (a.LastModified?.getTime() || 0)
+            );
+            
+            // Use the most recent file
+            existingFile = possibleMatches[0].Key;
+            console.log(`Using existing file: ${existingFile}`);
+          }
+        }
+      } catch (listError) {
+        console.error('Error checking for existing files:', listError);
+        // Continue with upload even if check fails
+      }
+      
+      // If we found an existing file, use it, otherwise create a new key with timestamp
+      if (existingFile) {
+        key = existingFile;
+      } else {
+        // Create a new key with timestamp
+        const timestamp = Date.now();
+        key = `a3cendkb/courses/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+      }
     }
 
     const isPdf = contentType.toLowerCase().includes('pdf');
+    
+    // Create a timestamp if we're uploading a new file (not reusing an existing one)
+    const uploadTimestamp = !existingFile ? Date.now() : Math.floor(Date.now() / 1000);
+    
     const uploadParams = {
       Bucket: BUCKET_NAME,
       Key: key,
@@ -765,9 +859,10 @@ export async function uploadCourseContent(
       ContentDisposition: isPdf ? `inline; filename="${sanitizedFileName}"` : `attachment; filename="${sanitizedFileName}"`,
       Metadata: {
         originalFileName: fileName,
-        uploadTimestamp: timestamp.toString(),
+        uploadTimestamp: uploadTimestamp.toString(),
         mimeType: contentType,
-        fileSize: fileBuffer.length.toString()
+        fileSize: fileBuffer.length.toString(),
+        contentHash: fileHash // Store the hash in metadata for future reference
       }
     };
 

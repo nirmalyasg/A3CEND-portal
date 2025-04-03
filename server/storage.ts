@@ -4337,13 +4337,32 @@ Format your response as a structured JSON with the following fields:
               return `'${String(value).replace(/'/g, "''")}'`;
             });
             
+          // Check if these columns are already included to avoid duplication
+          const hasStatus = columns.includes('status');
+          const hasError = columns.includes('error');
+          const hasSummary = columns.includes('summary');
+          const hasCreatedAt = columns.includes('created_at');
+          const hasUpdatedAt = columns.includes('updated_at');
+          
+          // Build the column list without duplication
+          let fullColumns = [...columns];
+          if (!hasStatus) fullColumns.push('status');
+          if (!hasError) fullColumns.push('error');
+          if (!hasSummary) fullColumns.push('summary');
+          if (!hasCreatedAt) fullColumns.push('created_at');
+          if (!hasUpdatedAt) fullColumns.push('updated_at');
+          
+          // Build the values list without duplication
+          let fullValues = [...values];
+          if (!hasStatus) fullValues.push(content.status ? `'${content.status}'` : "'pending'");
+          if (!hasError) fullValues.push(content.error ? `'${content.error.replace(/'/g, "''")}'` : 'NULL');
+          if (!hasSummary) fullValues.push(content.summary ? `'${content.summary.replace(/'/g, "''")}'` : 'NULL');
+          if (!hasCreatedAt) fullValues.push('NOW()');
+          if (!hasUpdatedAt) fullValues.push('NOW()');
+          
           const sql = `
-            INSERT INTO course_content (${columns.join(', ')}, status, error, summary, created_at, updated_at)
-            VALUES (${values.join(', ')}, 
-              ${content.status ? `'${content.status}'` : 'NULL'}, 
-              ${content.error ? `'${content.error.replace(/'/g, "''")}'` : 'NULL'}, 
-              ${content.summary ? `'${content.summary.replace(/'/g, "''")}'` : 'NULL'}, 
-              NOW(), NOW())
+            INSERT INTO course_content (${fullColumns.join(', ')})
+            VALUES (${fullValues.join(', ')})
             RETURNING *
           `;
           

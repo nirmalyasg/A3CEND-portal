@@ -1,0 +1,49 @@
+Starting summary generation for content ID: 43, title: Mastering Strategy
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:398 Summary generation response: Object
+course-details.tsx:416 Summary generation started for document "Mastering Strategy" (ID: 43) in course 11
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:432 Polling for summary updates (15 attempts remaining)
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: Object
+course-details.tsx:370 📝 CONTENT_METADATA: Object
+2
+                
+          
+          
+          
+         Chrome is moving towards a new experience that allows users to choose to browse without third-party cookies.Understand this warningAI
+course-details.tsx:432 Polling for summary updates (14 attempts remaining)
+course-details.tsx:432 Polling for summary updates (13 attempts remaining)
+course-details.tsx:432 Polling for summary updates (12 attempts remaining)
+course-details.tsx:432 Polling for summary updates (11 attempts remaining)
+course-details.tsx:432 Polling for summary updates (10 attempts remaining)
+course-details.tsx:432 Polling for summary updates (9 attempts remaining)
+course-details.tsx:432 Polling for summary updates (8 attempts remaining)
+course-details.tsx:432 Polling for summary updates (7 attempts remaining)
+course-details.tsx:432 Polling for summary updates (6 attempts remaining)
+course-details.tsx:432 Polling for summary updates (5 attempts remaining)
+course-details.tsx:432 Polling for summary updates (4 attempts remaining)
+course-details.tsx:432 Polling for summary updates (3 attempts remaining)
+course-details.tsx:432 Polling for summary updates (2 attempts remaining)
+course-details.tsx:432 Polling for summary updates (1 attempts remaining)
+course-details.tsx:426 Polling complete - max attempts reached
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: {id: 43, title: 'Mastering Strategy', contentType: 'application', hasMetadata: true, fileKey: 'a3cendkb/courses/1743681584030-mastering-the-building-blocks-of-strategy.pdf', …}
+course-details.tsx:370 📝 CONTENT_METADATA: {fileName: 'mastering_the_building_blocks_of_strategy.pdf', fileSize: 175606, mimeType: 'application/pdf', uploadedAt: '2025-04-03T11:59:45.404Z'}
+course-details.tsx:357 📄 CONTENT_DISPLAY: ContentItem rendering: {id: 43, title: 'Mastering Strategy', contentType: 'application', hasMetadata: true, fileKey: 'a3cendkb/courses/1743681584030-mastering-the-building-blocks-of-strategy.pdf', …}
+course-details.tsx:370 📝 CONTENT_METADATA: {fileName: 'mastering_the_building_blocks_of_strategy.pdf', fileSize: 175606, mimeType: 'application/pdf', uploadedAt: '2025-04-03T11:59:45.404Z'}
