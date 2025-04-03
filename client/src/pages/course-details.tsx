@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Course, Skill } from "@shared/schema";
+import { Course } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,11 +18,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-  Brain, Settings, Upload, Loader2, Send, ArrowLeft, BookOpen,
+  Brain, Settings, Upload, Send, ArrowLeft, BookOpen,
   Clock, BarChart, Edit, File, FileText, LinkIcon, Video, Music,
   Lightbulb, CalendarCheck, Users, BookMarked, AlertCircle,
+  AlertTriangle, CheckCircle, Loader2
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -83,6 +85,8 @@ type CourseContent = {
   isRequired: boolean;
   status?: 'pending' | 'processing' | 'completed' | 'error';
   error?: string;
+  summary?: string;
+  courseId?: number;
   metadata?: {
     fileSize?: number;
     mimeType?: string;
@@ -337,6 +341,7 @@ const StatCard = ({ icon: Icon, title, value }: { icon: any, title: string, valu
 const ContentItem = ({ content }: { content: CourseContent }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [generating, setGenerating] = useState(false);
   
   // Basic logging for content
   console.log('📄 CONTENT_DISPLAY: ContentItem rendering:', {
@@ -345,7 +350,9 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
     contentType: content.contentType,
     hasMetadata: !!content.metadata,
     fileKey: content.fileKey,
-    url: content.url
+    url: content.url,
+    status: content.status,
+    summary: content.summary
   });
   
   // Additional specific debug logging for metadata content
@@ -357,6 +364,53 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       uploadedAt: content.metadata.uploadedAt
     });
   }
+  
+  // Define the mutation for generating a summary
+  const generateSummaryMutation = useMutation({
+    mutationFn: async () => {
+      setGenerating(true);
+      try {
+        // Call the API endpoint to generate a summary
+        const response = await fetch(`/api/content/${content.id}/generate-summary`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.message || 'Failed to generate summary');
+        }
+        
+        return data;
+      } catch (error) {
+        console.error('Error generating summary:', error);
+        throw error;
+      } finally {
+        setGenerating(false);
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: "Summary generation started",
+        description: "The document is being processed and summarized. This may take a moment.",
+      });
+      
+      // Invalidate the query cache to fetch the updated content with the summary
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: [`/api/courses/${content.courseId}/content`] });
+      }, 3000); // Wait 3 seconds before refreshing to give the server time to process
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to generate summary",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
   
   const getIcon = () => {
     switch (content.contentType) {
@@ -381,63 +435,138 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
     return `${(sizeInBytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  // Get the current processing status
+  const getStatusBadge = () => {
+    if (content.status === 'processing') {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+          Processing
+        </span>
+      );
+    } else if (content.status === 'error') {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+          <AlertTriangle className="h-3 w-3 mr-1" />
+          Error
+        </span>
+      );
+    } else if (content.status === 'completed') {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+          <CheckCircle className="h-3 w-3 mr-1" />
+          Processed
+        </span>
+      );
+    }
+    return null;
+  };
+
   return (
-    <div className="flex items-start space-x-4 p-4 rounded-lg border">
-      <div className="flex-shrink-0">
-        {getIcon()}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between">
-          <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
-          {content.metadata?.fileSize && (
-            <span className="text-xs text-muted-foreground">
-              {formatFileSize(content.metadata.fileSize)}
-            </span>
-          )}
+    <div className="flex flex-col p-4 rounded-lg border">
+      <div className="flex items-start space-x-4">
+        <div className="flex-shrink-0">
+          {getIcon()}
         </div>
-        
-        {content.description && (
-          <p className="mt-1 text-sm text-gray-500">{content.description}</p>
-        )}
-        
-        {/* Display basic file information */}
-        {content.metadata ? (
-          <div className="mt-2 text-xs text-muted-foreground">
-            {content.metadata.fileName && <span>Filename: {content.metadata.fileName}</span>}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
+            <div className="flex items-center space-x-2">
+              {getStatusBadge()}
+              {content.metadata?.fileSize && (
+                <span className="text-xs text-muted-foreground">
+                  {formatFileSize(content.metadata.fileSize)}
+                </span>
+              )}
+            </div>
           </div>
-        ) : null}
-        
-        <div className="flex flex-wrap items-center gap-4 mt-2">
-          {content.url ? (
-            <a
-              href={content.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
-            >
-              Access Content
-              <LinkIcon className="ml-1 h-3 w-3" />
-            </a>
-          ) : content.fileKey && (
-            <a
-              href={`/api/content/${content.fileKey}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
-            >
-              Download Content
-              <File className="ml-1 h-3 w-3" />
-            </a>
+          
+          {content.description && (
+            <p className="mt-1 text-sm text-gray-500">{content.description}</p>
           )}
           
-          {/* No summary generation button needed */}
+          {/* Display document summary if available */}
+          {content.summary && (
+            <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
+              <div className="font-medium mb-1">Summary:</div>
+              <p>{content.summary}</p>
+            </div>
+          )}
+          
+          {/* Display basic file information */}
+          {content.metadata ? (
+            <div className="mt-2 text-xs text-muted-foreground">
+              {content.metadata.fileName && <span>Filename: {content.metadata.fileName}</span>}
+            </div>
+          ) : null}
+          
+          <div className="flex flex-wrap items-center gap-4 mt-2">
+            {content.url ? (
+              <a
+                href={content.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+              >
+                Access Content
+                <LinkIcon className="ml-1 h-3 w-3" />
+              </a>
+            ) : content.fileKey && (
+              <a
+                href={`/api/content/${content.fileKey}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+              >
+                Download Content
+                <File className="ml-1 h-3 w-3" />
+              </a>
+            )}
+            
+            {/* Show generate summary button if the content is not already processed or processing */}
+            {content.fileKey && !content.summary && content.status !== 'processing' && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => generateSummaryMutation.mutate()}
+                disabled={generating || generateSummaryMutation.isPending}
+                className="text-xs"
+              >
+                {generating || generateSummaryMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <File className="h-3 w-3 mr-1" />
+                    Generate Summary
+                  </>
+                )}
+              </Button>
+            )}
+            
+            {/* Show error details if there was an error */}
+            {content.status === 'error' && content.error && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <AlertTriangle className="h-4 w-4 text-red-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{content.error}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
         </div>
+        {content.isRequired && (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+            Required
+          </span>
+        )}
       </div>
-      {content.isRequired && (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
-          Required
-        </span>
-      )}
     </div>
   );
 };
