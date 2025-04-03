@@ -1099,11 +1099,23 @@ async function generateSummaryFromText(text: string, isChunk: boolean = false): 
   try {
     console.log(`🔆🔆🔆 OPENAI_SUMMARY: Generating ${isChunk ? 'chunk' : 'full'} summary for text of length ${text.length}`);
     
-    // Build the prompt based on whether this is a chunk or full summary
-    const prompt = isChunk
-      ? `Summarize the following section of course content in a brief paragraph:
+    // Improved prompt designed specifically for educational document summarization
+    const systemPrompt = `You are an expert educational content summarizer who specializes in creating concise, 
+accurate summaries of learning materials. Focus on extracting the key concepts, main ideas, and important 
+details from the document. Format your summary to be clear, educational, and professional.
+Your summary should:
+- Accurately represent the main concepts and ideas from the original content
+- Organize information in a logical and cohesive manner
+- Exclude any document metadata, formatting codes, or technical artifacts
+- Focus only on the actual educational content of the document
+- Use clear, professional language appropriate for educational contexts
+- If the content appears garbled or contains technical data that doesn't represent educational content, indicate this clearly`;
+    
+    // Build the user prompt based on whether this is a chunk or full summary
+    const userPrompt = isChunk
+      ? `Summarize the following section of educational content in a brief paragraph. Focus on the actual content and ignore any formatting artifacts or metadata:
          ${text.substring(0, Math.min(text.length, 3000))}`
-      : `Summarize the following course content in 2-3 concise paragraphs:
+      : `Summarize the following educational content in 2-3 concise paragraphs. Identify and explain key concepts and important information, ignoring any technical artifacts, formatting codes, or metadata:
          ${text.substring(0, Math.min(text.length, 4000))}`;
     
     const maxTokens = isChunk ? 250 : 350;
@@ -1117,8 +1129,8 @@ async function generateSummaryFromText(text: string, isChunk: boolean = false): 
     // Log detailed information for debugging
     console.log(`📋 OPENAI_SUMMARY: About to send request to OpenAI API with the following parameters`, {
       model: "gpt-3.5-turbo",
-      promptLength: prompt.length,
-      promptStart: prompt.substring(0, 100) + "...",
+      promptLength: userPrompt.length,
+      promptStart: userPrompt.substring(0, 100) + "...",
       maxTokens,
       isChunk,
       hasApiKey: process.env.OPENAI_API_KEY ? "Yes" : "No",
@@ -1142,9 +1154,9 @@ async function generateSummaryFromText(text: string, isChunk: boolean = false): 
         messages: [
           {
             role: "system",
-            content: "You are a learning content expert who creates concise, informative summaries of educational materials."
+            content: systemPrompt
           },
-          { role: "user", content: prompt }
+          { role: "user", content: userPrompt }
         ],
         temperature: 0.5,
         max_tokens: maxTokens

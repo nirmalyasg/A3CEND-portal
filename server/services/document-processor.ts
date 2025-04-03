@@ -240,14 +240,53 @@ export class DocumentProcessor {
             }
           }
           
-          const pdfData = await pdfParse(buffer);
-          console.log(`📄 Successfully extracted text from PDF, length: ${pdfData.text.length}`);
-          return pdfData.text;
+          // Set PDF parse options to improve text extraction
+          const options = {
+            // Prevent line breaks in sentences (where possible)
+            pagerender: function(pageData: any) {
+              // Check if the page has content
+              if (pageData && pageData.getTextContent) {
+                return pageData.getTextContent().then(function(textContent: any) {
+                  let lastY, text = '';
+                  // Extract text content with better formatting
+                  for (let item of textContent.items) {
+                    if (lastY == item.transform[5] || !lastY) {
+                      text += item.str;
+                    } else {
+                      text += '\n' + item.str;
+                    }
+                    lastY = item.transform[5];
+                  }
+                  return text;
+                });
+              }
+              return null;
+            }
+          };
+          
+          const pdfData = await pdfParse(buffer, options);
+          const extractedText = pdfData.text;
+          
+          // Additional cleanup: Remove PDF artifacts and control characters
+          const cleanedText = extractedText
+            .replace(/(\r\n|\n|\r)/gm, " ") // Replace line breaks with spaces
+            .replace(/\s+/g, " ") // Remove multiple spaces
+            .replace(/[^\x20-\x7E\s]/g, "") // Remove non-printable ASCII characters
+            .trim();
+            
+          console.log(`📄 Successfully extracted text from PDF, length: ${cleanedText.length}`);
+          
+          // Only return if we have meaningful content (more than just a few characters)
+          if (cleanedText.length > 50) {
+            return cleanedText;
+          } else {
+            console.warn("Extracted text too short, might be corrupted or empty PDF");
+            throw new Error("PDF extraction produced insufficient text content");
+          }
         } catch (pdfError) {
           console.error(`❌ Error parsing PDF:`, pdfError);
-          // If PDF parsing fails, try to use the raw content as fallback
-          const rawText = buffer.toString('utf-8');
-          return rawText;
+          // Improved fallback - don't use raw binary data as it produces garbage
+          throw new Error("PDF text extraction failed: " + (pdfError instanceof Error ? pdfError.message : "Unknown error"));
         }
       } else {
         // For non-PDF documents, just convert to text directly
