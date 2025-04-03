@@ -22,7 +22,7 @@ const s3ClientConfig = {
 };
 
 // S3 bucket details
-const BUCKET_NAME = 'a3cend-kb';
+const BUCKET_NAME = 'a3cendkb';
 const s3Client = new S3Client(s3ClientConfig);
 
 async function uploadLogoToS3() {

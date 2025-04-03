@@ -911,7 +911,7 @@ const KnowledgeBaseSettings = ({ course }: { course: ExtendedCourse }) => {
       dataSource: {
         type: "s3",
         config: {
-          bucketName: "a3cend-kb", // Default bucket name
+          bucketName: "a3cendkb", // Default bucket name
           prefix: `courses/${getCourseFolderName(course.id, course.title)}`,
           fileTypes: [".pdf", ".txt", ".doc", ".docx"]
         }

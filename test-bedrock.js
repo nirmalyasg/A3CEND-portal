@@ -19,7 +19,7 @@ async function testKnowledgeBaseCreation() {
         dataSource: {
           type: "s3",
           config: {
-            bucketName: "a3cend-kb",
+            bucketName: "a3cendkb",
             prefix: "courses/course_4",
             fileTypes: [".pdf", ".txt", ".doc", ".docx"]
           }

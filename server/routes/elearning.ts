@@ -11,7 +11,7 @@ const s3Client = new S3Client({
   }
 });
 
-const BUCKET_NAME = "a3cend-kb";
+const BUCKET_NAME = "a3cendkb";
 const COURSE_PREFIX = "elearning";
 
 // Get a signed URL for uploading to S3

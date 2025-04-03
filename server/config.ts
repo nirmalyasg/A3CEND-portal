@@ -1,5 +1,5 @@
 // AWS and S3 configuration
-export const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cend-kb';
+export const BUCKET_NAME = process.env.S3_BUCKET_NAME?.split('/')[0] || 'a3cendkb';
 export const AWS_REGION = process.env.AWS_REGION || 'us-east-1';
 export const AWS_ROLE_ARN = process.env.AWS_ROLE_ARN;
 

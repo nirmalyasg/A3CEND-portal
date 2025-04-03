@@ -4,6 +4,7 @@ import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Readable } from "stream";
 import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+import { storage } from "../storage";
 
 // S3 client configuration
 const s3ClientConfig = {
@@ -16,7 +17,7 @@ const s3ClientConfig = {
 };
 
 // Get clean bucket name without any paths
-const BUCKET_NAME = 'a3cend-kb';
+const BUCKET_NAME = 'a3cendkb';
 // Define bucket prefix for organizing content
 const BUCKET_PREFIX = 'content';
 
@@ -99,7 +100,7 @@ export async function checkFileExistsInS3(fileKey: string): Promise<boolean> {
 async function checkDocumentExists(userId: number, title: string, documentType: string): Promise<boolean> {
   try {
     const existingDocs = await storage.getUserDocuments(userId);
-    return existingDocs.some(doc =>
+    return existingDocs.some((doc: any) =>
       doc.title.toLowerCase() === title.toLowerCase() &&
       doc.documentType === documentType &&
       doc.isActive

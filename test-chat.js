@@ -18,7 +18,7 @@ fetch(`${BASE_URL}/api/courses/4/knowledge-base/create`, {
     dataSource: {
       type: "s3",
       config: {
-        bucketName: "a3cend-kb",
+        bucketName: "a3cendkb",
         prefix: "courses/course_4",
         fileTypes: [".pdf", ".txt", ".doc", ".docx"]
       }

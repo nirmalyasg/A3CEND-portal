@@ -14,7 +14,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Define bucket and key
-const bucketName = 'a3cend-kb';
+const bucketName = 'a3cendkb';
 const keyName = 'branding/a3cend-logo.png';
 const sourceFile = path.join(__dirname, 'attached_assets', 'Logo horizontal.png');
 
