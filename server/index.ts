@@ -22,26 +22,32 @@ const app = express();
 // Basic middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Simplified fileUpload configuration to address "Unexpected end of form" errors
 app.use(fileUpload({
+  // Use memory for small files, temp files for larger ones
   useTempFiles: true,
   tempFileDir: '/tmp/',
-  abortOnLimit: true,
+  
+  // Better debugging
   debug: true,
+  
+  // Basic safety features
   safeFileNames: true,
   preserveExtension: true,
-  parseNested: true,
+  abortOnLimit: true,
   createParentPath: true,
-  uploadTimeout: 0, // No timeout
-  responseOnLimit: "File size limit has been reached (50MB)",
-  uriDecodeFileNames: true,
-  // Comprehensive limits configuration
+  
+  // Disable features that might cause issues
+  parseNested: false, // This can sometimes cause issues with complex forms
+  
+  // Set unlimited timeout to prevent premature ending
+  uploadTimeout: 0,
+  
+  // Simple limits configuration
   limits: {
-    fieldNameSize: 200, // Max field name size (default 100 bytes)
-    fieldSize: 500 * 1024, // Max field value size (default 1MB)
-    fields: 50, // Max number of non-file fields (default 50)
-    fileSize: 50 * 1024 * 1024, // 50 MB for each file
-    files: 10, // Max number of file fields (default 5)
-    parts: 100, // Max number of parts (fields + files)
+    fileSize: 10 * 1024 * 1024, // 10 MB max per file - reduced from 50MB
+    files: 5, // Limit number of files
   }
 }));
 
