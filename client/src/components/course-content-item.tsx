@@ -232,16 +232,90 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
           
           {/* Display document summary if available, or show a placeholder during processing */}
           {content.summary ? (
-            <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
-              <div className="font-medium mb-1 flex items-center">
+            <div className="mt-3 p-4 bg-slate-50 rounded text-sm text-slate-700">
+              <div className="font-medium mb-2 flex items-center">
                 <span className="mr-2">Summary</span>
                 <CheckCircle className="h-3 w-3 text-green-500" />
               </div>
-              <p>{content.summary}</p>
+              <div className="summary-content whitespace-pre-line">
+                {content.summary.split('\n\n').map((paragraph, i) => {
+                  // Check if this is a section header (has ** at the beginning)
+                  if (/^\*\*.*?\*\*:?$/.test(paragraph)) {
+                    const headerText = paragraph.replace(/\*\*/g, '').replace(/:$/, '');
+                    return (
+                      <h4 key={i} className="font-semibold text-slate-800 mt-2 mb-2">{headerText}</h4>
+                    );
+                  }
+                  // Check if paragraph contains a list but might start with a heading
+                  else if (/\d+\.\s/.test(paragraph) || /[-•*]\s/.test(paragraph)) {
+                    // Check if paragraph starts with a bold header
+                    const hasHeader = /^\*\*(.*?)\*\*/.test(paragraph);
+                    let header = null;
+                    let listContent = paragraph;
+                    
+                    // Extract header if present
+                    if (hasHeader) {
+                      const match = paragraph.match(/^\*\*(.*?)\*\*\s*:?\s*([\s\S]*)/);
+                      if (match) {
+                        header = match[1];
+                        listContent = match[2].trim();
+                      }
+                    }
+                    
+                    // Determine if it's a numbered or bulleted list
+                    const isNumbered = /\d+\.\s/.test(listContent);
+                    
+                    // Split the content by line breaks to separate list items
+                    const items = listContent.split('\n').map(line => line.trim()).filter(Boolean);
+                    
+                    return (
+                      <div key={i} className="mb-3">
+                        {header && (
+                          <h4 className="font-semibold text-slate-800 mb-1">{header}:</h4>
+                        )}
+                        <ul className={`${isNumbered ? 'list-decimal' : 'list-disc'} ml-5 space-y-1.5`}>
+                          {items.map((item, j) => {
+                            // Clean up the list item, removing the marker
+                            let cleanItem = item;
+                            if (isNumbered) {
+                              cleanItem = item.replace(/^\d+\.\s*/, '');
+                            } else {
+                              cleanItem = item.replace(/^[-•*]\s*/, '');
+                            }
+                            
+                            // Handle bold text in list items
+                            if (cleanItem.includes('**')) {
+                              const formattedText = cleanItem.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                              return <li key={j} className="pl-1" dangerouslySetInnerHTML={{ __html: formattedText }} />;
+                            }
+                            
+                            return <li key={j} className="pl-1">{cleanItem}</li>;
+                          })}
+                        </ul>
+                      </div>
+                    );
+                  } 
+                  // Handle paragraphs with bold text or formatting
+                  else if (paragraph.includes('**') || paragraph.includes('__')) {
+                    // Replace markdown-style formatting with HTML
+                    const formattedText = paragraph
+                      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                      .replace(/__(.*?)__/g, '<strong>$1</strong>')
+                      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                      .replace(/_(.*?)_/g, '<em>$1</em>');
+                    
+                    return <p key={i} className="mb-3" dangerouslySetInnerHTML={{ __html: formattedText }} />;
+                  } 
+                  // Regular paragraph
+                  else {
+                    return <p key={i} className="mb-3">{paragraph}</p>;
+                  }
+                })}
+              </div>
             </div>
           ) : (content.status === 'processing' || generating) && (
-            <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
-              <div className="font-medium mb-1 flex items-center">
+            <div className="mt-3 p-4 bg-slate-50 rounded text-sm text-slate-700">
+              <div className="font-medium mb-2 flex items-center">
                 <span className="mr-2">Summary</span>
                 <Loader2 className="h-3 w-3 animate-spin text-blue-500" />
               </div>
