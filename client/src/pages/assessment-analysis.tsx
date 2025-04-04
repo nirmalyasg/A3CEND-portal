@@ -63,21 +63,46 @@ export default function AssessmentAnalysisPage() {
         keys: Array.from(formData.keys())
       });
       
-      // Use fetch directly for FormData uploads to ensure proper handling
-      const response = await fetch('/api/assessment-documents/upload', {
-        method: 'POST',
-        body: formData,
-        // Let the browser handle the content-type with proper boundaries
-        // Do not set 'Content-Type' manually for FormData
-        credentials: 'include' // Include cookies for authentication
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to upload file');
+      try {
+        // Use XMLHttpRequest for a more reliable form data upload
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', '/api/assessment-documents/upload', true);
+          
+          // Set up completion handler
+          xhr.onload = function() {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                const data = JSON.parse(xhr.responseText);
+                resolve(data);
+              } catch (e) {
+                reject(new Error('Invalid JSON response from server'));
+              }
+            } else {
+              try {
+                const errorData = JSON.parse(xhr.responseText);
+                reject(new Error(errorData.message || `Upload failed with status: ${xhr.status}`));
+              } catch (e) {
+                reject(new Error(`Upload failed with status: ${xhr.status}`));
+              }
+            }
+          };
+          
+          // Set up error handler
+          xhr.onerror = function() {
+            reject(new Error('Network error during upload'));
+          };
+          
+          // Include auth cookies
+          xhr.withCredentials = true;
+          
+          // Send the form data
+          xhr.send(formData);
+        });
+      } catch (error) {
+        console.error('Error during upload:', error);
+        throw error;
       }
-      
-      return await response.json();
     },
     onSuccess: (data) => {
       toast({
@@ -202,15 +227,20 @@ export default function AssessmentAnalysisPage() {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('title', title || file.name);
-    formData.append('description', description);
+    if (description) {
+      formData.append('description', description);
+    }
     
+    // Log the form data for debugging
     console.log('Submitting file upload:', {
       fileName: file.name,
       fileType: file.type,
       fileSize: file.size,
-      title: title || file.name
+      title: title || file.name,
+      formDataEntries: Array.from(formData.entries()).map(([key]) => key)
     });
     
+    // Use the fixed mutation method
     uploadMutation.mutate(formData);
   };
 
