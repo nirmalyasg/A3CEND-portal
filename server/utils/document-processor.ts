@@ -2,9 +2,7 @@ import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'stream';
 import { summarizeCourseContent } from './openai';
 import { storage } from '../storage';
-
-// Lazy import for pdf-parse to avoid startup errors
-let pdfParse: any = null;
+import { parsePDF } from '../lib/pdf-parser';
 
 // S3 client configuration
 const s3Client = new S3Client({
@@ -193,31 +191,10 @@ async function extractTextFromS3(fileKey: string): Promise<string> {
     if (isPdf) {
       console.log(`🔍 Processing PDF document`);
       
-      // Lazy load pdf-parse
-      if (!pdfParse) {
-        console.log('Loading pdf-parse library dynamically');
-        try {
-          pdfParse = (await import('pdf-parse')).default;
-        } catch (importError) {
-          console.error('Failed to import pdf-parse:', importError);
-          throw new Error('PDF parsing library unavailable');
-        }
-      }
-      
-      // Extract text from PDF
+      // Extract text from PDF using our custom parser
       try {
-        const data = await pdfParse(buffer, {
-          // Additional options for PDF parsing
-          pagerender: function(pageData: any) {
-            if (pageData && pageData.getTextContent) {
-              return pageData.getTextContent({
-                normalizeWhitespace: true,
-                disableCombineTextItems: false
-              });
-            }
-            return null;
-          }
-        });
+        console.log('Using custom PDF parser');
+        const data = await parsePDF(buffer);
         
         const text = data.text;
         console.log(`📄 Extracted ${text.length} characters from PDF`);
