@@ -338,47 +338,9 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {Object.entries(
-                      courseContent.reduce((acc, content) => {
-                        const category = content.category || 'Uncategorized';
-                        if (!acc[category]) acc[category] = [];
-                        acc[category].push(content);
-                        return acc;
-                      }, {} as Record<string, CourseContent[]>)
-                    ).map(([category, contents]) => {
-                      // Use state to track if this category is expanded
-                      const [isExpanded, setIsExpanded] = useState(true);
-                      
-                      return (
-                        <div key={category} className="space-y-2 border rounded-md p-3">
-                          <button 
-                            onClick={() => setIsExpanded(!isExpanded)}
-                            className="w-full text-left font-semibold text-lg flex items-center justify-between p-2 hover:bg-slate-50 rounded"
-                          >
-                            <div className="flex items-center">
-                              <FileText className="h-5 w-5 mr-2 text-primary" />
-                              <span>{category}</span>
-                              <Badge variant="outline" className="ml-3">
-                                {contents.length} {contents.length === 1 ? 'item' : 'items'}
-                              </Badge>
-                            </div>
-                            {isExpanded ? (
-                              <ChevronDown className="h-5 w-5 text-slate-500" />
-                            ) : (
-                              <ChevronRight className="h-5 w-5 text-slate-500" />
-                            )}
-                          </button>
-                          
-                          {isExpanded && (
-                            <div className="grid gap-4 pt-2">
-                              {contents.map(content => (
-                                <CourseContentItem key={content.id} content={content} />
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                    <CollapsibleContentSections 
+                      courseContent={courseContent} 
+                    />
                   </div>
                 )}
               </CardContent>
@@ -411,6 +373,71 @@ const StatCard = ({ icon: Icon, title, value }: { icon: any, title: string, valu
 );
 
 // ContentItem component removed, using CourseContentItem directly
+
+// Collapsible Content Sections Component
+const CollapsibleContentSections = ({ courseContent }: { courseContent: CourseContent[] | undefined }) => {
+  // Create a Map to track which categories are expanded
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
+  
+  // Group content by category
+  const contentByCategory = (courseContent || []).reduce((acc, content) => {
+    const category = content.category || 'Uncategorized';
+    if (!acc[category]) acc[category] = [];
+    acc[category].push(content);
+    return acc;
+  }, {} as Record<string, CourseContent[]>);
+  
+  // Initialize all categories as expanded by default
+  useEffect(() => {
+    const initialExpanded: Record<string, boolean> = {};
+    Object.keys(contentByCategory).forEach(category => {
+      initialExpanded[category] = true;
+    });
+    setExpandedCategories(initialExpanded);
+  }, [courseContent?.length]);
+  
+  // Toggle category expansion
+  const toggleCategory = (category: string) => {
+    setExpandedCategories(prev => ({
+      ...prev,
+      [category]: !prev[category]
+    }));
+  };
+  
+  return (
+    <>
+      {Object.entries(contentByCategory).map(([category, contents]) => (
+        <div key={category} className="space-y-2 border rounded-md p-3">
+          <button 
+            onClick={() => toggleCategory(category)}
+            className="w-full text-left font-semibold text-lg flex items-center justify-between p-2 hover:bg-slate-50 rounded"
+          >
+            <div className="flex items-center">
+              <FileText className="h-5 w-5 mr-2 text-primary" />
+              <span>{category}</span>
+              <Badge variant="outline" className="ml-3">
+                {contents.length} {contents.length === 1 ? 'item' : 'items'}
+              </Badge>
+            </div>
+            {expandedCategories[category] ? (
+              <ChevronDown className="h-5 w-5 text-slate-500" />
+            ) : (
+              <ChevronRight className="h-5 w-5 text-slate-500" />
+            )}
+          </button>
+          
+          {expandedCategories[category] && (
+            <div className="grid gap-4 pt-2">
+              {contents.map(content => (
+                <CourseContentItem key={content.id} content={content} />
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+};
 
 // Course Assistant feature temporarily disabled
 /* 

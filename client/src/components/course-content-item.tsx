@@ -237,13 +237,13 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
                 <span className="mr-2">Summary</span>
                 <CheckCircle className="h-3 w-3 text-green-500" />
               </div>
-              <div className="summary-content whitespace-pre-line">
+              <div className="summary-content prose prose-sm prose-slate max-w-none">
                 {content.summary.split('\n\n').map((paragraph, i) => {
                   // Check if this is a section header (has ** at the beginning)
                   if (/^\*\*.*?\*\*:?$/.test(paragraph)) {
                     const headerText = paragraph.replace(/\*\*/g, '').replace(/:$/, '');
                     return (
-                      <h4 key={i} className="font-semibold text-slate-800 mt-2 mb-2">{headerText}</h4>
+                      <h4 key={i} className="font-semibold text-slate-800 mt-3 mb-2">{headerText}</h4>
                     );
                   }
                   // Check if paragraph contains a list but might start with a heading
