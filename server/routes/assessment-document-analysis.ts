@@ -1,0 +1,267 @@
+import express, { Request, Response } from 'express';
+import fileUpload from 'express-fileupload';
+import path from 'path';
+import { v4 as uuidv4 } from 'uuid';
+import fs from 'fs';
+import { IStorage, storage } from '../storage';
+import { s3Client } from '../utils/s3';
+import { 
+  uploadAssessmentReport, 
+  processAssessmentReport, 
+  checkForDuplicateReport 
+} from '../utils/assessment-report-uploader';
+import { requireAuth } from '../middleware/auth';
+
+const router = express.Router();
+
+// Add authentication middleware
+router.use(requireAuth);
+
+// Configure file upload middleware
+router.use(fileUpload({
+  createParentPath: true,
+  limits: {
+    fileSize: 50 * 1024 * 1024 // 50MB max file size
+  },
+  abortOnLimit: true,
+  responseOnLimit: "File size limit has been reached (50MB)"
+}));
+
+/**
+ * Upload an assessment document
+ * POST /api/assessment-documents/upload
+ */
+router.post("/upload", async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+
+    if (!req.files || !req.files.file) {
+      return res.status(400).json({ success: false, message: "No file uploaded" });
+    }
+
+    const file = req.files.file as fileUpload.UploadedFile;
+    const title = req.body.title || file.name;
+    const description = req.body.description || '';
+
+    // Create a temporary directory for the file
+    const tempDir = path.join(__dirname, '../../temp');
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+
+    // Save the file temporarily
+    const tempFilePath = path.join(tempDir, `${uuidv4()}-${file.name}`);
+    await file.mv(tempFilePath);
+
+    // Check for duplicates (optional)
+    const isDuplicate = await checkForDuplicateReport(req.user.id, file.name, s3Client);
+    if (isDuplicate) {
+      // Clean up the temporary file
+      if (fs.existsSync(tempFilePath)) {
+        fs.unlinkSync(tempFilePath);
+      }
+      return res.status(409).json({ 
+        success: false, 
+        message: "A similar assessment report has already been uploaded" 
+      });
+    }
+
+    // Upload the file to S3
+    const uploadResult = await uploadAssessmentReport({
+      originalName: file.name,
+      tempPath: tempFilePath,
+      size: file.size,
+      mimeType: file.mimetype,
+      userId: req.user.id,
+      title,
+      description
+    });
+
+    // Create a document record in the database
+    const document = await storage.createUserDocument({
+      userId: req.user.id,
+      title,
+      documentType: 'assessment',
+      fileKey: uploadResult.fileKey,
+      url: uploadResult.url,
+      metadata: uploadResult.metadata
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Assessment report uploaded successfully",
+      data: {
+        document
+      }
+    });
+  } catch (error) {
+    console.error('Error uploading assessment document:', error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to upload assessment report",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+/**
+ * Analyze an existing assessment document to extract insights
+ * POST /api/assessment-documents/:id/analyze
+ */
+router.post("/:id/analyze", async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({ success: false, message: "Invalid document ID" });
+    }
+
+    // Fetch the document
+    const document = await storage.getUserDocumentById(documentId);
+    if (!document) {
+      return res.status(404).json({ success: false, message: "Document not found" });
+    }
+
+    // Check document ownership
+    if (document.userId !== req.user.id) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "You don't have permission to analyze this document" 
+      });
+    }
+
+    // Check document type
+    if (document.documentType !== 'assessment') {
+      return res.status(400).json({ 
+        success: false, 
+        message: "Document is not an assessment report" 
+      });
+    }
+
+    // Process the document to extract text and analyze
+    const processResult = await processAssessmentReport(document.fileKey, document.url);
+
+    // Update the document with analysis results
+    const userDocument = document;
+    const updatedDocument = await storage.updateUserDocument(userDocument.id, {
+      metadata: {
+        ...userDocument.metadata,
+        assessmentInsights: processResult.insights,
+        analyzedAt: new Date().toISOString()
+      }
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Assessment report analyzed successfully",
+      data: {
+        document: updatedDocument,
+        insights: processResult.insights
+      }
+    });
+  } catch (error) {
+    console.error('Error analyzing assessment document:', error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to analyze assessment report",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+/**
+ * Get all assessment documents for the current user
+ * GET /api/assessment-documents
+ */
+router.get("/", async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+
+    // Get all assessment documents for the user
+    const documents = await storage.getUserDocuments(req.user.id);
+    
+    // Filter for assessment documents
+    const assessmentDocuments = documents.filter(doc => doc.documentType === 'assessment');
+
+    return res.status(200).json({
+      success: true,
+      data: assessmentDocuments
+    });
+  } catch (error) {
+    console.error('Error fetching assessment documents:', error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch assessment documents",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+/**
+ * Get insights for a specific assessment document
+ * GET /api/assessment-documents/:id/insights
+ */
+router.get("/:id/insights", async (req: Request, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+
+    const documentId = parseInt(req.params.id);
+    if (isNaN(documentId)) {
+      return res.status(400).json({ success: false, message: "Invalid document ID" });
+    }
+
+    // Fetch the document
+    const document = await storage.getUserDocumentById(documentId);
+    if (!document) {
+      return res.status(404).json({ success: false, message: "Document not found" });
+    }
+
+    // Check document ownership
+    if (document.userId !== req.user.id) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "You don't have permission to access this document" 
+      });
+    }
+
+    // Check if document has insights
+    if (!document.metadata?.assessmentInsights) {
+      return res.status(404).json({ 
+        success: false, 
+        message: "No insights available for this document. Analyze the document first." 
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        insights: document.metadata.assessmentInsights,
+        analyzedAt: document.metadata.analyzedAt,
+        document: {
+          id: document.id,
+          title: document.title,
+          url: document.url,
+          createdAt: document.createdAt
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching assessment insights:', error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch assessment insights",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+export const assessmentDocumentAnalysisRouter = router;

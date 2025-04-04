@@ -315,6 +315,7 @@ export interface IStorage {
   createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument>;
   getUserDocument(id: number): Promise<UserDocument | undefined>;
   getUserDocuments(userId: number): Promise<UserDocument[]>;
+  getUserDocumentsByType(userId: number, documentType: string): Promise<UserDocument[]>;
   deleteUserDocument(id: number): Promise<void>;
 
   // User Skills Management
@@ -4574,6 +4575,34 @@ Format your response as a structured JSON with the following fields:
       .from(userDocuments)
       .where(eq(userDocuments.userId, userId))
       .orderBy(desc(userDocuments.createdAt));
+  }
+
+  async getUserDocumentsByType(userId: number, documentType: string): Promise<UserDocument[]> {
+    return db
+      .select()
+      .from(userDocuments)
+      .where(and(
+        eq(userDocuments.userId, userId),
+        eq(userDocuments.documentType, documentType)
+      ))
+      .orderBy(desc(userDocuments.createdAt));
+  }
+
+  async getUserDocumentById(id: number): Promise<UserDocument | undefined> {
+    const [document] = await db
+      .select()
+      .from(userDocuments)
+      .where(eq(userDocuments.id, id));
+    return document;
+  }
+
+  async updateUserDocument(id: number, data: Partial<UserDocument>): Promise<UserDocument> {
+    const [updated] = await db
+      .update(userDocuments)
+      .set(data)
+      .where(eq(userDocuments.id, id))
+      .returning();
+    return updated;
   }
 
   async deleteUserDocument(id: number): Promise<void> {

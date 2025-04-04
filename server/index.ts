@@ -13,6 +13,7 @@ import * as elearningRoutes from "./routes/elearning";
 import { calendarRouter } from "./routes/calendar";
 import { emailTestRouter } from "./routes/email-test";
 import { registerCourseContentRoutes } from "./routes/course-content";
+import { assessmentDocumentAnalysisRouter } from "./routes/assessment-document-analysis";
 import fileUpload from "express-fileupload";
 
 const app = express();
@@ -66,6 +67,9 @@ app.use('/api/email', emailTestRouter);
 
 // Register course content routes for document upload and summarization
 registerCourseContentRoutes(app);
+
+// Register assessment document analysis routes
+app.use('/api/assessment-documents', assessmentDocumentAnalysisRouter);
 
 
 // Debug middleware to log session and auth state
