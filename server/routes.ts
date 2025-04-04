@@ -27,7 +27,6 @@ import { coachProfileRouter } from "./routes/coach-profile-image"; // Coach prof
 import { assessment360Router } from "./routes/assessment-360"; // 360 assessment routes
 import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Assessment insights for profiles
 import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes 
-import { assessmentDocumentAnalysisRouter } from "./routes/assessment-document-analysis"; // Assessment document analysis routes
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
 import { registerTranscriptRoutes } from "./routes/transcript-routes-updated"; // Updated transcript routes for Jitsi and Teams
@@ -163,9 +162,6 @@ export function registerRoutes(app: Express): Server {
   
   // Mount assessment report router
   app.use("/api/assessment-reports", assessmentReportRouter);
-  
-  // Mount assessment document analysis router
-  app.use("/api/assessment-documents", assessmentDocumentAnalysisRouter);
   
   // Mount user-specific assessment insights for profile page
   app.use("/api/user-assessment-insights", userAssessmentInsightsRouter);

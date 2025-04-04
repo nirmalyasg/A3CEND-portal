@@ -408,13 +408,6 @@ export const userDocuments = pgTable("user_documents", {
       strengths: string[];
       developmentAreas: string[];
     };
-    assessmentInsights?: {
-      summary: string;
-      strengths: string[];
-      developmentAreas: string[];
-      recommendations: string[];
-    };
-    analyzedAt?: string;
   }>(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
