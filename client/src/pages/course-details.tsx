@@ -24,7 +24,7 @@ import {
   Brain, Settings, Upload, Send, ArrowLeft, BookOpen,
   Clock, BarChart, Edit, File, FileText, LinkIcon, Video, Music,
   Lightbulb, CalendarCheck, Users, BookMarked, AlertCircle,
-  AlertTriangle, CheckCircle
+  AlertTriangle, CheckCircle, ChevronDown, ChevronRight
 } from "lucide-react";
 import { Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -203,11 +203,16 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
     );
   }
 
+  // Filter skills to only include those associated with this course
+  const courseSkills = skills?.filter(skill => 
+    course.skillIds?.includes(skill.id)
+  ) || [];
+
   return (
     <DashboardLayout courseId={courseId}>
-      <div className="p-6 space-y-6">
+      <div className="p-6">
         {/* Header Section */}
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center mb-6">
           <Button variant="ghost" onClick={() => navigate("/courses")}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Courses
@@ -220,111 +225,168 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           )}
         </div>
 
-        {/* Course Title and Description */}
-        <div>
-          <h1 className="text-3xl font-bold">{course.title}</h1>
-          <p className="text-muted-foreground mt-2">{course.description}</p>
-        </div>
-
-        {/* Course Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            icon={Users}
-            title="Enrolled Students"
-            value={course.enrolledCount || 0}
-          />
-          <StatCard
-            icon={BookMarked}
-            title="Content Items"
-            value={courseContent?.length || 0}
-          />
-          <StatCard
-            icon={CalendarCheck}
-            title="Format"
-            value={course.format}
-          />
-          <StatCard
-            icon={BarChart}
-            title="Difficulty"
-            value={course.difficulty}
-          />
-        </div>
-
-        {/* Skills Section - Moved above content */}
-        {skills?.length > 0 && (
-          <Card>
-            <CardHeader>
-              <div className="flex items-center">
-                <Lightbulb className="mr-2 h-5 w-5" />
-                <CardTitle>Required Skills</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2">
-                {skills.map(skill => (
-                  <Badge key={skill.id} variant="secondary">
-                    {skill.name}
-                  </Badge>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Course Content Section */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Course Content</CardTitle>
-              {user?.isAdmin && (
-                <UploadContentDialog
-                  courseId={course.id}
-                  onUploadSuccess={() => {
-                    // queryClient.invalidateQueries is handled inside the UploadContentDialog component
-                  }}
-                />
-              )}
+        {/* Two-column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Sidebar with Course Info */}
+          <div className="lg:col-span-1 space-y-6">
+            {/* Course Title for Mobile Only */}
+            <div className="lg:hidden">
+              <h1 className="text-3xl font-bold">{course.title}</h1>
+              <p className="text-muted-foreground mt-2">{course.description}</p>
             </div>
-          </CardHeader>
-          <CardContent>
-            {isLoadingContent ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : courseContent?.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">No content available yet</p>
-                {user?.isAdmin && (
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Start by uploading course materials!
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {Object.entries(
-                  courseContent.reduce((acc, content) => {
-                    const category = content.category || 'Uncategorized';
-                    if (!acc[category]) acc[category] = [];
-                    acc[category].push(content);
-                    return acc;
-                  }, {} as Record<string, CourseContent[]>)
-                ).map(([category, contents]) => (
-                  <div key={category} className="space-y-4">
-                    <h3 className="font-semibold text-lg">{category}</h3>
-                    <div className="grid gap-4">
-                      {contents.map(content => (
-                        <CourseContentItem key={content.id} content={content} />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
-        {/* Chat Widget temporarily disabled */}
+            {/* Course Stats */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xl">Course Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Course Title for Desktop */}
+                <div className="hidden lg:block">
+                  <h2 className="text-xl font-bold">{course.title}</h2>
+                  <p className="text-muted-foreground mt-1 text-sm">{course.description}</p>
+                </div>
+
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center">
+                      <Users className="h-4 w-4 mr-2" />
+                      Enrolled Students
+                    </span>
+                    <span className="font-medium">{course.enrolledCount || 0}</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center">
+                      <BookMarked className="h-4 w-4 mr-2" />
+                      Content Items
+                    </span>
+                    <span className="font-medium">{courseContent?.length || 0}</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center">
+                      <CalendarCheck className="h-4 w-4 mr-2" />
+                      Format
+                    </span>
+                    <span className="font-medium capitalize">{course.format}</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center">
+                      <BarChart className="h-4 w-4 mr-2" />
+                      Difficulty
+                    </span>
+                    <span className="font-medium capitalize">{course.difficulty}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Skills Section - Only show skills mapped to this course */}
+            {courseSkills.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <div className="flex items-center">
+                    <Lightbulb className="mr-2 h-5 w-5" />
+                    <CardTitle>Required Skills</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {courseSkills.map(skill => (
+                      <Badge key={skill.id} variant="secondary">
+                        {skill.name}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Main Content Area */}
+          <div className="lg:col-span-3 space-y-6">
+            {/* Course Content Section */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle>Course Content</CardTitle>
+                  {user?.isAdmin && (
+                    <UploadContentDialog
+                      courseId={course.id}
+                      onUploadSuccess={() => {
+                        // queryClient.invalidateQueries is handled inside the UploadContentDialog component
+                      }}
+                    />
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {isLoadingContent ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  </div>
+                ) : courseContent?.length === 0 ? (
+                  <div className="text-center py-8">
+                    <p className="text-muted-foreground">No content available yet</p>
+                    {user?.isAdmin && (
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Start by uploading course materials!
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {Object.entries(
+                      courseContent.reduce((acc, content) => {
+                        const category = content.category || 'Uncategorized';
+                        if (!acc[category]) acc[category] = [];
+                        acc[category].push(content);
+                        return acc;
+                      }, {} as Record<string, CourseContent[]>)
+                    ).map(([category, contents]) => {
+                      // Use state to track if this category is expanded
+                      const [isExpanded, setIsExpanded] = useState(true);
+                      
+                      return (
+                        <div key={category} className="space-y-2 border rounded-md p-3">
+                          <button 
+                            onClick={() => setIsExpanded(!isExpanded)}
+                            className="w-full text-left font-semibold text-lg flex items-center justify-between p-2 hover:bg-slate-50 rounded"
+                          >
+                            <div className="flex items-center">
+                              <FileText className="h-5 w-5 mr-2 text-primary" />
+                              <span>{category}</span>
+                              <Badge variant="outline" className="ml-3">
+                                {contents.length} {contents.length === 1 ? 'item' : 'items'}
+                              </Badge>
+                            </div>
+                            {isExpanded ? (
+                              <ChevronDown className="h-5 w-5 text-slate-500" />
+                            ) : (
+                              <ChevronRight className="h-5 w-5 text-slate-500" />
+                            )}
+                          </button>
+                          
+                          {isExpanded && (
+                            <div className="grid gap-4 pt-2">
+                              {contents.map(content => (
+                                <CourseContentItem key={content.id} content={content} />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            
+            {/* Chat Widget temporarily disabled */}
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );

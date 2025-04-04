@@ -334,28 +334,42 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
             </div>
           ) : null}
           
-          <div className="flex flex-wrap items-center gap-4 mt-2">
-            {/* Always show a way to access content, regardless of summary status */}
+          <div className="flex flex-wrap items-center gap-4 mt-4">
+            {/* Always show a way to access content with more prominence */}
             {content.url ? (
-              <a
-                href={content.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+              <Button 
+                asChild 
+                variant="default" 
+                size="sm" 
+                className="bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm"
               >
-                Access Content
-                <LinkIcon className="ml-1 h-3 w-3" />
-              </a>
+                <a
+                  href={content.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center"
+                >
+                  <LinkIcon className="mr-2 h-4 w-4" />
+                  Access Content
+                </a>
+              </Button>
             ) : content.fileKey && (
-              <a
-                href={`/api/content/${content.id}/download`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+              <Button 
+                asChild 
+                variant="default" 
+                size="sm" 
+                className="bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm"
               >
-                Download Content
-                <File className="ml-1 h-3 w-3" />
-              </a>
+                <a
+                  href={`/api/content/${content.id}/download`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center"
+                >
+                  <File className="mr-2 h-4 w-4" />
+                  Download Content
+                </a>
+              </Button>
             )}
             
             {/* Display the Generate Summary button with improved visibility/state handling */}
