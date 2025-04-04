@@ -2,7 +2,7 @@ import React from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "wouter";
+import { Link } from "react-router-dom";
 import { BarChart, FileCheck, GraduationCap } from "lucide-react";
 
 export default function DevelopmentPage() {
@@ -27,7 +27,7 @@ export default function DevelopmentPage() {
                 Take assessments to identify your strengths and areas for improvement.
               </p>
               <Button asChild>
-                <Link href="/assessments">View Assessments</Link>
+                <Link to="/assessments">View Assessments</Link>
               </Button>
             </CardContent>
           </Card>
@@ -47,7 +47,7 @@ export default function DevelopmentPage() {
                 Access your personalized development plan with targeted growth opportunities.
               </p>
               <Button asChild>
-                <Link href="/development-plan">View Development Plan</Link>
+                <Link to="/development-plan">View Development Plan</Link>
               </Button>
             </CardContent>
           </Card>
@@ -67,7 +67,7 @@ export default function DevelopmentPage() {
                 Explore detailed analytics and insights from your completed assessments.
               </p>
               <Button asChild>
-                <Link href="/assessment-analysis">View Analysis</Link>
+                <Link to="/assessment-analysis">View Analysis</Link>
               </Button>
             </CardContent>
           </Card>

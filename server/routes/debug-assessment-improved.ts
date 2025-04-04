@@ -15,6 +15,20 @@ import { uploadFileToS3WithMeta, testS3Connection, testBucketPath, testUpload } 
  */
 const router = Router();
 
+// Add file upload middleware specifically for this router
+import fileUpload from "express-fileupload";
+router.use(fileUpload({
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size  
+  useTempFiles: true,
+  tempFileDir: '/tmp/',
+  debug: true,
+  safeFileNames: true,
+  preserveExtension: true,
+  parseNested: true,
+  createParentPath: true,
+  abortOnLimit: true
+}));
+
 /**
  * Preprocessing of PDF text to improve quality for analysis
  */
@@ -215,9 +229,22 @@ function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk
  * Returns detailed information about the processing steps and chunk analysis
  */
 router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Response) => {
-  console.log("Processing PDF for analysis test");
-  if (!req.files || !req.files.pdfFile) {
-    return res.status(400).json({ success: false, error: "No PDF file uploaded" });
+  console.log("Processing PDF for analysis test", {
+    hasFiles: !!req.files,
+    fileKeys: req.files ? Object.keys(req.files) : [],
+    contentType: req.headers['content-type'],
+    contentLength: req.headers['content-length']
+  });
+  
+  // Enhanced error handling for missing files
+  if (!req.files) {
+    console.error("No files were uploaded - express-fileupload middleware may not be configured correctly");
+    return res.status(400).json({ success: false, error: "No files were uploaded" });
+  }
+  
+  if (!req.files.pdfFile) {
+    console.error("No pdfFile field in the upload - received fields:", Object.keys(req.files));
+    return res.status(400).json({ success: false, error: "No PDF file uploaded with field name 'pdfFile'" });
   }
 
   const startTime = Date.now();
@@ -542,9 +569,22 @@ router.get("/test-s3-connection", async (req: Request, res: Response) => {
  * Extracts text, chunks the document, analyzes with AI, and returns insights
  */
 router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Response) => {
-  console.log("Starting full PDF analysis test");
-  if (!req.files || !req.files.pdfFile) {
-    return res.status(400).json({ success: false, error: "No PDF file uploaded" });
+  console.log("Starting full PDF analysis test", {
+    hasFiles: !!req.files,
+    fileKeys: req.files ? Object.keys(req.files) : [],
+    contentType: req.headers['content-type'],
+    contentLength: req.headers['content-length']
+  });
+  
+  // Enhanced error handling for missing files
+  if (!req.files) {
+    console.error("No files were uploaded - express-fileupload middleware may not be configured correctly");
+    return res.status(400).json({ success: false, error: "No files were uploaded" });
+  }
+  
+  if (!req.files.pdfFile) {
+    console.error("No pdfFile field in the upload - received fields:", Object.keys(req.files));
+    return res.status(400).json({ success: false, error: "No PDF file uploaded with field name 'pdfFile'" });
   }
 
   try {

@@ -25,7 +25,12 @@ router.use(fileUpload({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size
   useTempFiles: true,
   tempFileDir: '/tmp/',
-  debug: true
+  debug: true,
+  safeFileNames: true,
+  preserveExtension: true,
+  parseNested: true,
+  createParentPath: true,
+  abortOnLimit: true
 }));
 
 // Middleware to check authentication
@@ -54,10 +59,27 @@ router.post("/upload", async (req, res) => {
       return res.status(401).json({ message: "Authentication required" });
     }
 
-    const file = req.files?.document as fileUpload.UploadedFile | undefined;
+    console.log("File upload request details:", {
+      hasFiles: !!req.files,
+      fileKeys: req.files ? Object.keys(req.files) : [],
+      contentType: req.headers['content-type'],
+      contentLength: req.headers['content-length']
+    });
+    
+    if (!req.files) {
+      console.error("No files were uploaded - express-fileupload middleware may not be configured correctly");
+      return res.status(400).json({ success: false, message: "No files were uploaded" });
+    }
+    
+    if (!req.files.document) {
+      console.error("No document field in the upload - received fields:", Object.keys(req.files));
+      return res.status(400).json({ success: false, message: "No file uploaded with field name 'document'" });
+    }
+    
+    const file = req.files.document as fileUpload.UploadedFile | undefined;
     if (!file) {
-      console.log("No file uploaded");
-      return res.status(400).json({ message: "No file uploaded" });
+      console.log("No file uploaded - document field exists but is empty");
+      return res.status(400).json({ success: false, message: "No file content found" });
     }
 
     console.log("File received:", {

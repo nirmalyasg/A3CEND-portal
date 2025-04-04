@@ -318,13 +318,22 @@ export default function AssessmentAnalysisPage() {
 
       // Create form data with the file
       const formData = new FormData();
-      formData.append('pdfFile', file);
+      // Make sure we're using the correct field name and including the filename
+      // IMPORTANT: Must match the field name expected by the server (pdfFile)
+      formData.append('pdfFile', file, file.name);
+      
+      console.log('Sending file to server for processing:', {
+        name: file.name,
+        size: file.size,
+        type: file.type
+      });
       
       // Use the improved debug assessment route
       const response = await fetch('/api/debug-assessment-improved/test-pdf-processing', {
         method: 'POST',
         body: formData,
         credentials: 'include',
+        // Do not set Content-Type, let the browser set it with boundary
       });
       
       if (!response.ok) {
@@ -421,12 +430,21 @@ export default function AssessmentAnalysisPage() {
 
       // Step 2: Analyze the file using our improved debug endpoint
       const formData = new FormData();
-      formData.append('pdfFile', file);
+      // Make sure we're using the correct field name and including the filename
+      // IMPORTANT: Must match the field name expected by the server (pdfFile)
+      formData.append('pdfFile', file, file.name);
+
+      console.log('Sending file to server:', {
+        name: file.name,
+        size: file.size,
+        type: file.type
+      });
 
       const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
         method: 'POST',
         body: formData,
         credentials: 'include',
+        // Do not set Content-Type, let the browser set it with boundary
       });
       
       // Check for HTTP errors first

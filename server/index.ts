@@ -27,6 +27,11 @@ app.use(fileUpload({
   useTempFiles: true,
   tempFileDir: '/tmp/',
   abortOnLimit: true,
+  debug: true,
+  safeFileNames: true,
+  preserveExtension: true,
+  parseNested: true,
+  createParentPath: true
 }));
 
 // Set up session first
