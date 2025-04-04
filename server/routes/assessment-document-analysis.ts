@@ -17,14 +17,18 @@ const router = express.Router();
 // Add authentication middleware
 router.use(requireAuth);
 
-// Configure file upload middleware
+// Configure file upload middleware with improved reliability
 router.use(fileUpload({
   createParentPath: true,
   limits: {
     fileSize: 50 * 1024 * 1024 // 50MB max file size
   },
   abortOnLimit: true,
-  responseOnLimit: "File size limit has been reached (50MB)"
+  responseOnLimit: "File size limit has been reached (50MB)",
+  useTempFiles: true,
+  tempFileDir: '/tmp/',
+  debug: true, // Enable debug mode to get more logs about the upload process
+  parseNested: false // Disable nested parsing which can cause issues with file uploads
 }));
 
 /**
@@ -45,30 +49,63 @@ router.post("/upload", async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, message: "Authentication required" });
     }
 
-    if (!req.files || !req.files.file) {
-      console.error("No file in the request", { files: req.files });
-      return res.status(400).json({ success: false, message: "No file uploaded" });
+    // Enhanced error handling for file upload
+    if (!req.files) {
+      console.error("No files object in the request");
+      return res.status(400).json({ success: false, message: "No file uploaded - files object missing" });
     }
-
-    const file = req.files.file as fileUpload.UploadedFile;
+    
+    let file: fileUpload.UploadedFile;
+    
+    // Handle different types of file uploads
+    if (req.files.file) {
+      // Direct file upload with 'file' field
+      file = Array.isArray(req.files.file) ? req.files.file[0] : req.files.file;
+    } else {
+      // Try to find any file in the request
+      const fileKeys = Object.keys(req.files);
+      if (fileKeys.length === 0) {
+        console.error("No file fields found in request");
+        return res.status(400).json({ success: false, message: "No file uploaded - no file fields found" });
+      }
+      
+      // Use the first file found
+      const firstFileKey = fileKeys[0];
+      file = Array.isArray(req.files[firstFileKey]) 
+        ? req.files[firstFileKey][0] 
+        : req.files[firstFileKey] as fileUpload.UploadedFile;
+    }
+    
+    if (!file || !file.name) {
+      console.error("Invalid file object:", file);
+      return res.status(400).json({ success: false, message: "Invalid file uploaded" });
+    }
+    
     console.log("File received:", {
       name: file.name,
       size: file.size,
-      mimetype: file.mimetype
+      mimetype: file.mimetype,
+      tempFilePath: file.tempFilePath // Should be available with useTempFiles: true
     });
     
-    const title = req.body.title || file.name;
-    const description = req.body.description || '';
+    const title = req.body?.title || file.name;
+    const description = req.body?.description || '';
+    
+    // If useTempFiles is true, the file should already be saved
+    let tempFilePath = file.tempFilePath;
+    
+    // If not, create a temp file manually
+    if (!tempFilePath) {
+      // Create a temporary directory for the file
+      const tempDir = path.join(__dirname, '../../temp');
+      if (!fs.existsSync(tempDir)) {
+        fs.mkdirSync(tempDir, { recursive: true });
+      }
 
-    // Create a temporary directory for the file
-    const tempDir = path.join(__dirname, '../../temp');
-    if (!fs.existsSync(tempDir)) {
-      fs.mkdirSync(tempDir, { recursive: true });
+      // Save the file temporarily
+      tempFilePath = path.join(tempDir, `${uuidv4()}-${file.name}`);
+      await file.mv(tempFilePath);
     }
-
-    // Save the file temporarily
-    const tempFilePath = path.join(tempDir, `${uuidv4()}-${file.name}`);
-    await file.mv(tempFilePath);
 
     // Check for duplicates (optional)
     const isDuplicate = await checkForDuplicateReport(req.user.id, file.name, s3Client);

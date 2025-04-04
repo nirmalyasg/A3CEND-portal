@@ -1,0 +1,67 @@
+8:44:26 AM [vite] Internal server error: /home/runner/workspace/client/src/pages/assessment-analysis.tsx: Unexpected reserved word 'await'. (246:31)
+
+  244 |       
+  245 |       // Create a new blob with the detected MIME type
+> 246 |       fileToUpload = new Blob([await file.arrayBuffer()], { type: mimeType });
+      |                                ^
+  247 |       // Use the original file name by creating a File object
+  248 |       fileToUpload = new File([fileToUpload], file.name, { type: mimeType });
+  249 |       
+  Plugin: vite:react-babel
+  File: /home/runner/workspace/client/src/pages/assessment-analysis.tsx:246:31
+  244|        
+  245|        // Create a new blob with the detected MIME type
+  246|        fileToUpload = new Blob([await file.arrayBuffer()], { type: mimeType });
+     |                                 ^
+  247|        // Use the original file name by creating a File object
+  248|        fileToUpload = new File([fileToUpload], file.name, { type: mimeType });
+      at toParseError (/home/runner/workspace/node_modules/@babel/parser/src/parse-error.ts:95:45)
+      at raise (/home/runner/workspace/node_modules/@babel/parser/src/tokenizer/index.ts:1496:19)
+      at checkReservedWord (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:2817:12)
+      at checkReservedWord (/home/runner/workspace/node_modules/@babel/parser/src/plugins/typescript/index.ts:2668:15)
+      at parseIdentifierName (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:2779:12)
+      at parseIdentifier (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:2744:23)
+      at parseExprAtom (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:1265:27)
+      at parseExprAtom (/home/runner/workspace/node_modules/@babel/parser/src/plugins/jsx/index.ts:576:22)
+      at parseExprSubscripts (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:709:23)
+      at parseUpdate (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:688:21)
+      at parseMaybeUnary (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:650:23)
+      at parseMaybeUnary (/home/runner/workspace/node_modules/@babel/parser/src/plugins/typescript/index.ts:3584:20)
+      at parseMaybeUnaryOrPrivate (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:389:14)
+      at parseExprOps (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:401:23)
+      at parseMaybeConditional (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:356:23)
+      at parseMaybeAssign (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:298:21)
+      at parseMaybeAssign (/home/runner/workspace/node_modules/@babel/parser/src/plugins/typescript/index.ts:3456:22)
+      at callback (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:252:12)
+      at allowInAnd (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:3116:12)
+      at parseMaybeAssignAllowIn (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:251:17)
+      at parseExprListItem (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:2728:18)
+      at parseExprList (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:2681:22)
+      at parseArrayLike (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:2463:26)
+      at parseArrayLike (/home/runner/workspace/node_modules/@babel/parser/src/plugins/typescript/index.ts:2454:26)
+      at parseExprAtom (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:1138:21)
+      at parseExprAtom (/home/runner/workspace/node_modules/@babel/parser/src/plugins/jsx/index.ts:576:22)
+      at parseExprSubscripts (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:709:23)
+      at parseUpdate (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:688:21)
+      at parseMaybeUnary (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:650:23)
+      at parseMaybeUnary (/home/runner/workspace/node_modules/@babel/parser/src/plugins/typescript/index.ts:3584:20)
+      at parseMaybeUnaryOrPrivate (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:389:14)
+      at parseExprOps (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:401:23)
+      at parseMaybeConditional (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:356:23)
+      at parseMaybeAssign (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:298:21)
+      at parseMaybeAssign (/home/runner/workspace/node_modules/@babel/parser/src/plugins/typescript/index.ts:3456:22)
+      at callback (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:252:12)
+      at allowInAnd (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:3116:12)
+      at parseMaybeAssignAllowIn (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:251:17)
+      at parseExprListItem (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:2728:18)
+      at parseExprList (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:2681:22)
+      at parseNew (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:1914:25)
+      at parseNewOrNewTarget (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:1901:17)
+      at parseExprAtom (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:1177:21)
+      at parseExprAtom (/home/runner/workspace/node_modules/@babel/parser/src/plugins/jsx/index.ts:576:22)
+      at parseExprSubscripts (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:709:23)
+      at parseUpdate (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:688:21)
+      at parseMaybeUnary (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:650:23)
+      at parseMaybeUnary (/home/runner/workspace/node_modules/@babel/parser/src/plugins/typescript/index.ts:3584:20)
+      at parseMaybeUnaryOrPrivate (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:389:14)
+      at parseExprOps (/home/runner/workspace/node_modules/@babel/parser/src/parser/expression.ts:401:23)

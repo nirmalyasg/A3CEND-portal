@@ -193,7 +193,7 @@ export default function AssessmentAnalysisPage() {
     }
   };
 
-  // Handle form submission
+  // Handle form submission with improved form handling
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -223,20 +223,47 @@ export default function AssessmentAnalysisPage() {
       return;
     }
     
-    // Create form data
+    // Create a new FormData object
     const formData = new FormData();
-    formData.append('file', file);
-    formData.append('title', title || file.name);
+    
+    // Always use the file directly
+    const fileToUpload = file;
+    
+    // Just log detected MIME type for debugging
+    if (!fileType.includes('pdf') && !fileType.includes('ppt') && !fileType.includes('doc')) {
+      // Check extension as a fallback
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      let detectedType = 'application/octet-stream'; // default
+      
+      if (extension === 'pdf') {
+        detectedType = 'application/pdf';
+      } else if (['ppt', 'pptx'].includes(extension || '')) {
+        detectedType = 'application/vnd.ms-powerpoint';
+      } else if (['doc', 'docx'].includes(extension || '')) {
+        detectedType = 'application/msword';
+      }
+      
+      console.log(`Detected MIME type from extension: ${detectedType} for file with type ${file.type}`);
+    }
+    
+    // Append the file with proper name to ensure consistent handling
+    formData.append('file', fileToUpload);
+    
+    // Add other form fields
+    if (title) {
+      formData.append('title', title);
+    }
+    
     if (description) {
       formData.append('description', description);
     }
     
     // Log the form data for debugging
     console.log('Submitting file upload:', {
-      fileName: file.name,
-      fileType: file.type,
-      fileSize: file.size,
-      title: title || file.name,
+      fileName: fileToUpload.name,
+      fileType: fileToUpload.type,
+      fileSize: fileToUpload.size,
+      title: title || fileToUpload.name,
       formDataEntries: Array.from(formData.entries()).map(([key]) => key)
     });
     
