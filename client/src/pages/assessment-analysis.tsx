@@ -611,12 +611,48 @@ export default function AssessmentAnalysisPage() {
     }
   };
 
-  // View document insights handler
+  // View document insights handler - enhanced to navigate to insights tab and show details
   const viewDocumentInsights = (docId: number) => {
+    console.log(`Viewing insights for document ID: ${docId}`);
+    
+    // Set the highlighted document ID
     setNewInsightId(docId);
+    
+    // Switch to the insights tab to view the document
+    setActiveTab("insights");
+
+    // Create a visual highlight effect and then remove it
     setTimeout(() => {
       setNewInsightId(null);
     }, 3000);
+    
+    // Find the document and display additional information
+    if (Array.isArray(documents)) {
+      // Use a different variable name to avoid confusion with the DOM document object
+      const foundDoc = documents.find(doc => doc.id === docId);
+      if (foundDoc) {
+        console.log('Viewing insights for document:', foundDoc.title);
+        
+        // Log the insights for debugging
+        console.log('Document insights:', foundDoc.metadata?.assessmentInsights);
+        
+        // Scroll to the document card after a short delay to ensure tab transition completes
+        setTimeout(() => {
+          const docElement = document.getElementById(`insight-doc-${docId}`);
+          if (docElement) {
+            docElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+
+        // Show a toast notification
+        toast({
+          title: "Viewing Assessment Insights",
+          description: `Displaying insights for "${foundDoc.title.substring(0, 30)}${foundDoc.title.length > 30 ? '...' : ''}"`,
+        });
+      } else {
+        console.warn(`Document with ID ${docId} not found`);
+      }
+    }
   };
 
   // Show loading state while documents are loading
@@ -956,7 +992,11 @@ export default function AssessmentAnalysisPage() {
                   ) : (
                     <div className="space-y-4">
                       {assessmentsWithInsights.map((doc) => (
-                        <Card key={doc.id} className={`border ${newInsightId === doc.id ? 'border-primary bg-primary/5' : ''}`}>
+                        <Card 
+                          key={doc.id} 
+                          id={`insight-doc-${doc.id}`}
+                          className={`border ${newInsightId === doc.id ? 'border-primary bg-primary/5 shadow-md' : ''}`}
+                        >
                           <CardHeader className="pb-2">
                             <CardTitle className="text-lg">{doc.title}</CardTitle>
                             <CardDescription>
