@@ -11,6 +11,7 @@ interface AssessmentReportAnalysis {
 
 // Interface for text chunks used in document analysis
 export interface TextChunk {
+  id?: number;  // Added ID field which is referenced in analyzeDocumentChunks
   text: string;
   type?: string;
   position?: number;
@@ -739,7 +740,9 @@ export async function analyzeDocumentChunks(chunks: TextChunk[]): Promise<Assess
     const chunkAnalyses: AssessmentReportAnalysis[] = [];
     
     for (let i = 0; i < chunks.length; i++) {
-      console.log(`Analyzing chunk ${i + 1}/${chunks.length} (id: ${chunks[i].id})...`);
+      // Add fallback for id, using position or index as id if needed
+      const chunkId = chunks[i].id || chunks[i].position || (i + 1);
+      console.log(`Analyzing chunk ${i + 1}/${chunks.length} (id: ${chunkId})...`);
       const analysis = await analyzeAssessmentReport(chunks[i].text);
       chunkAnalyses.push(analysis);
     }
