@@ -128,6 +128,7 @@ function AppRoutes() {
       {/* Main Learning and Development Pages */}
       <Route path="/learning" element={<ProtectedRoute><LearningPage /></ProtectedRoute>} />
       <Route path="/development" element={<ProtectedRoute><DevelopmentPage /></ProtectedRoute>} />
+      <Route path="/development/assessment-analysis" element={<ProtectedRoute><AssessmentAnalysisPage /></ProtectedRoute>} />
       
       {/* Coach Routes */}
       <Route path="/coach-dashboard" element={<ProtectedRoute><CoachDashboard /></ProtectedRoute>} />

@@ -233,18 +233,38 @@ router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Respo
     hasFiles: !!req.files,
     fileKeys: req.files ? Object.keys(req.files) : [],
     contentType: req.headers['content-type'],
-    contentLength: req.headers['content-length']
+    contentLength: req.headers['content-length'],
+    body: typeof req.body === 'object' ? Object.keys(req.body) : 'No body fields'
   });
   
   // Enhanced error handling for missing files
-  if (!req.files) {
+  if (!req.files || Object.keys(req.files).length === 0) {
     console.error("No files were uploaded - express-fileupload middleware may not be configured correctly");
-    return res.status(400).json({ success: false, error: "No files were uploaded" });
+    return res.status(400).json({ 
+      success: false, 
+      error: "No files were uploaded", 
+      requestHeaders: {
+        contentType: req.headers['content-type'],
+        contentLength: req.headers['content-length']
+      }
+    });
   }
+  
+  // Log what fields we received for debugging
+  console.log("Received files:", Object.keys(req.files).map(key => ({
+    fieldName: key,
+    fileName: Array.isArray(req.files![key]) 
+      ? (req.files![key] as any)[0].name 
+      : (req.files![key] as any).name
+  })));
   
   if (!req.files.pdfFile) {
     console.error("No pdfFile field in the upload - received fields:", Object.keys(req.files));
-    return res.status(400).json({ success: false, error: "No PDF file uploaded with field name 'pdfFile'" });
+    return res.status(400).json({ 
+      success: false, 
+      error: "No PDF file uploaded with field name 'pdfFile'",
+      receivedFields: Object.keys(req.files)
+    });
   }
 
   const startTime = Date.now();
@@ -573,18 +593,38 @@ router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Respons
     hasFiles: !!req.files,
     fileKeys: req.files ? Object.keys(req.files) : [],
     contentType: req.headers['content-type'],
-    contentLength: req.headers['content-length']
+    contentLength: req.headers['content-length'],
+    body: typeof req.body === 'object' ? Object.keys(req.body) : 'No body fields'
   });
   
   // Enhanced error handling for missing files
-  if (!req.files) {
+  if (!req.files || Object.keys(req.files).length === 0) {
     console.error("No files were uploaded - express-fileupload middleware may not be configured correctly");
-    return res.status(400).json({ success: false, error: "No files were uploaded" });
+    return res.status(400).json({ 
+      success: false, 
+      error: "No files were uploaded", 
+      requestHeaders: {
+        contentType: req.headers['content-type'],
+        contentLength: req.headers['content-length']
+      }
+    });
   }
+  
+  // Log what files we received for debugging
+  console.log("Received files:", Object.keys(req.files).map(key => ({
+    fieldName: key,
+    fileName: Array.isArray(req.files![key]) 
+      ? (req.files![key] as any)[0].name 
+      : (req.files![key] as any).name
+  })));
   
   if (!req.files.pdfFile) {
     console.error("No pdfFile field in the upload - received fields:", Object.keys(req.files));
-    return res.status(400).json({ success: false, error: "No PDF file uploaded with field name 'pdfFile'" });
+    return res.status(400).json({ 
+      success: false, 
+      error: "No PDF file uploaded with field name 'pdfFile'",
+      receivedFields: Object.keys(req.files)
+    });
   }
 
   try {

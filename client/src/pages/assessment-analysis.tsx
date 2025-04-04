@@ -440,6 +440,16 @@ export default function AssessmentAnalysisPage() {
         type: file.type
       });
 
+      // Display the form data to debug (avoiding FormData.entries() which can cause TS issues)
+      console.log('FormData contents:');
+      console.log('pdfFile:', file ? { 
+        name: file.name, 
+        size: file.size, 
+        type: file.type 
+      } : 'No file available');
+      
+      console.log('Sending file analysis request...');
+      
       const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
         method: 'POST',
         body: formData,
@@ -447,10 +457,24 @@ export default function AssessmentAnalysisPage() {
         // Do not set Content-Type, let the browser set it with boundary
       });
       
+      console.log('Server response status:', response.status, response.statusText);
+      
       // Check for HTTP errors first
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Analysis failed with status ${response.status}: ${response.statusText}`);
+        // Try to parse error response as JSON for more detailed error info
+        let errorDetails = '';
+        try {
+          const errorJson = await response.json();
+          errorDetails = errorJson.error || JSON.stringify(errorJson);
+          console.error('Server error response:', errorJson);
+        } catch (parseErr) {
+          // If not JSON, get as text
+          const errorText = await response.text();
+          errorDetails = errorText.substring(0, 200); // Limit length
+          console.error('Server error response (text):', errorText);
+        }
+        
+        throw new Error(`Analysis failed with status ${response.status}: ${errorDetails}`);
       }
       
       // Parse the JSON response

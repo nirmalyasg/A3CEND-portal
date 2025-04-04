@@ -23,7 +23,6 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(fileUpload({
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB file size limit
   useTempFiles: true,
   tempFileDir: '/tmp/',
   abortOnLimit: true,
@@ -31,7 +30,19 @@ app.use(fileUpload({
   safeFileNames: true,
   preserveExtension: true,
   parseNested: true,
-  createParentPath: true
+  createParentPath: true,
+  uploadTimeout: 0, // No timeout
+  responseOnLimit: "File size limit has been reached (50MB)",
+  uriDecodeFileNames: true,
+  // Comprehensive limits configuration
+  limits: {
+    fieldNameSize: 200, // Max field name size (default 100 bytes)
+    fieldSize: 500 * 1024, // Max field value size (default 1MB)
+    fields: 50, // Max number of non-file fields (default 50)
+    fileSize: 50 * 1024 * 1024, // 50 MB for each file
+    files: 10, // Max number of file fields (default 5)
+    parts: 100, // Max number of parts (fields + files)
+  }
 }));
 
 // Set up session first

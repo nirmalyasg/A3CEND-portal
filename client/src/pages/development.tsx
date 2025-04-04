@@ -67,7 +67,7 @@ export default function DevelopmentPage() {
                 Explore detailed analytics and insights from your completed assessments.
               </p>
               <Button asChild>
-                <Link to="/assessment-analysis">View Analysis</Link>
+                <Link to="/development/assessment-analysis">View Analysis</Link>
               </Button>
             </CardContent>
           </Card>
