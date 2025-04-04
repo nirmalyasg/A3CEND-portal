@@ -396,8 +396,10 @@ router.post("/test-pdf-processing", requireAuth, upload.single('pdfFile'), async
 
 /**
  * Analyzes each chunk of an assessment document
+ * @param chunks Array of text chunks to analyze
+ * @param userId Optional user ID for authentication tracking
  */
-async function analyzeDocumentChunks(chunks: TextChunk[]): Promise<{
+async function analyzeDocumentChunks(chunks: TextChunk[], userId?: number): Promise<{
   success: boolean;
   data?: any;
   meta?: any;
@@ -664,8 +666,21 @@ router.post("/test-pdf-analysis", requireAuth, upload.single('pdfFile'), async (
     const chunks = chunkDocument(preprocessedText);
     console.log(`Split document into ${chunks.length} chunks for analysis`);
 
+    // Check for authenticated user
+    const userId = req.user?.id;
+    if (!userId) {
+      console.error("⚠️ Authenticated user ID not found when analyzing PDF");
+      console.log("Auth debug info:", {
+        isAuthenticated: req.isAuthenticated ? req.isAuthenticated() : false,
+        hasUser: !!req.user,
+        userId: req.user?.id
+      });
+    } else {
+      console.log(`✅ Confirmed authenticated user ID: ${userId}`);
+    }
+    
     // Analyze the chunks
-    const analysisResults = await analyzeDocumentChunks(chunks);
+    const analysisResults = await analyzeDocumentChunks(chunks, userId);
     
     // Return the analysis results
     return res.json(analysisResults);

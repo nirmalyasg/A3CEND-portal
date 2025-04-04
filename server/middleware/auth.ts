@@ -16,12 +16,27 @@ declare global {
 }
 
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
-  if (!req.isAuthenticated() || !req.user) {
+  console.log("[Auth] Checking authentication for path:", req.path);
+  
+  // Check if authenticated
+  if (!req.isAuthenticated()) {
+    console.log("[Auth] Authentication failed - isAuthenticated() returned false");
     return res.status(401).json({
       success: false,
-      message: "Authentication required"
+      message: "Authentication required - not authenticated"
     });
   }
+  
+  // Check if user object exists
+  if (!req.user) {
+    console.log("[Auth] Authentication failed - no user object available");
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required - no user"
+    });
+  }
+  
+  console.log(`[Auth] User authenticated successfully: ${req.user.id} (${req.user.username})`);
   next();
 }
 
