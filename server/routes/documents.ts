@@ -860,9 +860,27 @@ router.post("/:id/save-insights", async (req, res) => {
     });
 
     // Update the document metadata with insights
+    // Ensure we have properly formatted insights data
+    const cleanedInsights = {
+      summary: insights.summary || "Assessment analysis complete.",
+      strengths: Array.isArray(insights.strengths) ? insights.strengths : [],
+      developmentAreas: Array.isArray(insights.developmentAreas) ? insights.developmentAreas : [],
+      recommendations: Array.isArray(insights.recommendations) ? insights.recommendations : [],
+      processingMethod: insights.processingMethod || 'standard',
+      textLength: insights.textLength || 0,
+      chunkCount: insights.chunkCount || 0
+    };
+    
+    console.log("Cleaned insights for storage:", {
+      summary: cleanedInsights.summary.substring(0, 30) + "...",
+      strengthsCount: cleanedInsights.strengths.length,
+      developmentAreasCount: cleanedInsights.developmentAreas.length,
+      recommendationsCount: cleanedInsights.recommendations.length
+    });
+    
     const updatedMetadata = {
       ...(userDocument.metadata || {}),
-      assessmentInsights: insights,
+      assessmentInsights: cleanedInsights,
       analyzedAt: new Date().toISOString(),
       // Ensure required fields have proper values
       uploadedAt: userDocument.metadata?.uploadedAt || new Date().toISOString()
@@ -1124,9 +1142,11 @@ router.post("/:id/update-insights", async (req, res) => {
 
     // Update document metadata with assessment insights
     const updatedMetadata = {
-      ...document.metadata,
+      ...(document.metadata || {}),
       assessmentInsights,
-      insightsUpdatedAt: new Date().toISOString()
+      insightsUpdatedAt: new Date().toISOString(),
+      // Ensure uploadedAt is always defined
+      uploadedAt: document.metadata?.uploadedAt || new Date().toISOString()
     };
 
     // Update the document in the database

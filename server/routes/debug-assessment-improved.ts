@@ -436,13 +436,15 @@ Format all extracted data in a structured way that can be easily combined with a
       
       // Process chunk with OpenAI
       try {
+        // Try to get JSON response for better structured data
         const response = await openai.chat.completions.create({
           model: "gpt-4-turbo",
           messages: [
-            { role: "system", content: systemPrompt },
+            { role: "system", content: systemPrompt + "\n\nFormat your response as JSON with 'strengths' and 'developmentAreas' as arrays of objects (each with 'competency' and 'description' fields)." },
             { role: "user", content: `Assessment report segment (${chunk.sectionTitle || 'Untitled Section'}):\n\n${chunk.text}` }
           ],
           temperature: 0.2,
+          response_format: { type: "json_object" }
         });
         
         const analysis = response.choices[0]?.message?.content || "";
@@ -452,6 +454,7 @@ Format all extracted data in a structured way that can be easily combined with a
           length: chunk.text.length,
           analysis
         });
+        console.log(`Successfully analyzed chunk "${chunk.sectionTitle}" (${chunk.text.length} chars)`);
       } catch (chunkError: unknown) {
         console.error(`Error analyzing chunk "${chunk.sectionTitle}":`, chunkError);
         chunkResults.push({

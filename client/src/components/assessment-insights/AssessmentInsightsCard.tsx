@@ -5,18 +5,29 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, Check, AlertTriangle, Star, TrendingUp, TrendingDown, EyeOff, Target } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { processAssessmentInsights } from "@/tools/assessment-data-processor";
+
+interface AssessmentInsightItem {
+  competency: string;
+  description: string;
+}
+
+interface AssessmentRecommendation {
+  text: string;
+}
 
 interface AssessmentInsights {
   summary: string;
-  strengths: string[];
-  developmentAreas: string[];
-  blindSpots?: string[];
-  hiddenStrengths?: string[];
-  recommendations: string[];
+  strengths: AssessmentInsightItem[] | string[];
+  developmentAreas: AssessmentInsightItem[] | string[];
+  blindSpots?: AssessmentInsightItem[] | string[];
+  hiddenStrengths?: AssessmentInsightItem[] | string[];
+  recommendations: AssessmentRecommendation[] | string[];
   // Processing metadata fields (added to support chunked document processing)
   processingMethod?: 'standard' | 'chunked';
   extractionMethod?: string;
   textLength?: number;
+  chunkCount?: number;
 }
 
 interface AssessmentInsightsCardProps {
@@ -71,7 +82,9 @@ export function AssessmentInsightsCard({
       }
       
       if (result.success && result.data) {
-        setFetchedInsights(result.data);
+        // Process the insights to ensure consistent structure
+        const processedInsights = processAssessmentInsights(result.data);
+        setFetchedInsights(processedInsights);
       } else {
         throw new Error("No insights data available");
       }
@@ -83,8 +96,10 @@ export function AssessmentInsightsCard({
     }
   }
 
-  // Use either provided insights or fetched insights
-  const displayInsights = insights || fetchedInsights;
+  // Use either provided insights or fetched insights, ensuring both are properly processed
+  const displayInsights = insights ? 
+    processAssessmentInsights(insights) : 
+    fetchedInsights;
   const showLoading = isLoading || isFetching;
   const showError = error || fetchError;
 
@@ -181,7 +196,11 @@ export function AssessmentInsightsCard({
                   {displayInsights.strengths.slice(0, 3).map((strength, index) => (
                     <li key={index} className="flex items-start gap-2">
                       <Check className="h-4 w-4 text-emerald-500 mt-1 flex-shrink-0" />
-                      <span>{strength}</span>
+                      <span>
+                        {typeof strength === 'string' 
+                          ? strength 
+                          : strength.competency}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -196,7 +215,11 @@ export function AssessmentInsightsCard({
                   {displayInsights.developmentAreas.slice(0, 3).map((area, index) => (
                     <li key={index} className="flex items-start gap-2">
                       <ChevronRight className="h-4 w-4 text-blue-500 mt-1 flex-shrink-0" />
-                      <span>{area}</span>
+                      <span>
+                        {typeof area === 'string' 
+                          ? area 
+                          : area.competency}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -220,7 +243,11 @@ export function AssessmentInsightsCard({
                     <Check className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="font-medium">{strength}</p>
+                    <p className="font-medium">
+                      {typeof strength === 'string' 
+                        ? strength 
+                        : strength.competency}
+                    </p>
                     <Progress 
                       value={90 - (index * 5)} 
                       className="h-2 mt-2 bg-muted"
@@ -247,7 +274,11 @@ export function AssessmentInsightsCard({
                       <div className="bg-amber-100 dark:bg-amber-950 rounded-full p-1.5 flex-shrink-0 mt-1">
                         <Star className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                       </div>
-                      <p>{strength}</p>
+                      <p>
+                        {typeof strength === 'string' 
+                          ? strength 
+                          : strength.competency}
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -271,7 +302,11 @@ export function AssessmentInsightsCard({
                     <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   </div>
                   <div>
-                    <p className="font-medium">{area}</p>
+                    <p className="font-medium">
+                      {typeof area === 'string' 
+                        ? area 
+                        : area.competency}
+                    </p>
                     <Progress 
                       value={40 + (index * 5)} 
                       className="h-2 mt-2 bg-muted"
@@ -300,7 +335,11 @@ export function AssessmentInsightsCard({
                       <EyeOff className="h-5 w-5 text-purple-600 dark:text-purple-400" />
                     </div>
                     <div>
-                      <p className="font-medium">{blindSpot}</p>
+                      <p className="font-medium">
+                        {typeof blindSpot === 'string' 
+                          ? blindSpot 
+                          : blindSpot.competency}
+                      </p>
                       <div className="flex items-center gap-3 mt-2">
                         <Badge variant="outline" className="bg-purple-50 dark:bg-purple-950 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300">
                           Self: High
@@ -335,7 +374,11 @@ export function AssessmentInsightsCard({
                   <div className="bg-rose-100 dark:bg-rose-950 rounded-full p-2 flex-shrink-0 mt-1">
                     <Target className="h-5 w-5 text-rose-600 dark:text-rose-400" />
                   </div>
-                  <p>{recommendation}</p>
+                  <p>
+                    {typeof recommendation === 'string' 
+                      ? recommendation 
+                      : recommendation.text}
+                  </p>
                 </li>
               ))}
             </ul>

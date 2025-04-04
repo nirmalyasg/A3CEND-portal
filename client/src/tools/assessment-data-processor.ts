@@ -92,3 +92,74 @@ export function prepare360AssessmentData(csvText: string, learningPathIds: numbe
     questions
   };
 }
+
+/**
+ * Process assessment insights to ensure consistent format
+ * @param insights Raw insights object from document metadata
+ * @returns Properly formatted insights object with all required fields
+ */
+export function processAssessmentInsights(insights: any) {
+  if (!insights) {
+    return {
+      summary: "No insights available.",
+      strengths: [],
+      developmentAreas: [],
+      recommendations: []
+    };
+  }
+  
+  // Ensure strengths is an array of objects with correct structure
+  const strengths = Array.isArray(insights.strengths) 
+    ? insights.strengths.map((s: any) => {
+        // Handle string items
+        if (typeof s === 'string') {
+          return { competency: s, description: s };
+        }
+        // Handle object items with missing properties
+        return {
+          competency: s.competency || s.name || "Unnamed Strength",
+          description: s.description || s.competency || s.name || "No description available"
+        };
+      })
+    : [];
+    
+  // Ensure developmentAreas is an array of objects with correct structure
+  const developmentAreas = Array.isArray(insights.developmentAreas)
+    ? insights.developmentAreas.map((d: any) => {
+        // Handle string items
+        if (typeof d === 'string') {
+          return { competency: d, description: d };
+        }
+        // Handle object items with missing properties
+        return {
+          competency: d.competency || d.name || "Unnamed Development Area",
+          description: d.description || d.competency || d.name || "No description available"
+        };
+      })
+    : [];
+    
+  // Ensure recommendations is an array of objects with correct structure
+  const recommendations = Array.isArray(insights.recommendations)
+    ? insights.recommendations.map((r: any) => {
+        // Handle string items
+        if (typeof r === 'string') {
+          return { text: r };
+        }
+        // Handle object items with missing properties
+        return {
+          text: r.text || r.recommendation || "No recommendation text available"
+        };
+      })
+    : [];
+  
+  // Return sanitized object
+  return {
+    summary: insights.summary || "Assessment analysis complete.",
+    strengths,
+    developmentAreas,
+    recommendations,
+    processingMethod: insights.processingMethod || 'standard',
+    textLength: insights.textLength || 0,
+    chunkCount: insights.chunkCount || 0
+  };
+}
