@@ -338,11 +338,23 @@ export default function AssessmentAnalysisPage() {
       
       if (!response.ok) {
         const errorText = await response.text();
+        console.error('PDF processing error response:', errorText);
         throw new Error(`Processing failed with status ${response.status}: ${response.statusText}`);
       }
       
       // Parse JSON response
       const data = await response.json();
+      
+      // Check if S3 upload failed but text processing succeeded
+      if (data.success && data.uploadResult && data.uploadResult.error) {
+        console.warn('PDF text was processed but S3 upload failed:', data.uploadResult.error);
+        
+        toast({
+          title: "Warning: S3 Upload Failed",
+          description: "PDF text was successfully extracted, but cloud storage upload failed. You can still analyze this document.",
+          variant: "warning",
+        });
+      }
       
       setProcessingResults(data);
       toast({

@@ -328,34 +328,42 @@ router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Respo
       textPreview: chunk.text.substring(0, 200) + (chunk.text.length > 200 ? '...' : '')
     }));
     
-    // Upload the file to S3
+    // Upload the file to S3 (optional - if it fails, we still return text analysis)
     let uploadResult;
+    let skipS3Upload = false;
+    
     try {
-      // Get user info from the request for the S3 path
-      const userId = req.user?.id || 1;
-      const username = req.user?.username || 'anonymous';
-      const documentType = 'assessment';
+      // Verify AWS credentials are available
+      if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY || !process.env.S3_BUCKET_NAME) {
+        console.warn('AWS credentials or bucket name missing - skipping S3 upload');
+        skipS3Upload = true;
+      }
       
-      console.log(`Uploading file to S3 for user ${username} (ID: ${userId})`);
-      
-      // Upload file to S3
-      uploadResult = await uploadFileToS3WithMeta(
-        pdfBuffer,
-        pdfFile.name,
-        pdfFile.mimetype || 'application/pdf',
-        username,
-        userId,
-        pdfFile.name,
-        documentType
-      );
-      
-      console.log('S3 upload result:', uploadResult);
-      
-      if (!uploadResult) {
-        throw new Error('S3 upload failed - no result returned');
+      if (!skipS3Upload) {
+        // Get user info from the request for the S3 path
+        const userId = req.user?.id || 1;
+        const username = req.user?.username || 'anonymous';
+        const documentType = 'assessment';
+        
+        console.log(`Uploading file to S3 for user ${username} (ID: ${userId}), filename: ${pdfFile.name}`);
+        console.log(`File details: size=${pdfBuffer.length} bytes, mimetype=${pdfFile.mimetype || 'application/pdf'}`);
+        
+        // Upload file to S3
+        uploadResult = await uploadFileToS3WithMeta(
+          pdfBuffer,
+          pdfFile.name,
+          pdfFile.mimetype || 'application/pdf',
+          username,
+          userId,
+          pdfFile.name,
+          documentType
+        );
+        
+        console.log('S3 upload result:', uploadResult);
       }
     } catch (uploadError) {
       console.error('Failed to upload file to S3:', uploadError);
+      console.error('Error details:', uploadError instanceof Error ? uploadError.stack : String(uploadError));
       // Continue with processing - we'll note the error but still return the text analysis
     }
     
