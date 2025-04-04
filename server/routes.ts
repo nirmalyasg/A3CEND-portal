@@ -2571,8 +2571,6 @@ export function registerRoutes(app: Express): Server {
         courseId
       });
 
-      const courseFolderName = `course_${course.id}_${course.title.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-
       try {
         // Read the file from temp path
         const fileBuffer = await fs.promises.readFile(filePath);
@@ -2582,12 +2580,12 @@ export function registerRoutes(app: Express): Server {
           size: fileBuffer.length
         });
         
-        // Upload file to S3
+        // Upload file to S3 with clean course title as the folder name
         const { fileKey, url } = await uploadCourseContent(
           fileBuffer,
           fileName,
           fileMimeType,
-          courseFolderName
+          course.title
         );
 
         // No longer extracting or summarizing content

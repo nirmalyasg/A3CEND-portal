@@ -698,7 +698,8 @@ export async function testFolderCreation() {
 export function getCleanS3Path(courseId: number, courseName: string = ''): string {
   // Sanitize course name for use in path and ensure consistent casing
   const sanitizedCourseName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  return `a3cendkb/courses/course_${courseId}_${sanitizedCourseName}`.toLowerCase();
+  // Fix the path to use the correct structure (a3cendkb/courses/<course title>)
+  return `courses/${sanitizedCourseName}`.toLowerCase();
 }
 
 export async function createCourseFolderInS3(courseId: number, courseName: string): Promise<boolean> {
@@ -740,15 +741,15 @@ export async function uploadCourseContent(
   fileBuffer: Buffer,
   fileName: string,
   contentType: string,
-  folderName: string
+  courseName: string
 ): Promise<{ fileKey: string; url: string }> {
   try {
     if (!BUCKET_NAME) {
       console.warn('S3_BUCKET_NAME environment variable is not properly configured. Using fallback URL.');
       // Return a dummy URL for development/testing purposes
       return {
-        fileKey: `local/${folderName}${fileName}`,
-        url: `https://placehold.co/400x400/png?text=${encodeURIComponent('Coach Image')}`
+        fileKey: `local/${courseName}/${fileName}`,
+        url: `https://placehold.co/400x400/png?text=${encodeURIComponent('Document')}`
       };
     }
 
@@ -764,7 +765,7 @@ export async function uploadCourseContent(
     console.log('Starting file upload:', {
       fileName,
       contentType,
-      folderName,
+      courseName,
       bufferSize: fileBuffer.length,
       bufferPreview: fileBuffer.slice(0, 50).toString('hex')
     });
@@ -774,118 +775,148 @@ export async function uploadCourseContent(
     console.log(`File hash for ${fileName}: ${fileHash}`);
 
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
+    const sanitizedCourseName = courseName.toLowerCase().replace(/[^a-z0-9]/g, '-');
     let key;
     let existingFile = null;
 
-    // Check if this is a coach profile image
-    if (folderName.startsWith('coach-profiles/')) {
-      // Coach profile image upload - always use timestamp for uniqueness
-      const timestamp = Date.now();
-      key = `${folderName}${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
-    } else {
-      // Regular course content upload
-      const courseIdMatch = folderName.match(/course_(\d+)_/);
-      if (!courseIdMatch) {
-        throw new Error('Invalid course folder name format');
-      }
-      const courseId = courseIdMatch[1];
-      const courseNameMatch = folderName.match(/_([^/]+)$/);
-      const courseName = courseNameMatch ? courseNameMatch[1] : '';
-
-      // For course content, check if the file with this hash already exists in the database
-      try {
-        // Here we would ideally check against a database table that stores file hashes
-        // For now, we'll use a prefix-specific approach
+    // Create the proper path structure: a3cendkb/courses/<title of the course>
+    const coursePath = `courses/${sanitizedCourseName}`;
+    
+    // Check if the course folder exists, if not create it
+    try {
+      const folderCheckCommand = new ListObjectsV2Command({
+        Bucket: BUCKET_NAME,
+        Prefix: `${coursePath}/`,
+        MaxKeys: 1
+      });
+      
+      const folderResponse = await s3Client.send(folderCheckCommand);
+      
+      if (!folderResponse.Contents || folderResponse.Contents.length === 0) {
+        console.log(`Creating course folder in S3: ${coursePath}`);
         
-        // Create a fixed key without timestamp to use for duplicate detection
-        const baseKey = `courses/${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
-        
-        // List any existing objects with this prefix
-        const command = new ListObjectsV2Command({
-          Bucket: BUCKET_NAME,
-          Prefix: 'courses/',
-          MaxKeys: 1000
+        // Create an empty folder marker object
+        const folderUpload = new Upload({
+          client: s3Client,
+          params: {
+            Bucket: BUCKET_NAME,
+            Key: `${coursePath}/.folder`,
+            Body: Buffer.from(''),
+            ContentType: 'application/x-directory'
+          },
         });
         
-        const response = await s3Client.send(command);
-        
-        // Check if we can find a matching file
-        if (response.Contents && response.Contents.length > 0) {
-          // Try to find the file by name pattern (excluding timestamp)
-          const filenamePattern = new RegExp(`-${sanitizedFileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
-          const possibleMatches = response.Contents.filter(item => 
-            item.Key && filenamePattern.test(item.Key)
-          );
-          
-          console.log(`Found ${possibleMatches.length} possible matching files for ${sanitizedFileName}`);
-          
-          // If we found possible matches, we'll need to check their contents
-          // For this example, we'll just use the most recent one
-          if (possibleMatches.length > 0) {
-            // Sort by last modified date, newest first
-            possibleMatches.sort((a, b) => 
-              (b.LastModified?.getTime() || 0) - (a.LastModified?.getTime() || 0)
-            );
-            
-            // Use the most recent file
-            existingFile = possibleMatches[0].Key;
-            console.log(`Using existing file: ${existingFile}`);
-          }
-        }
-      } catch (listError) {
-        console.error('Error checking for existing files:', listError);
-        // Continue with upload even if check fails
+        await folderUpload.done();
       }
-      
-      // If we found an existing file, use it, otherwise create a new key with timestamp
-      if (existingFile) {
-        key = existingFile;
-      } else {
-        // Create a new key with timestamp
-        const timestamp = Date.now();
-        key = `courses/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
-      }
+    } catch (folderError) {
+      console.error('Error checking/creating course folder:', folderError);
+      // Continue with upload anyway
     }
 
-    const isPdf = contentType.toLowerCase().includes('pdf');
-    
-    // Create a timestamp if we're uploading a new file (not reusing an existing one)
-    const uploadTimestamp = !existingFile ? Date.now() : Math.floor(Date.now() / 1000);
-    
-    const uploadParams = {
-      Bucket: BUCKET_NAME,
-      Key: key,
-      Body: fileBuffer,
-      ContentType: contentType,
-      ContentDisposition: isPdf ? `inline; filename="${sanitizedFileName}"` : `attachment; filename="${sanitizedFileName}"`,
-      Metadata: {
-        originalFileName: fileName,
-        uploadTimestamp: uploadTimestamp.toString(),
-        mimeType: contentType,
-        fileSize: fileBuffer.length.toString(),
-        contentHash: fileHash // Store the hash in metadata for future reference
+    // Check for duplicate files based on content hash
+    try {
+      // List any existing objects in the course folder
+      const command = new ListObjectsV2Command({
+        Bucket: BUCKET_NAME,
+        Prefix: `${coursePath}/`,
+        MaxKeys: 1000
+      });
+      
+      const response = await s3Client.send(command);
+      
+      // Check if we can find a matching file
+      if (response.Contents && response.Contents.length > 0) {
+        console.log(`Found ${response.Contents.length} files in course folder ${coursePath}`);
+        
+        // First, try to find an exact name match (ignoring timestamp prefix)
+        const exactNameMatches = response.Contents.filter(item => 
+          item.Key && item.Key.endsWith(sanitizedFileName)
+        );
+        
+        if (exactNameMatches.length > 0) {
+          console.log(`Found ${exactNameMatches.length} files with matching name ${sanitizedFileName}`);
+          
+          // For each potential match, we need to check its content hash in metadata
+          for (const match of exactNameMatches) {
+            if (!match.Key) continue;
+            
+            // Get the object's metadata
+            try {
+              const headCommand = new HeadObjectCommand({
+                Bucket: BUCKET_NAME,
+                Key: match.Key
+              });
+              
+              const headResponse = await s3Client.send(headCommand);
+              
+              // Check if the content hash matches
+              if (headResponse.Metadata?.contenthash === fileHash) {
+                existingFile = match.Key;
+                console.log(`Found duplicate file with matching hash: ${existingFile}`);
+                break;
+              }
+            } catch (headError) {
+              console.error(`Error checking metadata for ${match.Key}:`, headError);
+              // Continue checking other files
+            }
+          }
+        }
       }
-    };
+    } catch (listError) {
+      console.error('Error checking for existing files:', listError);
+      // Continue with upload even if check fails
+    }
+    
+    // If we found a duplicate file, use it, otherwise create a new key with timestamp
+    if (existingFile) {
+      key = existingFile;
+      console.log(`Using existing file (duplicate content): ${key}`);
+    } else {
+      // Create a new key with timestamp to ensure uniqueness
+      const timestamp = Date.now();
+      key = `${coursePath}/${timestamp}-${sanitizedFileName}`.replace(/\/+/g, '/').toLowerCase();
+      console.log(`Creating new file with key: ${key}`);
+    }
 
-    console.log('Uploading to S3 with params:', {
-      bucket: BUCKET_NAME,
-      key,
-      contentType,
-      fileSize: fileBuffer.length,
-      metadata: uploadParams.Metadata
-    });
+    // Only perform the actual upload if we don't have an existing file
+    if (!existingFile) {
+      const isPdf = contentType.toLowerCase().includes('pdf');
+      
+      const uploadParams = {
+        Bucket: BUCKET_NAME,
+        Key: key,
+        Body: fileBuffer,
+        ContentType: contentType,
+        ContentDisposition: isPdf ? `inline; filename="${sanitizedFileName}"` : `attachment; filename="${sanitizedFileName}"`,
+        Metadata: {
+          originalFileName: fileName,
+          uploadTimestamp: Date.now().toString(),
+          mimeType: contentType,
+          fileSize: fileBuffer.length.toString(),
+          contentHash: fileHash // Store the hash in metadata for future reference
+        }
+      };
 
-    const upload = new Upload({
-      client: s3Client,
-      params: uploadParams
-    });
+      console.log('Uploading to S3 with params:', {
+        bucket: BUCKET_NAME,
+        key,
+        contentType,
+        fileSize: fileBuffer.length,
+        metadata: uploadParams.Metadata
+      });
 
-    await upload.done();
-    console.log('File uploaded successfully to S3:', {
-      key,
-      size: fileBuffer.length,
-      contentType
-    });
+      const upload = new Upload({
+        client: s3Client,
+        params: uploadParams
+      });
+
+      await upload.done();
+      console.log('File uploaded successfully to S3:', {
+        key,
+        size: fileBuffer.length,
+        contentType
+      });
+    }
 
     // Generate signed URL
     const url = await generateSignedUrl(key, contentType);
@@ -896,7 +927,7 @@ export async function uploadCourseContent(
     console.error('Error uploading content to S3:', {
       error,
       fileName,
-      folderName,
+      courseName,
       bufferSize: fileBuffer?.length
     });
     throw error;
