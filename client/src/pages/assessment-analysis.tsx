@@ -64,41 +64,23 @@ export default function AssessmentAnalysisPage() {
       });
       
       try {
-        // Use XMLHttpRequest for a more reliable form data upload
-        return new Promise((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open('POST', '/api/assessment-documents/upload', true);
-          
-          // Set up completion handler
-          xhr.onload = function() {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              try {
-                const data = JSON.parse(xhr.responseText);
-                resolve(data);
-              } catch (e) {
-                reject(new Error('Invalid JSON response from server'));
-              }
-            } else {
-              try {
-                const errorData = JSON.parse(xhr.responseText);
-                reject(new Error(errorData.message || `Upload failed with status: ${xhr.status}`));
-              } catch (e) {
-                reject(new Error(`Upload failed with status: ${xhr.status}`));
-              }
-            }
-          };
-          
-          // Set up error handler
-          xhr.onerror = function() {
-            reject(new Error('Network error during upload'));
-          };
-          
-          // Include auth cookies
-          xhr.withCredentials = true;
-          
-          // Send the form data
-          xhr.send(formData);
+        // Use fetch API with credentials included for auth
+        const response = await fetch('/api/assessment-documents/upload', {
+          method: 'POST',
+          body: formData, 
+          credentials: 'include',
+          // Don't set Content-Type manually, browsers will set it correctly with boundary
         });
+        
+        // Parse the JSON response
+        const data = await response.json();
+        
+        // Check if the request was successful
+        if (!response.ok) {
+          throw new Error(data.message || `Upload failed with status: ${response.status}`);
+        }
+        
+        return data;
       } catch (error) {
         console.error('Error during upload:', error);
         throw error;
