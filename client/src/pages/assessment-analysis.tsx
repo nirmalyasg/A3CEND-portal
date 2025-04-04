@@ -56,7 +56,7 @@ export default function AssessmentAnalysisPage() {
 
   const documents = documentsData?.data || [];
 
-  // Handle file upload mutation
+  // Handle file upload mutation with multer-compatible approach
   const uploadMutation = useMutation({
     mutationFn: async (formData: FormData) => {
       console.log('Sending upload request with FormData:', {
@@ -64,12 +64,12 @@ export default function AssessmentAnalysisPage() {
       });
       
       try {
-        // Use fetch API with credentials included for auth
+        // Use fetch API with the right setup for multer
         const response = await fetch('/api/assessment-documents/upload', {
           method: 'POST',
-          body: formData, 
+          body: formData,
           credentials: 'include',
-          // Don't set Content-Type manually, browsers will set it correctly with boundary
+          // Important: Do NOT set Content-Type header - browser will set correct multipart/form-data with boundary
         });
         
         // Parse the JSON response
@@ -80,6 +80,7 @@ export default function AssessmentAnalysisPage() {
           throw new Error(data.message || `Upload failed with status: ${response.status}`);
         }
         
+        console.log('Upload successful:', data);
         return data;
       } catch (error) {
         console.error('Error during upload:', error);
@@ -175,7 +176,7 @@ export default function AssessmentAnalysisPage() {
     }
   };
 
-  // Handle form submission with improved form handling
+  // Handle form submission for multer compatibility
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -190,11 +191,15 @@ export default function AssessmentAnalysisPage() {
     
     // Check if file type is supported
     const fileType = file.type.toLowerCase();
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    
+    // Check both MIME type and extension
     const isValidType = 
       fileType.includes('pdf') || 
       fileType.includes('ppt') || 
       fileType.includes('word') || 
-      fileType.includes('doc');
+      fileType.includes('doc') ||
+      ['pdf', 'ppt', 'pptx', 'doc', 'docx'].includes(extension || '');
     
     if (!isValidType) {
       toast({
@@ -208,32 +213,15 @@ export default function AssessmentAnalysisPage() {
     // Create a new FormData object
     const formData = new FormData();
     
-    // Always use the file directly
-    const fileToUpload = file;
+    // Always use the original file object - this is important for multer
+    formData.append('file', file);
     
-    // Just log detected MIME type for debugging
-    if (!fileType.includes('pdf') && !fileType.includes('ppt') && !fileType.includes('doc')) {
-      // Check extension as a fallback
-      const extension = file.name.split('.').pop()?.toLowerCase();
-      let detectedType = 'application/octet-stream'; // default
-      
-      if (extension === 'pdf') {
-        detectedType = 'application/pdf';
-      } else if (['ppt', 'pptx'].includes(extension || '')) {
-        detectedType = 'application/vnd.ms-powerpoint';
-      } else if (['doc', 'docx'].includes(extension || '')) {
-        detectedType = 'application/msword';
-      }
-      
-      console.log(`Detected MIME type from extension: ${detectedType} for file with type ${file.type}`);
-    }
-    
-    // Append the file with proper name to ensure consistent handling
-    formData.append('file', fileToUpload);
-    
-    // Add other form fields
+    // Add metadata form fields
     if (title) {
       formData.append('title', title);
+    } else {
+      // Use file name without extension as title if none provided
+      formData.append('title', file.name.replace(/\.[^/.]+$/, ''));
     }
     
     if (description) {
@@ -241,15 +229,15 @@ export default function AssessmentAnalysisPage() {
     }
     
     // Log the form data for debugging
-    console.log('Submitting file upload:', {
-      fileName: fileToUpload.name,
-      fileType: fileToUpload.type,
-      fileSize: fileToUpload.size,
-      title: title || fileToUpload.name,
-      formDataEntries: Array.from(formData.entries()).map(([key]) => key)
+    console.log('Submitting file upload with multer:', {
+      fileName: file.name,
+      fileType: file.type,
+      fileSize: file.size,
+      title: title || file.name.replace(/\.[^/.]+$/, ''),
+      formDataKeys: Array.from(formData.keys())
     });
     
-    // Use the fixed mutation method
+    // Proceed with upload
     uploadMutation.mutate(formData);
   };
 

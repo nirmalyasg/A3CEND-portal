@@ -1,8 +1,8 @@
 import express, { Request, Response } from 'express';
-import fileUpload from 'express-fileupload';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
+import os from 'os';
 import { IStorage, storage } from '../storage';
 import { s3Client } from '../utils/s3';
 import { 
@@ -11,36 +11,36 @@ import {
   checkForDuplicateReport 
 } from '../utils/assessment-report-uploader';
 import { requireAuth } from '../middleware/auth';
+import multer from 'multer';
+import bodyParser from 'body-parser';
 
 const router = express.Router();
 
 // Add authentication middleware
 router.use(requireAuth);
 
-// Configure file upload middleware with improved reliability
-router.use(fileUpload({
-  createParentPath: true,
+// Configure temporary storage for multer
+const tempDir = os.tmpdir();
+const upload = multer({ 
+  dest: tempDir,
   limits: {
     fileSize: 50 * 1024 * 1024 // 50MB max file size
-  },
-  abortOnLimit: true,
-  responseOnLimit: "File size limit has been reached (50MB)",
-  useTempFiles: true,
-  tempFileDir: '/tmp/',
-  debug: true, // Enable debug mode to get more logs about the upload process
-  parseNested: false // Disable nested parsing which can cause issues with file uploads
-}));
+  }
+});
+
+// Use regular bodyParser for non-file routes
+router.use(bodyParser.json());
+router.use(bodyParser.urlencoded({ extended: true }));
 
 /**
  * Upload an assessment document
  * POST /api/assessment-documents/upload
  */
-router.post("/upload", async (req: Request, res: Response) => {
+router.post("/upload", upload.single('file'), async (req: Request, res: Response) => {
   try {
-    console.log("Assessment document upload request received", {
+    console.log("Assessment document upload request received via multer", {
       hasUser: !!req.user,
-      hasFiles: !!req.files,
-      hasFile: req.files && !!req.files.file,
+      hasFile: !!req.file, 
       contentType: req.headers['content-type'],
       body: Object.keys(req.body || {})
     });
@@ -50,65 +50,27 @@ router.post("/upload", async (req: Request, res: Response) => {
     }
 
     // Enhanced error handling for file upload
-    if (!req.files) {
-      console.error("No files object in the request");
-      return res.status(400).json({ success: false, message: "No file uploaded - files object missing" });
+    if (!req.file) {
+      console.error("No file in the request");
+      return res.status(400).json({ success: false, message: "No file uploaded - file object missing" });
     }
     
-    let file: fileUpload.UploadedFile;
+    const file = req.file;
+    const originalName = file.originalname;
+    const tempFilePath = file.path;
     
-    // Handle different types of file uploads
-    if (req.files.file) {
-      // Direct file upload with 'file' field
-      file = Array.isArray(req.files.file) ? req.files.file[0] : req.files.file;
-    } else {
-      // Try to find any file in the request
-      const fileKeys = Object.keys(req.files);
-      if (fileKeys.length === 0) {
-        console.error("No file fields found in request");
-        return res.status(400).json({ success: false, message: "No file uploaded - no file fields found" });
-      }
-      
-      // Use the first file found
-      const firstFileKey = fileKeys[0];
-      file = Array.isArray(req.files[firstFileKey]) 
-        ? req.files[firstFileKey][0] 
-        : req.files[firstFileKey] as fileUpload.UploadedFile;
-    }
-    
-    if (!file || !file.name) {
-      console.error("Invalid file object:", file);
-      return res.status(400).json({ success: false, message: "Invalid file uploaded" });
-    }
-    
-    console.log("File received:", {
-      name: file.name,
+    console.log("File received via multer:", {
+      name: originalName,
       size: file.size,
       mimetype: file.mimetype,
-      tempFilePath: file.tempFilePath // Should be available with useTempFiles: true
+      tempPath: tempFilePath
     });
     
-    const title = req.body?.title || file.name;
+    const title = req.body?.title || originalName;
     const description = req.body?.description || '';
-    
-    // If useTempFiles is true, the file should already be saved
-    let tempFilePath = file.tempFilePath;
-    
-    // If not, create a temp file manually
-    if (!tempFilePath) {
-      // Create a temporary directory for the file
-      const tempDir = path.join(__dirname, '../../temp');
-      if (!fs.existsSync(tempDir)) {
-        fs.mkdirSync(tempDir, { recursive: true });
-      }
-
-      // Save the file temporarily
-      tempFilePath = path.join(tempDir, `${uuidv4()}-${file.name}`);
-      await file.mv(tempFilePath);
-    }
 
     // Check for duplicates (optional)
-    const isDuplicate = await checkForDuplicateReport(req.user.id, file.name, s3Client);
+    const isDuplicate = await checkForDuplicateReport(req.user.id, originalName, s3Client);
     if (isDuplicate) {
       // Clean up the temporary file
       if (fs.existsSync(tempFilePath)) {
@@ -122,7 +84,7 @@ router.post("/upload", async (req: Request, res: Response) => {
 
     // Upload the file to S3
     const uploadResult = await uploadAssessmentReport({
-      originalName: file.name,
+      originalName: originalName,
       tempPath: tempFilePath,
       size: file.size,
       mimeType: file.mimetype,
@@ -152,7 +114,7 @@ router.post("/upload", async (req: Request, res: Response) => {
       }
     });
   } catch (error) {
-    console.error('Error uploading assessment document:', error);
+    console.error('Error uploading assessment document with multer:', error);
     return res.status(500).json({
       success: false,
       message: "Failed to upload assessment report",
