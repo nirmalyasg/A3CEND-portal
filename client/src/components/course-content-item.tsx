@@ -1,0 +1,281 @@
+import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  File, 
+  FileText, 
+  Link as LinkIcon, 
+  FileCode, 
+  Video, 
+  Image, 
+  AlertTriangle, 
+  Loader2,
+  CheckCircle,
+  Table,
+  FileX
+} from 'lucide-react';
+
+interface ContentItemProps {
+  content: {
+    id: number;
+    courseId: number;
+    title: string;
+    description?: string;
+    contentType: string;
+    category: string;
+    url?: string;
+    fileKey?: string;
+    summary?: string;
+    status?: 'pending' | 'processing' | 'completed' | 'error';
+    error?: string;
+    isRequired: boolean;
+    metadata?: {
+      fileSize?: number;
+      mimeType?: string;
+      fileName?: string;
+      [key: string]: any;
+    };
+  };
+}
+
+export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [generating, setGenerating] = useState(false);
+  
+  // Mutation for generating summary
+  const generateSummaryMutation = useMutation({
+    mutationFn: async () => {
+      setGenerating(true);
+      console.log(`Starting summary generation for content ID: ${content.id}, title: ${content.title}`);
+      
+      try {
+        const response = await fetch(`/api/courses/${content.courseId}/content/${content.id}/summarize`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        const data = await response.json();
+        console.log(`Summary generation response:`, data);
+        
+        if (!data.success) {
+          throw new Error(data.message || 'Failed to start summary generation');
+        }
+        
+        return data;
+      } catch (error) {
+        console.error('Error generating summary:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Summary Generation Started',
+        description: 'The system is analyzing the document to generate a summary. This may take a few moments.',
+        duration: 5000
+      });
+      
+      // Poll for updates after a short delay
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: [`/api/courses/${content.courseId}/content`] });
+        setGenerating(false);
+      }, 2000);
+    },
+    onError: (error) => {
+      console.error('Summary generation error:', error);
+      toast({
+        title: 'Summary Generation Failed',
+        description: error instanceof Error ? error.message : 'Could not generate summary',
+        variant: 'destructive',
+        duration: 5000
+      });
+      setGenerating(false);
+    }
+  });
+  
+  // Helper function to get the appropriate icon based on content type or mime type
+  const getIcon = () => {
+    const mimeType = content.metadata?.mimeType?.toLowerCase() || '';
+    
+    if (mimeType.includes('pdf')) {
+      return <FileText className="h-5 w-5 text-red-500" />;
+    } else if (mimeType.includes('video')) {
+      return <Video className="h-5 w-5 text-blue-500" />;
+    } else if (mimeType.includes('image')) {
+      return <Image className="h-5 w-5 text-green-500" />;
+    } else if (mimeType.includes('word') || mimeType.includes('office')) {
+      return <FileText className="h-5 w-5 text-blue-700" />;
+    } else if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) {
+      return <Table className="h-5 w-5 text-green-700" />;
+    } else if (mimeType.includes('audio')) {
+      return <FileX className="h-5 w-5 text-purple-500" />;
+    } else if (mimeType.includes('code') || mimeType.includes('json') || mimeType.includes('xml')) {
+      return <FileCode className="h-5 w-5 text-yellow-600" />;
+    }
+    
+    // Default file icon
+    return <File className="h-5 w-5 text-slate-500" />;
+  };
+  
+  // Helper function to format file size
+  const formatFileSize = (sizeInBytes?: number) => {
+    if (!sizeInBytes) return 'Unknown size';
+    if (sizeInBytes < 1024) return `${sizeInBytes} bytes`;
+    if (sizeInBytes < 1024 * 1024) return `${(sizeInBytes / 1024).toFixed(1)} KB`;
+    return `${(sizeInBytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+  
+  // Get the current processing status
+  const getStatusBadge = () => {
+    if (content.status === 'processing') {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+          Processing
+        </span>
+      );
+    } else if (content.status === 'error') {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+          <AlertTriangle className="h-3 w-3 mr-1" />
+          Error
+        </span>
+      );
+    } else if (content.status === 'completed') {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+          <CheckCircle className="h-3 w-3 mr-1" />
+          Processed
+        </span>
+      );
+    }
+    return null;
+  };
+  
+  return (
+    <div className="flex flex-col p-4 rounded-lg border">
+      <div className="flex items-start space-x-4">
+        <div className="flex-shrink-0">
+          {getIcon()}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-medium text-gray-900">{content.title}</h4>
+            <div className="flex items-center space-x-2">
+              {getStatusBadge()}
+              {content.metadata?.fileSize && (
+                <span className="text-xs text-muted-foreground">
+                  {formatFileSize(content.metadata.fileSize)}
+                </span>
+              )}
+            </div>
+          </div>
+          
+          {content.description && (
+            <p className="mt-1 text-sm text-gray-500">{content.description}</p>
+          )}
+          
+          {/* Display document summary if available, or show a placeholder during processing */}
+          {content.summary ? (
+            <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
+              <div className="font-medium mb-1">Summary:</div>
+              <p>{content.summary}</p>
+            </div>
+          ) : content.status === 'processing' && (
+            <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
+              <div className="font-medium mb-1 flex items-center">
+                <span className="mr-2">Summary</span>
+                <Loader2 className="h-3 w-3 animate-spin text-slate-400" />
+              </div>
+              <p className="text-slate-400 italic">Generating summary, please wait...</p>
+            </div>
+          )}
+          
+          {/* Display basic file information */}
+          {content.metadata ? (
+            <div className="mt-2 text-xs text-muted-foreground">
+              {content.metadata.fileName && <span>Filename: {content.metadata.fileName}</span>}
+            </div>
+          ) : null}
+          
+          <div className="flex flex-wrap items-center gap-4 mt-2">
+            {/* Always show a way to access content, regardless of summary status */}
+            {content.url ? (
+              <a
+                href={content.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+              >
+                Access Content
+                <LinkIcon className="ml-1 h-3 w-3" />
+              </a>
+            ) : content.fileKey && (
+              <a
+                href={`/api/content/${content.fileKey}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"
+              >
+                Download Content
+                <File className="ml-1 h-3 w-3" />
+              </a>
+            )}
+            
+            {/* Display the Generate Summary button with improved visibility/state handling */}
+            {content.fileKey && (
+              <>
+                {content.status === 'processing' || generating || generateSummaryMutation.isPending ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={true}
+                    className="text-xs"
+                  >
+                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    Generating Summary...
+                  </Button>
+                ) : !content.summary && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => generateSummaryMutation.mutate()}
+                    className="text-xs"
+                  >
+                    <FileText className="h-3 w-3 mr-1" />
+                    Generate Summary
+                  </Button>
+                )}
+              </>
+            )}
+            
+            {/* Show error details if there was an error */}
+            {content.status === 'error' && content.error && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <AlertTriangle className="h-4 w-4 text-red-500 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{content.error}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+        </div>
+        {content.isRequired && (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+            Required
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default CourseContentItem;

@@ -12,12 +12,20 @@ import { setupAuth } from "./auth";
 import * as elearningRoutes from "./routes/elearning";
 import { calendarRouter } from "./routes/calendar";
 import { emailTestRouter } from "./routes/email-test";
+import { registerCourseContentRoutes } from "./routes/course-content";
+import fileUpload from "express-fileupload";
 
 const app = express();
 
 // Basic middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.use(fileUpload({
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB file size limit
+  useTempFiles: true,
+  tempFileDir: '/tmp/',
+  abortOnLimit: true,
+}));
 
 // Set up session first
 const sessionSettings: session.SessionOptions = {
@@ -55,6 +63,9 @@ app.use('/api/calendar', calendarRouter);
 
 // Add email testing routes
 app.use('/api/email', emailTestRouter);
+
+// Register course content routes for document upload and summarization
+registerCourseContentRoutes(app);
 
 
 // Debug middleware to log session and auth state

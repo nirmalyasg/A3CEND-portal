@@ -35,6 +35,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import AssignCourseForm from "@/components/courses/AssignCourseForm";
+import { CourseContentItem } from "@/components/course-content-item";
 
 // Constants for the knowledge base creation steps
 const CREATION_STEPS = ["details", "vector-store", "data-source", "embeddings", "review"] as const;
@@ -348,35 +349,12 @@ const StatCard = ({ icon: Icon, title, value }: { icon: any, title: string, valu
 );
 
 
+// Use our new CourseContentItem component instead of defining it inline
 const ContentItem = ({ content }: { content: CourseContent }) => {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [generating, setGenerating] = useState(false);
-  
-  // Basic logging for content
-  console.log('📄 CONTENT_DISPLAY: ContentItem rendering:', {
-    id: content.id,
-    title: content.title,
-    contentType: content.contentType,
-    hasMetadata: !!content.metadata,
-    fileKey: content.fileKey,
-    url: content.url,
-    status: content.status,
-    summary: content.summary
-  });
-  
-  // Additional specific debug logging for metadata content
-  if (content.metadata) {
-    console.log('📝 CONTENT_METADATA:', {
-      fileName: content.metadata.fileName,
-      fileSize: content.metadata.fileSize,
-      mimeType: content.metadata.mimeType,
-      uploadedAt: content.metadata.uploadedAt
-    });
-  }
-  
-  // Define the mutation for generating a summary
-  const generateSummaryMutation = useMutation({
+  return <CourseContentItem content={content} />;
+};
+
+const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; onUploadSuccess: () => void }) => {
     mutationFn: async () => {
       setGenerating(true);
       console.log(`Starting summary generation for content ID: ${content.id}, title: ${content.title}`);
@@ -409,7 +387,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       // Note: Removing setGenerating(false) from finally block
       // so it remains in "generating" state during the polling period
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       // Make sure we have a valid course ID to use for query invalidation
       const courseId = content.courseId || CourseDetailsPage.courseId; // Use the static courseId as fallback
       
@@ -417,7 +395,7 @@ const ContentItem = ({ content }: { content: CourseContent }) => {
       
       toast({
         title: "Summary generation started",
-        description: "The document is being processed and summarized. This may take a moment.",
+        description: "The document is being processed and summarized. This may take a moment."
       });
       
       // Create a polling function that checks for updates every few seconds
@@ -1791,6 +1769,10 @@ const CourseEditDialog = ({ course }: { course: ExtendedCourse }) => {
   );
 };
 
+// Type definitions should be before component usage
+type CourseFormat = "self-paced" | "instructor-led" | "hybrid";
+type DifficultyLevel = "beginner" | "intermediate" | "advanced";
+
 export default CourseDetailsPage;
 const BEDROCK_MODELS = [
   "anthropic.claude-v2",
@@ -1800,6 +1782,3 @@ const BEDROCK_MODELS = [
 ] as const;
 
 const BUCKET_NAME = "a3cend-kb";
-
-type CourseFormat = "self-paced" | "instructor-led" | "hybrid";
-type DifficultyLevel = "beginner" | "intermediate" | "advanced";

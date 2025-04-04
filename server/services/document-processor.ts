@@ -110,9 +110,30 @@ export class DocumentProcessor {
           
           if (documentText && documentText.length > 0) {
             try {
+              // Generate summary using OpenAI with chunking for better results
+              console.log(`🔍 Analyzing document content: ${documentText.length} characters`);
+              
+              // Log document statistics for debugging
+              const textStats = {
+                length: documentText.length,
+                firstChars: documentText.substring(0, 80).replace(/\n/g, ' '),
+                wordCount: documentText.split(/\s+/).length,
+                percentNonAlphanumeric: (documentText.replace(/[a-zA-Z0-9\s]/g, '').length / documentText.length) * 100,
+                lineCount: documentText.split('\n').length
+              };
+              console.log(`📊 Document statistics:`, textStats);
+              
+              // Check for common PDF scanning issues
+              if (textStats.percentNonAlphanumeric > 60) {
+                console.warn(`⚠️ Document has a high percentage of non-alphanumeric characters (${textStats.percentNonAlphanumeric.toFixed(1)}%), may be an image-based PDF`);
+              }
+              
               // Generate summary using OpenAI
               summary = await summarizeCourseContent(documentText);
               console.log(`📝 Successfully generated summary of length: ${summary.length}`);
+              
+              // Log a preview of the summary
+              console.log(`Summary preview: ${summary.substring(0, 150)}...`);
             } catch (aiError) {
               console.error(`❌ Error from OpenAI summarization:`, aiError);
               throw new Error(`OpenAI summarization failed: ${aiError instanceof Error ? aiError.message : 'Unknown AI error'}`);
@@ -293,34 +314,64 @@ export class DocumentProcessor {
             }
           }
           
-          // Enhanced PDF extraction with more reliable text extraction options
+          // Enhanced PDF extraction with more reliable text extraction options and scanning detection
           const options = {
             // We'll extract page by page for more reliable text extraction
             pagerender: function(pageData: any) {
               // Check if the page has content
               if (pageData && pageData.getTextContent) {
-                return pageData.getTextContent().then(function(textContent: any) {
+                return pageData.getTextContent({
+                  // Use normalized whitespace for better readability
+                  normalizeWhitespace: true,
+                  // Don't combine text items to preserve layout
+                  disableCombineTextItems: false
+                }).then(function(textContent: any) {
                   let lastY, lastX, text = '';
                   const items = textContent.items || [];
                   
+                  // Check for empty pages which may indicate scanned content
                   if (items.length === 0) {
-                    console.warn('Page had no text items');
+                    console.warn('Page had no text items - may be a scanned/image page');
                     return '';
                   }
                   
-                  // More intelligent text positioning logic
+                  // Detect scanned PDF by examining text content patterns
+                  let totalTextLength = 0;
+                  let hasNormalTextDistribution = false;
+                  
+                  // Calculate total text length and look for sentences (typical in real text documents)
+                  for (const item of items) {
+                    totalTextLength += item.str.length;
+                    // Look for sentence endings which would indicate normal text
+                    if (item.str.match(/[.!?]\s*$/)) {
+                      hasNormalTextDistribution = true;
+                    }
+                  }
+                  
+                  // Log detailed page text stats
+                  console.log(`Page text statistics: ${items.length} items, ${totalTextLength} chars, hasNormalText: ${hasNormalTextDistribution}`);
+                  
+                  // More intelligent text positioning logic with improved layout handling
                   for (let i = 0; i < items.length; i++) {
                     const item = items[i];
                     
-                    // Check if this item is on same line as previous
+                    // Check if this item is on same line as previous with better tolerance
                     const isSameLine = lastY !== undefined && 
-                                      Math.abs(lastY - item.transform[5]) < 3; // Tolerance for slight y-position differences
+                                      Math.abs(lastY - item.transform[5]) < 5; // Increased tolerance for y-position
                     
-                    // Check if this item is far to the right of previous
+                    // Check if this item is far to the right of previous or might be a new column
                     const isNewXPosition = lastX !== undefined && 
-                                          (item.transform[4] - lastX) > 15; // Tolerance for x-position gaps
+                                          (item.transform[4] - lastX) > 10; // More sensitive column detection
                     
-                    // Add appropriate spacing based on position
+                    // Check if this might be a header/footer by vertical position
+                    const isExtremePosition = item.transform[5] < 50 || item.transform[5] > 750;
+                    
+                    // Skip suspected page numbers, headers, footers
+                    if (isExtremePosition && item.str.length < 15) {
+                      continue;
+                    }
+                    
+                    // Add appropriate spacing based on position with improved layout detection
                     if (!lastY) {
                       // First item
                       text += item.str;
@@ -333,8 +384,9 @@ export class DocumentProcessor {
                         text += item.str;
                       }
                     } else {
-                      // New line
-                      text += '\n' + item.str;
+                      // New line - add paragraph break if vertical gap is large
+                      const verticalGap = lastY ? Math.abs(lastY - item.transform[5]) : 0;
+                      text += (verticalGap > 25 ? '\n\n' : '\n') + item.str;
                     }
                     
                     // Update positions for next iteration
@@ -346,7 +398,10 @@ export class DocumentProcessor {
                 });
               }
               return null;
-            }
+            },
+            // Add additional parse options for better handling of problematic PDFs
+            max: null, // Process all pages
+            version: 'default'
           };
           
           console.log('Starting PDF parsing with enhanced options');

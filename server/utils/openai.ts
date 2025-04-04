@@ -38,8 +38,13 @@ const validateOpenAIKey = () => {
         process.env.OPENAI_API_KEY.substring(0, 5) + '...');
       return false;
     }
-  } catch (error) {
-    console.error('🔴 CRITICAL: Error validating OpenAI API key:', error);
+  } catch (errorUnknown) {
+    const error = errorUnknown as { message?: string; stack?: string };
+    console.error('🔴 CRITICAL: Error validating OpenAI API key:', {
+      message: error.message || 'Unknown error',
+      stack: error.stack || 'No stack trace',
+      error: errorUnknown
+    });
     return false;
   }
 };
@@ -75,13 +80,19 @@ try {
       } else {
         console.error('❌ OpenAI test failed: Invalid response structure', testResponse);
       }
-    } catch (testError) {
-      console.error('❌ OpenAI test request failed:', testError);
-      throw new Error(`OpenAI initialization failed: ${testError.message}`);
+    } catch (testErrorUnknown) {
+      const testError = testErrorUnknown as { message?: string };
+      console.error('❌ OpenAI test request failed:', testErrorUnknown);
+      throw new Error(`OpenAI initialization failed: ${testError.message || 'Unknown error'}`);
     }
   })();
-} catch (error) {
-  console.error('🔴 CRITICAL: Failed to initialize OpenAI client:', error);
+} catch (errorUnknown) {
+  const error = errorUnknown as { message?: string; stack?: string };
+  console.error('🔴 CRITICAL: Failed to initialize OpenAI client:', {
+    message: error.message || 'Unknown error',
+    stack: error.stack || 'No stack trace',
+    error: errorUnknown
+  });
   // Create a dummy client that will log errors instead of crashing
   openai = {
     chat: {
@@ -193,8 +204,13 @@ export async function analyzeAssessmentResponses(
       topGaps: result.topGaps || []
     };
     
-  } catch (error) {
-    console.error('Error analyzing assessment with OpenAI:', error);
+  } catch (errorUnknown) {
+    const error = errorUnknown as { message?: string; stack?: string };
+    console.error('Error analyzing assessment with OpenAI:', {
+      message: error.message || 'Unknown error',
+      stack: error.stack || 'No stack trace',
+      error: errorUnknown
+    });
     // Return a graceful error response
     return {
       summary: "Unable to generate assessment analysis at this time.",
@@ -488,8 +504,13 @@ export async function analyzeAssessmentReport(text: string): Promise<AssessmentR
       recommendations: result.recommendations || []
     };
     
-  } catch (error) {
-    console.error('Error analyzing assessment report with OpenAI:', error);
+  } catch (errorUnknown) {
+    const error = errorUnknown as { message?: string; stack?: string };
+    console.error('Error analyzing assessment report with OpenAI:', {
+      message: error.message || 'Unknown error',
+      stack: error.stack || 'No stack trace',
+      error: errorUnknown
+    });
     // Return a graceful error response
     return {
       summary: "Unable to analyze assessment report at this time.",
@@ -583,8 +604,13 @@ export async function extractSkillsFromResume(text: string): Promise<string[]> {
     console.warn("Failed to extract skills array from OpenAI response:", content);
     return [];
     
-  } catch (error) {
-    console.error('Error extracting skills with OpenAI:', error);
+  } catch (errorUnknown) {
+    const error = errorUnknown as { message?: string; stack?: string };
+    console.error('Error extracting skills with OpenAI:', {
+      message: error.message || 'Unknown error',
+      stack: error.stack || 'No stack trace',
+      error: errorUnknown
+    });
     return [];
   }
 }
@@ -785,8 +811,13 @@ export async function analyzeDocumentChunks(chunks: TextChunk[]): Promise<Assess
     
     return combinedAnalysis;
     
-  } catch (error) {
-    console.error('Error analyzing document chunks with OpenAI:', error);
+  } catch (errorUnknown) {
+    const error = errorUnknown as { message?: string; stack?: string };
+    console.error('Error analyzing document chunks with OpenAI:', {
+      message: error.message || 'Unknown error',
+      stack: error.stack || 'No stack trace',
+      error: errorUnknown
+    });
     return {
       summary: "Unable to complete document analysis at this time.",
       strengths: [],
@@ -857,9 +888,14 @@ export async function analyzeSkillGaps(
     // Parse the JSON response
     return JSON.parse(content);
     
-  } catch (error) {
-    console.error('Error analyzing skill gaps with OpenAI:', error);
-    throw new Error('Failed to analyze skill gaps: ' + (error instanceof Error ? error.message : 'Unknown error'));
+  } catch (errorUnknown) {
+    const error = errorUnknown as { message?: string; stack?: string };
+    console.error('Error analyzing skill gaps with OpenAI:', {
+      message: error.message || 'Unknown error',
+      stack: error.stack || 'No stack trace',
+      error: errorUnknown
+    });
+    throw new Error('Failed to analyze skill gaps: ' + (errorUnknown instanceof Error ? error.message : 'Unknown error'));
   }
 }
 
@@ -1088,8 +1124,13 @@ export async function summarizeCourseContent(text: string): Promise<string> {
         ? `${combinedChunkSummary}\n\n[Note: This is a compilation of section summaries. Some sections could not be processed. A cohesive summary could not be generated.]`
         : `${combinedChunkSummary}\n\n[Note: This is a compilation of section summaries. A cohesive summary could not be generated.]`;
     }
-  } catch (error) {
-    console.error('❌ OPENAI_SUMMARY: Error summarizing course content:', error);
+  } catch (errorUnknown) {
+    const error = errorUnknown as { message?: string; stack?: string };
+    console.error('❌ OPENAI_SUMMARY: Error summarizing course content:', {
+      message: error.message || 'Unknown error',
+      stack: error.stack || 'No stack trace',
+      error: errorUnknown
+    });
     return "Unable to generate summary at this time. Please try again later.";
   }
 }
@@ -1099,26 +1140,32 @@ async function generateSummaryFromText(text: string, isChunk: boolean = false): 
   try {
     console.log(`🔆🔆🔆 OPENAI_SUMMARY: Generating ${isChunk ? 'chunk' : 'full'} summary for text of length ${text.length}`);
     
-    // Improved prompt designed specifically for educational document summarization
+    // Enhanced prompt designed specifically for educational document summarization with better structure
     const systemPrompt = `You are an expert educational content summarizer who specializes in creating concise, 
 accurate summaries of learning materials. Focus on extracting the key concepts, main ideas, and important 
-details from the document. Format your summary to be clear, educational, and professional.
-Your summary should:
-- Accurately represent the main concepts and ideas from the original content
-- Organize information in a logical and cohesive manner
-- Exclude any document metadata, formatting codes, or technical artifacts
-- Focus only on the actual educational content of the document
-- Use clear, professional language appropriate for educational contexts
-- If the content appears garbled or contains technical data that doesn't represent educational content, indicate this clearly`;
+details from the document. 
+
+Format your summary as follows:
+1. Begin with a concise 1-2 paragraph OVERVIEW that captures the essence of the content.
+2. List 3-5 KEY HIGHLIGHTS or main points from the content.
+3. Conclude with 2-3 TAKEAWAYS for the reader.
+
+Your summary must:
+- Accurately represent the main concepts from the original content
+- Be clear, educational, and professionally written
+- Exclude document metadata or technical artifacts
+- Focus only on the actual educational content
+- If the content is primarily non-textual or garbled, clearly indicate this`;
     
     // Build the user prompt based on whether this is a chunk or full summary
     const userPrompt = isChunk
-      ? `Summarize the following section of educational content in a brief paragraph. Focus on the actual content and ignore any formatting artifacts or metadata:
+      ? `Summarize the following section of educational content. Focus on the actual content and ignore any formatting artifacts or metadata:
          ${text.substring(0, Math.min(text.length, 3000))}`
-      : `Summarize the following educational content in 2-3 concise paragraphs. Identify and explain key concepts and important information, ignoring any technical artifacts, formatting codes, or metadata:
+      : `Provide a comprehensive yet concise summary of the following educational content. Include the OVERVIEW, KEY HIGHLIGHTS, and TAKEAWAYS sections as instructed:
          ${text.substring(0, Math.min(text.length, 4000))}`;
     
-    const maxTokens = isChunk ? 250 : 350;
+    // Increase max tokens to allow for more detailed summaries with structure
+    const maxTokens = isChunk ? 350 : 500;
     
     // Validate OpenAI setup again at point of use
     if (!process.env.OPENAI_API_KEY) {
@@ -1128,20 +1175,19 @@ Your summary should:
     
     // Log detailed information for debugging
     console.log(`📋 OPENAI_SUMMARY: About to send request to OpenAI API with the following parameters`, {
-      model: "gpt-3.5-turbo",
+      model: "gpt-3.5-turbo", // Using GPT-3.5 for balance of quality and speed
       promptLength: userPrompt.length,
       promptStart: userPrompt.substring(0, 100) + "...",
       maxTokens,
       isChunk,
-      hasApiKey: process.env.OPENAI_API_KEY ? "Yes" : "No",
-      apiKeyFormat: process.env.OPENAI_API_KEY ? 
-        `Starts with ${process.env.OPENAI_API_KEY.substring(0, 5)}... and is ${process.env.OPENAI_API_KEY.length} chars long` : 
-        "Missing"
+      hasApiKey: !!process.env.OPENAI_API_KEY
     });
     
-    // Create a fresh OpenAI client instance for this request
+    // Create a fresh OpenAI client instance for this request with specified timeout
     const localOpenai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY
+      apiKey: process.env.OPENAI_API_KEY,
+      timeout: 60000, // 60 second timeout to allow for longer processing
+      maxRetries: 2   // Allow automatic retries for transient errors
     });
     
     // Execute the API call with timing and extensive error handling
@@ -1150,7 +1196,7 @@ Your summary should:
     
     try {
       const response = await localOpenai.chat.completions.create({
-        model: "gpt-3.5-turbo",
+        model: "gpt-3.5-turbo-1106", // Use a specific model version for stability
         messages: [
           {
             role: "system",
@@ -1158,8 +1204,11 @@ Your summary should:
           },
           { role: "user", content: userPrompt }
         ],
-        temperature: 0.5,
-        max_tokens: maxTokens
+        temperature: 0.3,      // Lower temperature for more focused, deterministic outputs
+        max_tokens: maxTokens,
+        top_p: 1,              // Keep diversity high to ensure comprehensive coverage
+        frequency_penalty: 0,  // Default to not penalize repetition
+        presence_penalty: 0.1  // Slight penalty to encourage covering different aspects
       });
       
       const endTime = Date.now();
@@ -1180,16 +1229,25 @@ Your summary should:
         console.error(`❌ OPENAI_SUMMARY: No content in OpenAI response:`, JSON.stringify(response));
         return isChunk ? "Section summary unavailable." : "Summary could not be generated.";
       }
-    } catch (apiError) {
-      // Catch specific OpenAI API errors
+    } catch (apiErrorUnknown) {
+      // Catch specific OpenAI API errors and safely type them
+      const apiError = apiErrorUnknown as { 
+        message?: string; 
+        stack?: string; 
+        name?: string; 
+        cause?: unknown; 
+        status?: number; 
+        headers?: unknown;
+      };
+      
       console.error(`🔥 OPENAI_SUMMARY: OpenAI API error during summarization:`, {
-        message: apiError.message,
-        stack: apiError.stack,
-        name: apiError.name,
-        cause: apiError.cause,
-        status: apiError.status,
-        headers: apiError.headers,
-        error: apiError
+        message: apiError.message || 'Unknown error',
+        stack: apiError.stack || 'No stack trace',
+        name: apiError.name || 'Unknown error type',
+        cause: apiError.cause || 'Unknown cause',
+        status: apiError.status || 'No status',
+        headers: apiError.headers || 'No headers',
+        error: apiErrorUnknown
       });
       
       // Attempt to create a meaningful message from the error
@@ -1211,12 +1269,14 @@ Your summary should:
         ? `Error generating section summary: ${errorMessage}` 
         : `Error generating document summary: ${errorMessage}`;
     }
-  } catch (error) {
-    // Catch unexpected errors outside the OpenAI request
+  } catch (errorUnknown) {
+    // Catch unexpected errors outside the OpenAI request and type safely
+    const error = errorUnknown as { message?: string; stack?: string };
+    
     console.error(`💥 OPENAI_SUMMARY: Unexpected error in summarization function:`, {
-      message: error.message,
-      stack: error.stack,
-      error
+      message: error.message || 'Unknown error message',
+      stack: error.stack || 'No stack trace available',
+      error: errorUnknown
     });
     return isChunk 
       ? "Error generating section summary: unexpected error." 
@@ -1288,8 +1348,13 @@ export async function analyzeCourseContentRelevance(
       recommendations: analysis.recommendations || "No recommendations available."
     };
     
-  } catch (error) {
-    console.error('Error analyzing course relevance with OpenAI:', error);
+  } catch (errorUnknown) {
+    const error = errorUnknown as { message?: string; stack?: string };
+    console.error('Error analyzing course relevance with OpenAI:', {
+      message: error.message || 'Unknown error',
+      stack: error.stack || 'No stack trace',
+      error: errorUnknown
+    });
     return {
       relevanceScore: 0,
       matchedSkills: [],

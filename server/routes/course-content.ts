@@ -1,0 +1,278 @@
+import { Express, Request, Response } from 'express';
+import { uploadCourseDocument } from '../utils/course-content-uploader';
+import { processDocument } from '../utils/document-processor';
+import { storage } from '../storage';
+import fs from 'fs';
+
+/**
+ * Register course content routes
+ */
+export function registerCourseContentRoutes(app: Express) {
+  
+  // Upload course content
+  app.post('/api/courses/:courseId/content', async (req: Request, res: Response) => {
+    try {
+      // Check authentication
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({
+          success: false,
+          message: 'Not authenticated'
+        });
+      }
+      
+      // Ensure this is a multipart form with files
+      if (!req.files || Object.keys(req.files).length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'No files were uploaded'
+        });
+      }
+      
+      // Get courseId from params
+      const courseId = parseInt(req.params.courseId);
+      if (isNaN(courseId)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid course ID'
+        });
+      }
+      
+      // Get course details to validate existence and get course title
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({
+          success: false,
+          message: 'Course not found'
+        });
+      }
+      
+      // Get file from request
+      const uploadedFile = req.files.file as any;
+      if (!uploadedFile) {
+        return res.status(400).json({
+          success: false,
+          message: 'No file found in the request'
+        });
+      }
+      
+      // Validate request body
+      const { category, title, description, isRequired } = req.body;
+      if (!category || !title) {
+        return res.status(400).json({
+          success: false,
+          message: 'Category and title are required'
+        });
+      }
+      
+      // Get file details
+      const fileName = uploadedFile.name;
+      const fileMimeType = uploadedFile.mimetype;
+      const filePath = uploadedFile.tempFilePath;
+      
+      console.log('📊 Upload request:', {
+        courseId,
+        courseTitle: course.title,
+        fileName,
+        fileMimeType,
+        fileSize: uploadedFile.size,
+        category,
+        title,
+        description
+      });
+      
+      // Read file buffer from temp path
+      const fileBuffer = await fs.promises.readFile(filePath);
+      if (!fileBuffer || fileBuffer.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Empty file buffer'
+        });
+      }
+      
+      // Upload file to S3 in the correct folder structure
+      const { fileKey, url, wasExisting } = await uploadCourseDocument(
+        fileBuffer,
+        fileName,
+        fileMimeType,
+        course.title
+      );
+      
+      console.log(`🔄 Document upload result:`, {
+        fileKey,
+        urlGenerated: !!url,
+        wasExisting
+      });
+      
+      // Create course content record in database
+      const contentData = {
+        courseId,
+        title,
+        description: description || '',
+        contentType: 'document',
+        category,
+        fileKey,
+        url,
+        isRequired: isRequired === 'true',
+        status: 'pending',
+        summary: null,
+        error: null,
+        metadata: {
+          fileSize: uploadedFile.size,
+          mimeType: fileMimeType,
+          fileName: fileName,
+          uploadedAt: new Date().toISOString(),
+          wasExisting,
+          uploadedBy: req.user ? (req.user as any).id : null
+        }
+      };
+      
+      // Store in database
+      const content = await storage.createCourseContent(contentData);
+      
+      if (!content) {
+        return res.status(500).json({
+          success: false,
+          message: 'Failed to store content record in database'
+        });
+      }
+      
+      console.log(`✅ Created content record with ID ${content.id}`);
+      
+      // Return success response immediately (summary generation will be triggered manually)
+      return res.status(200).json({
+        success: true,
+        data: content,
+        message: wasExisting 
+          ? 'Document already existed and linked to course' 
+          : 'Document uploaded successfully'
+      });
+      
+    } catch (error) {
+      console.error('Error uploading course content:', error);
+      return res.status(500).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error occurred'
+      });
+    }
+  });
+  
+  // Get course content listing
+  app.get('/api/courses/:courseId/content', async (req: Request, res: Response) => {
+    try {
+      const courseId = parseInt(req.params.courseId);
+      if (isNaN(courseId)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid course ID'
+        });
+      }
+      
+      // Get course content
+      const content = await storage.getCourseContent(courseId);
+      
+      // For each content item with a fileKey, generate a signed URL
+      const contentWithUrls = await Promise.all(
+        content.map(async (item) => {
+          if (item.fileKey) {
+            // File-based content
+            return {
+              ...item,
+              url: item.url // Keep existing URL if it exists
+            };
+          }
+          return item;
+        })
+      );
+      
+      return res.status(200).json(contentWithUrls);
+      
+    } catch (error) {
+      console.error('Error getting course content:', error);
+      return res.status(500).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error occurred'
+      });
+    }
+  });
+  
+  // Generate summary for existing content
+  app.post('/api/courses/:courseId/content/:contentId/summarize', async (req: Request, res: Response) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({
+          success: false,
+          message: 'Not authenticated'
+        });
+      }
+      
+      const courseId = parseInt(req.params.courseId);
+      const contentId = parseInt(req.params.contentId);
+      
+      if (isNaN(courseId) || isNaN(contentId)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid course or content ID'
+        });
+      }
+      
+      // Check content exists and belongs to the course
+      const content = await storage.getCourseContentById(contentId);
+      if (!content) {
+        return res.status(404).json({
+          success: false,
+          message: 'Content not found'
+        });
+      }
+      
+      if (content.courseId !== courseId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Content does not belong to the specified course'
+        });
+      }
+      
+      if (!content.fileKey) {
+        return res.status(400).json({
+          success: false,
+          message: 'Content has no associated file'
+        });
+      }
+      
+      // Update status to processing
+      await storage.updateCourseContent(contentId, {
+        status: 'processing',
+        error: null
+      });
+      
+      // Return response immediately while processing continues in background
+      res.status(202).json({
+        success: true,
+        message: 'Summary generation started',
+        contentId
+      });
+      
+      // Process document in the background
+      setTimeout(async () => {
+        try {
+          console.log(`🔄 Background: Processing document ${contentId}`);
+          const result = await processDocument(contentId);
+          
+          if (result.success) {
+            console.log(`✅ Background: Document ${contentId} processed successfully`);
+          } else {
+            console.error(`❌ Background: Document ${contentId} processing failed:`, result.error);
+          }
+        } catch (error) {
+          console.error(`❌ Background: Error processing document ${contentId}:`, error);
+        }
+      }, 100);
+      
+    } catch (error) {
+      console.error('Error generating summary:', error);
+      return res.status(500).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error occurred'
+      });
+    }
+  });
+}
