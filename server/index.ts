@@ -23,33 +23,22 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Simplified fileUpload configuration to address "Unexpected end of form" errors
-app.use(fileUpload({
-  // Use memory for small files, temp files for larger ones
+// IMPORTANT: We're not using global fileUpload middleware anymore
+// Instead each route that needs file upload will handle it directly
+// This is to avoid the "Unexpected end of form" errors with the middleware
+
+// Keep a reference to fileUpload for routes that might need it directly
+export const fileUploadMiddleware = fileUpload({
   useTempFiles: true,
   tempFileDir: '/tmp/',
-  
-  // Better debugging
   debug: true,
-  
-  // Basic safety features
   safeFileNames: true,
   preserveExtension: true,
-  abortOnLimit: true,
-  createParentPath: true,
-  
-  // Disable features that might cause issues
-  parseNested: false, // This can sometimes cause issues with complex forms
-  
-  // Set unlimited timeout to prevent premature ending
-  uploadTimeout: 0,
-  
-  // Simple limits configuration
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10 MB max per file - reduced from 50MB
-    files: 5, // Limit number of files
+    fileSize: 10 * 1024 * 1024, // 10 MB max
+    files: 1
   }
-}));
+});
 
 // Set up session first
 const sessionSettings: session.SessionOptions = {

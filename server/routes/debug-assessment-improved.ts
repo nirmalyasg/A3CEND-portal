@@ -7,7 +7,36 @@ import { log } from "../vite";
 import fs from "fs";
 import path from "path";
 import util from "util";
+import multer from "multer";
+import { v4 as uuidv4 } from "uuid";
+import { fileUploadMiddleware } from "../index";
 import { uploadFileToS3WithMeta, testS3Connection, testBucketPath, testUpload } from "../utils/s3";
+
+// Create a storage engine for multer
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, '/tmp');
+  },
+  filename: (req, file, cb) => {
+    const uniqueName = `${uuidv4()}-${file.originalname}`;
+    cb(null, uniqueName);
+  }
+});
+
+// Create the multer instance
+const upload = multer({ 
+  storage: storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB max file size
+  },
+  fileFilter: (req, file, cb) => {
+    // Accept only PDF files
+    if (file.mimetype !== 'application/pdf') {
+      return cb(new Error('Only PDF files are allowed'));
+    }
+    cb(null, true);
+  }
+});
 
 /**
  * Debug Routes for testing assessment PDF processing with improved error handling and diagnostics
@@ -217,23 +246,23 @@ function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk
 /**
  * Test the PDF processing pipeline
  * Returns detailed information about the processing steps and chunk analysis
+ * Using multer middleware for reliable file uploads
  */
-router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Response) => {
-  console.log("⚡ Processing PDF for analysis test", {
-    hasFiles: !!req.files,
-    fileKeys: req.files ? Object.keys(req.files) : [],
+router.post("/test-pdf-processing", requireAuth, upload.single('pdfFile'), async (req: Request, res: Response) => {
+  console.log("⚡ Processing PDF for analysis test with multer", {
+    hasFile: !!req.file,
     contentType: req.headers['content-type'],
     contentLength: req.headers['content-length'],
     body: typeof req.body === 'object' ? Object.keys(req.body) : 'No body fields'
   });
 
   try {
-    // Enhanced error handling for missing files
-    if (!req.files || Object.keys(req.files).length === 0) {
-      console.error("🚫 No files were uploaded - express-fileupload middleware may not be configured correctly");
+    // Check if a file was uploaded
+    if (!req.file) {
+      console.error("🚫 No file was uploaded with multer");
       return res.status(400).json({ 
         success: false, 
-        error: "No files were uploaded", 
+        error: "No file was uploaded. Please submit a PDF file with field name 'pdfFile'.", 
         requestHeaders: {
           contentType: req.headers['content-type'],
           contentLength: req.headers['content-length']
@@ -241,70 +270,21 @@ router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Respo
       });
     }
     
-    // Log what fields we received for debugging
-    console.log("📄 Received files:", Object.keys(req.files).map(key => {
-      try {
-        const file = req.files![key];
-        return {
-          fieldName: key,
-          fileName: Array.isArray(file) 
-            ? file[0].name 
-            : file.name,
-          size: Array.isArray(file)
-            ? file[0].size
-            : file.size
-        };
-      } catch (err) {
-        return {
-          fieldName: key,
-          error: `Unable to parse file information: ${err}`
-        };
-      }
-    }));
-    
-    // Special handling for common file field names
-    const pdfFileField = req.files.pdfFile || req.files.file || req.files.document || 
-                        (req.files.files && Array.isArray(req.files.files) ? req.files.files[0] : null);
-    
-    if (!pdfFileField) {
-      console.error("🚫 No PDF file found in upload - received fields:", Object.keys(req.files));
-      return res.status(400).json({ 
-        success: false, 
-        error: "No PDF file found in the upload. Please use the field name 'pdfFile'.",
-        receivedFields: Object.keys(req.files)
-      });
-    }
-    
-    // Set the PDF file for processing, regardless of field name
-    req.files.pdfFile = pdfFileField;
-
     const startTime = Date.now();
     
-    // Get the uploaded file
-    const pdfFile = Array.isArray(req.files.pdfFile) 
-      ? req.files.pdfFile[0] 
-      : req.files.pdfFile;
+    // File was uploaded successfully with multer
+    console.log(`📄 Processing PDF with multer: ${req.file.originalname}, size: ${req.file.size} bytes, path: ${req.file.path}`);
     
-    console.log(`Processing file upload: ${pdfFile.name}, size: ${pdfFile.size} bytes, temp path: ${pdfFile.tempFilePath || 'none'}`);
-    
-    // Convert to Buffer for pdf-parse
+    // Read the file from the file system (multer already saved it)
     let pdfBuffer: Buffer;
-    
-    // Handle both tempFile path and in-memory data options
-    if (pdfFile.tempFilePath && fs.existsSync(pdfFile.tempFilePath)) {
-      // If using temp files (recommended for large files)
-      console.log(`Reading PDF from temp file: ${pdfFile.tempFilePath}`);
-      pdfBuffer = fs.readFileSync(pdfFile.tempFilePath);
-    } else if (Buffer.isBuffer(pdfFile.data)) {
-      // If data is already a Buffer
-      pdfBuffer = pdfFile.data;
-    } else if (typeof pdfFile.data === 'string') {
-      // If data is a string
-      pdfBuffer = Buffer.from(pdfFile.data);
-    } else {
-      return res.status(400).json({ 
-        success: false, 
-        error: "Invalid file data format"
+    try {
+      pdfBuffer = fs.readFileSync(req.file.path);
+      console.log(`Read ${pdfBuffer.length} bytes from ${req.file.path}`);
+    } catch (readError) {
+      console.error("Error reading uploaded file:", readError);
+      return res.status(500).json({
+        success: false,
+        error: `Failed to read uploaded file: ${readError instanceof Error ? readError.message : 'Unknown error'}`
       });
     }
     
@@ -318,7 +298,7 @@ router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Respo
     }
 
     // Extract text from PDF
-    console.log(`Parsing PDF file: ${pdfFile.name}, size: ${pdfBuffer.length} bytes`);
+    console.log(`Parsing PDF file: ${req.file.originalname}, size: ${pdfBuffer.length} bytes`);
     
     let pdfData;
     try {
@@ -366,17 +346,17 @@ router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Respo
         const username = req.user?.username || 'anonymous';
         const documentType = 'assessment';
         
-        console.log(`Uploading file to S3 for user ${username} (ID: ${userId}), filename: ${pdfFile.name}`);
-        console.log(`File details: size=${pdfBuffer.length} bytes, mimetype=${pdfFile.mimetype || 'application/pdf'}`);
+        console.log(`Uploading file to S3 for user ${username} (ID: ${userId}), filename: ${req.file.originalname}`);
+        console.log(`File details: size=${pdfBuffer.length} bytes, mimetype=${req.file.mimetype || 'application/pdf'}`);
         
         // Upload file to S3
         uploadResult = await uploadFileToS3WithMeta(
           pdfBuffer,
-          pdfFile.name,
-          pdfFile.mimetype || 'application/pdf',
+          req.file.originalname,
+          req.file.mimetype || 'application/pdf',
           username,
           userId,
-          pdfFile.name,
+          req.file.originalname,
           documentType
         );
         
@@ -610,23 +590,23 @@ router.get("/test-s3-connection", async (req: Request, res: Response) => {
 /**
  * Test the full PDF analysis pipeline
  * Extracts text, chunks the document, analyzes with AI, and returns insights
+ * Using multer middleware for reliable file uploads
  */
-router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Response) => {
-  console.log("⚡ Starting full PDF analysis test", {
-    hasFiles: !!req.files,
-    fileKeys: req.files ? Object.keys(req.files) : [],
+router.post("/test-pdf-analysis", requireAuth, upload.single('pdfFile'), async (req: Request, res: Response) => {
+  console.log("⚡ Starting full PDF analysis test with multer", {
+    hasFile: !!req.file,
     contentType: req.headers['content-type'],
     contentLength: req.headers['content-length'],
     body: typeof req.body === 'object' ? Object.keys(req.body) : 'No body fields'
   });
   
   try {
-    // Enhanced error handling for missing files
-    if (!req.files || Object.keys(req.files).length === 0) {
-      console.error("🚫 No files were uploaded - express-fileupload middleware may not be configured correctly");
+    // Check if a file was uploaded
+    if (!req.file) {
+      console.error("🚫 No file was uploaded with multer");
       return res.status(400).json({ 
         success: false, 
-        error: "No files were uploaded", 
+        error: "No file was uploaded. Please submit a PDF file with field name 'pdfFile'.", 
         requestHeaders: {
           contentType: req.headers['content-type'],
           contentLength: req.headers['content-length']
@@ -634,68 +614,19 @@ router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Respons
       });
     }
     
-    // Log what fields we received for debugging
-    console.log("📄 Received files for analysis:", Object.keys(req.files).map(key => {
-      try {
-        const file = req.files![key];
-        return {
-          fieldName: key,
-          fileName: Array.isArray(file) 
-            ? file[0].name 
-            : file.name,
-          size: Array.isArray(file)
-            ? file[0].size
-            : file.size
-        };
-      } catch (err) {
-        return {
-          fieldName: key,
-          error: `Unable to parse file information: ${err}`
-        };
-      }
-    }));
+    // File was uploaded successfully with multer
+    console.log(`📄 Processing PDF for analysis with multer: ${req.file.originalname}, size: ${req.file.size} bytes, path: ${req.file.path}`);
     
-    // Special handling for common file field names
-    const pdfFileField = req.files.pdfFile || req.files.file || req.files.document || 
-                        (req.files.files && Array.isArray(req.files.files) ? req.files.files[0] : null);
-    
-    if (!pdfFileField) {
-      console.error("🚫 No PDF file found in upload - received fields:", Object.keys(req.files));
-      return res.status(400).json({ 
-        success: false, 
-        error: "No PDF file found in the upload. Please use the field name 'pdfFile'.",
-        receivedFields: Object.keys(req.files)
-      });
-    }
-    
-    // Set the PDF file for processing, regardless of field name
-    req.files.pdfFile = pdfFileField;
-
-    // Get the uploaded file
-    const pdfFile = Array.isArray(req.files.pdfFile) 
-      ? req.files.pdfFile[0] 
-      : req.files.pdfFile;
-    
-    console.log(`Processing file for full analysis: ${pdfFile.name}, size: ${pdfFile.size} bytes, temp path: ${pdfFile.tempFilePath || 'none'}`);
-    
-    // Convert to Buffer for pdf-parse
+    // Read the file from the file system (multer already saved it)
     let pdfBuffer: Buffer;
-    
-    // Handle both tempFile path and in-memory data options
-    if (pdfFile.tempFilePath && fs.existsSync(pdfFile.tempFilePath)) {
-      // If using temp files (recommended for large files)
-      console.log(`Reading PDF from temp file: ${pdfFile.tempFilePath}`);
-      pdfBuffer = fs.readFileSync(pdfFile.tempFilePath);
-    } else if (Buffer.isBuffer(pdfFile.data)) {
-      // If data is already a Buffer
-      pdfBuffer = pdfFile.data;
-    } else if (typeof pdfFile.data === 'string') {
-      // If data is a string
-      pdfBuffer = Buffer.from(pdfFile.data);
-    } else {
-      return res.status(400).json({ 
-        success: false, 
-        error: "Invalid file data format"
+    try {
+      pdfBuffer = fs.readFileSync(req.file.path);
+      console.log(`Read ${pdfBuffer.length} bytes from ${req.file.path}`);
+    } catch (readError) {
+      console.error("Error reading uploaded file:", readError);
+      return res.status(500).json({
+        success: false,
+        error: `Failed to read uploaded file: ${readError instanceof Error ? readError.message : 'Unknown error'}`
       });
     }
     
@@ -709,7 +640,7 @@ router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Respons
     }
 
     // Extract text from PDF
-    console.log(`Parsing PDF for full analysis: ${pdfFile.name}, size: ${pdfBuffer.length} bytes`);
+    console.log(`Parsing PDF for full analysis: ${req.file.originalname}, size: ${pdfBuffer.length} bytes`);
     
     let pdfData;
     try {
