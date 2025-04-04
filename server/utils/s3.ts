@@ -297,10 +297,15 @@ export async function uploadFileToS3WithMeta(
   }
 
   // Create unique folder structure: uploads/username/documentType/timestamp-filename
-  const userFolder = username.toLowerCase().replace(/[^a-z0-9]/g, '-');
+  // Ensure username exists and sanitize it properly
+  const userFolder = (username || 'anonymous').toLowerCase().replace(/[^a-z0-9]/g, '-');
   const timestamp = Date.now();
   const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, '-');
-  const key = `${BUCKET_PREFIX}/${userFolder}/${documentType}/${timestamp}-${sanitizedFileName}`;
+  
+  // Create a folder structure that includes userId for uniqueness
+  const key = `${BUCKET_PREFIX}/${userFolder}_${userId}/${documentType}/${timestamp}-${sanitizedFileName}`;
+  
+  console.log(`Creating S3 file path: ${key}`);
 
   try {
     console.log('Starting S3 upload:', {

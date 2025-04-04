@@ -7,20 +7,12 @@ import { log } from "../vite";
 import fs from "fs";
 import path from "path";
 import util from "util";
-import fileUpload from "express-fileupload";
 
 /**
  * Debug Routes for testing assessment PDF processing with improved error handling and diagnostics
+ * Note: This router uses the app-level fileUpload middleware configured in server/index.ts
  */
 const router = Router();
-
-// Configure express-fileupload middleware for this router
-router.use(fileUpload({
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB max file size
-  useTempFiles: true,
-  tempFileDir: '/tmp/',
-  debug: true
-}));
 
 /**
  * Preprocessing of PDF text to improve quality for analysis

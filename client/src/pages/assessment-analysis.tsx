@@ -343,7 +343,7 @@ export default function AssessmentAnalysisPage() {
 
   // Process PDF file to extract text
   const handleProcessFile = async () => {
-    console.log('Processing file:', file?.name);
+    console.log('Processing file:', file?.name, file?.size, file?.type);
     if (!file) {
       setProcessingError('Please select a PDF file first');
       return;
@@ -353,23 +353,74 @@ export default function AssessmentAnalysisPage() {
     setProcessingError(null);
     
     try {
+      // First ensure the file is valid
+      if (file.size === 0) {
+        throw new Error('The selected file is empty. Please choose a valid PDF file.');
+      }
+      
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        console.warn('File may not be a PDF:', file.type, file.name);
+        // We'll still try to process it, but show a warning
+        toast({
+          title: "Warning: Not a PDF?",
+          description: "The selected file doesn't appear to be a PDF. Processing may fail.",
+          variant: "destructive"
+        });
+      }
+      
+      // Create form data with the file
       const formData = new FormData();
       formData.append('pdfFile', file);
+      
+      console.log('Uploading file:', {
+        name: file.name,
+        size: file.size,
+        type: file.type
+      });
 
       // Use the improved debug assessment route with proper content-type header
       // Note: DO NOT set Content-Type manually, let the browser set it with the boundary
+      console.log('Sending request to /api/debug-assessment-improved/test-pdf-processing');
       const response = await fetch('/api/debug-assessment-improved/test-pdf-processing', {
         method: 'POST',
         body: formData,
         credentials: 'include',
       });
 
-      const data = await response.json();
+      // Log response status
+      console.log('Response status:', response.status, response.statusText);
+      
+      // Check content type
+      const contentType = response.headers.get('content-type');
+      console.log('Response content type:', contentType);
+      
+      // Try to get response as text first for debugging
+      let responseText = '';
+      try {
+        responseText = await response.text();
+        console.log('Response text (first 100 chars):', responseText.substring(0, 100));
+      } catch (textError) {
+        console.error('Error getting response text:', textError);
+      }
+      
+      // Parse JSON from text
+      let data;
+      try {
+        if (responseText) {
+          data = JSON.parse(responseText);
+        } else {
+          throw new Error('Empty response received from server');
+        }
+      } catch (jsonError) {
+        console.error('Error parsing JSON response:', jsonError);
+        throw new Error(`Server returned invalid JSON: ${responseText.substring(0, 100) || '(empty response)'}...`);
+      }
       
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to process PDF file');
+        throw new Error(data.error || `Failed to process PDF file: ${response.status} ${response.statusText}`);
       }
 
+      console.log('Process results:', data);
       setProcessingResults(data);
       toast({
         title: "Processing Complete",
