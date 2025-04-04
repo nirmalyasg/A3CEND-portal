@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { storage } from "../storage";
-import { uploadFileToS3, getFileContentFromS3, checkUserResumeExists } from "../utils/s3";
+import { uploadFileToS3, uploadFileToS3WithMeta, getFileContentFromS3, checkUserResumeExists } from "../utils/s3";
 import { insertUserDocumentSchema, UserDocument } from "../../shared/schema";
 import { ZodError } from "zod";
 import fileUpload from "express-fileupload";
@@ -93,9 +93,9 @@ router.post("/upload", async (req, res) => {
         throw new Error('File content is empty');
       }
 
-      // Upload to S3 with user-specific folder structure
+      // Upload to S3 with user-specific folder structure and metadata
       console.log("Attempting S3 upload");
-      const { fileKey, url } = await uploadFileToS3(
+      const { fileKey, url } = await uploadFileToS3WithMeta(
         fileBuffer,
         file.name,
         file.mimetype,

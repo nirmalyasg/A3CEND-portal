@@ -114,6 +114,8 @@ export function registerRoutes(app: Express): Server {
     parseNested: true, // Enable parsing of nested objects
     createParentPath: true, // Create parent path if it doesn't exist
     uploadTimeout: 300000, // 5 minute timeout (matching client side)
+    // These additional options are important for handling multipart form data correctly
+    uriDecodeFileNames: true, // Decode file names properly
   }));
 
   // Then configure other middleware

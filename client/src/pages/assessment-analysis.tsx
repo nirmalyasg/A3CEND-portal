@@ -356,7 +356,8 @@ export default function AssessmentAnalysisPage() {
       const formData = new FormData();
       formData.append('pdfFile', file);
 
-      // Use the improved debug assessment route
+      // Use the improved debug assessment route with proper content-type header
+      // Note: DO NOT set Content-Type manually, let the browser set it with the boundary
       const response = await fetch('/api/debug-assessment-improved/test-pdf-processing', {
         method: 'POST',
         body: formData,
@@ -453,6 +454,7 @@ export default function AssessmentAnalysisPage() {
         uploadFormData.append('documentType', 'assessment');
         uploadFormData.append('description', 'Uploaded for analysis');
         
+        // Note: DO NOT set Content-Type header manually, let the browser set it with boundary parameter
         const uploadResponse = await fetch('/api/documents/upload', {
           method: 'POST',
           credentials: 'include',
@@ -484,6 +486,7 @@ export default function AssessmentAnalysisPage() {
       const formData = new FormData();
       formData.append('pdfFile', file);
 
+      // Note: Critical - DO NOT set Content-Type manually, let the browser set it with boundary
       const response = await fetch('/api/debug-assessment-improved/test-pdf-analysis', {
         method: 'POST',
         body: formData,
