@@ -553,17 +553,45 @@ export default function AssessmentAnalysisPage() {
 
       // Store the analysis results
       console.log('Analysis results from API:', data);
-      console.log('Analysis data structure:', {
-        hasData: !!data.data,
-        hasStrengths: !!(data.data?.strengths),
-        hasDevelopmentAreas: !!(data.data?.developmentAreas),
-        hasRecommendations: !!(data.data?.recommendations),
-        hasSummary: !!(data.data?.summary),
+      
+      // More detailed logging to understand exactly what we're receiving
+      console.log('API Response Structure:', {
+        success: data.success,
+        hasDataProperty: !!data.data,
+        topLevelKeys: Object.keys(data),
+        dataKeys: data.data ? Object.keys(data.data) : 'No data property',
+        hasStrengthsInData: data.data?.strengths ? 'Yes' : 'No',
+        hasStrengthsAtTop: data.strengths ? 'Yes' : 'No',
+        hasSummaryInData: data.data?.summary ? 'Yes' : 'No',
+        hasSummaryAtTop: data.summary ? 'Yes' : 'No',
       });
       
-      // The data structure from the API has the actual results inside a .data property
-      // Make sure we correctly set the analysis results using data from the API
-      setAnalysisResults(data.data || data);
+      // Check both possible data structures and determine which to use
+      const resultData = data.data || data;
+      
+      console.log('Using this result data for display:', resultData);
+      
+      // If resultData doesn't have the expected properties, but they exist elsewhere in the structure,
+      // create a properly formatted object
+      let formattedResults = { ...resultData };
+      
+      // Check if we need to construct a proper result object
+      if (!formattedResults.summary && !formattedResults.strengths) {
+        console.log('No summary or strengths found in expected locations, checking alternative locations');
+        
+        // Try to build the object from various possible places
+        formattedResults = {
+          summary: data.summary || data.data?.summary || "No summary available",
+          strengths: data.strengths || data.data?.strengths || [],
+          developmentAreas: data.developmentAreas || data.data?.developmentAreas || [],
+          recommendations: data.recommendations || data.data?.recommendations || []
+        };
+        
+        console.log('Constructed formatted results:', formattedResults);
+      }
+      
+      // Set the analysis results with our properly structured data
+      setAnalysisResults(formattedResults);
       
       toast({
         title: "Analysis Complete",
@@ -951,7 +979,7 @@ export default function AssessmentAnalysisPage() {
                                     Strengths
                                   </h4>
                                   <ul className="text-xs text-muted-foreground ml-5 list-disc">
-                                    {doc.metadata?.assessmentInsights?.strengths?.slice(0, 3).map((strength, i) => (
+                                    {doc.metadata?.assessmentInsights?.strengths?.slice(0, 3).map((strength: string | CompetencyItem, i: number) => (
                                       <li key={i}>
                                         {typeof strength === 'string' ? strength : strength.competency}
                                       </li>
@@ -965,7 +993,7 @@ export default function AssessmentAnalysisPage() {
                                     Development Areas
                                   </h4>
                                   <ul className="text-xs text-muted-foreground ml-5 list-disc">
-                                    {doc.metadata?.assessmentInsights?.developmentAreas?.slice(0, 3).map((area, i) => (
+                                    {doc.metadata?.assessmentInsights?.developmentAreas?.slice(0, 3).map((area: string | CompetencyItem, i: number) => (
                                       <li key={i}>
                                         {typeof area === 'string' ? area : area.competency}
                                       </li>
@@ -1147,7 +1175,7 @@ export default function AssessmentAnalysisPage() {
                     {assessmentsWithInsights.slice(0, 1).map(doc => (
                       <div key={doc.id} className="space-y-2">
                         <ul className="text-sm ml-5 list-disc">
-                          {doc.metadata?.assessmentInsights?.strengths?.slice(0, 5).map((strength, i) => (
+                          {doc.metadata?.assessmentInsights?.strengths?.slice(0, 5).map((strength: string | CompetencyItem, i: number) => (
                             <li key={i}>
                               {typeof strength === 'string' ? strength : strength.competency}
                             </li>
