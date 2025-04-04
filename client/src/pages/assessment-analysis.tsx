@@ -4,9 +4,10 @@ import { useAuth } from "@/hooks/use-auth";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
-  Loader2, ThumbsUp, Award, Lightbulb, Target,
+  Loader2, ThumbsUp, Award, Lightbulb, Target, 
   CheckCircle, AlertCircle, Save, FileSearch, Info as InfoIcon, 
-  FileText, Download, ChevronDown, ChevronUp, Library as LibraryIcon
+  FileText, Download, ChevronDown, ChevronUp, Library as LibraryIcon,
+  Maximize2, ExternalLink
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 // Type definitions for assessment items
 type CompetencyItem = {
@@ -58,7 +60,11 @@ export default function AssessmentAnalysisPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<string>("upload");
   
-  // UI State
+  // UI State for dialog and expanded sections
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedDocumentInsights, setSelectedDocumentInsights] = useState<any>(null);
+  const [selectedDocumentTitle, setSelectedDocumentTitle] = useState<string>("");
+  
   const [isExpanded, setIsExpanded] = useState<{[key: string]: boolean}>({
     summary: true,
     strengths: true,
@@ -612,7 +618,7 @@ export default function AssessmentAnalysisPage() {
   };
 
   // View document insights handler - enhanced to navigate to insights tab and show details
-  const viewDocumentInsights = (docId: number) => {
+  const viewDocumentInsights = (docId: number, showDialog: boolean = false) => {
     console.log(`Viewing insights for document ID: ${docId}`);
     
     // Set the highlighted document ID
@@ -636,23 +642,35 @@ export default function AssessmentAnalysisPage() {
         // Log the insights for debugging
         console.log('Document insights:', foundDoc.metadata?.assessmentInsights);
         
-        // Scroll to the document card after a short delay to ensure tab transition completes
-        setTimeout(() => {
-          const docElement = document.getElementById(`insight-doc-${docId}`);
-          if (docElement) {
-            docElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 100);
+        // Store document insights for the dialog if requested
+        if (showDialog && foundDoc.metadata?.assessmentInsights) {
+          setSelectedDocumentInsights(foundDoc.metadata.assessmentInsights);
+          setSelectedDocumentTitle(foundDoc.title);
+          setIsDialogOpen(true);
+        } else {
+          // Scroll to the document card after a short delay to ensure tab transition completes
+          setTimeout(() => {
+            const docElement = document.getElementById(`insight-doc-${docId}`);
+            if (docElement) {
+              docElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, 100);
 
-        // Show a toast notification
-        toast({
-          title: "Viewing Assessment Insights",
-          description: `Displaying insights for "${foundDoc.title.substring(0, 30)}${foundDoc.title.length > 30 ? '...' : ''}"`,
-        });
+          // Show a toast notification
+          toast({
+            title: "Viewing Assessment Insights",
+            description: `Displaying insights for "${foundDoc.title.substring(0, 30)}${foundDoc.title.length > 30 ? '...' : ''}"`,
+          });
+        }
       } else {
         console.warn(`Document with ID ${docId} not found`);
       }
     }
+  };
+  
+  // Function to open the document insights dialog directly
+  const openInsightsDialog = (docId: number) => {
+    viewDocumentInsights(docId, true);
   };
 
   // Show loading state while documents are loading
@@ -1043,13 +1061,24 @@ export default function AssessmentAnalysisPage() {
                               </div>
                               
                               <div className="flex justify-between pt-2">
-                                <Button 
-                                  variant="outline" 
-                                  size="sm"
-                                  onClick={() => viewDocumentInsights(doc.id)}
-                                >
-                                  View Full Insights
-                                </Button>
+                                <div className="flex gap-2">
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    onClick={() => viewDocumentInsights(doc.id)}
+                                  >
+                                    Navigate to Insights
+                                  </Button>
+                                  
+                                  <Button 
+                                    variant="secondary" 
+                                    size="sm"
+                                    onClick={() => openInsightsDialog(doc.id)}
+                                  >
+                                    <Maximize2 className="h-4 w-4 mr-1" />
+                                    View Full Analysis
+                                  </Button>
+                                </div>
                                 
                                 <a 
                                   href={doc.url} 
@@ -1122,13 +1151,23 @@ export default function AssessmentAnalysisPage() {
                             
                             <div className="flex">
                               {doc.metadata?.assessmentInsights ? (
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm"
-                                  onClick={() => viewDocumentInsights(doc.id)}
-                                >
-                                  View Insights
-                                </Button>
+                                <div className="flex gap-1">
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm"
+                                    onClick={() => viewDocumentInsights(doc.id)}
+                                  >
+                                    View Insights
+                                  </Button>
+                                  <Button 
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => openInsightsDialog(doc.id)}
+                                  >
+                                    <Maximize2 className="h-4 w-4 mr-1" />
+                                    Full Analysis
+                                  </Button>
+                                </div>
                               ) : (
                                 <Button 
                                   variant="ghost" 
@@ -1222,13 +1261,23 @@ export default function AssessmentAnalysisPage() {
                           ))}
                         </ul>
                         
-                        <Button 
-                          variant="link" 
-                          className="px-0 h-auto"
-                          onClick={() => viewDocumentInsights(doc.id)}
-                        >
-                          View all insights
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="link" 
+                            className="px-0 h-auto"
+                            onClick={() => viewDocumentInsights(doc.id)}
+                          >
+                            Navigate to insights
+                          </Button>
+                          <Button 
+                            variant="link" 
+                            className="px-0 h-auto"
+                            onClick={() => openInsightsDialog(doc.id)}
+                          >
+                            <ExternalLink className="h-3 w-3 mr-1" />
+                            Open dialog view
+                          </Button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1238,6 +1287,134 @@ export default function AssessmentAnalysisPage() {
           </div>
         </div>
       </div>
+    
+      {/* Dialog for displaying full insights */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <FileSearch className="h-5 w-5 mr-2 text-primary" />
+              Assessment Insights: {selectedDocumentTitle}
+            </DialogTitle>
+            <DialogDescription>
+              Detailed analysis of your assessment report
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedDocumentInsights && (
+            <div className="space-y-6 my-4">
+              {/* Summary Section */}
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold flex items-center">
+                  <InfoIcon className="h-5 w-5 mr-2 text-primary" />
+                  Summary
+                </h3>
+                <p className="text-sm">
+                  {selectedDocumentInsights.summary}
+                </p>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Strengths Section */}
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold flex items-center">
+                    <ThumbsUp className="h-5 w-5 mr-2 text-green-500" />
+                    Strengths
+                  </h3>
+                  <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                    {selectedDocumentInsights.strengths?.map((strength: string | CompetencyItem, index: number) => (
+                      <li key={index} className="pb-1">
+                        <span className="font-medium">{typeof strength === 'string' ? strength : strength.competency}</span>
+                        {typeof strength !== 'string' && strength.description && (
+                          <p className="text-muted-foreground mt-1">{strength.description}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                
+                {/* Development Areas Section */}
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold flex items-center">
+                    <Target className="h-5 w-5 mr-2 text-blue-500" />
+                    Development Areas
+                  </h3>
+                  <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                    {selectedDocumentInsights.developmentAreas?.map((area: string | CompetencyItem, index: number) => (
+                      <li key={index} className="pb-1">
+                        <span className="font-medium">{typeof area === 'string' ? area : area.competency}</span>
+                        {typeof area !== 'string' && area.description && (
+                          <p className="text-muted-foreground mt-1">{area.description}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              
+              {/* Recommendations Section */}
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold flex items-center">
+                  <Lightbulb className="h-5 w-5 mr-2 text-amber-500" />
+                  Recommendations
+                </h3>
+                <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                  {selectedDocumentInsights.recommendations?.map((rec: string | RecommendationItem, index: number) => (
+                    <li key={index}>
+                      {typeof rec === 'string' ? rec : rec.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              
+              {/* Additional Insights if available */}
+              {selectedDocumentInsights.blindSpots && selectedDocumentInsights.blindSpots.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold flex items-center">
+                    <AlertCircle className="h-5 w-5 mr-2 text-orange-500" />
+                    Blind Spots
+                  </h3>
+                  <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                    {selectedDocumentInsights.blindSpots.map((spot: string | RecommendationItem, index: number) => (
+                      <li key={index}>
+                        {typeof spot === 'string' ? spot : spot.text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              
+              {selectedDocumentInsights.hiddenStrengths && selectedDocumentInsights.hiddenStrengths.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold flex items-center">
+                    <Award className="h-5 w-5 mr-2 text-purple-500" />
+                    Hidden Strengths
+                  </h3>
+                  <ul className="text-sm space-y-2 list-disc list-outside ml-5">
+                    {selectedDocumentInsights.hiddenStrengths.map((strength: string | CompetencyItem, index: number) => (
+                      <li key={index}>
+                        <span className="font-medium">{typeof strength === 'string' ? strength : strength.competency}</span>
+                        {typeof strength !== 'string' && strength.description && (
+                          <p className="text-muted-foreground mt-1">{strength.description}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setIsDialogOpen(false)}
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
