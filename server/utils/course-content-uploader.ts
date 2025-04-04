@@ -15,7 +15,7 @@ const s3Client = new S3Client({
 const s3SigningClient = s3Client;
 
 const BUCKET_NAME = 'a3cendkb';
-const BASE_FOLDER = 'courses';
+const BASE_FOLDER = 'a3cendkb/courses';
 
 /**
  * Uploads a course document to S3 in the appropriate folder structure
