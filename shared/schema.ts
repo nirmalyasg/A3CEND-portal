@@ -666,12 +666,26 @@ export const sessionNotes = pgTable("session_notes", {
   actionAssignee: text("action_assignee"), // Assignee for action items
   actionCompleted: boolean("action_completed").default(false), // Whether the action item is completed
   sessionStructure: jsonb("session_structure").$type<{
+    // Stage 1: Feedback & Goals finalized
     feedback?: string;
     goals?: string;
+    
+    // Stage 2: Goal addressed and Action plan finalized
+    // Plus Stages 3-5: Progress tracking
     previousGoalProgress?: string;
     newGoal?: string;
     actionPlan?: string;
+    
+    // Stage 5 only: Project progress review
     projectReview?: string;
+    
+    // Metadata for tracking
+    stageLabel?: string; // Human-readable label for this stage
+    stageNumber?: number; // Numeric identifier (1-5)
+    sessionCount?: number; // Which session number is this
+    
+    // Any custom fields
+    customFields?: Record<string, any>;
   }>(), // Structured information for coaching session progress
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),

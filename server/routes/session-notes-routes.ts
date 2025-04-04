@@ -23,7 +23,9 @@ export function registerSessionNotesRoutes(app: Express) {
         previousGoalProgress,
         newGoal,
         actionPlan,
-        projectReview
+        projectReview,
+        sessionCount, // Added to track which session number this is
+        customFields   // Any additional custom fields
       } = req.body;
       
       if (!progressStage || progressStage < 1 || progressStage > 5) {
@@ -33,28 +35,78 @@ export function registerSessionNotesRoutes(app: Express) {
         });
       }
       
+      // Validate required fields based on progress stage
+      const validationErrors = [];
+      
+      // Stage 1 requires feedback and goals
+      if (progressStage === 1) {
+        if (!feedback) validationErrors.push("Feedback is required for stage 1");
+        if (!goals) validationErrors.push("Goals are required for stage 1");
+      }
+      
+      // Stage 2 requires a goal and action plan
+      if (progressStage === 2) {
+        if (!newGoal) validationErrors.push("New goal is required for stage 2");
+        if (!actionPlan) validationErrors.push("Action plan is required for stage 2");
+      }
+      
+      // Stages 3-4 require previous goal progress, new goal, and action plan
+      if (progressStage === 3 || progressStage === 4) {
+        if (!previousGoalProgress) validationErrors.push(`Previous goal progress is required for stage ${progressStage}`);
+        if (!newGoal) validationErrors.push(`New goal is required for stage ${progressStage}`);
+        if (!actionPlan) validationErrors.push(`Action plan is required for stage ${progressStage}`);
+      }
+      
+      // Stage 5 requires previous goal progress, new goal, action plan AND project review
+      if (progressStage === 5) {
+        if (!previousGoalProgress) validationErrors.push("Previous goal progress is required for stage 5");
+        if (!newGoal) validationErrors.push("New goal is required for stage 5");
+        if (!actionPlan) validationErrors.push("Action plan is required for stage 5");
+        if (!projectReview) validationErrors.push("Project review is required for stage 5");
+      }
+      
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Validation errors",
+          errors: validationErrors
+        });
+      }
+      
       // Determine the appropriate note type based on the progress stage
       let noteType = 'note';
+      let stageLabel = '';
       
       if (progressStage === 1) {
         // Stage 1: Feedback & Goals finalized
         noteType = 'feedback';
+        stageLabel = 'Feedback & Goals finalized';
       } else if (progressStage === 2) {
         // Stage 2: Goal addressed and Action plan finalized
         noteType = 'goal';
-      } else if (progressStage >= 3 && progressStage <= 5) {
-        // Stages 3-5: Progress of previous goal, new goal and action plan finalized
+        stageLabel = 'Goal addressed and Action plan finalized';
+      } else if (progressStage === 3 || progressStage === 4) {
+        // Stages 3-4: Progress of previous goal, new goal and action plan finalized
         noteType = 'progress';
+        stageLabel = 'Progress of previous goal, new goal and action plan finalized';
+      } else if (progressStage === 5) {
+        // Stage 5: Final progress review
+        noteType = 'review';
+        stageLabel = 'Progress of previous goal, new goal and action plan finalized with Project progress review';
       }
       
-      // Build session structure based on the progress stage
+      // Build session structure based on the progress stage with metadata
       const sessionStructure = {
         feedback: feedback || undefined,
         goals: goals || undefined,
         previousGoalProgress: previousGoalProgress || undefined,
         newGoal: newGoal || undefined,
         actionPlan: actionPlan || undefined,
-        projectReview: progressStage === 5 ? (projectReview || undefined) : undefined
+        projectReview: progressStage === 5 ? (projectReview || undefined) : undefined,
+        stageLabel,
+        stageNumber: progressStage,
+        sessionCount: sessionCount || progressStage, // Default to progressStage if not provided
+        customFields: customFields || undefined
       };
       
       // Create content based on structure
@@ -177,20 +229,56 @@ export function registerSessionNotesRoutes(app: Express) {
         ORDER BY sn.progress_stage, sn.timestamp
       `);
       
-      // Format notes with proper structure and group by progress stage
-      const structuredNotes: {
-        [key: string]: any[];
+      // Define structured notes interface with both numeric keys and metadata
+      interface StructuredNotes {
         1: any[];
         2: any[];
         3: any[];
         4: any[];
         5: any[];
-      } = {
+        stageInfo: {
+          [key: string]: {
+            label: string;
+            description: string;
+            requiredFields: string[];
+          }
+        };
+      }
+      
+      // Format notes with proper structure and group by progress stage with enhanced metadata
+      const structuredNotes: StructuredNotes = {
         1: [], // Feedback & Goals finalized
         2: [], // Goal addressed and Action plan finalized
         3: [], // Progress stage 3
         4: [], // Progress stage 4
-        5: []  // Progress stage 5 with project review
+        5: [], // Progress stage 5 with project review
+        stageInfo: {
+          "1": {
+            label: "Feedback & Goals finalized",
+            description: "Initial coaching session to establish feedback and set goals",
+            requiredFields: ["feedback", "goals"]
+          },
+          "2": {
+            label: "Goal addressed and Action plan finalized",
+            description: "Second session focused on addressing goals and creating an action plan",
+            requiredFields: ["newGoal", "actionPlan"]
+          },
+          "3": {
+            label: "Progress of previous goal, new goal and action plan finalized",
+            description: "Third session to review progress and set new goals",
+            requiredFields: ["previousGoalProgress", "newGoal", "actionPlan"]
+          },
+          "4": {
+            label: "Progress of previous goal, new goal and action plan finalized",
+            description: "Fourth session to review progress and set new goals",
+            requiredFields: ["previousGoalProgress", "newGoal", "actionPlan"]
+          },
+          "5": {
+            label: "Progress of previous goal, new goal and action plan finalized with Project progress review",
+            description: "Final session to review all progress and complete project review",
+            requiredFields: ["previousGoalProgress", "newGoal", "actionPlan", "projectReview"]
+          }
+        }
       };
       
       // Process each note and add to the appropriate progress stage group
