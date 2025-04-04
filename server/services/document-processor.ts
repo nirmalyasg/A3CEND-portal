@@ -138,10 +138,22 @@ export class DocumentProcessor {
           const summaryError = error as Error;
           console.error(`❌ Error generating summary:`, summaryError);
           
-          // If we fail to summarize, still mark as completed
+          // Prepare a user-friendly error message
+          let userMessage = `Summary generation failed: ${summaryError.message || 'Unknown error'}`;
+          
+          // Customize error message for common issues
+          if (summaryError.message?.includes('image-based') || summaryError.message?.includes('no extractable text')) {
+            userMessage = "This document appears to contain image-based content (like scanned pages) without extractable text. Please upload a document with machine-readable text for summarization.";
+          } else if (summaryError.message?.includes('password protected')) {
+            userMessage = "This PDF is password protected. Please remove the password protection and upload again.";
+          } else if (summaryError.message?.includes('File not found in S3')) {
+            userMessage = "The document could not be found in storage. Please try uploading it again.";
+          }
+          
+          // If we fail to summarize, still mark as completed with detailed error
           await storage.updateCourseContent(request.contentId, {
-            status: 'completed',
-            error: `Summary generation failed: ${summaryError.message || 'Unknown error'}`
+            status: 'error',  // Change to error status for clarity
+            error: userMessage
           });
         }
       } else {
@@ -202,29 +214,51 @@ export class DocumentProcessor {
     try {
       console.log(`📥 Extracting text from S3 document: ${fileKey}`);
       
-      // Directly use the file key as provided, which should be the exact path in S3
-      // S3 file keys should never include the bucket name in the key itself
-      
-      // Log the precise file path we're trying to access for debugging purposes
-      console.log(`Accessing S3 document with key: ${fileKey}`);
-      
-      // We want to ensure consistent file key handling
-      // The fileKey should already be in the correct format (without bucket prefix)
-      // But let's add a defensive check just in case
-      const strippedKey = fileKey;
+      // Clean up file key to handle potential issues with bucket name prefixing
+      let cleanKey = fileKey;
       
       // Get bucket name from environment variables
       const bucketName = process.env.S3_BUCKET_NAME || 'a3cendkb';
       
+      // Remove bucket name from key if it's accidentally included
+      if (bucketName && cleanKey.startsWith(bucketName + '/')) {
+        cleanKey = cleanKey.substring(bucketName.length + 1);
+        console.log(`🔄 Corrected file key by removing bucket prefix: ${cleanKey}`);
+      }
+      
+      // Ensure the key doesn't have double slashes
+      cleanKey = cleanKey.replace(/\/+/g, '/');
+      
+      // Make sure we don't have a leading slash
+      cleanKey = cleanKey.replace(/^\//, '');
+      
+      console.log('📄 Accessing S3 document with cleaned key:', {
+        bucket: bucketName,
+        originalKey: fileKey,
+        cleanedKey: cleanKey
+      });
+      
+      // First check if file exists
+      try {
+        const headCommand = new GetObjectCommand({
+          Bucket: bucketName,
+          Key: cleanKey
+        });
+        await s3.send(headCommand);
+        console.log(`✅ Confirmed file exists in S3: ${cleanKey}`);
+      } catch (checkError) {
+        console.error(`❌ File not found in S3. Key: ${cleanKey}`, checkError);
+        throw new Error(`File not found in S3: ${cleanKey}`);
+      }
+      
       const command = new GetObjectCommand({
         Bucket: bucketName,
-        Key: strippedKey
+        Key: cleanKey
       });
       
       console.log('Retrieving document with GetObjectCommand:', {
         bucket: bucketName,
-        originalKey: fileKey,
-        strippedKey
+        key: cleanKey
       });
       
       const response = await s3.send(command);
@@ -234,7 +268,7 @@ export class DocumentProcessor {
       }
       
       // Determine if this is a PDF based on file extension or mime type from response
-      const fileExtensionIsPdf = fileKey.toLowerCase().endsWith('.pdf');
+      const fileExtensionIsPdf = cleanKey.toLowerCase().endsWith('.pdf');
       const mimeType = response.ContentType || '';
       const contentTypeIsPdf = mimeType.toLowerCase().includes('pdf');
       const isPdf = fileExtensionIsPdf || contentTypeIsPdf;
@@ -327,12 +361,43 @@ export class DocumentProcessor {
             pdfData = await pdfParse(buffer);
           }
           
-          if (!pdfData || !pdfData.text) {
-            console.error('PDF parse returned empty or invalid result');
-            throw new Error('PDF parser returned invalid data');
+          if (!pdfData) {
+            console.error('PDF parse returned null result');
+            throw new Error('PDF parser returned null data - the document may be corrupt');
+          }
+          
+          if (!pdfData.text) {
+            console.error('PDF text content is null or undefined');
+            
+            // Log detailed diagnostic info
+            console.log('PDF diagnostic info:', {
+              hasPdfData: !!pdfData,
+              pageCount: pdfData.numpages || 0,
+              info: pdfData.info || {},
+              metadata: pdfData.metadata || {},
+              version: pdfData.version || 'unknown',
+              bufferLength: buffer.length
+            });
+            
+            // This is likely an image-based PDF with no extractable text
+            throw new Error('PDF contains no extractable text - it may be an image scan or password protected');
           }
           
           console.log(`Raw PDF extraction complete. Pages: ${pdfData.numpages}, Text length: ${pdfData.text.length}`);
+          
+          // Check if we extracted a meaningful amount of text
+          if (pdfData.text.length < 50 && pdfData.numpages > 0) {
+            console.warn('PDF extraction yielded very little text despite having pages:', {
+              pages: pdfData.numpages,
+              textLength: pdfData.text.length,
+              textSample: pdfData.text.substring(0, 100)
+            });
+            
+            // This is likely a scanned document with minimal text content
+            if (pdfData.text.length < 20) {
+              throw new Error('PDF appears to be a scanned document with no extractable text content');
+            }
+          }
           
           // Apply multiple cleaning passes to handle different PDF formatting issues
           let cleanedText = pdfData.text;
@@ -371,7 +436,13 @@ export class DocumentProcessor {
             } catch (fallbackError) {
               console.error("All PDF extraction methods failed:", fallbackError);
             }
-            throw new Error("PDF extraction produced insufficient text content");
+            
+            // If we get here, we've tried multiple approaches and failed to extract meaningful text
+            if (pdfData.numpages > 0) {
+              throw new Error("PDF appears to contain image-based content with no extractable text");
+            } else {
+              throw new Error("PDF extraction produced insufficient text content");
+            }
           }
         } catch (pdfError) {
           console.error(`❌ Error parsing PDF:`, pdfError);
