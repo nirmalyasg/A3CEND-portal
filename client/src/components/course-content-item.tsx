@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -28,7 +28,7 @@ interface ContentItemProps {
     url?: string;
     fileKey?: string;
     summary?: string;
-    status?: 'pending' | 'processing' | 'completed' | 'error';
+    status?: string; // Changed from enum to string to fix type issues
     error?: string;
     isRequired: boolean;
     metadata?: {
@@ -44,6 +44,58 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [generating, setGenerating] = useState(false);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const pollCountRef = useRef(0);
+  
+  // Set up polling when a summary is being generated
+  useEffect(() => {
+    // Start polling if the content is in processing state or we triggered generation
+    if (content.status === 'processing' || generating) {
+      // Clear any existing polling
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+      
+      // Reset poll count
+      pollCountRef.current = 0;
+      
+      // Set up polling every 3 seconds
+      pollingIntervalRef.current = setInterval(() => {
+        console.log(`Polling for updates on content ID: ${content.id}, attempt ${pollCountRef.current + 1}`);
+        queryClient.invalidateQueries({ queryKey: [`/api/courses/${content.courseId}/content`] });
+        
+        // Increment poll count
+        pollCountRef.current += 1;
+        
+        // Stop polling after 20 attempts (60 seconds) or if we have a summary or status is completed/error
+        if (pollCountRef.current >= 20 || 
+            content.summary || 
+            content.status === 'completed' || 
+            content.status === 'error') {
+          if (pollingIntervalRef.current) {
+            clearInterval(pollingIntervalRef.current);
+            pollingIntervalRef.current = null;
+          }
+          setGenerating(false);
+        }
+      }, 3000);
+    } else if (pollingIntervalRef.current && !generating) {
+      // If we have content.status and it's not processing, stop polling
+      const isProcessing = content.status === 'processing';
+      if (!isProcessing) {
+        // Clean up polling when not needed
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    }
+    
+    // Clean up on unmount
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, [content.status, content.id, content.summary, generating, queryClient, content.courseId]);
   
   // Mutation for generating summary
   const generateSummaryMutation = useMutation({
@@ -79,11 +131,10 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
         duration: 5000
       });
       
-      // Poll for updates after a short delay
+      // First check is done immediately, others will be handled by the polling useEffect
       setTimeout(() => {
         queryClient.invalidateQueries({ queryKey: [`/api/courses/${content.courseId}/content`] });
-        setGenerating(false);
-      }, 2000);
+      }, 1000);
     },
     onError: (error) => {
       console.error('Summary generation error:', error);
@@ -182,16 +233,23 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
           {/* Display document summary if available, or show a placeholder during processing */}
           {content.summary ? (
             <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
-              <div className="font-medium mb-1">Summary:</div>
+              <div className="font-medium mb-1 flex items-center">
+                <span className="mr-2">Summary</span>
+                <CheckCircle className="h-3 w-3 text-green-500" />
+              </div>
               <p>{content.summary}</p>
             </div>
-          ) : content.status === 'processing' && (
+          ) : (content.status === 'processing' || generating) && (
             <div className="mt-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
               <div className="font-medium mb-1 flex items-center">
                 <span className="mr-2">Summary</span>
-                <Loader2 className="h-3 w-3 animate-spin text-slate-400" />
+                <Loader2 className="h-3 w-3 animate-spin text-blue-500" />
               </div>
-              <p className="text-slate-400 italic">Generating summary, please wait...</p>
+              <p className="text-slate-400 italic">Generating summary, please wait... 
+                <span className="ml-1 text-xs text-blue-500">
+                  (This may take 15-60 seconds for large documents)
+                </span>
+              </p>
             </div>
           )}
           
