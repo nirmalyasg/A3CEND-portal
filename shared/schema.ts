@@ -657,13 +657,22 @@ export const sessionNotes = pgTable("session_notes", {
   sessionId: integer("session_id").notNull().references(() => coachingSessions.id),
   authorId: integer("author_id").notNull().references(() => users.id),
   content: text("content").notNull(),
-  noteType: text("note_type").default('note'), // 'note', 'key_point', or 'action_item'
+  noteType: text("note_type").default('note'), // 'note', 'key_point', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review'
+  progressStage: integer("progress_stage").default(1), // Tracks which stage of the coaching process this note belongs to (1-5)
   timestamp: timestamp("timestamp").defaultNow(),
   isPrivate: boolean("is_private").default(false), // Whether the note is private to the author
   isAction: boolean("is_action").default(false), // Whether the note is an action item
   actionDueDate: timestamp("action_due_date"), // Due date for action items
   actionAssignee: text("action_assignee"), // Assignee for action items
   actionCompleted: boolean("action_completed").default(false), // Whether the action item is completed
+  sessionStructure: jsonb("session_structure").$type<{
+    feedback?: string;
+    goals?: string;
+    previousGoalProgress?: string;
+    newGoal?: string;
+    actionPlan?: string;
+    projectReview?: string;
+  }>(), // Structured information for coaching session progress
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
 });
@@ -1589,13 +1598,22 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
   sessionId: z.number(),
   authorId: z.number(),
   content: z.string().min(1, "Note content cannot be empty"),
-  noteType: z.enum(['note', 'key_point', 'action_item']).default('note'),
+  noteType: z.enum(['note', 'key_point', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review']).default('note'),
+  progressStage: z.number().default(1),
   timestamp: z.coerce.date().default(() => new Date()),
   isPrivate: z.boolean().default(false),
   isAction: z.boolean().default(false),
   actionDueDate: z.coerce.date().optional(),
   actionAssignee: z.string().optional(),
   actionCompleted: z.boolean().default(false),
+  sessionStructure: z.object({
+    feedback: z.string().optional(),
+    goals: z.string().optional(),
+    previousGoalProgress: z.string().optional(),
+    newGoal: z.string().optional(),
+    actionPlan: z.string().optional(),
+    projectReview: z.string().optional(),
+  }).optional(),
 });
 
 export const insertMeetingTranscriptSchema = createInsertSchema(meetingTranscripts).extend({

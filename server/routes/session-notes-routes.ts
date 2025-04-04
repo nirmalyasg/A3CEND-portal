@@ -1,9 +1,245 @@
 import { Express, Request, Response } from "express";
-import { db } from "../db";
+import { db, pool } from "../db";
 import { sessionNotes, users, insertSessionNoteSchema } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 
 export function registerSessionNotesRoutes(app: Express) {
+  
+  // Create structured coaching session notes with specific progress stage
+  app.post("/api/coaching-sessions/:sessionId/structured-notes", async (req: Request, res: Response) => {
+    try {
+      const { sessionId } = req.params;
+      
+      // @ts-ignore - User is added by authentication middleware
+      if (!req.user) {
+        return res.status(401).json({ success: false, message: "Unauthorized" });
+      }
+
+      // Validate request body
+      const { 
+        progressStage,
+        feedback,
+        goals,
+        previousGoalProgress,
+        newGoal,
+        actionPlan,
+        projectReview
+      } = req.body;
+      
+      if (!progressStage || progressStage < 1 || progressStage > 5) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid progress stage. Must be between 1 and 5."
+        });
+      }
+      
+      // Determine the appropriate note type based on the progress stage
+      let noteType = 'note';
+      
+      if (progressStage === 1) {
+        // Stage 1: Feedback & Goals finalized
+        noteType = 'feedback';
+      } else if (progressStage === 2) {
+        // Stage 2: Goal addressed and Action plan finalized
+        noteType = 'goal';
+      } else if (progressStage >= 3 && progressStage <= 5) {
+        // Stages 3-5: Progress of previous goal, new goal and action plan finalized
+        noteType = 'progress';
+      }
+      
+      // Build session structure based on the progress stage
+      const sessionStructure = {
+        feedback: feedback || undefined,
+        goals: goals || undefined,
+        previousGoalProgress: previousGoalProgress || undefined,
+        newGoal: newGoal || undefined,
+        actionPlan: actionPlan || undefined,
+        projectReview: progressStage === 5 ? (projectReview || undefined) : undefined
+      };
+      
+      // Create content based on structure
+      let content = '';
+      
+      if (feedback) content += `**Feedback:**\n${feedback}\n\n`;
+      if (goals) content += `**Goals:**\n${goals}\n\n`;
+      if (previousGoalProgress) content += `**Progress on Previous Goal:**\n${previousGoalProgress}\n\n`;
+      if (newGoal) content += `**New Goal:**\n${newGoal}\n\n`;
+      if (actionPlan) content += `**Action Plan:**\n${actionPlan}\n\n`;
+      if (progressStage === 5 && projectReview) content += `**Project Review:**\n${projectReview}\n\n`;
+      
+      // Trim trailing newlines
+      content = content.trim();
+      
+      // Set up the parameters for the note
+      const sessionIdNum = parseInt(sessionId, 10);
+      const authorId = req.user.id;
+      const timestamp = new Date();
+      
+      // Insert the note using raw SQL
+      const result = await db.execute(sql`
+        INSERT INTO session_notes (
+          session_id, 
+          author_id, 
+          content,
+          note_type, 
+          progress_stage,
+          timestamp, 
+          is_private,
+          session_structure,
+          created_at
+        ) VALUES (
+          ${sessionIdNum}, 
+          ${authorId}, 
+          ${content},
+          ${noteType},
+          ${progressStage},
+          ${timestamp}, 
+          false,
+          ${JSON.stringify(sessionStructure)},
+          NOW()
+        ) 
+        RETURNING 
+          id, 
+          session_id as "sessionId", 
+          author_id as "authorId", 
+          content,
+          note_type as "noteType",
+          progress_stage as "progressStage",
+          timestamp, 
+          is_private as "isPrivate",
+          is_action as "isAction",
+          action_due_date as "actionDueDate",
+          action_assignee as "actionAssignee",
+          action_completed as "actionCompleted",
+          session_structure as "sessionStructure",
+          created_at as "createdAt",
+          updated_at as "updatedAt"
+      `);
+      
+      // Get the newly inserted note from the result
+      const newNote = result.rows.length > 0 ? result.rows[0] : null;
+      
+      if (!newNote) {
+        return res.status(500).json({
+          success: false,
+          message: "Failed to create structured note - no data returned"
+        });
+      }
+
+      // Return the created note
+      return res.status(201).json({
+        success: true,
+        data: newNote
+      });
+    } catch (error) {
+      console.error("Error creating structured session note:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create structured session note",
+        error: (error as Error).message
+      });
+    }
+  });
+  
+  // Get structured notes for a coaching session grouped by progress stage
+  app.get("/api/coaching-sessions/:sessionId/structured-notes", async (req: Request, res: Response) => {
+    try {
+      const { sessionId } = req.params;
+      
+      // @ts-ignore - User is added by authentication middleware
+      if (!req.user) {
+        return res.status(401).json({ success: false, message: "Unauthorized" });
+      }
+
+      // Use raw SQL to get structured notes with session structure
+      const result = await db.execute(sql`
+        SELECT 
+          sn.id,
+          sn.session_id as "sessionId",
+          sn.author_id as "authorId",
+          sn.content,
+          sn.note_type as "noteType",
+          sn.progress_stage as "progressStage",
+          sn.timestamp,
+          sn.is_private as "isPrivate",
+          sn.is_action as "isAction",
+          sn.session_structure as "sessionStructure",
+          sn.created_at as "createdAt",
+          sn.updated_at as "updatedAt",
+          u.id as "author_id",
+          u.display_name as "author_displayName",
+          u.profile_image as "author_profileImage"
+        FROM session_notes sn
+        LEFT JOIN users u ON sn.author_id = u.id
+        WHERE 
+          sn.session_id = ${parseInt(sessionId, 10)} AND
+          sn.progress_stage IS NOT NULL
+        ORDER BY sn.progress_stage, sn.timestamp
+      `);
+      
+      // Format notes with proper structure and group by progress stage
+      const structuredNotes: {
+        [key: string]: any[];
+        1: any[];
+        2: any[];
+        3: any[];
+        4: any[];
+        5: any[];
+      } = {
+        1: [], // Feedback & Goals finalized
+        2: [], // Goal addressed and Action plan finalized
+        3: [], // Progress stage 3
+        4: [], // Progress stage 4
+        5: []  // Progress stage 5 with project review
+      };
+      
+      // Process each note and add to the appropriate progress stage group
+      result.rows.forEach(row => {
+        const stage = row.progressStage || 1;
+        
+        const note = {
+          id: row.id,
+          sessionId: row.sessionId,
+          authorId: row.authorId,
+          content: row.content,
+          noteType: row.noteType || 'note',
+          progressStage: stage,
+          timestamp: row.timestamp,
+          isPrivate: row.isPrivate,
+          isAction: row.isAction,
+          sessionStructure: row.sessionStructure,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          author: {
+            id: row.author_id,
+            displayName: row.author_displayName,
+            profileImage: row.author_profileImage
+          }
+        };
+        
+        // Add to the appropriate group
+        const stageNum = Number(stage);
+        if (stageNum >= 1 && stageNum <= 5) {
+          // Convert to typed index (1-5)
+          const validStage = stageNum as 1 | 2 | 3 | 4 | 5;
+          structuredNotes[validStage].push(note);
+        }
+      });
+
+      // Return the grouped notes
+      return res.json({
+        success: true,
+        data: structuredNotes
+      });
+    } catch (error) {
+      console.error("Error fetching structured session notes:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch structured session notes",
+        error: (error as Error).message
+      });
+    }
+  });
   // Get notes for a specific coaching session
   app.get("/api/coaching-sessions/:sessionId/notes", async (req: Request, res: Response) => {
     try {
@@ -22,8 +258,14 @@ export function registerSessionNotesRoutes(app: Express) {
           sn.author_id as "authorId",
           sn.content,
           sn.note_type as "noteType",
+          sn.progress_stage as "progressStage",
           sn.timestamp,
           sn.is_private as "isPrivate",
+          sn.is_action as "isAction",
+          sn.action_due_date as "actionDueDate",
+          sn.action_assignee as "actionAssignee",
+          sn.action_completed as "actionCompleted",
+          sn.session_structure as "sessionStructure",
           sn.created_at as "createdAt",
           sn.updated_at as "updatedAt",
           u.id as "author_id",
@@ -35,10 +277,10 @@ export function registerSessionNotesRoutes(app: Express) {
         ORDER BY sn.timestamp
       `);
       
-      // Format notes with proper structure - deriving action properties from noteType
+      // Format notes with proper structure
       const notes = result.rows.map(row => {
         // Determine if it's an action based on noteType
-        const isAction = row.noteType === 'action_item';
+        const isAction = row.noteType === 'action_item' || row.isAction;
         
         return {
           id: row.id,
@@ -46,13 +288,14 @@ export function registerSessionNotesRoutes(app: Express) {
           authorId: row.authorId,
           content: row.content,
           noteType: row.noteType || 'note',
+          progressStage: row.progressStage || 1,
           timestamp: row.timestamp,
           isPrivate: row.isPrivate,
           isAction: isAction,
-          // These fields don't exist in DB but are expected by frontend
-          actionDueDate: null,
-          actionAssignee: null,
-          actionCompleted: false,
+          actionDueDate: row.actionDueDate,
+          actionAssignee: row.actionAssignee,
+          actionCompleted: row.actionCompleted || false,
+          sessionStructure: row.sessionStructure,
           createdAt: row.createdAt,
           updatedAt: row.updatedAt,
           author: {
@@ -109,6 +352,8 @@ export function registerSessionNotesRoutes(app: Express) {
       const actionDueDate = validationResult.data.actionDueDate ? new Date(validationResult.data.actionDueDate) : null;
       const actionAssignee = validationResult.data.actionAssignee || null;
       const actionCompleted = validationResult.data.actionCompleted || false;
+      const progressStage = validationResult.data.progressStage || 1;
+      const sessionStructure = validationResult.data.sessionStructure || null;
 
       // Insert the note using raw SQL with only columns that exist in DB
       // If it's an action, set note_type to 'action_item' 
@@ -120,16 +365,28 @@ export function registerSessionNotesRoutes(app: Express) {
           author_id, 
           content,
           note_type, 
+          progress_stage,
           timestamp, 
           is_private,
+          is_action,
+          action_due_date,
+          action_assignee,
+          action_completed,
+          session_structure,
           created_at
         ) VALUES (
           ${sessionIdNum}, 
           ${authorId}, 
           ${content},
           ${finalNoteType},
+          ${progressStage},
           ${timestamp}, 
           ${isPrivate},
+          ${isAction},
+          ${actionDueDate},
+          ${actionAssignee},
+          ${actionCompleted},
+          ${sessionStructure ? JSON.stringify(sessionStructure) : null},
           NOW()
         ) 
         RETURNING 
@@ -138,14 +395,20 @@ export function registerSessionNotesRoutes(app: Express) {
           author_id as "authorId", 
           content,
           note_type as "noteType",
+          progress_stage as "progressStage",
           timestamp, 
           is_private as "isPrivate",
+          is_action as "isAction",
+          action_due_date as "actionDueDate",
+          action_assignee as "actionAssignee",
+          action_completed as "actionCompleted",
+          session_structure as "sessionStructure",
           created_at as "createdAt",
           updated_at as "updatedAt"
       `);
       
       // Get the newly inserted note from the result
-      let newNote = result.rows.length > 0 ? result.rows[0] : null;
+      const newNote = result.rows.length > 0 ? result.rows[0] : null;
       
       if (!newNote) {
         return res.status(500).json({
@@ -153,15 +416,6 @@ export function registerSessionNotesRoutes(app: Express) {
           message: "Failed to create note - no data returned"
         });
       }
-      
-      // Add derived fields that the frontend expects but don't exist in DB
-      newNote = {
-        ...newNote,
-        isAction: newNote.noteType === 'action_item',
-        actionDueDate: null,
-        actionAssignee: null,
-        actionCompleted: false
-      };
 
       // Return the created note
       return res.status(201).json({
@@ -224,7 +478,9 @@ export function registerSessionNotesRoutes(app: Express) {
         isAction,
         actionDueDate,
         actionAssignee,
-        actionCompleted
+        actionCompleted,
+        progressStage,
+        sessionStructure
       } = req.body;
 
       // Build the SET clause for the SQL dynamically based on what fields are provided
@@ -250,17 +506,48 @@ export function registerSessionNotesRoutes(app: Express) {
         index++;
       }
       
-      // Handle action flag by updating note_type accordingly
+      // Handle action flag
       if (isAction !== undefined) {
-        // Update note_type to match action status
+        setClauses.push(`is_action = $${index}`);
+        params.push(isAction);
+        index++;
+        
+        // Also update note_type to match action status
         setClauses.push(`note_type = $${index}`);
         params.push(isAction ? 'action_item' : 'note');
         index++;
       }
       
-      // We don't add clauses for actionDueDate, actionAssignee, actionCompleted
-      // because these columns don't exist in the actual database
-      // The frontend will handle these through the noteType value
+      // Handle the new fields
+      if (actionDueDate !== undefined) {
+        setClauses.push(`action_due_date = $${index}`);
+        params.push(actionDueDate ? new Date(actionDueDate) : null);
+        index++;
+      }
+      
+      if (actionAssignee !== undefined) {
+        setClauses.push(`action_assignee = $${index}`);
+        params.push(actionAssignee);
+        index++;
+      }
+      
+      if (actionCompleted !== undefined) {
+        setClauses.push(`action_completed = $${index}`);
+        params.push(actionCompleted);
+        index++;
+      }
+      
+      if (progressStage !== undefined) {
+        setClauses.push(`progress_stage = $${index}`);
+        params.push(progressStage);
+        index++;
+      }
+      
+      if (sessionStructure !== undefined) {
+        setClauses.push(`session_structure = $${index}`);
+        params.push(JSON.stringify(sessionStructure));
+        index++;
+      }
 
       // If no fields to update were provided, return an error
       if (setClauses.length === 0) {
@@ -282,16 +569,24 @@ export function registerSessionNotesRoutes(app: Express) {
           author_id as "authorId", 
           content,
           note_type as "noteType",
+          progress_stage as "progressStage",
           timestamp, 
           is_private as "isPrivate",
+          is_action as "isAction",
+          action_due_date as "actionDueDate",
+          action_assignee as "actionAssignee",
+          action_completed as "actionCompleted",
+          session_structure as "sessionStructure",
           created_at as "createdAt",
           updated_at as "updatedAt"
       `;
       
       params.push(parseInt(noteId, 10));
       
-      const result = await db.query(query, params);
-      let updatedNote = result.rows.length > 0 ? result.rows[0] : null;
+      // Use a different approach with db.execute and a raw SQL string
+      const rawQuery = sql.raw(query);
+      const result = await db.execute(rawQuery);
+      const updatedNote = result.rows.length > 0 ? result.rows[0] : null;
       
       if (!updatedNote) {
         return res.status(500).json({
@@ -299,15 +594,6 @@ export function registerSessionNotesRoutes(app: Express) {
           message: "Failed to update note"
         });
       }
-      
-      // Add derived fields that the frontend expects but don't exist in DB
-      updatedNote = {
-        ...updatedNote,
-        isAction: updatedNote.noteType === 'action_item',
-        actionDueDate: null,
-        actionAssignee: null,
-        actionCompleted: false
-      };
 
       return res.json({
         success: true,
