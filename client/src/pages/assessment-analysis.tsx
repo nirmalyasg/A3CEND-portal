@@ -617,20 +617,9 @@ export default function AssessmentAnalysisPage() {
     }
   };
 
-  // View document insights handler - enhanced to navigate to insights tab and show details
-  const viewDocumentInsights = (docId: number, showDialog: boolean = false) => {
+  // View document insights handler - now directly opens the insights dialog
+  const viewDocumentInsights = (docId: number) => {
     console.log(`Viewing insights for document ID: ${docId}`);
-    
-    // Set the highlighted document ID
-    setNewInsightId(docId);
-    
-    // Switch to the insights tab to view the document
-    setActiveTab("insights");
-
-    // Create a visual highlight effect and then remove it
-    setTimeout(() => {
-      setNewInsightId(null);
-    }, 3000);
     
     // Find the document and display additional information
     if (Array.isArray(documents)) {
@@ -642,35 +631,35 @@ export default function AssessmentAnalysisPage() {
         // Log the insights for debugging
         console.log('Document insights:', foundDoc.metadata?.assessmentInsights);
         
-        // Store document insights for the dialog if requested
-        if (showDialog && foundDoc.metadata?.assessmentInsights) {
+        // Store document insights for the dialog
+        if (foundDoc.metadata?.assessmentInsights) {
           setSelectedDocumentInsights(foundDoc.metadata.assessmentInsights);
           setSelectedDocumentTitle(foundDoc.title);
           setIsDialogOpen(true);
         } else {
-          // Scroll to the document card after a short delay to ensure tab transition completes
-          setTimeout(() => {
-            const docElement = document.getElementById(`insight-doc-${docId}`);
-            if (docElement) {
-              docElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-          }, 100);
-
-          // Show a toast notification
+          // Show a toast notification if there are no insights
           toast({
-            title: "Viewing Assessment Insights",
-            description: `Displaying insights for "${foundDoc.title.substring(0, 30)}${foundDoc.title.length > 30 ? '...' : ''}"`,
+            title: "No Insights Available",
+            description: "This document doesn't have any analysis insights yet.",
+            variant: "destructive"
           });
         }
       } else {
         console.warn(`Document with ID ${docId} not found`);
+        
+        // Show a toast notification
+        toast({
+          title: "Document Not Found",
+          description: "The requested document could not be found.",
+          variant: "destructive"
+        });
       }
     }
   };
   
-  // Function to open the document insights dialog directly
+  // For backward compatibility, keep the openInsightsDialog function
   const openInsightsDialog = (docId: number) => {
-    viewDocumentInsights(docId, true);
+    viewDocumentInsights(docId);
   };
 
   // Show loading state while documents are loading
@@ -1061,24 +1050,14 @@ export default function AssessmentAnalysisPage() {
                               </div>
                               
                               <div className="flex justify-between pt-2">
-                                <div className="flex gap-2">
-                                  <Button 
-                                    variant="outline" 
-                                    size="sm"
-                                    onClick={() => viewDocumentInsights(doc.id)}
-                                  >
-                                    Navigate to Insights
-                                  </Button>
-                                  
-                                  <Button 
-                                    variant="secondary" 
-                                    size="sm"
-                                    onClick={() => openInsightsDialog(doc.id)}
-                                  >
-                                    <Maximize2 className="h-4 w-4 mr-1" />
-                                    View Full Analysis
-                                  </Button>
-                                </div>
+                                <Button 
+                                  variant="secondary" 
+                                  size="sm"
+                                  onClick={() => openInsightsDialog(doc.id)}
+                                >
+                                  <Maximize2 className="h-4 w-4 mr-1" />
+                                  View Full Analysis
+                                </Button>
                                 
                                 <a 
                                   href={doc.url} 
@@ -1151,23 +1130,14 @@ export default function AssessmentAnalysisPage() {
                             
                             <div className="flex">
                               {doc.metadata?.assessmentInsights ? (
-                                <div className="flex gap-1">
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    onClick={() => viewDocumentInsights(doc.id)}
-                                  >
-                                    View Insights
-                                  </Button>
-                                  <Button 
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => openInsightsDialog(doc.id)}
-                                  >
-                                    <Maximize2 className="h-4 w-4 mr-1" />
-                                    Full Analysis
-                                  </Button>
-                                </div>
+                                <Button 
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => openInsightsDialog(doc.id)}
+                                >
+                                  <Maximize2 className="h-4 w-4 mr-1" />
+                                  View Full Analysis
+                                </Button>
                               ) : (
                                 <Button 
                                   variant="ghost" 
@@ -1261,23 +1231,14 @@ export default function AssessmentAnalysisPage() {
                           ))}
                         </ul>
                         
-                        <div className="flex gap-2">
-                          <Button 
-                            variant="link" 
-                            className="px-0 h-auto"
-                            onClick={() => viewDocumentInsights(doc.id)}
-                          >
-                            Navigate to insights
-                          </Button>
-                          <Button 
-                            variant="link" 
-                            className="px-0 h-auto"
-                            onClick={() => openInsightsDialog(doc.id)}
-                          >
-                            <ExternalLink className="h-3 w-3 mr-1" />
-                            Open dialog view
-                          </Button>
-                        </div>
+                        <Button 
+                          variant="link" 
+                          className="px-0 h-auto"
+                          onClick={() => openInsightsDialog(doc.id)}
+                        >
+                          <Maximize2 className="h-3 w-3 mr-1" />
+                          View Full Analysis
+                        </Button>
                       </div>
                     ))}
                   </div>
