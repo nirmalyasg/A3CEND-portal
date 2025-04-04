@@ -140,17 +140,65 @@ export default function AssessmentAnalysisPage() {
       return;
     }
     
-    // Format the insights for saving
+    // Log the analyzed data for debugging
+    console.log("Saving analysis results:", JSON.stringify(analysisResults).substring(0, 200) + "...");
+    
+    // Make sure we have properly structured data for each array, ensuring they're in the expected format
+    // This handles different possible response formats from OpenAI
+    const ensureArray = (items: any[] | undefined, mapper: (item: any) => any): any[] => {
+      if (!items) return [];
+      if (!Array.isArray(items)) {
+        // If it's an object, try to convert to array
+        if (typeof items === 'object') {
+          return Object.entries(items).map(([key, value]) => mapper({ key, value }));
+        }
+        return [];
+      }
+      return items.map(mapper);
+    };
+    
+    // Format the insights for saving with verification that each field is properly structured
+    const strengths = ensureArray(analysisResults.strengths, (item) => {
+      if (typeof item === 'string') {
+        return { competency: item, description: item };
+      }
+      return {
+        competency: item.competency || item.name || item.key || "Unnamed Strength",
+        description: item.description || (typeof item.value === 'string' ? item.value : JSON.stringify(item.value)) || "No description provided"
+      };
+    });
+    
+    const developmentAreas = ensureArray(analysisResults.developmentAreas, (item) => {
+      if (typeof item === 'string') {
+        return { competency: item, description: item };
+      }
+      return {
+        competency: item.competency || item.name || item.key || "Unnamed Development Area",
+        description: item.description || (typeof item.value === 'string' ? item.value : JSON.stringify(item.value)) || "No description provided"
+      };
+    });
+    
+    const recommendations = ensureArray(analysisResults.recommendations, (item) => {
+      if (typeof item === 'string') {
+        return { text: item };
+      }
+      return {
+        text: item.text || item.recommendation || (typeof item.value === 'string' ? item.value : JSON.stringify(item.value)) || "No recommendation text"
+      };
+    });
+    
+    // Structured insights object for saving
     const insights = {
-      strengths: analysisResults.strengths || [],
-      developmentAreas: analysisResults.developmentAreas || [],
+      strengths,
+      developmentAreas,
       summary: analysisResults.summary || "Assessment analysis complete.",
-      recommendations: analysisResults.recommendations || [],
+      recommendations,
       blindSpots: analysisResults.blindSpots || [],
       hiddenStrengths: analysisResults.hiddenStrengths || [],
       processingMethod: 'improved',
       extractionMethod: 'openai',
       textLength: processingResults?.text?.length || 0,
+      chunkCount: analysisResults.chunkCount || 0,
     };
     
     // Call the mutation to save insights

@@ -515,11 +515,106 @@ Only include sections where you have sufficient information to provide value.
       };
     }
     
+    // Process the parsed result to ensure all arrays are properly structured
+    // First ensure we're working with a real object with a proper type
+    const parsedObject = typeof parsedResult === 'object' && parsedResult !== null 
+      ? parsedResult as Record<string, unknown>
+      : {};
+    
+    const cleanedResult: {
+      summary: string;
+      strengths: Array<{competency: string; description: string}>;
+      developmentAreas: Array<{competency: string; description: string}>;
+      recommendations: Array<{text: string}>;
+      processingMethod?: string;
+      extractionMethod?: string;
+      chunkCount?: number;
+      textLength?: number;
+    } = {
+      summary: typeof parsedObject.summary === 'string' ? parsedObject.summary : "Assessment analysis complete.",
+      strengths: [],
+      developmentAreas: [],
+      recommendations: []
+    };
+    
+    // Ensure strengths is an array of objects
+    if (parsedObject.strengths) {
+      if (Array.isArray(parsedObject.strengths)) {
+        cleanedResult.strengths = parsedObject.strengths.map((item: any) => {
+          // Handle if item is a string
+          if (typeof item === 'string') {
+            return { competency: item, description: item };
+          }
+          // Handle if item is an object but missing fields
+          return {
+            competency: item.competency || item.name || "Unnamed Strength",
+            description: item.description || item.competency || item.name || "No description available"
+          };
+        });
+      } else if (typeof parsedObject.strengths === 'object') {
+        // Handle if strengths is an object with keys
+        cleanedResult.strengths = Object.entries(parsedObject.strengths as Record<string, unknown>).map(([key, value]) => ({
+          competency: key,
+          description: typeof value === 'string' ? value : JSON.stringify(value)
+        }));
+      }
+    }
+    
+    // Ensure developmentAreas is an array of objects
+    if (parsedObject.developmentAreas) {
+      if (Array.isArray(parsedObject.developmentAreas)) {
+        cleanedResult.developmentAreas = parsedObject.developmentAreas.map((item: any) => {
+          // Handle if item is a string
+          if (typeof item === 'string') {
+            return { competency: item, description: item };
+          }
+          // Handle if item is an object but missing fields
+          return {
+            competency: item.competency || item.name || "Unnamed Development Area",
+            description: item.description || item.competency || item.name || "No description available"
+          };
+        });
+      } else if (typeof parsedObject.developmentAreas === 'object') {
+        // Handle if developmentAreas is an object with keys
+        cleanedResult.developmentAreas = Object.entries(parsedObject.developmentAreas as Record<string, unknown>).map(([key, value]) => ({
+          competency: key,
+          description: typeof value === 'string' ? value : JSON.stringify(value)
+        }));
+      }
+    }
+    
+    // Ensure recommendations is an array of objects
+    if (parsedObject.recommendations) {
+      if (Array.isArray(parsedObject.recommendations)) {
+        cleanedResult.recommendations = parsedObject.recommendations.map((item: any) => {
+          // Handle if item is a string
+          if (typeof item === 'string') {
+            return { text: item };
+          }
+          // Handle if item is an object but missing fields
+          return {
+            text: item.text || item.recommendation || "No recommendation text available"
+          };
+        });
+      } else if (typeof parsedObject.recommendations === 'object') {
+        // Handle if recommendations is an object with keys
+        cleanedResult.recommendations = Object.entries(parsedObject.recommendations as Record<string, unknown>).map(([key, value]) => ({
+          text: typeof value === 'string' ? value : JSON.stringify(value)
+        }));
+      }
+    }
+
+    // Include additional meta information
+    cleanedResult.processingMethod = 'improved';
+    cleanedResult.extractionMethod = 'openai';
+    cleanedResult.chunkCount = chunks.length;
+    cleanedResult.textLength = chunks.reduce((acc, chunk) => acc + chunk.text.length, 0);
+    
     // Return combined results
     const processingTime = Date.now() - startTime;
     return {
       success: true,
-      data: parsedResult,
+      data: cleanedResult,
       meta: {
         processingTime: `${processingTime}ms`,
         chunkCount: chunks.length,
