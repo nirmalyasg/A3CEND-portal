@@ -7,6 +7,7 @@ import { log } from "../vite";
 import fs from "fs";
 import path from "path";
 import util from "util";
+import { uploadFileToS3WithMeta, testS3Connection, testBucketPath, testUpload } from "../utils/s3";
 
 /**
  * Debug Routes for testing assessment PDF processing with improved error handling and diagnostics
@@ -181,7 +182,7 @@ function chunkDocument(fullText: string, maxChunkSize: number = 4000): TextChunk
       currentChunk.text += sectionText;
       currentSize += sectionSize;
       // If this section is more important, update the chunk title
-      if (section.importance > currentChunk.importance) {
+      if (currentChunk.importance === undefined || section.importance > currentChunk.importance) {
         currentChunk.sectionTitle = section.title;
         currentChunk.importance = section.importance;
       }
@@ -290,6 +291,37 @@ router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Respo
       textPreview: chunk.text.substring(0, 200) + (chunk.text.length > 200 ? '...' : '')
     }));
     
+    // Upload the file to S3
+    let uploadResult;
+    try {
+      // Get user info from the request for the S3 path
+      const userId = req.user?.id || 1;
+      const username = req.user?.username || 'anonymous';
+      const documentType = 'assessment';
+      
+      console.log(`Uploading file to S3 for user ${username} (ID: ${userId})`);
+      
+      // Upload file to S3
+      uploadResult = await uploadFileToS3WithMeta(
+        pdfBuffer,
+        pdfFile.name,
+        pdfFile.mimetype || 'application/pdf',
+        username,
+        userId,
+        pdfFile.name,
+        documentType
+      );
+      
+      console.log('S3 upload result:', uploadResult);
+      
+      if (!uploadResult) {
+        throw new Error('S3 upload failed - no result returned');
+      }
+    } catch (uploadError) {
+      console.error('Failed to upload file to S3:', uploadError);
+      // Continue with processing - we'll note the error but still return the text analysis
+    }
+    
     // Return detailed processing results
     const processingTime = Date.now() - startTime;
     return res.json({
@@ -299,6 +331,7 @@ router.post("/test-pdf-processing", requireAuth, async (req: Request, res: Respo
       chunkCount: chunks.length,
       processingTime: `${processingTime}ms`,
       textSample: preprocessedText.substring(0, 1000) + (preprocessedText.length > 1000 ? '...' : ''),
+      uploadResult: uploadResult || { error: 'File was not uploaded to S3' },
       chunks: displayChunks
     });
     
@@ -452,10 +485,63 @@ Only include sections where you have sufficient information to provide value.
 }
 
 /**
+ * Test the S3 connection and return diagnostics
+ * This endpoint helps troubleshoot S3 upload/configuration issues
+ */
+router.get("/test-s3-connection", async (req: Request, res: Response) => {
+  console.log("Testing S3 connection and configuration...");
+  
+  try {
+    // First, test the basic S3 connection
+    const connectionResult = await testS3Connection();
+    console.log("S3 connection test result:", connectionResult);
+    
+    // Test bucket path
+    const bucketPathResult = await testBucketPath("Assessment Reports");
+    console.log("Bucket path test result:", bucketPathResult);
+    
+    // Test a simple upload if connection is successful
+    let uploadTestResult = null;
+    if (connectionResult.success) {
+      try {
+        uploadTestResult = await testUpload();
+        console.log("Upload test result:", uploadTestResult);
+      } catch (uploadError) {
+        console.error("Upload test failed:", uploadError);
+        uploadTestResult = { 
+          success: false, 
+          error: uploadError instanceof Error ? uploadError.message : 'Unknown upload error' 
+        };
+      }
+    }
+    
+    // Return all test results
+    return res.json({
+      success: true,
+      connection: connectionResult,
+      bucketPath: bucketPathResult,
+      upload: uploadTestResult,
+      environment: {
+        region: process.env.AWS_REGION || 'eu-north-1',
+        accessKeyConfigured: !!process.env.AWS_ACCESS_KEY_ID,
+        secretKeyConfigured: !!process.env.AWS_SECRET_ACCESS_KEY,
+        bucketName: process.env.S3_BUCKET_NAME || 'a3cendkb'
+      }
+    });
+  } catch (error) {
+    console.error("S3 test failed:", error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error during S3 testing'
+    });
+  }
+});
+
+/**
  * Test the full PDF analysis pipeline
  * Extracts text, chunks the document, analyzes with AI, and returns insights
  */
-router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Response) => {
+router.post("/test-pdf-analysis", async (req: Request, res: Response) => {
   console.log("Starting full PDF analysis test");
   if (!req.files || !req.files.pdfFile) {
     return res.status(400).json({ success: false, error: "No PDF file uploaded" });
@@ -539,4 +625,5 @@ router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Respons
   }
 });
 
+// Export the router for use in the application
 export { router as debugAssessmentImprovedRouter };

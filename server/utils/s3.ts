@@ -17,10 +17,19 @@ const s3ClientConfig = {
   logger: console
 };
 
-// Get clean bucket name without any paths
-const BUCKET_NAME = 'a3cendkb';
+// Get clean bucket name without any paths - removing any trailing slashes or paths
+const BUCKET_NAME = (process.env.S3_BUCKET_NAME || 'a3cendkb').split('/')[0];
 // Define bucket prefix for organizing content
 const BUCKET_PREFIX = 'Assessment Reports';
+
+// Debug the actual configuration being used
+console.log("S3 Configuration Details: ", {
+  region: s3ClientConfig.region,
+  accessKeyIdExists: !!process.env.AWS_ACCESS_KEY_ID,
+  secretKeyExists: !!process.env.AWS_SECRET_ACCESS_KEY,
+  usingBucketName: BUCKET_NAME,
+  bucketPrefix: BUCKET_PREFIX
+});
 
 console.log("S3 Configuration:", {
   region: s3ClientConfig.region,

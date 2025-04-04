@@ -11,9 +11,11 @@ interface AssessmentReportAnalysis {
 
 // Interface for text chunks used in document analysis
 export interface TextChunk {
-  id: number;
   text: string;
   type?: string;
+  position?: number;
+  importance?: number;
+  sectionTitle?: string;
   metadata?: {
     startPosition?: number;
     endPosition?: number;

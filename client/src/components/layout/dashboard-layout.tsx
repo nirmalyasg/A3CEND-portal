@@ -699,4 +699,6 @@ interface DashboardLayoutProps {
   navSections?: NavSection[];
   // Add prop to directly control the active section
   initialActiveSection?: string;
+  // Add activeItem prop for the assessment analysis page
+  activeItem?: string;
 }

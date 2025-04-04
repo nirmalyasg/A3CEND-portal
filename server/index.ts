@@ -13,7 +13,9 @@ import * as elearningRoutes from "./routes/elearning";
 import { calendarRouter } from "./routes/calendar";
 import { emailTestRouter } from "./routes/email-test";
 import { registerCourseContentRoutes } from "./routes/course-content";
+import { Router } from "express";
 import fileUpload from "express-fileupload";
+import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved";
 
 const app = express();
 
@@ -66,6 +68,9 @@ app.use('/api/email', emailTestRouter);
 
 // Register course content routes for document upload and summarization
 registerCourseContentRoutes(app);
+
+// Add debug assessment routes for testing S3 integration and PDF processing
+app.use('/api/debug-assessment-improved', debugAssessmentImprovedRouter);
 
 
 // Debug middleware to log session and auth state
