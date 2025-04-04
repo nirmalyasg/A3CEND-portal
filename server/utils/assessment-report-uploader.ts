@@ -6,21 +6,43 @@ import { generateSignedUrl, uploadFileToS3 } from './s3';
 import { analyzeAssessmentReport } from './openai';
 import axios from 'axios';
 
-// Define simple PDF extraction function
+// Define PDF extraction function using pdf-parse
 async function pdfToText(url: string): Promise<string> {
   try {
-    // For demonstration purposes, this function would typically use a PDF parsing library
-    // like pdf-parse or pdfjs-dist to extract text from a PDF file
+    // Import pdf-parse dynamically to avoid issues
+    const pdfParse = require('pdf-parse');
     
-    // For now, we'll simulate successful text extraction
-    const response = await axios.get(url, { responseType: 'arraybuffer' });
+    console.log(`Attempting to download PDF from: ${url}`);
     
-    // This is a placeholder - in a real implementation, we'd extract text from the PDF
-    // For now, just returning a placeholder message with the URL
-    return `Extracted text from PDF at ${url}. This is placeholder text that would normally be the actual content of the PDF assessment report.`;
+    // Download the PDF file
+    const response = await axios.get(url, { 
+      responseType: 'arraybuffer',
+      headers: {
+        'Accept': 'application/pdf'
+      },
+      maxContentLength: 20 * 1024 * 1024 // 20MB max
+    });
+    
+    if (!response.data) {
+      throw new Error('Empty response when downloading PDF');
+    }
+    
+    console.log(`PDF downloaded, size: ${response.data.byteLength} bytes`);
+    
+    // Parse the PDF
+    const pdfData = await pdfParse(Buffer.from(response.data));
+    
+    // Check if we have text content
+    if (!pdfData.text || pdfData.text.trim().length === 0) {
+      throw new Error('No text content extracted from PDF');
+    }
+    
+    console.log(`PDF text extracted, length: ${pdfData.text.length} characters`);
+    
+    return pdfData.text;
   } catch (error) {
     console.error('Error extracting text from PDF:', error);
-    throw new Error('Failed to extract text from PDF');
+    throw new Error(`Failed to extract text from PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -153,22 +175,37 @@ export async function processAssessmentReport(
   rawText: string;
 }> {
   try {
-    // Download the file or access it from S3
-    // For now, we'll use the presigned URL
+    log('Starting assessment report processing', { fileKey, url });
+    
+    // Verify we have a valid URL
+    if (!url || typeof url !== 'string' || !url.startsWith('http')) {
+      throw new Error(`Invalid URL provided: ${url}`);
+    }
     
     // Extract text from the PDF
+    log('Extracting text from PDF', { url });
     const textContent = await pdfToText(url);
     
-    if (!textContent) {
-      throw new Error('Failed to extract text from assessment report');
+    if (!textContent || textContent.length < 100) {
+      throw new Error('Failed to extract meaningful text from assessment report');
     }
+    
+    log('Text extracted successfully', { textLength: textContent.length });
     
     // Analyze the report content using OpenAI
+    log('Analyzing report content with OpenAI');
     const analysisResults = await analyzeAssessmentReport(textContent);
     
-    if (!analysisResults) {
-      throw new Error('Failed to analyze assessment report');
+    if (!analysisResults || !analysisResults.summary) {
+      throw new Error('Failed to generate analysis from assessment report');
     }
+    
+    log('Analysis completed successfully', { 
+      summaryLength: analysisResults.summary.length,
+      strengthsCount: analysisResults.strengths.length,
+      developmentAreasCount: analysisResults.developmentAreas.length,
+      recommendationsCount: analysisResults.recommendations.length
+    });
     
     return {
       insights: {
@@ -181,6 +218,13 @@ export async function processAssessmentReport(
     };
   } catch (error) {
     log('Error processing assessment report:', error);
-    throw new Error('Failed to process assessment report');
+    console.error('Detailed error processing assessment report:', error);
+    
+    // Provide more detailed error message
+    const errorMessage = error instanceof Error 
+      ? `Failed to process assessment report: ${error.message}`
+      : 'Unknown error processing assessment report';
+      
+    throw new Error(errorMessage);
   }
 }

@@ -33,15 +33,30 @@ router.use(fileUpload({
  */
 router.post("/upload", async (req: Request, res: Response) => {
   try {
+    console.log("Assessment document upload request received", {
+      hasUser: !!req.user,
+      hasFiles: !!req.files,
+      hasFile: req.files && !!req.files.file,
+      contentType: req.headers['content-type'],
+      body: Object.keys(req.body || {})
+    });
+
     if (!req.user) {
       return res.status(401).json({ success: false, message: "Authentication required" });
     }
 
     if (!req.files || !req.files.file) {
+      console.error("No file in the request", { files: req.files });
       return res.status(400).json({ success: false, message: "No file uploaded" });
     }
 
     const file = req.files.file as fileUpload.UploadedFile;
+    console.log("File received:", {
+      name: file.name,
+      size: file.size,
+      mimetype: file.mimetype
+    });
+    
     const title = req.body.title || file.name;
     const description = req.body.description || '';
 
@@ -147,7 +162,24 @@ router.post("/:id/analyze", async (req: Request, res: Response) => {
     }
 
     // Process the document to extract text and analyze
-    const processResult = await processAssessmentReport(document.fileKey, document.url || '');
+    // Ensure we have a valid URL and fileKey before processing
+    if (!document.url) {
+      console.error('Missing URL for document analysis:', document.id);
+      return res.status(400).json({
+        success: false,
+        message: "Document URL is missing, cannot process document"
+      });
+    }
+
+    if (!document.fileKey) {
+      console.error('Missing fileKey for document analysis:', document.id);
+      return res.status(400).json({
+        success: false,
+        message: "Document file key is missing, cannot process document"
+      });
+    }
+    
+    const processResult = await processAssessmentReport(document.fileKey, document.url);
 
     // Update the document with analysis results
     const userDocument = document;

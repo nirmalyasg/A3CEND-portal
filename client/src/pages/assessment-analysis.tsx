@@ -59,13 +59,25 @@ export default function AssessmentAnalysisPage() {
   // Handle file upload mutation
   const uploadMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      return await apiRequest('/api/assessment-documents/upload', {
+      console.log('Sending upload request with FormData:', {
+        keys: Array.from(formData.keys())
+      });
+      
+      // Use fetch directly for FormData uploads to ensure proper handling
+      const response = await fetch('/api/assessment-documents/upload', {
         method: 'POST',
         body: formData,
-        headers: {
-          // No need to set Content-Type with FormData, browser will set it with boundary
-        },
+        // Let the browser handle the content-type with proper boundaries
+        // Do not set 'Content-Type' manually for FormData
+        credentials: 'include' // Include cookies for authentication
       });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to upload file');
+      }
+      
+      return await response.json();
     },
     onSuccess: (data) => {
       toast({
@@ -169,10 +181,35 @@ export default function AssessmentAnalysisPage() {
       return;
     }
     
+    // Check if file type is supported
+    const fileType = file.type.toLowerCase();
+    const isValidType = 
+      fileType.includes('pdf') || 
+      fileType.includes('ppt') || 
+      fileType.includes('word') || 
+      fileType.includes('doc');
+    
+    if (!isValidType) {
+      toast({
+        title: 'Invalid file type',
+        description: 'Please upload a PDF, PowerPoint, or Word document',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
+    // Create form data
     const formData = new FormData();
     formData.append('file', file);
     formData.append('title', title || file.name);
     formData.append('description', description);
+    
+    console.log('Submitting file upload:', {
+      fileName: file.name,
+      fileType: file.type,
+      fileSize: file.size,
+      title: title || file.name
+    });
     
     uploadMutation.mutate(formData);
   };
@@ -241,7 +278,7 @@ export default function AssessmentAnalysisPage() {
                       <Input 
                         id="file"
                         type="file"
-                        accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        accept=".pdf,.doc,.docx,.ppt,.pptx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                         onChange={handleFileChange}
                         className="flex-1"
                       />

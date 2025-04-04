@@ -455,38 +455,58 @@ export async function analyzeAssessmentReport(text: string): Promise<AssessmentR
   try {
     console.log(`Analyzing assessment report text of length ${text.length}...`);
     
+    // Preprocess the text to improve analysis quality
+    const processedText = preprocessPdfText(text);
+    console.log(`Text preprocessed, new length: ${processedText.length} characters`);
+    
+    // Use a more structured prompt for better analysis
     const prompt = `
-      Analyze the following assessment report text and extract key insights:
+      You are analyzing a professional assessment report for an individual. 
+      The following text was extracted from a PDF assessment document.
       
-      ${text.substring(0, 8000)} 
-      ${text.length > 8000 ? '... [text truncated for length]' : ''}
+      Please analyze this content and identify:
+      1. The overall assessment summary - What is the main conclusion about this person's abilities?
+      2. Key strengths - What are this person's main professional strengths?
+      3. Development areas - What are the areas where improvement is needed?
+      4. Specific recommendations - What concrete actions should this person take to improve?
+      
+      Here is the assessment text:
+      ===
+      ${processedText.substring(0, 12000)} 
+      ${processedText.length > 12000 ? '... [text truncated for length]' : ''}
+      ===
       
       Format your response as a JSON object with the following structure:
       {
-        "summary": "Brief summary of the assessment",
-        "strengths": ["Strength 1", "Strength 2", ...],
-        "developmentAreas": ["Development area 1", "Development area 2", ...],
-        "recommendations": ["Recommendation 1", "Recommendation 2", ...]
+        "summary": "Concise summary of the overall assessment (2-3 paragraphs)",
+        "strengths": ["Specific strength 1", "Specific strength 2", ...],
+        "developmentAreas": ["Specific development area 1", "Specific development area 2", ...],
+        "recommendations": ["Specific recommendation 1", "Specific recommendation 2", ...]
       }
       
-      Keep each array limited to 3-5 items focusing on the most important insights.
+      Guidelines:
+      - Be specific and detailed in all sections
+      - Include 3-5 items for each array, focusing on the most meaningful insights
+      - Ensure recommendations are actionable and directly address the development areas
+      - Base all insights strictly on the content provided in the assessment text
     `;
     
+    console.log('Calling OpenAI API for assessment analysis...');
     const response = await openai.chat.completions.create({
-      model: "gpt-4-turbo-preview",
+      model: "gpt-4-turbo-preview", // Using GPT-4 for more accurate analysis
       response_format: { type: "json_object" },
       messages: [
         {
           role: "system",
           content: 
-            "You are an expert assessment analyst. " +
-            "Your task is to extract key insights from assessment reports " +
-            "and provide a structured analysis. Format your response as a JSON object."
+            "You are an expert talent assessment analyst with extensive experience in competency evaluation. " +
+            "Your specialty is extracting meaningful insights from professional assessment reports " +
+            "and providing structured, actionable analysis. You focus on being specific, objective, and constructive."
         },
         { role: "user", content: prompt }
       ],
-      temperature: 0.5,
-      max_tokens: 1000
+      temperature: 0.3, // Lower temperature for more factual responses
+      max_tokens: 1500  // Increased token limit for more detailed analysis
     });
     
     const content = response.choices[0]?.message?.content;
@@ -494,15 +514,34 @@ export async function analyzeAssessmentReport(text: string): Promise<AssessmentR
       throw new Error("No response content received from OpenAI");
     }
     
-    // Parse the JSON response
-    const result = JSON.parse(content) as AssessmentReportAnalysis;
+    console.log('OpenAI analysis received - processing JSON response');
     
-    return {
-      summary: result.summary || "Assessment analysis completed.",
-      strengths: result.strengths || [],
-      developmentAreas: result.developmentAreas || [],
-      recommendations: result.recommendations || []
-    };
+    try {
+      // Parse the JSON response with error handling
+      const result = JSON.parse(content) as AssessmentReportAnalysis;
+      
+      // Validate response structure and provide fallbacks if needed
+      return {
+        summary: result.summary || "Assessment analysis completed successfully.",
+        strengths: Array.isArray(result.strengths) ? result.strengths : [],
+        developmentAreas: Array.isArray(result.developmentAreas) ? result.developmentAreas : [],
+        recommendations: Array.isArray(result.recommendations) ? result.recommendations : []
+      };
+    } catch (parseError) {
+      console.error('Error parsing OpenAI JSON response:', parseError);
+      console.log('Raw response content:', content);
+      
+      // Attempt recovery by extracting sections manually
+      const summaryMatch = content.match(/"summary"\s*:\s*"([^"]+)"/);
+      const summary = summaryMatch ? summaryMatch[1] : "Assessment analysis completed.";
+      
+      return {
+        summary,
+        strengths: [],
+        developmentAreas: [],
+        recommendations: []
+      };
+    }
     
   } catch (errorUnknown) {
     const error = errorUnknown as { message?: string; stack?: string };
@@ -511,9 +550,10 @@ export async function analyzeAssessmentReport(text: string): Promise<AssessmentR
       stack: error.stack || 'No stack trace',
       error: errorUnknown
     });
+    
     // Return a graceful error response
     return {
-      summary: "Unable to analyze assessment report at this time.",
+      summary: "Unable to analyze assessment report at this time due to a technical issue. Please try again later.",
       strengths: [],
       developmentAreas: [],
       recommendations: []
