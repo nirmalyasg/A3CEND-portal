@@ -9,7 +9,7 @@ import { storage } from "../storage";
 
 // S3 client configuration
 const s3ClientConfig = {
-  region: process.env.AWS_REGION || 'eu-north-1', // Updated to match the actual bucket region
+  region: process.env.AWS_REGION || 'eu-north-1', // Stockholm region
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
@@ -20,7 +20,7 @@ const s3ClientConfig = {
 // Get clean bucket name without any paths
 const BUCKET_NAME = 'a3cendkb';
 // Define bucket prefix for organizing content
-const BUCKET_PREFIX = 'content';
+const BUCKET_PREFIX = 'Assessment Reports';
 
 console.log("S3 Configuration:", {
   region: s3ClientConfig.region,
@@ -447,7 +447,7 @@ export async function getFileContentFromS3(fileKey: string): Promise<string | Bu
           // For PDFs, use pdf-parse if requested via file extension or content type
           if (contentType.includes('pdf') || cleanFileKey.toLowerCase().endsWith('.pdf')) {
             // For assessment documents, we'll return the raw buffer for processing in the route handler
-            if (cleanFileKey.includes('/assessment/')) {
+            if (cleanFileKey.includes('Assessment Reports') || cleanFileKey.includes('/assessment/')) {
               console.log('[S3] Returning raw buffer for assessment document processing');
               // For assessment documents, return the buffer directly to let the route handle parsing
               return fullBuffer; 
