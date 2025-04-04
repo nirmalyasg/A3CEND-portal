@@ -400,7 +400,7 @@ export default function AssessmentAnalysisPage() {
         toast({
           title: "Warning: S3 Upload Failed",
           description: "PDF text was successfully extracted, but cloud storage upload failed. You can still analyze this document.",
-          variant: "warning",
+          variant: "destructive",
         });
       }
       
@@ -552,7 +552,18 @@ export default function AssessmentAnalysisPage() {
       }
 
       // Store the analysis results
-      setAnalysisResults(data);
+      console.log('Analysis results from API:', data);
+      console.log('Analysis data structure:', {
+        hasData: !!data.data,
+        hasStrengths: !!(data.data?.strengths),
+        hasDevelopmentAreas: !!(data.data?.developmentAreas),
+        hasRecommendations: !!(data.data?.recommendations),
+        hasSummary: !!(data.data?.summary),
+      });
+      
+      // The data structure from the API has the actual results inside a .data property
+      // Make sure we correctly set the analysis results using data from the API
+      setAnalysisResults(data.data || data);
       
       toast({
         title: "Analysis Complete",
@@ -729,6 +740,27 @@ export default function AssessmentAnalysisPage() {
               </Card>
 
               {/* Analysis Results */}
+              {console.log('Current analysis results state:', 
+                {analysisResults, 
+                 isAnalysisResultsSet: !!analysisResults,
+                 hasSummary: !!(analysisResults?.summary),
+                 hasStrengths: !!(analysisResults?.strengths),
+                 hasDevelopmentAreas: !!(analysisResults?.developmentAreas)}
+              )}
+              {/* Display debug info about the analysis results */}
+              <div className="mb-4 p-4 border border-yellow-200 bg-yellow-50 rounded-md text-xs font-mono">
+                <p className="font-semibold mb-1">Debug Info:</p>
+                <p>Analysis Results Available: {analysisResults ? 'Yes' : 'No'}</p>
+                {analysisResults && (
+                  <>
+                    <p>Has Summary: {analysisResults.summary ? 'Yes' : 'No'}</p>
+                    <p>Has Strengths: {Array.isArray(analysisResults.strengths) ? `Yes (${analysisResults.strengths.length})` : 'No'}</p>
+                    <p>Has Development Areas: {Array.isArray(analysisResults.developmentAreas) ? `Yes (${analysisResults.developmentAreas.length})` : 'No'}</p>
+                    <p>Has Recommendations: {Array.isArray(analysisResults.recommendations) ? `Yes (${analysisResults.recommendations.length})` : 'No'}</p>
+                  </>
+                )}
+              </div>
+              
               {analysisResults && (
                 <Card>
                   <CardHeader>
