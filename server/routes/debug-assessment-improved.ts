@@ -15,19 +15,9 @@ import { uploadFileToS3WithMeta, testS3Connection, testBucketPath, testUpload } 
  */
 const router = Router();
 
-// Add file upload middleware specifically for this router
-import fileUpload from "express-fileupload";
-router.use(fileUpload({
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max file size  
-  useTempFiles: true,
-  tempFileDir: '/tmp/',
-  debug: true,
-  safeFileNames: true,
-  preserveExtension: true,
-  parseNested: true,
-  createParentPath: true,
-  abortOnLimit: true
-}));
+// Note: We rely on the app-level express-fileupload middleware
+// which is configured in server/index.ts
+// Additional middleware at the router level causes conflicts
 
 /**
  * Preprocessing of PDF text to improve quality for analysis
