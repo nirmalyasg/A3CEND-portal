@@ -86,6 +86,9 @@ router.post("/upload", async (req: Request, res: Response) => {
       documentType: 'assessment',
       fileKey: uploadResult.fileKey,
       url: uploadResult.url,
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
       metadata: uploadResult.metadata
     });
 
@@ -144,14 +147,23 @@ router.post("/:id/analyze", async (req: Request, res: Response) => {
     }
 
     // Process the document to extract text and analyze
-    const processResult = await processAssessmentReport(document.fileKey, document.url);
+    const processResult = await processAssessmentReport(document.fileKey, document.url || '');
 
     // Update the document with analysis results
     const userDocument = document;
     const updatedDocument = await storage.updateUserDocument(userDocument.id, {
       metadata: {
         ...userDocument.metadata,
-        assessmentInsights: processResult.insights,
+        fileSize: userDocument.metadata?.fileSize,
+        mimeType: userDocument.metadata?.mimeType,
+        uploadedAt: userDocument.metadata?.uploadedAt || new Date().toISOString(),
+        description: userDocument.metadata?.description,
+        assessmentInsights: {
+          summary: processResult.insights.summary,
+          strengths: processResult.insights.strengths,
+          developmentAreas: processResult.insights.developmentAreas,
+          recommendations: processResult.insights.recommendations
+        },
         analyzedAt: new Date().toISOString()
       }
     });

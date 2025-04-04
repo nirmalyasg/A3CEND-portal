@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { S3Client } from '@aws-sdk/client-s3';
-import { generateSignedUrl as generateS3PresignedUrl, uploadFileToS3 } from './s3';
+import { generateSignedUrl, uploadFileToS3 } from './s3';
 import { analyzeAssessmentReport } from './openai';
 import axios from 'axios';
 
@@ -105,11 +105,15 @@ export async function uploadAssessmentReport(fileInfo: FileInfo): Promise<{
     
     // Upload file to S3 - read file into buffer first
     const fileBuffer = fs.readFileSync(tempPath);
-    // fileBuffer is already a Buffer, so we can pass it directly
-    await uploadFileToS3(BUCKET_NAME, fileKey, fileBuffer);
+    // Ensure we're working with a Buffer and not a string
+    const uploadBuffer = Buffer.isBuffer(fileBuffer) ? fileBuffer : Buffer.from(fileBuffer);
+    // Pass parameters in the correct order as per the function signature:
+    // uploadFileToS3(fileBuffer: Buffer, fileKey: string, contentType: string, makePublic: boolean = false)
+    await uploadFileToS3(uploadBuffer, fileKey, mimeType);
     
     // Generate a URL for accessing the file
-    const url = await generateS3PresignedUrl(BUCKET_NAME, fileKey);
+    // S3 functions expect just the key, not the bucket name
+    const url = await generateSignedUrl(fileKey);
     
     // Return the upload information
     return {

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '../lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
-import { FileText, Upload, Loader2, RefreshCcw, AlertCircle, CheckCircle, ArrowUpCircle } from 'lucide-react';
+import { FileText, Upload, Loader2, RefreshCcw, AlertCircle, CheckCircle, ArrowUpCircle, PieChart } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -51,7 +51,7 @@ export default function AssessmentAnalysisPage() {
   // Fetch user's assessment documents
   const { data: documentsData, isLoading, refetch } = useQuery({
     queryKey: ['/api/assessment-documents'],
-    queryFn: () => apiRequest<{ success: boolean; data: UserDocument[] }>('/api/assessment-documents'),
+    queryFn: () => apiRequest('/api/assessment-documents'),
   });
 
   const documents = documentsData?.data || [];
@@ -59,7 +59,7 @@ export default function AssessmentAnalysisPage() {
   // Handle file upload mutation
   const uploadMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      return await apiRequest<{ success: boolean; data: { document: UserDocument } }>('/api/assessment-documents/upload', {
+      return await apiRequest('/api/assessment-documents/upload', {
         method: 'POST',
         body: formData,
         headers: {
@@ -98,7 +98,7 @@ export default function AssessmentAnalysisPage() {
   // Handle analyze document mutation
   const analyzeMutation = useMutation({
     mutationFn: async (documentId: number) => {
-      return await apiRequest<{ success: boolean; data: any }>(`/api/assessment-documents/${documentId}/analyze`, {
+      return await apiRequest(`/api/assessment-documents/${documentId}/analyze`, {
         method: 'POST',
       });
     },
@@ -313,7 +313,7 @@ export default function AssessmentAnalysisPage() {
                 <div className="flex items-center justify-center p-8">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
-              ) : documents.filter(doc => doc.documentType === 'assessment').length === 0 ? (
+              ) : documents.filter((doc: UserDocument) => doc.documentType === 'assessment').length === 0 ? (
                 <div className="text-center p-8">
                   <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 mb-4">
                     <FileText className="h-6 w-6 text-gray-500" />
@@ -340,9 +340,9 @@ export default function AssessmentAnalysisPage() {
                   )}
                   
                   {documents
-                    .filter(doc => doc.documentType === 'assessment')
-                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-                    .map((doc) => (
+                    .filter((doc: UserDocument) => doc.documentType === 'assessment')
+                    .sort((a: UserDocument, b: UserDocument) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                    .map((doc: UserDocument) => (
                       <Card key={doc.id} className="overflow-hidden border">
                         <CardHeader className="pb-3 bg-gray-50">
                           <div className="flex justify-between items-start">
@@ -400,20 +400,22 @@ export default function AssessmentAnalysisPage() {
                           <CardContent className="pt-4">
                             <div className="space-y-4">
                               <div>
-                                <h4 className="font-medium text-sm text-gray-500 mb-2">Summary</h4>
-                                <p className="text-sm text-gray-700">
+                                <h3 className="font-semibold mb-2">Summary</h3>
+                                <p className="text-gray-700 text-sm">
                                   {doc.metadata.assessmentInsights.summary}
                                 </p>
                               </div>
                               
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <Separator />
+                              
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div>
                                   <h4 className="font-medium text-sm text-gray-500 mb-2 flex items-center">
                                     <span className="inline-block w-3 h-3 bg-green-500 rounded-full mr-2"></span>
                                     Strengths
                                   </h4>
                                   <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
-                                    {doc.metadata.assessmentInsights.strengths.map((strength, idx) => (
+                                    {doc.metadata.assessmentInsights.strengths.map((strength: string, idx: number) => (
                                       <li key={idx}>{strength}</li>
                                     ))}
                                   </ul>
@@ -425,7 +427,7 @@ export default function AssessmentAnalysisPage() {
                                     Development Areas
                                   </h4>
                                   <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
-                                    {doc.metadata.assessmentInsights.developmentAreas.map((area, idx) => (
+                                    {doc.metadata.assessmentInsights.developmentAreas.map((area: string, idx: number) => (
                                       <li key={idx}>{area}</li>
                                     ))}
                                   </ul>
@@ -435,7 +437,7 @@ export default function AssessmentAnalysisPage() {
                               <div>
                                 <h4 className="font-medium text-sm text-gray-500 mb-2">Recommendations</h4>
                                 <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
-                                  {doc.metadata.assessmentInsights.recommendations.map((recommendation, idx) => (
+                                  {doc.metadata.assessmentInsights.recommendations.map((recommendation: string, idx: number) => (
                                     <li key={idx}>{recommendation}</li>
                                   ))}
                                 </ul>
@@ -481,7 +483,7 @@ export default function AssessmentAnalysisPage() {
                 <div className="flex items-center justify-center p-8">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
-              ) : documents.filter(doc => doc.documentType === 'assessment').length === 0 ? (
+              ) : documents.filter((doc: UserDocument) => doc.documentType === 'assessment').length === 0 ? (
                 <div className="text-center p-8">
                   <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 mb-4">
                     <FileText className="h-6 w-6 text-gray-500" />
@@ -508,9 +510,9 @@ export default function AssessmentAnalysisPage() {
                     </thead>
                     <tbody>
                       {documents
-                        .filter(doc => doc.documentType === 'assessment')
-                        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-                        .map((doc) => (
+                        .filter((doc: UserDocument) => doc.documentType === 'assessment')
+                        .sort((a: UserDocument, b: UserDocument) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                        .map((doc: UserDocument) => (
                           <tr key={doc.id} className="bg-white border-b hover:bg-gray-50">
                             <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
                               {doc.title}
