@@ -1,5 +1,5 @@
 import { Express, Request, Response } from 'express';
-import { uploadCourseDocument } from '../utils/course-content-uploader';
+import { uploadCourseDocument, generateSignedUrl } from '../utils/course-content-uploader';
 import { processDocument } from '../utils/document-processor';
 import { storage } from '../storage';
 import fs from 'fs';
@@ -269,6 +269,64 @@ export function registerCourseContentRoutes(app: Express) {
       
     } catch (error) {
       console.error('Error generating summary:', error);
+      return res.status(500).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error occurred'
+      });
+    }
+  });
+  
+  // Download content file
+  app.get('/api/content/:contentId/download', async (req: Request, res: Response) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({
+          success: false,
+          message: 'Not authenticated'
+        });
+      }
+      
+      const contentId = parseInt(req.params.contentId);
+      
+      if (isNaN(contentId)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid content ID'
+        });
+      }
+      
+      // Get content details
+      const content = await storage.getCourseContentById(contentId);
+      if (!content) {
+        return res.status(404).json({
+          success: false,
+          message: 'Content not found'
+        });
+      }
+      
+      if (!content.fileKey) {
+        return res.status(400).json({
+          success: false,
+          message: 'Content has no associated file'
+        });
+      }
+      
+      try {
+        // Generate a signed URL for the file
+        const contentType = content.metadata?.mimeType || 'application/octet-stream';
+        const url = await generateSignedUrl(content.fileKey, contentType);
+        
+        // Redirect to the signed URL
+        return res.redirect(url);
+      } catch (error) {
+        console.error(`Error generating signed URL for content ${contentId}:`, error);
+        return res.status(500).json({
+          success: false,
+          message: 'Failed to generate access URL for this content'
+        });
+      }
+    } catch (error) {
+      console.error('Error downloading content file:', error);
       return res.status(500).json({
         success: false,
         message: error instanceof Error ? error.message : 'Unknown error occurred'

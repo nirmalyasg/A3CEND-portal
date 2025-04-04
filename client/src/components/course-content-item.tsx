@@ -216,7 +216,7 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
               </a>
             ) : content.fileKey && (
               <a
-                href={`/api/content/${content.fileKey}`}
+                href={`/api/content/${content.id}/download`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center text-sm text-blue-600 hover:text-blue-800"

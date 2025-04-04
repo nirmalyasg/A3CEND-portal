@@ -11,6 +11,9 @@ const s3Client = new S3Client({
   }
 });
 
+// Type-compatible client for getSignedUrl
+const s3SigningClient = s3Client;
+
 const BUCKET_NAME = 'a3cendkb';
 const BASE_FOLDER = 'courses';
 
@@ -105,7 +108,7 @@ export async function generateSignedUrl(fileKey: string, contentType?: string): 
     });
     
     // Generate a signed URL that expires in 24 hours
-    const url = await getSignedUrl(s3Client, command, { expiresIn: 86400 });
+    const url = await getSignedUrl(s3Client as any, command, { expiresIn: 86400 });
     return url;
   } catch (error) {
     console.error(`Error generating signed URL for ${fileKey}:`, error);
@@ -118,12 +121,59 @@ export async function generateSignedUrl(fileKey: string, contentType?: string): 
  * Used for deduplication
  */
 async function checkForExistingFile(fileHash: string, folderPrefix: string): Promise<string | null> {
-  // This is a simplified version. In a real implementation, you would:
-  // 1. List objects in the folder
-  // 2. For each object, get its metadata and check the md5-hash
-  // 3. If a match is found, return the key
-  
-  // For now, we'll assume no duplicates - each upload creates a new file
-  // A real implementation would use S3's list objects and check metadata
-  return null;
+  try {
+    console.log(`🔍 Checking for existing file with hash ${fileHash} in ${folderPrefix}`);
+    
+    // Import S3 list objects command
+    const { ListObjectsV2Command, GetObjectCommand } = await import('@aws-sdk/client-s3');
+    
+    // First list all objects in the specified folder prefix
+    const listCommand = new ListObjectsV2Command({
+      Bucket: BUCKET_NAME,
+      Prefix: folderPrefix,
+      MaxKeys: 1000 // Adjust based on expected folder size
+    });
+    
+    console.log(`📋 Listing objects in ${BUCKET_NAME}/${folderPrefix}`);
+    const listedObjects = await s3Client.send(listCommand);
+    
+    if (!listedObjects.Contents || listedObjects.Contents.length === 0) {
+      console.log(`📭 No objects found in ${folderPrefix}`);
+      return null;
+    }
+    
+    console.log(`📦 Found ${listedObjects.Contents.length} objects in folder`);
+    
+    // Check each object's metadata for the hash
+    for (const obj of listedObjects.Contents) {
+      if (!obj.Key) continue;
+      
+      try {
+        const getObjectCommand = new GetObjectCommand({
+          Bucket: BUCKET_NAME,
+          Key: obj.Key
+        });
+        
+        const objectData = await s3Client.send(getObjectCommand);
+        const objectMetadata = objectData.Metadata;
+        
+        if (objectMetadata && objectMetadata['md5-hash'] === fileHash) {
+          console.log(`✅ Found existing file with matching hash: ${obj.Key}`);
+          return obj.Key;
+        }
+      } catch (objError) {
+        console.error(`⚠️ Error checking object ${obj.Key}:`, objError);
+        // Continue checking other objects
+      }
+    }
+    
+    console.log(`❌ No matching file found for hash ${fileHash}`);
+    return null;
+  } catch (error) {
+    console.error('Error checking for existing file:', error);
+    // If there's an error in the deduplication process, we'll just return null
+    // and let the upload proceed rather than causing the whole upload to fail
+    console.log('Continuing with upload despite deduplication check error');
+    return null;
+  }
 }
