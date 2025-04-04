@@ -541,7 +541,7 @@ router.get("/test-s3-connection", async (req: Request, res: Response) => {
  * Test the full PDF analysis pipeline
  * Extracts text, chunks the document, analyzes with AI, and returns insights
  */
-router.post("/test-pdf-analysis", async (req: Request, res: Response) => {
+router.post("/test-pdf-analysis", requireAuth, async (req: Request, res: Response) => {
   console.log("Starting full PDF analysis test");
   if (!req.files || !req.files.pdfFile) {
     return res.status(400).json({ success: false, error: "No PDF file uploaded" });
