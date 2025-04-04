@@ -82,14 +82,21 @@ export async function testS3Connection() {
 export async function checkFileExistsInS3(fileKey: string): Promise<boolean> {
   try {
     console.log('Checking if file exists in S3:', fileKey);
+    
+    // Remove bucket name from key if it's accidentally included
+    let cleanKey = fileKey;
+    if (BUCKET_NAME && cleanKey.startsWith(BUCKET_NAME + '/')) {
+      cleanKey = cleanKey.substring(BUCKET_NAME.length + 1);
+      console.log('Removed bucket name from key:', cleanKey);
+    }
 
     const command = new HeadObjectCommand({
       Bucket: BUCKET_NAME,
-      Key: fileKey,
+      Key: cleanKey,
     });
 
     await s3Client.send(command);
-    console.log('File exists in S3:', fileKey);
+    console.log('File exists in S3:', cleanKey);
     return true;
   } catch (error) {
     console.log('File does not exist in S3:', fileKey);
@@ -126,20 +133,27 @@ export async function generateSignedUrl(key: string, contentType?: string): Prom
       // For other content, return a generic placeholder
       return `https://placehold.co/800x400/png?text=${encodeURIComponent('Content')}`;
     }
+    
+    // Remove bucket name from key if it's accidentally included
+    let cleanKey = key;
+    if (BUCKET_NAME && cleanKey.startsWith(BUCKET_NAME + '/')) {
+      cleanKey = cleanKey.substring(BUCKET_NAME.length + 1);
+      console.log('Removed bucket name from key for URL generation:', cleanKey);
+    }
 
     console.log('Generating signed URL for:', {
       bucket: BUCKET_NAME,
-      key,
+      key: cleanKey,
       contentType
     });
 
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
-      Key: key,
+      Key: cleanKey,
       ResponseContentType: contentType,
       ResponseContentDisposition: contentType?.toLowerCase().includes('pdf')
-        ? `inline; filename="${key.split('/').pop()}"`
-        : `attachment; filename="${key.split('/').pop()}"`
+        ? `inline; filename="${cleanKey.split('/').pop()}"`
+        : `attachment; filename="${cleanKey.split('/').pop()}"`
     });
 
     try {
@@ -779,7 +793,8 @@ export async function uploadCourseContent(
     let key;
     let existingFile = null;
 
-    // Create the proper path structure: a3cendkb/courses/<title of the course>
+    // Create the proper path structure: courses/<title of the course>
+    // Note: Never include the bucket name in the path to avoid double prefixing
     const coursePath = `courses/${sanitizedCourseName}`;
     
     // Check if the course folder exists, if not create it

@@ -2632,42 +2632,13 @@ export function registerRoutes(app: Express): Server {
 
         console.log('Debug - Upload successful:', uploadedContent);
 
-        // Start automatic document processing if file is eligible for summarization
-        console.log(`🔄 Initiating automatic document processing for content ${uploadedContent.id}`);
+        // No automatic document processing - wait for manual summarize button click
+        console.log(`✅ Content uploaded without automatic summarization: ${uploadedContent.id}`);
         
-        // Dynamically import document processor
-        const { DocumentProcessor } = await import('./services/document-processor');
-        const documentProcessor = new DocumentProcessor();
-        
-        // Start background processing
-        setTimeout(async () => {
-          try {
-            console.log(`🔄 Background: Processing document ${uploadedContent.id}`);
-            
-            // Create a processing request with all required information
-            const processingRequest = {
-              fileKey: uploadedContent.fileKey,
-              contentId: uploadedContent.id,
-              courseId: uploadedContent.courseId,
-              title: uploadedContent.title,
-              contentType: uploadedContent.contentType,
-              metadata: uploadedContent.metadata
-            };
-            
-            console.log('Processing request:', processingRequest);
-            
-            // Process the document
-            await documentProcessor.processDocument(processingRequest);
-            console.log(`✅ Background processing completed for document ${uploadedContent.id}`);
-          } catch (processingError) {
-            console.error(`❌ Error during automatic document processing:`, processingError);
-          }
-        }, 100);  // Small delay to ensure response is sent first
-
         return res.status(200).json({
           success: true,
           data: uploadedContent,
-          message: "Content uploaded successfully. Document processing started in the background."
+          message: "Content uploaded successfully. Click the 'Generate Summary' button to process the document."
         });
 
       } catch (uploadError) {
