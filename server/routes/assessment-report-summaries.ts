@@ -1,71 +1,53 @@
 import { Router, Request, Response } from "express";
-import { pool } from "../db";
-import { requireAuth } from "../middleware/auth";
+import { db } from "../db";
+import { sql } from "drizzle-orm";
 
 export const assessmentReportSummariesRouter = Router();
 
-// Apply authentication middleware
-assessmentReportSummariesRouter.use(requireAuth);
-
-// GET /api/assessment-report-summaries/:userId
-// Gets assessment reports summaries for a specific user
+// Get assessment report summaries for a given user
 assessmentReportSummariesRouter.get("/:userId", async (req: Request, res: Response) => {
-  const userId = parseInt(req.params.userId);
-  
-  // Ensure the requesting user is accessing their own data or is an admin
-  if (req.user?.id !== userId && !req.user?.isAdmin) {
-    return res.status(403).json({
-      success: false,
-      error: "Unauthorized to access this user's assessment report summaries",
-    });
-  }
-
   try {
-    // Query to get assessment reports for the user
-    const result = await pool.query(
-      `SELECT 
-        ar.id, 
-        ar.assessment_assignment_id, 
-        ar.report_data->>'summary' as summary,
-        ar.report_url,
-        ar.generated_at,
-        a.assessment_id,
-        ast.name as assessment_name
-      FROM 
-        assessment_reports ar
-      JOIN 
-        assessment_assignments aa ON ar.assessment_assignment_id = aa.id
-      JOIN 
-        assessments a ON aa.assessment_id = a.id
-      JOIN
-        assessment_types ast ON a.type_id = ast.id
-      WHERE 
-        aa.assigned_to_user_id = $1
-      ORDER BY 
-        ar.generated_at DESC`,
-      [userId]
-    );
+    // Ensure user is authenticated
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "You must be logged in to access assessment report summaries",
+      });
+    }
 
-    // Format the results
-    const reports = result.rows.map(row => ({
-      id: row.id,
-      assessmentId: row.assessment_id,
-      assessmentName: row.assessment_name,
-      assessmentAssignmentId: row.assessment_assignment_id,
-      reportUrl: row.report_url,
-      summary: row.summary ? JSON.parse(row.summary) : null,
-      generatedAt: row.generated_at,
-    }));
+    console.log(`[Auth] Checking authentication for path: ${req.path}`);
+    console.log(`[Auth] User authenticated successfully: ${req.user.id} (${req.user.username})`);
 
-    return res.json({
+    const userId = parseInt(req.params.userId, 10);
+
+    // Get assessment report summaries from database
+    // Join with assessment_assignments to get the assessment_id
+    const result = await db.execute(sql`
+      SELECT 
+        ar.id,
+        aa.assessment_id as "assessmentId",
+        a.title as "assessmentName",
+        ar.assessment_assignment_id as "assessmentAssignmentId",
+        ar.report_url as "reportUrl",
+        ar.report_data->'summary' as summary,
+        ar.generated_at as "generatedAt"
+      FROM assessment_reports ar
+      JOIN assessment_assignments aa ON ar.assessment_assignment_id = aa.id
+      JOIN assessments a ON aa.assessment_id = a.id
+      WHERE aa.assigned_to_user_id = ${userId}
+      ORDER BY ar.generated_at DESC
+    `);
+
+    return res.status(200).json({
       success: true,
-      data: reports,
+      data: result.rows || []
     });
+
   } catch (error) {
     console.error("Error fetching assessment report summaries:", error);
     return res.status(500).json({
       success: false,
-      error: "Failed to fetch assessment report summaries",
+      error: error instanceof Error ? error.message : "An unknown error occurred"
     });
   }
 });
