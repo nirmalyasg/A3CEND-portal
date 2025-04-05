@@ -22,6 +22,7 @@ import {
   Menu,
   ImageOff,
   Calendar,
+  CalendarDays,
   CalendarPlus,
   ChevronDown,
   ChevronRight,
@@ -158,7 +159,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
       { to: "/coach-dashboard?tab=dashboard", label: "Coach Dashboard", icon: Home, coach: true },
       { to: "/coach-dashboard?tab=sessions", label: "My Coach Sessions", icon: Calendar, coach: true },
       { to: "/coach-dashboard?tab=notes", label: "Coaching Notes", icon: CheckSquare, coach: true },
-      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: CalendarDays, coach: true },
+      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: Calendar, coach: true },
       { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
     ]
   };

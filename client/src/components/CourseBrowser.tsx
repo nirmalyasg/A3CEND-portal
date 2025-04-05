@@ -65,6 +65,7 @@ export default function CourseBrowser({ onSelectResource, buttonLabel = "Browse 
   const [selectedCourse, setSelectedCourse] = useState<number | null>(null);
   
   // Fetch all courses - always fetch to ensure data is available when dialog opens
+  // For coaches, this API will return all courses as implemented in the backend
   const { data: coursesData, isLoading: loadingCourses } = useQuery<{ success: boolean, data: Course[] }>({
     queryKey: ['/api/courses'],
   });
@@ -81,9 +82,6 @@ export default function CourseBrowser({ onSelectResource, buttonLabel = "Browse 
   const courseContent = Array.isArray(courseContentData) 
     ? courseContentData 
     : (courseContentData?.data || []);
-    
-  console.log("Course content data:", courseContentData);
-  console.log("Processed course content:", courseContent);
   
   // Filter courses based on search query
   const filteredCourses = courses.filter(course => 

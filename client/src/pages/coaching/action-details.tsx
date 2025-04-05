@@ -453,12 +453,12 @@ export default function ActionDetailsPage() {
                             <CardHeader className="pb-2">
                               <CardTitle className="text-lg">Add Additional Resources</CardTitle>
                               <CardDescription>
-                                Add guidance and learning resources for this action item
+                                Add helpful resources, guidance, and context for this action item
                               </CardDescription>
                             </CardHeader>
                             <CardContent className="p-4 space-y-4">
                               <Textarea 
-                                placeholder="Add notes, context, or additional guidance for this action item..."
+                                placeholder="Add helpful resources, guidance, or context for this action item..."
                                 value={additionalContent}
                                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setAdditionalContent(e.target.value)}
                                 className="min-h-[120px] resize-none"
@@ -466,7 +466,7 @@ export default function ActionDetailsPage() {
                               
                               {/* Add resource browser */}
                               <div className="bg-slate-50 p-3 rounded-lg border">
-                                <div className="text-sm font-medium mb-2">Add Learning Resources</div>
+                                <div className="text-sm font-medium mb-2">Learning Resources</div>
                                 <div className="flex items-center gap-2">
                                   <CourseBrowser 
                                     buttonLabel="Browse Content"
@@ -476,6 +476,7 @@ export default function ActionDetailsPage() {
                                       
                                       // Add the resource information to the content
                                       // For YouTube videos, ensure we're storing both link and embedded display
+                                      // Format varies based on content type to ensure proper rendering
                                       const resourceInfo = isYouTubeVideo
                                         ? `\n\nResource: ${resource.title}\nFrom: ${resource.courseName}\nURL: ${resource.url}\nType: video`
                                         : `\n\nResource: ${resource.title}\nFrom: ${resource.courseName}\nURL: ${resource.url}`;
@@ -512,7 +513,7 @@ export default function ActionDetailsPage() {
                                     }
                                     addContentMutation.mutate({
                                       id: action.id,
-                                      additionalContent: `\n\n[Additional guidance from coach (${format(new Date(), 'MMM d, yyyy')})]\n${additionalContent}`
+                                      additionalContent: `\n\n[Additional resources from coach (${format(new Date(), 'MMM d, yyyy')})]\n${additionalContent}`
                                     });
                                   }}
                                   disabled={addContentMutation.isPending}
@@ -523,7 +524,7 @@ export default function ActionDetailsPage() {
                                       Saving...
                                     </>
                                   ) : (
-                                    "Add Resources"
+                                    "Save Resources"
                                   )}
                                 </Button>
                               </div>
@@ -536,7 +537,7 @@ export default function ActionDetailsPage() {
                             onClick={() => setShowAddContentForm(true)}
                           >
                             <FilePlus className="h-4 w-4 mr-2" />
-                            Add Additional Resources
+                            Add Resources & Guidance
                           </Button>
                         )}
                       </>
