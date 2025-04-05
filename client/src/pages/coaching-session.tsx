@@ -10,7 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Loader2, Save, Video, ArrowLeft, Copy, FileText, Lightbulb,
   Calendar as CalendarIcon, Clock, Maximize2, FileEdit, X,
-  ExternalLink, ClipboardList, FileCheck, BookOpen
+  ExternalLink, ClipboardList, FileCheck, BookOpen, ChevronDown,
+  CheckSquare
 } from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,6 +26,12 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 import { Link } from "react-router-dom";
 import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
 import JitsiMeeting from "@/components/JitsiMeeting";
@@ -729,6 +736,7 @@ export default function CoachingSessionPage() {
   const [showNotesPanel, setShowNotesPanel] = useState(false);
   const [showActionsPanel, setShowActionsPanel] = useState(false);
   const [showStructuredNotesPanel, setShowStructuredNotesPanel] = useState(false);
+  const [showNoteOptionsMenu, setShowNoteOptionsMenu] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'action_items'>('all');
 
   // Query to fetch the coaching session
@@ -916,6 +924,18 @@ export default function CoachingSessionPage() {
                   </h3>
                   <div className="flex items-center gap-2">
                     <Button 
+                      onClick={() => {
+                        // Toggle menu or directly open notes panel
+                        setShowNotesPanel(true);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center gap-1"
+                    >
+                      <FileEdit className="h-4 w-4 mr-1" />
+                      Take Notes
+                    </Button>
+                    <Button 
                       variant="destructive" 
                       size="sm" 
                       onClick={() => {
@@ -956,6 +976,18 @@ export default function CoachingSessionPage() {
                   </h3>
                   <div className="flex items-center gap-2">
                     <Button 
+                      onClick={() => {
+                        // Toggle menu or directly open notes panel
+                        setShowNotesPanel(true);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center gap-1"
+                    >
+                      <FileEdit className="h-4 w-4 mr-1" />
+                      Take Notes
+                    </Button>
+                    <Button 
                       variant="destructive" 
                       size="sm" 
                       onClick={() => {
@@ -993,36 +1025,7 @@ export default function CoachingSessionPage() {
             )}
           </div>
 
-          {/* Floating Action Buttons for Notes and Actions */}
-          <div className="absolute bottom-6 right-6 flex flex-col gap-3 z-30">
-            <Button 
-              onClick={() => setShowNotesPanel(true)}
-              className="w-12 h-12 rounded-full shadow-lg bg-primary hover:bg-primary/90"
-              size="icon"
-            >
-              <FileEdit className="h-5 w-5" />
-              <span className="sr-only">Notes</span>
-            </Button>
-            <Button 
-              onClick={() => {
-                setShowActionsPanel(true);
-                setActiveTab('action_items');
-              }}
-              className="w-12 h-12 rounded-full shadow-lg bg-blue-600 hover:bg-blue-700"
-              size="icon"
-            >
-              <FileText className="h-5 w-5" />
-              <span className="sr-only">Actions</span>
-            </Button>
-            <Button 
-              onClick={() => setShowStructuredNotesPanel(true)}
-              className="w-12 h-12 rounded-full shadow-lg bg-green-600 hover:bg-green-700"
-              size="icon"
-            >
-              <ClipboardList className="h-5 w-5" />
-              <span className="sr-only">Structured Notes</span>
-            </Button>
-          </div>
+          {/* Floating Action Buttons have been removed and consolidated into the header */}
 
           {/* Side Panel for Notes - Visible when toggled */}
           <div className={`absolute top-0 right-0 h-full bg-background border-l shadow-lg transition-transform duration-300 ease-in-out w-[450px] z-40 ${showNotesPanel ? 'translate-x-0' : 'translate-x-full'}`}>
