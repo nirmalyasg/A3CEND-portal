@@ -184,7 +184,10 @@ export function registerCourseContentRoutes(app: Express) {
         })
       );
       
-      return res.status(200).json(contentWithUrls);
+      return res.status(200).json({
+        success: true,
+        data: contentWithUrls
+      });
       
     } catch (error) {
       console.error('Error getting course content:', error);

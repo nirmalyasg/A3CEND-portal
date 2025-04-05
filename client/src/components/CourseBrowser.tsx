@@ -70,13 +70,20 @@ export default function CourseBrowser({ onSelectResource }: CourseBrowserProps) 
   });
   
   // Fetch content for a selected course
-  const { data: courseContentData, isLoading: loadingCourseContent } = useQuery<{ success: boolean, data: CourseContent[] }>({
+  const { data: courseContentData, isLoading: loadingCourseContent } = useQuery<CourseContent[] | { success: boolean, data: CourseContent[] }>({
     queryKey: [`/api/courses/${selectedCourse}/content`],
     enabled: !!selectedCourse && open, // Only fetch when a course is selected and dialog is open
   });
   
   const courses = coursesData?.data || [];
-  const courseContent = courseContentData?.data || [];
+  
+  // Handle both response formats (array or {success, data})
+  const courseContent = Array.isArray(courseContentData) 
+    ? courseContentData 
+    : (courseContentData?.data || []);
+    
+  console.log("Course content data:", courseContentData);
+  console.log("Processed course content:", courseContent);
   
   // Filter courses based on search query
   const filteredCourses = courses.filter(course => 
