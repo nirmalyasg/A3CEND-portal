@@ -72,9 +72,6 @@ const SessionNotesPanel = ({
   const [isPrivate, setIsPrivate] = useState(false);
   const [isAction, setIsAction] = useState(initialAction);
   const [actionDueDate, setActionDueDate] = useState<Date | undefined>(undefined);
-  const [actionStartDate, setActionStartDate] = useState<Date | undefined>(undefined);
-  const [actionEndDate, setActionEndDate] = useState<Date | undefined>(undefined);
-  const [resourceLink, setResourceLink] = useState("");
   const [selectedResource, setSelectedResource] = useState<{
     id: number;
     title: string;
@@ -102,8 +99,6 @@ const SessionNotesPanel = ({
     isPrivate: boolean;
     isAction?: boolean;
     actionDueDate?: string;
-    actionStartDate?: string;
-    actionEndDate?: string;
     resourceLink?: string;
     actionCompleted?: boolean;
     progressStage?: string;
@@ -144,9 +139,6 @@ const SessionNotesPanel = ({
       setIsPrivate(false);
       setProgressStage("none");
       setActionDueDate(undefined);
-      setActionStartDate(undefined);
-      setActionEndDate(undefined);
-      setResourceLink("");
       setSelectedResource(null);
       refetchNotes(); // Refresh the notes list
     },
@@ -239,16 +231,8 @@ const SessionNotesPanel = ({
       if (actionDueDate) {
         newNote.actionDueDate = actionDueDate;
       }
-      if (actionStartDate) {
-        newNote.actionStartDate = actionStartDate;
-      }
-      if (actionEndDate) {
-        newNote.actionEndDate = actionEndDate;
-      }
       if (selectedResource) {
         newNote.resourceLink = selectedResource.url;
-      } else if (resourceLink) {
-        newNote.resourceLink = resourceLink;
       }
       newNote.actionCompleted = false;
     }
@@ -298,15 +282,13 @@ const SessionNotesPanel = ({
         // Add stage information if available
         const stageInfo = note.progressStage && note.progressStage !== "none" ? `[STAGE ${note.progressStage}] ` : '';
         
-        // Add action dates if available
+        // Add action due date if available
         const actionDue = note.actionDueDate ? `Due: ${format(new Date(note.actionDueDate), 'MMM d, yyyy')}` : '';
-        const actionStart = note.actionStartDate ? `Start: ${format(new Date(note.actionStartDate), 'MMM d, yyyy')}` : '';
-        const actionEnd = note.actionEndDate ? `End: ${format(new Date(note.actionEndDate), 'MMM d, yyyy')}` : '';
         
         let header = `${privacy}${stageInfo}${typePrefix}${author} (${time})`;
         
-        // Add action dates to header
-        const dates = [actionDue, actionStart, actionEnd].filter(Boolean);
+        // Add action due date to header
+        const dates = [actionDue].filter(Boolean);
         if (dates.length > 0) {
           header += ` - ${dates.join(' | ')}`;
         }
@@ -480,12 +462,6 @@ const SessionNotesPanel = ({
                     {note.actionDueDate && (
                       <span className="mr-3">Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
                     )}
-                    {note.actionStartDate && (
-                      <span className="mr-3">Start: {format(new Date(note.actionStartDate), 'PPP')}</span>
-                    )}
-                    {note.actionEndDate && (
-                      <span className="mr-3">End: {format(new Date(note.actionEndDate), 'PPP')}</span>
-                    )}
                     {note.resourceLink && (
                       <div className="flex items-center mt-1">
                         <ExternalLink className="h-3 w-3 mr-1 text-primary" />
@@ -593,58 +569,19 @@ const SessionNotesPanel = ({
                       const date = e.target.value ? new Date(e.target.value) : undefined;
                       setActionDueDate(date);
                     }}
-                    className="w-24 px-2 py-1 border rounded text-xs"
+                    className="w-32 px-2 py-1 border rounded text-xs"
                     placeholder="Due date"
                   />
                 </div>
-                
-                <div className="flex flex-col">
-                  <label className="text-xs text-muted-foreground mb-1">Start date</label>
-                  <input 
-                    type="date"
-                    onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : undefined;
-                      setActionStartDate(date);
-                    }}
-                    className="w-24 px-2 py-1 border rounded text-xs"
-                    placeholder="Start date"
-                  />
-                </div>
-                
-                <div className="flex flex-col">
-                  <label className="text-xs text-muted-foreground mb-1">End date</label>
-                  <input 
-                    type="date"
-                    onChange={(e) => {
-                      const date = e.target.value ? new Date(e.target.value) : undefined;
-                      setActionEndDate(date);
-                    }}
-                    className="w-24 px-2 py-1 border rounded text-xs"
-                    placeholder="End date"
-                  />
-                </div>
+                {/* Start and End date fields removed - we now only use Due Date */}
               </div>
               
               <div className="flex flex-col w-full">
-                <label className="text-xs text-muted-foreground mb-1">Resource Link</label>
+                <label className="text-xs text-muted-foreground mb-1">Course Resource</label>
                 <div className="flex items-center gap-2">
-                  <input 
-                    type="url"
-                    value={resourceLink}
-                    onChange={(e) => {
-                      setResourceLink(e.target.value);
-                      if (e.target.value) {
-                        setSelectedResource(null); // Clear selected resource if manual URL is entered
-                      }
-                    }}
-                    className="flex-1 px-2 py-1 border rounded text-xs"
-                    placeholder="https://example.com/resource"
-                    disabled={!!selectedResource}
-                  />
                   <CourseBrowser 
                     onSelectResource={(resource) => {
                       setSelectedResource(resource);
-                      setResourceLink(""); // Clear manual URL when resource is selected
                     }} 
                   />
                 </div>
