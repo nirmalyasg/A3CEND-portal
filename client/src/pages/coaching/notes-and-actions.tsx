@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -98,6 +98,7 @@ export default function NotesAndActionsPage() {
   const userId = user?.id;
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   // Get user's coaching sessions
   const { 
@@ -343,7 +344,7 @@ export default function NotesAndActionsPage() {
                             <Card 
                               key={action.id} 
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
-                              onClick={() => setSelectedAction(action)}
+                              onClick={() => navigate(`/coaching/actions/${action.id}`)}
                             >
                               <CardHeader className="pb-2">
                                 <div className="flex justify-between items-start">
@@ -419,7 +420,10 @@ export default function NotesAndActionsPage() {
                                     size="sm"
                                     variant="outline" 
                                     className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
-                                    onClick={() => handleToggleComplete(action.id, action.actionCompleted || false)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleComplete(action.id, action.actionCompleted || false);
+                                    }}
                                     disabled={toggleActionCompleteMutation.isPending}
                                   >
                                     <Check className="h-4 w-4 mr-1" />
@@ -447,7 +451,7 @@ export default function NotesAndActionsPage() {
                               <Card 
                                 key={action.id} 
                                 className="border-l-4 border-l-green-500 opacity-80 cursor-pointer hover:bg-gray-50 transition-colors"
-                                onClick={() => setSelectedAction(action)}
+                                onClick={() => navigate(`/coaching/actions/${action.id}`)}
                               >
                                 <CardHeader className="pb-2">
                                   <div className="flex justify-between items-start">
@@ -522,7 +526,10 @@ export default function NotesAndActionsPage() {
                                     size="sm"
                                     variant="outline" 
                                     className="bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700"
-                                    onClick={() => handleToggleComplete(action.id, action.actionCompleted || false)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleComplete(action.id, action.actionCompleted || false);
+                                    }}
                                     disabled={toggleActionCompleteMutation.isPending}
                                   >
                                     <X className="h-4 w-4 mr-1" />
