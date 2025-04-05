@@ -14,7 +14,9 @@ import {
   Loader2,
   CheckCircle,
   Table,
-  FileX
+  FileX,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 interface ContentItemProps {
@@ -44,8 +46,26 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [generating, setGenerating] = useState(false);
+  const [showFullSummary, setShowFullSummary] = useState(false);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const pollCountRef = useRef(0);
+  
+  // Function to truncate text with character count
+  const truncateText = (text: string, maxLength: number = 300) => {
+    if (!text || text.length <= maxLength) return { truncatedText: text, hasMore: false };
+    
+    // Find a good break point near the maxLength
+    const breakPoint = text.lastIndexOf(' ', maxLength);
+    const actualBreakPoint = breakPoint > 0 ? breakPoint : maxLength;
+    
+    return { 
+      truncatedText: text.substring(0, actualBreakPoint) + '...', 
+      hasMore: true 
+    };
+  };
+  
+  // Process summary for display with truncation
+  const processedSummary = content.summary ? truncateText(content.summary, 300) : null;
   
   // Process the fileKey to handle both old and new path formats
   const fileKeyExists = !!content.fileKey;
@@ -245,12 +265,28 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
           {/* Display document summary if available, or show a placeholder during processing */}
           {content.summary ? (
             <div className="mt-3 p-4 bg-slate-50 rounded text-sm text-slate-700">
-              <div className="font-medium mb-2 flex items-center">
-                <span className="mr-2">Summary</span>
-                <CheckCircle className="h-3 w-3 text-green-500" />
+              <div className="font-medium mb-2 flex items-center justify-between">
+                <div className="flex items-center">
+                  <span className="mr-2">Summary</span>
+                  <CheckCircle className="h-3 w-3 text-green-500" />
+                </div>
+                {processedSummary?.hasMore && (
+                  <Button 
+                    variant="ghost"
+                    size="sm"
+                    className="px-2 py-1 h-auto text-xs font-medium text-blue-600" 
+                    onClick={() => setShowFullSummary(!showFullSummary)}
+                  >
+                    {showFullSummary ? (
+                      <><ChevronUp className="h-3 w-3 mr-1" /> Show Less</>
+                    ) : (
+                      <><ChevronDown className="h-3 w-3 mr-1" /> Show More</>
+                    )}
+                  </Button>
+                )}
               </div>
               <div className="summary-content prose prose-sm prose-slate max-w-none">
-                {content.summary.split('\n\n').map((paragraph, i) => {
+                {(showFullSummary ? content.summary : processedSummary?.truncatedText || content.summary).split('\n\n').map((paragraph, i) => {
                   // Check if this is a section header (has ** at the beginning)
                   if (/^\*\*.*?\*\*:?$/.test(paragraph)) {
                     const headerText = paragraph.replace(/\*\*/g, '').replace(/:$/, '');
