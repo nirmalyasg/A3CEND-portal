@@ -13,13 +13,16 @@ interface JitsiTokenPayload {
       email?: string;
       id?: string;
       avatar?: string;
-      moderator?: boolean;
+      moderator?: string; // JaaS requires this to be string "true"/"false"
     };
     features?: {
-      livestreaming?: boolean;
-      recording?: boolean;
-      transcription?: boolean;
-      outbound_call?: boolean;
+      livestreaming?: string; // JaaS requires these to be string "true"/"false"
+      recording?: string;
+      transcription?: string;
+      outbound_call?: string;
+    };
+    room?: {
+      regex?: boolean;
     };
   };
 }
@@ -56,55 +59,54 @@ export function generateJitsiToken(
     throw new Error('Missing Jitsi App ID or Private Key');
   }
 
-  // According to Jitsi Meet documentation, the kid in header must be the tenant name
-  // which is typically the first part of the app ID (before any domain part)
-  // For example, from vpaas-magic-cookie-abc123/xyz.example.com, we just need vpaas-magic-cookie-abc123
-  
   // Current time in seconds
   const now = Math.floor(Date.now() / 1000);
 
-  // This is crucial for JaaS: extract only the app ID part before any domain
+  // Extract the app ID part without the domain
   // For example: "vpaas-magic-cookie-1a2b3c4d5e/example.jitsi.net" => "vpaas-magic-cookie-1a2b3c4d5e"
-  // Make sure to use the exact same string for both 'kid' and 'sub' - this is critical
   const appIdOnly = appId.split('/')[0].trim();
   
   // Create the JWT payload according to JaaS specification
-  // Following the Jitsi Meet documentation for JWT tokens
+  // Following the latest Jitsi Meet documentation for JWT tokens
   const payload: JitsiTokenPayload = {
-    // Standard JWT fields - minimum required by JaaS
+    // Standard JWT fields - required exactly as specified by JaaS
     aud: 'jitsi', // Must be exactly 'jitsi'
-    iss: 'chat', // Must be exactly 'chat' for JaaS SDK
-    sub: appIdOnly, // Must be the app ID for proper authentication
-    room: roomName, // The room name
+    iss: 'chat',  // Must be exactly 'chat' for JaaS
+    sub: appIdOnly, // Must be the appId for proper authentication
+    room: roomName, // The room name (can be "*" for wildcard)
     exp: now + expiresIn,
-    nbf: now, // Not before - token becomes valid immediately
+    nbf: now,
     
-    // User context - only the required fields
+    // User context according to JaaS documentation
     context: {
       user: {
         name: userName,
-        email: userEmail || undefined, // Explicitly undefined if not provided
-        moderator: isModerator === true // Force boolean value
+        email: userEmail || undefined,
+        // CRITICAL: moderator must be a string "true" or "false", not a boolean
+        moderator: isModerator ? "true" : "false"
       },
-      // Include features object as required by Jitsi
+      // Features need to be strings "true"/"false", not booleans
       features: {
-        livestreaming: isModerator,
-        recording: isModerator,
-        transcription: isModerator
+        livestreaming: isModerator ? "false" : "false",
+        recording: isModerator ? "false" : "false",
+        transcription: isModerator ? "false" : "false",
+        outbound_call: "false"
+      },
+      room: {
+        regex: false // Exact room name matching, not regex
       }
     }
   };
 
-  // Sign the token using HS256 algorithm
+  // Sign the token using the required algorithm
   try {
-    // The kid (Key ID) should match sub field in the payload for JaaS
-    // This is a crucial requirement for Jitsi token authentication
+    // The kid in header MUST match the sub field exactly - this is critical for JaaS
     const token = jwt.sign(payload, privateKey, { 
       algorithm: 'HS256',
       header: {
         alg: 'HS256',
         typ: 'JWT',
-        kid: appIdOnly // Must match sub value which contains the app ID
+        kid: appIdOnly // Must match the sub value exactly
       }
     });
     
