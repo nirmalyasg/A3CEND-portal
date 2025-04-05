@@ -150,10 +150,13 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
     enabled: !!courseId
   });
 
-  const { data: courseContent, isLoading: isLoadingContent } = useQuery<any[]>({
+  const { data: courseContentResponse, isLoading: isLoadingContent } = useQuery<{ success: boolean, data: any[] }>({
     queryKey: [`/api/courses/${courseId}/content`],
     enabled: !!courseId
   });
+  
+  // Extract the actual content array from the response
+  const courseContent = courseContentResponse?.data;
   
   // Log content details for debugging
   useEffect(() => {
