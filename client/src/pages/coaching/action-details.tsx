@@ -30,7 +30,9 @@ import {
   Info,
   Loader2,
   FileType,
-  File
+  File,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 
 // Helper function to get initials from a name
@@ -396,25 +398,20 @@ interface ResourceLinkSectionProps {
 function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
   const [summary, setSummary] = useState<ResourceSummary | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showFullSummary, setShowFullSummary] = useState(false);
 
   useEffect(() => {
     // Check if the resource link is pointing to a course content
     const fetchSummary = async () => {
       try {
         setLoading(true);
-        console.log("Fetching resource summary for:", resourceLink);
         const apiUrl = `/api/resource-summary?url=${encodeURIComponent(resourceLink)}`;
-        console.log("API URL:", apiUrl);
         
         const response = await fetch(apiUrl);
         const data = await response.json();
-        console.log("Resource summary API response:", data);
         
         if (data.success) {
-          console.log("Setting summary data:", data.data);
           setSummary(data.data);
-        } else {
-          console.warn("Resource summary API returned error:", data);
         }
       } catch (error) {
         console.error("Error fetching resource summary:", error);
@@ -442,6 +439,20 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
     
     return <File className="h-5 w-5 text-blue-600" />;
   };
+  
+  // Function to truncate the summary text
+  const getTruncatedSummary = (text: string, maxLines = 3) => {
+    const lines = text.split('\n');
+    const firstFewLines = lines.slice(0, maxLines).join('\n');
+    const hasMoreLines = lines.length > maxLines;
+    
+    return { truncatedText: firstFewLines, hasMore: hasMoreLines };
+  };
+  
+  // Process summary text if available
+  const processedSummary = summary?.summary 
+    ? getTruncatedSummary(summary.summary)
+    : null;
 
   return (
     <div className="mb-6">
@@ -476,20 +487,7 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
             </a>
           </div>
 
-          {/* Debug info panel */}
-          <div className="mt-4 bg-yellow-50 p-2 text-xs border border-yellow-200 rounded-md">
-            <p><strong>Resource Link:</strong> {resourceLink}</p>
-            <p><strong>Loading State:</strong> {loading ? 'Loading...' : 'Finished loading'}</p>
-            <p><strong>Summary Available:</strong> {summary ? 'Yes' : 'No'}</p>
-            {summary && (
-              <>
-                <p><strong>Is Course Content:</strong> {summary.isCourseContent ? 'Yes' : 'No'}</p>
-                <p><strong>Title:</strong> {summary.title || 'No title'}</p>
-                <p><strong>Content Type:</strong> {summary.contentType || 'No content type'}</p>
-                <p><strong>Has Summary:</strong> {summary.summary ? 'Yes' : 'No'}</p>
-              </>
-            )}
-          </div>
+
 
           {/* Summary section for course content */}
           {loading ? (
@@ -510,7 +508,29 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
               
               {summary.summary ? (
                 <div className="text-sm mt-2 text-muted-foreground">
-                  <p>{summary.summary}</p>
+                  <p>
+                    {showFullSummary ? summary.summary : processedSummary?.truncatedText}
+                  </p>
+                  
+                  {/* Show toggle button if there's more content */}
+                  {processedSummary?.hasMore && (
+                    <Button 
+                      variant="link" 
+                      size="sm" 
+                      className="p-0 mt-1 text-blue-600 h-auto font-medium"
+                      onClick={() => setShowFullSummary(!showFullSummary)}
+                    >
+                      {showFullSummary ? (
+                        <span className="flex items-center">
+                          Show less <ChevronUp className="h-4 w-4 ml-1" />
+                        </span>
+                      ) : (
+                        <span className="flex items-center">
+                          Show more <ChevronDown className="h-4 w-4 ml-1" />
+                        </span>
+                      )}
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="text-sm mt-2 text-muted-foreground">
