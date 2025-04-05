@@ -1,35 +1,63 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, ChevronDownIcon, ChevronUpIcon, FileTextIcon } from "lucide-react";
+import { CalendarIcon, ChevronDownIcon, ChevronUpIcon, FileTextIcon, InfoIcon } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { formatDistanceToNow } from "date-fns";
-import { queryClient } from "../lib/queryClient";
 
-// Define interfaces for the reports
+// Define interfaces
 interface S3Report {
   key: string;
   fileName: string;
   lastModified: string;
   size: number;
   url: string;
-  summary?: string;
 }
 
-// API Response interface
+interface AssessmentReportSummary {
+  id: number;
+  assessmentId: number;
+  assessmentName: string;
+  assessmentAssignmentId: number;
+  reportUrl: string | null;
+  summary: {
+    overallScore?: number;
+    responseRate?: number;
+    topStrengths?: string[];
+    topDevelopmentAreas?: string[];
+    pendingResponses?: number;
+    completedResponses?: number;
+  } | null;
+  generatedAt: string;
+}
+
+// API Response interfaces
 interface S3ReportsResponse {
   success: boolean;
   data: S3Report[];
+}
+
+interface AssessmentReportSummariesResponse {
+  success: boolean;
+  data: AssessmentReportSummary[];
+}
+
+// Combined report type that merges S3 report with its database summary
+interface EnhancedReport extends S3Report {
+  reportSummary?: AssessmentReportSummary["summary"] | null;
+  assessmentName?: string;
+  generatedAt?: string;
 }
 
 const ReportsPage: React.FC = () => {
   const { toast } = useToast();
   const userId = 21; // Default to the current user
   const [expandedReports, setExpandedReports] = useState<Record<string, boolean>>({});
+  const [enhancedReports, setEnhancedReports] = useState<EnhancedReport[]>([]);
 
   // Fetch S3 reports
   const {
@@ -39,6 +67,39 @@ const ReportsPage: React.FC = () => {
   } = useQuery<S3ReportsResponse>({
     queryKey: [`/api/s3-reports/${userId}`],
   });
+
+  // Fetch assessment report summaries from database
+  const {
+    data: reportSummaries = { success: false, data: [] } as AssessmentReportSummariesResponse,
+    isLoading: isLoadingSummaries,
+    error: summariesError,
+  } = useQuery<AssessmentReportSummariesResponse>({
+    queryKey: [`/api/assessment-report-summaries/${userId}`],
+  });
+
+  // Combine S3 reports with their database summaries
+  useEffect(() => {
+    if (s3Reports.success && s3Reports.data && reportSummaries.success && reportSummaries.data) {
+      const enhanced: EnhancedReport[] = s3Reports.data.map(s3Report => {
+        // Extract report ID from filename pattern or other means to match with database records
+        const dbSummary = reportSummaries.data.find(summary => 
+          // Match by URL if available, otherwise try other patterns
+          (summary.reportUrl && s3Report.url === summary.reportUrl) ||
+          // As a fallback, attempt filename matching
+          s3Report.fileName.includes(summary.assessmentId.toString())
+        );
+
+        return {
+          ...s3Report,
+          reportSummary: dbSummary?.summary || null,
+          assessmentName: dbSummary?.assessmentName,
+          generatedAt: dbSummary?.generatedAt
+        };
+      });
+
+      setEnhancedReports(enhanced);
+    }
+  }, [s3Reports, reportSummaries]);
 
   // Handle opening a report
   const openReport = (url: string) => {
@@ -77,6 +138,35 @@ const ReportsPage: React.FC = () => {
     return text.substring(0, maxLength).trim() + "...";
   };
 
+  // Format summary object into readable text
+  const formatSummary = (summary: any): string => {
+    if (!summary) return "No summary available for this report.";
+    
+    let summaryText = "";
+    
+    if (summary.overallScore !== undefined) {
+      summaryText += `Overall Score: ${summary.overallScore.toFixed(1)}/5.0. `;
+    }
+    
+    if (summary.responseRate !== undefined) {
+      summaryText += `Response Rate: ${summary.responseRate}%. `;
+    }
+    
+    if (summary.completedResponses !== undefined && summary.pendingResponses !== undefined) {
+      summaryText += `${summary.completedResponses} responses received, ${summary.pendingResponses} pending. `;
+    }
+    
+    if (summary.topStrengths && summary.topStrengths.length > 0) {
+      summaryText += `\nTop Strengths: ${summary.topStrengths.join(", ")}. `;
+    }
+    
+    if (summary.topDevelopmentAreas && summary.topDevelopmentAreas.length > 0) {
+      summaryText += `\nDevelopment Areas: ${summary.topDevelopmentAreas.join(", ")}.`;
+    }
+    
+    return summaryText;
+  };
+
   // Render a skeleton loader while reports are loading
   const renderSkeletonLoader = () => (
     <div className="space-y-4">
@@ -103,11 +193,11 @@ const ReportsPage: React.FC = () => {
 
   // Render assessment reports
   const renderReports = () => {
-    if (isLoadingS3Reports) {
+    if (isLoadingS3Reports || isLoadingSummaries) {
       return renderSkeletonLoader();
     }
 
-    if (s3ReportsError) {
+    if (s3ReportsError || summariesError) {
       return (
         <div className="text-center p-4 border rounded-md bg-red-50 text-red-600">
           <p>Error loading reports. Please try again later.</p>
@@ -115,7 +205,7 @@ const ReportsPage: React.FC = () => {
       );
     }
 
-    if (!s3Reports?.data || s3Reports.data.length === 0) {
+    if (!enhancedReports || enhancedReports.length === 0) {
       return (
         <div className="text-center p-8 border rounded-md">
           <FileTextIcon className="mx-auto h-12 w-12 text-muted-foreground mb-2" />
@@ -127,32 +217,31 @@ const ReportsPage: React.FC = () => {
       );
     }
 
-    // Sample report summaries (in a real application, these would come from the API)
-    const sampleSummaries: Record<string, string> = {
-      // Add sample summaries with report keys
-      "assessment-reports/leadership-360-april-2025.pdf": 
-        "This 360-degree leadership assessment report evaluates key competencies including strategic thinking, people management, and communication skills. The assessment indicates strong performance in strategic planning and decision making, with opportunities for growth in delegation and team empowerment. The report includes feedback from 12 respondents across peers, direct reports, and senior leadership, providing a comprehensive view of leadership effectiveness.",
-      "assessment-reports/technical-skills-q1-2025.pdf": 
-        "This technical skills assessment evaluates proficiency in cloud architecture, software development, and data analysis. Results show advanced capabilities in cloud infrastructure design and implementation, with strong understanding of scalability principles. Areas for development include deepening knowledge of emerging container orchestration technologies and enhancing data visualization skills. The report highlights specific learning paths to address these skill gaps.",
-      "assessment-reports/360-feedback-march-2025.pdf": 
-        "Comprehensive 360-degree feedback collected from 15 colleagues across departments. The assessment reveals exceptional strengths in project management, stakeholder communication, and problem-solving. Development opportunities exist in delegating responsibilities and providing more regular feedback to team members. The report includes specific action recommendations and suggests mentor relationships to accelerate growth in identified areas."
-    };
-
     return (
       <div className="space-y-4">
-        {s3Reports.data.map((report: S3Report) => {
-          // Assign sample summary for demo purposes (would come from API in real implementation)
-          const reportSummary = sampleSummaries[report.key] || 
-            "This assessment report provides a comprehensive evaluation of skills, competencies, and performance metrics. The analysis includes strengths, development areas, and recommended learning paths for improvement.";
+        {enhancedReports.map((report) => {
+          // Format the report summary if available, otherwise use a default message
+          const formattedSummary = report.reportSummary 
+            ? formatSummary(report.reportSummary)
+            : "This assessment report provides insights into your skills and competencies. View the full report for detailed analysis and development recommendations.";
           
           const isExpanded = expandedReports[report.key] || false;
-          const displaySummary = isExpanded ? reportSummary : truncateText(reportSummary, 150);
+          const displaySummary = isExpanded ? formattedSummary : truncateText(formattedSummary, 150);
 
           return (
             <Card key={report.key} className="mb-4 hover:shadow-md transition-shadow">
               <CardHeader className="pb-2">
                 <div className="flex justify-between items-start">
-                  <CardTitle className="text-lg">{report.fileName}</CardTitle>
+                  <div>
+                    <CardTitle className="text-lg">
+                      {report.fileName}
+                    </CardTitle>
+                    {report.assessmentName && (
+                      <p className="text-sm text-muted-foreground">
+                        {report.assessmentName}
+                      </p>
+                    )}
+                  </div>
                   <Badge variant="secondary">
                     {formatFileSize(report.size)}
                   </Badge>
@@ -161,31 +250,34 @@ const ReportsPage: React.FC = () => {
               <CardContent className="pb-2">
                 <div className="flex items-center text-sm text-muted-foreground mb-3">
                   <CalendarIcon className="mr-1 h-4 w-4" />
-                  <span>Last updated {formatDate(report.lastModified)}</span>
+                  <span>
+                    {report.generatedAt 
+                      ? `Generated ${formatDate(report.generatedAt)}`
+                      : `Updated ${formatDate(report.lastModified)}`
+                    }
+                  </span>
                 </div>
                 
                 {/* Report Summary with Show More/Less Toggle */}
-                {reportSummary && (
-                  <div className="mt-3">
-                    <h4 className="text-sm font-medium mb-1">Summary:</h4>
-                    <div className="text-sm text-muted-foreground">
-                      {displaySummary}
-                    </div>
-                    {reportSummary.length > 150 && (
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="mt-1 h-6 px-2 text-xs" 
-                        onClick={() => toggleSummaryExpansion(report.key)}
-                      >
-                        {isExpanded ? 
-                          <><ChevronUpIcon className="h-3 w-3 mr-1" /> Show Less</> : 
-                          <><ChevronDownIcon className="h-3 w-3 mr-1" /> Show More</>
-                        }
-                      </Button>
-                    )}
+                <div className="mt-3">
+                  <h4 className="text-sm font-medium mb-1">Summary:</h4>
+                  <div className="text-sm text-muted-foreground whitespace-pre-line">
+                    {displaySummary}
                   </div>
-                )}
+                  {formattedSummary.length > 150 && (
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="mt-1 h-6 px-2 text-xs" 
+                      onClick={() => toggleSummaryExpansion(report.key)}
+                    >
+                      {isExpanded ? 
+                        <><ChevronUpIcon className="h-3 w-3 mr-1" /> Show Less</> : 
+                        <><ChevronDownIcon className="h-3 w-3 mr-1" /> Show More</>
+                      }
+                    </Button>
+                  )}
+                </div>
               </CardContent>
               <CardFooter>
                 <Button 
