@@ -35,9 +35,18 @@ import {
   ExternalLink,
   LinkIcon,
   FileSymlink,
-  Info
+  Info,
+  AlertTriangle
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { addDays, isBefore, isAfter } from "date-fns";
+
+// Helper function to determine if a date is within 7 days
+const isDateSoon = (date: Date): boolean => {
+  const today = new Date();
+  const nextWeek = addDays(today, 7);
+  return isAfter(date, today) && isBefore(date, nextWeek);
+};
 
 // Helper function to get initials from a name
 const getInitials = (name: string): string => {
@@ -398,6 +407,15 @@ export default function NotesAndActionsPage() {
                                     <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
                                       Action Item
                                     </Badge>
+                                    {action.actionDueDate && (
+                                      <Badge variant="outline" className={
+                                        isDateSoon(new Date(action.actionDueDate)) 
+                                          ? "bg-red-50 text-red-700 border-red-200" 
+                                          : "bg-amber-50 text-amber-700 border-amber-200"
+                                      }>
+                                        Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                      </Badge>
+                                    )}
                                   </div>
                                 </div>
                               </CardHeader>
@@ -407,9 +425,17 @@ export default function NotesAndActionsPage() {
                                 {/* Date information */}
                                 <div className="mt-3 space-y-1">
                                   {action.actionDueDate && (
-                                    <div className="text-sm flex items-center text-muted-foreground">
-                                      <Calendar className="h-4 w-4 mr-1.5" />
-                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                    <div className={`text-sm flex items-center font-semibold rounded-md px-2 py-1 ${
+                                      isDateSoon(new Date(action.actionDueDate)) 
+                                        ? "bg-red-50 text-red-700"
+                                        : "bg-amber-50 text-amber-700"
+                                    }`}>
+                                      {isDateSoon(new Date(action.actionDueDate)) 
+                                        ? <AlertTriangle className="h-4 w-4 mr-1.5" />
+                                        : <Calendar className="h-4 w-4 mr-1.5" />
+                                      }
+                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')} 
+                                      {isDateSoon(new Date(action.actionDueDate)) && " (Due soon)"}
                                     </div>
                                   )}
                                   
@@ -509,7 +535,7 @@ export default function NotesAndActionsPage() {
                                   {/* Date information */}
                                   <div className="mt-3 space-y-1">
                                     {action.actionDueDate && (
-                                      <div className="text-sm flex items-center text-muted-foreground">
+                                      <div className="text-sm flex items-center bg-gray-100 text-muted-foreground line-through rounded-md px-2 py-1">
                                         <Calendar className="h-4 w-4 mr-1.5" />
                                         Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
                                       </div>
@@ -645,6 +671,20 @@ export default function NotesAndActionsPage() {
                 <CardTitle>Summary</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Due soon actions */}
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center">
+                    <div className="bg-red-100 p-2 rounded-full mr-3">
+                      <AlertTriangle className="h-5 w-5 text-red-600" />
+                    </div>
+                    <span>Due Soon</span>
+                  </div>
+                  <Badge variant="secondary" className="bg-red-100 text-red-700">
+                    {pendingActions.filter(a => a.actionDueDate && isDateSoon(new Date(a.actionDueDate))).length}
+                  </Badge>
+                </div>
+                
+                {/* All pending actions */}
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
                     <div className="bg-blue-100 p-2 rounded-full mr-3">
