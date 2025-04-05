@@ -758,14 +758,14 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
           Upload Content
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Upload Course Content</DialogTitle>
-          <DialogDescription>
-            Add new content to this course. You can upload files or add video links.
+          <DialogDescription className="text-sm">
+            Add files or video links to this course.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
           {/* Content Type Selection */}
           <div className="flex items-center space-x-4 mb-2">
             <div className="flex items-center space-x-2">
@@ -853,7 +853,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
                       required={contentType === "file"}
                     />
                   </FormControl>
-                  <FormDescription>
+                  <FormDescription className="text-xs">
                     Supported file types: PDF, Word, PowerPoint, Excel, and media files.
                   </FormDescription>
                   <FormMessage />
@@ -875,7 +875,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
                         required={contentType === "video"}
                       />
                     </FormControl>
-                    <FormDescription>
+                    <FormDescription className="text-xs">
                       Enter a video URL from YouTube, Vimeo, or other video platforms.
                     </FormDescription>
                     <FormMessage />
@@ -892,10 +892,10 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
                       <Textarea 
                         {...field} 
                         placeholder="Enter a summary of the video content..." 
-                        className="min-h-[120px]"
+                        className="min-h-[80px]"
                       />
                     </FormControl>
-                    <FormDescription>
+                    <FormDescription className="text-xs">
                       Provide a summary of the video to help learners understand its content.
                     </FormDescription>
                     <FormMessage />
@@ -918,7 +918,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
                 </FormControl>
                 <div className="space-y-1 leading-none">
                   <FormLabel>Required Content</FormLabel>
-                  <FormDescription>
+                  <FormDescription className="text-xs">
                     Mark this content as required for course completion
                   </FormDescription>
                 </div>
