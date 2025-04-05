@@ -561,8 +561,9 @@ export default function CoachDashboard() {
     // and will synchronize the top menu with the sidebar navigation
     setActiveTab(tab);
     
-    // No need to manually update navSections - the initialActiveSection will
-    // handle synchronizing between top menu and sidebar
+    // Re-initialize coachNavSections to ensure navigation is updated properly
+    // This is important to ensure that the sidebar and top menu stay synchronized
+    const updatedNavSections = createCoachNavSections(tab, setActiveTab);
   };
 
   // Show loading state
