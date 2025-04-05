@@ -91,10 +91,7 @@ export function registerResourceSummaryRoutes(app: Express) {
           `;
           
           // Using parameterized query to avoid SQL injection
-          const result = await db.execute({
-            text: sql,
-            values: [fileKey]
-          });
+          const result = await db.query(sql, [fileKey]);
           
           if (result.rows && result.rows.length > 0) {
             const id = result.rows[0].id;

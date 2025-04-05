@@ -402,11 +402,19 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
     const fetchSummary = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`/api/resource-summary?url=${encodeURIComponent(resourceLink)}`);
+        console.log("Fetching resource summary for:", resourceLink);
+        const apiUrl = `/api/resource-summary?url=${encodeURIComponent(resourceLink)}`;
+        console.log("API URL:", apiUrl);
+        
+        const response = await fetch(apiUrl);
         const data = await response.json();
+        console.log("Resource summary API response:", data);
         
         if (data.success) {
+          console.log("Setting summary data:", data.data);
           setSummary(data.data);
+        } else {
+          console.warn("Resource summary API returned error:", data);
         }
       } catch (error) {
         console.error("Error fetching resource summary:", error);
@@ -415,7 +423,9 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
       }
     };
 
-    fetchSummary();
+    if (resourceLink) {
+      fetchSummary();
+    }
   }, [resourceLink]);
 
   // Function to render the appropriate file icon based on content type
