@@ -87,10 +87,10 @@ export function generateJitsiToken(
       },
       // Features need to be strings "true"/"false", not booleans
       features: {
-        livestreaming: isModerator ? "false" : "false",
-        recording: isModerator ? "false" : "false",
-        transcription: isModerator ? "false" : "false",
-        outbound_call: "false"
+        livestreaming: isModerator ? "true" : "false",
+        recording: isModerator ? "true" : "false",
+        transcription: "false",
+        // Remove outbound_call - it's causing issues according to the error message
       },
       room: {
         regex: false // Exact room name matching, not regex
@@ -98,13 +98,22 @@ export function generateJitsiToken(
     }
   };
 
-  // Sign the token using the required algorithm
+  // Sign the token using the appropriate algorithm based on key format
   try {
+    // Determine the algorithm to use based on the private key format
+    // If it's a PEM formatted key (contains BEGIN/END lines), use RS256
+    // Otherwise, fall back to HS256 (for string secrets)
+    const isPEM = privateKey.includes('BEGIN') && privateKey.includes('END');
+    const algorithm = isPEM ? 'RS256' : 'HS256';
+    
+    // Log the detected algorithm for debugging
+    console.log(`Detected JWT signing algorithm: ${algorithm} based on key format`);
+    
     // The kid in header MUST match the sub field exactly - this is critical for JaaS
     const token = jwt.sign(payload, privateKey, { 
-      algorithm: 'HS256',
+      algorithm: algorithm,
       header: {
-        alg: 'HS256',
+        alg: algorithm, // Must match the algorithm used
         typ: 'JWT',
         kid: appIdOnly // Must match the sub value exactly
       }

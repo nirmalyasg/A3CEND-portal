@@ -12,6 +12,58 @@ router.get('/health', (_req: Request, res: Response) => {
   });
 });
 
+// Debug endpoint to verify our JWT algorithms are correctly configured
+router.get('/validate-jwt-config', (_req: Request, res: Response) => {
+  try {
+    // Get the Jitsi App ID and JWT private key from environment variables
+    const appId = process.env.VITE_JAAS_APP_ID;
+    const privateKey = process.env.VITE_JAAS_JWT;
+    
+    if (!appId || !privateKey) {
+      return res.status(500).json({ 
+        success: false, 
+        error: 'Jitsi configuration missing'
+      });
+    }
+    
+    // Check if the private key appears to be in the correct format for RS256
+    const isRsaPrivateKey = privateKey.includes('BEGIN RSA PRIVATE KEY') || 
+                            privateKey.includes('BEGIN PRIVATE KEY');
+    
+    // Generate a test token
+    const testRoomName = `test-room-${Date.now()}`;
+    const testUserName = 'JWT Configuration Test';
+    
+    // Try to generate a token
+    let token;
+    let tokenError = null;
+    try {
+      token = generateJitsiToken(appId, privateKey, testRoomName, testUserName, undefined, true);
+    } catch (error) {
+      tokenError = error;
+    }
+    
+    return res.json({
+      success: !!token,
+      timestamp: new Date().toISOString(),
+      configStatus: {
+        hasAppId: !!appId,
+        hasPrivateKey: !!privateKey,
+        privateKeyFormat: isRsaPrivateKey ? 'RSA PEM' : 'Unknown/Invalid',
+        tokenGenerated: !!token,
+        tokenGenerationError: tokenError ? (tokenError instanceof Error ? tokenError.message : String(tokenError)) : null
+      },
+      tokenAnalysis: token ? analyzeJwtToken(token) : null
+    });
+  } catch (error) {
+    console.error('Error in validate-jwt-config endpoint:', error);
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error validating JWT config'
+    });
+  }
+});
+
 // Generate a JWT token for Jitsi meetings
 router.post('/generate-token', (req: Request, res: Response) => {
   try {
