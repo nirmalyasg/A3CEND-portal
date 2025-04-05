@@ -131,14 +131,19 @@ const getNavigationConfig = (user: any): NavSection[] => {
   };
   
   // Notes & Actions section
-  const notesAndActionsSection: NavSection = {
+  // Notes & Actions section - creates the appropriate section based on user type
+  const getNotesAndActionsSection = (user: any): NavSection => ({
     id: "notes-actions",
-    label: "Notes & Actions",
+    label: "Notes & Actions", 
     icon: CheckSquare,
     items: [
-      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: CheckSquare }
+      { 
+        to: user?.userType === 'coach' ? "/coach-dashboard?tab=notes" : "/coaching/notes-and-actions", 
+        label: "Notes & Actions", 
+        icon: CheckSquare 
+      }
     ]
-  };
+  });
   
   // Coaching section for all users with different options based on role
   const coachingSection: NavSection = {
@@ -150,7 +155,10 @@ const getNavigationConfig = (user: any): NavSection[] => {
       { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
       { to: "/coaching", label: "Find Coaches", icon: Users2 },
       // Items only visible for coaches
-      { to: "/coach-dashboard", label: "Coach Dashboard", icon: Home, coach: true },
+      { to: "/coach-dashboard?tab=dashboard", label: "Coach Dashboard", icon: Home, coach: true },
+      { to: "/coach-dashboard?tab=sessions", label: "My Coach Sessions", icon: Calendar, coach: true },
+      { to: "/coach-dashboard?tab=notes", label: "Coaching Notes", icon: CheckSquare, coach: true },
+      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: CalendarDays, coach: true },
       { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
     ]
   };
@@ -210,7 +218,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
   
   // Only add Notes & Actions for non-admin users
   if (!isAdmin) {
-    navSections.push(notesAndActionsSection);
+    navSections.push(getNotesAndActionsSection(user));
   }
   
   // Add coaching section for all users (both learners and coaches)
