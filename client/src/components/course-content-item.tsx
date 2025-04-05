@@ -47,6 +47,18 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const pollCountRef = useRef(0);
   
+  // Process the fileKey to handle both old and new path formats
+  const fileKeyExists = !!content.fileKey;
+  
+  // Debug the content object to see what's available
+  useEffect(() => {
+    console.log(`CourseContentItem: ${content.id} - ${content.title}`, {
+      hasFileKey: fileKeyExists,
+      fileKey: content.fileKey,
+      status: content.status
+    });
+  }, [content.id, content.fileKey, content.status]);
+  
   // Set up polling when a summary is being generated
   useEffect(() => {
     // Start polling if the content is in processing state or we triggered generation
@@ -375,6 +387,8 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
             {/* Display the Generate Summary button with improved visibility/state handling */}
             {content.fileKey && (
               <>
+                {/* Add debug log to see if this section is being rendered */}
+                {console.log(`Content fileKey present: ${content.fileKey}, status: ${content.status || 'not set'}`)}
                 {content.status === 'processing' || generating || generateSummaryMutation.isPending ? (
                   <Button
                     variant="outline"

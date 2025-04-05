@@ -343,6 +343,14 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                   </div>
                 ) : (
                   <div className="space-y-6">
+                    {/* Add debug to check content data before passing to component */}
+                    {console.log("Content before rendering:", courseContent?.map(c => ({
+                      id: c.id,
+                      title: c.title,
+                      fileKey: c.fileKey,
+                      hasFileKey: !!c.fileKey,
+                      status: c.status
+                    })))}
                     <CollapsibleContentSections 
                       courseContent={courseContent} 
                     />
