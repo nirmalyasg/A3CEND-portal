@@ -90,7 +90,6 @@ const getNavigationConfig = (user: any): NavSection[] => {
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
       { to: "/user-profile", label: "My Profile", icon: User },
-      { to: "/reports", label: "Reports", icon: FileText },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
@@ -513,7 +512,7 @@ export default function DashboardLayout({
     }
     
     // Check if we're navigating to any dashboard menu item
-    const dashboardLinks = ['/user-profile', '/reports', '/dashboard'];
+    const dashboardLinks = ['/user-profile', '/dashboard'];
     if (dashboardLinks.some(link => location.pathname === link)) {
       setActiveSection('dashboard');
       return;
@@ -540,8 +539,7 @@ export default function DashboardLayout({
     icon: Home,
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: User },
-      { to: "/reports", label: "Reports", icon: FileText }
+      { to: "/user-profile", label: "My Profile", icon: User }
     ]
   };
   
@@ -597,8 +595,7 @@ export default function DashboardLayout({
                 icon: Home,
                 items: [
                   { to: "/", label: "My Dashboard", icon: Home },
-                  { to: "/user-profile", label: "My Profile", icon: User },
-                  { to: "/reports", label: "Reports", icon: FileText }
+                  { to: "/user-profile", label: "My Profile", icon: User }
                 ]
               }}
               isActive={activeSection === "dashboard"}
