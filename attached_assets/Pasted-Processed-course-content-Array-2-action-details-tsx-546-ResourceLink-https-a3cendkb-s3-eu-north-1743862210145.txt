@@ -1,0 +1,19 @@
+Processed course content: Array(2)
+action-details.tsx:546 ResourceLink: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/the-golden-circle/1743841327621-GoldenCirclemodelonPurpose.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIARCYIUVMLJOD5IGXP%2F20250405%2Feu-north-1%2Fs3%2Faws4_request&X-Amz-Date=20250405T082209Z&X-Amz-Expires=86400&X-Amz-Signature=28f4dee353ca091d2fa51999c51657e7950474c4d3e73aace257b4d50101e557&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject
+action-details.tsx:547 Is Video URL: false
+action-details.tsx:548 Embed URL: 
+action-details.tsx:546 ResourceLink: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/the-golden-circle/1743841327621-GoldenCirclemodelonPurpose.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIARCYIUVMLJOD5IGXP%2F20250405%2Feu-north-1%2Fs3%2Faws4_request&X-Amz-Date=20250405T082209Z&X-Amz-Expires=86400&X-Amz-Signature=28f4dee353ca091d2fa51999c51657e7950474c4d3e73aace257b4d50101e557&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject
+action-details.tsx:547 Is Video URL: false
+action-details.tsx:548 Embed URL: 
+action-details.tsx:546 ResourceLink: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/the-golden-circle/1743841327621-GoldenCirclemodelonPurpose.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIARCYIUVMLJOD5IGXP%2F20250405%2Feu-north-1%2Fs3%2Faws4_request&X-Amz-Date=20250405T082209Z&X-Amz-Expires=86400&X-Amz-Signature=28f4dee353ca091d2fa51999c51657e7950474c4d3e73aace257b4d50101e557&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject
+action-details.tsx:547 Is Video URL: false
+action-details.tsx:548 Embed URL: 
+action-details.tsx:546 ResourceLink: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/the-golden-circle/1743841327621-GoldenCirclemodelonPurpose.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIARCYIUVMLJOD5IGXP%2F20250405%2Feu-north-1%2Fs3%2Faws4_request&X-Amz-Date=20250405T082209Z&X-Amz-Expires=86400&X-Amz-Signature=28f4dee353ca091d2fa51999c51657e7950474c4d3e73aace257b4d50101e557&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject
+action-details.tsx:547 Is Video URL: false
+action-details.tsx:548 Embed URL: 
+action-details.tsx:546 ResourceLink: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/the-golden-circle/1743841327621-GoldenCirclemodelonPurpose.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIARCYIUVMLJOD5IGXP%2F20250405%2Feu-north-1%2Fs3%2Faws4_request&X-Amz-Date=20250405T082209Z&X-Amz-Expires=86400&X-Amz-Signature=28f4dee353ca091d2fa51999c51657e7950474c4d3e73aace257b4d50101e557&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject
+action-details.tsx:547 Is Video URL: false
+action-details.tsx:548 Embed URL: 
+action-details.tsx:546 ResourceLink: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/the-golden-circle/1743841327621-GoldenCirclemodelonPurpose.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIARCYIUVMLJOD5IGXP%2F20250405%2Feu-north-1%2Fs3%2Faws4_request&X-Amz-Date=20250405T082209Z&X-Amz-Expires=86400&X-Amz-Signature=28f4dee353ca091d2fa51999c51657e7950474c4d3e73aace257b4d50101e557&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject
+action-details.tsx:547 Is Video URL: false
+action-details.tsx:548 Embed URL: 

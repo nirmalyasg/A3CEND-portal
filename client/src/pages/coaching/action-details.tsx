@@ -83,6 +83,13 @@ interface SessionNote {
   }
 }
 
+// Function to extract YouTube URL from text content
+function extractYouTubeUrl(content: string): string | null {
+  const youtubeUrlRegex = /https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;)?[\w?=]*)?/i;
+  const match = content.match(youtubeUrlRegex);
+  return match ? match[0] : null;
+}
+
 export default function ActionDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const actionId = parseInt(id || '0', 10);
@@ -289,6 +296,26 @@ export default function ActionDetailsPage() {
                       <p className={`whitespace-pre-wrap ${action.actionCompleted ? 'line-through text-muted-foreground' : ''}`}>
                         {action.content}
                       </p>
+                      
+                      {/* Extract YouTube URL from content if present */}
+                      {action.content && extractYouTubeUrl(action.content) && (
+                        <div className="mt-4">
+                          <h4 className="text-sm font-medium mb-2 flex items-center">
+                            <Video className="h-4 w-4 mr-2 text-blue-600" />
+                            Video Resource
+                          </h4>
+                          <div className="relative w-full pb-[56.25%] overflow-hidden rounded-md">
+                            <iframe 
+                              src={getEmbedUrl(extractYouTubeUrl(action.content) || '')}
+                              className="absolute top-0 left-0 w-full h-full"
+                              frameBorder="0"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                              allowFullScreen
+                              title="Embedded video"
+                            ></iframe>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     
                     {/* Date section */}
