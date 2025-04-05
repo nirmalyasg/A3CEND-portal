@@ -21,10 +21,6 @@ interface JitsiTokenPayload {
       transcription?: boolean;
       outbound_call?: boolean;
     };
-    room?: {
-      name: string;
-      id: string;
-    };
   };
 }
 
@@ -78,8 +74,8 @@ export function generateJitsiToken(
     // Standard JWT fields - minimum required by JaaS
     aud: 'jitsi', // Must be exactly 'jitsi'
     iss: appIdOnly, // Use the appId as issuer - critical for authentication
-    sub: 'chat', // Use 'chat' for sub as required in the error message
-    room: '*', // Use wildcard to allow any room 
+    sub: appIdOnly, // Must match 'iss' for proper authentication
+    room: roomName, // The room name
     exp: now + expiresIn,
     nbf: now, // Not before - token becomes valid immediately
     
@@ -95,11 +91,6 @@ export function generateJitsiToken(
         livestreaming: isModerator,
         recording: isModerator,
         transcription: isModerator
-      },
-      // Add domain configuration
-      room: {
-        name: roomName,
-        id: roomName
       }
     }
   };
@@ -155,8 +146,7 @@ export function analyzeJwtToken(token: string | undefined): any {
         isValidFormat: token.split('.').length === 3
       },
       criticalChecks: {
-        headerKidMatchesIss: header.kid === payload.iss, // kid should match iss
-        subIsChat: payload.sub === 'chat', // sub should be 'chat'
+        headerKidMatchesIss: header.kid === payload.iss,
         issIsAppId: payload.iss?.includes('vpaas-magic-cookie'),
         audienceIsJitsi: payload.aud === 'jitsi',
         contextHasUser: !!payload.context?.user,
@@ -172,8 +162,7 @@ export function analyzeJwtToken(token: string | undefined): any {
     const isValidRelationship = analysis.criticalChecks.headerKidMatchesIss && 
                                analysis.criticalChecks.issIsAppId &&
                                analysis.criticalChecks.audienceIsJitsi &&
-                               analysis.criticalChecks.contextHasValidFeatures &&
-                               analysis.criticalChecks.subIsChat; // Make sure sub is 'chat'
+                               analysis.criticalChecks.contextHasValidFeatures;
     
     return { 
       decoded,
