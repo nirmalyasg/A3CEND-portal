@@ -337,7 +337,7 @@ export default function HomePage() {
                 <Button asChild variant="outline" className="h-24">
                   <Link to="/courses" className="flex flex-col items-center justify-center gap-2">
                     <Library className="h-6 w-6" />
-                    <span>Course Library</span>
+                    <span>Content Library</span>
                   </Link>
                 </Button>
                 <Button asChild variant="outline" className="h-24">
