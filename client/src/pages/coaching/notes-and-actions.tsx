@@ -8,6 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle,
+  DialogFooter
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
@@ -24,7 +32,10 @@ import {
   FileText,
   Check,
   X,
-  ExternalLink
+  ExternalLink,
+  LinkIcon,
+  FileSymlink,
+  Info
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 
@@ -83,6 +94,7 @@ interface CoachingSession {
 export default function NotesAndActionsPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("all-notes");
+  const [selectedAction, setSelectedAction] = useState<SessionNote | null>(null);
   const userId = user?.id;
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -328,7 +340,11 @@ export default function NotesAndActionsPage() {
                         <h3 className="text-md font-medium text-muted-foreground">Pending</h3>
                         <div className="space-y-3">
                           {pendingActions.map(action => (
-                            <Card key={action.id} className="border-l-4 border-l-blue-500">
+                            <Card 
+                              key={action.id} 
+                              className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
+                              onClick={() => setSelectedAction(action)}
+                            >
                               <CardHeader className="pb-2">
                                 <div className="flex justify-between items-start">
                                   <div className="flex items-center">
@@ -428,7 +444,11 @@ export default function NotesAndActionsPage() {
                           {actionItems
                             .filter(a => a.actionCompleted)
                             .map(action => (
-                              <Card key={action.id} className="border-l-4 border-l-green-500 opacity-80">
+                              <Card 
+                                key={action.id} 
+                                className="border-l-4 border-l-green-500 opacity-80 cursor-pointer hover:bg-gray-50 transition-colors"
+                                onClick={() => setSelectedAction(action)}
+                              >
                                 <CardHeader className="pb-2">
                                   <div className="flex justify-between items-start">
                                     <div className="flex items-center">
@@ -657,6 +677,177 @@ export default function NotesAndActionsPage() {
             </Card>
           </div>
         </div>
+
+        {/* Action Details Dialog */}
+        <Dialog open={!!selectedAction} onOpenChange={(open) => !open && setSelectedAction(null)}>
+          <DialogContent className="max-w-3xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {selectedAction?.actionCompleted ? (
+                  <CheckCircle2 className="h-5 w-5 text-green-600" />
+                ) : (
+                  <CircleDashed className="h-5 w-5 text-blue-600" />
+                )}
+                <span>
+                  {selectedAction?.actionCompleted ? 'Completed Action' : 'Action Item'}
+                </span>
+              </DialogTitle>
+            </DialogHeader>
+            
+            {selectedAction && (
+              <>
+                <div className="flex items-center gap-2 mb-4">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={selectedAction.author?.profileImage || undefined} />
+                    <AvatarFallback>{getInitials(selectedAction.author?.displayName || 'User')}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="font-medium">{selectedAction.author?.displayName || 'User'}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {format(new Date(selectedAction.timestamp), 'MMM d, yyyy • h:mm a')}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 p-4 rounded-lg mb-4">
+                  <h3 className="text-sm font-medium mb-1">Action Description:</h3>
+                  <p className={`whitespace-pre-wrap ${selectedAction.actionCompleted ? 'line-through text-muted-foreground' : ''}`}>
+                    {selectedAction.content}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  {/* Date information */}
+                  <div className="bg-gray-50 p-4 rounded-lg space-y-3">
+                    <h3 className="text-sm font-medium flex items-center">
+                      <Calendar className="h-4 w-4 mr-2" />
+                      Dates
+                    </h3>
+                    <div className="grid grid-cols-1 gap-2">
+                      {selectedAction.actionDueDate && (
+                        <div className="text-sm flex items-center text-muted-foreground">
+                          <Badge variant="outline" className="mr-2 bg-red-50 border-red-200 text-red-700">Due</Badge>
+                          {format(new Date(selectedAction.actionDueDate), 'MMM d, yyyy')}
+                        </div>
+                      )}
+                      {selectedAction.actionStartDate && (
+                        <div className="text-sm flex items-center text-muted-foreground">
+                          <Badge variant="outline" className="mr-2 bg-blue-50 border-blue-200 text-blue-700">Start</Badge>
+                          {format(new Date(selectedAction.actionStartDate), 'MMM d, yyyy')}
+                        </div>
+                      )}
+                      {selectedAction.actionEndDate && (
+                        <div className="text-sm flex items-center text-muted-foreground">
+                          <Badge variant="outline" className="mr-2 bg-green-50 border-green-200 text-green-700">End</Badge>
+                          {format(new Date(selectedAction.actionEndDate), 'MMM d, yyyy')}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Related session */}
+                  <div className="bg-gray-50 p-4 rounded-lg space-y-3">
+                    <h3 className="text-sm font-medium flex items-center">
+                      <Video className="h-4 w-4 mr-2" />
+                      Related Session
+                    </h3>
+                    {selectedAction.session ? (
+                      <div className="grid grid-cols-1 gap-2">
+                        <div className="text-sm">{selectedAction.session.topic || `Session ${selectedAction.sessionId}`}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {selectedAction.session.scheduledAt && format(new Date(selectedAction.session.scheduledAt), 'MMM d, yyyy • h:mm a')}
+                        </div>
+                        <Link to={`/coaching/sessions/${selectedAction.sessionId}`} className="text-primary text-sm hover:underline flex items-center">
+                          <ChevronRight className="h-3 w-3 mr-1" />
+                          View session details
+                        </Link>
+                      </div>
+                    ) : (
+                      <div className="text-sm text-muted-foreground">No session information available</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Resource link */}
+                {selectedAction.resourceLink && (
+                  <div className="bg-blue-50 p-4 rounded-lg mb-4">
+                    <h3 className="text-sm font-medium mb-3 flex items-center">
+                      <FileSymlink className="h-4 w-4 mr-2" />
+                      Resource Library
+                    </h3>
+                    <div className="flex items-center">
+                      <div className="bg-white rounded p-3 border flex-1 flex items-center">
+                        <ExternalLink className="h-5 w-5 mr-3 text-blue-600" />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium truncate">{selectedAction.resourceLink}</div>
+                          <div className="text-xs text-muted-foreground">External resource link</div>
+                        </div>
+                      </div>
+                      <a 
+                        href={selectedAction.resourceLink} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="ml-3"
+                      >
+                        <Button variant="outline" size="sm">
+                          <ExternalLink className="h-4 w-4 mr-1.5" />
+                          Open
+                        </Button>
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                <DialogFooter className="flex justify-between items-center">
+                  <div>
+                    {selectedAction.actionCompleted ? (
+                      <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                        <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                        Completed
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                        <CircleDashed className="h-3.5 w-3.5 mr-1" />
+                        In Progress
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setSelectedAction(null)}
+                    >
+                      Close
+                    </Button>
+                    <Button 
+                      variant={selectedAction.actionCompleted ? "outline" : "default"}
+                      className={selectedAction.actionCompleted 
+                        ? "bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700" 
+                        : ""}
+                      onClick={() => {
+                        handleToggleComplete(selectedAction.id, selectedAction.actionCompleted || false);
+                        setSelectedAction(null);
+                      }}
+                      disabled={toggleActionCompleteMutation.isPending}
+                    >
+                      {selectedAction.actionCompleted ? (
+                        <>
+                          <X className="h-4 w-4 mr-1" />
+                          Mark Incomplete
+                        </>
+                      ) : (
+                        <>
+                          <Check className="h-4 w-4 mr-1" />
+                          Mark Complete
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </DialogFooter>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );
