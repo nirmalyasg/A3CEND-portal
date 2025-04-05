@@ -254,10 +254,11 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   };
 
   // User info object - required for JaaS
+  // User info object - removing email field to avoid potential issues with JaaS
+  // Some JaaS configurations can be sensitive to user emails
   const userInfo = { 
-    displayName, 
-    // Provide a default email if the displayName is not an email
-    email: displayName.includes('@') ? displayName : `${displayName.toLowerCase().replace(/\s+/g, '.')}@example.com`
+    displayName
+    // Removed email field to avoid potential authentication issues
   } as const;
   
   // Log information about the environment variables

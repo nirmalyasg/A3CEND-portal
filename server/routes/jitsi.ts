@@ -132,13 +132,56 @@ router.get('/test-config', (req: Request, res: Response) => {
       (privateKey?.includes('BEGIN RSA PRIVATE KEY') || 
        privateKey?.includes('BEGIN PRIVATE KEY'));
     
+    // Create a test token to verify configuration
+    let testToken = null;
+    let testTokenAnalysis = null;
+    let configIssues = [];
+
+    if (hasAppId && hasPrivateKey) {
+      try {
+        // Generate a test token with a deterministic room name
+        testToken = generateJitsiToken(
+          appId!,
+          privateKey!,
+          'test-connection-room',
+          'Test User',
+          undefined,
+          false
+        );
+        
+        // Analyze the test token
+        testTokenAnalysis = analyzeJwtToken(testToken);
+        
+        // Check for specific issues
+        if (!testTokenAnalysis.validity.isFullyValid) {
+          if (!testTokenAnalysis.criticalChecks.headerKidMatchesSub) {
+            configIssues.push('Token KID in header does not match SUB in payload');
+          }
+          if (!testTokenAnalysis.criticalChecks.issIsChat) {
+            configIssues.push('Token ISS value is not set to "chat"');
+          }
+          if (!testTokenAnalysis.criticalChecks.subIsAppId) {
+            configIssues.push('Token SUB does not contain a valid app ID');
+          }
+          if (!testTokenAnalysis.criticalChecks.audienceIsJitsi) {
+            configIssues.push('Token AUD is not set to "jitsi"');
+          }
+        }
+      } catch (tokenError) {
+        configIssues.push(`Token generation failed: ${tokenError instanceof Error ? tokenError.message : 'Unknown error'}`);
+      }
+    }
+    
     return res.json({
       success: true,
       config: {
         hasAppId,
         hasPrivateKey,
         isValidPrivateKeyFormat,
-        appIdPreview: hasAppId ? `${appId?.substring(0, 15)}...` : null
+        appIdPreview: hasAppId ? `${appId?.substring(0, 15)}...` : null,
+        testTokenValid: testTokenAnalysis?.validity?.isFullyValid || false,
+        configIssues: configIssues.length > 0 ? configIssues : null,
+        testTokenAnalysis: testTokenAnalysis || null
       }
     });
   } catch (error) {

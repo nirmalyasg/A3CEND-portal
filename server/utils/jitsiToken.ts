@@ -59,14 +59,14 @@ export function generateJitsiToken(
   // According to Jitsi Meet documentation, the kid in header must be the tenant name
   // which is typically the first part of the app ID (before any domain part)
   // For example, from vpaas-magic-cookie-abc123/xyz.example.com, we just need vpaas-magic-cookie-abc123
-  const formattedAppId = appId.split('/')[0];
   
   // Current time in seconds
   const now = Math.floor(Date.now() / 1000);
 
   // This is crucial for JaaS: extract only the app ID part before any domain
   // For example: "vpaas-magic-cookie-1a2b3c4d5e/example.jitsi.net" => "vpaas-magic-cookie-1a2b3c4d5e"
-  const appIdOnly = appId.split('/')[0];
+  // Make sure to use the exact same string for both 'kid' and 'sub' - this is critical
+  const appIdOnly = appId.split('/')[0].trim();
   
   // Create the JWT payload according to JaaS specification
   // Following the Jitsi Meet documentation for JWT tokens
