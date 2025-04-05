@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Loader2, Save, Video, ArrowLeft, Copy, FileText, Lightbulb,
   Calendar as CalendarIcon, Clock, Maximize2, FileEdit, X,
-  ExternalLink, ClipboardList
+  ExternalLink, ClipboardList, FileCheck, BookOpen
 } from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,12 +18,20 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/components/ui/select";
 import { Link } from "react-router-dom";
 import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
 import JitsiMeeting from "@/components/JitsiMeeting";
 import { TranscriptViewer } from "@/components/meeting/TranscriptViewer";
 import StructuredSessionNotesForm from "@/components/StructuredSessionNotesForm";
 import StructuredSessionNotesList from "@/components/StructuredSessionNotesList";
+import CourseBrowser from "@/components/CourseBrowser";
 
 // Utility function to get the initials from a name
 const getInitials = (name: string): string => {
@@ -60,6 +68,14 @@ const SessionNotesPanel = ({
   const [actionStartDate, setActionStartDate] = useState<Date | undefined>(undefined);
   const [actionEndDate, setActionEndDate] = useState<Date | undefined>(undefined);
   const [resourceLink, setResourceLink] = useState("");
+  const [selectedResource, setSelectedResource] = useState<{
+    id: number;
+    title: string;
+    url: string;
+    courseId: number;
+    courseName: string;
+  } | null>(null);
+  const [progressStage, setProgressStage] = useState<string>("");
   const [internalActiveTab, setInternalActiveTab] = useState<"all" | "action_items">(
     externalActiveTab || "all"
   );
@@ -74,7 +90,7 @@ const SessionNotesPanel = ({
     sessionId: number;
     authorId: number;
     content: string;
-    noteType?: 'note' | 'action_item';
+    noteType?: 'note' | 'action_item' | 'feedback' | 'goal' | 'progress' | 'action_plan' | 'review';
     timestamp: string;
     isPrivate: boolean;
     isAction?: boolean;
@@ -83,6 +99,7 @@ const SessionNotesPanel = ({
     actionEndDate?: string;
     resourceLink?: string;
     actionCompleted?: boolean;
+    progressStage?: string;
     author?: {
       id: number;
       displayName: string;
@@ -118,10 +135,12 @@ const SessionNotesPanel = ({
       setNoteContent(""); 
       setIsAction(false);
       setIsPrivate(false);
+      setProgressStage("");
       setActionDueDate(undefined);
       setActionStartDate(undefined);
       setActionEndDate(undefined);
       setResourceLink("");
+      setSelectedResource(null);
       refetchNotes(); // Refresh the notes list
     },
     onError: (error: Error) => {
@@ -169,9 +188,28 @@ const SessionNotesPanel = ({
     }
 
     // Determine note type based on checkboxes
-    let noteType: 'note' | 'action_item' = 'note';
+    let noteType: 'note' | 'action_item' | 'feedback' | 'goal' | 'progress' | 'action_plan' | 'review' = 'note';
     if (isAction) {
       noteType = 'action_item';
+    } else if (progressStage) {
+      // Set noteType based on the progress stage
+      switch (progressStage) {
+        case "1":
+          noteType = 'feedback';
+          break;
+        case "2":
+          noteType = 'goal';
+          break;
+        case "3":
+        case "4":
+          noteType = 'progress';
+          break;
+        case "5":
+          noteType = 'review';
+          break;
+        default:
+          noteType = 'note';
+      }
     }
 
     const newNote: any = {  // Using any temporarily while we update the schema
@@ -182,6 +220,11 @@ const SessionNotesPanel = ({
       isPrivate,
       noteType
     };
+
+    // Add progress stage if selected
+    if (progressStage) {
+      newNote.progressStage = progressStage;
+    }
 
     // Add action properties if it's an action item
     if (isAction) {
@@ -195,7 +238,9 @@ const SessionNotesPanel = ({
       if (actionEndDate) {
         newNote.actionEndDate = actionEndDate;
       }
-      if (resourceLink) {
+      if (selectedResource) {
+        newNote.resourceLink = selectedResource.url;
+      } else if (resourceLink) {
         newNote.resourceLink = resourceLink;
       }
       newNote.actionCompleted = false;
@@ -238,16 +283,31 @@ const SessionNotesPanel = ({
           } else {
             typePrefix = '[ACTION-PENDING] ';
           }
+        } else if (note.noteType && note.noteType !== 'note') {
+          // Add structured note type prefixes
+          typePrefix = `[${note.noteType.toUpperCase()}] `;
         }
         
+        // Add stage information if available
+        const stageInfo = note.progressStage ? `[STAGE ${note.progressStage}] ` : '';
+        
+        // Add action dates if available
         const actionDue = note.actionDueDate ? `Due: ${format(new Date(note.actionDueDate), 'MMM d, yyyy')}` : '';
+        const actionStart = note.actionStartDate ? `Start: ${format(new Date(note.actionStartDate), 'MMM d, yyyy')}` : '';
+        const actionEnd = note.actionEndDate ? `End: ${format(new Date(note.actionEndDate), 'MMM d, yyyy')}` : '';
         
-        let header = `${privacy}${typePrefix}${author} (${time})`;
-        if (actionDue) {
-          header += ` - ${actionDue}`;
+        let header = `${privacy}${stageInfo}${typePrefix}${author} (${time})`;
+        
+        // Add action dates to header
+        const dates = [actionDue, actionStart, actionEnd].filter(Boolean);
+        if (dates.length > 0) {
+          header += ` - ${dates.join(' | ')}`;
         }
         
-        return `${header}:\n${note.content}\n`;
+        // Add resource link if available
+        const resourceInfo = note.resourceLink ? `\nResource: ${note.resourceLink}` : '';
+        
+        return `${header}:\n${note.content}${resourceInfo}\n`;
       })
       .join('\n');
 
@@ -361,6 +421,7 @@ const SessionNotesPanel = ({
                       <span className="ml-1.5 text-xs px-1 py-0 bg-yellow-100 text-yellow-800 rounded text-[10px]">Private</span>
                     )}
                     
+                    {/* Action item badges */}
                     {(note.isAction || note.noteType === 'action_item') && (
                       <>
                         <span className="ml-1.5 text-xs px-1 py-0 bg-blue-100 text-blue-800 rounded text-[10px]">Action</span>
@@ -372,6 +433,32 @@ const SessionNotesPanel = ({
                           {note.actionCompleted ? 'Completed' : 'Pending'}
                         </span>
                       </>
+                    )}
+                    
+                    {/* Progress Stage badges for structured notes */}
+                    {!note.isAction && note.noteType && note.noteType !== 'action_item' && note.noteType !== 'note' && (
+                      <span className={`ml-1.5 text-xs px-1 py-0 
+                        ${note.noteType === 'feedback' ? 'bg-purple-100 text-purple-800' : 
+                          note.noteType === 'goal' ? 'bg-blue-100 text-blue-800' :
+                          note.noteType === 'progress' ? 'bg-indigo-100 text-indigo-800' : 
+                          note.noteType === 'action_plan' ? 'bg-cyan-100 text-cyan-800' : 
+                          note.noteType === 'review' ? 'bg-green-100 text-green-800' : 
+                          'bg-gray-100 text-gray-800'
+                        } rounded text-[10px]`}>
+                        {note.noteType === 'feedback' ? 'Feedback' :
+                         note.noteType === 'goal' ? 'Goal' :
+                         note.noteType === 'progress' ? 'Progress' : 
+                         note.noteType === 'action_plan' ? 'Action Plan' :
+                         note.noteType === 'review' ? 'Review' : 
+                         String(note.noteType)}
+                      </span>
+                    )}
+                    
+                    {/* Stage number badge */}
+                    {note.progressStage && (
+                      <span className="ml-1.5 text-xs px-1 py-0 bg-gray-100 text-gray-800 rounded text-[10px]">
+                        Stage {note.progressStage}
+                      </span>
                     )}
 
 
@@ -451,19 +538,41 @@ const SessionNotesPanel = ({
               Private
             </label>
             
-
-            
             <label className="flex items-center text-xs">
               <input 
                 type="checkbox" 
                 checked={isAction}
                 onChange={(e) => {
                   setIsAction(e.target.checked);
+                  if (e.target.checked) {
+                    setProgressStage(""); // Clear progress stage when action is selected
+                  }
                 }}
                 className="mr-1.5 h-3.5 w-3.5"
               />
               Action Item
             </label>
+            
+            {!isAction && (
+              <div className="flex items-center">
+                <Select 
+                  value={progressStage} 
+                  onValueChange={setProgressStage}
+                >
+                  <SelectTrigger className="w-[180px] h-8 text-xs">
+                    <SelectValue placeholder="Select stage" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Regular Note</SelectItem>
+                    <SelectItem value="1">Stage 1: Feedback & Goals</SelectItem>
+                    <SelectItem value="2">Stage 2: Action Plan</SelectItem>
+                    <SelectItem value="3">Stage 3: Progress & New Goals</SelectItem>
+                    <SelectItem value="4">Stage 4: Progress & New Goals</SelectItem>
+                    <SelectItem value="5">Stage 5: Project Review</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           
           {isAction && (
@@ -509,15 +618,60 @@ const SessionNotesPanel = ({
                 </div>
               </div>
               
-              <div className="flex flex-col">
+              <div className="flex flex-col w-full">
                 <label className="text-xs text-muted-foreground mb-1">Resource Link</label>
-                <input 
-                  type="url"
-                  value={resourceLink}
-                  onChange={(e) => setResourceLink(e.target.value)}
-                  className="w-full px-2 py-1 border rounded text-xs"
-                  placeholder="https://example.com/resource"
-                />
+                <div className="flex items-center gap-2">
+                  <input 
+                    type="url"
+                    value={resourceLink}
+                    onChange={(e) => {
+                      setResourceLink(e.target.value);
+                      if (e.target.value) {
+                        setSelectedResource(null); // Clear selected resource if manual URL is entered
+                      }
+                    }}
+                    className="flex-1 px-2 py-1 border rounded text-xs"
+                    placeholder="https://example.com/resource"
+                    disabled={!!selectedResource}
+                  />
+                  <CourseBrowser 
+                    onSelectResource={(resource) => {
+                      setSelectedResource(resource);
+                      setResourceLink(""); // Clear manual URL when resource is selected
+                    }} 
+                  />
+                </div>
+                {selectedResource && (
+                  <div className="mt-2 p-2 bg-blue-50 border border-blue-100 rounded flex items-start">
+                    <FileCheck className="h-4 w-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium truncate">{selectedResource.title}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        From: {selectedResource.courseName}
+                      </p>
+                      <div className="flex mt-1">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 text-[10px] text-blue-600 hover:text-blue-800 p-0 mr-2"
+                          onClick={() => window.open(selectedResource.url, '_blank')}
+                        >
+                          <ExternalLink className="h-3 w-3 mr-1" />
+                          View
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="h-6 text-[10px] text-red-600 hover:text-red-800 p-0"
+                          onClick={() => setSelectedResource(null)}
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Clear
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
