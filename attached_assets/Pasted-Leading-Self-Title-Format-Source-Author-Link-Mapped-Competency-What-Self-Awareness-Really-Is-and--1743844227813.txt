@@ -1,0 +1,31 @@
+Leading Self
+Title	Format	Source / Author	Link	Mapped Competency
+What Self-Awareness Really Is (and How to Cultivate It)	Article	Harvard Business Review (Tasha Eurich)	View	Building self-awareness
+How great leaders inspire action	Video (TED Talk)	TED (Simon Sinek)	View	Leading with purpose
+How Great Leaders Communicate	Article	Harvard Business Review (Carmine Gallo)	View	Effective communication
+The New Rules of Executive Presence	Article	Harvard Business Review (Sylvia A. Hewlett)	View	Executive presence
+Resilience Is About How You Recharge, Not How You Endure	Article	Harvard Business Review (Shawn Achor & Michelle Gielan)	View	Personal development & well-being
+The 7 Habits of Highly Effective People	Book	Stephen R. Covey	View	Personal development & well-being
+Leading Others
+Title	Format	Source / Author	Link	Mapped Competency
+The Work of Leadership	Article	Harvard Business Review (Ronald Heifetz & Donald L. Laurie)	View	Adaptive leadership
+Emotional Intelligence Has 12 Elements. Which Do You Need to Work On?	Article	Harvard Business Review (Daniel Goleman & Richard E. Boyatzis)	View	Emotional intelligence
+High-Performing Teams Need Psychological Safety: Here’s How to Create It	Article	Harvard Business Review (Laura Delizonna)	View	Team effectiveness
+The Five Dysfunctions of a Team	Book	Patrick Lencioni	View	Team effectiveness
+Crucial Conversations: Tools for Talking When Stakes Are High	Book	Kerry Patterson et al.	View	Conflict management & difficult conversations
+How to Win Friends and Influence People	Book	Dale Carnegie	View	Interpersonal savvy
+The Key to Inclusive Leadership	Article	Harvard Business Review (Juliet Bourke & Andrea Titus)	View	Building a diverse & inclusive team culture
+Leading Operations
+Title	Format	Source / Author	Link	Mapped Competency
+Measure What Matters	Book	John Doerr	View	Objective setting & prioritizing
+Radical Candor: Be a Kick-Ass Boss Without Losing Your Humanity	Book	Kim Scott	View	Performance management
+Learning to Delegate as a First-Time Manager	Article	Harvard Business Review (Shanna Hocking)	View	The art of delegation
+A Guide to Managing Your (Newly) Remote Workers	Article	Harvard Business Review (B. Larson, S. Vroman & E. Makarius)	View	Managing remotely
+Who: The A Method for Hiring	Book	Geoff Smart & Randy Street	View	Hiring for success
+Leading the Organization
+Title	Format	Source / Author	Link	Mapped Competency
+Keeping Sight of Your Company’s Long-Term Vision	Article	Harvard Business Review (Ron Ashkenas & Peter D. Moore)	View	Vision and strategy
+Outside In: The Power of Putting Customers at the Center of Your Business	Book	Harley Manning & Kerry Bodine	View	Customer focus
+Leading Change	Book	John P. Kotter	View	Enabling transformation & change
+The Leader’s Guide to Corporate Culture	Article	Harvard Business Review (Boris Groysberg et al.)	View	Organizational culture
+How Leaders Create and Use Networks	Article	Harvard Business Review (Herminia Ibarra & Mark Lee Hunter)	View	Political skills, networking & stakeholder management

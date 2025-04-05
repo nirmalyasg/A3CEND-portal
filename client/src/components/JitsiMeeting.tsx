@@ -18,12 +18,11 @@ interface JitsiMeetingProps {
   width?: string;
 }
 
-// Updated type for JaaS SDK based on documentation
-// Note: The email field is optional according to JaaS docs but required in their React SDK type
-// We'll handle this discrepancy in the implementation
+// Interface for JaaS SDK that matches React SDK requirements
+// While JaaS docs show email as optional, the React SDK type requires it
 interface JitsiUserInfo {
   displayName: string;
-  email?: string; // Making this optional 
+  email: string; // Required by React SDK type
 }
 
 const JitsiMeeting: React.FC<JitsiMeetingProps> = ({

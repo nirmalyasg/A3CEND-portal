@@ -216,20 +216,25 @@ function SessionCard({ session, onEditSession }: {
                   <p className="text-xs text-muted-foreground mt-1">Join this coaching session online</p>
                 </div>
                 <div className="flex gap-2">
-                  <Link
-                    to={`/coaching/sessions/${session.id}`}
-                    className="inline-flex h-8 items-center justify-center rounded-md bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 focus-visible:outline-none"
-                  >
-                    Open Embedded
-                  </Link>
-                  <a 
-                    href={session.meetingUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="inline-flex h-8 items-center justify-center rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 focus-visible:outline-none"
-                  >
-                    Join Meeting
-                  </a>
+                  {/* For Teams meetings, only show "Join Meeting" button */}
+                  {session.meetingType === 'teams' ? (
+                    <a 
+                      href={session.meetingUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex h-8 items-center justify-center rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 focus-visible:outline-none"
+                    >
+                      Join Meeting
+                    </a>
+                  ) : (
+                    /* For Jitsi or other meeting types */
+                    <Link
+                      to={`/coaching/sessions/${session.id}`}
+                      className="inline-flex h-8 items-center justify-center rounded-md bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 focus-visible:outline-none"
+                    >
+                      Open Meeting
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
