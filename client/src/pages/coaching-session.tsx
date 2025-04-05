@@ -389,7 +389,7 @@ const SessionNotesPanel = ({
       </div>
 
       {/* Notes list */}
-      <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2.5 bg-muted/10 pb-4 mb-[170px]">
+      <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2.5 bg-muted/10 pb-4 mb-[70px]">
         {loadingNotes ? (
           <div className="flex justify-center items-center h-20">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -692,7 +692,7 @@ const SessionNotesPanel = ({
           } 
           value={noteContent}
           onChange={(e) => setNoteContent(e.target.value)}
-          className="mb-3 min-h-[100px] text-sm resize-none focus:ring-1 focus:ring-primary focus:border-primary"
+          className="mb-3 min-h-[150px] text-sm resize-none focus:ring-1 focus:ring-primary focus:border-primary"
         />
         
         <div className="flex justify-between items-center">

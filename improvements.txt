@@ -1,0 +1,113 @@
+Here are the specific changes we need to implement for the UI improvements:
+
+1. First Button Replacement (line 925-937):
+```jsx
+                    <Button 
+                      onClick={() => {
+                        // Toggle menu or directly open notes panel
+                        setShowNotesPanel(true);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center gap-1"
+                    >
+                      <FileEdit className="h-4 w-4 mr-1" />
+                      Take Notes
+                    </Button>
+```
+
+Replace with:
+```jsx
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button 
+                          variant="outline"
+                          size="sm"
+                          className="flex items-center gap-1"
+                        >
+                          <FileEdit className="h-4 w-4 mr-1" />
+                          Take Notes
+                          <ChevronDown className="h-3 w-3 ml-1" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuItem onClick={() => {
+                          setShowNotesPanel(true);
+                        }}>
+                          <FileText className="h-4 w-4 mr-2" />
+                          Session Notes
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => {
+                          setShowActionsPanel(true);
+                        }}>
+                          <ClipboardList className="h-4 w-4 mr-2" />
+                          Action Items
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => {
+                          setShowStructuredNotesPanel(true);
+                        }}>
+                          <CheckSquare className="h-4 w-4 mr-2" />
+                          Structured Notes
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+```
+
+2. Second Button Replacement (line 978-989):
+```jsx
+                    <Button 
+                      onClick={() => {
+                        // Toggle menu or directly open notes panel
+                        setShowNotesPanel(true);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center gap-1"
+                    >
+                      <FileEdit className="h-4 w-4 mr-1" />
+                      Take Notes
+                    </Button>
+```
+
+Replace with:
+```jsx
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button 
+                          variant="outline"
+                          size="sm"
+                          className="flex items-center gap-1"
+                        >
+                          <FileEdit className="h-4 w-4 mr-1" />
+                          Take Notes
+                          <ChevronDown className="h-3 w-3 ml-1" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuItem onClick={() => {
+                          setShowNotesPanel(true);
+                        }}>
+                          <FileText className="h-4 w-4 mr-2" />
+                          Session Notes
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => {
+                          setShowActionsPanel(true);
+                        }}>
+                          <ClipboardList className="h-4 w-4 mr-2" />
+                          Action Items
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => {
+                          setShowStructuredNotesPanel(true);
+                        }}>
+                          <CheckSquare className="h-4 w-4 mr-2" />
+                          Structured Notes
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+```
+
+3. Increase the notes panel height:
+Find the div with className containing "mb-[170px]" (around line 392) and change it to "mb-[100px]" to increase the visible area for notes.
+
+4. Increase the notes textarea height:
+Search for the Textarea component near the bottom of the file and add minHeight: "120px" to its style prop.
