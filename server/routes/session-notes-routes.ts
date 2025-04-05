@@ -103,8 +103,7 @@ export function registerSessionNotesRoutes(app: Express) {
         newGoal: newGoal || undefined,
         actionPlan: actionPlan || undefined,
         projectReview: progressStage === 5 ? (projectReview || undefined) : undefined,
-        actionStartDate: req.body.actionStartDate || undefined,
-        actionEndDate: req.body.actionEndDate || undefined,
+        // Removed actionStartDate and actionEndDate fields
         resourceLink: req.body.resourceLink || undefined,
         stageLabel,
         stageNumber: progressStage,
@@ -141,8 +140,6 @@ export function registerSessionNotesRoutes(app: Express) {
           timestamp, 
           is_private,
           session_structure,
-          action_start_date,
-          action_end_date,
           resource_link,
           created_at
         ) VALUES (
@@ -154,8 +151,6 @@ export function registerSessionNotesRoutes(app: Express) {
           ${timestamp}, 
           false,
           ${JSON.stringify(sessionStructure)},
-          ${req.body.actionStartDate ? new Date(req.body.actionStartDate) : null},
-          ${req.body.actionEndDate ? new Date(req.body.actionEndDate) : null},
           ${req.body.resourceLink || null},
           NOW()
         ) 
@@ -455,8 +450,7 @@ export function registerSessionNotesRoutes(app: Express) {
       const noteType = validationResult.data.noteType || 'note';
       const isAction = validationResult.data.isAction || false;
       const actionDueDate = validationResult.data.actionDueDate ? new Date(validationResult.data.actionDueDate) : null;
-      const actionStartDate = validationResult.data.actionStartDate ? new Date(validationResult.data.actionStartDate) : null;
-      const actionEndDate = validationResult.data.actionEndDate ? new Date(validationResult.data.actionEndDate) : null;
+      // Removed action_start_date and action_end_date fields
       const resourceLink = validationResult.data.resourceLink || null;
       // Removed action_assignee as it's not in the database schema
       // const actionAssignee = validationResult.data.actionAssignee || null;
@@ -478,8 +472,6 @@ export function registerSessionNotesRoutes(app: Express) {
           timestamp, 
           is_private,
           action_due_date,
-          action_start_date,
-          action_end_date,
           resource_link,
           action_completed,
           session_structure,
@@ -493,8 +485,6 @@ export function registerSessionNotesRoutes(app: Express) {
           ${timestamp}, 
           ${isPrivate},
           ${actionDueDate},
-          ${actionStartDate},
-          ${actionEndDate},
           ${resourceLink},
           ${actionCompleted},
           ${sessionStructure ? JSON.stringify(sessionStructure) : null},
@@ -591,8 +581,6 @@ export function registerSessionNotesRoutes(app: Express) {
         isPrivate,
         isAction,
         actionDueDate,
-        actionStartDate,
-        actionEndDate,
         resourceLink,
         actionAssignee,
         actionCompleted,
@@ -643,17 +631,7 @@ export function registerSessionNotesRoutes(app: Express) {
         index++;
       }
       
-      if (actionStartDate !== undefined) {
-        setClauses.push(`action_start_date = $${index}`);
-        params.push(actionStartDate ? new Date(actionStartDate) : null);
-        index++;
-      }
-      
-      if (actionEndDate !== undefined) {
-        setClauses.push(`action_end_date = $${index}`);
-        params.push(actionEndDate ? new Date(actionEndDate) : null);
-        index++;
-      }
+      // Removed action_start_date and action_end_date fields
       
       if (resourceLink !== undefined) {
         setClauses.push(`resource_link = $${index}`);

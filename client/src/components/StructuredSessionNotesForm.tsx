@@ -65,8 +65,7 @@ export default function StructuredSessionNotesForm({ sessionId, onSuccess }: Str
   const [newGoal, setNewGoal] = useState<string>("");
   const [actionPlan, setActionPlan] = useState<string>("");
   const [projectReview, setProjectReview] = useState<string>("");
-  const [actionStartDate, setActionStartDate] = useState<string>("");
-  const [actionEndDate, setActionEndDate] = useState<string>("");
+  // Action start and end dates have been removed, using only due date now
   const [resourceLink, setResourceLink] = useState<string>("");
   const [sessionCount, setSessionCount] = useState<number>(1);
   
@@ -122,8 +121,7 @@ export default function StructuredSessionNotesForm({ sessionId, onSuccess }: Str
         setPreviousGoalProgress("");
         setNewGoal("");
         setActionPlan("");
-        setActionStartDate("");
-        setActionEndDate("");
+
         setResourceLink("");
         if (progressStage === "5") {
           setProjectReview("");
@@ -190,8 +188,7 @@ export default function StructuredSessionNotesForm({ sessionId, onSuccess }: Str
       newGoal: stage >= 2 ? newGoal : undefined,
       actionPlan: stage >= 2 ? actionPlan : undefined,
       projectReview: stage === 5 ? projectReview : undefined,
-      actionStartDate: actionStartDate || undefined,
-      actionEndDate: actionEndDate || undefined,
+      // actionStartDate and actionEndDate have been removed
       resourceLink: resourceLink || undefined,
       sessionCount,
     };
@@ -298,33 +295,7 @@ export default function StructuredSessionNotesForm({ sessionId, onSuccess }: Str
               />
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              <div className="space-y-2">
-                <Label htmlFor="action-start-date" className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  Action Start Date
-                </Label>
-                <Input 
-                  id="action-start-date"
-                  type="date"
-                  value={actionStartDate}
-                  onChange={(e) => setActionStartDate(e.target.value)}
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="action-end-date" className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  Action End Date
-                </Label>
-                <Input 
-                  id="action-end-date"
-                  type="date"
-                  value={actionEndDate}
-                  onChange={(e) => setActionEndDate(e.target.value)}
-                />
-              </div>
-            </div>
+            {/* Start and end date fields have been removed, using only due date in schema now */}
             
             <div className="space-y-2">
               <Label htmlFor="resource-link" className="flex items-center gap-2">
