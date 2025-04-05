@@ -63,16 +63,15 @@ export default function CourseBrowser({ onSelectResource }: CourseBrowserProps) 
   const [selectedTab, setSelectedTab] = useState<string>("all");
   const [selectedCourse, setSelectedCourse] = useState<number | null>(null);
   
-  // Fetch all courses
+  // Fetch all courses - always fetch to ensure data is available when dialog opens
   const { data: coursesData, isLoading: loadingCourses } = useQuery<{ success: boolean, data: Course[] }>({
     queryKey: ['/api/courses'],
-    enabled: open, // Only fetch when dialog is open
   });
   
-  // Fetch content for a selected course
+  // Fetch content for a selected course - fetch as soon as a course is selected
   const { data: courseContentData, isLoading: loadingCourseContent } = useQuery<CourseContent[] | { success: boolean, data: CourseContent[] }>({
     queryKey: [`/api/courses/${selectedCourse}/content`],
-    enabled: !!selectedCourse && open, // Only fetch when a course is selected and dialog is open
+    enabled: !!selectedCourse, // Fetch whenever a course is selected, regardless of dialog state
   });
   
   const courses = coursesData?.data || [];
