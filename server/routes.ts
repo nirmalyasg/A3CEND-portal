@@ -515,13 +515,14 @@ export function registerRoutes(app: Express): Server {
       console.log("Fetching courses for user:", {
         isAuthenticated: req.isAuthenticated(),
         user: req.user,
-        isAdmin: req.user?.isAdmin
+        isAdmin: req.user?.isAdmin,
+        userType: req.user?.userType
       });
 
-      // If admin, return all courses
-      if (req.user?.isAdmin) {
+      // If admin or coach, return all courses
+      if (req.user?.isAdmin || req.user?.userType === 'coach') {
         const courses = await storage.getAllCourses();
-        console.log("Admin courses retrieved:", courses?.length);
+        console.log(`${req.user?.isAdmin ? 'Admin' : 'Coach'} courses retrieved:`, courses?.length);
         return res.json({
           success: true,
           data: courses || []
@@ -803,13 +804,14 @@ export function registerRoutes(app: Express): Server {
       console.log("Fetching webinars for user:", {
         isAuthenticated: req.isAuthenticated(),
         user: req.user,
-        isAdmin: req.user?.isAdmin
+        isAdmin: req.user?.isAdmin,
+        userType: req.user?.userType
       });
       
-      // If admin, return all webinars
-      if (req.user?.isAdmin) {
+      // If admin or coach, return all webinars
+      if (req.user?.isAdmin || req.user?.userType === 'coach') {
         const webinars = await storage.getAllWebinars();
-        console.log("Admin webinars retrieved:", webinars?.length);
+        console.log(`${req.user?.isAdmin ? 'Admin' : 'Coach'} webinars retrieved:`, webinars?.length);
         return res.json(webinars);
       }
 
