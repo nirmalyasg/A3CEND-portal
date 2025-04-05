@@ -98,16 +98,16 @@ router.patch("/:id/append", async (req, res) => {
         RETURNING id, content, note_type, action_completed, updated_at as "updatedAt"
       `);
     
-    // Define a type for the returned note
-    interface UpdatedNote {
-      id: number;
-      content: string;
-      note_type: string;
-      action_completed: boolean;
-      updatedAt: string;
-    }
+    // Get the raw note data and manually construct a properly typed object
+    const rawNote = result.rows[0];
     
-    const updatedNote = result.rows[0] as UpdatedNote;
+    const updatedNote = {
+      id: Number(rawNote.id),
+      content: String(rawNote.content),
+      note_type: String(rawNote.note_type),
+      action_completed: Boolean(rawNote.action_completed),
+      updatedAt: String(rawNote.updatedAt)
+    };
     console.log("Updated action item with appended content:", { 
       id: updatedNote.id, 
       contentLength: updatedNote.content.length

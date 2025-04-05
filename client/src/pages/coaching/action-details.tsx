@@ -12,6 +12,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
+import CourseBrowser from "@/components/CourseBrowser";
+
+// Define the resource type for CourseBrowser component
+interface CourseResource {
+  id: number;
+  title: string;
+  url: string;
+  courseId: number;
+  courseName: string;
+}
 import { 
   FileEdit, 
   Clock, 
@@ -384,6 +394,23 @@ export default function ActionDetailsPage() {
                                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setAdditionalContent(e.target.value)}
                                 className="min-h-[120px] resize-none"
                               />
+                              
+                              {/* Add resource browser */}
+                              <div className="mt-4">
+                                <div className="text-sm font-medium mb-2">Add a Course Resource</div>
+                                <div className="flex items-center gap-2">
+                                  <CourseBrowser 
+                                    onSelectResource={(resource: CourseResource) => {
+                                      // Add the resource information to the content
+                                      const resourceInfo = `\n\nResource: ${resource.title}\nFrom: ${resource.courseName}\nURL: ${resource.url}`;
+                                      setAdditionalContent(prev => 
+                                        prev ? `${prev}${resourceInfo}` : resourceInfo
+                                      );
+                                    }} 
+                                  />
+                                </div>
+                              </div>
+                              
                               <div className="flex gap-2 justify-end">
                                 <Button 
                                   variant="outline" 
