@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Loader2, Save, Video, ArrowLeft, Copy, FileText, Lightbulb,
-  Calendar as CalendarIcon, Clock, Maximize2, FileEdit, X
+  Calendar as CalendarIcon, Clock, Maximize2, FileEdit, X,
+  ExternalLink
 } from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
@@ -54,6 +55,9 @@ const SessionNotesPanel = ({
   const [isPrivate, setIsPrivate] = useState(false);
   const [isAction, setIsAction] = useState(initialAction);
   const [actionDueDate, setActionDueDate] = useState<Date | undefined>(undefined);
+  const [actionStartDate, setActionStartDate] = useState<Date | undefined>(undefined);
+  const [actionEndDate, setActionEndDate] = useState<Date | undefined>(undefined);
+  const [resourceLink, setResourceLink] = useState("");
   const [internalActiveTab, setInternalActiveTab] = useState<"all" | "action_items">(
     externalActiveTab || "all"
   );
@@ -73,6 +77,9 @@ const SessionNotesPanel = ({
     isPrivate: boolean;
     isAction?: boolean;
     actionDueDate?: string;
+    actionStartDate?: string;
+    actionEndDate?: string;
+    resourceLink?: string;
     actionCompleted?: boolean;
     author?: {
       id: number;
@@ -105,9 +112,14 @@ const SessionNotesPanel = ({
       }
       
       toast({ title: successMessage });
-      setNoteContent(""); // Clear the input field
+      // Clear all form fields
+      setNoteContent(""); 
       setIsAction(false);
+      setIsPrivate(false);
       setActionDueDate(undefined);
+      setActionStartDate(undefined);
+      setActionEndDate(undefined);
+      setResourceLink("");
       refetchNotes(); // Refresh the notes list
     },
     onError: (error: Error) => {
@@ -174,6 +186,15 @@ const SessionNotesPanel = ({
       newNote.isAction = true;
       if (actionDueDate) {
         newNote.actionDueDate = actionDueDate;
+      }
+      if (actionStartDate) {
+        newNote.actionStartDate = actionStartDate;
+      }
+      if (actionEndDate) {
+        newNote.actionEndDate = actionEndDate;
+      }
+      if (resourceLink) {
+        newNote.resourceLink = resourceLink;
       }
       newNote.actionCompleted = false;
     }
@@ -358,9 +379,30 @@ const SessionNotesPanel = ({
                   </span>
                 </div>
                 
-                {(note.isAction || note.noteType === 'action_item') && note.actionDueDate && (
+                {(note.isAction || note.noteType === 'action_item') && (
                   <div className="flex flex-wrap text-[10px] text-muted-foreground mb-1">
-                    <span>Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
+                    {note.actionDueDate && (
+                      <span className="mr-3">Due: {format(new Date(note.actionDueDate), 'PPP')}</span>
+                    )}
+                    {note.actionStartDate && (
+                      <span className="mr-3">Start: {format(new Date(note.actionStartDate), 'PPP')}</span>
+                    )}
+                    {note.actionEndDate && (
+                      <span className="mr-3">End: {format(new Date(note.actionEndDate), 'PPP')}</span>
+                    )}
+                    {note.resourceLink && (
+                      <div className="flex items-center mt-1">
+                        <ExternalLink className="h-3 w-3 mr-1 text-primary" />
+                        <a 
+                          href={note.resourceLink} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline truncate max-w-[200px]"
+                        >
+                          {note.resourceLink}
+                        </a>
+                      </div>
+                    )}
                   </div>
                 )}
                 
@@ -423,19 +465,58 @@ const SessionNotesPanel = ({
           </div>
           
           {isAction && (
-            <div className="flex items-center gap-2 ml-auto">
-              <div>
+            <div className="flex flex-col gap-2 ml-auto w-full max-w-md">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-col">
+                  <label className="text-xs text-muted-foreground mb-1">Due date</label>
+                  <input 
+                    type="date"
+                    onChange={(e) => {
+                      const date = e.target.value ? new Date(e.target.value) : undefined;
+                      setActionDueDate(date);
+                    }}
+                    className="w-24 px-2 py-1 border rounded text-xs"
+                    placeholder="Due date"
+                  />
+                </div>
+                
+                <div className="flex flex-col">
+                  <label className="text-xs text-muted-foreground mb-1">Start date</label>
+                  <input 
+                    type="date"
+                    onChange={(e) => {
+                      const date = e.target.value ? new Date(e.target.value) : undefined;
+                      setActionStartDate(date);
+                    }}
+                    className="w-24 px-2 py-1 border rounded text-xs"
+                    placeholder="Start date"
+                  />
+                </div>
+                
+                <div className="flex flex-col">
+                  <label className="text-xs text-muted-foreground mb-1">End date</label>
+                  <input 
+                    type="date"
+                    onChange={(e) => {
+                      const date = e.target.value ? new Date(e.target.value) : undefined;
+                      setActionEndDate(date);
+                    }}
+                    className="w-24 px-2 py-1 border rounded text-xs"
+                    placeholder="End date"
+                  />
+                </div>
+              </div>
+              
+              <div className="flex flex-col">
+                <label className="text-xs text-muted-foreground mb-1">Resource Link</label>
                 <input 
-                  type="date"
-                  onChange={(e) => {
-                    const date = e.target.value ? new Date(e.target.value) : undefined;
-                    setActionDueDate(date);
-                  }}
-                  className="w-24 px-2 py-1 border rounded text-xs"
-                  placeholder="Due date"
+                  type="url"
+                  value={resourceLink}
+                  onChange={(e) => setResourceLink(e.target.value)}
+                  className="w-full px-2 py-1 border rounded text-xs"
+                  placeholder="https://example.com/resource"
                 />
               </div>
-
             </div>
           )}
         </div>

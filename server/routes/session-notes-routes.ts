@@ -141,6 +141,9 @@ export function registerSessionNotesRoutes(app: Express) {
           timestamp, 
           is_private,
           session_structure,
+          action_start_date,
+          action_end_date,
+          resource_link,
           created_at
         ) VALUES (
           ${sessionIdNum}, 
@@ -151,6 +154,9 @@ export function registerSessionNotesRoutes(app: Express) {
           ${timestamp}, 
           false,
           ${JSON.stringify(sessionStructure)},
+          ${req.body.actionStartDate ? new Date(req.body.actionStartDate) : null},
+          ${req.body.actionEndDate ? new Date(req.body.actionEndDate) : null},
+          ${req.body.resourceLink || null},
           NOW()
         ) 
         RETURNING 
@@ -162,8 +168,11 @@ export function registerSessionNotesRoutes(app: Express) {
           progress_stage as "progressStage",
           timestamp, 
           is_private as "isPrivate",
-          is_action as "isAction",
+          (CASE WHEN note_type = 'action_item' THEN true ELSE false END) as "isAction",
           action_due_date as "actionDueDate",
+          action_start_date as "actionStartDate",
+          action_end_date as "actionEndDate",
+          resource_link as "resourceLink",
           action_assignee as "actionAssignee",
           action_completed as "actionCompleted",
           session_structure as "sessionStructure",
@@ -352,8 +361,11 @@ export function registerSessionNotesRoutes(app: Express) {
           sn.progress_stage as "progressStage",
           sn.timestamp,
           sn.is_private as "isPrivate",
-          sn.is_action as "isAction",
+          CASE WHEN sn.note_type = 'action_item' THEN true ELSE false END as "isAction",
           sn.action_due_date as "actionDueDate",
+          sn.action_start_date as "actionStartDate",
+          sn.action_end_date as "actionEndDate",
+          sn.resource_link as "resourceLink",
           sn.action_assignee as "actionAssignee",
           sn.action_completed as "actionCompleted",
           sn.session_structure as "sessionStructure",
@@ -384,6 +396,9 @@ export function registerSessionNotesRoutes(app: Express) {
           isPrivate: row.isPrivate,
           isAction: isAction,
           actionDueDate: row.actionDueDate,
+          actionStartDate: row.actionStartDate,
+          actionEndDate: row.actionEndDate,
+          resourceLink: row.resourceLink,
           actionAssignee: row.actionAssignee,
           actionCompleted: row.actionCompleted || false,
           sessionStructure: row.sessionStructure,
@@ -441,6 +456,9 @@ export function registerSessionNotesRoutes(app: Express) {
       const noteType = validationResult.data.noteType || 'note';
       const isAction = validationResult.data.isAction || false;
       const actionDueDate = validationResult.data.actionDueDate ? new Date(validationResult.data.actionDueDate) : null;
+      const actionStartDate = validationResult.data.actionStartDate ? new Date(validationResult.data.actionStartDate) : null;
+      const actionEndDate = validationResult.data.actionEndDate ? new Date(validationResult.data.actionEndDate) : null;
+      const resourceLink = validationResult.data.resourceLink || null;
       const actionAssignee = validationResult.data.actionAssignee || null;
       const actionCompleted = validationResult.data.actionCompleted || false;
       const progressStage = validationResult.data.progressStage || 1;
@@ -459,9 +477,10 @@ export function registerSessionNotesRoutes(app: Express) {
           progress_stage,
           timestamp, 
           is_private,
-          is_action,
           action_due_date,
-          action_assignee,
+          action_start_date,
+          action_end_date,
+          resource_link,
           action_completed,
           session_structure,
           created_at
@@ -473,9 +492,10 @@ export function registerSessionNotesRoutes(app: Express) {
           ${progressStage},
           ${timestamp}, 
           ${isPrivate},
-          ${isAction},
           ${actionDueDate},
-          ${actionAssignee},
+          ${actionStartDate},
+          ${actionEndDate},
+          ${resourceLink},
           ${actionCompleted},
           ${sessionStructure ? JSON.stringify(sessionStructure) : null},
           NOW()
@@ -489,8 +509,11 @@ export function registerSessionNotesRoutes(app: Express) {
           progress_stage as "progressStage",
           timestamp, 
           is_private as "isPrivate",
-          is_action as "isAction",
+          (CASE WHEN note_type = 'action_item' THEN true ELSE false END) as "isAction",
           action_due_date as "actionDueDate",
+          action_start_date as "actionStartDate",
+          action_end_date as "actionEndDate",
+          resource_link as "resourceLink",
           action_assignee as "actionAssignee",
           action_completed as "actionCompleted",
           session_structure as "sessionStructure",
@@ -568,6 +591,9 @@ export function registerSessionNotesRoutes(app: Express) {
         isPrivate,
         isAction,
         actionDueDate,
+        actionStartDate,
+        actionEndDate,
+        resourceLink,
         actionAssignee,
         actionCompleted,
         progressStage,
@@ -599,8 +625,9 @@ export function registerSessionNotesRoutes(app: Express) {
       
       // Handle action flag
       if (isAction !== undefined) {
-        setClauses.push(`is_action = $${index}`);
-        params.push(isAction);
+        // Only update note_type to match action status
+        setClauses.push(`note_type = ${index}`);
+        params.push(isAction ? 'action_item' : 'note');
         index++;
         
         // Also update note_type to match action status
@@ -613,6 +640,24 @@ export function registerSessionNotesRoutes(app: Express) {
       if (actionDueDate !== undefined) {
         setClauses.push(`action_due_date = $${index}`);
         params.push(actionDueDate ? new Date(actionDueDate) : null);
+        index++;
+      }
+      
+      if (actionStartDate !== undefined) {
+        setClauses.push(`action_start_date = $${index}`);
+        params.push(actionStartDate ? new Date(actionStartDate) : null);
+        index++;
+      }
+      
+      if (actionEndDate !== undefined) {
+        setClauses.push(`action_end_date = $${index}`);
+        params.push(actionEndDate ? new Date(actionEndDate) : null);
+        index++;
+      }
+      
+      if (resourceLink !== undefined) {
+        setClauses.push(`resource_link = $${index}`);
+        params.push(resourceLink);
         index++;
       }
       
@@ -663,8 +708,11 @@ export function registerSessionNotesRoutes(app: Express) {
           progress_stage as "progressStage",
           timestamp, 
           is_private as "isPrivate",
-          is_action as "isAction",
+          (CASE WHEN note_type = 'action_item' THEN true ELSE false END) as "isAction",
           action_due_date as "actionDueDate",
+          action_start_date as "actionStartDate",
+          action_end_date as "actionEndDate",
+          resource_link as "resourceLink",
           action_assignee as "actionAssignee",
           action_completed as "actionCompleted",
           session_structure as "sessionStructure",
