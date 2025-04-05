@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { JaaSMeeting } from '@jitsi/react-sdk';
+import { JitsiMeeting as LibJitsiMeeting } from '@jitsi/react-sdk';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
@@ -40,190 +40,23 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [transcriptText, setTranscriptText] = useState<string>('');
   const [participantNames, setParticipantNames] = useState<string[]>([]);
-  const [jwt, setJwt] = useState<string | undefined>(undefined);
   const apiRef = useRef<any>(null);
   const { toast } = useToast();
 
-  // Get the JaaS App ID from environment variables
-  const jaasAppId = import.meta.env.VITE_JAAS_APP_ID as string || '';
+  // Standard Jitsi Meet doesn't require app ID or JWT for public servers
   
-  // DOM-based error detection
+  // Simple initialization effect - we don't need JWT for standard Jitsi
   useEffect(() => {
-    let observer: MutationObserver | null = null;
+    console.log("Initializing standard Jitsi Meet component");
+    setIsLoading(true);
     
-    // Function to check the DOM for auth error messages
-    const checkForAuthErrors = () => {
-      // Common error text elements that might appear in the Jitsi iframe
-      const errorElements = document.querySelectorAll('.error-dialog, .dialog-error, .error-text, .error-message');
-      let foundError = false;
-      
-      errorElements.forEach(element => {
-        const text = element.textContent?.toLowerCase() || '';
-        if (text.includes('not allowed') || 
-            text.includes('authentication') || 
-            text.includes('not authorized') ||
-            text.includes('permission denied')) {
-          console.log('DOM-based auth error detected:', text);
-          foundError = true;
-          
-          // Force token refresh and reload the component
-          const sessionKey = `jitsi_token_${roomName}_${displayName}`;
-          sessionStorage.removeItem(sessionKey);
-          
-          toast({
-            title: "Authentication issue detected",
-            description: "Refreshing your meeting credentials automatically...",
-          });
-          
-          setTimeout(() => {
-            setHasError(false);
-            setIsLoading(true);
-            setJwt(undefined); // Clear JWT to force refresh
-          }, 1000);
-        }
-      });
-      
-      return foundError;
-    };
+    // Short timeout to allow component to initialize
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1500);
     
-    // Set up mutation observer to watch for error dialogs being added to the DOM
-    if (typeof window !== 'undefined' && !isLoading && !hasError) {
-      observer = new MutationObserver((mutations) => {
-        for (const mutation of mutations) {
-          if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
-            if (checkForAuthErrors()) {
-              // If we found and handled an error, disconnect observer temporarily
-              observer?.disconnect();
-              break;
-            }
-          }
-        }
-      });
-      
-      // Start observing document body for DOM changes
-      observer.observe(document.body, { childList: true, subtree: true });
-      
-      // Also run a check immediately
-      checkForAuthErrors();
-    }
-    
-    // Clean up observer on unmount or when component state changes
-    return () => {
-      if (observer) {
-        observer.disconnect();
-      }
-    };
-  }, [isLoading, hasError, roomName, displayName, toast]);
-
-  // Fetch JWT token from server with multiple retries and increased resilience
-  useEffect(() => {
-    const maxRetries = 5; // Increase from 3 to 5 retries
-    let retryCount = 0;
-    let retryTimeout: NodeJS.Timeout;
-    
-    const fetchJwtToken = async () => {
-      try {
-        setIsLoading(true);
-        setHasError(false); // Reset error state on new attempt
-        
-        // Always clear cached token when explicitly loading
-        const sessionKey = `jitsi_token_${roomName}_${displayName}`;
-        sessionStorage.removeItem(sessionKey);
-        
-        // Force regenerate a new token on each attempt - more reliable with Jitsi
-        console.log(`Fetching fresh JWT token (attempt ${retryCount + 1}/${maxRetries})`);
-        const response = await apiRequest('/api/jitsi/generate-token', {
-          method: 'POST',
-          body: JSON.stringify({
-            roomName,
-            displayName,
-            isHost,
-            email: undefined, // Optional - can be added if needed
-            // Add a randomized element to avoid any caching issues
-            timestamp: new Date().getTime()
-          })
-        });
-        
-        if (response.success && response.token) {
-          console.log('Successfully fetched JWT token');
-          
-          // Store token in state
-          setJwt(response.token);
-          setIsLoading(false);
-          
-          // Cache the token with a shorter expiry time (15 minutes)
-          const expiresAt = new Date();
-          expiresAt.setMinutes(expiresAt.getMinutes() + 15);
-          try {
-            sessionStorage.setItem(sessionKey, JSON.stringify({
-              token: response.token,
-              expiresAt: expiresAt.toISOString()
-            }));
-            console.log('JWT token cached in session storage');
-          } catch (e) {
-            console.error('Error caching token:', e);
-            // Not a critical error, can continue without caching
-          }
-          
-          // Reset retry counter on success
-          retryCount = 0;
-        } else {
-          console.error('Error in JWT response:', response);
-          throw new Error(response.error || 'Failed to generate JWT token');
-        }
-      } catch (error) {
-        console.error('Error fetching JWT token:', error);
-        
-        // Increment retry counter
-        retryCount++;
-        
-        if (retryCount < maxRetries) {
-          // Clear any existing timeout
-          if (retryTimeout) clearTimeout(retryTimeout);
-          
-          // Try again with exponential backoff
-          const backoffTime = 1500 * Math.pow(1.5, retryCount - 1); // 1.5s, 2.25s, 3.4s...
-          console.log(`Will retry in ${backoffTime}ms (attempt ${retryCount}/${maxRetries})`);
-          
-          toast({
-            title: "Connection issue detected",
-            description: `Retrying in ${(backoffTime/1000).toFixed(1)} seconds... (${retryCount}/${maxRetries})`,
-          });
-          
-          retryTimeout = setTimeout(fetchJwtToken, backoffTime);
-          return;
-        }
-        
-        // If all retries failed, show error
-        setHasError(true);
-        setIsLoading(false);
-        
-        // Check for common error types and provide helpful messages
-        if (error instanceof Error) {
-          if (error.message.includes('administrator command') || 
-              error.message.includes('terminating connection')) {
-            setErrorMessage('Connection issue detected. Please try refreshing the page or opening in a new window.');
-          } else if (error.message.includes('network') || error.message.includes('failed to fetch')) {
-            setErrorMessage('Network connection issue. Please check your internet connection and try again.');
-          } else {
-            setErrorMessage(`Authentication issue detected: ${error.message}. Please click "Refresh Authentication" below.`);
-          }
-        } else {
-          setErrorMessage('Meeting authentication failed. Please try refreshing your authentication or opening in a new window.');
-        }
-      }
-    };
-    
-    // Start the fetch process if we don't have a token or if a refresh was requested
-    if (!jwt || isLoading) {
-      fetchJwtToken();
-    }
-    
-    // Cleanup timeout on unmount
-    return () => {
-      if (retryTimeout) clearTimeout(retryTimeout);
-    };
-  }, [roomName, displayName, isHost, toast, jwt, isLoading]);
+    return () => clearTimeout(timer);
+  }, [roomName]);
 
   // JaaS configuration
   const configOverwrite = {
@@ -235,7 +68,13 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     analytics: { disabled: true },
     enableNoAudioDetection: false,
     enableNoisyMicDetection: false,
-    enableIframeAPI: true
+    enableIframeAPI: true,
+    // Add specific Jitsi server configuration
+    hosts: {
+      domain: 'meet.jit.si',
+      muc: 'conference.meet.jit.si'
+    },
+    serviceUrl: 'https://meet.jit.si/http-bind'
   };
 
   const interfaceConfigOverwrite = {
@@ -253,16 +92,16 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     ]
   };
 
-  // User info object - required for JaaS
-  const userInfo = { 
+  // User info object - required for the Jitsi API
+  const userInfo: JitsiUserInfo = { 
     displayName, 
     // Provide a default email if the displayName is not an email
     email: displayName.includes('@') ? displayName : `${displayName.toLowerCase().replace(/\s+/g, '.')}@example.com`
-  } as const;
+  };
   
-  // Log information about the environment variables
-  console.log(`JaaS App ID available: ${Boolean(jaasAppId)}`);
-  console.log(`JaaS JWT available: ${Boolean(jwt)}`);
+  // Log information about standard Jitsi component init
+  console.log(`Jitsi Meet component room: ${roomName}`);
+  console.log(`Jitsi Meet user display name: ${displayName}`);
 
   // Define the spinner component
   // Need to use any to satisfy JaaS API requirements
@@ -305,10 +144,6 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       // Log detailed debugging information
       console.log('Debug Info:');
       console.log('- Room name:', roomName);
-      console.log('- JaaS App ID length:', jaasAppId ? jaasAppId.length : 0);
-      console.log('- JaaS App ID prefix:', jaasAppId ? jaasAppId.substring(0, 15) + '...' : 'None');
-      console.log('- JWT token length:', jwt ? jwt.length : 0);
-      console.log('- JWT token prefix:', jwt ? jwt.substring(0, 15) + '...' : 'None');
       console.log('- Session ID:', sessionId);
       console.log('- Is Host:', isHost);
       
@@ -328,31 +163,13 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       
       console.log('- Error string:', errorStr);
       
-      // Check for specific authentication-related errors
-      if (errorStr.includes('not-allowed') || errorStr.includes('not allowed') || 
-          errorStr.toLowerCase().includes('authentication') || errorStr.includes('permission')) {
-        setErrorMessage('Authentication error: You are not allowed to join this meeting. Your credentials will be automatically refreshed.');
-        
-        // Explicitly trigger the auto-recovery
-        const sessionKey = `jitsi_token_${roomName}_${displayName}`;
-        sessionStorage.removeItem(sessionKey);
-        toast({
-          title: "Authentication issue detected",
-          description: "Automatically refreshing your credentials...",
-        });
-        
-        // Schedule a retry with a new token
-        setTimeout(() => {
-          setHasError(false);
-          setIsLoading(true);
-          setJwt(undefined); // Clear the JWT to force a fresh token fetch
-        }, 1500);
-      } else if (errorStr.includes('connection failed') || errorStr.includes('network')) {
+      // Handle specific types of errors
+      if (errorStr.includes('connection failed') || errorStr.includes('network')) {
         setErrorMessage('Connection to the meeting service failed. Please check your internet connection and try again.');
       } else if (errorStr.includes('timeout')) {
         setErrorMessage('The connection timed out. Please check your internet connection and try again.');
       } else {
-        setErrorMessage('Failed to join the meeting room. Please try using the "Refresh Authentication" button below.');
+        setErrorMessage('Failed to join the meeting room. Please try reconnecting or opening in a new window.');
       }
     });
     
@@ -544,9 +361,9 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     }
   };
 
-  // Open in new window
+  // Open in new window using standard Jitsi Meet
   const openInNewWindow = () => {
-    const url = `https://8x8.vc/${jaasAppId}/${roomName}`;
+    const url = `https://meet.jit.si/${roomName}`;
     window.open(url, '_blank');
   };
 
@@ -555,38 +372,45 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       <div className="flex flex-col items-center justify-center bg-background rounded-md p-6 shadow-sm border border-border" style={{ height }}>
         <Alert variant="destructive" className="mb-4 max-w-lg">
           <AlertCircle className="h-5 w-5" />
-          <AlertTitle>Authentication Issue</AlertTitle>
+          <AlertTitle>Connection Issue</AlertTitle>
           <AlertDescription className="mt-2">{errorMessage}</AlertDescription>
         </Alert>
         
         <div className="text-sm text-muted-foreground mb-6 p-4 bg-muted rounded-md w-full max-w-lg">
-          <p className="font-medium mb-2">The "not allowed to join this call" error is a known issue with Jitsi authentication that can happen even with valid credentials.</p>
-          <p>We'll automatically attempt to refresh your authentication and reconnect.</p>
+          <p className="font-medium mb-2">Having trouble connecting to the meeting service</p>
+          <p>This could be due to network issues or browser compatibility problems. You can try refreshing and reconnecting.</p>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 w-full max-w-lg">
           <Button 
             onClick={() => {
-              const sessionKey = `jitsi_token_${roomName}_${displayName}`;
-              sessionStorage.removeItem(sessionKey);
-              setJwt(undefined);
               setHasError(false);
               setIsLoading(true);
+              
               toast({
-                title: "Refreshing authentication",
-                description: "Generating new credentials for your meeting...",
+                title: "Reconnecting",
+                description: "Attempting to join the meeting again...",
               });
+              
+              // Force a refresh of the component
+              setTimeout(() => {
+                setIsLoading(false);
+              }, 1500);
             }} 
             variant="default"
             className="flex items-center justify-center"
             size="lg"
           >
             <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh Authentication
+            Reconnect
           </Button>
           
           <Button 
-            onClick={openInNewWindow}
+            onClick={() => {
+              // For standard Jitsi, open in meet.jit.si directly
+              const url = `https://meet.jit.si/${roomName}`;
+              window.open(url, '_blank');
+            }}
             variant="outline"
             className="flex items-center justify-center"
             size="lg"
@@ -597,12 +421,10 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         </div>
         
         <div className="flex flex-col w-full max-w-lg">
-          <p className="text-xs text-muted-foreground mb-2">Advanced debug information:</p>
+          <p className="text-xs text-muted-foreground mb-2">Debug information:</p>
           <div className="text-xs text-muted-foreground mb-4 p-3 bg-muted rounded-md w-full font-mono">
             <p>Room: {roomName}</p>
             <p>Session ID: {sessionId}</p>
-            <p>App ID: {jaasAppId ? '✓ Available' : '✗ Missing'}</p>
-            <p>JWT: {jwt ? '✓ Present' : '✗ Missing'} (Length: {jwt ? jwt.length : 0})</p>
             <p>User: {displayName} (Host: {isHost ? 'Yes' : 'No'})</p>
           </div>
         </div>
@@ -639,110 +461,55 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     );
   }
 
-  // If JaaS App ID is not available, show error
-  if (!jaasAppId) {
-    return (
-      <div className="flex flex-col items-center justify-center bg-background rounded-md p-6 shadow-sm border border-border" style={{ height }}>
-        <Alert variant="destructive" className="mb-4 max-w-lg">
-          <AlertCircle className="h-5 w-5" />
-          <AlertTitle>Configuration Error</AlertTitle>
-          <AlertDescription className="mt-2">
-            The Jitsi Meeting integration is not properly configured. The application is missing the VITE_JAAS_APP_ID environment variable.
-          </AlertDescription>
-        </Alert>
-        
-        <div className="text-sm text-muted-foreground mb-6 p-4 bg-muted rounded-md w-full max-w-lg">
-          <p className="font-medium mb-2">Administrator Action Required</p>
-          <p>Please contact your system administrator to set up the Jitsi video conferencing integration. In the meantime, you can return to the coaching sessions dashboard.</p>
-        </div>
-        
-        <Button 
-          onClick={() => {
-            try {
-              // Try onClose first, then onEnd as fallback
-              if (typeof onClose === 'function') {
-                onClose();
-              } else if (typeof onEnd === 'function') {
-                onEnd();
-              } else {
-                // Navigate directly to coaching sessions page
-                window.location.href = "/coaching/sessions";
-              }
-            } catch (error) {
-              console.error('Error in config error state navigation:', error);
-              // Try backup navigation methods
-              try {
-                window.history.back();
-              } catch (backError) {
-                console.error('History back failed:', backError);
-                alert('Please navigate to the Coaching Sessions page manually.');
-              }
-            }
-          }} 
-          variant="default" 
-          className="mt-4"
-          size="lg"
-        >
-          Return to Sessions Dashboard
-        </Button>
-      </div>
-    );
-  }
-
-  // Modified approach to handle direct connection to Jitsi
-  const handleExternalAuth = useCallback(() => {
-    // Force a new token to be generated
-    const sessionKey = `jitsi_token_${roomName}_${displayName}`;
-    sessionStorage.removeItem(sessionKey);
-    
+  // Handle reconnection to Jitsi
+  const handleReconnect = useCallback(() => {
     toast({
-      title: "Refreshing authentication",
-      description: "Attempting to authenticate with Jitsi again...",
+      title: "Reconnecting",
+      description: "Attempting to reconnect to the meeting...",
     });
 
-    // Initiate the token fetch again
+    // Refresh the component
     setIsLoading(true);
     setHasError(false);
 
-    // The useEffect will automatically fetch a new token with the next render
-  }, [roomName, displayName, toast]);
+    // Short timeout then try again
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 1500);
+  }, [toast]);
 
-  // If we've had an authentication error but we have a token, we might need to force a new token
+  // Basic error handling for connection issues
   useEffect(() => {
-    // Look for any error message about authentication or "not allowed"
-    const isAuthError = hasError && (
-      errorMessage.includes('not allowed to join') || 
-      errorMessage.includes('Authentication failed') ||
-      errorMessage.includes('not-allowed') ||
-      errorMessage.includes('authentication')
+    // Look for any error message about connection issues
+    const isConnectionError = hasError && (
+      errorMessage.includes('connection failed') || 
+      errorMessage.includes('network') ||
+      errorMessage.includes('timeout')
     );
 
-    if (isAuthError && jwt) {
-      console.log('Authentication error detected while having a token, attempting automatic recovery');
+    if (isConnectionError) {
+      console.log('Connection error detected, will automatically retry');
       
       // Display a toast about the retry attempt
       toast({
-        title: "Authentication issue detected",
-        description: "Automatically attempting to refresh your credentials...",
+        title: "Connection issue detected",
+        description: "Will automatically attempt to reconnect shortly...",
       });
       
-      // Clear any cached tokens immediately
-      const sessionKey = `jitsi_token_${roomName}_${displayName}`;
-      try {
-        console.log('Clearing cached token due to auth error');
-        sessionStorage.removeItem(sessionKey);
-      } catch (e) {
-        console.error('Error clearing cached token:', e);
-      }
-      
-      // Force token refresh with slight delay to avoid race conditions
+      // Retry connection after a delay
       const timer = setTimeout(() => {
-        handleExternalAuth();
-      }, 1000);
+        setHasError(false);
+        setIsLoading(true);
+        
+        // Give a short time for things to reset then try connecting again
+        setTimeout(() => {
+          setIsLoading(false);
+        }, 2000);
+      }, 5000);
       
       return () => clearTimeout(timer);
     }
-  }, [hasError, errorMessage, jwt, toast, handleExternalAuth, roomName, displayName]);
+  }, [hasError, errorMessage, toast]);
 
   return (
     <div className="flex flex-col h-full">
@@ -755,13 +522,27 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       )}
 
       <div className={`h-full ${isLoading ? 'hidden' : 'block'}`}>
-        <JaaSMeeting
-          appId={jaasAppId}
+        <LibJitsiMeeting
+          domain="meet.jit.si"
           roomName={roomName}
-          jwt={jwt}
-          configOverwrite={configOverwrite}
+          configOverwrite={{
+            ...configOverwrite,
+            prejoinPageEnabled: false,
+            disableDeepLinking: true,
+            startWithAudioMuted: !isHost,
+            startWithVideoMuted: !isHost,
+            disableThirdPartyRequests: false,
+            analytics: { disabled: true },
+            enableNoAudioDetection: false,
+            enableNoisyMicDetection: false,
+            enableIframeAPI: true
+          }}
           interfaceConfigOverwrite={interfaceConfigOverwrite}
-          userInfo={userInfo}
+          userInfo={{
+            displayName,
+            // Standard Jitsi expects email to be a string, providing a default if not an email
+            email: displayName.includes('@') ? displayName : `${displayName.toLowerCase().replace(/\s+/g, '.')}@example.com`
+          }}
           onApiReady={handleApiReady}
           onReadyToClose={handleReadyToClose}
           getIFrameRef={(node) => {

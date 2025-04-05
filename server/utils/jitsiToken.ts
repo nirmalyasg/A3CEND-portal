@@ -21,6 +21,10 @@ interface JitsiTokenPayload {
       transcription?: boolean;
       outbound_call?: boolean;
     };
+    room?: {
+      name: string;
+      id: string;
+    };
   };
 }
 
@@ -75,7 +79,7 @@ export function generateJitsiToken(
     aud: 'jitsi', // Must be exactly 'jitsi'
     iss: appIdOnly, // Use the appId as issuer - critical for authentication
     sub: 'chat', // Use 'chat' for sub as required in the error message
-    room: roomName, // The room name
+    room: '*', // Use wildcard to allow any room 
     exp: now + expiresIn,
     nbf: now, // Not before - token becomes valid immediately
     
@@ -91,6 +95,11 @@ export function generateJitsiToken(
         livestreaming: isModerator,
         recording: isModerator,
         transcription: isModerator
+      },
+      // Add domain configuration
+      room: {
+        name: roomName,
+        id: roomName
       }
     }
   };
