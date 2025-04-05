@@ -72,6 +72,7 @@ import TestDevPaths from "@/test-dev-paths";
 import CoachDashboard from "@/pages/coach-dashboard-new";
 import LearningPage from "@/pages/learning";
 import DevelopmentPage from "@/pages/development";
+import ReportsPage from "@/pages/reports-page";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -131,6 +132,7 @@ function AppRoutes() {
       <Route path="/learning" element={<ProtectedRoute><LearningPage /></ProtectedRoute>} />
       <Route path="/development" element={<ProtectedRoute><DevelopmentPage /></ProtectedRoute>} />
       <Route path="/development/assessment-analysis" element={<ProtectedRoute><AssessmentAnalysisPage /></ProtectedRoute>} />
+      <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
       
       {/* Coach Routes */}
       <Route path="/coach-dashboard" element={<ProtectedRoute><CoachDashboard /></ProtectedRoute>} />

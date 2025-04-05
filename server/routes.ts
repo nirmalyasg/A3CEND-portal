@@ -29,6 +29,7 @@ import { assessmentInsightsRouter } from "./routes/assessment-insights"; // Asse
 import { assessmentReportRouter } from "./routes/assessment-report"; // Assessment report routes 
 import { debugAssessmentRouter } from "./routes/debug-assessment"; // Original debugging tools for assessment
 import { debugAssessmentImprovedRouter } from "./routes/debug-assessment-improved"; // Improved debugging tools for assessment
+import { s3ReportsRouter } from "./routes/s3-reports"; // S3 assessment reports router
 import { registerTranscriptRoutes } from "./routes/transcript-routes-updated"; // Updated transcript routes for Jitsi and Teams
 import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"; // User profile assessment insights
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
@@ -174,6 +175,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount improved debug assessment tools (authentication required)
   app.use("/api/debug-assessment-improved", debugAssessmentImprovedRouter);
+
+  // Mount S3 reports router for fetching assessment reports
+  app.use("/api/s3-reports", s3ReportsRouter);
   
   // Register transcript routes for Teams and Jitsi meeting integration
   registerTranscriptRoutes(app);
