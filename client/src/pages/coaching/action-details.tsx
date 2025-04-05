@@ -85,6 +85,13 @@ interface SessionNote {
 
 // Function to extract YouTube URL from text content
 function extractYouTubeUrl(content: string): string | null {
+  // Check for explicit YouTube URL markers in the content (especially from resources)
+  const resourceUrlMatch = content.match(/URL:\s*(https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;)?[\w?=]*)?)/i);
+  if (resourceUrlMatch && resourceUrlMatch[1]) {
+    return resourceUrlMatch[1];
+  }
+
+  // Otherwise, look for any YouTube URL in the content
   const youtubeUrlRegex = /https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;)?[\w?=]*)?/i;
   const match = content.match(youtubeUrlRegex);
   return match ? match[0] : null;
@@ -429,8 +436,15 @@ export default function ActionDetailsPage() {
                                 <div className="flex items-center gap-2">
                                   <CourseBrowser 
                                     onSelectResource={(resource: CourseResource) => {
+                                      // Check if resource URL is a YouTube video
+                                      const isYouTubeVideo = isVideoUrl(resource.url);
+                                      
                                       // Add the resource information to the content
-                                      const resourceInfo = `\n\nResource: ${resource.title}\nFrom: ${resource.courseName}\nURL: ${resource.url}`;
+                                      // For YouTube videos, ensure we're storing both link and embedded display
+                                      const resourceInfo = isYouTubeVideo
+                                        ? `\n\nResource: ${resource.title}\nFrom: ${resource.courseName}\nURL: ${resource.url}\nType: video`
+                                        : `\n\nResource: ${resource.title}\nFrom: ${resource.courseName}\nURL: ${resource.url}`;
+                                        
                                       setAdditionalContent(prev => 
                                         prev ? `${prev}${resourceInfo}` : resourceInfo
                                       );
