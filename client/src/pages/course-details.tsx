@@ -164,7 +164,10 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
         contents: courseContent.map(item => ({
           id: item.id,
           title: item.title,
-          hasFileKey: !!item.fileKey
+          hasFileKey: !!item.fileKey,
+          url: item.url,
+          fileKey: item.fileKey,
+          status: item.status
         }))
       });
     } else if (courseContent) {
