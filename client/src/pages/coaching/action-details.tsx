@@ -541,6 +541,11 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
   // Check if the resource link is a video URL
   const isVideo = isVideoUrl(resourceLink);
   const embedUrl = isVideo ? getEmbedUrl(resourceLink) : '';
+  
+  // Debug logs to see what's happening with video detection
+  console.log("ResourceLink:", resourceLink);
+  console.log("Is Video URL:", isVideo);
+  console.log("Embed URL:", embedUrl);
 
   useEffect(() => {
     // Check if the resource link is pointing to a course content
