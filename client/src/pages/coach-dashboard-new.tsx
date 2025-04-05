@@ -1155,55 +1155,11 @@ export default function CoachDashboard() {
             </TabsList>
             
             <TabsContent value="all" className="space-y-4">
-              {sessionNotes.map((note) => (
-                <Card key={note.id} className={`overflow-hidden ${note.noteType === 'action_item' || note.isAction ? 'border-l-4 border-primary' : ''}`}>
-                  <CardHeader className="p-4">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          {note.session && (
-                            <Badge variant="outline" className="font-normal">
-                              {note.session.topic || `Session ${note.sessionId}`}
-                            </Badge>
-                          )}
-                          {note.noteType === 'action_item' || note.isAction ? (
-                            <Badge>Action Item</Badge>
-                          ) : (
-                            <Badge variant="outline">Note</Badge>
-                          )}
-                        </div>
-                        <CardTitle className="text-base font-medium">
-                          {note.content.length > 100 ? note.content.substring(0, 100) + '...' : note.content}
-                        </CardTitle>
-                        <CardDescription className="flex items-center gap-1 mt-1 text-xs">
-                          {note.session && note.session.scheduledAt && formatDate(note.session.scheduledAt)}
-                        </CardDescription>
-                      </div>
-                      {(note.noteType === 'action_item' || note.isAction) && (
-                        <Checkbox 
-                          id={`action-${note.id}`}
-                          checked={note.actionCompleted || false}
-                          onCheckedChange={(checked) => 
-                            toggleActionCompleteMutation.mutate({ 
-                              id: note.id, 
-                              completed: checked === true 
-                            })
-                          }
-                          disabled={toggleActionCompleteMutation.isPending}
-                        />
-                      )}
-                    </div>
-                  </CardHeader>
-                </Card>
-              ))}
-            </TabsContent>
-            
-            <TabsContent value="actions" className="space-y-4">
-              {sessionNotes.filter(note => note.noteType === 'action_item' || note.isAction).length > 0 ? (
-                sessionNotes
-                  .filter(note => note.noteType === 'action_item' || note.isAction)
-                  .map((note) => (
-                    <Card key={note.id} className="overflow-hidden border-l-4 border-primary">
+              {sessionNotes.map((note) => {
+                const isAction = note.noteType === 'action_item' || note.isAction;
+                return isAction ? (
+                  <Link to={`/coaching/actions/${note.id}`} key={note.id} className="block">
+                    <Card className="overflow-hidden border-l-4 border-primary hover:border-primary/80 hover:bg-gray-50/50 transition-colors">
                       <CardHeader className="p-4">
                         <div className="flex justify-between items-start">
                           <div>
@@ -1215,7 +1171,9 @@ export default function CoachDashboard() {
                               )}
                               <Badge>Action Item</Badge>
                             </div>
-                            <CardTitle className="text-base font-medium">{note.content}</CardTitle>
+                            <CardTitle className="text-base font-medium">
+                              {note.content.length > 100 ? note.content.substring(0, 100) + '...' : note.content}
+                            </CardTitle>
                             <CardDescription className="flex items-center gap-1 mt-1 text-xs">
                               {note.session && note.session.scheduledAt && formatDate(note.session.scheduledAt)}
                               {note.actionDueDate && (
@@ -1223,20 +1181,93 @@ export default function CoachDashboard() {
                               )}
                             </CardDescription>
                           </div>
-                          <Checkbox 
-                            id={`action-${note.id}`} 
-                            checked={note.actionCompleted || false}
-                            onCheckedChange={(checked) => 
-                              toggleActionCompleteMutation.mutate({ 
-                                id: note.id, 
-                                completed: checked === true 
-                              })
-                            }
-                            disabled={toggleActionCompleteMutation.isPending}
-                          />
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <Checkbox 
+                              id={`action-${note.id}`}
+                              checked={note.actionCompleted || false}
+                              onCheckedChange={(checked) => 
+                                toggleActionCompleteMutation.mutate({ 
+                                  id: note.id, 
+                                  completed: checked === true 
+                                })
+                              }
+                              disabled={toggleActionCompleteMutation.isPending}
+                            />
+                          </div>
                         </div>
                       </CardHeader>
                     </Card>
+                  </Link>
+                ) : (
+                  <Card key={note.id} className="overflow-hidden">
+                    <CardHeader className="p-4">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            {note.session && (
+                              <Badge variant="outline" className="font-normal">
+                                {note.session.topic || `Session ${note.sessionId}`}
+                              </Badge>
+                            )}
+                            <Badge variant="outline">Note</Badge>
+                          </div>
+                          <CardTitle className="text-base font-medium">
+                            {note.content.length > 100 ? note.content.substring(0, 100) + '...' : note.content}
+                          </CardTitle>
+                          <CardDescription className="flex items-center gap-1 mt-1 text-xs">
+                            {note.session && note.session.scheduledAt && formatDate(note.session.scheduledAt)}
+                          </CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                );
+              })}
+            </TabsContent>
+            
+            <TabsContent value="actions" className="space-y-4">
+              {sessionNotes.filter(note => note.noteType === 'action_item' || note.isAction).length > 0 ? (
+                sessionNotes
+                  .filter(note => note.noteType === 'action_item' || note.isAction)
+                  .map((note) => (
+                    <Link to={`/coaching/actions/${note.id}`} key={note.id} className="block">
+                      <Card className="overflow-hidden border-l-4 border-primary hover:border-primary/80 hover:bg-gray-50/50 transition-colors">
+                        <CardHeader className="p-4">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <div className="flex items-center gap-2 mb-1">
+                                {note.session && (
+                                  <Badge variant="outline" className="font-normal">
+                                    {note.session.topic || `Session ${note.sessionId}`}
+                                  </Badge>
+                                )}
+                                <Badge>Action Item</Badge>
+                              </div>
+                              <CardTitle className="text-base font-medium">{note.content}</CardTitle>
+                              <CardDescription className="flex items-center gap-1 mt-1 text-xs">
+                                {note.session && note.session.scheduledAt && formatDate(note.session.scheduledAt)}
+                                {note.actionDueDate && (
+                                  <span className="ml-2 text-destructive">Due: {new Date(note.actionDueDate).toLocaleDateString()}</span>
+                                )}
+                              </CardDescription>
+                            </div>
+                            <div onClick={(e) => e.stopPropagation()}>
+                              <Checkbox 
+                                id={`action-${note.id}`} 
+                                checked={note.actionCompleted || false}
+                                onCheckedChange={(checked) => 
+                                  toggleActionCompleteMutation.mutate({ 
+                                    id: note.id, 
+                                    completed: checked === true 
+                                  })
+                                }
+                                disabled={toggleActionCompleteMutation.isPending}
+                              />
+                            </div>
+                          </div>
+                        </CardHeader>
+                      </Card>
+                    </Link>
                   ))
               ) : (
                 <Card>
