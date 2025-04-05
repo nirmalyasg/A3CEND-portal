@@ -157,7 +157,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
   
   // Log content details for debugging
   useEffect(() => {
-    if (courseContent) {
+    if (courseContent && Array.isArray(courseContent)) {
       console.log('Course content loaded:', {
         courseId,
         contentCount: courseContent.length || 0,
@@ -167,6 +167,8 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
           hasFileKey: !!item.fileKey
         }))
       });
+    } else if (courseContent) {
+      console.log('Course content is not an array:', typeof courseContent, courseContent);
     }
   }, [courseId, courseContent]);
 
@@ -261,7 +263,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                       <BookMarked className="h-4 w-4 mr-2" />
                       Content Items
                     </span>
-                    <span className="font-medium">{courseContent?.length || 0}</span>
+                    <span className="font-medium">{Array.isArray(courseContent) ? courseContent.length : 0}</span>
                   </div>
                   
                   <div className="flex items-center justify-between">
@@ -327,7 +329,7 @@ const CourseDetailsPage: React.FC & CourseDetailsPageStatic = () => {
                   <div className="flex justify-center py-8">
                     <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                   </div>
-                ) : courseContent?.length === 0 ? (
+                ) : (!courseContent || !Array.isArray(courseContent) || courseContent.length === 0) ? (
                   <div className="text-center py-8">
                     <p className="text-muted-foreground">No content available yet</p>
                     {user?.isAdmin && (
@@ -380,7 +382,7 @@ const CollapsibleContentSections = ({ courseContent }: { courseContent: CourseCo
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
   
   // Group content by category
-  const contentByCategory = (courseContent || []).reduce((acc, content) => {
+  const contentByCategory = (Array.isArray(courseContent) ? courseContent : []).reduce((acc, content) => {
     const category = content.category || 'Uncategorized';
     if (!acc[category]) acc[category] = [];
     acc[category].push(content);
