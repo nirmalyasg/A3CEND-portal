@@ -1,0 +1,248 @@
+Jump to Content
+JaaS
+Connect
+Chapi
+Contact Center
+JaaS Dashboard
+Guides
+Discussions
+FAQ
+
+Search
+CTRL-K
+Getting Started
+Overview
+FAQ
+FAQ
+API keys
+Overview
+Generating and adding your JaaS API key
+The Jitsi JSON Web Token (JWT)
+Backend integration tutorials & samples
+Jitsi IFrame API
+Overview
+Integration
+Functions
+Commands
+Events
+Configuring the invite link
+JaaS Browser Support
+Customize the UI
+Overview
+How to set default language
+How to manage UI buttons
+Tutorial: Using Custom Buttons with the Iframe API
+JaaS Preferences and Meeting Features
+Overview
+Setting up audio/video devices
+Prejoin page
+Meeting security
+Recording
+Advanced branding
+Whiteboard
+PSTN Dial In/Out
+SIP Dial In/Out
+
+Transcription and Translation
+Livestreaming
+Mobile SDKs
+Overview
+Android SDK
+iOS SDK
+Web SDKs
+Overview
+React SDK
+Webhooks
+Overview
+Events
+Payload structure
+Check the webhook signatures
+JaaS endpoints
+The JaaS console
+Overview
+My sample app
+Activity
+API keys
+Webhooks
+Branding
+Releases
+AI Services
+Team management
+My plan + manage subscriptions
+Billing
+Start guide
+Help & documentation
+Contact support
+JAAS ANALYTICS
+Analytics (beta)
+RTC Visualizer
+JaaS statistics file
+Enabling with lib-jitsi-meet sdk
+Jitsi Meet Components
+Overview
+Telephony access overview
+Telephony access with Docker
+Telephony access with Debian
+Telephony access with Manual Installation
+Whitelisting
+Meetings domains and IP's
+Release Notes
+Mobile SDK Releases
+24 March 2025 Release
+23 January 2025 Release
+21 November 2024 Release
+17 September 2024 Release
+4 July 2024 Release
+30 May 2024 Release
+2 April 2024 Release
+6 March 2024 Release
+14 December 2023 Release
+20 November 2023 Release
+5 October 2023 Release
+14 August 2023 Release
+21 June 2023 Release
+3 May 2023 Release
+17 March 2023 Release
+27 January 2023 Release
+16 December 2022 Release
+17 November 2022 Release
+19 October 2022 Release
+9 September 2022 Release
+4 August 2022 Release
+12 July 2022 Release
+8 June 2022 Release
+6 May 2022 Release
+6 April 2022 Release
+24 March 2022 Release
+24 February 2022 Release
+20 January 2022 Release
+16 December 2021 Release
+14 December 2021 Release
+16 November 2021 Release
+14 October 2021 Release
+23 September 2021 Release
+15 September 2021 Release
+9 September 2021 Release
+27 August 2021 Release
+27 July 2021 Release
+16 July 2021 Release
+24 June 2021 Release
+22 June 2021 Release
+The Jitsi JSON Web Token (JWT)
+Suggest Edits
+Integration
+For each user endpoint you enable for a meeting, you must generate a JWT token and sign it with a Private Key.
+
+The JWT token is passed as a parameter to either the IFrame or Mobile SDK as described in the following sections.
+
+The Jitsi JWT
+The header of the JWT contains 3 claims:
+
+alg
+The algorithm used for signing the JWT
+kid
+The kid listed for the uploaded API Key see Generating the API key
+typ
+The JWT type
+For example:
+
+
+{
+  "alg": "RS256",
+  "kid": "vpaas-magic-cookie-1fc542a3e4414a44b2611668195e2bfe/4f4910",
+  "typ": "JWT"
+}
+The following claims are expected in the JWT body:
+
+aud: “jitsi”
+This value is hardcoded in the body
+context:
+user:
+id
+The user's unique identifier
+name
+The user name
+avatar
+The publicly available URL that points to the user avatar picture
+email
+The user email
+moderator
+If the user is the moderator set to “true“
+If this value is missing or is set to “false“ the user will not have moderator permissions.
+hidden-from-recorder
+If set to true, the user will not show up on meeting recording/streaming.
+features
+The permissions given to the user for accessing specified features.
+The key represents the permission name. The value can be either “true“ or “false“.
+Supported keys:
+livestreaming
+recording
+transcription
+sip-inbound-call
+sip-outbound-call
+inbound-call
+outbound-call
+Additional supported keys (related to special chat and polls permissions set through advanced branding):
+send-groupchat
+Whether the moderator can send group chat messages if group chat requires permission.
+create-polls
+Whether the moderator can create polls if creating polls requires permission.
+room
+(optional) The configuration at the room level.
+regex: If the value is true the room field from below can be a regex otherwise a literal match between the room name and the room claim from jwt will be performed.
+exp
+The time after which the JWT expires
+iss: “chat”
+This is a hardcoded value
+nbf
+The time before which the JWT must not be accepted for processing
+room
+This field is the meeting room name if a literal comparision is needed, a regex if the condition from above is met or a wildcard (“*”) if the token is issued for all rooms. Please review the string.match() method described in the PatternsTutorial for regex usage. Note the use of special symbols such as “-” that must be escaped with “%”.
+sub
+The AppID unique identifier (see Webhooks for more information)
+For example:
+
+
+{
+  "aud": "jitsi",
+  "context": {
+    "user": {
+      "id": "0f8b7760-c17f-4a12-b134-c6ac37167144",
+      "name": "John Doe",
+      "avatar": "https://link.to/user/avatar/picture",
+      "email": "john.doe@company.com",
+      "moderator": "true"
+    },
+    "features": {
+      "livestreaming": "false",
+      "outbound-call": "false",
+      "transcription": "false",
+      "recording": "false"
+    },
+    "room": {
+      "regex": false
+    }
+  },
+  "exp": 1696284052,
+  "iss": "chat",
+  "nbf": 1596197652,
+  "room": "*",
+  "sub": "vpaas-magic-cookie-1fc542a3e4414a44b2611668195e2bfe"
+}
+For the above examples, a JWT example can be found on the jwt.io Auth0 JWT site and accessing the debugger as shown in the following screenshot:
+
+
+
+Updated 10 days ago
+
+Generating and adding your JaaS API key
+Backend integration tutorials & samples
+Did this page help you?
+Table of Contents
+Integration
+The Jitsi JWT
+Legal
+8x8 API License Agreement
+8x8 SDK License Agreement
+
+
