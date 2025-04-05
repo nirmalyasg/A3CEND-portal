@@ -18,6 +18,7 @@ import {
   Briefcase,
   Brain,
   LogOut,
+  BookMarked,
   Menu,
   ImageOff,
   Calendar,
@@ -102,13 +103,18 @@ const getNavigationConfig = (user: any): NavSection[] => {
     items: [
       { 
         to: "/courses", 
-        label: "Courses", 
+        label: "Content", 
         icon: BookOpen,
       },
       { 
         to: "/learning-paths", 
         label: "Learning Paths", 
         icon: RouteIcon
+      },
+      { 
+        to: "/assigned-paths", 
+        label: "Assigned Learning Path(s)", 
+        icon: BookMarked
       },
       { 
         to: "/webinars", 

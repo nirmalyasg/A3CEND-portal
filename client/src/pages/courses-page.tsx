@@ -564,11 +564,11 @@ export default function CoursesPage() {
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-2xl font-bold">Courses</h1>
+            <h1 className="text-2xl font-bold">Content</h1>
             <p className="text-muted-foreground">
               {user?.isAdmin
-                ? "Browse and manage available courses"
-                : "Your assigned courses"
+                ? "Browse and manage available content"
+                : "Click on the different buckets to explore relevant content for the topic..."
               }
             </p>
           </div>

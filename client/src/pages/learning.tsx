@@ -16,18 +16,18 @@ export default function LearningPage() {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <BookOpen className="mr-2 h-5 w-5" />
-                Courses
+                Content
               </CardTitle>
               <CardDescription>
-                Access all learning courses
+                Access all learning content
               </CardDescription>
             </CardHeader>
             <CardContent>
               <p className="mb-4">
-                Browse through our comprehensive catalog of courses designed to enhance your skills.
+                Browse through our comprehensive catalog of learning content designed to enhance your skills.
               </p>
               <Button asChild>
-                <Link href="/courses">View Courses</Link>
+                <Link href="/courses">View Content</Link>
               </Button>
             </CardContent>
           </Card>

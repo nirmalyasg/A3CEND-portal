@@ -485,7 +485,7 @@ export default function HomePage() {
               <div className="bg-primary/10 p-2 rounded-full">
                 <BookOpen className="h-5 w-5 text-primary" />
               </div>
-              <span className="font-medium">Browse Courses</span>
+              <span className="font-medium">Learning Content</span>
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-20 card-hover bg-white">
@@ -494,6 +494,14 @@ export default function HomePage() {
                 <GraduationCap className="h-5 w-5 text-primary" />
               </div>
               <span className="font-medium">Learning Paths</span>
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="h-20 card-hover bg-white">
+            <Link to="/assigned-paths" className="flex items-center justify-center gap-3">
+              <div className="bg-primary/10 p-2 rounded-full">
+                <BookMarked className="h-5 w-5 text-primary" />
+              </div>
+              <span className="font-medium">Assigned Learning Path(s)</span>
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-20 card-hover bg-white">
