@@ -584,7 +584,7 @@ export default function HomePage() {
                               
                               return (
                                 <Link
-                                  to={`/coaching/notes-and-actions?actionId=${note.id}`}
+                                  to={`/coaching/actions/${note.id}`}
                                   key={note.id}
                                 >
                                   <div 
@@ -652,7 +652,7 @@ export default function HomePage() {
                                 .slice(0, 3) // Show only the 3 most recently completed action items
                                 .map((note: SessionNote) => (
                                   <Link
-                                    to={`/coaching/notes-and-actions?actionId=${note.id}`}
+                                    to={`/coaching/actions/${note.id}`}
                                     key={note.id}
                                   >
                                     <div 
