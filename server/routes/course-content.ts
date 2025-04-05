@@ -21,14 +21,6 @@ export function registerCourseContentRoutes(app: Express) {
         });
       }
       
-      // Ensure this is a multipart form with files
-      if (!req.files || Object.keys(req.files).length === 0) {
-        return res.status(400).json({
-          success: false,
-          message: 'No files were uploaded'
-        });
-      }
-      
       // Get courseId from params
       const courseId = parseInt(req.params.courseId);
       if (isNaN(courseId)) {
@@ -47,17 +39,8 @@ export function registerCourseContentRoutes(app: Express) {
         });
       }
       
-      // Get file from request
-      const uploadedFile = req.files.file as any;
-      if (!uploadedFile) {
-        return res.status(400).json({
-          success: false,
-          message: 'No file found in the request'
-        });
-      }
-      
-      // Validate request body
-      const { category, title, description, isRequired } = req.body;
+      // Validate common request body fields
+      const { category, title, description, isRequired, contentType } = req.body;
       if (!category || !title) {
         return res.status(400).json({
           success: false,
@@ -65,88 +48,164 @@ export function registerCourseContentRoutes(app: Express) {
         });
       }
       
-      // Get file details
-      const fileName = uploadedFile.name;
-      const fileMimeType = uploadedFile.mimetype;
-      const filePath = uploadedFile.tempFilePath;
-      
-      console.log('📊 Upload request:', {
+      console.log('📊 Content upload request:', {
         courseId,
         courseTitle: course.title,
-        fileName,
-        fileMimeType,
-        fileSize: uploadedFile.size,
+        contentType,
         category,
         title,
         description
       });
       
-      // Read file buffer from temp path
-      const fileBuffer = await fs.promises.readFile(filePath);
-      if (!fileBuffer || fileBuffer.length === 0) {
-        return res.status(400).json({
-          success: false,
-          message: 'Empty file buffer'
-        });
-      }
-      
-      // Upload file to S3 in the correct folder structure
-      const { fileKey, url, wasExisting } = await uploadCourseDocument(
-        fileBuffer,
-        fileName,
-        fileMimeType,
-        course.title
-      );
-      
-      console.log(`🔄 Document upload result:`, {
-        fileKey,
-        urlGenerated: !!url,
-        wasExisting
-      });
-      
-      // Create course content record in database
-      const contentData = {
-        courseId,
-        title,
-        description: description || '',
-        contentType: 'document',
-        category,
-        fileKey,
-        url,
-        isRequired: isRequired === 'true',
-        status: 'pending',
-        summary: null,
-        error: null,
-        metadata: {
-          fileSize: uploadedFile.size,
-          mimeType: fileMimeType,
-          fileName: fileName,
-          uploadedAt: new Date().toISOString(),
-          wasExisting,
-          uploadedBy: req.user ? (req.user as any).id : null
+      // Determine if this is a file upload or video link
+      if (contentType === 'video') {
+        // Handle video link content type
+        const { videoUrl, summary } = req.body;
+        
+        if (!videoUrl) {
+          return res.status(400).json({
+            success: false,
+            message: 'Video URL is required for video content type'
+          });
         }
-      };
-      
-      // Store in database
-      const content = await storage.createCourseContent(contentData);
-      
-      if (!content) {
-        return res.status(500).json({
-          success: false,
-          message: 'Failed to store content record in database'
+        
+        // Create course content record in database for video link
+        const contentData = {
+          courseId,
+          title,
+          description: description || '',
+          contentType: 'video',
+          category,
+          url: videoUrl,
+          fileKey: null,
+          isRequired: isRequired === 'true',
+          status: 'completed', // Video links are already complete - no processing needed
+          summary: summary || null,
+          error: null,
+          metadata: {
+            videoUrl: videoUrl,
+            uploadedAt: new Date().toISOString(),
+            uploadedBy: req.user ? (req.user as any).id : null
+          }
+        };
+        
+        // Store in database
+        const content = await storage.createCourseContent(contentData);
+        
+        if (!content) {
+          return res.status(500).json({
+            success: false,
+            message: 'Failed to store video content record in database'
+          });
+        }
+        
+        console.log(`✅ Created video content record with ID ${content.id}`);
+        
+        // Return success response
+        return res.status(200).json({
+          success: true,
+          data: content,
+          message: 'Video link added successfully'
+        });
+      } 
+      else {
+        // Handle file upload content type (original functionality)
+        
+        // Ensure this is a multipart form with files
+        if (!req.files || Object.keys(req.files).length === 0) {
+          return res.status(400).json({
+            success: false,
+            message: 'No files were uploaded'
+          });
+        }
+        
+        // Get file from request
+        const uploadedFile = req.files.file as any;
+        if (!uploadedFile) {
+          return res.status(400).json({
+            success: false,
+            message: 'No file found in the request'
+          });
+        }
+        
+        // Get file details
+        const fileName = uploadedFile.name;
+        const fileMimeType = uploadedFile.mimetype;
+        const filePath = uploadedFile.tempFilePath;
+        
+        console.log('📊 File upload details:', {
+          fileName,
+          fileMimeType,
+          fileSize: uploadedFile.size
+        });
+        
+        // Read file buffer from temp path
+        const fileBuffer = await fs.promises.readFile(filePath);
+        if (!fileBuffer || fileBuffer.length === 0) {
+          return res.status(400).json({
+            success: false,
+            message: 'Empty file buffer'
+          });
+        }
+        
+        // Upload file to S3 in the correct folder structure
+        const { fileKey, url, wasExisting } = await uploadCourseDocument(
+          fileBuffer,
+          fileName,
+          fileMimeType,
+          course.title
+        );
+        
+        console.log(`🔄 Document upload result:`, {
+          fileKey,
+          urlGenerated: !!url,
+          wasExisting
+        });
+        
+        // Create course content record in database
+        const contentData = {
+          courseId,
+          title,
+          description: description || '',
+          contentType: 'document',
+          category,
+          fileKey,
+          url,
+          isRequired: isRequired === 'true',
+          status: 'pending',
+          summary: null,
+          error: null,
+          metadata: {
+            fileSize: uploadedFile.size,
+            mimeType: fileMimeType,
+            fileName: fileName,
+            uploadedAt: new Date().toISOString(),
+            wasExisting,
+            uploadedBy: req.user ? (req.user as any).id : null
+          }
+        };
+        
+        // Store in database
+        const content = await storage.createCourseContent(contentData);
+        
+        if (!content) {
+          return res.status(500).json({
+            success: false,
+            message: 'Failed to store content record in database'
+          });
+        }
+        
+        console.log(`✅ Created content record with ID ${content.id}`);
+        
+        // Return success response immediately (summary generation will be triggered manually)
+        return res.status(200).json({
+          success: true,
+          data: content,
+          message: wasExisting 
+            ? 'Document already existed and linked to course' 
+            : 'Document uploaded successfully'
         });
       }
-      
-      console.log(`✅ Created content record with ID ${content.id}`);
-      
-      // Return success response immediately (summary generation will be triggered manually)
-      return res.status(200).json({
-        success: true,
-        data: content,
-        message: wasExisting 
-          ? 'Document already existed and linked to course' 
-          : 'Document uploaded successfully'
-      });
       
     } catch (error) {
       console.error('Error uploading course content:', error);

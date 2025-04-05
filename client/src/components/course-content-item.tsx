@@ -19,6 +19,49 @@ import {
   ChevronUp
 } from 'lucide-react';
 
+/**
+ * Transforms a regular video URL into an embed URL
+ * Supports YouTube, Vimeo, and other common platforms
+ */
+function embedVideoUrl(url: string): string {
+  try {
+    const parsedUrl = new URL(url);
+    
+    // Handle YouTube URLs
+    if (parsedUrl.hostname.includes('youtube.com') || parsedUrl.hostname.includes('youtu.be')) {
+      // Extract video ID
+      let videoId = '';
+      
+      if (parsedUrl.hostname.includes('youtube.com')) {
+        // Format: https://www.youtube.com/watch?v=VIDEO_ID
+        videoId = parsedUrl.searchParams.get('v') || '';
+      } else if (parsedUrl.hostname.includes('youtu.be')) {
+        // Format: https://youtu.be/VIDEO_ID
+        videoId = parsedUrl.pathname.split('/')[1];
+      }
+      
+      if (videoId) {
+        return `https://www.youtube.com/embed/${videoId}`;
+      }
+    }
+    
+    // Handle Vimeo URLs
+    if (parsedUrl.hostname.includes('vimeo.com')) {
+      // Format: https://vimeo.com/VIDEO_ID
+      const videoId = parsedUrl.pathname.split('/')[1];
+      if (videoId) {
+        return `https://player.vimeo.com/video/${videoId}`;
+      }
+    }
+    
+    // For other URLs, return as is (may or may not work as embed)
+    return url;
+  } catch (error) {
+    console.error('Error parsing video URL:', error);
+    return url;
+  }
+}
+
 interface ContentItemProps {
   content: {
     id: number;
@@ -182,6 +225,12 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
   
   // Helper function to get the appropriate icon based on content type or mime type
   const getIcon = () => {
+    // Check if it's a video content type first
+    if (content.contentType === 'video') {
+      return <Video className="h-5 w-5 text-blue-500" />;
+    }
+    
+    // Otherwise check mime type for document content
     const mimeType = content.metadata?.mimeType?.toLowerCase() || '';
     
     if (mimeType.includes('pdf')) {
@@ -375,6 +424,21 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
             </div>
           )}
           
+          {/* Display embedded video for video content type */}
+          {content.contentType === 'video' && content.url && (
+            <div className="mt-4 w-full">
+              <div className="relative w-full pt-[56.25%] overflow-hidden rounded-lg shadow-md">
+                <iframe
+                  src={embedVideoUrl(content.url)}
+                  className="absolute top-0 left-0 w-full h-full border-0"
+                  title={content.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                ></iframe>
+              </div>
+            </div>
+          )}
+          
           {/* Display basic file information */}
           {content.metadata ? (
             <div className="mt-2 text-xs text-muted-foreground">
@@ -383,8 +447,25 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
           ) : null}
           
           <div className="flex flex-wrap items-center gap-4 mt-4">
-            {/* Always show a way to access content with more prominence */}
-            {content.url ? (
+            {/* Access buttons based on content type */}
+            {content.contentType === 'video' && content.url ? (
+              <Button 
+                asChild 
+                variant="default" 
+                size="sm" 
+                className="bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm"
+              >
+                <a
+                  href={content.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center"
+                >
+                  <Video className="mr-2 h-4 w-4" />
+                  Watch Original Video
+                </a>
+              </Button>
+            ) : content.url ? (
               <Button 
                 asChild 
                 variant="default" 

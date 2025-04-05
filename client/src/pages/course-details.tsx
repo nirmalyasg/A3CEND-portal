@@ -468,6 +468,7 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
   const [isUploading, setIsUploading] = useState(false);
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [contentType, setContentType] = useState<'file' | 'video'>('file');
   
   // Query to get existing content to check for duplicates
   const { data: existingContent } = useQuery<any[]>({
@@ -490,6 +491,8 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
       description: "",
       category: "",
       file: null as File | null,
+      videoUrl: "",
+      summary: "",
       isRequired: false
     }
   });
@@ -600,80 +603,143 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         title: data.title,
         description: data.description,
         category: data.category,
+        contentType: contentType,
         isRequired: data.isRequired,
         fileInfo: data.file ? {
           name: data.file.name,
           type: data.file.type,
           size: data.file.size
-        } : null
+        } : null,
+        videoUrl: data.videoUrl || null,
+        summary: data.summary || null
       });
       
-      if (!data.file) {
-        console.log("Upload cancelled: No file selected");
-        toast({
-          title: "Please select a file",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      const fileExtension = data.file.name.toLowerCase().split('.').pop();
-      console.log(`File extension detected: ${fileExtension}`);
-      
-      if (!allowedFileTypes.includes(`.${fileExtension}`)) {
-        console.log(`Invalid file type: ${fileExtension} not in allowed list`);
-        toast({
-          title: "File type not supported",
-          description: `Supported file types: ${allowedFileTypes.join(', ')}`,
-          variant: "destructive"
-        });
-        return;
-      }
-      
-      // Check for duplicate files by name
-      if (existingContent && existingContent.length > 0) {
-        const fileName = data.file.name;
-        const duplicateContent = existingContent.find(content => {
-          // Check if metadata exists and contains fileName
-          if (content.metadata && content.metadata.fileName) {
-            return content.metadata.fileName.toLowerCase() === fileName.toLowerCase();
-          }
-          return false;
-        });
-        
-        if (duplicateContent) {
-          console.log(`Duplicate file detected: ${fileName}`);
+      // File upload validation for file content type
+      if (contentType === 'file') {
+        if (!data.file) {
+          console.log("Upload cancelled: No file selected");
           toast({
-            title: "File already exists",
-            description: `A file with the name "${fileName}" already exists in this course.`,
+            title: "Please select a file",
             variant: "destructive"
           });
           return;
+        }
+
+        const fileExtension = data.file.name.toLowerCase().split('.').pop();
+        console.log(`File extension detected: ${fileExtension}`);
+        
+        if (!allowedFileTypes.includes(`.${fileExtension}`)) {
+          console.log(`Invalid file type: ${fileExtension} not in allowed list`);
+          toast({
+            title: "File type not supported",
+            description: `Supported file types: ${allowedFileTypes.join(', ')}`,
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        // Check for duplicate files by name
+        if (existingContent && existingContent.length > 0) {
+          const fileName = data.file.name;
+          const duplicateContent = existingContent.find(content => {
+            // Check if metadata exists and contains fileName
+            if (content.metadata && content.metadata.fileName) {
+              return content.metadata.fileName.toLowerCase() === fileName.toLowerCase();
+            }
+            return false;
+          });
+          
+          if (duplicateContent) {
+            console.log(`Duplicate file detected: ${fileName}`);
+            toast({
+              title: "File already exists",
+              description: `A file with the name "${fileName}" already exists in this course.`,
+              variant: "destructive"
+            });
+            return;
+          }
+        }
+      }
+      // Video URL validation for video content type
+      else if (contentType === 'video') {
+        if (!data.videoUrl) {
+          console.log("Upload cancelled: No video URL provided");
+          toast({
+            title: "Please enter a video URL",
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        // Simple URL validation
+        try {
+          new URL(data.videoUrl);
+        } catch (urlError) {
+          console.log("Invalid URL format:", data.videoUrl);
+          toast({
+            title: "Invalid URL format",
+            description: "Please enter a valid URL including http:// or https://",
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        // Check for duplicate video URLs
+        if (existingContent && existingContent.length > 0) {
+          const duplicateVideo = existingContent.find(content => {
+            return content.url === data.videoUrl;
+          });
+          
+          if (duplicateVideo) {
+            console.log(`Duplicate video URL detected: ${data.videoUrl}`);
+            toast({
+              title: "Video URL already exists",
+              description: "This video URL has already been added to this course.",
+              variant: "destructive"
+            });
+            return;
+          }
         }
       }
 
       console.log("Creating FormData for upload...");
       const formData = new FormData();
-      formData.append("file", data.file);
+      
+      // Common form fields for both content types
       formData.append("title", data.title.trim());
       formData.append("description", data.description?.trim() || "");
       formData.append("category", data.category.trim());
       formData.append("isRequired", String(data.isRequired));
       formData.append("courseId", courseId.toString());
+      formData.append("contentType", contentType); // Add content type to identify if it's a file or video
+      
+      // Content type specific fields
+      if (contentType === 'file') {
+        formData.append("file", data.file);
+      } else if (contentType === 'video') {
+        formData.append("videoUrl", data.videoUrl.trim());
+        formData.append("summary", data.summary?.trim() || "");
+      }
       
       // Log form data entries for debugging
       console.log("FormData entries:");
-      for (let pair of formData.entries()) {
+      for (const pair of Array.from(formData.entries())) {
         // Don't log the actual file content, just its name
-        const valueToPrint = pair[0] === 'file' ? `[File: ${data.file.name}]` : pair[1];
+        const valueToPrint = pair[0] === 'file' && data.file ? `[File: ${data.file.name}]` : pair[1];
         console.log(`- ${pair[0]}: ${valueToPrint}`);
       }
       
       console.log("FormData created successfully", {
         courseId,
-        fileSize: data.file.size,
-        fileName: data.file.name,
-        fileType: data.file.type
+        contentType,
+        ...(contentType === 'file' ? {
+          fileSize: data.file.size,
+          fileName: data.file.name,
+          fileType: data.file.type
+        } : {
+          videoUrl: data.videoUrl,
+          summary: data.summary ? `${data.summary.substring(0, 30)}...` : 'None'
+        })
       });
 
       console.log("Starting upload with mutation...");
@@ -696,10 +762,36 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
         <DialogHeader>
           <DialogTitle>Upload Course Content</DialogTitle>
           <DialogDescription>
-            Add new content to this course. Supported file types: PDF, Word, PowerPoint, Excel, and media files.
+            Add new content to this course. You can upload files or add video links.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          {/* Content Type Selection */}
+          <div className="flex items-center space-x-4 mb-2">
+            <div className="flex items-center space-x-2">
+              <Button
+                type="button"
+                variant={contentType === "file" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setContentType("file")}
+              >
+                <File className="mr-2 h-4 w-4" />
+                File Upload
+              </Button>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button
+                type="button"
+                variant={contentType === "video" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setContentType("video")}
+              >
+                <Video className="mr-2 h-4 w-4" />
+                Video Link
+              </Button>
+            </div>
+          </div>
+          
           <FormField
             control={form.control}
             name="title"
@@ -739,30 +831,80 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="file"
-            render={({ field: { onChange, value, ...field } }) => (
-              <FormItem>
-                <FormLabel>File</FormLabel>
-                <FormControl>
-                  <Input
-                    type="file"
-                    accept={allowedFileTypes.join(',')}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        onChange(file);
-                      }
-                    }}
-                    {...field}
-                    required
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          
+          {contentType === "file" ? (
+            <FormField
+              control={form.control}
+              name="file"
+              render={({ field: { onChange, value, ...field } }) => (
+                <FormItem>
+                  <FormLabel>File</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="file"
+                      accept={allowedFileTypes.join(',')}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          onChange(file);
+                        }
+                      }}
+                      {...field}
+                      required={contentType === "file"}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Supported file types: PDF, Word, PowerPoint, Excel, and media files.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : (
+            <>
+              <FormField
+                control={form.control}
+                name="videoUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Video URL</FormLabel>
+                    <FormControl>
+                      <Input 
+                        {...field} 
+                        placeholder="https://www.youtube.com/watch?v=example" 
+                        required={contentType === "video"}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Enter a video URL from YouTube, Vimeo, or other video platforms.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="summary"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Video Summary</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        {...field} 
+                        placeholder="Enter a summary of the video content..." 
+                        className="min-h-[120px]"
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Provide a summary of the video to help learners understand its content.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
+          
           <FormField
             control={form.control}
             name="isRequired"
@@ -783,8 +925,6 @@ const UploadContentDialog = ({ courseId, onUploadSuccess }: { courseId: number; 
               </FormItem>
             )}
           />
-          
-          {/* No summary generation options needed */}
           <DialogFooter>
             <Button
               type="submit"
