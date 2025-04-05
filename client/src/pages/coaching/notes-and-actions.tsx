@@ -195,12 +195,12 @@ export default function NotesAndActionsPage() {
           <div className="md:col-span-2">
             <Tabs defaultValue="all-notes" value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="grid grid-cols-3 mb-6">
-                <TabsTrigger value="all-notes">All Notes</TabsTrigger>
+                <TabsTrigger value="all-notes">Notes</TabsTrigger>
                 <TabsTrigger value="action-items">Action Items</TabsTrigger>
                 <TabsTrigger value="upcoming">Upcoming Sessions</TabsTrigger>
               </TabsList>
               
-              {/* All Notes Tab */}
+              {/* Notes Tab - Non-Action Items Only */}
               <TabsContent value="all-notes" className="space-y-4">
                 <h2 className="text-lg font-semibold mb-4">Recent Notes</h2>
                 
@@ -234,6 +234,7 @@ export default function NotesAndActionsPage() {
                   <div className="space-y-4">
                     {allNotes
                       .slice()
+                      .filter(note => !(note.noteType === 'action_item' || note.isAction)) // Only show non-action items
                       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
                       .map(note => (
                         <Card key={note.id} className={
