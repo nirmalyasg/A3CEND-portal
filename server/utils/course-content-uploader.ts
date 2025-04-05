@@ -15,11 +15,11 @@ const s3Client = new S3Client({
 const s3SigningClient = s3Client;
 
 const BUCKET_NAME = 'a3cendkb';
-const BASE_FOLDER = 'a3cendkb/courses';
+const BASE_FOLDER = 'courses';
 
 /**
  * Uploads a course document to S3 in the appropriate folder structure
- * Folder structure: a3cendkb/courses/<course title>/<timestamp>-<filename>
+ * Folder structure: courses/<course title>/<timestamp>-<filename>
  * Handles deduplication by checking for existing files with the same MD5 hash
  */
 export async function uploadCourseDocument(

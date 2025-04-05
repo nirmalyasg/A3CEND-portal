@@ -16,7 +16,7 @@ const s3Client = new S3Client({
 const BUCKET_NAME = 'a3cendkb';
 
 // This enforces that all file paths should start with this prefix
-const VALID_FILE_PREFIX = 'a3cendkb/';
+const VALID_FILE_PREFIX = 'courses/';
 
 /**
  * Process a document to extract text and generate a summary
@@ -53,7 +53,7 @@ export async function processDocument(contentId: number): Promise<{
       console.error(`❌ Content ID ${contentId} has invalid file path: ${content.fileKey}`);
       await storage.updateCourseContent(contentId, {
         status: 'error',
-        error: 'Invalid file path format. Expected format: a3cendkb/courses/...'
+        error: 'Invalid file path format. Expected format: courses/...'
       });
       return {
         success: false,
