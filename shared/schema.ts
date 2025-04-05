@@ -663,8 +663,11 @@ export const sessionNotes = pgTable("session_notes", {
   isPrivate: boolean("is_private").default(false), // Whether the note is private to the author
   isAction: boolean("is_action").default(false), // Whether the note is an action item
   actionDueDate: timestamp("action_due_date"), // Due date for action items
+  actionStartDate: timestamp("action_start_date"), // Start date for action items
+  actionEndDate: timestamp("action_end_date"), // End date for action items
   actionAssignee: text("action_assignee"), // Assignee for action items
   actionCompleted: boolean("action_completed").default(false), // Whether the action item is completed
+  resourceLink: text("resource_link"), // Link to related course content or resource
   sessionStructure: jsonb("session_structure").$type<{
     // Stage 1: Feedback & Goals finalized
     feedback?: string;
@@ -683,6 +686,11 @@ export const sessionNotes = pgTable("session_notes", {
     stageLabel?: string; // Human-readable label for this stage
     stageNumber?: number; // Numeric identifier (1-5)
     sessionCount?: number; // Which session number is this
+    
+    // Action item date ranges and resources
+    actionStartDate?: string; // ISO date string for action start
+    actionEndDate?: string; // ISO date string for action end
+    resourceLink?: string; // URL to related course content or document
     
     // Any custom fields
     customFields?: Record<string, any>;
@@ -1618,8 +1626,11 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
   isPrivate: z.boolean().default(false),
   isAction: z.boolean().default(false),
   actionDueDate: z.coerce.date().optional(),
+  actionStartDate: z.coerce.date().optional(),
+  actionEndDate: z.coerce.date().optional(),
   actionAssignee: z.string().optional(),
   actionCompleted: z.boolean().default(false),
+  resourceLink: z.string().url("Must be a valid URL").optional(),
   sessionStructure: z.object({
     feedback: z.string().optional(),
     goals: z.string().optional(),
@@ -1627,6 +1638,9 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
     newGoal: z.string().optional(),
     actionPlan: z.string().optional(),
     projectReview: z.string().optional(),
+    actionStartDate: z.string().optional(),
+    actionEndDate: z.string().optional(),
+    resourceLink: z.string().optional(),
   }).optional(),
 });
 

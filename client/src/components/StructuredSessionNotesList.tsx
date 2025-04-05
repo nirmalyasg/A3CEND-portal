@@ -19,7 +19,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger
 } from "@/components/ui/collapsible";
-import { Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { Loader2, ChevronDown, ChevronUp, Calendar, ExternalLink } from "lucide-react";
 
 interface StructuredSessionNote {
   id: number;
@@ -40,6 +40,9 @@ interface StructuredSessionNote {
     newGoal?: string;
     actionPlan?: string;
     projectReview?: string;
+    actionStartDate?: string;
+    actionEndDate?: string;
+    resourceLink?: string;
     customFields?: Record<string, any>;
   };
   author?: {
@@ -240,6 +243,59 @@ export default function StructuredSessionNotesList({ sessionId }: StructuredSess
                       <>
                         {renderSection('New Goal', stageNote.sessionStructure?.newGoal, true)}
                         {renderSection('Action Plan', stageNote.sessionStructure?.actionPlan, true)}
+                        
+                        {/* Show action dates and resource link if they exist */}
+                        {(stageNote.sessionStructure?.actionStartDate || 
+                          stageNote.sessionStructure?.actionEndDate || 
+                          stageNote.sessionStructure?.resourceLink) && (
+                          <div className="mt-4 p-3 bg-muted/30 rounded-md">
+                            <h4 className="text-sm font-medium mb-2">Action Item Details</h4>
+                            
+                            {/* Action Dates */}
+                            {(stageNote.sessionStructure?.actionStartDate || stageNote.sessionStructure?.actionEndDate) && (
+                              <div className="flex flex-col mb-2">
+                                <div className="flex items-center gap-2 text-xs">
+                                  <Calendar className="h-3.5 w-3.5 text-primary" />
+                                  <span className="font-medium">Timeline:</span>
+                                </div>
+                                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 ml-5 text-xs">
+                                  {stageNote.sessionStructure?.actionStartDate && (
+                                    <div>
+                                      <span className="text-muted-foreground">Start:</span> {' '}
+                                      {format(new Date(stageNote.sessionStructure.actionStartDate), 'MMM d, yyyy')}
+                                    </div>
+                                  )}
+                                  {stageNote.sessionStructure?.actionEndDate && (
+                                    <div>
+                                      <span className="text-muted-foreground">End:</span> {' '}
+                                      {format(new Date(stageNote.sessionStructure.actionEndDate), 'MMM d, yyyy')}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            
+                            {/* Resource Link */}
+                            {stageNote.sessionStructure?.resourceLink && (
+                              <div className="flex flex-col">
+                                <div className="flex items-center gap-2 text-xs">
+                                  <ExternalLink className="h-3.5 w-3.5 text-primary" />
+                                  <span className="font-medium">Resource:</span>
+                                </div>
+                                <div className="mt-1 ml-5 text-xs">
+                                  <a 
+                                    href={stageNote.sessionStructure.resourceLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-primary hover:underline break-all"
+                                  >
+                                    {stageNote.sessionStructure.resourceLink}
+                                  </a>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </>
                     )}
                     

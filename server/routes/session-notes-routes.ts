@@ -103,6 +103,9 @@ export function registerSessionNotesRoutes(app: Express) {
         newGoal: newGoal || undefined,
         actionPlan: actionPlan || undefined,
         projectReview: progressStage === 5 ? (projectReview || undefined) : undefined,
+        actionStartDate: req.body.actionStartDate || undefined,
+        actionEndDate: req.body.actionEndDate || undefined,
+        resourceLink: req.body.resourceLink || undefined,
         stageLabel,
         stageNumber: progressStage,
         sessionCount: sessionCount || progressStage, // Default to progressStage if not provided
