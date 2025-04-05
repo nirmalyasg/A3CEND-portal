@@ -42,12 +42,37 @@ export function registerResourceSummaryRoutes(app: Express) {
         }
         
         // If we couldn't match a content ID, try to extract file key from S3 URL
-        // Pattern: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/folder-name/filename.pdf
-        if (!contentId && url.includes('a3cendkb.s3') && url.includes('amazonaws.com/courses/')) {
-          const s3Match = url.match(/amazonaws\.com\/courses\/([^?]+)/);
-          if (s3Match && s3Match[1]) {
-            fileKey = `courses/${s3Match[1].split('?')[0]}`;
-            console.log(`Extracted file key from S3 URL: ${fileKey}`);
+        // Handle multiple URL patterns
+        // Pattern 1: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/folder-name/filename.pdf
+        // Pattern 2: https://a3cendkb.s3.eu-north-1.amazonaws.com/a3cendkb/courses/folder-name/filename.pdf
+        if (!contentId && url.includes('a3cendkb.s3') && url.includes('amazonaws.com')) {
+          
+          console.log("Attempting to extract fileKey from S3 URL:", url);
+          
+          let pathMatch: RegExpMatchArray | null = null;
+          
+          // Try pattern 1: /courses/...
+          pathMatch = url.match(/amazonaws\.com\/courses\/([^?]+)/);
+          if (pathMatch && pathMatch[1]) {
+            fileKey = `courses/${pathMatch[1].split('?')[0]}`;
+            console.log(`Extracted file key (pattern 1): ${fileKey}`);
+          } 
+          // Try pattern 2: /a3cendkb/courses/...
+          else {
+            pathMatch = url.match(/amazonaws\.com\/a3cendkb\/courses\/([^?]+)/);
+            if (pathMatch && pathMatch[1]) {
+              fileKey = `a3cendkb/courses/${pathMatch[1].split('?')[0]}`;
+              console.log(`Extracted file key (pattern 2): ${fileKey}`);
+            }
+          }
+          
+          // Try an even more generic pattern if the specific ones fail
+          if (!fileKey) {
+            const genericMatch = url.match(/amazonaws\.com\/([^?]+)/);
+            if (genericMatch && genericMatch[1]) {
+              fileKey = genericMatch[1].split('?')[0];
+              console.log(`Extracted generic file key: ${fileKey}`);
+            }
           }
         }
       } catch (error) {
@@ -65,11 +90,18 @@ export function registerResourceSummaryRoutes(app: Express) {
             LIMIT 1
           `;
           
-          const result = await db.execute(sql, [fileKey]);
+          // Using parameterized query to avoid SQL injection
+          const result = await db.execute({
+            text: sql,
+            values: [fileKey]
+          });
           
           if (result.rows && result.rows.length > 0) {
-            contentId = result.rows[0].id;
-            console.log(`Found content ID ${contentId} for file key: ${fileKey}`);
+            const id = result.rows[0].id;
+            if (typeof id === 'number') {
+              contentId = id;
+              console.log(`Found content ID ${contentId} for file key: ${fileKey}`);
+            }
           }
         } catch (error) {
           console.error("Error finding content by file key:", error);
