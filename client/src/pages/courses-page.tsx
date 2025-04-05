@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MultiSelect } from "@/components/ui/multi-select";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Plus, Upload, ChevronRight, ChevronLeft, File, FileText, Check, X, ExternalLink } from "lucide-react";
+import { Loader2, Plus, Upload, ChevronRight, ChevronLeft, File, FileText, Check, X, ExternalLink, Video } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -44,6 +44,7 @@ interface DocumentUploadSectionProps {
     id: number;
     title: string;
     fileName: string;
+    contentType?: string;
     summary?: string;
     url?: string;
   }>;
@@ -51,7 +52,10 @@ interface DocumentUploadSectionProps {
     title: string;
     description: string;
     category: string;
-    file: File;
+    file?: File;
+    videoUrl?: string;
+    summary?: string;
+    contentType: string;
     isRequired: boolean;
   }) => Promise<void>;
   isUploading: boolean;
@@ -68,25 +72,28 @@ function DocumentUploadSection({
   const { toast } = useToast();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
+  const [contentType, setContentType] = useState<'document' | 'video'>('document');
   
-  // Document upload form state
+  // Form state for uploads
   const uploadForm = useForm({
     defaultValues: {
       title: "",
       description: "",
       category: "General",
       file: null as unknown as File,
+      videoUrl: "",
+      summary: "",
       isRequired: false
     }
   });
   
-  // Allowed file types for upload
+  // Allowed file types for document uploads
   const allowedFileTypes = [
     '.pdf', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx',
     '.odt', '.odp', '.ods', '.txt', '.csv', '.json', '.xml'
   ];
   
-  // Handle file change
+  // Handle file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -121,9 +128,9 @@ function DocumentUploadSection({
     }
   };
   
-  // Handle document form submit
+  // Handle form submission
   const handleSubmit = async (data: any) => {
-    if (!data.file) {
+    if (contentType === 'document' && !data.file) {
       toast({
         title: "Please select a file",
         variant: "destructive"
@@ -131,19 +138,65 @@ function DocumentUploadSection({
       return;
     }
     
+    if (contentType === 'video' && !data.videoUrl) {
+      toast({
+        title: "Please enter a video URL",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     try {
-      await onDocumentUpload(data);
-      uploadForm.reset();
+      await onDocumentUpload({
+        ...data,
+        contentType,
+        file: contentType === 'document' ? data.file : undefined,
+        videoUrl: contentType === 'video' ? data.videoUrl : undefined,
+        summary: contentType === 'video' ? data.summary : undefined
+      });
+      
+      // Reset form and state
+      uploadForm.reset({
+        title: "",
+        description: "",
+        category: "General",
+        file: null as unknown as File,
+        videoUrl: "",
+        summary: "",
+        isRequired: false
+      });
       setSelectedFile(null);
       setPreviewUrl("");
     } catch (error) {
-      console.error("Error uploading document:", error);
+      console.error("Error uploading content:", error);
     }
   };
   
   return (
     <div className="flex flex-col md:flex-row gap-6 h-[70vh]">
       <div className="flex-1">
+        <div className="mb-4">
+          <div className="flex justify-center space-x-1 border rounded-md p-1 mb-4">
+            <Button 
+              type="button" 
+              variant={contentType === 'document' ? 'default' : 'ghost'}
+              onClick={() => setContentType('document')}
+              className="w-full"
+            >
+              <FileText className="h-4 w-4 mr-2" />
+              Document
+            </Button>
+            <Button 
+              type="button" 
+              variant={contentType === 'video' ? 'default' : 'ghost'}
+              onClick={() => setContentType('video')}
+              className="w-full"
+            >
+              <Video className="h-4 w-4 mr-2" />
+              Video
+            </Button>
+          </div>
+        </div>
         <form onSubmit={uploadForm.handleSubmit(handleSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
@@ -182,37 +235,83 @@ function DocumentUploadSection({
               <FormItem>
                 <FormLabel>Description</FormLabel>
                 <FormControl>
-                  <Textarea {...field} placeholder="Description of this document" />
+                  <Textarea {...field} placeholder={`Description of this ${contentType}`} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
           
-          <FormField
-            control={uploadForm.control}
-            name="file"
-            render={({ field: { onChange, value, ...field } }) => (
-              <FormItem>
-                <FormLabel>File</FormLabel>
-                <FormControl>
-                  <Input
-                    type="file"
-                    accept={allowedFileTypes.join(',')}
-                    onChange={(e) => {
-                      handleFileChange(e);
-                    }}
-                    {...field}
-                    required
-                  />
-                </FormControl>
-                <FormDescription className="text-xs">
-                  Supported formats: PDF, Word, PowerPoint, Excel, and text files
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {contentType === 'document' ? (
+            <FormField
+              control={uploadForm.control}
+              name="file"
+              render={({ field: { onChange, value, ...field } }) => (
+                <FormItem>
+                  <FormLabel>File</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="file"
+                      accept={allowedFileTypes.join(',')}
+                      onChange={(e) => {
+                        handleFileChange(e);
+                      }}
+                      {...field}
+                      required
+                    />
+                  </FormControl>
+                  <FormDescription className="text-xs">
+                    Supported formats: PDF, Word, PowerPoint, Excel, and text files
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : (
+            <>
+              <FormField
+                control={uploadForm.control}
+                name="videoUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Video URL</FormLabel>
+                    <FormControl>
+                      <Input 
+                        {...field} 
+                        placeholder="Enter YouTube or Vimeo URL" 
+                        required 
+                      />
+                    </FormControl>
+                    <FormDescription className="text-xs">
+                      Enter a YouTube, Vimeo or other video platform URL
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={uploadForm.control}
+                name="summary"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Video Summary</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        {...field} 
+                        placeholder="Provide a summary for this video" 
+                        className="h-24"
+                      />
+                    </FormControl>
+                    <FormDescription className="text-xs">
+                      Unlike documents, videos require a manually entered summary
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </>
+          )}
           
           <FormField
             control={uploadForm.control}
@@ -228,7 +327,7 @@ function DocumentUploadSection({
                 <div className="space-y-1 leading-none">
                   <FormLabel>Required Content</FormLabel>
                   <FormDescription className="text-xs">
-                    Mark this document as required for course completion
+                    Mark this {contentType} as required for course completion
                   </FormDescription>
                 </div>
               </FormItem>
@@ -240,12 +339,21 @@ function DocumentUploadSection({
               {isUploading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Uploading...
+                  {contentType === 'document' ? 'Uploading...' : 'Adding...'}
                 </>
               ) : (
                 <>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Upload Document
+                  {contentType === 'document' ? (
+                    <>
+                      <Upload className="mr-2 h-4 w-4" />
+                      Upload Document
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Video
+                    </>
+                  )}
                 </>
               )}
             </Button>
@@ -275,13 +383,13 @@ function DocumentUploadSection({
       </div>
       
       <div className="w-full md:w-1/2 bg-muted/20 rounded-md p-4 flex flex-col">
-        <h3 className="text-lg font-semibold mb-2">Uploaded Documents</h3>
+        <h3 className="text-lg font-semibold mb-2">Added Content</h3>
         
         {uploadedDocuments.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
             <FileText className="h-12 w-12 mb-2" />
-            <p>No documents uploaded yet</p>
-            <p className="text-sm">Upload documents using the form</p>
+            <p>No content added yet</p>
+            <p className="text-sm">Upload documents or add videos using the form</p>
           </div>
         ) : (
           <div className="space-y-3 overflow-auto flex-grow">
@@ -289,10 +397,16 @@ function DocumentUploadSection({
               <div key={doc.id} className="border rounded-md p-3 bg-white">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
-                    <File className="h-5 w-5 mr-2 text-blue-500" />
+                    {doc.contentType === 'video' ? (
+                      <Video className="h-5 w-5 mr-2 text-blue-500" />
+                    ) : (
+                      <File className="h-5 w-5 mr-2 text-blue-500" />
+                    )}
                     <div>
                       <h4 className="font-medium">{doc.title}</h4>
-                      <p className="text-xs text-muted-foreground">{doc.fileName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {doc.contentType === 'video' ? 'Video' : doc.fileName}
+                      </p>
                     </div>
                   </div>
                   {doc.url && (
@@ -360,6 +474,7 @@ export default function CoursesPage() {
     id: number;
     title: string;
     fileName: string;
+    contentType?: string;
     summary?: string;
     url?: string;
   }[]>([]);
@@ -492,17 +607,28 @@ export default function CoursesPage() {
             id: result.data.id,
             title: result.data.title,
             fileName: result.data.metadata?.fileName || 'Document',
-            summary: result.data.metadata?.summary,
+            contentType: result.data.contentType || 'document',
+            summary: result.data.summary,
             url: result.data.url
           }
         ]);
         
-        toast({
-          title: "Document uploaded successfully",
-          description: result.data.metadata?.summary 
-            ? "Document processed and summarized successfully." 
-            : "Document uploaded but no summary was generated."
-        });
+        // Display appropriate message based on content type
+        if (result.data.contentType === 'video') {
+          toast({
+            title: "Video added successfully",
+            description: result.data.summary 
+              ? "Video link added with summary." 
+              : "Video link added without summary."
+          });
+        } else {
+          toast({
+            title: "Document uploaded successfully",
+            description: result.data.summary 
+              ? "Document processed and summarized successfully." 
+              : "Document uploaded but no summary was generated."
+          });
+        }
         
         // Query the course content again to ensure we have the latest data, including summaries
         queryClient.invalidateQueries({ queryKey: [`/api/courses/${createdCourseId}/content`] });
@@ -510,37 +636,52 @@ export default function CoursesPage() {
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to upload document",
+        title: "Failed to add content",
         description: error.message,
         variant: "destructive"
       });
     }
   });
   
-  // Function to handle document upload
+  // Function to handle content upload (document or video)
   const handleDocumentUpload = async (data: {
     title: string;
     description: string;
     category: string;
-    file: File;
+    file?: File;
+    videoUrl?: string;
+    summary?: string;
+    contentType: string;
     isRequired: boolean;
   }) => {
     if (!createdCourseId) {
       toast({
         title: "Error",
-        description: "No course available to upload documents to",
+        description: "No course available to add content to",
         variant: "destructive"
       });
       return;
     }
     
     const formData = new FormData();
-    formData.append("file", data.file);
     formData.append("title", data.title.trim());
     formData.append("description", data.description?.trim() || "");
     formData.append("category", data.category.trim());
+    formData.append("contentType", data.contentType);
     formData.append("isRequired", String(data.isRequired));
     formData.append("courseId", createdCourseId.toString());
+    
+    // Handle video content
+    if (data.contentType === 'video' && data.videoUrl) {
+      formData.append("videoUrl", data.videoUrl.trim());
+      if (data.summary) {
+        formData.append("summary", data.summary.trim());
+      }
+    } 
+    // Handle document content
+    else if (data.contentType === 'document' && data.file) {
+      formData.append("file", data.file);
+    }
     
     await uploadDocumentMutation.mutateAsync(formData);
   };
@@ -577,16 +718,16 @@ export default function CoursesPage() {
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="mr-2 h-4 w-4" />
-                  Create Course
+                  Create Content
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>{currentStep === 'details' ? 'Create New Course' : 'Add Course Documents'}</DialogTitle>
+                  <DialogTitle>{currentStep === 'details' ? 'Create New Content' : 'Add Content Materials'}</DialogTitle>
                   <DialogDescription className="text-sm">
                     {currentStep === 'details' 
-                      ? 'Enter course details below. Documents can be added in the next step.'
-                      : 'Upload documents for this course. Each document will be processed and summarized.'}
+                      ? 'Enter content details below. Documents or videos can be added in the next step.'
+                      : 'Upload documents or add video links for this content. Documents will be processed and summarized.'}
                   </DialogDescription>
                 </DialogHeader>
                 
@@ -757,7 +898,7 @@ export default function CoursesPage() {
                           </>
                         ) : (
                           <>
-                            Create Course
+                            Create Content
                             <ChevronRight className="ml-2 h-4 w-4" />
                           </>
                         )}

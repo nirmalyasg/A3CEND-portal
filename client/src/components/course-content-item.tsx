@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
+import { getEmbedUrl } from '@/lib/video-utils';
 import { 
   File, 
   FileText, 
@@ -18,49 +19,6 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-
-/**
- * Transforms a regular video URL into an embed URL
- * Supports YouTube, Vimeo, and other common platforms
- */
-function embedVideoUrl(url: string): string {
-  try {
-    const parsedUrl = new URL(url);
-    
-    // Handle YouTube URLs
-    if (parsedUrl.hostname.includes('youtube.com') || parsedUrl.hostname.includes('youtu.be')) {
-      // Extract video ID
-      let videoId = '';
-      
-      if (parsedUrl.hostname.includes('youtube.com')) {
-        // Format: https://www.youtube.com/watch?v=VIDEO_ID
-        videoId = parsedUrl.searchParams.get('v') || '';
-      } else if (parsedUrl.hostname.includes('youtu.be')) {
-        // Format: https://youtu.be/VIDEO_ID
-        videoId = parsedUrl.pathname.split('/')[1];
-      }
-      
-      if (videoId) {
-        return `https://www.youtube.com/embed/${videoId}`;
-      }
-    }
-    
-    // Handle Vimeo URLs
-    if (parsedUrl.hostname.includes('vimeo.com')) {
-      // Format: https://vimeo.com/VIDEO_ID
-      const videoId = parsedUrl.pathname.split('/')[1];
-      if (videoId) {
-        return `https://player.vimeo.com/video/${videoId}`;
-      }
-    }
-    
-    // For other URLs, return as is (may or may not work as embed)
-    return url;
-  } catch (error) {
-    console.error('Error parsing video URL:', error);
-    return url;
-  }
-}
 
 interface ContentItemProps {
   content: {
@@ -429,7 +387,7 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
             <div className="mt-4 w-full">
               <div className="relative w-full pt-[56.25%] overflow-hidden rounded-lg shadow-md">
                 <iframe
-                  src={embedVideoUrl(content.url)}
+                  src={getEmbedUrl(content.url || '')}
                   className="absolute top-0 left-0 w-full h-full border-0"
                   title={content.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
