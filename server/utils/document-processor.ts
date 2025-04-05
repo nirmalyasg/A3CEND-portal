@@ -48,9 +48,32 @@ export async function processDocument(contentId: number): Promise<{
       };
     }
     
+    // Check and normalize the file key
+    let normalizedFileKey = content.fileKey;
+    
+    // Handle the case where the old a3cendkb prefix is present
+    if (normalizedFileKey.startsWith('a3cendkb/')) {
+      console.log(`⚠️ Content ID ${contentId} has old format path with a3cendkb prefix, normalizing it.`);
+      // If the path starts with a3cendkb/courses/ we can remove the a3cendkb/ prefix
+      if (normalizedFileKey.startsWith('a3cendkb/courses/')) {
+        normalizedFileKey = normalizedFileKey.replace('a3cendkb/', '');
+        console.log(`✓ Normalized path to: ${normalizedFileKey}`);
+      } else {
+        console.error(`❌ Content ID ${contentId} has invalid file path: ${content.fileKey}`);
+        await storage.updateCourseContent(contentId, {
+          status: 'error',
+          error: 'Invalid file path format. Expected format: courses/...'
+        });
+        return {
+          success: false,
+          error: 'Invalid file path format'
+        };
+      }
+    }
+    
     // Ensure the file key starts with the valid prefix
-    if (!content.fileKey.startsWith(VALID_FILE_PREFIX)) {
-      console.error(`❌ Content ID ${contentId} has invalid file path: ${content.fileKey}`);
+    if (!normalizedFileKey.startsWith(VALID_FILE_PREFIX)) {
+      console.error(`❌ Content ID ${contentId} has invalid file path: ${normalizedFileKey}`);
       await storage.updateCourseContent(contentId, {
         status: 'error',
         error: 'Invalid file path format. Expected format: courses/...'
@@ -68,11 +91,11 @@ export async function processDocument(contentId: number): Promise<{
     });
     
     // Extract text from document
-    console.log(`📑 Extracting text from document: ${content.fileKey}`);
+    console.log(`📑 Extracting text from document: ${normalizedFileKey}`);
     
     let documentText: string;
     try {
-      documentText = await extractTextFromS3(content.fileKey);
+      documentText = await extractTextFromS3(normalizedFileKey);
       console.log(`📄 Extracted ${documentText.length} characters from document`);
     } catch (error) {
       console.error(`❌ Failed to extract text:`, error);
@@ -157,10 +180,17 @@ async function extractTextFromS3(fileKey: string): Promise<string> {
   try {
     console.log(`📥 Extracting text from S3 document: ${fileKey}`);
     
+    // Handle any lingering path issues
+    let normalizedKey = fileKey;
+    if (normalizedKey.startsWith('a3cendkb/')) {
+      normalizedKey = normalizedKey.replace('a3cendkb/', '');
+      console.log(`Normalized S3 key from ${fileKey} to ${normalizedKey}`);
+    }
+    
     // Get the document from S3
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
-      Key: fileKey,
+      Key: normalizedKey,
     });
     
     const response = await s3Client.send(command);

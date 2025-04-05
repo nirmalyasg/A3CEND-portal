@@ -384,6 +384,13 @@ export const CourseContentItem: React.FC<ContentItemProps> = ({ content }) => {
               </Button>
             )}
             
+            {/* Debug info for file path troubleshooting */}
+            {content.fileKey && (
+              <div className="text-xs text-slate-400 mt-1">
+                File path: {content.fileKey.startsWith('a3cendkb/') ? 'Old format (a3cendkb prefix)' : 'New format (courses/ only)'}
+              </div>
+            )}
+            
             {/* Display the Generate Summary button with improved visibility/state handling */}
             {content.fileKey && (
               <>
