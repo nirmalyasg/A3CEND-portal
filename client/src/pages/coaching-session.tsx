@@ -31,7 +31,7 @@ import JitsiMeeting from "@/components/JitsiMeeting";
 import { TranscriptViewer } from "@/components/meeting/TranscriptViewer";
 import StructuredSessionNotesForm from "@/components/StructuredSessionNotesForm";
 import StructuredSessionNotesList from "@/components/StructuredSessionNotesList";
-import { CourseBrowser } from "@/components/CourseBrowser";
+import CourseBrowser from "@/components/CourseBrowser";
 
 // Utility function to get the initials from a name
 const getInitials = (name: string): string => {
@@ -73,15 +73,7 @@ const SessionNotesPanel = ({
     title: string;
     url: string;
     courseId: number;
-    courseName?: string;
-    contentType?: string;
-    description?: string;
-    category?: string;
-    metadata?: {
-      fileSize?: number;
-      mimeType?: string;
-      duration?: number;
-    };
+    courseName: string;
   } | null>(null);
   const [progressStage, setProgressStage] = useState<string>("none");
   const [internalActiveTab, setInternalActiveTab] = useState<"all" | "action_items">(
@@ -643,20 +635,7 @@ const SessionNotesPanel = ({
                     disabled={!!selectedResource}
                   />
                   <CourseBrowser 
-                    onSelectResource={(resource: {
-                      id: number;
-                      title: string;
-                      url: string;
-                      courseId: number;
-                      contentType: string;
-                      description?: string;
-                      category?: string;
-                      metadata?: {
-                        fileSize?: number;
-                        mimeType?: string;
-                        duration?: number;
-                      };
-                    }) => {
+                    onSelectResource={(resource) => {
                       setSelectedResource(resource);
                       setResourceLink(""); // Clear manual URL when resource is selected
                     }} 
