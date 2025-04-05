@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Loader2, Save, Video, ArrowLeft, Copy, FileText, Lightbulb,
   Calendar as CalendarIcon, Clock, Maximize2, FileEdit, X,
-  ExternalLink
+  ExternalLink, ClipboardList
 } from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,8 @@ import { Link } from "react-router-dom";
 import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
 import JitsiMeeting from "@/components/JitsiMeeting";
 import { TranscriptViewer } from "@/components/meeting/TranscriptViewer";
+import StructuredSessionNotesForm from "@/components/StructuredSessionNotesForm";
+import StructuredSessionNotesList from "@/components/StructuredSessionNotesList";
 
 // Utility function to get the initials from a name
 const getInitials = (name: string): string => {
@@ -572,6 +574,7 @@ export default function CoachingSessionPage() {
   // State for controlling side panels
   const [showNotesPanel, setShowNotesPanel] = useState(false);
   const [showActionsPanel, setShowActionsPanel] = useState(false);
+  const [showStructuredNotesPanel, setShowStructuredNotesPanel] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'action_items'>('all');
 
   // Query to fetch the coaching session
@@ -857,7 +860,14 @@ export default function CoachingSessionPage() {
               <FileText className="h-5 w-5" />
               <span className="sr-only">Actions</span>
             </Button>
-
+            <Button 
+              onClick={() => setShowStructuredNotesPanel(true)}
+              className="w-12 h-12 rounded-full shadow-lg bg-green-600 hover:bg-green-700"
+              size="icon"
+            >
+              <ClipboardList className="h-5 w-5" />
+              <span className="sr-only">Structured Notes</span>
+            </Button>
           </div>
 
           {/* Side Panel for Notes - Visible when toggled */}
@@ -909,7 +919,40 @@ export default function CoachingSessionPage() {
               </div>
             </div>
           </div>
-
+          
+          {/* Side Panel for Structured Notes - Visible when toggled */}
+          <div className={`absolute top-0 right-0 h-full bg-background border-l shadow-lg transition-transform duration-300 ease-in-out w-[550px] z-40 ${showStructuredNotesPanel ? 'translate-x-0' : 'translate-x-full'}`}>
+            <div className="h-full flex flex-col">
+              <div className="flex items-center justify-between p-4 border-b">
+                <h3 className="text-lg font-medium flex items-center">
+                  <ClipboardList className="h-5 w-5 mr-2 text-green-600" />
+                  Structured Coaching Notes
+                </h3>
+                <Button variant="ghost" size="sm" onClick={() => setShowStructuredNotesPanel(false)} className="h-8 w-8 p-0 rounded-full">
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+              
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="space-y-6">
+                  <StructuredSessionNotesList sessionId={parseInt(sessionId || "0")} />
+                  <hr className="my-6" />
+                  <StructuredSessionNotesForm 
+                    sessionId={parseInt(sessionId || "0")} 
+                    onSuccess={() => {
+                      queryClient.invalidateQueries({ 
+                        queryKey: [`/api/coaching-sessions/${sessionId}/structured-notes`] 
+                      });
+                      toast({
+                        title: "Success",
+                        description: "Structured note added successfully",
+                      });
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
 
         </div>
       </div>
