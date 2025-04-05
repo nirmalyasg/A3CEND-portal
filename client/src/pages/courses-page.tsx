@@ -206,7 +206,7 @@ function DocumentUploadSection({
                     required
                   />
                 </FormControl>
-                <FormDescription>
+                <FormDescription className="text-xs">
                   Supported formats: PDF, Word, PowerPoint, Excel, and text files
                 </FormDescription>
                 <FormMessage />
@@ -227,7 +227,7 @@ function DocumentUploadSection({
                 </FormControl>
                 <div className="space-y-1 leading-none">
                   <FormLabel>Required Content</FormLabel>
-                  <FormDescription>
+                  <FormDescription className="text-xs">
                     Mark this document as required for course completion
                   </FormDescription>
                 </div>
@@ -580,19 +580,19 @@ export default function CoursesPage() {
                   Create Course
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-5xl">
+              <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{currentStep === 'details' ? 'Create New Course' : 'Add Course Documents'}</DialogTitle>
-                  <DialogDescription>
+                  <DialogDescription className="text-sm">
                     {currentStep === 'details' 
-                      ? 'Enter the course details below. You can add documents in the next step.'
-                      : 'Upload documents that will be associated with this course. Each document will be processed and summarized.'}
+                      ? 'Enter course details below. Documents can be added in the next step.'
+                      : 'Upload documents for this course. Each document will be processed and summarized.'}
                   </DialogDescription>
                 </DialogHeader>
                 
                 {currentStep === 'details' ? (
                   <Form {...form}>
-                    <form onSubmit={form.handleSubmit(data => createMutation.mutate(data))} className="space-y-4">
+                    <form onSubmit={form.handleSubmit(data => createMutation.mutate(data))} className="space-y-3">
                       <FormField
                         control={form.control}
                         name="title"
@@ -614,7 +614,7 @@ export default function CoursesPage() {
                           <FormItem>
                             <FormLabel>Description</FormLabel>
                             <FormControl>
-                              <Textarea {...field} />
+                              <Textarea {...field} className="min-h-[80px]" />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -741,6 +741,7 @@ export default function CoursesPage() {
                                   field.onChange(objectives);
                                 }}
                                 value={field.value?.join('\n') || ''}
+                                className="min-h-[80px]"
                               />
                             </FormControl>
                             <FormMessage />
