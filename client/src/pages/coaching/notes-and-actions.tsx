@@ -23,7 +23,8 @@ import {
   CalendarDays,
   FileText,
   Check,
-  X
+  X,
+  ExternalLink
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 
@@ -42,11 +43,15 @@ interface SessionNote {
   sessionId: number;
   authorId: number;
   content: string;
-  noteType?: 'note' | 'action_item';
+  noteType?: 'note' | 'action_item' | 'feedback' | 'goal' | 'progress' | 'action_plan' | 'review';
+  progressStage?: string;
   timestamp: string;
   isPrivate: boolean;
   isAction?: boolean;
   actionDueDate?: string;
+  actionStartDate?: string;
+  actionEndDate?: string;
+  resourceLink?: string;
   actionCompleted?: boolean;
   author?: {
     id: number;
@@ -348,12 +353,43 @@ export default function NotesAndActionsPage() {
                               <CardContent>
                                 <p className="whitespace-pre-wrap">{action.content}</p>
                                 
-                                {action.actionDueDate && (
-                                  <div className="mt-3 text-sm flex items-center text-muted-foreground">
-                                    <Calendar className="h-4 w-4 mr-1.5" />
-                                    Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
-                                  </div>
-                                )}
+                                {/* Date information */}
+                                <div className="mt-3 space-y-1">
+                                  {action.actionDueDate && (
+                                    <div className="text-sm flex items-center text-muted-foreground">
+                                      <Calendar className="h-4 w-4 mr-1.5" />
+                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                    </div>
+                                  )}
+                                  
+                                  {/* Date range (start and end) */}
+                                  {(action.actionStartDate || action.actionEndDate) && (
+                                    <div className="text-sm flex flex-wrap items-center text-muted-foreground gap-x-3">
+                                      <Clock className="h-4 w-4 mr-1.5" />
+                                      {action.actionStartDate && (
+                                        <span>Start: {format(new Date(action.actionStartDate), 'MMM d, yyyy')}</span>
+                                      )}
+                                      {action.actionEndDate && (
+                                        <span>End: {format(new Date(action.actionEndDate), 'MMM d, yyyy')}</span>
+                                      )}
+                                    </div>
+                                  )}
+                                  
+                                  {/* Resource link */}
+                                  {action.resourceLink && (
+                                    <div className="text-sm flex items-center text-muted-foreground">
+                                      <ExternalLink className="h-4 w-4 mr-1.5" />
+                                      <a 
+                                        href={action.resourceLink} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="text-primary hover:underline truncate max-w-[300px]"
+                                      >
+                                        {action.resourceLink}
+                                      </a>
+                                    </div>
+                                  )}
+                                </div>
                               </CardContent>
                               <CardFooter className="pt-0 pb-3 flex justify-between">
                                 <div className="text-xs text-muted-foreground flex items-center">
@@ -417,12 +453,43 @@ export default function NotesAndActionsPage() {
                                 <CardContent>
                                   <p className="whitespace-pre-wrap line-through text-muted-foreground">{action.content}</p>
                                   
-                                  {action.actionDueDate && (
-                                    <div className="mt-3 text-sm flex items-center text-muted-foreground">
-                                      <Calendar className="h-4 w-4 mr-1.5" />
-                                      Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
-                                    </div>
-                                  )}
+                                  {/* Date information */}
+                                  <div className="mt-3 space-y-1">
+                                    {action.actionDueDate && (
+                                      <div className="text-sm flex items-center text-muted-foreground">
+                                        <Calendar className="h-4 w-4 mr-1.5" />
+                                        Due: {format(new Date(action.actionDueDate), 'MMM d, yyyy')}
+                                      </div>
+                                    )}
+                                    
+                                    {/* Date range (start and end) */}
+                                    {(action.actionStartDate || action.actionEndDate) && (
+                                      <div className="text-sm flex flex-wrap items-center text-muted-foreground gap-x-3">
+                                        <Clock className="h-4 w-4 mr-1.5" />
+                                        {action.actionStartDate && (
+                                          <span>Start: {format(new Date(action.actionStartDate), 'MMM d, yyyy')}</span>
+                                        )}
+                                        {action.actionEndDate && (
+                                          <span>End: {format(new Date(action.actionEndDate), 'MMM d, yyyy')}</span>
+                                        )}
+                                      </div>
+                                    )}
+                                    
+                                    {/* Resource link */}
+                                    {action.resourceLink && (
+                                      <div className="text-sm flex items-center text-muted-foreground">
+                                        <ExternalLink className="h-4 w-4 mr-1.5" />
+                                        <a 
+                                          href={action.resourceLink} 
+                                          target="_blank" 
+                                          rel="noopener noreferrer"
+                                          className="text-primary hover:underline truncate max-w-[300px] line-through"
+                                        >
+                                          {action.resourceLink}
+                                        </a>
+                                      </div>
+                                    )}
+                                  </div>
                                 </CardContent>
                                 <CardFooter className="pt-0 pb-3 flex justify-between">
                                   <div className="text-xs text-muted-foreground flex items-center">
