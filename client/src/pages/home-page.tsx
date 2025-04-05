@@ -28,7 +28,7 @@ import {
   Award,
   Users,
   Briefcase,
-  BookMarked,
+  BookText,
   Library,
   Video,
   Timer,
@@ -244,7 +244,7 @@ export default function HomePage() {
         items: [
           { to: "/courses", label: "Manage Courses", icon: BookOpen },
           { to: "/webinars", label: "Manage Webinars", icon: Video },
-          { to: "/learning-paths", label: "Learning Paths", icon: BookMarked }
+          { to: "/learning-paths", label: "Learning Paths", icon: BookText }
         ]
       },
       {
@@ -268,7 +268,7 @@ export default function HomePage() {
       {
         id: "content",
         label: "Content Management",
-        icon: BookMarked,
+        icon: BookText,
         items: [
           { to: "/courses", label: "Manage Courses", icon: BookOpen },
           { to: "/webinars", label: "Manage Webinars", icon: Video },
@@ -330,7 +330,7 @@ export default function HomePage() {
                 title="Learning Paths"
                 value={learningPaths?.length ?? 0}
                 description="Active learning paths"
-                icon={BookMarked}
+                icon={BookText}
               />
             </Link>
             <Link to="/courses">
@@ -388,7 +388,7 @@ export default function HomePage() {
                 </Button>
                 <Button asChild variant="outline" className="h-24">
                   <Link to="/learning-paths" className="flex flex-col items-center justify-center gap-2">
-                    <BookMarked className="h-6 w-6" />
+                    <BookText className="h-6 w-6" />
                     <span>Learning Paths</span>
                   </Link>
                 </Button>
@@ -497,9 +497,9 @@ export default function HomePage() {
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-20 card-hover bg-white">
-            <Link to="/assigned-paths" className="flex items-center justify-center gap-3">
+            <Link to="/learning-paths" className="flex items-center justify-center gap-3">
               <div className="bg-primary/10 p-2 rounded-full">
-                <BookMarked className="h-5 w-5 text-primary" />
+                <BookText className="h-5 w-5 text-primary" />
               </div>
               <span className="font-medium">Assigned Learning Path(s)</span>
             </Link>

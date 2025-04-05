@@ -3,7 +3,7 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "wouter";
-import { BookMarked, BookOpen, Video } from "lucide-react";
+import { BookText, BookOpen, Video } from "lucide-react";
 
 export default function LearningPage() {
   return (
@@ -35,7 +35,7 @@ export default function LearningPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <BookMarked className="mr-2 h-5 w-5" />
+                <BookText className="mr-2 h-5 w-5" />
                 Learning Paths
               </CardTitle>
               <CardDescription>
