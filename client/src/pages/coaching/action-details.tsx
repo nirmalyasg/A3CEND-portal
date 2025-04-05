@@ -54,8 +54,6 @@ interface SessionNote {
   isPrivate: boolean;
   isAction?: boolean;
   actionDueDate?: string;
-  actionStartDate?: string;
-  actionEndDate?: string;
   resourceLink?: string;
   actionCompleted?: boolean;
   author?: {
@@ -258,29 +256,7 @@ export default function ActionDetailsPage() {
                           </Card>
                         )}
                         
-                        {action.actionStartDate && (
-                          <Card>
-                            <CardContent className="p-4">
-                              <div className="text-xs text-muted-foreground mb-1">Start Date</div>
-                              <div className="font-medium flex items-center gap-2">
-                                <Badge variant="outline" className="bg-blue-50 border-blue-200 text-blue-700">Start</Badge>
-                                {format(new Date(action.actionStartDate), 'MMM d, yyyy')}
-                              </div>
-                            </CardContent>
-                          </Card>
-                        )}
-                        
-                        {action.actionEndDate && (
-                          <Card>
-                            <CardContent className="p-4">
-                              <div className="text-xs text-muted-foreground mb-1">End Date</div>
-                              <div className="font-medium flex items-center gap-2">
-                                <Badge variant="outline" className="bg-green-50 border-green-200 text-green-700">End</Badge>
-                                {format(new Date(action.actionEndDate), 'MMM d, yyyy')}
-                              </div>
-                            </CardContent>
-                          </Card>
-                        )}
+                        {/* Start and End Date removed */}
                       </div>
                     </div>
                     

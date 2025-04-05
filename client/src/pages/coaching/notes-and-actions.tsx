@@ -60,8 +60,6 @@ interface SessionNote {
   isPrivate: boolean;
   isAction?: boolean;
   actionDueDate?: string;
-  actionStartDate?: string;
-  actionEndDate?: string;
   resourceLink?: string;
   actionCompleted?: boolean;
   author?: {
@@ -379,18 +377,7 @@ export default function NotesAndActionsPage() {
                                     </div>
                                   )}
                                   
-                                  {/* Date range (start and end) */}
-                                  {(action.actionStartDate || action.actionEndDate) && (
-                                    <div className="text-sm flex flex-wrap items-center text-muted-foreground gap-x-3">
-                                      <Clock className="h-4 w-4 mr-1.5" />
-                                      {action.actionStartDate && (
-                                        <span>Start: {format(new Date(action.actionStartDate), 'MMM d, yyyy')}</span>
-                                      )}
-                                      {action.actionEndDate && (
-                                        <span>End: {format(new Date(action.actionEndDate), 'MMM d, yyyy')}</span>
-                                      )}
-                                    </div>
-                                  )}
+                                  {/* Date range section removed - we now only use Due Date */}
                                   
                                   {/* Resource link */}
                                   {action.resourceLink && (
@@ -486,18 +473,7 @@ export default function NotesAndActionsPage() {
                                       </div>
                                     )}
                                     
-                                    {/* Date range (start and end) */}
-                                    {(action.actionStartDate || action.actionEndDate) && (
-                                      <div className="text-sm flex flex-wrap items-center text-muted-foreground gap-x-3">
-                                        <Clock className="h-4 w-4 mr-1.5" />
-                                        {action.actionStartDate && (
-                                          <span>Start: {format(new Date(action.actionStartDate), 'MMM d, yyyy')}</span>
-                                        )}
-                                        {action.actionEndDate && (
-                                          <span>End: {format(new Date(action.actionEndDate), 'MMM d, yyyy')}</span>
-                                        )}
-                                      </div>
-                                    )}
+                                    {/* Date range section removed - we now only use Due Date */}
                                     
                                     {/* Resource link */}
                                     {action.resourceLink && (
@@ -737,18 +713,7 @@ export default function NotesAndActionsPage() {
                           {format(new Date(selectedAction.actionDueDate), 'MMM d, yyyy')}
                         </div>
                       )}
-                      {selectedAction.actionStartDate && (
-                        <div className="text-sm flex items-center text-muted-foreground">
-                          <Badge variant="outline" className="mr-2 bg-blue-50 border-blue-200 text-blue-700">Start</Badge>
-                          {format(new Date(selectedAction.actionStartDate), 'MMM d, yyyy')}
-                        </div>
-                      )}
-                      {selectedAction.actionEndDate && (
-                        <div className="text-sm flex items-center text-muted-foreground">
-                          <Badge variant="outline" className="mr-2 bg-green-50 border-green-200 text-green-700">End</Badge>
-                          {format(new Date(selectedAction.actionEndDate), 'MMM d, yyyy')}
-                        </div>
-                      )}
+                      {/* Start and End dates removed - we now only use Due Date */}
                     </div>
                   </div>
 

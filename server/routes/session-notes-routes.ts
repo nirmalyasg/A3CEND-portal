@@ -129,6 +129,23 @@ export function registerSessionNotesRoutes(app: Express) {
       const authorId = req.user.id;
       const timestamp = new Date();
       
+      // Get the coaching session to find the coach and user IDs
+      const sessionResult = await db.execute(sql`
+        SELECT 
+          coach_id as "coachId", 
+          user_id as "userId"
+        FROM coaching_sessions
+        WHERE id = ${sessionIdNum}
+        LIMIT 1
+      `);
+
+      // Set action_assignee to both coach and user IDs if the action plan includes action items
+      let actionAssignee = null;
+      if (sessionResult.rows.length > 0 && actionPlan) {
+        const { coachId, userId } = sessionResult.rows[0];
+        actionAssignee = JSON.stringify([coachId, userId]);
+      }
+      
       // Insert the note using raw SQL
       const result = await db.execute(sql`
         INSERT INTO session_notes (
@@ -141,6 +158,7 @@ export function registerSessionNotesRoutes(app: Express) {
           is_private,
           session_structure,
           resource_link,
+          action_assignee,
           created_at
         ) VALUES (
           ${sessionIdNum}, 
@@ -152,6 +170,7 @@ export function registerSessionNotesRoutes(app: Express) {
           false,
           ${JSON.stringify(sessionStructure)},
           ${req.body.resourceLink || null},
+          ${actionAssignee},
           NOW()
         ) 
         RETURNING 
@@ -165,8 +184,6 @@ export function registerSessionNotesRoutes(app: Express) {
           is_private as "isPrivate",
           (CASE WHEN note_type = 'action_item' THEN true ELSE false END) as "isAction",
           action_due_date as "actionDueDate",
-          action_start_date as "actionStartDate",
-          action_end_date as "actionEndDate",
           resource_link as "resourceLink",
           action_assignee as "actionAssignee",
           action_completed as "actionCompleted",
@@ -358,9 +375,8 @@ export function registerSessionNotesRoutes(app: Express) {
           sn.is_private as "isPrivate",
           CASE WHEN sn.note_type = 'action_item' THEN true ELSE false END as "isAction",
           sn.action_due_date as "actionDueDate",
-          sn.action_start_date as "actionStartDate",
-          sn.action_end_date as "actionEndDate",
           sn.resource_link as "resourceLink",
+          sn.action_assignee as "actionAssignee",
           sn.action_completed as "actionCompleted",
           sn.session_structure as "sessionStructure",
           sn.created_at as "createdAt",
@@ -390,8 +406,6 @@ export function registerSessionNotesRoutes(app: Express) {
           isPrivate: row.isPrivate,
           isAction: isAction,
           actionDueDate: row.actionDueDate,
-          actionStartDate: row.actionStartDate,
-          actionEndDate: row.actionEndDate,
           resourceLink: row.resourceLink,
           actionAssignee: row.actionAssignee,
           actionCompleted: row.actionCompleted || false,
@@ -452,11 +466,26 @@ export function registerSessionNotesRoutes(app: Express) {
       const actionDueDate = validationResult.data.actionDueDate ? new Date(validationResult.data.actionDueDate) : null;
       // Removed action_start_date and action_end_date fields
       const resourceLink = validationResult.data.resourceLink || null;
-      // Removed action_assignee as it's not in the database schema
-      // const actionAssignee = validationResult.data.actionAssignee || null;
       const actionCompleted = validationResult.data.actionCompleted || false;
       const progressStage = validationResult.data.progressStage || 1;
       const sessionStructure = validationResult.data.sessionStructure || null;
+
+      // Get the coaching session to find the coach and user IDs
+      const sessionResult = await db.execute(sql`
+        SELECT 
+          coach_id as "coachId", 
+          user_id as "userId"
+        FROM coaching_sessions
+        WHERE id = ${sessionIdNum}
+        LIMIT 1
+      `);
+
+      // Set action_assignee to both coach and user IDs if this is an action item
+      let actionAssignee = null;
+      if (sessionResult.rows.length > 0 && (isAction || noteType === 'action_item')) {
+        const { coachId, userId } = sessionResult.rows[0];
+        actionAssignee = JSON.stringify([coachId, userId]);
+      }
 
       // Insert the note using raw SQL with only columns that exist in DB
       // If it's an action, set note_type to 'action_item' 
@@ -473,6 +502,7 @@ export function registerSessionNotesRoutes(app: Express) {
           is_private,
           action_due_date,
           resource_link,
+          action_assignee,
           action_completed,
           session_structure,
           created_at
@@ -486,6 +516,7 @@ export function registerSessionNotesRoutes(app: Express) {
           ${isPrivate},
           ${actionDueDate},
           ${resourceLink},
+          ${actionAssignee},
           ${actionCompleted},
           ${sessionStructure ? JSON.stringify(sessionStructure) : null},
           NOW()
@@ -501,8 +532,6 @@ export function registerSessionNotesRoutes(app: Express) {
           is_private as "isPrivate",
           (CASE WHEN note_type = 'action_item' THEN true ELSE false END) as "isAction",
           action_due_date as "actionDueDate",
-          action_start_date as "actionStartDate",
-          action_end_date as "actionEndDate",
           resource_link as "resourceLink",
           action_assignee as "actionAssignee",
           action_completed as "actionCompleted",
@@ -688,8 +717,6 @@ export function registerSessionNotesRoutes(app: Express) {
           is_private as "isPrivate",
           (CASE WHEN note_type = 'action_item' THEN true ELSE false END) as "isAction",
           action_due_date as "actionDueDate",
-          action_start_date as "actionStartDate",
-          action_end_date as "actionEndDate",
           resource_link as "resourceLink",
           action_assignee as "actionAssignee",
           action_completed as "actionCompleted",
