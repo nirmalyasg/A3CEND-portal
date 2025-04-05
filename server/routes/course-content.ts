@@ -3,6 +3,7 @@ import { uploadCourseDocument, generateSignedUrl } from '../utils/course-content
 import { processDocument } from '../utils/document-processor';
 import { storage } from '../storage';
 import fs from 'fs';
+import { fileUploadMiddleware } from '../index';
 
 /**
  * Register course content routes
@@ -10,7 +11,7 @@ import fs from 'fs';
 export function registerCourseContentRoutes(app: Express) {
   
   // Upload course content
-  app.post('/api/courses/:courseId/content', async (req: Request, res: Response) => {
+  app.post('/api/courses/:courseId/content', fileUploadMiddleware, async (req: Request, res: Response) => {
     try {
       // Check authentication
       if (!req.isAuthenticated()) {

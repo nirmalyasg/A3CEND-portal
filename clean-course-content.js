@@ -3,8 +3,8 @@
  * This will remove all content records with errors or duplicate entries
  */
 
-import { db } from './server/db.js';
-import { courseContent, courses } from './shared/schema.js';
+import { db } from './server/db.ts';
+import { courseContent, courses } from './shared/schema.ts';
 import { eq, and, or, isNull, like } from 'drizzle-orm';
 
 async function cleanupCourseContent() {
