@@ -20,8 +20,7 @@ assessmentReportSummariesRouter.get("/:userId", async (req: Request, res: Respon
 
     const userId = parseInt(req.params.userId, 10);
 
-    // Get assessment report summaries from database
-    // Join with assessment_assignments to get the assessment_id
+    // Get assessment report summaries from database with related data
     const result = await db.execute(sql`
       SELECT 
         ar.id,
@@ -29,7 +28,7 @@ assessmentReportSummariesRouter.get("/:userId", async (req: Request, res: Respon
         a.title as "assessmentName",
         ar.assessment_assignment_id as "assessmentAssignmentId",
         ar.report_url as "reportUrl",
-        ar.report_data->'summary' as summary,
+        ar.report_data as "reportData",
         ar.generated_at as "generatedAt"
       FROM assessment_reports ar
       JOIN assessment_assignments aa ON ar.assessment_assignment_id = aa.id
@@ -37,10 +36,29 @@ assessmentReportSummariesRouter.get("/:userId", async (req: Request, res: Respon
       WHERE aa.assigned_to_user_id = ${userId}
       ORDER BY ar.generated_at DESC
     `);
+    
+    // Process the data to match the expected format seen in the screenshot
+    const processedData = result.rows.map(row => {
+      // Parse the report_data JSONB
+      const reportData = row.reportData;
+      const summary = reportData?.summary || {};
+      
+      return {
+        ...row,
+        reportType: "360 Competency Assessment", // Default type or use data from assessment if available
+        formattedSummary: {
+          overallScore: summary.overallScore ? `${summary.overallScore}/5.0` : "N/A",
+          responseRate: summary.responseRate ? `${summary.responseRate}%` : "N/A",
+          responses: `${summary.completedResponses || 0} responses received, ${summary.pendingResponses || 0} pending`,
+          topStrengths: summary.topStrengths || [],
+          topDevelopmentAreas: summary.topDevelopmentAreas || []
+        }
+      };
+    });
 
     return res.status(200).json({
       success: true,
-      data: result.rows || []
+      data: processedData || []
     });
 
   } catch (error) {

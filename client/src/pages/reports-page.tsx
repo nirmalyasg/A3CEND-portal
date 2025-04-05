@@ -24,14 +24,15 @@ interface AssessmentReportSummary {
   assessmentName: string;
   assessmentAssignmentId: number;
   reportUrl: string | null;
-  summary: {
-    overallScore?: number;
-    responseRate?: number;
-    topStrengths?: string[];
-    topDevelopmentAreas?: string[];
-    pendingResponses?: number;
-    completedResponses?: number;
-  } | null;
+  reportData: any;
+  reportType: string;
+  formattedSummary: {
+    overallScore: string;
+    responseRate: string;
+    responses: string;
+    topStrengths: string[];
+    topDevelopmentAreas: string[];
+  };
   generatedAt: string;
 }
 
@@ -48,8 +49,9 @@ interface AssessmentReportSummariesResponse {
 
 // Combined report type that merges S3 report with its database summary
 interface EnhancedReport extends S3Report {
-  reportSummary?: AssessmentReportSummary["summary"] | null;
+  reportSummary?: AssessmentReportSummary["formattedSummary"] | null;
   assessmentName?: string;
+  reportType?: string;
   generatedAt?: string;
 }
 
@@ -91,8 +93,9 @@ const ReportsPage: React.FC = () => {
 
         return {
           ...s3Report,
-          reportSummary: dbSummary?.summary || null,
+          reportSummary: dbSummary?.formattedSummary || null,
           assessmentName: dbSummary?.assessmentName,
+          reportType: dbSummary?.reportType,
           generatedAt: dbSummary?.generatedAt
         };
       });
@@ -139,29 +142,29 @@ const ReportsPage: React.FC = () => {
   };
 
   // Format summary object into readable text
-  const formatSummary = (summary: any): string => {
-    if (!summary) return "No summary available for this report.";
+  const formatSummary = (formattedSummary: any): string => {
+    if (!formattedSummary) return "No summary available for this report.";
     
     let summaryText = "";
     
-    if (summary.overallScore !== undefined) {
-      summaryText += `Overall Score: ${summary.overallScore.toFixed(1)}/5.0. `;
+    if (formattedSummary.overallScore) {
+      summaryText += `Overall Score: ${formattedSummary.overallScore}. `;
     }
     
-    if (summary.responseRate !== undefined) {
-      summaryText += `Response Rate: ${summary.responseRate}%. `;
+    if (formattedSummary.responseRate) {
+      summaryText += `Response Rate: ${formattedSummary.responseRate}. `;
     }
     
-    if (summary.completedResponses !== undefined && summary.pendingResponses !== undefined) {
-      summaryText += `${summary.completedResponses} responses received, ${summary.pendingResponses} pending. `;
+    if (formattedSummary.responses) {
+      summaryText += `${formattedSummary.responses} `;
     }
     
-    if (summary.topStrengths && summary.topStrengths.length > 0) {
-      summaryText += `\nTop Strengths: ${summary.topStrengths.join(", ")}. `;
+    if (formattedSummary.topStrengths && formattedSummary.topStrengths.length > 0) {
+      summaryText += `\nTop Strengths: ${formattedSummary.topStrengths.join(", ")}. `;
     }
     
-    if (summary.topDevelopmentAreas && summary.topDevelopmentAreas.length > 0) {
-      summaryText += `\nDevelopment Areas: ${summary.topDevelopmentAreas.join(", ")}.`;
+    if (formattedSummary.topDevelopmentAreas && formattedSummary.topDevelopmentAreas.length > 0) {
+      summaryText += `\nDevelopment Areas: ${formattedSummary.topDevelopmentAreas.join(", ")}.`;
     }
     
     return summaryText;
