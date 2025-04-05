@@ -99,12 +99,25 @@ export async function uploadCourseDocument(
 
 /**
  * Generates a signed URL for accessing S3 content
+ * Handles path normalization for backward compatibility
  */
 export async function generateSignedUrl(fileKey: string, contentType?: string): Promise<string> {
   try {
+    // Normalize the file key if it uses the old format
+    let normalizedKey = fileKey;
+    if (normalizedKey.startsWith('a3cendkb/')) {
+      normalizedKey = normalizedKey.replace('a3cendkb/', '');
+      console.log(`Normalized S3 key from ${fileKey} to ${normalizedKey}`);
+    }
+    
+    // Ensure the key starts with 'courses/'
+    if (!normalizedKey.startsWith('courses/')) {
+      console.warn(`Invalid key format: ${normalizedKey} - should start with "courses/"`);
+    }
+    
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
-      Key: fileKey
+      Key: normalizedKey
     });
     
     // Generate a signed URL that expires in 24 hours
