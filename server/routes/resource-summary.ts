@@ -31,6 +31,7 @@ export function registerResourceSummaryRoutes(app: Express) {
       
       // Extract the content ID from the URL if it points to the course content
       let contentId: number | null = null;
+      let fileKey: string | null = null;
       
       try {
         // Try to match patterns like /courses/4/content/12 or courses/viewer/4/content/12
@@ -39,8 +40,40 @@ export function registerResourceSummaryRoutes(app: Express) {
           contentId = parseInt(contentMatch[2], 10);
           console.log(`Matched content ID: ${contentId} from URL: ${url}`);
         }
+        
+        // If we couldn't match a content ID, try to extract file key from S3 URL
+        // Pattern: https://a3cendkb.s3.eu-north-1.amazonaws.com/courses/folder-name/filename.pdf
+        if (!contentId && url.includes('a3cendkb.s3') && url.includes('amazonaws.com/courses/')) {
+          const s3Match = url.match(/amazonaws\.com\/courses\/([^?]+)/);
+          if (s3Match && s3Match[1]) {
+            fileKey = `courses/${s3Match[1].split('?')[0]}`;
+            console.log(`Extracted file key from S3 URL: ${fileKey}`);
+          }
+        }
       } catch (error) {
         console.error("Error extracting content ID from URL:", error);
+      }
+      
+      // If we have a file key from S3 URL, try to find the corresponding course content
+      if (!contentId && fileKey) {
+        try {
+          // Find course content by file key
+          const sql = `
+            SELECT id
+            FROM course_content
+            WHERE file_key = $1
+            LIMIT 1
+          `;
+          
+          const result = await db.execute(sql, [fileKey]);
+          
+          if (result.rows && result.rows.length > 0) {
+            contentId = result.rows[0].id;
+            console.log(`Found content ID ${contentId} for file key: ${fileKey}`);
+          }
+        } catch (error) {
+          console.error("Error finding content by file key:", error);
+        }
       }
       
       // If we couldn't match a content ID, return empty summary
