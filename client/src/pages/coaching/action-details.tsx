@@ -412,7 +412,7 @@ export default function ActionDetailsPage() {
                           rel="noopener noreferrer"
                           className="inline-block"
                         >
-                          <Button>
+                          <Button variant="outline">
                             <ExternalLink className="h-4 w-4 mr-2" />
                             Open Resource
                           </Button>
