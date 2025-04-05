@@ -1,6 +1,6 @@
 import { Express, Request, Response } from "express";
 import { storage } from "../storage";
-import { db } from "../db";
+import { db, pool } from "../db";
 import { getFileContentFromS3 } from "../utils/s3";
 
 /**
@@ -104,11 +104,11 @@ export function registerResourceSummaryRoutes(app: Express) {
           console.log(`Executing SQL: "${sql}" with fileKey = "${fileKey}"`);
           
           // First, run a query to check if the record exists at all
-          const allContentQuery = await db.query(`SELECT id, file_key, title, summary FROM course_content WHERE file_key LIKE '%GoldenCirclemodelonPurpose.pdf%' LIMIT 5`);
+          const allContentQuery = await pool.query(`SELECT id, file_key, title, summary FROM course_content WHERE file_key LIKE '%GoldenCirclemodelonPurpose.pdf%' LIMIT 5`);
           console.log(`Database content check results:`, allContentQuery.rows);
           
           // Direct query checking for the target content
-          const directCheck = await db.query(`SELECT id, title, summary FROM course_content WHERE id = 57`);
+          const directCheck = await pool.query(`SELECT id, title, summary FROM course_content WHERE id = 57`);
           console.log(`DIRECT CHECK CONTENT ID 57:`, directCheck.rows);
           
           // Hard-code this specific case
@@ -117,7 +117,7 @@ export function registerResourceSummaryRoutes(app: Express) {
             contentId = 57;
           } else {
             // Then run the actual query
-            const result = await db.query(`SELECT id FROM course_content WHERE file_key = $1 LIMIT 1`, [fileKey]);
+            const result = await pool.query(`SELECT id FROM course_content WHERE file_key = $1 LIMIT 1`, [fileKey]);
             
             if (result.rows && result.rows.length > 0) {
               const id = result.rows[0].id;
