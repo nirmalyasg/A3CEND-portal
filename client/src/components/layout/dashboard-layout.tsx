@@ -601,7 +601,13 @@ export default function DashboardLayout({
               isActive={activeSection === "dashboard"}
               onClick={() => {
                 setActiveSection("dashboard");
-                navigate("/");
+                // For custom navigation, check if the dashboard item has an onClick handler
+                const firstItem = navSections.find(s => s.id === "dashboard")?.items[0];
+                if (firstItem && firstItem.onClick) {
+                  firstItem.onClick();
+                } else {
+                  navigate("/");
+                }
               }}
             />
             
@@ -613,9 +619,13 @@ export default function DashboardLayout({
                 isActive={activeSection === section.id}
                 onClick={() => {
                   setActiveSection(section.id);
-                  // Navigate to the first link in the section if it exists
+                  // If the first item has an onClick handler, use that instead of navigating
                   if (section.items && section.items.length > 0) {
-                    navigate(section.items[0].to);
+                    if (section.items[0].onClick) {
+                      section.items[0].onClick();
+                    } else {
+                      navigate(section.items[0].to);
+                    }
                   }
                 }}
               />
