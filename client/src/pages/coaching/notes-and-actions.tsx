@@ -165,13 +165,36 @@ export default function NotesAndActionsPage() {
   // Mock notes data if the API isn't ready yet
   const allNotes: SessionNote[] = allNotesData?.data || [];
   
-  // Filter action items
-  const actionItems = allNotes.filter(note => 
-    note.noteType === 'action_item' || note.isAction
-  );
+  // Filter action items and sort by due date (most recent first)
+  const actionItems = allNotes
+    .filter(note => note.noteType === 'action_item' || note.isAction)
+    .sort((a, b) => {
+      // First sort by completion status
+      if (a.actionCompleted !== b.actionCompleted) {
+        return a.actionCompleted ? 1 : -1; // Incomplete items first
+      }
+      
+      // Then sort by due date if available (most recent first)
+      if (a.actionDueDate && b.actionDueDate) {
+        return new Date(b.actionDueDate).getTime() - new Date(a.actionDueDate).getTime();
+      }
+      
+      // Fall back to timestamp (most recent first)
+      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+    });
   
-  // Filter incomplete action items
-  const pendingActions = actionItems.filter(note => !note.actionCompleted);
+  // Filter incomplete action items and sort by due date (most urgent first)
+  const pendingActions = actionItems
+    .filter(note => !note.actionCompleted)
+    .sort((a, b) => {
+      // Sort by due date if available (most urgent first)
+      if (a.actionDueDate && b.actionDueDate) {
+        return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
+      }
+      
+      // Fall back to timestamp (most recent first)
+      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+    });
   
   // Filter upcoming sessions
   const upcomingSessions = sessions.filter(session => 
@@ -438,6 +461,10 @@ export default function NotesAndActionsPage() {
                         <div className="space-y-3">
                           {actionItems
                             .filter(a => a.actionCompleted)
+                            .sort((a, b) => {
+                              // Sort by completion timestamp if available (most recent first)
+                              return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+                            })
                             .map(action => (
                               <Card 
                                 key={action.id} 
