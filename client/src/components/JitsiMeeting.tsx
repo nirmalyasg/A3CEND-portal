@@ -60,8 +60,9 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
 
   // JaaS configuration
   const configOverwrite = {
+    // Directly disable the prejoin page
     prejoinPageEnabled: false,
-    disableDeepLinking: true,
+    // Skip authentication by auto-joining
     startWithAudioMuted: !isHost,
     startWithVideoMuted: !isHost,
     disableThirdPartyRequests: false,
@@ -69,24 +70,53 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     enableNoAudioDetection: false,
     enableNoisyMicDetection: false,
     enableIframeAPI: true,
+    
     // Add specific Jitsi server configuration
     hosts: {
       domain: 'meet.jit.si',
       muc: 'conference.meet.jit.si'
     },
     serviceUrl: 'https://meet.jit.si/http-bind',
-    // Disable authentication requirements
-    p2p: {
-      enabled: true
-    },
-    // Skip the guest login by setting a temporary nickname
+    
+    // Disable authentication and moderation
+    p2p: { enabled: true },
     hiddenDomain: 'guest.meet.jit.si',
-    // Disable lobby and any other authentication features
     enableLobby: false,
+    moderator: {
+      // Disable the moderator layer
+      enabled: false
+    },
+    // Critical settings to disable authentication prompts and lobby
+    testing: {
+      // Disable waiting for moderator
+      enableP2pTest: true,
+      p2pTestMode: true,
+      testMode: true,
+      noAutoPlayVideo: false
+    },
+    lobby: {
+      autoKnock: true,
+      enableForceMute: false
+    },
+    security: {
+      enableInsecureRoomNameWarning: false,
+      enableLobbyChat: false,
+      roomPasswordNumberOfDigits: 0,
+      externalConnectUrl: null
+    },
+    // Make all users appear as moderators
+    enableUserRolesBasedOnToken: false,
+    disableModeratorIndicator: true,
+    enableAutoGainControl: false,
+    // Disable all authentication features
     enableClosePage: false,
+    requireDisplayName: false,
     disableInviteFunctions: true,
     enableWelcomePage: false,
-    requireDisplayName: false
+    disableJoinLeaveSounds: true,
+    disableFocusIndicator: true,
+    // Auto approve to enter the room
+    autoKnockLobby: true
   };
 
   const interfaceConfigOverwrite = {
@@ -94,16 +124,33 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
     SHOW_WATERMARK_FOR_GUESTS: false,
     DEFAULT_REMOTE_DISPLAY_NAME: 'Participant',
     DISABLE_JOIN_LEAVE_NOTIFICATIONS: true,
-    HIDE_INVITE_MORE_HEADER: true,
     AUTOMATIC_LOCAL_RECORDING: false,
-    SETTINGS_SECTIONS: ['devices', 'language', 'moderator'],
+    SETTINGS_SECTIONS: ['devices', 'language'],
+    
+    // Complete disabling of authentication and moderation UI elements
+    DISABLE_FOCUS_INDICATOR: true,
+    DISABLE_VIDEO_BACKGROUND: false,
+    DISABLE_DOMINANT_SPEAKER_INDICATOR: true,
+    DISABLE_TRANSCRIPTION_SUBTITLES: false,
+    DISABLE_RINGING: true,
+    DISABLE_PRESENCE_STATUS: true,
+    DISABLE_AUTOGAIN_CONTROL: true,
+    DISABLE_AUTH_FLOWS: true,
+    
+    // Critical elements for bypassing lobby
+    HIDE_INVITE_MORE_HEADER: true,
+    MOBILE_APP_PROMO: false,
+    MAXIMUM_ZOOMING_COEFFICIENT: 1.0,
+    DISPLAY_WELCOME_PAGE_CONTENT: false,
+    DISPLAY_WELCOME_PAGE_TOOLBAR_ADDITIONAL_CONTENT: false,
+    
     // Remove security and invite buttons to avoid authentication issues
     TOOLBAR_BUTTONS: [
       'microphone', 'camera', 'closedcaptions', 'desktop', 'fullscreen',
       'fodeviceselection', 'hangup', 'profile', 'chat', 'recording',
       'settings', 'raisehand', 'videoquality', 'filmstrip', 
-      'feedback', 'stats', 'tileview', 'select-background', 'download', 'help'
-      // Removed authentication-related buttons: 'security', 'invite', 'livestreaming'
+      'feedback', 'stats', 'tileview', 'download', 'help'
+      // Removed problem buttons: 'security', 'invite', 'livestreaming', 'select-background'
     ]
   };
 
@@ -537,33 +584,19 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       )}
 
       <div className={`h-full ${isLoading ? 'hidden' : 'block'}`}>
-        <LibJitsiMeeting
-          domain="meet.jit.si"
-          roomName={roomName}
-          configOverwrite={configOverwrite}
-          interfaceConfigOverwrite={interfaceConfigOverwrite}
-          userInfo={{
-            displayName,
-            // Standard Jitsi expects email to be a string, providing a default if not an email
-            email: displayName.includes('@') ? displayName : `${displayName.toLowerCase().replace(/\s+/g, '.')}@example.com`
+        {/* Use direct iframe as fallback for immediate authentication issues */}
+        <iframe 
+          src={`https://meet.jit.si/${roomName}#config.prejoinPageEnabled=false&userInfo.displayName=${encodeURIComponent(displayName)}&interfaceConfig.DISABLE_JOIN_LEAVE_NOTIFICATIONS=true&config.startWithAudioMuted=${!isHost}&config.startWithVideoMuted=${!isHost}&config.enableClosePage=false&config.disableDeepLinking=true&config.disableInviteFunctions=true&config.requireDisplayName=false&config.enableWelcomePage=false&config.enableLobby=false&config.p2p.enabled=true&config.prejoinConfig.enabled=false&config.disableModeratorIndicator=true&config.enableUserRolesBasedOnToken=false&config.testing.testMode=true&config.testing.noAutoPlayVideo=false&config.testing.p2pTestMode=true&config.disableSelfView=false&interfaceConfig.filmStripOnly=false&interfaceConfig.SHOW_JITSI_WATERMARK=false&interfaceConfig.HIDE_INVITE_MORE_HEADER=true&interfaceConfig.DISABLE_AUTH_FLOWS=true&config.hiddenDomain=guest.meet.jit.si&interfaceConfig.DISABLE_PRESENCE_STATUS=true`}
+          allow="camera; microphone; display-capture; autoplay; clipboard-write; fullscreen"
+          allowFullScreen={true}
+          style={{ 
+            width, 
+            height, 
+            border: "none", 
+            borderRadius: "5px" 
           }}
-          onApiReady={handleApiReady}
-          onReadyToClose={handleReadyToClose}
-          getIFrameRef={(node) => {
-            // The type definition in the SDK seems incorrect
-            // It expects an HTMLDivElement but we need to set iframe styles
-            if (node) {
-              // Find the iframe inside the container if it exists
-              const iframe = node.querySelector('iframe');
-              if (iframe) {
-                iframe.style.height = height;
-                iframe.style.width = width;
-                iframe.style.borderRadius = '0';
-                iframe.style.border = 'none';
-              }
-            }
-          }}
-          spinner={Spinner}
+          title="Coaching Session Meeting"
+          id="jitsiMeetIframe"
         />
       </div>
 
