@@ -35,6 +35,7 @@ import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; 
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
 import { registerAllNotesRoutes } from "./routes/all-notes-routes"; // Routes for accessing all session notes
+import { registerResourceSummaryRoutes } from "./routes/resource-summary"; // Routes for resource link summaries
 import jitsiRouter from "./routes/jitsi"; // JWT token generation for Jitsi
 import actionItemRouter from "./routes/action-item-routes"; // Action item completion routes
 import coachRoutes from "./routes/coach"; // Coach-specific routes
@@ -396,6 +397,9 @@ export function registerRoutes(app: Express): Server {
   // Register all notes routes for the notes dashboard
   registerAllNotesRoutes(app);
   
+  // Register resource summary routes for the action details page
+  registerResourceSummaryRoutes(app);
+  
   // Register action item routes for completing/uncompleting action items
   app.use("/api/notes", actionItemRouter);
   
@@ -438,6 +442,9 @@ export function registerRoutes(app: Express): Server {
           n.note_type,
           n.action_completed,
           n.action_due_date,
+          n.action_start_date,
+          n.action_end_date,
+          n.resource_link,
           u.display_name AS author_name,
           cs.topic AS session_topic,
           cs.scheduled_at AS session_scheduled_at,
@@ -465,6 +472,9 @@ export function registerRoutes(app: Express): Server {
         isPrivate: note.is_private || false,
         isAction: note.note_type === 'action_item',
         actionDueDate: note.action_due_date,
+        actionStartDate: note.action_start_date,
+        actionEndDate: note.action_end_date,
+        resourceLink: note.resource_link,
         actionCompleted: note.action_completed || false,
         createdAt: note.created_at,
         author: {

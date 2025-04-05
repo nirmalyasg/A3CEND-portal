@@ -27,7 +27,10 @@ import {
   ExternalLink,
   ArrowLeft,
   FileSymlink,
-  Info
+  Info,
+  Loader2,
+  FileType,
+  File
 } from "lucide-react";
 
 // Helper function to get initials from a name
@@ -283,37 +286,7 @@ export default function ActionDetailsPage() {
                     
                     {/* Resource library */}
                     {action.resourceLink && (
-                      <div className="mb-6">
-                        <h3 className="text-md font-semibold mb-3 flex items-center">
-                          <FileSymlink className="h-4 w-4 mr-2" />
-                          Resource Library
-                        </h3>
-                        <Card>
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-3 flex-1 min-w-0">
-                                <div className="bg-blue-100 p-2 rounded-full">
-                                  <ExternalLink className="h-5 w-5 text-blue-600" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="font-medium truncate">{action.resourceLink}</div>
-                                  <div className="text-xs text-muted-foreground">External resource link</div>
-                                </div>
-                              </div>
-                              <a 
-                                href={action.resourceLink} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                              >
-                                <Button variant="outline" size="sm">
-                                  <ExternalLink className="h-4 w-4 mr-1.5" />
-                                  Open Resource
-                                </Button>
-                              </a>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
+                      <ResourceLinkSection resourceLink={action.resourceLink} />
                     )}
                     
                     {/* Related session */}
@@ -428,5 +401,125 @@ export default function ActionDetailsPage() {
         ) : null }
       </div>
     </DashboardLayout>
+  );
+}
+
+// ResourceLinkSection component - Displays resource link with summary if available
+interface ResourceSummary {
+  isCourseContent: boolean;
+  summary: string | null;
+  title: string | null;
+  contentType: string | null;
+  courseId?: number;
+}
+
+interface ResourceLinkSectionProps {
+  resourceLink: string;
+}
+
+function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
+  const [summary, setSummary] = useState<ResourceSummary | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Check if the resource link is pointing to a course content
+    const fetchSummary = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(`/api/resource-summary?url=${encodeURIComponent(resourceLink)}`);
+        const data = await response.json();
+        
+        if (data.success) {
+          setSummary(data.data);
+        }
+      } catch (error) {
+        console.error("Error fetching resource summary:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSummary();
+  }, [resourceLink]);
+
+  // Function to render the appropriate file icon based on content type
+  const getContentTypeIcon = (contentType: string | null) => {
+    if (!contentType) return <File className="h-5 w-5 text-blue-600" />;
+    
+    if (contentType.includes('pdf')) {
+      return <FileText className="h-5 w-5 text-red-600" />;
+    } else if (contentType.includes('video')) {
+      return <Video className="h-5 w-5 text-blue-600" />;
+    } else if (contentType.includes('document')) {
+      return <FileText className="h-5 w-5 text-blue-600" />;
+    }
+    
+    return <File className="h-5 w-5 text-blue-600" />;
+  };
+
+  return (
+    <div className="mb-6">
+      <h3 className="text-md font-semibold mb-3 flex items-center">
+        <FileSymlink className="h-4 w-4 mr-2" />
+        Resource Library
+      </h3>
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div className="bg-blue-100 p-2 rounded-full">
+                <ExternalLink className="h-5 w-5 text-blue-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="font-medium truncate">{resourceLink}</div>
+                <div className="text-xs text-muted-foreground">
+                  {loading ? 'Loading resource information...' : 
+                   summary?.isCourseContent ? 'Course content resource' : 'External resource link'}
+                </div>
+              </div>
+            </div>
+            <a 
+              href={resourceLink} 
+              target="_blank" 
+              rel="noopener noreferrer"
+            >
+              <Button variant="outline" size="sm">
+                <ExternalLink className="h-4 w-4 mr-1.5" />
+                Open Resource
+              </Button>
+            </a>
+          </div>
+
+          {/* Summary section for course content */}
+          {loading ? (
+            <div className="mt-4 flex items-center justify-center p-4 bg-slate-50 rounded-md">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground mr-2" />
+              <span className="text-sm text-muted-foreground">Loading resource summary...</span>
+            </div>
+          ) : summary?.isCourseContent && (
+            <div className="mt-4 bg-slate-50 p-4 rounded-md">
+              {summary.title && (
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="p-1.5 bg-white rounded">
+                    {getContentTypeIcon(summary.contentType)}
+                  </div>
+                  <h4 className="font-medium">{summary.title}</h4>
+                </div>
+              )}
+              
+              {summary.summary ? (
+                <div className="text-sm mt-2 text-muted-foreground">
+                  <p>{summary.summary}</p>
+                </div>
+              ) : (
+                <div className="text-sm mt-2 text-muted-foreground">
+                  <p>No summary available for this resource.</p>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }
