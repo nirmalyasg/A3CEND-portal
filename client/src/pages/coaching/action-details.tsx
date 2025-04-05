@@ -44,7 +44,8 @@ import {
   FileType,
   File,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  FilePlus
 } from "lucide-react";
 
 // Helper function to get initials from a name
@@ -449,19 +450,26 @@ export default function ActionDetailsPage() {
                       <>
                         {showAddContentForm ? (
                           <Card className="border border-dashed">
+                            <CardHeader className="pb-2">
+                              <CardTitle className="text-lg">Add Additional Resources</CardTitle>
+                              <CardDescription>
+                                Add guidance and learning resources for this action item
+                              </CardDescription>
+                            </CardHeader>
                             <CardContent className="p-4 space-y-4">
                               <Textarea 
-                                placeholder="Add additional notes or guidance for this action item..."
+                                placeholder="Add notes, context, or additional guidance for this action item..."
                                 value={additionalContent}
                                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setAdditionalContent(e.target.value)}
                                 className="min-h-[120px] resize-none"
                               />
                               
                               {/* Add resource browser */}
-                              <div className="mt-4">
-                                <div className="text-sm font-medium mb-2">Add a Course Resource</div>
+                              <div className="bg-slate-50 p-3 rounded-lg border">
+                                <div className="text-sm font-medium mb-2">Add Learning Resources</div>
                                 <div className="flex items-center gap-2">
                                   <CourseBrowser 
+                                    buttonLabel="Browse Content"
                                     onSelectResource={(resource: CourseResource) => {
                                       // Check if resource URL is a YouTube video
                                       const isYouTubeVideo = isVideoUrl(resource.url);
@@ -515,7 +523,7 @@ export default function ActionDetailsPage() {
                                       Saving...
                                     </>
                                   ) : (
-                                    "Add Content"
+                                    "Add Resources"
                                   )}
                                 </Button>
                               </div>
@@ -524,11 +532,11 @@ export default function ActionDetailsPage() {
                         ) : (
                           <Button 
                             className="w-full flex items-center justify-center"
-                            variant="outline"
+                            variant="default"
                             onClick={() => setShowAddContentForm(true)}
                           >
-                            <FileEdit className="h-4 w-4 mr-2" />
-                            Add Coach Guidance
+                            <FilePlus className="h-4 w-4 mr-2" />
+                            Add Additional Resources
                           </Button>
                         )}
                       </>

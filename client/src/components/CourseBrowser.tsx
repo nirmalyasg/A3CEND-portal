@@ -55,9 +55,10 @@ interface CourseBrowserProps {
     courseId: number;
     courseName: string;
   }) => void;
+  buttonLabel?: string;
 }
 
-export default function CourseBrowser({ onSelectResource }: CourseBrowserProps) {
+export default function CourseBrowser({ onSelectResource, buttonLabel = "Browse Content" }: CourseBrowserProps) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTab, setSelectedTab] = useState<string>("all");
@@ -149,7 +150,7 @@ export default function CourseBrowser({ onSelectResource }: CourseBrowserProps) 
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="flex items-center" type="button">
           <FileText className="mr-1 h-4 w-4" />
-          Browse Courses
+          {buttonLabel}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
