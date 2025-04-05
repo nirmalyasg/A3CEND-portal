@@ -94,6 +94,7 @@ export default function NotesAndActionsPage() {
   const [activeTab, setActiveTab] = useState("all-notes");
   const [selectedAction, setSelectedAction] = useState<SessionNote | null>(null);
   const userId = user?.id;
+  const isCoach = user?.userType === 'coach';
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -404,19 +405,21 @@ export default function NotesAndActionsPage() {
                                   </Link>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <Button 
-                                    size="sm"
-                                    variant="outline" 
-                                    className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleToggleComplete(action.id, action.actionCompleted || false);
-                                    }}
-                                    disabled={toggleActionCompleteMutation.isPending}
-                                  >
-                                    <Check className="h-4 w-4 mr-1" />
-                                    Mark Complete
-                                  </Button>
+                                  {!isCoach && (
+                                    <Button 
+                                      size="sm"
+                                      variant="outline" 
+                                      className="bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleComplete(action.id, action.actionCompleted || false);
+                                      }}
+                                      disabled={toggleActionCompleteMutation.isPending}
+                                    >
+                                      <Check className="h-4 w-4 mr-1" />
+                                      Mark Complete
+                                    </Button>
+                                  )}
                                   <Link to={`/coaching/sessions/${action.sessionId}`}>
                                     <Button size="sm" variant="outline">View Session</Button>
                                   </Link>
@@ -499,19 +502,21 @@ export default function NotesAndActionsPage() {
                                       {action.session?.topic || `Session ${action.sessionId}`}
                                     </Link>
                                   </div>
-                                  <Button 
-                                    size="sm"
-                                    variant="outline" 
-                                    className="bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleToggleComplete(action.id, action.actionCompleted || false);
-                                    }}
-                                    disabled={toggleActionCompleteMutation.isPending}
-                                  >
-                                    <X className="h-4 w-4 mr-1" />
-                                    Mark Incomplete
-                                  </Button>
+                                  {!isCoach && (
+                                    <Button 
+                                      size="sm"
+                                      variant="outline" 
+                                      className="bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleComplete(action.id, action.actionCompleted || false);
+                                      }}
+                                      disabled={toggleActionCompleteMutation.isPending}
+                                    >
+                                      <X className="h-4 w-4 mr-1" />
+                                      Mark Incomplete
+                                    </Button>
+                                  )}
                                 </CardFooter>
                               </Card>
                             ))}
@@ -792,29 +797,31 @@ export default function NotesAndActionsPage() {
                     >
                       Close
                     </Button>
-                    <Button 
-                      variant={selectedAction.actionCompleted ? "outline" : "default"}
-                      className={selectedAction.actionCompleted 
-                        ? "bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700" 
-                        : ""}
-                      onClick={() => {
-                        handleToggleComplete(selectedAction.id, selectedAction.actionCompleted || false);
-                        setSelectedAction(null);
-                      }}
-                      disabled={toggleActionCompleteMutation.isPending}
-                    >
-                      {selectedAction.actionCompleted ? (
-                        <>
-                          <X className="h-4 w-4 mr-1" />
-                          Mark Incomplete
-                        </>
-                      ) : (
-                        <>
-                          <Check className="h-4 w-4 mr-1" />
-                          Mark Complete
-                        </>
-                      )}
-                    </Button>
+                    {!isCoach && (
+                      <Button 
+                        variant={selectedAction.actionCompleted ? "outline" : "default"}
+                        className={selectedAction.actionCompleted 
+                          ? "bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-700" 
+                          : ""}
+                        onClick={() => {
+                          handleToggleComplete(selectedAction.id, selectedAction.actionCompleted || false);
+                          setSelectedAction(null);
+                        }}
+                        disabled={toggleActionCompleteMutation.isPending}
+                      >
+                        {selectedAction.actionCompleted ? (
+                          <>
+                            <X className="h-4 w-4 mr-1" />
+                            Mark Incomplete
+                          </>
+                        ) : (
+                          <>
+                            <Check className="h-4 w-4 mr-1" />
+                            Mark Complete
+                          </>
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </DialogFooter>
               </>
