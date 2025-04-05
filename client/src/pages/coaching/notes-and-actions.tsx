@@ -165,7 +165,7 @@ export default function NotesAndActionsPage() {
   // Mock notes data if the API isn't ready yet
   const allNotes: SessionNote[] = allNotesData?.data || [];
   
-  // Filter action items and sort by due date (most recent first)
+  // Filter action items and sort with pending items first, then by due date
   const actionItems = allNotes
     .filter(note => note.noteType === 'action_item' || note.isAction)
     .sort((a, b) => {
@@ -174,12 +174,19 @@ export default function NotesAndActionsPage() {
         return a.actionCompleted ? 1 : -1; // Incomplete items first
       }
       
-      // Then sort by due date if available (most recent first)
-      if (a.actionDueDate && b.actionDueDate) {
-        return new Date(b.actionDueDate).getTime() - new Date(a.actionDueDate).getTime();
+      // For incomplete items, prioritize those with due dates
+      if (!a.actionCompleted && !b.actionCompleted) {
+        // If both have due dates, sort by closest due date first
+        if (a.actionDueDate && b.actionDueDate) {
+          return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
+        }
+        
+        // If only one has a due date, prioritize it
+        if (a.actionDueDate && !b.actionDueDate) return -1; // a comes first
+        if (!a.actionDueDate && b.actionDueDate) return 1;  // b comes first
       }
       
-      // Fall back to timestamp (most recent first)
+      // For completed items or items without due dates, sort by timestamp (most recent first)
       return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
     });
   
@@ -187,12 +194,16 @@ export default function NotesAndActionsPage() {
   const pendingActions = actionItems
     .filter(note => !note.actionCompleted)
     .sort((a, b) => {
-      // Sort by due date if available (most urgent first)
+      // If both items have due dates, sort by due date (most urgent first)
       if (a.actionDueDate && b.actionDueDate) {
         return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
       }
       
-      // Fall back to timestamp (most recent first)
+      // If only one has a due date, prioritize it
+      if (a.actionDueDate && !b.actionDueDate) return -1; // a comes first
+      if (!a.actionDueDate && b.actionDueDate) return 1;  // b comes first
+      
+      // If neither has a due date, sort by timestamp (most recent first)
       return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
     });
   
