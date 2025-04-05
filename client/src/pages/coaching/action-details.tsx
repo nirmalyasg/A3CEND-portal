@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
@@ -76,9 +77,12 @@ export default function ActionDetailsPage() {
   const actionId = parseInt(id || '0', 10);
   const { user } = useAuth();
   const userId = user?.id;
+  const isCoach = user?.userType === 'coach';
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [additionalContent, setAdditionalContent] = useState("");
+  const [showAddContentForm, setShowAddContentForm] = useState(false);
 
   // Get all notes from all sessions the user is part of
   const {
@@ -121,6 +125,43 @@ export default function ActionDetailsPage() {
       toast({
         title: "Update failed",
         description: "There was a problem updating the action item",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Mutation for adding content to an action item
+  const addContentMutation = useMutation({
+    mutationFn: async ({ id, additionalContent }: { id: number, additionalContent: string }) => {
+      const response = await fetch(`/api/notes/${id}/append`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ additionalContent }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to update action item content');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      // Refetch notes data after successful update
+      queryClient.invalidateQueries({ queryKey: ["/api/direct-notes"] });
+      toast({
+        title: "Action item updated",
+        description: "Additional content has been added successfully",
+      });
+      setAdditionalContent("");
+      setShowAddContentForm(false);
+    },
+    onError: (error) => {
+      console.error("Error updating action item content:", error);
+      toast({
+        title: "Update failed",
+        description: "There was a problem adding content to the action item",
         variant: "destructive",
       });
     },
@@ -309,24 +350,93 @@ export default function ActionDetailsPage() {
                     <CardTitle>Actions</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <Button 
-                      className="w-full flex items-center justify-center"
-                      variant={action.actionCompleted ? "outline" : "default"}
-                      onClick={() => handleToggleComplete(action.id, action.actionCompleted || false)}
-                      disabled={toggleActionCompleteMutation.isPending}
-                    >
-                      {action.actionCompleted ? (
-                        <>
-                          <X className="h-4 w-4 mr-2" />
-                          Mark as Incomplete
-                        </>
-                      ) : (
-                        <>
-                          <Check className="h-4 w-4 mr-2" />
-                          Mark as Complete
-                        </>
-                      )}
-                    </Button>
+                    {/* Only show Mark as Complete button for users (not coaches) */}
+                    {!isCoach && (
+                      <Button 
+                        className="w-full flex items-center justify-center"
+                        variant={action.actionCompleted ? "outline" : "default"}
+                        onClick={() => handleToggleComplete(action.id, action.actionCompleted || false)}
+                        disabled={toggleActionCompleteMutation.isPending}
+                      >
+                        {action.actionCompleted ? (
+                          <>
+                            <X className="h-4 w-4 mr-2" />
+                            Mark as Incomplete
+                          </>
+                        ) : (
+                          <>
+                            <Check className="h-4 w-4 mr-2" />
+                            Mark as Complete
+                          </>
+                        )}
+                      </Button>
+                    )}
+                    
+                    {/* Add Content form for coaches */}
+                    {isCoach && (
+                      <>
+                        {showAddContentForm ? (
+                          <Card className="border border-dashed">
+                            <CardContent className="p-4 space-y-4">
+                              <Textarea 
+                                placeholder="Add additional notes or guidance for this action item..."
+                                value={additionalContent}
+                                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setAdditionalContent(e.target.value)}
+                                className="min-h-[120px] resize-none"
+                              />
+                              <div className="flex gap-2 justify-end">
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => {
+                                    setShowAddContentForm(false);
+                                    setAdditionalContent("");
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button 
+                                  size="sm"
+                                  onClick={() => {
+                                    if (!additionalContent.trim()) {
+                                      toast({
+                                        title: "Empty content",
+                                        description: "Please enter some content to add",
+                                        variant: "destructive"
+                                      });
+                                      return;
+                                    }
+                                    addContentMutation.mutate({
+                                      id: action.id,
+                                      additionalContent: `\n\n[Additional guidance from coach (${format(new Date(), 'MMM d, yyyy')})]\n${additionalContent}`
+                                    });
+                                  }}
+                                  disabled={addContentMutation.isPending}
+                                >
+                                  {addContentMutation.isPending ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                      Saving...
+                                    </>
+                                  ) : (
+                                    "Add Content"
+                                  )}
+                                </Button>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ) : (
+                          <Button 
+                            className="w-full flex items-center justify-center"
+                            variant="outline"
+                            onClick={() => setShowAddContentForm(true)}
+                          >
+                            <FileEdit className="h-4 w-4 mr-2" />
+                            Add Coach Guidance
+                          </Button>
+                        )}
+                      </>
+                    )}
                     
                     <Link to={`/coaching/sessions/${action.sessionId}`} className="w-full block">
                       <Button variant="outline" className="w-full flex items-center justify-center">

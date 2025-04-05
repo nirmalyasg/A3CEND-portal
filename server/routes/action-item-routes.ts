@@ -53,4 +53,86 @@ router.patch("/:id/complete", async (req, res) => {
   }
 });
 
+// Endpoint to append additional content to an action item
+router.patch("/:id/append", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { additionalContent } = req.body;
+    
+    console.log("Append content to action item request:", { id, additionalContentLength: additionalContent?.length });
+    
+    if (!additionalContent || additionalContent.trim() === '') {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required field: additionalContent"
+      });
+    }
+    
+    // First get the current content
+    const noteResult = await db.execute(
+      sql`
+        SELECT id, content 
+        FROM session_notes
+        WHERE id = ${id}
+      `);
+    
+    if (noteResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Action item not found"
+      });
+    }
+    
+    const currentContent = noteResult.rows[0].content;
+    
+    // Append the new content to the existing content
+    const updatedContent = currentContent + additionalContent;
+    
+    // Update the content in the database
+    const result = await db.execute(
+      sql`
+        UPDATE session_notes
+        SET content = ${updatedContent},
+            updated_at = NOW()
+        WHERE id = ${id}
+        RETURNING id, content, note_type, action_completed, updated_at as "updatedAt"
+      `);
+    
+    // Define a type for the returned note
+    interface UpdatedNote {
+      id: number;
+      content: string;
+      note_type: string;
+      action_completed: boolean;
+      updatedAt: string;
+    }
+    
+    const updatedNote = result.rows[0] as UpdatedNote;
+    console.log("Updated action item with appended content:", { 
+      id: updatedNote.id, 
+      contentLength: updatedNote.content.length
+    });
+    
+    // Set proper Content-Type header
+    res.setHeader('Content-Type', 'application/json');
+    
+    return res.json({
+      success: true,
+      message: "Additional content appended to action item",
+      data: updatedNote
+    });
+  } catch (error) {
+    console.error("Error appending content to action item:", error);
+    
+    // Set proper Content-Type header
+    res.setHeader('Content-Type', 'application/json');
+    
+    return res.status(500).json({
+      success: false,
+      message: "Failed to append content to action item",
+      error: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 export default router;
