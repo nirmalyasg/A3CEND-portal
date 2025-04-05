@@ -62,9 +62,14 @@ export function generateJitsiToken(
   // Current time in seconds
   const now = Math.floor(Date.now() / 1000);
 
-  // Extract the app ID part without the domain
+  // Extract EXACTLY the app ID part without the domain
   // For example: "vpaas-magic-cookie-1a2b3c4d5e/example.jitsi.net" => "vpaas-magic-cookie-1a2b3c4d5e"
-  const appIdOnly = appId.split('/')[0].trim();
+  // This MUST match exactly between sub claim and kid header
+  let appIdOnly = appId;
+  if (appId.includes('/')) {
+    appIdOnly = appId.split('/')[0].trim();
+  }
+  console.log('Using exact appId for both sub and kid:', appIdOnly);
   
   // Create the JWT payload according to JaaS specification
   // Following the latest Jitsi Meet documentation for JWT tokens

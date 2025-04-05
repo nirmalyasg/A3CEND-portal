@@ -60,7 +60,29 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       
       errorElements.forEach(element => {
         const text = element.textContent?.toLowerCase() || '';
-        if (text.includes('not allowed') || 
+        
+        // Specifically look for the "kid does not match sub" error
+        if (text.includes('kid') && text.includes('sub')) {
+          console.log('DOM-based KID/SUB mismatch error detected:', text);
+          foundError = true;
+          
+          // Force token refresh and reload the component
+          const sessionKey = `jitsi_token_${roomName}_${displayName}`;
+          sessionStorage.removeItem(sessionKey);
+          
+          toast({
+            title: "Token format issue detected",
+            description: "Automatically refreshing your meeting token...",
+          });
+          
+          setTimeout(() => {
+            setHasError(false);
+            setIsLoading(true);
+            setJwt(undefined); // Clear JWT to force refresh
+          }, 1000);
+        }
+        // General case for other authentication errors
+        else if (text.includes('not allowed') || 
             text.includes('authentication') || 
             text.includes('not authorized') ||
             text.includes('permission denied')) {
@@ -331,7 +353,26 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       console.log('- Error string:', errorStr);
       
       // Check for specific authentication-related errors
-      if (errorStr.includes('not-allowed') || errorStr.includes('not allowed') || 
+      if (errorStr.includes('kid') && errorStr.includes('sub')) {
+        // Specific handling for the "key ID (kid) does not match sub" error
+        console.log('Detected critical JWT header/payload mismatch error - kid does not match sub');
+        setErrorMessage('Authentication error: The meeting authentication token has a format issue. We will automatically refresh your credentials.');
+        
+        // Explicitly trigger the auto-recovery
+        const sessionKey = `jitsi_token_${roomName}_${displayName}`;
+        sessionStorage.removeItem(sessionKey);
+        toast({
+          title: "Token format issue detected",
+          description: "Automatically refreshing your credentials to fix the token format...",
+        });
+        
+        // Schedule a retry with a new token
+        setTimeout(() => {
+          setHasError(false);
+          setIsLoading(true);
+          setJwt(undefined); // Clear the JWT to force a fresh token fetch
+        }, 1500);
+      } else if (errorStr.includes('not-allowed') || errorStr.includes('not allowed') || 
           errorStr.toLowerCase().includes('authentication') || errorStr.includes('permission')) {
         setErrorMessage('Authentication error: You are not allowed to join this meeting. Your credentials will be automatically refreshed.');
         
