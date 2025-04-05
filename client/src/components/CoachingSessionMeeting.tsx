@@ -8,8 +8,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Save, Copy, FileText, Clock, Video, Calendar } from 'lucide-react';
+import { ArrowLeft, Save, Copy, FileText, Clock, Video, Calendar, ClipboardList } from 'lucide-react';
 import JitsiMeeting from './JitsiMeeting';
+import StructuredSessionNotesForm from './StructuredSessionNotesForm';
+import StructuredSessionNotesList from './StructuredSessionNotesList';
 
 // Types for coaching session data
 interface CoachingSession {
@@ -51,8 +53,8 @@ interface TranscriptResponse {
 }
 
 export default function CoachingSessionMeeting() {
-  const [params] = useParams();
-  const sessionId = params?.id ? parseInt(params.id) : null;
+  const params = useParams();
+  const sessionId = params?.id ? parseInt(params.id as string) : null;
   const [notes, setNotes] = useState('');
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -202,6 +204,10 @@ export default function CoachingSessionMeeting() {
             <FileText className="h-4 w-4 mr-2" />
             Notes
           </TabsTrigger>
+          <TabsTrigger value="structured-notes" className="flex items-center">
+            <ClipboardList className="h-4 w-4 mr-2" />
+            Structured Notes
+          </TabsTrigger>
           {session.hasTranscript && (
             <TabsTrigger value="transcript" className="flex items-center">
               <FileText className="h-4 w-4 mr-2" />
@@ -300,6 +306,35 @@ export default function CoachingSessionMeeting() {
                 )}
               </Button>
             </CardFooter>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="structured-notes" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Structured Coaching Notes</CardTitle>
+              <CardDescription>
+                Track progress across coaching sessions using a structured format. Each session follows a specific template.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <StructuredSessionNotesList sessionId={sessionId || 0} />
+                <Separator />
+                <StructuredSessionNotesForm 
+                  sessionId={sessionId || 0} 
+                  onSuccess={() => {
+                    queryClient.invalidateQueries({ 
+                      queryKey: [`/api/coaching-sessions/${sessionId}/structured-notes`] 
+                    });
+                    toast({
+                      title: "Success",
+                      description: "Structured note added successfully",
+                    });
+                  }}
+                />
+              </div>
+            </CardContent>
           </Card>
         </TabsContent>
 
