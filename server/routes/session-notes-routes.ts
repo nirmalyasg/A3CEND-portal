@@ -458,7 +458,8 @@ export function registerSessionNotesRoutes(app: Express) {
       const actionStartDate = validationResult.data.actionStartDate ? new Date(validationResult.data.actionStartDate) : null;
       const actionEndDate = validationResult.data.actionEndDate ? new Date(validationResult.data.actionEndDate) : null;
       const resourceLink = validationResult.data.resourceLink || null;
-      const actionAssignee = validationResult.data.actionAssignee || null;
+      // Removed action_assignee as it's not in the database schema
+      // const actionAssignee = validationResult.data.actionAssignee || null;
       const actionCompleted = validationResult.data.actionCompleted || false;
       const progressStage = validationResult.data.progressStage || 1;
       const sessionStructure = validationResult.data.sessionStructure || null;
