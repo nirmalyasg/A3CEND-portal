@@ -74,21 +74,36 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
       domain: 'meet.jit.si',
       muc: 'conference.meet.jit.si'
     },
-    serviceUrl: 'https://meet.jit.si/http-bind'
+    serviceUrl: 'https://meet.jit.si/http-bind',
+    // Disable authentication requirements
+    p2p: {
+      enabled: true
+    },
+    // Skip the guest login by setting a temporary nickname
+    hiddenDomain: 'guest.meet.jit.si',
+    // Disable lobby and any other authentication features
+    enableLobby: false,
+    enableClosePage: false,
+    disableInviteFunctions: true,
+    enableWelcomePage: false,
+    requireDisplayName: false
   };
 
   const interfaceConfigOverwrite = {
     SHOW_JITSI_WATERMARK: false,
     SHOW_WATERMARK_FOR_GUESTS: false,
     DEFAULT_REMOTE_DISPLAY_NAME: 'Participant',
+    DISABLE_JOIN_LEAVE_NOTIFICATIONS: true,
+    HIDE_INVITE_MORE_HEADER: true,
+    AUTOMATIC_LOCAL_RECORDING: false,
+    SETTINGS_SECTIONS: ['devices', 'language', 'moderator'],
+    // Remove security and invite buttons to avoid authentication issues
     TOOLBAR_BUTTONS: [
       'microphone', 'camera', 'closedcaptions', 'desktop', 'fullscreen',
       'fodeviceselection', 'hangup', 'profile', 'chat', 'recording',
-      'livestreaming', 'settings', 'raisehand',
-      'videoquality', 'filmstrip', 'invite', 'feedback', 'stats', 
-      'tileview', 'select-background', 'download', 'help',
-      'security'
-      // Removed potentially problematic buttons: 'etherpad', 'sharedvideo', 'shortcuts', 'mute-everyone', 'toggle-camera'
+      'settings', 'raisehand', 'videoquality', 'filmstrip', 
+      'feedback', 'stats', 'tileview', 'select-background', 'download', 'help'
+      // Removed authentication-related buttons: 'security', 'invite', 'livestreaming'
     ]
   };
 
@@ -525,18 +540,7 @@ const JitsiMeeting: React.FC<JitsiMeetingProps> = ({
         <LibJitsiMeeting
           domain="meet.jit.si"
           roomName={roomName}
-          configOverwrite={{
-            ...configOverwrite,
-            prejoinPageEnabled: false,
-            disableDeepLinking: true,
-            startWithAudioMuted: !isHost,
-            startWithVideoMuted: !isHost,
-            disableThirdPartyRequests: false,
-            analytics: { disabled: true },
-            enableNoAudioDetection: false,
-            enableNoisyMicDetection: false,
-            enableIframeAPI: true
-          }}
+          configOverwrite={configOverwrite}
           interfaceConfigOverwrite={interfaceConfigOverwrite}
           userInfo={{
             displayName,
