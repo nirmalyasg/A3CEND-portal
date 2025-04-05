@@ -476,6 +476,21 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
             </a>
           </div>
 
+          {/* Debug info panel */}
+          <div className="mt-4 bg-yellow-50 p-2 text-xs border border-yellow-200 rounded-md">
+            <p><strong>Resource Link:</strong> {resourceLink}</p>
+            <p><strong>Loading State:</strong> {loading ? 'Loading...' : 'Finished loading'}</p>
+            <p><strong>Summary Available:</strong> {summary ? 'Yes' : 'No'}</p>
+            {summary && (
+              <>
+                <p><strong>Is Course Content:</strong> {summary.isCourseContent ? 'Yes' : 'No'}</p>
+                <p><strong>Title:</strong> {summary.title || 'No title'}</p>
+                <p><strong>Content Type:</strong> {summary.contentType || 'No content type'}</p>
+                <p><strong>Has Summary:</strong> {summary.summary ? 'Yes' : 'No'}</p>
+              </>
+            )}
+          </div>
+
           {/* Summary section for course content */}
           {loading ? (
             <div className="mt-4 flex items-center justify-center p-4 bg-slate-50 rounded-md">
