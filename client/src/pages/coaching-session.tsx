@@ -75,7 +75,7 @@ const SessionNotesPanel = ({
     courseId: number;
     courseName: string;
   } | null>(null);
-  const [progressStage, setProgressStage] = useState<string>("");
+  const [progressStage, setProgressStage] = useState<string>("none");
   const [internalActiveTab, setInternalActiveTab] = useState<"all" | "action_items">(
     externalActiveTab || "all"
   );
@@ -135,7 +135,7 @@ const SessionNotesPanel = ({
       setNoteContent(""); 
       setIsAction(false);
       setIsPrivate(false);
-      setProgressStage("");
+      setProgressStage("none");
       setActionDueDate(undefined);
       setActionStartDate(undefined);
       setActionEndDate(undefined);
@@ -191,7 +191,7 @@ const SessionNotesPanel = ({
     let noteType: 'note' | 'action_item' | 'feedback' | 'goal' | 'progress' | 'action_plan' | 'review' = 'note';
     if (isAction) {
       noteType = 'action_item';
-    } else if (progressStage) {
+    } else if (progressStage && progressStage !== "none") {
       // Set noteType based on the progress stage
       switch (progressStage) {
         case "1":
@@ -221,8 +221,8 @@ const SessionNotesPanel = ({
       noteType
     };
 
-    // Add progress stage if selected
-    if (progressStage) {
+    // Add progress stage if selected (and not "none")
+    if (progressStage && progressStage !== "none") {
       newNote.progressStage = progressStage;
     }
 
@@ -289,7 +289,7 @@ const SessionNotesPanel = ({
         }
         
         // Add stage information if available
-        const stageInfo = note.progressStage ? `[STAGE ${note.progressStage}] ` : '';
+        const stageInfo = note.progressStage && note.progressStage !== "none" ? `[STAGE ${note.progressStage}] ` : '';
         
         // Add action dates if available
         const actionDue = note.actionDueDate ? `Due: ${format(new Date(note.actionDueDate), 'MMM d, yyyy')}` : '';
@@ -455,7 +455,7 @@ const SessionNotesPanel = ({
                     )}
                     
                     {/* Stage number badge */}
-                    {note.progressStage && (
+                    {note.progressStage && note.progressStage !== "none" && (
                       <span className="ml-1.5 text-xs px-1 py-0 bg-gray-100 text-gray-800 rounded text-[10px]">
                         Stage {note.progressStage}
                       </span>
@@ -545,7 +545,7 @@ const SessionNotesPanel = ({
                 onChange={(e) => {
                   setIsAction(e.target.checked);
                   if (e.target.checked) {
-                    setProgressStage(""); // Clear progress stage when action is selected
+                    setProgressStage("none"); // Clear progress stage when action is selected
                   }
                 }}
                 className="mr-1.5 h-3.5 w-3.5"
@@ -563,7 +563,7 @@ const SessionNotesPanel = ({
                     <SelectValue placeholder="Select stage" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Regular Note</SelectItem>
+                    <SelectItem value="none">Regular Note</SelectItem>
                     <SelectItem value="1">Stage 1: Feedback & Goals</SelectItem>
                     <SelectItem value="2">Stage 2: Action Plan</SelectItem>
                     <SelectItem value="3">Stage 3: Progress & New Goals</SelectItem>
