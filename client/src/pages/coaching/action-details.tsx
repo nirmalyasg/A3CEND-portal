@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { format } from "date-fns";
 import CourseBrowser from "@/components/CourseBrowser";
+import { getEmbedUrl, isVideoUrl } from "@/lib/video-utils";
 
 // Define the resource type for CourseBrowser component
 interface CourseResource {
@@ -536,6 +537,10 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
   const [summary, setSummary] = useState<ResourceSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [showFullSummary, setShowFullSummary] = useState(false);
+  
+  // Check if the resource link is a video URL
+  const isVideo = isVideoUrl(resourceLink);
+  const embedUrl = isVideo ? getEmbedUrl(resourceLink) : '';
 
   useEffect(() => {
     // Check if the resource link is pointing to a course content
@@ -602,13 +607,18 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <div className="bg-blue-100 p-2 rounded-full">
-                <ExternalLink className="h-5 w-5 text-blue-600" />
+                {isVideo ? (
+                  <Video className="h-5 w-5 text-blue-600" />
+                ) : (
+                  <ExternalLink className="h-5 w-5 text-blue-600" />
+                )}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-medium truncate">{resourceLink}</div>
                 <div className="text-xs text-muted-foreground">
                   {loading ? 'Loading resource information...' : 
-                   summary?.isCourseContent ? 'Course content resource' : 'External resource link'}
+                   summary?.isCourseContent ? 'Course content resource' : 
+                   isVideo ? 'Video resource' : 'External resource link'}
                 </div>
               </div>
             </div>
@@ -624,7 +634,21 @@ function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
             </a>
           </div>
 
-
+          {/* Video embed if it's a video URL */}
+          {isVideo && (
+            <div className="mt-4">
+              <div className="relative w-full pb-[56.25%] overflow-hidden rounded-md">
+                <iframe 
+                  src={embedUrl}
+                  className="absolute top-0 left-0 w-full h-full"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                  allowFullScreen
+                  title="Embedded video"
+                ></iframe>
+              </div>
+            </div>
+          )}
 
           {/* Summary section for course content */}
           {loading ? (
