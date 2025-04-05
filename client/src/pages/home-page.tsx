@@ -479,29 +479,13 @@ export default function HomePage() {
         </Card>
 
         {/* Quick Actions */}
-        <div className="grid gap-4 md:grid-cols-3">
-          <Button asChild variant="outline" className="h-20 card-hover bg-white">
-            <Link to="/courses" className="flex items-center justify-center gap-3">
-              <div className="bg-primary/10 p-2 rounded-full">
-                <BookOpen className="h-5 w-5 text-primary" />
-              </div>
-              <span className="font-medium">Learning Content</span>
-            </Link>
-          </Button>
+        <div className="grid gap-4 md:grid-cols-2">
           <Button asChild variant="outline" className="h-20 card-hover bg-white">
             <Link to="/learning-paths" className="flex items-center justify-center gap-3">
               <div className="bg-primary/10 p-2 rounded-full">
                 <GraduationCap className="h-5 w-5 text-primary" />
               </div>
               <span className="font-medium">Learning Paths</span>
-            </Link>
-          </Button>
-          <Button asChild variant="outline" className="h-20 card-hover bg-white">
-            <Link to="/learning-paths" className="flex items-center justify-center gap-3">
-              <div className="bg-primary/10 p-2 rounded-full">
-                <BookText className="h-5 w-5 text-primary" />
-              </div>
-              <span className="font-medium">Assigned Learning Path(s)</span>
             </Link>
           </Button>
           <Button asChild variant="outline" className="h-20 card-hover bg-white">
@@ -522,9 +506,9 @@ export default function HomePage() {
                 <div className="bg-white p-1.5 rounded-md shadow-sm">
                   <Calendar className="h-5 w-5 text-primary" />
                 </div>
-                <span>My Dashboard</span>
+                <span>My Actions</span>
               </CardTitle>
-              <CardDescription>View and manage your notes and action items from all coaching sessions</CardDescription>
+              <CardDescription>View and manage your action items from coaching sessions</CardDescription>
             </CardHeader>
             <CardContent className="p-6">
 
@@ -599,64 +583,52 @@ export default function HomePage() {
                               const isToday = dueDate && dueDate.toDateString() === new Date().toDateString();
                               
                               return (
-                                <div 
-                                  key={note.id} 
-                                  className={`flex justify-between items-center border p-3 rounded-lg bg-white hover:shadow-sm ${
-                                    isPastDue ? 'border-red-100' : isToday ? 'border-yellow-100' : 'border-primary/5'
-                                  }`}
+                                <Link
+                                  to={`/coaching/notes-and-actions?actionId=${note.id}`}
+                                  key={note.id}
                                 >
-                                  <div className="flex items-start gap-3">
-                                    <Checkbox 
-                                      id={`action-${note.id}`}
-                                      checked={note.actionCompleted}
-                                      onCheckedChange={(checked) => {
-                                        toggleActionCompleteMutation.mutate({
-                                          id: note.id,
-                                          completed: !!checked
-                                        });
-                                      }}
-                                      className="mt-1"
-                                    />
-                                    <div>
-                                      <div className="flex items-start gap-2">
-                                        <label 
-                                          htmlFor={`action-${note.id}`}
-                                          className="font-medium"
-                                        >
-                                          {note.content}
-                                        </label>
-                                        {isPastDue && (
-                                          <Badge variant="outline" className="bg-red-50 text-red-500 border-red-100 ml-2">
-                                            Overdue
-                                          </Badge>
-                                        )}
-                                        {isToday && !isPastDue && (
-                                          <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-100 ml-2">
-                                            Today
-                                          </Badge>
-                                        )}
-                                      </div>
-                                      
-                                      <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3">
-                                        {note.session && (
-                                          <div className="flex items-center gap-1">
-                                            <MessageSquare className="h-3 w-3" />
-                                            <span>{note.session.topic || 'Coaching Session'}</span>
-                                          </div>
-                                        )}
+                                  <div 
+                                    className={`flex justify-between items-center border p-3 rounded-lg bg-white hover:shadow-md transition-shadow cursor-pointer ${
+                                      isPastDue ? 'border-red-100' : isToday ? 'border-yellow-100' : 'border-primary/5'
+                                    }`}
+                                  >
+                                    <div className="flex items-start gap-3">
+                                      <div>
+                                        <div className="flex items-start gap-2">
+                                          <div className="font-medium">{note.content}</div>
+                                          {isPastDue && (
+                                            <Badge variant="outline" className="bg-red-50 text-red-500 border-red-100 ml-2">
+                                              Overdue
+                                            </Badge>
+                                          )}
+                                          {isToday && !isPastDue && (
+                                            <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-100 ml-2">
+                                              Today
+                                            </Badge>
+                                          )}
+                                        </div>
                                         
-                                        {dueDate && (
-                                          <div className={`flex items-center gap-1 ${
-                                            isPastDue ? 'text-red-500' : 'text-muted-foreground'
-                                          }`}>
-                                            <Calendar className="h-3 w-3" />
-                                            <span>Due: {dueDate.toLocaleDateString()}</span>
-                                          </div>
-                                        )}
+                                        <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-3">
+                                          {note.session && (
+                                            <div className="flex items-center gap-1">
+                                              <MessageSquare className="h-3 w-3" />
+                                              <span>{note.session.topic || 'Coaching Session'}</span>
+                                            </div>
+                                          )}
+                                          
+                                          {dueDate && (
+                                            <div className={`flex items-center gap-1 ${
+                                              isPastDue ? 'text-red-500' : 'text-muted-foreground'
+                                            }`}>
+                                              <Calendar className="h-3 w-3" />
+                                              <span>Due: {dueDate.toLocaleDateString()}</span>
+                                            </div>
+                                          )}
+                                        </div>
                                       </div>
                                     </div>
                                   </div>
-                                </div>
+                                </Link>
                               );
                             })
                           }
@@ -679,39 +651,29 @@ export default function HomePage() {
                                 .sort((a: SessionNote, b: SessionNote) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
                                 .slice(0, 3) // Show only the 3 most recently completed action items
                                 .map((note: SessionNote) => (
-                                  <div 
-                                    key={note.id} 
-                                    className="flex justify-between items-center border border-green-100 p-3 rounded-lg bg-white hover:shadow-sm"
+                                  <Link
+                                    to={`/coaching/notes-and-actions?actionId=${note.id}`}
+                                    key={note.id}
                                   >
-                                    <div className="flex items-start gap-3">
-                                      <Checkbox 
-                                        id={`action-${note.id}`}
-                                        checked={true}
-                                        onCheckedChange={(checked) => {
-                                          toggleActionCompleteMutation.mutate({
-                                            id: note.id,
-                                            completed: !!checked
-                                          });
-                                        }}
-                                        className="mt-1 bg-green-500"
-                                      />
-                                      <div>
-                                        <label 
-                                          htmlFor={`action-${note.id}`}
-                                          className="font-medium line-through text-muted-foreground"
-                                        >
-                                          {note.content}
-                                        </label>
-                                        
-                                        {note.session && (
-                                          <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                                            <MessageSquare className="h-3 w-3" />
-                                            <span>{note.session.topic || 'Coaching Session'}</span>
+                                    <div 
+                                      className="flex justify-between items-center border border-green-100 p-3 rounded-lg bg-white hover:shadow-md transition-shadow cursor-pointer"
+                                    >
+                                      <div className="flex items-start gap-3">
+                                        <div>
+                                          <div className="font-medium line-through text-muted-foreground">
+                                            {note.content}
                                           </div>
-                                        )}
+                                          
+                                          {note.session && (
+                                            <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                                              <MessageSquare className="h-3 w-3" />
+                                              <span>{note.session.topic || 'Coaching Session'}</span>
+                                            </div>
+                                          )}
+                                        </div>
                                       </div>
                                     </div>
-                                  </div>
+                                  </Link>
                                 ))
                               }
                             </div>
