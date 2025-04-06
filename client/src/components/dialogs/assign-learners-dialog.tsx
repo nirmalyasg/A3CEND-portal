@@ -75,20 +75,27 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const assignedLearnerIds = existingAssignments?.map(a => a.learnerId) || [];
   console.log('Already assigned learner IDs:', assignedLearnerIds);
   
+  // Debug learners response from API
+  console.log('Raw learners data:', learners);
+
   // Filter out already assigned learners
   const availableLearners = learners ? learners.filter(learner => 
     !assignedLearnerIds.includes(learner.id)
   ) : [];
   
+  console.log('Already assigned IDs:', assignedLearnerIds);
   console.log('Available learners (not yet assigned):', availableLearners.length);
   
   // Debug information for availableLearners
-  console.log('Available learners data:', availableLearners.slice(0, 3).map(l => ({
-    id: l.id, 
-    username: l.username,
-    displayName: l.displayName,
-    userType: l.userType
-  })));
+  console.log('Available learners data:', availableLearners.slice(0, 3).map(l => {
+    console.log('Learner detail:', l);
+    return {
+      id: l.id, 
+      username: l.username,
+      displayName: l.displayName,
+      userType: l.userType
+    };
+  }));
   
   // Then apply search query filter
   const filteredLearners = availableLearners.filter(learner => {
