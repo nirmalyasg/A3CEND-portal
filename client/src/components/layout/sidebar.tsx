@@ -127,11 +127,7 @@ const navItems: NavItemType[] = [
     icon: Users,
     href: "/coaching",
   },
-  {
-    title: "My Profile",
-    icon: User,
-    href: "/user-profile",
-  }
+
 ];
 
 // Admin-only items that will be added to the navigation for admin users
