@@ -428,7 +428,13 @@ export class DatabaseStorage implements IStorage {
       return db
         .select()
         .from(users)
-        .where(eq(users.userType, userType));
+        .where(
+          and(
+            eq(users.userType, userType),
+            // Exclude admin users (specifically the default admin with username 'admin')
+            not(eq(users.username, 'admin'))
+          )
+        );
     } catch (error) {
       console.error(`Error fetching users with type '${userType}':`, error);
       throw error;
