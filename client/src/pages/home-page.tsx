@@ -754,7 +754,7 @@ export default function HomePage() {
                           You don't have any scheduled coaching sessions
                         </p>
                         <Button asChild variant="outline" size="sm">
-                          <Link to="/coaching/find-coach" className="flex items-center gap-2">
+                          <Link to="/coaching" className="flex items-center gap-2">
                             <UserIcon className="h-4 w-4" />
                             <span>Find a Coach</span>
                           </Link>
