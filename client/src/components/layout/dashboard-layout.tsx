@@ -347,17 +347,17 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
             className={cn(
               "w-full justify-between px-3 py-2 rounded-md transition-colors",
               isActive 
-                ? "text-[#FF8BA8] bg-white font-medium" 
-                : "text-gray-700 hover:text-[#FF8BA8] hover:bg-white"
+                ? "text-primary bg-white font-medium" 
+                : "text-gray-700 hover:text-primary hover:bg-white"
             )}
           >
             <div className="flex items-center gap-2.5">
-              <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
+              <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-500")} />
               <span className="text-sm">{item.label}</span>
             </div>
             {isOpen ? 
-              <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-400")} /> : 
-              <ChevronRight className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-400")} />
+              <ChevronDown className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-400")} /> : 
+              <ChevronRight className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-400")} />
             }
           </Button>
         </CollapsibleTrigger>
@@ -378,12 +378,12 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
         className={cn(
           "flex items-center gap-2.5 w-full text-left py-2 px-3 rounded-md transition-colors",
           isActive
-            ? "text-[#FF8BA8] bg-white font-medium"
-            : "text-gray-700 hover:text-[#FF8BA8] hover:bg-white",
+            ? "text-primary bg-white font-medium"
+            : "text-gray-700 hover:text-primary hover:bg-white",
           depth > 0 && "ml-3"
         )}
       >
-        <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
+        <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-500")} />
         <span className="text-sm">{item.label}</span>
       </button>
     );
@@ -396,12 +396,12 @@ const MenuLink = ({ item, depth = 0 }: { item: NavItem; depth?: number }) => {
       className={cn(
         "flex items-center gap-2.5 py-2 px-3 rounded-md transition-colors",
         isActive
-            ? "text-[#FF8BA8] bg-white font-medium"
-            : "text-gray-700 hover:text-[#FF8BA8] hover:bg-white",
+            ? "text-primary bg-white font-medium"
+            : "text-gray-700 hover:text-primary hover:bg-white",
         depth > 0 && "ml-3"
       )}
     >
-      <item.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-500")} />
+      <item.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-500")} />
       <span className="text-sm">{item.label}</span>
     </Link>
   );
@@ -423,15 +423,15 @@ const SectionButton = ({
       className={cn(
         "relative flex items-center gap-2 px-5 py-2 text-sm transition-all duration-200",
         isActive
-          ? "text-[#FF8BA8] font-medium"
-          : "text-gray-500 hover:text-[#FF8BA8]"
+          ? "text-primary font-medium"
+          : "text-gray-500 hover:text-primary"
       )}
       onClick={onClick}
     >
-      <section.icon className={cn("h-4 w-4", isActive ? "text-[#FF8BA8]" : "text-gray-400")} />
+      <section.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-400")} />
       <span>{section.label}</span>
       {isActive && (
-        <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#FF8BA8]" />
+        <span className="absolute inset-x-0 -bottom-px h-[2px] bg-primary" />
       )}
     </Button>
   );
@@ -450,7 +450,7 @@ const MobileNavigation = ({
       <div className="px-6 mb-8">
         <Link to="/" className="cursor-pointer" onClick={onClose}>
           <div className="p-2 rounded-md inline-block">
-            <img src="/a3cend-logo-horizontal.png" alt="A3CEND" className="h-9" />
+            <img src="/attached_assets/Logo horizontal.png" alt="A3CEND" className="h-9" />
           </div>
         </Link>
       </div>
@@ -459,10 +459,10 @@ const MobileNavigation = ({
           {navSections.map((section) => (
             <div key={section.id} className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2.5 mb-3">
-                <div className="p-2 rounded-full bg-[#FF8BA8]/10">
-                  <section.icon className="h-4 w-4 text-[#FF8BA8]" />
+                <div className="p-2 rounded-full bg-primary/10">
+                  <section.icon className="h-4 w-4 text-primary" />
                 </div>
-                <span className="bg-gradient-to-r from-[#FF8BA8] to-[#FFA3B5] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
                   {section.label}
                 </span>
               </h3>
@@ -589,7 +589,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-[#FF8BA8]/5 to-white">
+    <div className="min-h-screen bg-gradient-to-br from-white via-primary/5 to-white">
       {/* Top Header Bar - Only show if hideTopMenu is not true */}
       {!hideTopMenu && (
         <header className="h-20 sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100">
@@ -599,7 +599,7 @@ export default function DashboardLayout({
               {/* Mobile Navigation Menu */}
               <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
                 <SheetTrigger asChild className="lg:hidden">
-                  <Button variant="ghost" size="icon" className="mr-2 text-gray-500 hover:text-[#00A0B0] hover:bg-transparent">
+                  <Button variant="ghost" size="icon" className="mr-2 text-gray-500 hover:text-primary hover:bg-transparent">
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
@@ -673,7 +673,7 @@ export default function DashboardLayout({
                   <div className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-gray-50 transition-colors">
                     <Avatar className="h-9 w-9 ring-1 ring-gray-100">
                       <AvatarImage src={user.profileImage || undefined} />
-                      <AvatarFallback className="bg-gray-50 text-[#FF8BA8]">
+                      <AvatarFallback className="bg-gray-50 text-primary">
                         {user.displayName?.[0] || user.username[0]}
                       </AvatarFallback>
                     </Avatar>
@@ -710,7 +710,7 @@ export default function DashboardLayout({
       {/* Main Content Area with Sidebar and Content */}
       <div className={`flex max-w-[1400px] mx-auto ${hideTopMenu ? 'min-h-screen' : 'min-h-[calc(100vh-5rem)]'}`}>
         {/* Sidebar Navigation with Pink Color Scheme */}
-        <aside className="hidden lg:block w-64 border-r pt-10 bg-gradient-to-b from-white to-[#FF8BA8]/10">
+        <aside className="hidden lg:block w-64 border-r pt-10 bg-gradient-to-b from-white to-primary/10">
           {currentSection && (
             <div className="px-6 space-y-6">
               <ScrollArea className="h-[calc(100vh-100px)]">
@@ -725,7 +725,7 @@ export default function DashboardLayout({
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 p-8 bg-gradient-to-br from-white to-[#FF8BA8]/5 overflow-hidden">
+        <main className="flex-1 p-8 bg-gradient-to-br from-white to-primary/5 overflow-hidden">
           {children}
         </main>
       </div>

@@ -1,7 +1,7 @@
 {
-  "variant": "professional",
-  "primary": "hsl(183 75% 45%)",
-  "secondary": "hsl(223 40% 18%)",
+  "variant": "vibrant",
+  "primary": "hsl(210 100% 50%)",
+  "secondary": "hsl(216 65% 25%)",
   "appearance": "light",
-  "radius": 0.5
+  "radius": 0.6
 }
