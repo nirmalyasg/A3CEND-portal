@@ -28,7 +28,7 @@ export default function AuthPage() {
       password: "", 
       displayName: "", 
       email: "", 
-      userType: "learner",
+      userType: "learner" as 'learner' | 'coach' | 'admin',
       passwordChangeRequired: true
     },
   });
@@ -81,7 +81,7 @@ export default function AuthPage() {
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <img 
-              src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" 
+              src="https://a3cendkb.s3.eu-north-1.amazonaws.com/branding/a3cend-logo-horizontal.png" 
               alt="A3CEND Learning" 
               className="h-12 mx-auto mb-6"
             />
@@ -153,7 +153,14 @@ export default function AuthPage() {
 
                 <TabsContent value="register">
                   <Form {...registerForm}>
-                    <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-5">
+                    <form onSubmit={registerForm.handleSubmit((data) => {
+                        // Cast the userType to the expected literal type
+                        const formattedData = {
+                          ...data,
+                          userType: data.userType as 'learner' | 'coach' | 'admin'
+                        };
+                        handleRegister(formattedData);
+                      })} className="space-y-5">
                       <FormField
                         control={registerForm.control}
                         name="displayName"

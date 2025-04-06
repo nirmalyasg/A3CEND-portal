@@ -614,7 +614,7 @@ export default function DashboardLayout({
               {/* A3CEND Logo */}
               <Link to="/" className="flex items-center">
                 <div className="h-8 pl-1">
-                  <img src="/a3cend-logo-horizontal.png" alt="A3CEND" className="h-full" />
+                  <img src="https://a3cendkb.s3.eu-north-1.amazonaws.com/branding/a3cend-logo-horizontal.png" alt="A3CEND" className="h-full" />
                 </div>
               </Link>
             </div>
