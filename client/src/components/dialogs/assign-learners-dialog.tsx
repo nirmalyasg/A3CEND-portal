@@ -26,11 +26,13 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const { data: learners, isLoading: loadingLearners } = useQuery<User[]>({
     queryKey: ["/api/users", { userType: "learner" }],
     queryFn: async () => {
+      console.log("Fetching users with userType=learner");
       const response = await apiRequest("/api/users?userType=learner");
       if (!response.ok) {
         throw new Error("Failed to fetch learners");
       }
       const data = await response.json();
+      console.log("Fetched learners:", data.data);
       return data.data || [];
     },
     enabled: open // Only fetch when dialog is open

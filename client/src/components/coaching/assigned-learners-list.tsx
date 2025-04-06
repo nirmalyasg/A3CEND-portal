@@ -33,7 +33,15 @@ export default function AssignedLearnersList({ coachId }: AssignedLearnersListPr
 
   // Get detailed info for each assigned learner
   const { data: learners, isLoading: loadingLearners } = useQuery<User[]>({
-    queryKey: ["/api/users", { role: "learner" }],
+    queryKey: ["/api/users", { userType: "learner" }],
+    queryFn: async () => {
+      const response = await apiRequest("/api/users?userType=learner");
+      if (!response.ok) {
+        throw new Error("Failed to fetch learners");
+      }
+      const data = await response.json();
+      return data.data || [];
+    },
     enabled: assignments && assignments.length > 0
   });
 

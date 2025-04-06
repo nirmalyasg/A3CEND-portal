@@ -2222,15 +2222,20 @@ export function registerRoutes(app: Express): Server {
 
       // Get userType from query params
       const userType = req.query.userType as string;
+      console.log(`Received request for users with userType: ${userType || 'none'}`);
       
       // Get users from storage
       let users;
       if (userType) {
         // Filter by userType if provided
+        console.log(`Fetching users with type: ${userType}`);
         users = await storage.getUsersByType(userType);
+        console.log(`Found ${users.length} users with type ${userType}`);
       } else {
         // Otherwise get all users
+        console.log('Fetching all users (no type filter)');
         users = await storage.getAllUsers();
+        console.log(`Found ${users.length} total users`);
       }
 
       return res.json({ 
