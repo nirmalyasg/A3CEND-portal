@@ -1465,7 +1465,7 @@ export default function CoachDashboard() {
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
                                 // Navigate to action-details page instead of showing dialog
-                                navigate(`/coaching/action-details/${action.id}`);
+                                navigate(`/coaching/actions/${action.id}`);
                               }}
                             >
                               <CardHeader className="pb-2">
@@ -1546,7 +1546,7 @@ export default function CoachDashboard() {
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         // Navigate to action-details page with edit mode
-                                        navigate(`/coaching/action-details/${action.id}?edit=true`);
+                                        navigate(`/coaching/actions/${action.id}?edit=true`);
                                       }}
                                     >
                                       <PencilIcon className="h-4 w-4 mr-1" />
@@ -1572,7 +1572,7 @@ export default function CoachDashboard() {
                               className="border-l-4 border-l-green-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
                                 // Navigate to action-details page instead of showing dialog
-                                navigate(`/coaching/action-details/${action.id}`);
+                                navigate(`/coaching/actions/${action.id}`);
                               }}
                             >
                               <CardHeader className="pb-2">
@@ -1644,7 +1644,7 @@ export default function CoachDashboard() {
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         // Navigate to action-details page with edit mode
-                                        navigate(`/coaching/action-details/${action.id}?edit=true`);
+                                        navigate(`/coaching/actions/${action.id}?edit=true`);
                                       }}
                                     >
                                       <PencilIcon className="h-4 w-4 mr-1" />
