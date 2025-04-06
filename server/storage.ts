@@ -425,14 +425,18 @@ export class DatabaseStorage implements IStorage {
   
   async getUsersByType(userType: string): Promise<User[]> {
     try {
+      console.log(`Filtering users with type '${userType}'`);
       return db
         .select()
         .from(users)
         .where(
           and(
             eq(users.userType, userType),
-            // Exclude admin users (specifically the default admin with username 'admin')
-            not(eq(users.username, 'admin'))
+            // Exclude admin users (all users with isAdmin=true and admin username)
+            and(
+              eq(users.isAdmin, false),
+              not(eq(users.username, 'admin'))
+            )
           )
         );
     } catch (error) {

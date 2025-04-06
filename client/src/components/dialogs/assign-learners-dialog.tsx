@@ -61,8 +61,37 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     }
   }, [existingAssignments]);
 
-  // Filter learners based on search query
-  const filteredLearners = learners?.filter(learner => {
+  // Get IDs of already assigned learners
+  const assignedLearnerIds = existingAssignments?.map(a => a.learnerId) || [];
+  console.log('Already assigned learner IDs:', assignedLearnerIds);
+  
+  // Filter learners based on search query and exclude already assigned learners
+  const availableLearners = learners?.filter(learner => {
+    // Skip users with userType !== 'learner' (extra validation)
+    if (learner.userType !== 'learner') {
+      console.log(`Excluding user ${learner.username} with type ${learner.userType}`);
+      return false;
+    }
+    
+    // Skip admin users
+    if (learner.isAdmin) {
+      console.log(`Excluding admin user ${learner.username}`);
+      return false;
+    }
+    
+    // Skip already assigned learners
+    if (assignedLearnerIds.includes(learner.id)) {
+      console.log(`Excluding already assigned learner ${learner.username}`);
+      return false;
+    }
+    
+    return true;
+  });
+  
+  console.log('Available learners after filtering:', availableLearners?.length);
+  
+  // Then apply search query filter
+  const filteredLearners = availableLearners?.filter(learner => {
     if (!searchQuery) return true;
     
     const query = searchQuery.toLowerCase();
@@ -75,8 +104,12 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
 
   // Add all available learners
   const addAllLearners = () => {
-    if (!learners) return;
-    setSelectedLearners(learners.map(learner => learner.id));
+    if (!availableLearners) return;
+    setSelectedLearners(prev => {
+      const availableIds = availableLearners.map(learner => learner.id);
+      // Combine current selected with all available
+      return [...new Set([...prev, ...availableIds])];
+    });
   };
   
   // Clear all selected learners
@@ -200,9 +233,9 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
                 variant="outline" 
                 size="sm" 
                 onClick={addAllLearners} 
-                disabled={!learners || learners.length === 0 || learners.length === selectedLearners.length}
+                disabled={!availableLearners || availableLearners.length === 0}
               >
-                Add All
+                Add All Available
               </Button>
               <Button 
                 variant="outline" 
