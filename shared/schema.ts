@@ -787,6 +787,7 @@ export const coachLearnerAssignments = pgTable("coach_learner_assignments", {
   assignedById: integer("assigned_by_id").notNull(), // Admin who made the assignment
   status: text("status").default('active').$type<'active' | 'inactive'>(),
   notes: text("notes"),
+  updatedAt: timestamp("updated_at"),
 });
 
 // Update the HRMS Profile type and schema
@@ -1710,6 +1711,7 @@ export const insertCoachLearnerAssignmentSchema = createInsertSchema(coachLearne
   assignedById: z.number(),
   status: z.enum(['active', 'inactive']).default('active'),
   notes: z.string().optional(),
+  updatedAt: z.date().optional(),
 });
 
 export const insertCohortCoachSchema = z.object({

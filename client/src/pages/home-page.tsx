@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Skeleton } from "@/components/ui/skeleton";
+import MyAssignedCoaches from "@/components/coaching/my-assigned-coaches";
 
 const LoadingSkeleton = () => (
   <div className="space-y-4">
@@ -497,6 +498,9 @@ export default function HomePage() {
             </Link>
           </Button>
         </div>
+
+        {/* My Assigned Coaches Section */}
+        <MyAssignedCoaches />
 
         <div className="grid gap-6 md:grid-cols-1">
           {/* Combined Dashboard - Activities and Actions */}
