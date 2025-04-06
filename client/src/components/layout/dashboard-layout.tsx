@@ -618,10 +618,7 @@ export default function DashboardLayout({
 
             {/* Center - Logo and Main Navigation Tabs */}
             <nav className="hidden md:flex items-center absolute left-1/2 transform -translate-x-1/2">
-              {/* A3CEND Logo in center */}
-              <div className="px-4 flex items-center mr-4">
-                <Logo height={40} />
-              </div>
+              {/* A3CEND Text */}
               
               {/* Dashboard button always first and guaranteed to be visible */}
               <SectionButton
@@ -668,10 +665,16 @@ export default function DashboardLayout({
               ))}
             </nav>
 
-            {/* Right side - User Profile and Logout */}
-            {user && (
-              <div className="flex items-center">
-                <div className="flex flex-col">
+            {/* Right side - A3CEND PORTAL text, User Profile and Logout */}
+            <div className="flex items-center">
+              {/* A3CEND PORTAL Text */}
+              <div className="mr-6">
+                <span className="text-xl font-bold text-white">A3CEND PORTAL</span>
+              </div>
+              
+              {/* User profile and logout if user is logged in */}
+              {user && (
+                <div className="flex items-center">
                   <div className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-primary-dark transition-colors">
                     <Avatar className="h-9 w-9 ring-1 ring-white/20">
                       <AvatarImage src={user.profileImage || undefined} />
@@ -703,8 +706,8 @@ export default function DashboardLayout({
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </header>
       )}
