@@ -53,6 +53,7 @@ export interface IStorage {
   createUser(user: Omit<User, "id">): Promise<User>;
   updateUser(id: number, data: Partial<User>): Promise<User>;
   getAllUsers(): Promise<User[]>;
+  getUsersByType(userType: string): Promise<User[]>;
 
   // Courses and modules
   createCourse(course: Omit<Course, "id">): Promise<Course>;
