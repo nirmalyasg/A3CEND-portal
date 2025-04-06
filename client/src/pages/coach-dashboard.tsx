@@ -141,10 +141,17 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
         { 
           to: "#", 
           onClick: () => setTabFn('dashboard'), 
-          label: "Dashboard", 
+          label: "Coach Dashboard", 
           icon: Home,
           active: activeTab === 'dashboard'
         },
+      ]
+    },
+    {
+      id: "profile",
+      label: "Profile",
+      icon: UserIcon,
+      items: [
         { 
           to: "#", 
           onClick: () => setTabFn('profile'), 
@@ -166,13 +173,27 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
           icon: CalendarIcon,
           active: activeTab === 'sessions'
         },
+      ]
+    },
+    {
+      id: "notes",
+      label: "Notes & Actions",
+      icon: ClipboardListIcon,
+      items: [
         { 
           to: "#", 
           onClick: () => setTabFn('notes'), 
-          label: "Notes & Actions", 
+          label: "Session Notes", 
           icon: ClipboardListIcon,
           active: activeTab === 'notes'
         },
+      ]
+    },
+    {
+      id: "availability",
+      label: "Availability",
+      icon: Clock,
+      items: [
         { 
           to: "#", 
           onClick: () => setTabFn('availability'), 
@@ -1724,75 +1745,56 @@ export default function CoachDashboard() {
         {/* Top navigation menu */}
         <div className="mb-6">
           <div className="border-b flex">
-            <div className="relative group">
-              <button 
-                onClick={() => handleTopMenuClick('dashboard')}
-                className={`px-4 py-2 font-medium text-sm transition-colors relative ${
-                  (activeTab === 'dashboard' || activeTab === 'profile')
-                    ? 'text-primary border-b-2 border-primary' 
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Dashboard
-              </button>
-              <div className="absolute left-0 mt-2 w-48 bg-background rounded-md shadow-lg py-1 z-10 hidden group-hover:block">
-                <button
-                  onClick={() => handleTopMenuClick('dashboard')}
-                  className={`block px-4 py-2 text-sm w-full text-left ${
-                    activeTab === 'dashboard' ? 'bg-muted text-primary' : 'hover:bg-muted'
-                  }`}
-                >
-                  Dashboard
-                </button>
-                <button
-                  onClick={() => handleTopMenuClick('profile')}
-                  className={`block px-4 py-2 text-sm w-full text-left ${
-                    activeTab === 'profile' ? 'bg-muted text-primary' : 'hover:bg-muted'
-                  }`}
-                >
-                  My Profile
-                </button>
-              </div>
-            </div>
-            
-            <div className="relative group">
-              <button 
-                onClick={() => handleTopMenuClick('sessions')}
-                className={`px-4 py-2 font-medium text-sm transition-colors relative ${
-                  (activeTab === 'sessions' || activeTab === 'notes' || activeTab === 'availability')
-                    ? 'text-primary border-b-2 border-primary' 
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Sessions
-              </button>
-              <div className="absolute left-0 mt-2 w-48 bg-background rounded-md shadow-lg py-1 z-10 hidden group-hover:block">
-                <button
-                  onClick={() => handleTopMenuClick('sessions')}
-                  className={`block px-4 py-2 text-sm w-full text-left ${
-                    activeTab === 'sessions' ? 'bg-muted text-primary' : 'hover:bg-muted'
-                  }`}
-                >
-                  Upcoming Sessions
-                </button>
-                <button
-                  onClick={() => handleTopMenuClick('notes')}
-                  className={`block px-4 py-2 text-sm w-full text-left ${
-                    activeTab === 'notes' ? 'bg-muted text-primary' : 'hover:bg-muted'
-                  }`}
-                >
-                  Notes & Actions
-                </button>
-                <button
-                  onClick={() => handleTopMenuClick('availability')}
-                  className={`block px-4 py-2 text-sm w-full text-left ${
-                    activeTab === 'availability' ? 'bg-muted text-primary' : 'hover:bg-muted'
-                  }`}
-                >
-                  Manage Availability
-                </button>
-              </div>
-            </div>
+            <button 
+              onClick={() => handleTopMenuClick('dashboard')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'dashboard' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Dashboard
+            </button>
+            <button 
+              onClick={() => handleTopMenuClick('profile')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'profile' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Profile
+            </button>
+            <button 
+              onClick={() => handleTopMenuClick('sessions')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'sessions' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Sessions
+            </button>
+            <button 
+              onClick={() => handleTopMenuClick('notes')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'notes' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Notes & Actions
+            </button>
+            <button 
+              onClick={() => handleTopMenuClick('availability')}
+              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
+                activeTab === 'availability' 
+                  ? 'text-primary border-b-2 border-primary' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Availability
+            </button>
           </div>
         </div>
         
