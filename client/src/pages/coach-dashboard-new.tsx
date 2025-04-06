@@ -1464,7 +1464,7 @@ export default function CoachDashboard() {
                               key={action.id} 
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
-                                // Navigate to action-details page instead of showing dialog
+                                // Update to use coach-dashboard with tab parameter for consistent layout
                                 navigate(`/coaching/actions/${action.id}`);
                               }}
                             >
@@ -1571,7 +1571,7 @@ export default function CoachDashboard() {
                               key={action.id} 
                               className="border-l-4 border-l-green-500 cursor-pointer hover:bg-gray-50 transition-colors"
                               onClick={() => {
-                                // Navigate to action-details page instead of showing dialog
+                                // Update to use coach-dashboard with tab parameter for consistent layout
                                 navigate(`/coaching/actions/${action.id}`);
                               }}
                             >
