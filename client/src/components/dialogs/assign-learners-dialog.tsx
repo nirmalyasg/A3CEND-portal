@@ -32,15 +32,10 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
         throw new Error("Failed to fetch learners");
       }
       const data = await response.json();
-      // Detailed logging to debug the issue
-      console.log("==== DEBUG: API RESPONSE ====");
-      console.log("Raw API response:", data);
-      console.log("Learners array:", data.data);
-      console.log("Number of learners returned:", data.data?.length || 0);
       
       // Log each learner's details
-      if (data.data && data.data.length > 0) {
-        console.log("First 3 learners details:");
+      if (data.success && data.data && data.data.length > 0) {
+        console.log(`Found ${data.data.length} learners from API`);
         data.data.slice(0, 3).forEach((learner: any, index: number) => {
           console.log(`Learner ${index+1}:`, {
             id: learner.id,
@@ -50,11 +45,14 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           });
         });
       } else {
-        console.log("No learners returned from API!");
+        console.log("No learners returned from API or API error!");
       }
-      console.log("==== END DEBUG ====");
       
-      return data.data || [];
+      // Make sure we're returning User objects
+      const learners = data.data || [];
+      
+      // Filter out any users that aren't actually learners - this provides an extra safety check
+      return learners.filter((user: User) => user.userType === 'learner');
     },
     enabled: open // Only fetch when dialog is open
   });
