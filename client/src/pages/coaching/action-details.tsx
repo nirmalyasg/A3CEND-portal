@@ -8,21 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/use-auth";
-import { format } from "date-fns";
-import CourseBrowser from "@/components/CourseBrowser";
-import { getEmbedUrl, isVideoUrl } from "@/lib/video-utils";
-
-// Define the resource type for CourseBrowser component
-interface CourseResource {
-  id: number;
-  title: string;
-  url: string;
-  courseId: number;
-  courseName: string;
-}
 import { 
   FileEdit, 
   Clock, 
@@ -45,8 +30,26 @@ import {
   File,
   ChevronDown,
   ChevronUp,
-  FilePlus
+  FilePlus,
+  Home,
+  UserIcon,
+  ClipboardListIcon
 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { format } from "date-fns";
+import CourseBrowser from "@/components/CourseBrowser";
+import { getEmbedUrl, isVideoUrl } from "@/lib/video-utils";
+
+// Define the resource type for CourseBrowser component
+interface CourseResource {
+  id: number;
+  title: string;
+  url: string;
+  courseId: number;
+  courseName: string;
+}
 
 // Helper function to get initials from a name
 const getInitials = (name: string): string => {
@@ -96,6 +99,263 @@ function extractYouTubeUrl(content: string): string | null {
   const youtubeUrlRegex = /https?:\/\/(www\.)?youtu(be\.com\/watch\?v=|\.be\/)([\w\-_]*)(&(amp;)?[\w?=]*)?/i;
   const match = content.match(youtubeUrlRegex);
   return match ? match[0] : null;
+}
+
+// Navigation sections for coach dashboard 
+const createCoachNavSections = (setTabFn: (tab: string) => void) => [
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: Home,
+    items: [
+      { to: "/coach-dashboard", label: "Coach Dashboard", icon: Home },
+    ]
+  },
+  {
+    id: "profile",
+    label: "Profile",
+    icon: UserIcon,
+    items: [
+      { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: UserIcon },
+    ]
+  },
+  {
+    id: "sessions",
+    label: "Sessions",
+    icon: CalendarDays,
+    items: [
+      { to: "/coach-dashboard?tab=sessions", label: "Upcoming Sessions", icon: CalendarDays },
+    ]
+  },
+  {
+    id: "notes",
+    label: "Notes & Actions",
+    icon: ClipboardListIcon,
+    items: [
+      { to: "/coaching/notes-and-actions", label: "Session Notes", icon: ClipboardListIcon },
+    ]
+  },
+  {
+    id: "availability",
+    label: "Availability",
+    icon: Calendar,
+    items: [
+      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: Calendar },
+    ]
+  },
+];
+
+interface ResourceSummary {
+  isCourseContent: boolean;
+  summary: string | null;
+  title: string | null;
+  contentType: string | null;
+  courseId?: number;
+}
+
+interface ResourceLinkSectionProps {
+  resourceLink: string;
+}
+
+function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
+  const [expanded, setExpanded] = useState(false);
+  
+  // Fetch resource summary data
+  const { data: resourceSummary, isLoading: loadingResource } = useQuery<ResourceSummary>({
+    queryKey: [`/api/resources/summary?url=${encodeURIComponent(resourceLink)}`],
+    enabled: !!resourceLink,
+  });
+
+  // Check if it's a YouTube URL
+  const isYouTubeUrl = resourceLink && resourceLink.includes('youtu');
+  
+  if (loadingResource) {
+    return (
+      <div className="mb-6">
+        <h3 className="text-md font-semibold mb-3 flex items-center">
+          <FileSymlink className="h-4 w-4 mr-2" />
+          Resource
+        </h3>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="bg-blue-100 p-2 rounded-full">
+                <Loader2 className="h-5 w-5 text-blue-600 animate-spin" />
+              </div>
+              <div>
+                <div className="h-4 w-32 bg-gray-200 rounded animate-pulse"></div>
+                <div className="h-3 w-20 bg-gray-200 rounded animate-pulse mt-1"></div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!resourceSummary || (!isYouTubeUrl && !resourceSummary.isCourseContent)) {
+    // Basic fallback for direct URL (not course content or YouTube)
+    return (
+      <div className="mb-6">
+        <h3 className="text-md font-semibold mb-3 flex items-center">
+          <FileSymlink className="h-4 w-4 mr-2" />
+          Resource Link
+        </h3>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-100 p-2 rounded-full">
+                  <ExternalLink className="h-5 w-5 text-blue-600" />
+                </div>
+                <div>
+                  <div className="font-medium truncate max-w-xs">{resourceLink}</div>
+                  <div className="text-xs text-muted-foreground">
+                    External resource
+                  </div>
+                </div>
+              </div>
+              <a 
+                href={resourceLink} 
+                target="_blank" 
+                rel="noopener noreferrer"
+              >
+                <Button variant="outline" size="sm">
+                  <ExternalLink className="h-4 w-4 mr-1.5" />
+                  Open Link
+                </Button>
+              </a>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // YouTube video handling
+  if (isYouTubeUrl) {
+    return (
+      <div className="mb-6">
+        <h3 className="text-md font-semibold mb-3 flex items-center">
+          <Video className="h-4 w-4 mr-2 text-red-600" />
+          Video Resource
+        </h3>
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="bg-red-100 p-2 rounded-full">
+                  <Video className="h-5 w-5 text-red-600" />
+                </div>
+                <div>
+                  <div className="font-medium truncate max-w-xs">{resourceLink}</div>
+                  <div className="text-xs text-muted-foreground">
+                    YouTube video resource
+                  </div>
+                </div>
+              </div>
+              <a 
+                href={resourceLink} 
+                target="_blank" 
+                rel="noopener noreferrer"
+              >
+                <Button variant="outline" size="sm">
+                  <ExternalLink className="h-4 w-4 mr-1.5" />
+                  Open Video
+                </Button>
+              </a>
+            </div>
+            <div className="relative w-full pb-[56.25%] overflow-hidden rounded-md">
+              <iframe 
+                src={getEmbedUrl(resourceLink)}
+                className="absolute top-0 left-0 w-full h-full"
+                frameBorder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                allowFullScreen
+                title="Embedded video"
+              ></iframe>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Course content resource
+  return (
+    <div className="mb-6">
+      <h3 className="text-md font-semibold mb-3 flex items-center">
+        {resourceSummary.contentType === 'video' ? (
+          <Video className="h-4 w-4 mr-2 text-blue-600" />
+        ) : (
+          <FileType className="h-4 w-4 mr-2 text-blue-600" />
+        )}
+        Learning Resource
+      </h3>
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-3">
+              <div className={resourceSummary.contentType === 'video' ? 
+                "bg-red-100 p-2 rounded-full" : 
+                "bg-blue-100 p-2 rounded-full"
+              }>
+                {resourceSummary.contentType === 'video' ? (
+                  <Video className="h-5 w-5 text-red-600" />
+                ) : (
+                  <File className="h-5 w-5 text-blue-600" />
+                )}
+              </div>
+              <div>
+                <div className="font-medium">{resourceSummary.title || "Learning Resource"}</div>
+                <div className="text-xs text-muted-foreground">
+                  {resourceSummary.contentType === 'video' ? "Video resource" : "Course material"}
+                  {resourceSummary.courseId && ` from Course #${resourceSummary.courseId}`}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <a 
+                href={resourceLink} 
+                target="_blank" 
+                rel="noopener noreferrer"
+              >
+                <Button variant="outline" size="sm">
+                  <ExternalLink className="h-4 w-4 mr-1.5" />
+                  View Resource
+                </Button>
+              </a>
+            </div>
+          </div>
+          
+          {resourceSummary.summary && (
+            <div className="mt-4">
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-sm font-medium">Summary</div>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-6 px-1" 
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  {expanded ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+              {expanded && (
+                <div className="text-sm mt-1 bg-slate-50 p-3 rounded-md">
+                  {resourceSummary.summary}
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 export default function ActionDetailsPage() {
@@ -206,10 +466,20 @@ export default function ActionDetailsPage() {
     navigate('/coaching/notes-and-actions');
   };
 
+  // Function to set the active tab (used for coach navigation)
+  const setActiveTab = (tab: string) => {
+    // This function would be used in a complete coach dashboard implementation
+    // For action details page, we just need the navigation structure
+    console.log("Setting active tab to:", tab);
+  };
+
+  // Create coach navigation sections to match coach dashboard
+  const coachNavSections = createCoachNavSections(setActiveTab);
+
   // If no action is found, show not found message
   if (!loadingAllNotes && !action) {
     return (
-      <DashboardLayout>
+      <DashboardLayout navSections={coachNavSections}>
         <div className="container mx-auto py-6">
           <Button variant="ghost" onClick={handleBack} className="mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -232,7 +502,7 @@ export default function ActionDetailsPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout navSections={coachNavSections}>
       <div className="container mx-auto py-6">
         <Button variant="ghost" onClick={handleBack} className="mb-4">
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -324,8 +594,6 @@ export default function ActionDetailsPage() {
                             </CardContent>
                           </Card>
                         )}
-                        
-                        {/* Start and End Date removed */}
                       </div>
                     </div>
                     
@@ -505,15 +773,16 @@ export default function ActionDetailsPage() {
                                   onClick={() => {
                                     if (!additionalContent.trim()) {
                                       toast({
-                                        title: "Empty content",
-                                        description: "Please enter some content to add",
-                                        variant: "destructive"
+                                        title: "Required field",
+                                        description: "Please add some content before submitting.",
+                                        variant: "destructive",
                                       });
                                       return;
                                     }
+                                    
                                     addContentMutation.mutate({
                                       id: action.id,
-                                      additionalContent: `\n\n[Additional resources from coach (${format(new Date(), 'MMM d, yyyy')})]\n${additionalContent}`
+                                      additionalContent: additionalContent.trim()
                                     });
                                   }}
                                   disabled={addContentMutation.isPending}
@@ -524,7 +793,10 @@ export default function ActionDetailsPage() {
                                       Saving...
                                     </>
                                   ) : (
-                                    "Save Resources"
+                                    <>
+                                      <Check className="h-4 w-4 mr-2" />
+                                      Save
+                                    </>
                                   )}
                                 </Button>
                               </div>
@@ -533,257 +805,22 @@ export default function ActionDetailsPage() {
                         ) : (
                           <Button 
                             className="w-full flex items-center justify-center"
-                            variant="default"
+                            variant="outline"
                             onClick={() => setShowAddContentForm(true)}
                           >
                             <FilePlus className="h-4 w-4 mr-2" />
-                            Add Resources & Guidance
+                            Add Resources
                           </Button>
                         )}
                       </>
                     )}
-                    
-                    <Link to={`/coaching/sessions/${action.sessionId}`} className="w-full block">
-                      <Button variant="outline" className="w-full flex items-center justify-center">
-                        <Video className="h-4 w-4 mr-2" />
-                        View Related Session
-                      </Button>
-                    </Link>
-                    
-                    <Button variant="ghost" className="w-full flex items-center justify-center" onClick={handleBack}>
-                      <ArrowLeft className="h-4 w-4 mr-2" />
-                      Back to Notes & Actions
-                    </Button>
-                  </CardContent>
-                </Card>
-                
-                {/* Status Card */}
-                <Card className="mt-4">
-                  <CardHeader>
-                    <CardTitle>Status</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-full ${
-                        action.actionCompleted 
-                          ? "bg-green-100"
-                          : "bg-blue-100"
-                      }`}>
-                        {action.actionCompleted ? (
-                          <CheckCircle2 className="h-5 w-5 text-green-600" />
-                        ) : (
-                          <CircleDashed className="h-5 w-5 text-blue-600" />
-                        )}
-                      </div>
-                      <div>
-                        <div className="font-medium">
-                          {action.actionCompleted ? "Completed" : "In Progress"}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {action.actionCompleted 
-                            ? "This action has been marked as completed" 
-                            : "This action is pending completion"}
-                        </div>
-                      </div>
-                    </div>
                   </CardContent>
                 </Card>
               </div>
             </div>
           </div>
-        ) : null }
+        ) : null}
       </div>
     </DashboardLayout>
-  );
-}
-
-// ResourceLinkSection component - Displays resource link with summary if available
-interface ResourceSummary {
-  isCourseContent: boolean;
-  summary: string | null;
-  title: string | null;
-  contentType: string | null;
-  courseId?: number;
-}
-
-interface ResourceLinkSectionProps {
-  resourceLink: string;
-}
-
-function ResourceLinkSection({ resourceLink }: ResourceLinkSectionProps) {
-  const [summary, setSummary] = useState<ResourceSummary | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [showFullSummary, setShowFullSummary] = useState(false);
-  
-  // Check if the resource link is a video URL
-  const isVideo = isVideoUrl(resourceLink);
-  const embedUrl = isVideo ? getEmbedUrl(resourceLink) : '';
-  
-  // Debug logs to see what's happening with video detection
-  console.log("ResourceLink:", resourceLink);
-  console.log("Is Video URL:", isVideo);
-  console.log("Embed URL:", embedUrl);
-
-  useEffect(() => {
-    // Check if the resource link is pointing to a course content
-    const fetchSummary = async () => {
-      try {
-        setLoading(true);
-        const apiUrl = `/api/resource-summary?url=${encodeURIComponent(resourceLink)}`;
-        
-        const response = await fetch(apiUrl);
-        const data = await response.json();
-        
-        if (data.success) {
-          setSummary(data.data);
-        }
-      } catch (error) {
-        console.error("Error fetching resource summary:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (resourceLink) {
-      fetchSummary();
-    }
-  }, [resourceLink]);
-
-  // Function to render the appropriate file icon based on content type
-  const getContentTypeIcon = (contentType: string | null) => {
-    if (!contentType) return <File className="h-5 w-5 text-blue-600" />;
-    
-    if (contentType.includes('pdf')) {
-      return <FileText className="h-5 w-5 text-red-600" />;
-    } else if (contentType.includes('video')) {
-      return <Video className="h-5 w-5 text-blue-600" />;
-    } else if (contentType.includes('document')) {
-      return <FileText className="h-5 w-5 text-blue-600" />;
-    }
-    
-    return <File className="h-5 w-5 text-blue-600" />;
-  };
-  
-  // Function to truncate the summary text
-  const getTruncatedSummary = (text: string, maxLines = 3) => {
-    const lines = text.split('\n');
-    const firstFewLines = lines.slice(0, maxLines).join('\n');
-    const hasMoreLines = lines.length > maxLines;
-    
-    return { truncatedText: firstFewLines, hasMore: hasMoreLines };
-  };
-  
-  // Process summary text if available
-  const processedSummary = summary?.summary 
-    ? getTruncatedSummary(summary.summary)
-    : null;
-
-  return (
-    <div className="mb-6">
-      <h3 className="text-md font-semibold mb-3 flex items-center">
-        <FileSymlink className="h-4 w-4 mr-2" />
-        Resource Library
-      </h3>
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="bg-blue-100 p-2 rounded-full">
-                {isVideo ? (
-                  <Video className="h-5 w-5 text-blue-600" />
-                ) : (
-                  <ExternalLink className="h-5 w-5 text-blue-600" />
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-medium truncate">{resourceLink}</div>
-                <div className="text-xs text-muted-foreground">
-                  {loading ? 'Loading resource information...' : 
-                   summary?.isCourseContent ? 'Course content resource' : 
-                   isVideo ? 'Video resource' : 'External resource link'}
-                </div>
-              </div>
-            </div>
-            <a 
-              href={resourceLink} 
-              target="_blank" 
-              rel="noopener noreferrer"
-            >
-              <Button variant="outline" size="sm">
-                <ExternalLink className="h-4 w-4 mr-1.5" />
-                Open Resource
-              </Button>
-            </a>
-          </div>
-
-          {/* Video embed if it's a video URL */}
-          {isVideo && (
-            <div className="mt-4">
-              <div className="relative w-full pb-[56.25%] overflow-hidden rounded-md">
-                <iframe 
-                  src={embedUrl}
-                  className="absolute top-0 left-0 w-full h-full"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                  allowFullScreen
-                  title="Embedded video"
-                ></iframe>
-              </div>
-            </div>
-          )}
-
-          {/* Summary section for course content */}
-          {loading ? (
-            <div className="mt-4 flex items-center justify-center p-4 bg-slate-50 rounded-md">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground mr-2" />
-              <span className="text-sm text-muted-foreground">Loading resource summary...</span>
-            </div>
-          ) : summary?.isCourseContent && (
-            <div className="mt-4 bg-slate-50 p-4 rounded-md">
-              {summary.title && (
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="p-1.5 bg-white rounded">
-                    {getContentTypeIcon(summary.contentType)}
-                  </div>
-                  <h4 className="font-medium">{summary.title}</h4>
-                </div>
-              )}
-              
-              {summary.summary ? (
-                <div className="text-sm mt-2 text-muted-foreground">
-                  <p>
-                    {showFullSummary ? summary.summary : processedSummary?.truncatedText}
-                  </p>
-                  
-                  {/* Show toggle button if there's more content */}
-                  {processedSummary?.hasMore && (
-                    <Button 
-                      variant="link" 
-                      size="sm" 
-                      className="p-0 mt-1 text-blue-600 h-auto font-medium"
-                      onClick={() => setShowFullSummary(!showFullSummary)}
-                    >
-                      {showFullSummary ? (
-                        <span className="flex items-center">
-                          Show less <ChevronUp className="h-4 w-4 ml-1" />
-                        </span>
-                      ) : (
-                        <span className="flex items-center">
-                          Show more <ChevronDown className="h-4 w-4 ml-1" />
-                        </span>
-                      )}
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <div className="text-sm mt-2 text-muted-foreground">
-                  <p>No summary available for this resource.</p>
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
   );
 }
