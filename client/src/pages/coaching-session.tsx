@@ -17,6 +17,7 @@ import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import DashboardLayout from "@/components/layout/dashboard-layout";
+import { getInitials } from "@/lib/utils";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
@@ -40,14 +41,7 @@ import StructuredSessionNotesForm from "@/components/StructuredSessionNotesForm"
 import StructuredSessionNotesList from "@/components/StructuredSessionNotesList";
 import CourseBrowser from "@/components/CourseBrowser";
 
-// Utility function to get the initials from a name
-const getInitials = (name: string): string => {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
-};
+// Using getInitials from @/lib/utils
 
 // Component for the session notes panel
 interface SessionNotesPanelProps {
@@ -788,8 +782,7 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout 
-      initialActiveSection="coaching" 
-      hideTopMenu={session?.meetingType === 'jitsi' || session?.meetingType === 'teams'}>
+      initialActiveSection="coaching">
       <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col bg-muted/5">
         {/* Header with session info */}
         <div className="flex items-center justify-between p-4 bg-white border-b shadow-sm">
