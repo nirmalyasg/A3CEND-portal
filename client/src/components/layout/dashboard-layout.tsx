@@ -76,6 +76,7 @@ interface NavSection {
   label: string;
   icon: any;
   adminOnly?: boolean;
+  coach?: boolean;  // Add property for coach-only sections
   items: NavItem[];
 }
 
@@ -83,13 +84,14 @@ const getNavigationConfig = (user: any): NavSection[] => {
   const isAdmin = user?.isAdmin || false;
   // Define all possible navigation sections
   
-  // Dashboard section - Home dashboard
+  // Dashboard section - Home dashboard and Profile
   const dashboardSection: NavSection = {
     id: "dashboard",
     label: "Dashboard",
     icon: Home,
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
+      { to: "/user-profile", label: "Profile", icon: User },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
@@ -145,6 +147,20 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   });
   
+  // Sessions section for coaches - includes availability and notes
+  const sessionsSection: NavSection = {
+    id: "sessions",
+    label: "Sessions",
+    icon: Calendar,
+    coach: true,
+    items: [
+      { to: "/coach-dashboard?tab=sessions", label: "Upcoming Sessions", icon: Calendar, coach: true },
+      { to: "/coach-dashboard?tab=notes", label: "Notes & Actions", icon: CheckSquare, coach: true },
+      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: CalendarDays, coach: true },
+      { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
+    ]
+  };
+
   // Coaching section for all users with different options based on role
   const coachingSection: NavSection = {
     id: "coaching",
@@ -154,12 +170,8 @@ const getNavigationConfig = (user: any): NavSection[] => {
       // Items for all users
       { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
       { to: "/coaching", label: "Find Coaches", icon: Users2 },
-      // Items only visible for coaches
-      { to: "/coach-dashboard?tab=dashboard", label: "Coach Dashboard", icon: Home, coach: true },
-      { to: "/coach-dashboard?tab=sessions", label: "My Coach Sessions", icon: Calendar, coach: true },
-      { to: "/coach-dashboard?tab=notes", label: "Coaching Notes", icon: CheckSquare, coach: true },
-      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: Calendar, coach: true },
-      { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
+      // Items only visible for coaches but not in the main navigation (moved to Sessions section)
+      { to: "/coach-dashboard?tab=dashboard", label: "Coach Dashboard", icon: Home, coach: true }
     ]
   };
   
@@ -211,13 +223,22 @@ const getNavigationConfig = (user: any): NavSection[] => {
 
   // Create the navigation array based on user role
   let navSections = [
-    dashboardSection,
-    learningSection,
-    developmentSection
+    dashboardSection
   ];
   
-  // Only add Notes & Actions for non-admin users
-  if (!isAdmin) {
+  // Add the Sessions section for coaches right after Dashboard
+  if (user?.userType === 'coach') {
+    navSections.push(sessionsSection);
+  }
+  
+  // Add other sections
+  navSections.push(
+    learningSection,
+    developmentSection
+  );
+  
+  // Only add Notes & Actions for non-coaches and non-admin users
+  if (!isAdmin && user?.userType !== 'coach') {
     navSections.push(getNotesAndActionsSection(user));
   }
   
@@ -236,7 +257,13 @@ const getNavigationConfig = (user: any): NavSection[] => {
   
   // Filter out admin-only items for non-admin users, and filter coach-only items for non-coaches
   return navSections.map(section => {
+    // Skip admin-only sections for non-admin users
     if (!isAdmin && section.adminOnly) {
+      return null;
+    }
+    
+    // Skip coach-only sections for non-coach users
+    if (section.coach && user?.userType !== 'coach') {
       return null;
     }
     
