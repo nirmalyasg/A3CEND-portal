@@ -101,41 +101,7 @@ function extractYouTubeUrl(content: string): string | null {
   return match ? match[0] : null;
 }
 
-// Navigation sections for coach dashboard 
-const createCoachNavSections = (setTabFn: (tab: string) => void) => [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: Home,
-    items: [
-      { to: "/coach-dashboard", label: "Coach Dashboard", icon: Home },
-    ]
-  },
-  {
-    id: "sessions",
-    label: "Sessions",
-    icon: CalendarDays,
-    items: [
-      { to: "/coach-dashboard?tab=sessions", label: "Upcoming Sessions", icon: CalendarDays },
-    ]
-  },
-  {
-    id: "notes",
-    label: "Notes & Actions",
-    icon: ClipboardListIcon,
-    items: [
-      { to: "/coaching/notes-and-actions", label: "Session Notes", icon: ClipboardListIcon },
-    ]
-  },
-  {
-    id: "availability",
-    label: "Availability",
-    icon: Calendar,
-    items: [
-      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: Calendar },
-    ]
-  },
-];
+// We will use the standard navigation from DashboardLayout instead of defining custom sections
 
 interface ResourceSummary {
   isCourseContent: boolean;
@@ -458,20 +424,14 @@ export default function ActionDetailsPage() {
     navigate('/coaching/notes-and-actions');
   };
 
-  // Function to set the active tab (used for coach navigation)
-  const setActiveTab = (tab: string) => {
-    // This function would be used in a complete coach dashboard implementation
-    // For action details page, we just need the navigation structure
-    console.log("Setting active tab to:", tab);
-  };
-
-  // Create coach navigation sections to match coach dashboard
-  const coachNavSections = createCoachNavSections(setActiveTab);
+  // Set active section for the navigation - for coaches, this should be "sessions" 
+  // which contains the Notes & Actions item
+  const initialActiveSection = isCoach ? "sessions" : "notes-actions";
 
   // If no action is found, show not found message
   if (!loadingAllNotes && !action) {
     return (
-      <DashboardLayout navSections={coachNavSections}>
+      <DashboardLayout initialActiveSection={initialActiveSection}>
         <div className="container mx-auto py-6">
           <Button variant="ghost" onClick={handleBack} className="mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -494,7 +454,7 @@ export default function ActionDetailsPage() {
   }
 
   return (
-    <DashboardLayout navSections={coachNavSections}>
+    <DashboardLayout initialActiveSection={initialActiveSection}>
       <div className="container mx-auto py-6">
         <Button variant="ghost" onClick={handleBack} className="mb-4">
           <ArrowLeft className="h-4 w-4 mr-2" />
