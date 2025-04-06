@@ -17,7 +17,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import DashboardLayout from "@/components/layout/dashboard-layout";
-import { Calendar, Clock, Edit, Loader2, AlertTriangle, AlertCircle } from "lucide-react";
+import { 
+  Calendar, 
+  Clock, 
+  Edit, 
+  Loader2, 
+  AlertTriangle, 
+  AlertCircle, 
+  CheckCircle, 
+  Video, 
+  Eye, 
+  ClipboardList, 
+  User 
+} from "lucide-react";
 import { format, parseISO, isFuture, isPast } from "date-fns";
 import { z } from "zod";
 import { Link } from "react-router-dom";
@@ -110,6 +122,14 @@ function SessionCard({ session, onEditSession }: {
   const { data: coaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
   });
+  
+  // Fetch user (learner) data for the session
+  const { data: userData } = useQuery<{success: boolean, data: any}>({
+    queryKey: [`/api/users/${session.userId}`],
+    enabled: !!session.userId,
+  });
+  
+  const learner = userData?.success ? userData.data : null;
   const { toast } = useToast();
   
   // Create a mutation for quick cancellation
@@ -146,7 +166,36 @@ function SessionCard({ session, onEditSession }: {
 
   // Only show edit/cancel options for upcoming sessions
   const isUpcoming = isFuture(new Date(session.scheduledAt));
+  const isPastSession = isPast(new Date(session.scheduledAt));
   const isCancelled = session.status === "cancelled";
+  const isCompleted = session.status === "completed";
+  
+  // Check if session is within 15 minutes of start time or is in progress
+  const sessionDate = new Date(session.scheduledAt);
+  const now = new Date();
+  const fifteenMinBefore = new Date(sessionDate.getTime() - 15 * 60000);
+  const thirtyMinAfter = new Date(sessionDate.getTime() + session.duration * 60000 + 30 * 60000);
+  const canJoin = isUpcoming && now >= fifteenMinBefore && now <= thirtyMinAfter;
+  
+  // Get time remaining for upcoming sessions
+  const getTimeRemaining = () => {
+    if (!isUpcoming) return null;
+    
+    const diffMs = sessionDate.getTime() - now.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (diffDays > 0) {
+      return `${diffDays} day${diffDays > 1 ? 's' : ''} ${diffHours} hr${diffHours > 1 ? 's' : ''} remaining`;
+    } else if (diffHours > 0) {
+      return `${diffHours} hr${diffHours > 1 ? 's' : ''} ${diffMinutes} min remaining`;
+    } else if (diffMinutes > 0) {
+      return `${diffMinutes} min remaining`;
+    } else {
+      return "Starting now";
+    }
+  };
   
   const handleCancel = () => {
     if (confirm("Are you sure you want to cancel this coaching session?")) {
@@ -155,7 +204,7 @@ function SessionCard({ session, onEditSession }: {
   };
   
   return (
-    <Card key={session.id} className="flex flex-col">
+    <Card key={session.id} className={`flex flex-col ${isUpcoming ? 'border-l-4 border-primary' : isCompleted ? 'border-l-4 border-green-500' : isCancelled ? 'border-l-4 border-red-500' : 'border-l-4 border-muted'}`}>
       <CardHeader className="pb-2">
         <div className="flex justify-between items-start">
           <CardTitle>Session with {getCoachName(session.coachId)}</CardTitle>
@@ -197,9 +246,73 @@ function SessionCard({ session, onEditSession }: {
             </div>
           </div>
           
+          {/* Enhanced learner information with improved styling */}
+          {learner && (
+            <div className="flex items-center mt-2 mb-2 bg-slate-50 p-2.5 rounded-md">
+              {learner.profileImage ? (
+                <img 
+                  src={learner.profileImage} 
+                  alt={learner.displayName || 'Learner'} 
+                  className="h-8 w-8 rounded-full mr-2 object-cover"
+                />
+              ) : (
+                <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-2">
+                  <span className="font-medium">{(learner.displayName || 'U').charAt(0)}</span>
+                </div>
+              )}
+              <div>
+                <div className="text-sm font-medium">
+                  {learner.displayName || 'Unknown Learner'}
+                </div>
+                {learner.email && (
+                  <div className="text-xs text-muted-foreground">
+                    {learner.email}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          
           {session.notes && (
             <div className="text-sm mt-2 text-muted-foreground">
               <p>{session.notes}</p>
+            </div>
+          )}
+          
+          {/* Session status information */}
+          {session.status === 'scheduled' && isUpcoming && (
+            <div className="flex items-center mt-2 mb-2 bg-blue-50 p-2.5 rounded-md">
+              <Video className="h-4 w-4 text-blue-600 mr-2.5" />
+              <div className="flex-1">
+                <div className="text-xs font-medium text-blue-700">
+                  {canJoin ? 'Join session now' : 'Session joining available 15 minutes before start time'}
+                </div>
+                <div className="text-xs text-blue-600 mt-0.5">
+                  {getTimeRemaining()}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {session.status === 'completed' && (
+            <div className="flex items-center mt-2 mb-2 bg-green-50 p-2.5 rounded-md">
+              <CheckCircle className="h-4 w-4 text-green-600 mr-2.5" />
+              <div className="text-xs text-green-700">
+                <span className="font-medium">
+                  Session completed on {format(new Date(session.scheduledAt), "PPP")}
+                </span>
+              </div>
+            </div>
+          )}
+          
+          {session.status === 'cancelled' && (
+            <div className="flex items-center mt-2 mb-2 bg-red-50 p-2.5 rounded-md">
+              <AlertCircle className="h-4 w-4 text-red-600 mr-2.5" />
+              <div className="text-xs text-red-700">
+                <span className="font-medium">
+                  Session cancelled
+                </span>
+              </div>
             </div>
           )}
           
@@ -242,6 +355,54 @@ function SessionCard({ session, onEditSession }: {
         </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-3 pt-4">
+        <div className="flex justify-end gap-2 w-full">
+          {/* View Notes button for completed or cancelled sessions */}
+          {(isCompleted || isCancelled) && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              asChild 
+              className="h-8 px-3 py-1 text-xs"
+            >
+              <Link to={`/coaching/notes-and-actions?session=${session.id}`}>
+                <span className="flex items-center gap-1">
+                  <ClipboardList className="h-3.5 w-3.5" />
+                  View Notes
+                </span>
+              </Link>
+            </Button>
+          )}
+          
+          <Button 
+            variant="outline" 
+            size="sm" 
+            asChild 
+            className="h-8 px-3 py-1 text-xs"
+          >
+            <Link to={`/coaching/sessions/${session.id}`}>
+              <span className="flex items-center gap-1">
+                <Eye className="h-3.5 w-3.5" />
+                View Details
+              </span>
+            </Link>
+          </Button>
+          
+          {canJoin && (
+            <Button 
+              size="sm" 
+              asChild 
+              className="h-8 px-3 py-1 text-xs bg-primary hover:bg-primary/90"
+            >
+              <Link to={`/coaching/sessions/${session.id}`}>
+                <span className="flex items-center gap-1">
+                  <Video className="h-3.5 w-3.5" />
+                  Join Session
+                </span>
+              </Link>
+            </Button>
+          )}
+        </div>
+        
         {isUpcoming && !isCancelled && (
           <div className="flex gap-2 w-full">
             {onEditSession && (
@@ -268,6 +429,7 @@ function SessionCard({ session, onEditSession }: {
             </Button>
           </div>
         )}
+        
         {/* If no meeting URL exists, show the generate button */}
         {!session.meetingUrl && isUpcoming && !isCancelled && (
           <CalendarInviteButton sessionId={session.id} />
@@ -987,7 +1149,7 @@ export default function CoachingSessionsPage() {
   // Loading state
   if (loadingSessions) {
     return (
-      <DashboardLayout>
+      <DashboardLayout initialActiveSection="coaching">
         <div className="container py-6">
           <h1 className="text-3xl font-bold tracking-tight mb-6">Coaching Sessions</h1>
           <div className="grid gap-6 md:grid-cols-2">
@@ -1000,7 +1162,7 @@ export default function CoachingSessionsPage() {
   }
 
   return (
-    <DashboardLayout>
+    <DashboardLayout initialActiveSection="coaching">
       <div className="container py-6">
         <div className="flex justify-between items-center mb-6">
           <div>
