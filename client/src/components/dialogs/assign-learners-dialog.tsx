@@ -178,13 +178,19 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           
           if (!response.ok) {
             let errorMessage;
+            const responseText = await response.text();
             try {
-              // Try to parse as JSON first
-              const errorData = await response.json();
-              errorMessage = errorData.message || errorData.error || "Unknown error";
+              // Check if the response is HTML (possibly an error page)
+              if (responseText.includes("<!DOCTYPE") || responseText.includes("<html")) {
+                errorMessage = "Server returned an HTML error page";
+              } else {
+                // Try to parse as JSON
+                const errorData = JSON.parse(responseText);
+                errorMessage = errorData.message || errorData.error || "Unknown error";
+              }
             } catch (e) {
-              // If JSON parsing fails, get as text
-              errorMessage = await response.text();
+              // If JSON parsing fails, use the raw text
+              errorMessage = responseText || "Unknown error";
             }
             console.error("[AssignLearnersDialog] API error creating assignment:", errorMessage);
             throw new Error(`Failed to assign learner ${assignment.learnerId}: ${errorMessage}`);
@@ -206,13 +212,19 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           
           if (!response.ok) {
             let errorMessage;
+            const responseText = await response.text();
             try {
-              // Try to parse as JSON first
-              const errorData = await response.json();
-              errorMessage = errorData.message || errorData.error || "Unknown error";
+              // Check if the response is HTML (possibly an error page)
+              if (responseText.includes("<!DOCTYPE") || responseText.includes("<html")) {
+                errorMessage = "Server returned an HTML error page";
+              } else {
+                // Try to parse as JSON
+                const errorData = JSON.parse(responseText);
+                errorMessage = errorData.message || errorData.error || "Unknown error";
+              }
             } catch (e) {
-              // If JSON parsing fails, get as text
-              errorMessage = await response.text();
+              // If JSON parsing fails, use the raw text
+              errorMessage = responseText || "Unknown error";
             }
             console.error("[AssignLearnersDialog] API error removing assignment:", errorMessage);
             throw new Error(`Failed to remove assignment ${assignment.id}: ${errorMessage}`);
