@@ -65,30 +65,12 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const assignedLearnerIds = existingAssignments?.map(a => a.learnerId) || [];
   console.log('Already assigned learner IDs:', assignedLearnerIds);
   
-  // Filter learners based on search query and exclude already assigned learners
-  const availableLearners = learners?.filter(learner => {
-    // Skip users with userType !== 'learner' (extra validation)
-    if (learner.userType !== 'learner') {
-      console.log(`Excluding user ${learner.username} with type ${learner.userType}`);
-      return false;
-    }
-    
-    // Skip admin users
-    if (learner.isAdmin) {
-      console.log(`Excluding admin user ${learner.username}`);
-      return false;
-    }
-    
-    // Skip already assigned learners
-    if (assignedLearnerIds.includes(learner.id)) {
-      console.log(`Excluding already assigned learner ${learner.username}`);
-      return false;
-    }
-    
-    return true;
-  }) || [];
+  // Filter out already assigned learners
+  const availableLearners = learners ? learners.filter(learner => 
+    !assignedLearnerIds.includes(learner.id)
+  ) : [];
   
-  console.log('Available learners after filtering:', availableLearners.length);
+  console.log('Available learners (not yet assigned):', availableLearners.length);
   
   // Then apply search query filter
   const filteredLearners = availableLearners.filter(learner => {
@@ -105,11 +87,15 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   // Add all available learners
   const addAllLearners = () => {
     if (availableLearners.length === 0) return;
+    
+    // Get IDs of all available learners that aren't already assigned
+    const availableIds = availableLearners.map(learner => learner.id);
+    
+    // Set the selected learners to include all existing assigned learners plus all available learners
     setSelectedLearners(prev => {
-      const availableIds = availableLearners.map(learner => learner.id);
       // Combine current selected with all available (remove duplicates)
       const combined = [...prev, ...availableIds];
-      return combined.filter((value, index) => combined.indexOf(value) === index);
+      return [...new Set(combined)]; // Removes duplicates using Set
     });
   };
   
