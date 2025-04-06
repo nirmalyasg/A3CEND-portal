@@ -5171,6 +5171,47 @@ Format your response as a structured JSON with the following fields:
     }
   }
 
+  async getAllCoachLearnerAssignments(): Promise<CoachLearnerAssignment[]> {
+    try {
+      const assignments = await db
+        .select()
+        .from(coachLearnerAssignments)
+        .orderBy(desc(coachLearnerAssignments.assignedAt));
+      return assignments;
+    } catch (error) {
+      console.error("Error fetching all coach-learner assignments:", error);
+      throw error;
+    }
+  }
+
+  async getCoachLearnerAssignmentsByCoach(coachId: number): Promise<CoachLearnerAssignment[]> {
+    try {
+      const assignments = await db
+        .select()
+        .from(coachLearnerAssignments)
+        .where(eq(coachLearnerAssignments.coachId, coachId))
+        .orderBy(desc(coachLearnerAssignments.assignedAt));
+      return assignments;
+    } catch (error) {
+      console.error(`Error fetching coach-learner assignments for coach ${coachId}:`, error);
+      throw error;
+    }
+  }
+
+  async getCoachLearnerAssignmentsByLearner(learnerId: number): Promise<CoachLearnerAssignment[]> {
+    try {
+      const assignments = await db
+        .select()
+        .from(coachLearnerAssignments)
+        .where(eq(coachLearnerAssignments.learnerId, learnerId))
+        .orderBy(desc(coachLearnerAssignments.assignedAt));
+      return assignments;
+    } catch (error) {
+      console.error(`Error fetching coach-learner assignments for learner ${learnerId}:`, error);
+      throw error;
+    }
+  }
+
   async getCoachLearnerAssignment(id: number): Promise<CoachLearnerAssignment | undefined> {
     try {
       const [assignment] = await db

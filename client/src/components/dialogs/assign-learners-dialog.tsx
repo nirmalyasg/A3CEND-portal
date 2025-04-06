@@ -22,7 +22,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const [selectedLearners, setSelectedLearners] = useState<number[]>([]);
   const { toast } = useToast();
 
-  // Get all users with role=learner
+  // Get all users with role=learner (immediately enabled when dialog opens)
   const { data: learners, isLoading: loadingLearners } = useQuery<User[]>({
     queryKey: ["/api/users", { role: "learner" }],
     queryFn: async () => {
@@ -32,7 +32,8 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
       }
       const data = await response.json();
       return data.data || [];
-    }
+    },
+    enabled: open // Only fetch when dialog is open
   });
 
   // Get existing assignments for this coach
@@ -161,7 +162,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
         <div className="relative mb-4">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search learners..."
+            placeholder="Filter learners..."
             className="pl-8"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
