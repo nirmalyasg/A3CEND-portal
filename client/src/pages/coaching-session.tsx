@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useLocation, useRoute } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { CoachingSession, InsertSessionNote } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
@@ -11,7 +11,7 @@ import {
   Loader2, Save, Video, ArrowLeft, Copy, FileText, Lightbulb,
   Calendar as CalendarIcon, Clock, Maximize2, FileEdit, X,
   ExternalLink, ClipboardList, FileCheck, BookOpen, ChevronDown,
-  CheckSquare
+  CheckSquare, Home, UserIcon, CalendarDays, ClipboardList as ClipboardListIcon
 } from "lucide-react";
 import { format } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,7 +33,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { Link } from "react-router-dom";
 import EmbeddedTeamsMeeting from "@/components/EmbeddedTeamsMeeting";
 import JitsiMeeting from "@/components/JitsiMeeting";
 import { TranscriptViewer } from "@/components/meeting/TranscriptViewer";
@@ -42,6 +41,35 @@ import StructuredSessionNotesList from "@/components/StructuredSessionNotesList"
 import CourseBrowser from "@/components/CourseBrowser";
 
 // Using getInitials from @/lib/utils
+
+// Define the navigation section structure for coach interface
+const coachNavSections = [
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: Home,
+    items: [
+      { to: "/coach-dashboard", label: "Coach Dashboard", icon: Home },
+    ]
+  },
+  {
+    id: "profile",
+    label: "Profile",
+    icon: UserIcon,
+    items: [
+      { to: "/coaching-profile", label: "My Profile", icon: UserIcon },
+    ]
+  },
+  {
+    id: "coaching",
+    label: "Coaching",
+    icon: CalendarDays,
+    items: [
+      { to: "/coaching/sessions", label: "My Sessions", icon: CalendarDays },
+      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: ClipboardListIcon },
+    ]
+  }
+];
 
 // Component for the session notes panel
 interface SessionNotesPanelProps {
@@ -658,7 +686,8 @@ const SessionNotesPanel = ({
 };
 
 export default function CoachingSessionPage() {
-  const { sessionId } = useParams<{ sessionId: string }>();
+  const [, params] = useRoute('/coaching-session/:sessionId');
+  const sessionId = params?.sessionId;
   const { user } = useAuth();
   const { toast } = useToast();
   const [showSplash, setShowSplash] = useState(true);
@@ -722,7 +751,7 @@ export default function CoachingSessionPage() {
   // Handle loading and error states
   if (isLoading) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <DashboardLayout initialActiveSection="coaching" navSections={coachNavSections}>
         <div className="flex justify-center items-center min-h-screen">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -732,7 +761,7 @@ export default function CoachingSessionPage() {
 
   if (error || !sessionData?.success) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <DashboardLayout initialActiveSection="coaching" navSections={coachNavSections}>
         <div className="p-6">
           <Card>
             <CardHeader>
@@ -757,7 +786,7 @@ export default function CoachingSessionPage() {
 
   if (!session?.meetingUrl) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <DashboardLayout initialActiveSection="coaching" navSections={coachNavSections}>
         <div className="p-6">
           <Card>
             <CardHeader>
@@ -782,7 +811,8 @@ export default function CoachingSessionPage() {
 
   return (
     <DashboardLayout 
-      initialActiveSection="coaching">
+      initialActiveSection="coaching"
+      navSections={coachNavSections}>
       <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col bg-muted/5">
         {/* Header with session info */}
         <div className="flex items-center justify-between p-4 bg-white border-b shadow-sm">

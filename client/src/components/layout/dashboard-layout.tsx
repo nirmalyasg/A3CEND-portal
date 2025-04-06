@@ -733,7 +733,7 @@ export default function DashboardLayout({
   );
 }
 
-interface DashboardLayoutProps {
+export interface DashboardLayoutProps {
   children: ReactNode;
   courseId?: string;
   aiEnabled?: boolean;
