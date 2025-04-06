@@ -307,17 +307,19 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
                     {filteredLearners.map(learner => (
                       <TableRow 
                         key={learner.id} 
-                        className={isLearnerSelected(learner.id) ? "bg-primary/5" : ""}
-                        onClick={() => toggleLearner(learner.id)}
+                        className={`cursor-pointer hover:bg-muted/50 ${isLearnerSelected(learner.id) ? "bg-primary/5" : ""}`}
                       >
                         <TableCell className="p-2">
                           <Checkbox 
                             checked={isLearnerSelected(learner.id)}
-                            onCheckedChange={() => toggleLearner(learner.id)}
+                            onCheckedChange={(checked) => {
+                              console.log("Checkbox clicked for learner:", learner.id, "Checked:", checked);
+                              toggleLearner(learner.id);
+                            }}
                             className="data-[state=checked]:bg-primary"
                           />
                         </TableCell>
-                        <TableCell className="p-2">
+                        <TableCell className="p-2" onClick={() => toggleLearner(learner.id)}>
                           <div className="flex items-center gap-2">
                             <Avatar className="h-8 w-8">
                               {learner.profileImage ? (
@@ -333,10 +335,10 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="p-2 text-muted-foreground">
+                        <TableCell className="p-2 text-muted-foreground" onClick={() => toggleLearner(learner.id)}>
                           {learner.email}
                         </TableCell>
-                        <TableCell className="p-2 text-right">
+                        <TableCell className="p-2 text-right" onClick={() => toggleLearner(learner.id)}>
                           {isLearnerAssigned(learner.id) && (
                             <Badge variant="secondary">Assigned</Badge>
                           )}
