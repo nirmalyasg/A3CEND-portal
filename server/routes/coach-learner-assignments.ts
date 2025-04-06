@@ -8,8 +8,7 @@ import { z } from "zod";
 // Schema for bulk assignment
 const bulkAssignmentSchema = z.object({
   coachId: z.number(),
-  learnerIds: z.array(z.number()),
-  assignedById: z.number()
+  learnerIds: z.array(z.number())
 });
 
 const router = express.Router();
@@ -293,7 +292,8 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
       });
     }
 
-    const { coachId, learnerIds, assignedById } = parsedData.data;
+    const { coachId, learnerIds } = parsedData.data;
+    const assignedById = req.user!.id; // Use the authenticated user's ID
     
     // Get existing assignments for this coach
     const existingAssignments = await storage.getCoachLearnerAssignmentsByCoach(coachId);
@@ -304,6 +304,7 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
     const assignmentsToRemove = existingAssignments.filter(a => !learnerIds.includes(a.learnerId));
     
     console.log(`[Coach-Learner] Bulk assignment: Adding ${learnersToAdd.length} learners, removing ${assignmentsToRemove.length} assignments`);
+    console.log(`[Coach-Learner] Assignment performed by user ID: ${assignedById}`);
     
     // Create new assignments
     const newAssignments = [];

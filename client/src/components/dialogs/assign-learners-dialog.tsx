@@ -140,22 +140,13 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
       console.log(`[AssignLearnersDialog] Processing ${learnerIds.length} learner assignments for coach ${coach.id}`);
       
       try {
-        // Get current user (admin) ID for assignedBy field
-        const meResponse = await apiRequest("/api/users/me");
-        if (!meResponse.ok) {
-          throw new Error("Failed to get current user information");
-        }
-        const currentUser = await meResponse.json();
+        // Get current user (admin) ID for assignedBy field - get from authenticated session
+        // The assignedById will be set by the server using req.user.id
         
-        if (!currentUser?.id) {
-          throw new Error("Failed to get current user ID for assignment");
-        }
-
         // Prepare data for bulk assignment
         const assignmentData = {
           coachId: coach.id,
-          learnerIds: learnerIds,
-          assignedById: currentUser.id
+          learnerIds: learnerIds
         };
         
         console.log("[AssignLearnersDialog] Sending assignment data:", assignmentData);
