@@ -32,7 +32,28 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
         throw new Error("Failed to fetch learners");
       }
       const data = await response.json();
-      console.log("Fetched learners:", data.data);
+      // Detailed logging to debug the issue
+      console.log("==== DEBUG: API RESPONSE ====");
+      console.log("Raw API response:", data);
+      console.log("Learners array:", data.data);
+      console.log("Number of learners returned:", data.data?.length || 0);
+      
+      // Log each learner's details
+      if (data.data && data.data.length > 0) {
+        console.log("First 3 learners details:");
+        data.data.slice(0, 3).forEach((learner: any, index: number) => {
+          console.log(`Learner ${index+1}:`, {
+            id: learner.id,
+            username: learner.username,
+            displayName: learner.displayName,
+            userType: learner.userType
+          });
+        });
+      } else {
+        console.log("No learners returned from API!");
+      }
+      console.log("==== END DEBUG ====");
+      
       return data.data || [];
     },
     enabled: open // Only fetch when dialog is open
@@ -72,6 +93,14 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   
   console.log('Available learners (not yet assigned):', availableLearners.length);
   
+  // Debug information for availableLearners
+  console.log('Available learners data:', availableLearners.slice(0, 3).map(l => ({
+    id: l.id, 
+    username: l.username,
+    displayName: l.displayName,
+    userType: l.userType
+  })));
+  
   // Then apply search query filter
   const filteredLearners = availableLearners.filter(learner => {
     if (!searchQuery) return true;
@@ -95,7 +124,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     setSelectedLearners(prev => {
       // Combine current selected with all available (remove duplicates)
       const combined = [...prev, ...availableIds];
-      return [...new Set(combined)]; // Removes duplicates using Set
+      return Array.from(new Set(combined)); // Convert Set to Array
     });
   };
   
@@ -285,14 +314,21 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
                 <SelectValue placeholder="Select a learner" />
               </SelectTrigger>
               <SelectContent>
+                {/* Debug information */}
+                {/* Available learners: {filteredLearners.length} */}
+                
+                {/* Show all available learners regardless of any filters for debugging */}
+                <div className="p-2 border-b border-border text-xs text-muted-foreground">
+                  Debug: {availableLearners.length} available learners total
+                </div>
+                
                 {filteredLearners.length > 0 ? (
-                  filteredLearners
-                    .filter(learner => !selectedLearners.includes(learner.id))
-                    .map(learner => (
-                      <SelectItem key={learner.id} value={learner.id.toString()}>
-                        {learner.displayName || learner.username}
-                      </SelectItem>
-                    ))
+                  // No additional filtering here
+                  filteredLearners.map(learner => (
+                    <SelectItem key={learner.id} value={learner.id.toString()}>
+                      {learner.displayName || learner.username}
+                    </SelectItem>
+                  ))
                 ) : (
                   <div className="text-center p-2 text-muted-foreground">
                     {searchQuery ? "No learners match your search" : "No learners available"}
