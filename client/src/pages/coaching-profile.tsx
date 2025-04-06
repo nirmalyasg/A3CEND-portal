@@ -12,7 +12,7 @@ import {
   Loader2, ArrowLeft, Briefcase, MapPin, Clock, Edit, Save, X, Upload, 
   CalendarDays, CalendarClock, Plus, Mail, Globe2, Globe, Languages, Award,
   User, Info, Calendar as CalendarIcon, CalendarRange, Clock2, Clock3, 
-  Clock4, ClockIcon, Building2, ClipboardList, ExternalLink, Tags
+  Clock4, ClockIcon, Building2, ClipboardList, ExternalLink, Tags, UserPlus
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
@@ -30,6 +30,8 @@ import { SiLinkedin } from "react-icons/si";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import AssignLearnersDialog from "@/components/dialogs/assign-learners-dialog";
+import AssignedLearnersList from "@/components/coaching/assigned-learners-list";
 
 /**
  * Interface that matches the Coach schema from shared/schema.ts with
@@ -91,6 +93,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
   const [isEditing, setIsEditing] = useState(false);
   const [isAddingSlot, setIsAddingSlot] = useState(false);
   const [isAddingRecurring, setIsAddingRecurring] = useState(false);
+  const [isAssignLearnersDialogOpen, setIsAssignLearnersDialogOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>();
   const [availabilityStartTime, setAvailabilityStartTime] = useState("");
   const [availabilityEndTime, setAvailabilityEndTime] = useState("");
@@ -592,14 +595,26 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
             </div>
             
             {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
-              <Button 
-                variant="outline"
-                onClick={() => setIsEditing(true)}
-                className="flex items-center"
-              >
-                <Edit className="h-4 w-4 mr-2" />
-                Edit Profile
-              </Button>
+              <div className="flex space-x-2">
+                {user?.isAdmin && (
+                  <Button 
+                    variant="outline"
+                    onClick={() => setIsAssignLearnersDialogOpen(true)}
+                    className="flex items-center"
+                  >
+                    <UserPlus className="h-4 w-4 mr-2" />
+                    Assign Learners
+                  </Button>
+                )}
+                <Button 
+                  variant="outline"
+                  onClick={() => setIsEditing(true)}
+                  className="flex items-center"
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit Profile
+                </Button>
+              </div>
             )}
           </div>
 
@@ -1352,6 +1367,23 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                 
                 {/* Right Column - 1/3 width on large screens */}
                 <div className="space-y-6">
+                  {/* Assigned Learners Card (only visible for coach and admin) */}
+                  {(user?.isAdmin || (user?.id && coach?.userId && user.id === coach.userId)) && (
+                    <Card className="overflow-hidden">
+                      <CardHeader className="bg-muted/30 pb-3">
+                        <CardTitle className="flex items-center text-lg">
+                          <UserPlus className="mr-2 h-5 w-5 text-primary" />
+                          Assigned Learners
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="pt-4">
+                        {coach?.id && (
+                          <AssignedLearnersList coachId={coach.id} />
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+                  
                   {/* Contact Information Card */}
                   <Card className="overflow-hidden">
                     <CardHeader className="bg-muted/30 pb-3">
@@ -1432,6 +1464,15 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
           )}
         </div>
       </div>
+      
+      {/* Assign Learners Dialog */}
+      {coach?.id && (
+        <AssignLearnersDialog
+          open={isAssignLearnersDialogOpen}
+          onOpenChange={setIsAssignLearnersDialogOpen}
+          coach={coach}
+        />
+      )}
     </DashboardLayout>
   );
 }

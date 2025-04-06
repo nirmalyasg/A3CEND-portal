@@ -10,7 +10,8 @@ import { users, User, courses, Course, learningPaths, LearningPath, skills, Skil
   cohortLearningPathAssignments, LearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument,
   assessmentAssignments, AssessmentAssignment, assessmentRespondents, AssessmentRespondent,
   assessmentResponses, AssessmentResponse, assessmentReports, AssessmentReport,
-  courseEnrollments, webinarEnrollments } from "@shared/schema";
+  courseEnrollments, webinarEnrollments, coachLearnerAssignments, CoachLearnerAssignment,
+  InsertCoachLearnerAssignment } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -311,6 +312,14 @@ export interface IStorage {
   getEmployeeWebinarEnrollments(employeeId: string): Promise<typeof webinarEnrollments.$inferSelect[]>;
   updateWebinarEnrollment(id: number, data: Partial<typeof webinarEnrollments.$inferInsert>): Promise<typeof webinarEnrollments.$inferSelect>;
   deleteWebinarEnrollment(id: number): Promise<void>;
+
+  // Coach Learner Assignments
+  createCoachLearnerAssignment(assignment: InsertCoachLearnerAssignment): Promise<CoachLearnerAssignment>;
+  getCoachLearnerAssignment(id: number): Promise<CoachLearnerAssignment | undefined>;
+  getAssignedCoachesForLearner(learnerId: number): Promise<(CoachLearnerAssignment & { coach?: Coach })[]>;
+  getAssignedLearnersForCoach(coachId: number): Promise<(CoachLearnerAssignment & { learner?: User })[]>;
+  updateCoachLearnerAssignment(id: number, data: Partial<InsertCoachLearnerAssignment>): Promise<CoachLearnerAssignment>;
+  deleteCoachLearnerAssignment(id: number): Promise<void>;
 
   // Document Management
   createUserDocument(document: Omit<UserDocument, "id">): Promise<UserDocument>;
@@ -5135,6 +5144,122 @@ Format your response as a structured JSON with the following fields:
         .where(eq(webinarEnrollments.id, id));
     } catch (error) {
       console.error("Error deleting webinar enrollment:", error);
+      throw error;
+    }
+  }
+
+  // Coach Learner Assignments
+  async createCoachLearnerAssignment(assignment: InsertCoachLearnerAssignment): Promise<CoachLearnerAssignment> {
+    try {
+      console.log("Creating coach-learner assignment:", assignment);
+      const [created] = await db
+        .insert(coachLearnerAssignments)
+        .values({
+          coachId: assignment.coachId,
+          learnerId: assignment.learnerId,
+          assignedById: assignment.assignedById,
+          status: assignment.status || 'active',
+          notes: assignment.notes,
+          assignedAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating coach-learner assignment:", error);
+      throw error;
+    }
+  }
+
+  async getCoachLearnerAssignment(id: number): Promise<CoachLearnerAssignment | undefined> {
+    try {
+      const [assignment] = await db
+        .select()
+        .from(coachLearnerAssignments)
+        .where(eq(coachLearnerAssignments.id, id));
+      return assignment;
+    } catch (error) {
+      console.error("Error fetching coach-learner assignment:", error);
+      throw error;
+    }
+  }
+
+  async getAssignedCoachesForLearner(learnerId: number): Promise<(CoachLearnerAssignment & { coach?: Coach })[]> {
+    try {
+      const assignments = await db
+        .select({
+          assignment: coachLearnerAssignments,
+          coach: coaches
+        })
+        .from(coachLearnerAssignments)
+        .leftJoin(coaches, eq(coachLearnerAssignments.coachId, coaches.id))
+        .where(
+          and(
+            eq(coachLearnerAssignments.learnerId, learnerId),
+            eq(coachLearnerAssignments.status, 'active')
+          )
+        );
+
+      return assignments.map(({ assignment, coach }) => ({
+        ...assignment,
+        coach
+      }));
+    } catch (error) {
+      console.error("Error fetching assigned coaches for learner:", error);
+      throw error;
+    }
+  }
+
+  async getAssignedLearnersForCoach(coachId: number): Promise<(CoachLearnerAssignment & { learner?: User })[]> {
+    try {
+      const assignments = await db
+        .select({
+          assignment: coachLearnerAssignments,
+          learner: users
+        })
+        .from(coachLearnerAssignments)
+        .leftJoin(users, eq(coachLearnerAssignments.learnerId, users.id))
+        .where(
+          and(
+            eq(coachLearnerAssignments.coachId, coachId),
+            eq(coachLearnerAssignments.status, 'active')
+          )
+        );
+
+      return assignments.map(({ assignment, learner }) => ({
+        ...assignment,
+        learner
+      }));
+    } catch (error) {
+      console.error("Error fetching assigned learners for coach:", error);
+      throw error;
+    }
+  }
+
+  async updateCoachLearnerAssignment(id: number, data: Partial<InsertCoachLearnerAssignment>): Promise<CoachLearnerAssignment> {
+    try {
+      const [updated] = await db
+        .update(coachLearnerAssignments)
+        .set({
+          ...data,
+          updatedAt: new Date()
+        })
+        .where(eq(coachLearnerAssignments.id, id))
+        .returning();
+      return updated;
+    } catch (error) {
+      console.error("Error updating coach-learner assignment:", error);
+      throw error;
+    }
+  }
+
+  async deleteCoachLearnerAssignment(id: number): Promise<void> {
+    try {
+      await db
+        .delete(coachLearnerAssignments)
+        .where(eq(coachLearnerAssignments.id, id));
+    } catch (error) {
+      console.error("Error deleting coach-learner assignment:", error);
       throw error;
     }
   }

@@ -40,3 +40,31 @@ export async function requireCoach(req: Request, res: Response, next: NextFuncti
   console.log(`[Coach Auth] User ${user.id} denied access to coach route`);
   return res.status(403).json({ message: "You do not have permission to access this resource" });
 }
+
+/**
+ * Alternate name for requireCoach middleware to match naming in routes
+ */
+export const authenticateCoach = requireCoach;
+
+/**
+ * Middleware to check if a user is authenticated and is an admin
+ * This protects admin-only routes
+ */
+export async function authenticateAdmin(req: Request, res: Response, next: NextFunction) {
+  // First check if user is authenticated
+  if (!req.isAuthenticated()) {
+    console.log("[Admin Auth] User not authenticated");
+    return res.status(401).json({ message: "Authentication required" });
+  }
+
+  const user = req.user as { id: number; userType?: string; isAdmin?: boolean };
+  
+  // Check if user is an admin
+  if (user.isAdmin) {
+    console.log(`[Admin Auth] Admin user ${user.id} accessing protected route`);
+    return next();
+  }
+  
+  console.log(`[Admin Auth] User ${user.id} denied access to admin route`);
+  return res.status(403).json({ message: "You do not have permission to access this resource" });
+}

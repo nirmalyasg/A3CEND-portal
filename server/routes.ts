@@ -42,6 +42,7 @@ import jitsiRouter from "./routes/jitsi"; // JWT token generation for Jitsi
 import actionItemRouter from "./routes/action-item-routes"; // Action item completion routes
 import coachRoutes from "./routes/coach"; // Coach-specific routes
 import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enrollments
+import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; // Coach-learner assignments
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -416,6 +417,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register coach profile image upload routes
   app.use("/api/coaches", coachProfileRouter);
+  
+  // Register coach-learner assignment routes
+  app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
   
   // Register course and webinar enrollment routes
   app.use("/api/enrollments", enrollmentsRouter);

@@ -22,6 +22,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format, parse, addDays } from "date-fns";
 import { Label } from "@/components/ui/label";
+import AssignLearnersDialog from "@/components/dialogs/assign-learners-dialog";
 
 const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese"] as const;
 const EXPERTISE_AREAS = ["Leadership", "Communication", "Technical Skills", "Project Management", "Soft Skills"] as const;
@@ -47,8 +48,10 @@ export default function CoachingAdmin() {
   const [addCoachOpen, setAddCoachOpen] = useState(false);
   const [addCohortOpen, setAddCohortOpen] = useState(false);
   const [assignCoachDialogOpen, setAssignCoachDialogOpen] = useState(false);
+  const [assignLearnersDialogOpen, setAssignLearnersDialogOpen] = useState(false);
   const [selectedCohortId, setSelectedCohortId] = useState<number | null>(null);
   const [selectedCoaches, setSelectedCoaches] = useState<number[]>([]);
+  const [selectedCoach, setSelectedCoach] = useState<Coach | null>(null);
 
   // Queries
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
@@ -1137,10 +1140,12 @@ export default function CoachingAdmin() {
               {coaches?.map((coach) => (
                 <Card 
                   key={coach.id} 
-                  className="cursor-pointer hover:shadow-lg transition-shadow"
-                  onClick={() => handleCoachClick(coach)}
+                  className="hover:shadow-lg transition-shadow"
                 >
-                  <CardHeader>
+                  <CardHeader 
+                    className="cursor-pointer" 
+                    onClick={() => handleCoachClick(coach)}
+                  >
                     <CardTitle>{coach.name}</CardTitle>
                     <CardDescription>{coach.bio}</CardDescription>
                   </CardHeader>
@@ -1170,6 +1175,21 @@ export default function CoachingAdmin() {
                       </p>
                     </div>
                   </CardContent>
+                  <CardFooter>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="w-full"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAssignLearnersDialogOpen(true);
+                        setSelectedCoach(coach);
+                      }}
+                    >
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Assign Learners
+                    </Button>
+                  </CardFooter>
                 </Card>
               ))}
             </div>

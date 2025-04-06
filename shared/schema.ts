@@ -778,6 +778,17 @@ export const cohortCoaches = pgTable("cohort_coaches", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Table to track coach assignments to individual learners
+export const coachLearnerAssignments = pgTable("coach_learner_assignments", {
+  id: serial("id").primaryKey(),
+  coachId: integer("coach_id").notNull(), // References the coach
+  learnerId: integer("learner_id").notNull(), // References the user (learner)
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  assignedById: integer("assigned_by_id").notNull(), // Admin who made the assignment
+  status: text("status").default('active').$type<'active' | 'inactive'>(),
+  notes: text("notes"),
+});
+
 // Update the HRMS Profile type and schema
 export const hrmsProfiles = pgTable("hrms_profiles", {
   id: serial("id").primaryKey(),
@@ -1098,6 +1109,8 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   }),
   documents: many(userDocuments),
   goals: many(userGoals),
+  assignedCoaches: many(coachLearnerAssignments, { relationName: "learnerCoachAssignments" }),
+  assignedLearners: many(coachLearnerAssignments, { relationName: "assignedCoachLearnerRelations" }),
 }));
 
 export const enrollmentsRelations = relations(enrollments, ({ one }) => ({
@@ -1292,6 +1305,23 @@ export const coachesRelations = relations(coaches, ({ one, many }) => ({
   sessions: many(coachingSessions),
   coachTopics: many(coachTopics),
   cohortAssignments: many(cohortCoaches),
+  learnerAssignments: many(coachLearnerAssignments),
+}));
+
+export const coachLearnerAssignmentsRelations = relations(coachLearnerAssignments, ({ one }) => ({
+  coach: one(coaches, {
+    fields: [coachLearnerAssignments.coachId],
+    references: [coaches.id],
+  }),
+  learner: one(users, {
+    fields: [coachLearnerAssignments.learnerId],
+    references: [users.id],
+  }),
+  assignedBy: one(users, {
+    fields: [coachLearnerAssignments.assignedById],
+    references: [users.id],
+    relationName: "assignedCoachLearnerRelations",
+  }),
 }));
 
 export const learningPathAssignmentsRelations = relations(learningPathAssignments, ({ one }) => ({
@@ -1365,6 +1395,7 @@ export type AssessmentAssignment = typeof assessmentAssignments.$inferSelect;
 export type AssessmentRespondent = typeof assessmentRespondents.$inferSelect;
 export type AssessmentResponse = typeof assessmentResponses.$inferSelect;
 export type AssessmentReport = typeof assessmentReports.$inferSelect;
+export type CoachLearnerAssignment = typeof coachLearnerAssignments.$inferSelect;
 
 // =====================
 // Insert Schemas
@@ -1673,6 +1704,14 @@ export const insertCoachCohortSchema = createInsertSchema(coachCohorts).extend({
   isActive: z.boolean().default(true),
 });
 
+export const insertCoachLearnerAssignmentSchema = createInsertSchema(coachLearnerAssignments).extend({
+  coachId: z.number(),
+  learnerId: z.number(),
+  assignedById: z.number(),
+  status: z.enum(['active', 'inactive']).default('active'),
+  notes: z.string().optional(),
+});
+
 export const insertCohortCoachSchema = z.object({
   cohortId: z.number(),
   coachId: z.number(),
@@ -1680,6 +1719,7 @@ export const insertCohortCoachSchema = z.object({
 });
 
 export type InsertCohortCoach = z.infer<typeof insertCohortCoachSchema>;
+export type InsertCoachLearnerAssignment = z.infer<typeof insertCoachLearnerAssignmentSchema>;
 
 export const insertHrmsProfileSchema = createInsertSchema(hrmsProfiles);
 export const insertTmsProfileSchema = createInsertSchema(tmsProfiles);

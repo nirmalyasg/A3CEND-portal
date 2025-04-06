@@ -1,0 +1,271 @@
+import { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { User, Coach, CoachLearnerAssignment } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, Search, UserPlus, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+
+interface AssignLearnersDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  coach: Coach;
+}
+
+export default function AssignLearnersDialog({ open, onOpenChange, coach }: AssignLearnersDialogProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedLearners, setSelectedLearners] = useState<number[]>([]);
+  const { toast } = useToast();
+
+  // Get all users with role=learner
+  const { data: learners, isLoading: loadingLearners } = useQuery<User[]>({
+    queryKey: ["/api/users", { role: "learner" }],
+    queryFn: async () => {
+      const response = await apiRequest("/api/users?role=learner");
+      if (!response.ok) {
+        throw new Error("Failed to fetch learners");
+      }
+      const data = await response.json();
+      return data.data || [];
+    }
+  });
+
+  // Get existing assignments for this coach
+  const { data: existingAssignments, isLoading: loadingAssignments } = useQuery<CoachLearnerAssignment[]>({
+    queryKey: ["/api/coach-learner-assignments/coach", coach.id],
+    queryFn: async () => {
+      const response = await apiRequest(`/api/coach-learner-assignments/coach/${coach.id}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch existing assignments");
+      }
+      const data = await response.json();
+      return data.data || [];
+    },
+    enabled: open && !!coach.id
+  });
+
+  // Initialize selected learners from existing assignments
+  useEffect(() => {
+    if (existingAssignments && existingAssignments.length > 0) {
+      setSelectedLearners(existingAssignments.map(assignment => assignment.learnerId));
+    } else {
+      setSelectedLearners([]);
+    }
+  }, [existingAssignments]);
+
+  // Filter learners based on search query
+  const filteredLearners = learners?.filter(learner => {
+    if (!searchQuery) return true;
+    
+    const query = searchQuery.toLowerCase();
+    const displayName = learner.displayName?.toLowerCase() || "";
+    const email = learner.email?.toLowerCase() || "";
+    const username = learner.username.toLowerCase();
+    
+    return displayName.includes(query) || email.includes(query) || username.includes(query);
+  });
+
+  // Mutation to assign learners to coach
+  const assignLearnersMutation = useMutation({
+    mutationFn: async (learnerIds: number[]) => {
+      const assignments = learnerIds.map(learnerId => ({
+        coachId: coach.id,
+        learnerId,
+        status: "active" as const
+      }));
+
+      // Remove existing assignments that are no longer selected
+      const toRemove = existingAssignments?.filter(
+        assignment => !learnerIds.includes(assignment.learnerId)
+      ) || [];
+
+      // Add new assignments
+      for (const assignment of assignments) {
+        const exists = existingAssignments?.some(
+          a => a.coachId === assignment.coachId && a.learnerId === assignment.learnerId
+        );
+        
+        if (!exists) {
+          const response = await apiRequest("/api/coach-learner-assignments", {
+            method: "POST",
+            body: JSON.stringify(assignment)
+          });
+          
+          if (!response.ok) {
+            throw new Error(`Failed to assign learner ${assignment.learnerId} to coach ${coach.id}`);
+          }
+        }
+      }
+
+      // Remove assignments that are no longer selected
+      for (const assignment of toRemove) {
+        const response = await apiRequest(`/api/coach-learner-assignments/${assignment.id}`, {
+          method: "DELETE"
+        });
+        
+        if (!response.ok) {
+          throw new Error(`Failed to remove assignment ${assignment.id}`);
+        }
+      }
+
+      return "Success";
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/coach-learner-assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/coach-learner-assignments/coach", coach.id] });
+      toast({ title: "Learners assigned successfully" });
+      onOpenChange(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to assign learners",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleAssignLearners = async () => {
+    try {
+      await assignLearnersMutation.mutateAsync(selectedLearners);
+    } catch (error) {
+      console.error("Failed to assign learners:", error);
+    }
+  };
+
+  const toggleLearner = (learnerId: number) => {
+    setSelectedLearners(prev => {
+      if (prev.includes(learnerId)) {
+        return prev.filter(id => id !== learnerId);
+      } else {
+        return [...prev, learnerId];
+      }
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[600px] max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Assign Learners to Coach</DialogTitle>
+          <DialogDescription>
+            Select the learners you want to assign to <span className="font-medium">{coach.name}</span>.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="relative mb-4">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search learners..."
+            className="pl-8"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2 top-2.5"
+            >
+              <X className="h-4 w-4 text-muted-foreground" />
+            </button>
+          )}
+        </div>
+
+        {(loadingLearners || loadingAssignments) ? (
+          <div className="flex items-center justify-center p-8">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <>
+            <div className="mb-2">
+              <div className="flex flex-wrap gap-2">
+                {selectedLearners.length > 0 && (
+                  <div className="text-sm mb-2">
+                    Selected ({selectedLearners.length}):
+                  </div>
+                )}
+                {selectedLearners.map(learnerId => {
+                  const learner = learners?.find(l => l.id === learnerId);
+                  if (!learner) return null;
+                  return (
+                    <Badge key={learnerId} variant="secondary" className="flex items-center gap-1">
+                      {learner.displayName || learner.username}
+                      <button 
+                        type="button" 
+                        onClick={() => toggleLearner(learnerId)}
+                        className="ml-1 rounded-full hover:bg-destructive/20"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  );
+                })}
+              </div>
+            </div>
+
+            <ScrollArea className="flex-1 border rounded-md">
+              <div className="p-4 space-y-3">
+                {filteredLearners && filteredLearners.length > 0 ? (
+                  filteredLearners.map(learner => (
+                    <div 
+                      key={learner.id} 
+                      className="flex items-center space-x-2 p-2 hover:bg-secondary/40 rounded-md cursor-pointer"
+                      onClick={() => toggleLearner(learner.id)}
+                    >
+                      <Checkbox 
+                        id={`learner-${learner.id}`}
+                        checked={selectedLearners.includes(learner.id)}
+                        onCheckedChange={() => toggleLearner(learner.id)}
+                      />
+                      <div className="grid gap-1">
+                        <label 
+                          htmlFor={`learner-${learner.id}`}
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                          {learner.displayName || learner.username}
+                        </label>
+                        <p className="text-xs text-muted-foreground">{learner.email}</p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center p-4 text-muted-foreground">
+                    {searchQuery ? "No learners match your search" : "No learners available"}
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+          </>
+        )}
+
+        <DialogFooter className="mt-4">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button 
+            disabled={assignLearnersMutation.isPending}
+            onClick={handleAssignLearners}
+          >
+            {assignLearnersMutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Assigning...
+              </>
+            ) : (
+              <>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Save Assignments
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
