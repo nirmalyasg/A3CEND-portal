@@ -171,7 +171,7 @@ const createCoachNavSections = (activeSection: string) => {
           to: "/coach-dashboard?tab=notes", 
           label: "Notes & Actions", 
           icon: ClipboardListIcon,
-          active: activeSection === 'sessions' // Active for actions too
+          active: true // Force active for the action details page
         },
       ]
     },
