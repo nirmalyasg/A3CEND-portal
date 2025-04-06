@@ -112,14 +112,6 @@ const createCoachNavSections = (setTabFn: (tab: string) => void) => [
     ]
   },
   {
-    id: "profile",
-    label: "Profile",
-    icon: UserIcon,
-    items: [
-      { to: "/coach-dashboard?tab=profile", label: "My Profile", icon: UserIcon },
-    ]
-  },
-  {
     id: "sessions",
     label: "Sessions",
     icon: CalendarDays,
