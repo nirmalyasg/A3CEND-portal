@@ -139,12 +139,21 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     mutationFn: async (learnerIds: number[]) => {
       console.log(`[AssignLearnersDialog] Processing ${learnerIds.length} learner assignments for coach ${coach.id}`);
       
+      // Get current user (admin) ID for assignedBy field
+      const currentUserResponse = await fetch("/api/users/me");
+      const currentUser = await currentUserResponse.json();
+      
+      if (!currentUser?.id) {
+        throw new Error("Failed to get current user ID for assignment");
+      }
+      
       // Find new assignments to create
       const newAssignments = learnerIds
         .filter(learnerId => !assignedLearnerIds.includes(learnerId))
         .map(learnerId => ({
           coachId: coach.id,
           learnerId,
+          assignedById: currentUser.id,
           status: "active" as const
         }));
       
