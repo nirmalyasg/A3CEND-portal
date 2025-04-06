@@ -544,13 +544,59 @@ export default function ActionDetailsPage() {
       initialActiveSection={initialActiveSection}
       navSections={coachNavSections}
     >
-      {/* We don't need to add a secondary navigation here since it's handled by the app layout */}
+      {/* Top navigation menu for coach pages */}
+      <div className="bg-white border-b">
+        <div className="container mx-auto flex items-center">
+          <Link 
+            to="/coach-dashboard?tab=dashboard" 
+            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
+          >
+            <Home className="h-4 w-4" />
+            Dashboard
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=profile" 
+            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
+          >
+            <FileText className="h-4 w-4" />
+            Profile
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=sessions" 
+            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
+          >
+            <Calendar className="h-4 w-4" />
+            Sessions
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=notes" 
+            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-primary hover:text-primary"
+            style={{ borderBottom: '2px solid #FF8BA8' }}
+          >
+            <FileText className="h-4 w-4" />
+            Notes & Actions
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=availability" 
+            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
+          >
+            <CalendarDays className="h-4 w-4" />
+            Availability
+          </Link>
+        </div>
+      </div>
+
+      <div className="border-b">
+        <div className="container mx-auto">
+          <div className="flex items-center py-4">
+            <Link to="/coach-dashboard?tab=notes" className="text-sm text-muted-foreground hover:text-foreground">
+              Back to Notes & Actions
+            </Link>
+          </div>
+        </div>
+      </div>
 
       <div className="container mx-auto py-6">
-        <Button variant="ghost" onClick={handleBack} className="mb-4">
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Notes & Actions
-        </Button>
 
         {loadingAllNotes ? (
           <Card>
