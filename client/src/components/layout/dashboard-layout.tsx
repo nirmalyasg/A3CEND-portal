@@ -1,6 +1,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import Logo from "@/components/ui/logo";
 import {
   Home,
   BookOpen,
@@ -450,7 +451,7 @@ const MobileNavigation = ({
       <div className="px-6 mb-8">
         <Link to="/" className="cursor-pointer" onClick={onClose}>
           <div className="p-2 rounded-md inline-block">
-            <img src="/attached_assets/Logo%20horizontal.png" alt="A3CEND" className="h-9" />
+            <Logo height={36} />
           </div>
         </Link>
       </div>
@@ -618,13 +619,8 @@ export default function DashboardLayout({
             {/* Center - Logo and Main Navigation Tabs */}
             <nav className="hidden md:flex items-center absolute left-1/2 transform -translate-x-1/2">
               {/* A3CEND Logo in center */}
-              <div className="h-10 px-4 flex items-center mr-4">
-                <img 
-                  src="/attached_assets/Logo%20horizontal.png" 
-                  alt="A3CEND" 
-                  className="h-full" 
-                  style={{maxHeight: "40px"}}
-                />
+              <div className="px-4 flex items-center mr-4">
+                <Logo height={40} />
               </div>
               
               {/* Dashboard button always first and guaranteed to be visible */}
