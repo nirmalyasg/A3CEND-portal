@@ -612,7 +612,7 @@ export default function DashboardLayout({
                 </SheetContent>
               </Sheet>
               
-              {/* A3CEND PORTAL Text */}
+              {/* Logo is shown in the left area */}
               <div className="pl-1">
                 <span className="text-xl font-bold text-white">A3CEND PORTAL</span>
               </div>

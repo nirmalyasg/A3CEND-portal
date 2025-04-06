@@ -81,7 +81,7 @@ export default function AuthPage() {
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <img 
-              src="/attached_assets/Logo horizontal.png" 
+              src="/images/Logo horizontal.png" 
               alt="A3CEND Learning" 
               className="h-12 mx-auto mb-6"
             />
@@ -304,7 +304,7 @@ export default function AuthPage() {
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 shadow-lg">
               <div className="flex flex-col md:flex-row gap-6 items-center">
                 <div className="w-full md:w-1/2 rounded-lg overflow-hidden">
-                  <img src="/attached_assets/4.png" alt="Collaborative Learning" className="w-full h-auto object-cover rounded-lg shadow-md" />
+                  <img src="/images/4.png" alt="Collaborative Learning" className="w-full h-auto object-cover rounded-lg shadow-md" />
                 </div>
                 <div className="w-full md:w-1/2 text-white">
                   <h3 className="text-xl font-semibold mb-2">Collaborative Learning</h3>
@@ -328,7 +328,7 @@ export default function AuthPage() {
                   </div>
                 </div>
                 <div className="w-full md:w-1/2 rounded-lg overflow-hidden order-1 md:order-2">
-                  <img src="/attached_assets/7.png" alt="Skill Assessment" className="w-full h-auto object-cover rounded-lg shadow-md" />
+                  <img src="/images/7.png" alt="Skill Assessment" className="w-full h-auto object-cover rounded-lg shadow-md" />
                 </div>
               </div>
             </div>
