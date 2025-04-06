@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   FileEdit, 
   Clock, 
-  Calendar, 
+  CalendarIcon, 
   ChevronRight, 
   CheckCircle2, 
   CircleDashed, 
@@ -152,12 +152,12 @@ const createCoachNavSections = (activeSection: string) => {
     {
       id: "sessions",
       label: "Sessions",
-      icon: Calendar,
+      icon: CalendarIcon,
       items: [
         { 
           to: "/coach-dashboard?tab=sessions", 
           label: "Upcoming Sessions", 
-          icon: Calendar,
+          icon: CalendarIcon,
           active: activeSection === 'sessions' && false // Not active for actions page
         },
       ]
@@ -639,7 +639,7 @@ export default function ActionDetailsPage() {
                     {/* Date section */}
                     <div className="mb-6">
                       <h3 className="text-md font-semibold mb-3 flex items-center">
-                        <Calendar className="h-4 w-4 mr-2" />
+                        <CalendarIcon className="h-4 w-4 mr-2" />
                         Dates
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

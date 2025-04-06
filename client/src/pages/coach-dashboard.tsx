@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { 
   UserIcon, 
@@ -33,6 +33,8 @@ import {
   Home,
   BookOpen,
   GraduationCap,
+  HourglassIcon,
+  XCircle,
   LifeBuoy,
   Settings,
   Menu,
@@ -878,6 +880,26 @@ export default function CoachDashboard() {
       // Find the associated notes for this session
       const sessionHasNotes = sessionNotes?.some(note => note.sessionId === session.id);
       
+      // Calculate time remaining for upcoming sessions
+      const getTimeRemaining = () => {
+        if (!isUpcoming) return null;
+        
+        const diffMs = sessionDate.getTime() - now.getTime();
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        const diffHours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const diffMinutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+        
+        if (diffDays > 0) {
+          return `${diffDays} day${diffDays > 1 ? 's' : ''} ${diffHours} hr${diffHours > 1 ? 's' : ''} remaining`;
+        } else if (diffHours > 0) {
+          return `${diffHours} hr${diffHours > 1 ? 's' : ''} ${diffMinutes} min remaining`;
+        } else if (diffMinutes > 0) {
+          return `${diffMinutes} min remaining`;
+        } else {
+          return "Starting now";
+        }
+      };
+      
       // Status badge styling
       const getStatusBadge = () => {
         switch(session.status) {
@@ -902,49 +924,105 @@ export default function CoachDashboard() {
       
       return (
         <div className="bg-white rounded-md border border-border overflow-hidden shadow-sm hover:shadow transition-all duration-200 mb-4">
-          <div className={`${isUpcoming ? 'border-l-4 border-primary' : 'border-l-4 border-muted'}`}>
+          <div className={`${isUpcoming ? 'border-l-4 border-primary' : session.status === 'completed' ? 'border-l-4 border-green-500' : session.status === 'cancelled' ? 'border-l-4 border-red-500' : 'border-l-4 border-muted'}`}>
             <div className="p-4">
               <div className="flex justify-between items-start gap-4">
                 <div className="flex-1">
-                  <h3 className="font-medium text-lg mb-1">{session.topic}</h3>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                    <Clock className="h-3.5 w-3.5" />
-                    <span className="font-medium text-foreground">{formatDate(session.scheduledAt)}</span>
-                    <span>at {formatTime(session.scheduledAt)}</span>
-                    <span className="text-muted-foreground">({session.duration} min)</span>
+                  <div className="flex justify-between items-center mb-1">
+                    <h3 className="font-medium text-lg">{session.topic}</h3>
+                    {getStatusBadge()}
                   </div>
                   
-                  {/* Enhanced learner information with styling */}
-                  <div className="flex items-center mt-2 mb-1 bg-slate-50 p-2 rounded-md">
-                    <UserIcon className="h-4 w-4 text-primary mr-2" />
-                    <div className="text-sm">
-                      <span className="font-medium">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mb-3">
+                    <div className="flex items-center">
+                      <CalendarIcon className="h-3.5 w-3.5 mr-1" />
+                      <span className="font-medium text-foreground">{formatDate(session.scheduledAt)}</span>
+                    </div>
+                    <div className="flex items-center">
+                      <Clock className="h-3.5 w-3.5 mr-1" />
+                      <span>{formatTime(session.scheduledAt)}</span>
+                    </div>
+                    <div className="flex items-center">
+                      <HourglassIcon className="h-3.5 w-3.5 mr-1" />
+                      <span>({session.duration} min)</span>
+                    </div>
+                  </div>
+                  
+                  {/* Enhanced learner information with improved styling */}
+                  <div className="flex items-center mt-2 mb-3 bg-slate-50 p-2.5 rounded-md">
+                    {session.learner?.profileImage ? (
+                      <img 
+                        src={session.learner.profileImage} 
+                        alt={session.learner.name || 'Learner'} 
+                        className="h-8 w-8 rounded-full mr-2 object-cover"
+                      />
+                    ) : (
+                      <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-2">
+                        <UserIcon className="h-4 w-4" />
+                      </div>
+                    )}
+                    <div>
+                      <div className="text-sm font-medium">
                         {session.learner?.name || session.learnerName || 'Unknown Learner'}
-                      </span>
+                      </div>
                       {session.learner?.email && (
-                        <span className="text-muted-foreground ml-2">({session.learner.email})</span>
+                        <div className="text-xs text-muted-foreground">
+                          {session.learner.email}
+                        </div>
                       )}
                     </div>
                   </div>
                   
-                  {/* Session joining info for scheduled sessions */}
-                  {session.status === 'scheduled' && (
-                    <div className="flex items-center mt-2 mb-1 bg-blue-50 p-2 rounded-md">
-                      <Video className="h-4 w-4 text-blue-600 mr-2" />
-                      <div className="text-xs text-blue-700">
+                  {/* Session status information */}
+                  {session.status === 'scheduled' && isUpcoming && (
+                    <div className="flex items-center mt-2 mb-3 bg-blue-50 p-2.5 rounded-md">
+                      <Video className="h-4 w-4 text-blue-600 mr-2.5" />
+                      <div className="flex-1">
+                        <div className="text-xs font-medium text-blue-700">
+                          {canJoin ? 'Join session now' : 'Session joining available 15 minutes before start time'}
+                        </div>
+                        <div className="text-xs text-blue-600 mt-0.5">
+                          {getTimeRemaining()}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {session.status === 'completed' && (
+                    <div className="flex items-center mt-2 mb-3 bg-green-50 p-2.5 rounded-md">
+                      <CheckCircle className="h-4 w-4 text-green-600 mr-2.5" />
+                      <div className="text-xs text-green-700">
                         <span className="font-medium">
-                          {canJoin ? 'Ready to join now' : 'Join will be available 15 minutes before the session'}
+                          Session completed on {formatDate(session.scheduledAt)}
                         </span>
+                        {sessionHasNotes && (
+                          <div className="text-xs text-green-600 mt-0.5">
+                            Session notes available
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {session.status === 'cancelled' && (
+                    <div className="flex items-center mt-2 mb-3 bg-red-50 p-2.5 rounded-md">
+                      <XCircle className="h-4 w-4 text-red-600 mr-2.5" />
+                      <div className="text-xs text-red-700">
+                        <span className="font-medium">
+                          Session cancelled
+                        </span>
+                        {sessionHasNotes && (
+                          <div className="text-xs text-red-600 mt-0.5">
+                            Session notes available
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
                 </div>
-                <div>
-                  {getStatusBadge()}
-                </div>
               </div>
               
-              <div className="flex justify-end gap-2 mt-3">
+              <div className="flex justify-end gap-2 mt-4">
                 {/* Show view notes button for completed or cancelled sessions that have notes */}
                 {(session.status === 'completed' || session.status === 'cancelled') && sessionHasNotes && (
                   <Button variant="outline" size="sm" asChild className="h-8 px-3 py-1 text-xs">
@@ -1541,7 +1619,7 @@ export default function CoachDashboard() {
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0">
-                        <Calendar
+                        <CalendarComponent
                           mode="single"
                           selected={selectedDate}
                           onSelect={setSelectedDate}
