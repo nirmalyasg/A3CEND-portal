@@ -2209,6 +2209,44 @@ export function registerRoutes(app: Express): Server {
   */
 
   // Add profile endpoint
+  // Get all users with optional userType filter
+  app.get("/api/users", async (req, res) => {
+    try {
+      // Require user to be authenticated
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ 
+          success: false, 
+          message: "Authentication required" 
+        });
+      }
+
+      // Get userType from query params
+      const userType = req.query.userType as string;
+      
+      // Get users from storage
+      let users;
+      if (userType) {
+        // Filter by userType if provided
+        users = await storage.getUsersByType(userType);
+      } else {
+        // Otherwise get all users
+        users = await storage.getAllUsers();
+      }
+
+      return res.json({ 
+        success: true, 
+        data: users 
+      });
+    } catch (error) {
+      console.error("[Users] Error fetching users:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to fetch users",
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
   app.get("/api/users/:userId/profile", async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);

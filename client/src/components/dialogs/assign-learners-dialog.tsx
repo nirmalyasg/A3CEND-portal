@@ -22,11 +22,11 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const [selectedLearners, setSelectedLearners] = useState<number[]>([]);
   const { toast } = useToast();
 
-  // Get all users with role=learner (immediately enabled when dialog opens)
+  // Get all users with userType=learner (immediately enabled when dialog opens)
   const { data: learners, isLoading: loadingLearners } = useQuery<User[]>({
-    queryKey: ["/api/users", { role: "learner" }],
+    queryKey: ["/api/users", { userType: "learner" }],
     queryFn: async () => {
-      const response = await apiRequest("/api/users?role=learner");
+      const response = await apiRequest("/api/users?userType=learner");
       if (!response.ok) {
         throw new Error("Failed to fetch learners");
       }
@@ -70,6 +70,22 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     
     return displayName.includes(query) || email.includes(query) || username.includes(query);
   });
+
+  // Toggle all learners selection
+  const toggleAllLearners = () => {
+    if (!learners) return;
+    
+    if (selectedLearners.length === learners.length) {
+      // If all are selected, deselect all
+      setSelectedLearners([]);
+    } else {
+      // Otherwise, select all learners
+      setSelectedLearners(learners.map(learner => learner.id));
+    }
+  };
+
+  // Check if all learners are selected
+  const allLearnersSelected = learners && learners.length > 0 && selectedLearners.length === learners.length;
 
   // Mutation to assign learners to coach
   const assignLearnersMutation = useMutation({
@@ -159,7 +175,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           </DialogDescription>
         </DialogHeader>
 
-        <div className="relative mb-4">
+        <div className="relative mb-2">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Filter learners..."
@@ -178,71 +194,63 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           )}
         </div>
 
+        {/* Select All Control */}
+        <div className="flex items-center mb-2 px-1">
+          <Checkbox 
+            id="select-all"
+            checked={allLearnersSelected}
+            onCheckedChange={toggleAllLearners}
+          />
+          <label 
+            htmlFor="select-all"
+            className="ml-2 text-sm font-medium cursor-pointer"
+          >
+            {allLearnersSelected ? "Deselect All" : "Select All Learners"}
+          </label>
+          {selectedLearners.length > 0 && (
+            <span className="ml-2 text-xs text-muted-foreground">
+              ({selectedLearners.length} selected)
+            </span>
+          )}
+        </div>
+
         {(loadingLearners || loadingAssignments) ? (
           <div className="flex items-center justify-center p-8">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <>
-            <div className="mb-2">
-              <div className="flex flex-wrap gap-2">
-                {selectedLearners.length > 0 && (
-                  <div className="text-sm mb-2">
-                    Selected ({selectedLearners.length}):
-                  </div>
-                )}
-                {selectedLearners.map(learnerId => {
-                  const learner = learners?.find(l => l.id === learnerId);
-                  if (!learner) return null;
-                  return (
-                    <Badge key={learnerId} variant="secondary" className="flex items-center gap-1">
-                      {learner.displayName || learner.username}
-                      <button 
-                        type="button" 
-                        onClick={() => toggleLearner(learnerId)}
-                        className="ml-1 rounded-full hover:bg-destructive/20"
+          <ScrollArea className="flex-1 border rounded-md">
+            <div className="p-2 space-y-1">
+              {filteredLearners && filteredLearners.length > 0 ? (
+                filteredLearners.map(learner => (
+                  <div 
+                    key={learner.id} 
+                    className="flex items-center space-x-2 p-2 hover:bg-secondary/40 rounded-md cursor-pointer"
+                    onClick={() => toggleLearner(learner.id)}
+                  >
+                    <Checkbox 
+                      id={`learner-${learner.id}`}
+                      checked={selectedLearners.includes(learner.id)}
+                      onCheckedChange={() => toggleLearner(learner.id)}
+                    />
+                    <div className="grid gap-1">
+                      <label 
+                        htmlFor={`learner-${learner.id}`}
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                       >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </Badge>
-                  );
-                })}
-              </div>
-            </div>
-
-            <ScrollArea className="flex-1 border rounded-md">
-              <div className="p-4 space-y-3">
-                {filteredLearners && filteredLearners.length > 0 ? (
-                  filteredLearners.map(learner => (
-                    <div 
-                      key={learner.id} 
-                      className="flex items-center space-x-2 p-2 hover:bg-secondary/40 rounded-md cursor-pointer"
-                      onClick={() => toggleLearner(learner.id)}
-                    >
-                      <Checkbox 
-                        id={`learner-${learner.id}`}
-                        checked={selectedLearners.includes(learner.id)}
-                        onCheckedChange={() => toggleLearner(learner.id)}
-                      />
-                      <div className="grid gap-1">
-                        <label 
-                          htmlFor={`learner-${learner.id}`}
-                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                        >
-                          {learner.displayName || learner.username}
-                        </label>
-                        <p className="text-xs text-muted-foreground">{learner.email}</p>
-                      </div>
+                        {learner.displayName || learner.username}
+                      </label>
+                      <p className="text-xs text-muted-foreground">{learner.email}</p>
                     </div>
-                  ))
-                ) : (
-                  <div className="text-center p-4 text-muted-foreground">
-                    {searchQuery ? "No learners match your search" : "No learners available"}
                   </div>
-                )}
-              </div>
-            </ScrollArea>
-          </>
+                ))
+              ) : (
+                <div className="text-center p-4 text-muted-foreground">
+                  {searchQuery ? "No learners match your search" : "No learners available"}
+                </div>
+              )}
+            </div>
+          </ScrollArea>
         )}
 
         <DialogFooter className="mt-4">

@@ -421,6 +421,18 @@ export class DatabaseStorage implements IStorage {
   async getAllUsers(): Promise<User[]> {
     return db.select().from(users);
   }
+  
+  async getUsersByType(userType: string): Promise<User[]> {
+    try {
+      return db
+        .select()
+        .from(users)
+        .where(eq(users.userType, userType));
+    } catch (error) {
+      console.error(`Error fetching users with type '${userType}':`, error);
+      throw error;
+    }
+  }
 
   // Courses and Modules
   async createCourse(course: Omit<Course, "id">): Promise<Course> {
