@@ -17,48 +17,39 @@ interface AssignLearnersDialogProps {
   coach: Coach;
 }
 
+interface UserResponse {
+  id: number;
+  username: string;
+  email: string;
+  displayName: string | null;
+  userType: string | null;
+  [key: string]: any;
+}
+
 export default function AssignLearnersDialog({ open, onOpenChange, coach }: AssignLearnersDialogProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLearners, setSelectedLearners] = useState<number[]>([]);
   const { toast } = useToast();
 
-  // Get all users with userType=learner (immediately enabled when dialog opens)
-  const { data: learners, isLoading: loadingLearners } = useQuery<User[]>({
-    queryKey: ["/api/users", { userType: "learner" }],
+  // Get all users with userType=learner
+  const { data: allUsers, isLoading: loadingUsers } = useQuery<User[]>({
+    queryKey: ["/api/users"],
     queryFn: async () => {
-      console.log("Fetching users with userType=learner");
-      const response = await apiRequest("/api/users?userType=learner");
+      console.log("Fetching all users");
+      const response = await apiRequest("/api/users");
       if (!response.ok) {
-        throw new Error("Failed to fetch learners");
+        throw new Error("Failed to fetch users");
       }
       const data = await response.json();
       
-      // Log the full API response
-      console.log("FULL API RESPONSE:", data);
-      
-      if (data.success && data.data && data.data.length > 0) {
-        console.log(`Found ${data.data.length} learners from API`);
-        // Log each record with its data type
-        data.data.slice(0, 3).forEach((learner, index) => {
-          console.log(`Learner ${index + 1}:`, learner);
-          console.log(`- id: ${learner.id} (${typeof learner.id})`);
-          console.log(`- username: ${learner.username} (${typeof learner.username})`);
-          console.log(`- userType: ${learner.userType} (${typeof learner.userType})`);
-        });
-        
-        // Let's force the correct type for debugging
-        const typedLearners = data.data.map(learner => ({
-          ...learner,
-          id: Number(learner.id) // Ensure ID is a number
+      if (data && data.data) {
+        console.log(`Found ${data.data.length} total users`);
+        return data.data.map((user: UserResponse) => ({
+          ...user,
+          id: Number(user.id) // Ensure ID is a number
         }));
-        
-        console.log("Typed learners:", typedLearners.slice(0, 3));
-        return typedLearners;
-      } else {
-        console.log("No learners returned from API or API error!");
-        console.log("API Response:", JSON.stringify(data, null, 2));
-        return [];
       }
+      return [];
     },
     enabled: open // Only fetch when dialog is open
   });
@@ -67,11 +58,13 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const { data: existingAssignments, isLoading: loadingAssignments } = useQuery<CoachLearnerAssignment[]>({
     queryKey: ["/api/coach-learner-assignments/coach", coach.id],
     queryFn: async () => {
+      console.log(`Fetching assignments for coach ${coach.id}`);
       const response = await apiRequest(`/api/coach-learner-assignments/coach/${coach.id}`);
       if (!response.ok) {
         throw new Error("Failed to fetch existing assignments");
       }
       const data = await response.json();
+      console.log(`Found ${data.data?.length || 0} existing assignments`);
       return data.data || [];
     },
     enabled: open && !!coach.id
@@ -80,7 +73,9 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   // Initialize selected learners from existing assignments
   useEffect(() => {
     if (existingAssignments && existingAssignments.length > 0) {
-      setSelectedLearners(existingAssignments.map(assignment => assignment.learnerId));
+      const assignedIds = existingAssignments.map(assignment => assignment.learnerId);
+      console.log(`Initializing with ${assignedIds.length} assigned learners:`, assignedIds);
+      setSelectedLearners(assignedIds);
     } else {
       setSelectedLearners([]);
     }
@@ -88,31 +83,18 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
 
   // Get IDs of already assigned learners
   const assignedLearnerIds = existingAssignments?.map(a => a.learnerId) || [];
-  console.log('Already assigned learner IDs:', assignedLearnerIds);
   
-  // Debug learners response from API
-  console.log('Raw learners data:', learners);
+  // Filter users to only show learners (userType === 'learner')
+  const allLearners = allUsers?.filter(user => user.userType === 'learner') || [];
+  console.log(`Filtered ${allLearners.length} learners from ${allUsers?.length || 0} total users`);
 
-  // Filter out already assigned learners
-  const availableLearners = learners ? learners.filter(learner => 
+  // Filter out already assigned learners to get available learners
+  const availableLearners = allLearners.filter(learner => 
     !assignedLearnerIds.includes(learner.id)
-  ) : [];
+  );
+  console.log(`${availableLearners.length} learners available for assignment`);
   
-  console.log('Already assigned IDs:', assignedLearnerIds);
-  console.log('Available learners (not yet assigned):', availableLearners.length);
-  
-  // Debug information for availableLearners
-  console.log('Available learners data:', availableLearners.slice(0, 3).map(l => {
-    console.log('Learner detail:', l);
-    return {
-      id: l.id, 
-      username: l.username,
-      displayName: l.displayName,
-      userType: l.userType
-    };
-  }));
-  
-  // Then apply search query filter
+  // Apply search query filter to available learners
   const filteredLearners = availableLearners.filter(learner => {
     if (!searchQuery) return true;
     
@@ -128,14 +110,10 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const addAllLearners = () => {
     if (availableLearners.length === 0) return;
     
-    // Get IDs of all available learners that aren't already assigned
     const availableIds = availableLearners.map(learner => learner.id);
-    
-    // Set the selected learners to include all existing assigned learners plus all available learners
     setSelectedLearners(prev => {
-      // Combine current selected with all available (remove duplicates)
       const combined = [...prev, ...availableIds];
-      return Array.from(new Set(combined)); // Convert Set to Array
+      return Array.from(new Set(combined)); // Remove duplicates
     });
   };
   
@@ -147,42 +125,52 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   // Mutation to assign learners to coach
   const assignLearnersMutation = useMutation({
     mutationFn: async (learnerIds: number[]) => {
+      console.log(`Processing ${learnerIds.length} learner assignments for coach ${coach.id}`);
+      
+      // Create assignments object array
       const assignments = learnerIds.map(learnerId => ({
         coachId: coach.id,
         learnerId,
         status: "active" as const
       }));
 
-      // Remove existing assignments that are no longer selected
+      // Find assignments to remove (ones that exist but aren't in the new selection)
       const toRemove = existingAssignments?.filter(
         assignment => !learnerIds.includes(assignment.learnerId)
       ) || [];
+      console.log(`Adding ${assignments.length} assignments, removing ${toRemove.length}`);
 
-      // Add new assignments
+      // Process new assignments
       for (const assignment of assignments) {
         const exists = existingAssignments?.some(
           a => a.coachId === assignment.coachId && a.learnerId === assignment.learnerId
         );
         
         if (!exists) {
+          console.log(`Creating new assignment: coach ${assignment.coachId} - learner ${assignment.learnerId}`);
           const response = await apiRequest("/api/coach-learner-assignments", {
             method: "POST",
             body: JSON.stringify(assignment)
           });
           
           if (!response.ok) {
-            throw new Error(`Failed to assign learner ${assignment.learnerId} to coach ${coach.id}`);
+            const errorData = await response.json();
+            console.error("API error:", errorData);
+            throw new Error(`Failed to assign learner ${assignment.learnerId}`);
           }
         }
       }
 
-      // Remove assignments that are no longer selected
+      // Process removals
       for (const assignment of toRemove) {
+        console.log(`Removing assignment ${assignment.id}: coach ${assignment.coachId} - learner ${assignment.learnerId}`);
         const response = await apiRequest(`/api/coach-learner-assignments/${assignment.id}`, {
           method: "DELETE"
         });
         
         if (!response.ok) {
+          const errorData = await response.json();
+          console.error("API error:", errorData);
           throw new Error(`Failed to remove assignment ${assignment.id}`);
         }
       }
@@ -190,6 +178,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
       return "Success";
     },
     onSuccess: () => {
+      // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/coach-learner-assignments"] });
       queryClient.invalidateQueries({ queryKey: ["/api/coach-learner-assignments/coach", coach.id] });
       toast({ title: "Learners assigned successfully" });
@@ -222,6 +211,11 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     });
   };
 
+  // Helper function to find learner details by ID (from any source)
+  const findLearnerById = (id: number): User | undefined => {
+    return allUsers?.find(u => u.id === id);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[80vh] flex flex-col">
@@ -232,6 +226,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           </DialogDescription>
         </DialogHeader>
 
+        {/* Search input */}
         <div className="relative mb-2">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -278,7 +273,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           {selectedLearners.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {selectedLearners.map(learnerId => {
-                const learner = learners?.find(l => l.id === learnerId);
+                const learner = findLearnerById(learnerId);
                 return learner ? (
                   <Badge key={learner.id} className="py-1 px-3 flex items-center gap-1">
                     {learner.displayName || learner.username}
@@ -302,16 +297,20 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
           )}
         </div>
 
-        {/* Learner Dropdown Selector */}
-        {(loadingLearners || loadingAssignments) ? (
+        {/* Learner Selection */}
+        {(loadingUsers || loadingAssignments) ? (
           <div className="flex items-center justify-center p-8">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : (
           <div className="mb-4">
-            <label className="text-sm font-medium mb-2 block">
-              Add a learner:
-            </label>
+            <div className="flex justify-between mb-2">
+              <label className="text-sm font-medium">Add a learner:</label>
+              <div className="text-xs text-muted-foreground">
+                {availableLearners.length} available • {filteredLearners.length} filtered
+              </div>
+            </div>
+            
             <Select
               onValueChange={(value) => {
                 const learnerId = parseInt(value);
@@ -325,32 +324,19 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
                 <SelectValue placeholder="Select a learner" />
               </SelectTrigger>
               <SelectContent>
-                {/* Debug information */}
-                {/* Available learners: {filteredLearners.length} */}
-                
-                {/* Show all available learners regardless of any filters for debugging */}
-                <div className="p-2 border-b border-border text-xs text-muted-foreground">
-                  Debug: {availableLearners.length} available learners | {filteredLearners.length} filtered
-                </div>
-                
-                {learners && learners.length > 0 && (
-                  <div className="p-2 border-b border-border text-xs text-muted-foreground">
-                    All users from API: {learners.length}
-                  </div>
-                )}
-                
-                {filteredLearners.length > 0 ? (
-                  // No additional filtering here
-                  filteredLearners.map(learner => (
-                    <SelectItem key={learner.id} value={learner.id.toString()}>
-                      {learner.displayName || learner.username}
-                    </SelectItem>
-                  ))
-                ) : (
-                  <div className="text-center p-2 text-muted-foreground">
-                    {searchQuery ? "No learners match your search" : "No learners available"}
-                  </div>
-                )}
+                <ScrollArea className="h-[200px]">
+                  {filteredLearners.length > 0 ? (
+                    filteredLearners.map(learner => (
+                      <SelectItem key={learner.id} value={learner.id.toString()}>
+                        {learner.displayName || learner.username}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <div className="text-center p-2 text-muted-foreground">
+                      {searchQuery ? "No learners match your search" : "No learners available"}
+                    </div>
+                  )}
+                </ScrollArea>
               </SelectContent>
             </Select>
           </div>
