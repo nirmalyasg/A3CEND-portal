@@ -946,32 +946,78 @@ export default function CoursesPage() {
               return (
                 <Card
                   key={course.id}
-                  className="cursor-pointer hover:shadow-md transition-shadow bg-gradient-to-br from-white to-blue-50"
+                  className="cursor-pointer hover:shadow-lg transition-all border border-primary/10 overflow-hidden group bg-white"
                   onClick={() => navigate(`/courses/${course.id}`)}
                 >
-                  <CardHeader>
-                    <CardTitle>{course.title}</CardTitle>
-                    <CardDescription>{course.description}</CardDescription>
+                  <div className="h-2 bg-gradient-to-r from-primary to-blue-500"></div>
+                  <CardHeader className="pb-2">
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <CardTitle className="text-xl group-hover:text-primary transition-colors">{course.title}</CardTitle>
+                        <CardDescription className="line-clamp-2 mt-1 h-10">{course.description}</CardDescription>
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-2 text-sm">
-                      <p><span className="font-medium">Category:</span> {course.category}</p>
-                      <p><span className="font-medium">Format:</span> {course.format}</p>
-                      <p><span className="font-medium">Difficulty:</span> {course.difficulty}</p>
-                      <p><span className="font-medium">Duration:</span> {course.estimatedDuration} minutes</p>
-                      {courseSkills.length > 0 && (
-                        <div>
-                          <span className="font-medium">Skills:</span>
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {courseSkills.map(skill => (
-                              <Badge key={skill.id} variant="secondary">
-                                {skill.name}
-                              </Badge>
-                            ))}
-                          </div>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="bg-primary/10 p-1.5 rounded-full">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"></path><path d="M10 2c1 .5 2 2 2 5"></path></svg>
                         </div>
-                      )}
+                        <div>
+                          <p className="text-xs text-muted-foreground">Category</p>
+                          <p className="font-medium">{course.category}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-2">
+                        <div className="bg-primary/10 p-1.5 rounded-full">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><path d="M12 2H2v10h10V2Z"></path><path d="M22 12h-9.1l-1.2 2H22v8H12v-8"></path><path d="M12 10.6V12H2v-1.4"></path><path d="m2 7 5 3 5-3"></path></svg>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Format</p>
+                          <p className="font-medium">{course.format.replace('-', ' ')}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-2">
+                        <div className="bg-primary/10 p-1.5 rounded-full">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><path d="M12 20v-8"></path><path d="M18 20V9.87a4 4 0 0 0-1.36-3L12 3 7.36 6.87a4 4 0 0 0-1.36 3V20"></path><path d="m12 12-2 1.67c-.5.33-.5 1.33 0 1.66l2 1.34 2-1.34c.5-.33.5-1.33 0-1.66L12 12Z"></path></svg>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Difficulty</p>
+                          <p className="font-medium capitalize">{course.difficulty}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-2">
+                        <div className="bg-primary/10 p-1.5 rounded-full">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Duration</p>
+                          <p className="font-medium">{course.estimatedDuration} min</p>
+                        </div>
+                      </div>
                     </div>
+                    
+                    {courseSkills.length > 0 && (
+                      <div className="border-t pt-3">
+                        <p className="text-xs text-muted-foreground mb-2">Skills</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {courseSkills.slice(0, 3).map(skill => (
+                            <Badge key={skill.id} variant="outline" className="bg-primary/5 text-primary border-primary/20 hover:bg-primary/10">
+                              {skill.name}
+                            </Badge>
+                          ))}
+                          {courseSkills.length > 3 && (
+                            <Badge variant="outline" className="bg-muted/50">
+                              +{courseSkills.length - 3} more
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               );

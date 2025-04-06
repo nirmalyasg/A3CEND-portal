@@ -19,6 +19,7 @@ import AuthPage from "@/pages/auth-page";
 import ResetPasswordPage from "@/pages/reset-password";
 import HomePage from "@/pages/home-page";
 import CoursesPage from "@/pages/courses-page";
+import ContentPage from "@/pages/content";
 import CourseDetailsPage from "@/pages/course-details";
 import CourseEnrollmentsList from "@/pages/course-enrollments-list";
 import WebinarDetailsPage from "@/pages/webinar-details";
@@ -95,6 +96,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <CoursesPage />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/content" 
+        element={
+          <ProtectedRoute>
+            <ContentPage />
           </ProtectedRoute>
         } 
       />

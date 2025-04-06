@@ -146,31 +146,32 @@ export default function LearningPathDetails() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center space-x-4">
-              <Users className="h-5 w-5 text-primary" />
-              <CardTitle>Target Audience</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>{path.targetAudience || "Not specified"}</p>
-            </CardContent>
-          </Card>
+        <div className="mb-4">
+          <Badge variant="outline" className="flex items-center gap-1 text-sm px-3 py-1 bg-primary/5 text-primary border-primary/20">
+            <Users className="h-3.5 w-3.5 mr-1" />
+            Target: {path.targetAudience || "Not specified"}
+          </Badge>
+        </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center space-x-4">
-              <Clock className="h-5 w-5 text-primary" />
-              <CardTitle>Duration</CardTitle>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <Card className="bg-white border border-primary/10">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-primary" />
+                <CardTitle>Duration</CardTitle>
+              </div>
             </CardHeader>
             <CardContent>
               <p>{path.estimatedDuration ? `${path.estimatedDuration} hours` : "Not specified"}</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center space-x-4">
-              <Award className="h-5 w-5 text-primary" />
-              <CardTitle>Completion Criteria</CardTitle>
+          <Card className="bg-white border border-primary/10">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <Award className="h-5 w-5 text-primary" />
+                <CardTitle>Completion Criteria</CardTitle>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
