@@ -544,6 +544,44 @@ export default function ActionDetailsPage() {
       initialActiveSection={initialActiveSection}
       navSections={coachNavSections}
     >
+      {/* Header top nav like in the image */}
+      {isCoach && (
+        <div className="border-b">
+          <div className="container mx-auto flex">
+            <Link 
+              to="/coach-dashboard?tab=dashboard" 
+              className="px-4 py-2 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
+            >
+              Dashboard
+            </Link>
+            <Link 
+              to="/coach-dashboard?tab=profile" 
+              className="px-4 py-2 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
+            >
+              Profile
+            </Link>
+            <Link 
+              to="/coach-dashboard?tab=sessions" 
+              className="px-4 py-2 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
+            >
+              Sessions
+            </Link>
+            <Link 
+              to="/coach-dashboard?tab=notes" 
+              className="px-4 py-2 font-medium text-sm transition-colors relative text-primary border-b-2 border-primary"
+            >
+              Notes & Actions
+            </Link>
+            <Link 
+              to="/coach-dashboard?tab=availability" 
+              className="px-4 py-2 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
+            >
+              Availability
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="container mx-auto py-6">
         <Button variant="ghost" onClick={handleBack} className="mb-4">
           <ArrowLeft className="h-4 w-4 mr-2" />

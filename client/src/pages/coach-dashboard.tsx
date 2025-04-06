@@ -102,6 +102,13 @@ interface CoachSession {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  learner?: {
+    id: number;
+    name: string;
+    email?: string;
+    profileImage?: string;
+  };
+  learnerName?: string;
 }
 
 interface SessionNote {
@@ -899,6 +906,14 @@ export default function CoachDashboard() {
                     <span>at {formatTime(session.scheduledAt)}</span>
                     <span className="text-muted-foreground">({session.duration} min)</span>
                   </div>
+                  
+                  {/* Display learner information */}
+                  <div className="flex items-center mt-2 mb-1">
+                    <UserIcon className="h-3.5 w-3.5 text-primary mr-1.5" />
+                    <span className="text-sm font-medium">
+                      Learner: {session.learner?.name || session.learnerName || 'Unknown Learner'}
+                    </span>
+                  </div>
                 </div>
                 <div>
                   {getStatusBadge()}
@@ -907,7 +922,7 @@ export default function CoachDashboard() {
               
               <div className="flex justify-end gap-2 mt-3">
                 <Button variant="outline" size="sm" asChild className="h-8 px-3 py-1 text-xs">
-                  <Link to={`/coaching-sessions/${session.id}`}>
+                  <Link to={`/coaching/sessions/${session.id}`}>
                     <span className="flex items-center gap-1">
                       <Eye className="h-3.5 w-3.5" />
                       View Details
@@ -916,7 +931,7 @@ export default function CoachDashboard() {
                 </Button>
                 {canJoin && (
                   <Button size="sm" asChild className="h-8 px-3 py-1 text-xs bg-primary hover:bg-primary/90">
-                    <Link to={`/coaching-sessions/${session.id}`}>
+                    <Link to={`/coaching/sessions/${session.id}`}>
                       <span className="flex items-center gap-1">
                         <Video className="h-3.5 w-3.5" />
                         Join Session
@@ -1731,6 +1746,47 @@ export default function CoachDashboard() {
       navSections={coachNavSections}
       initialActiveSection={activeTab}
     >
+      {/* Top navigation bar consistent with image */}
+      <div className="border-b">
+        <div className="container mx-auto flex">
+          <Link 
+            to="/coach-dashboard?tab=dashboard" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'dashboard' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('dashboard')}
+          >
+            Dashboard
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=profile" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'profile' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('profile')}
+          >
+            Profile
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=sessions" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'sessions' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('sessions')}
+          >
+            Sessions
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=notes" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'notes' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('notes')}
+          >
+            Notes & Actions
+          </Link>
+          <Link 
+            to="/coach-dashboard?tab=availability" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'availability' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('availability')}
+          >
+            Availability
+          </Link>
+        </div>
+      </div>
+
       <div className="container py-6 px-4 max-w-6xl">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">
@@ -1740,62 +1796,6 @@ export default function CoachDashboard() {
             {activeTab === 'notes' && 'Session Notes & Actions'}
             {activeTab === 'availability' && 'Manage Availability'}
           </h1>
-        </div>
-        
-        {/* Top navigation menu */}
-        <div className="mb-6">
-          <div className="border-b flex">
-            <button 
-              onClick={() => handleTopMenuClick('dashboard')}
-              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
-                activeTab === 'dashboard' 
-                  ? 'text-primary border-b-2 border-primary' 
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Dashboard
-            </button>
-            <button 
-              onClick={() => handleTopMenuClick('profile')}
-              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
-                activeTab === 'profile' 
-                  ? 'text-primary border-b-2 border-primary' 
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Profile
-            </button>
-            <button 
-              onClick={() => handleTopMenuClick('sessions')}
-              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
-                activeTab === 'sessions' 
-                  ? 'text-primary border-b-2 border-primary' 
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Sessions
-            </button>
-            <button 
-              onClick={() => handleTopMenuClick('notes')}
-              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
-                activeTab === 'notes' 
-                  ? 'text-primary border-b-2 border-primary' 
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Notes & Actions
-            </button>
-            <button 
-              onClick={() => handleTopMenuClick('availability')}
-              className={`px-4 py-2 font-medium text-sm transition-colors relative ${
-                activeTab === 'availability' 
-                  ? 'text-primary border-b-2 border-primary' 
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Availability
-            </button>
-          </div>
         </div>
         
         {/* Main content area */}
