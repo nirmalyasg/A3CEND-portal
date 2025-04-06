@@ -85,6 +85,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
   // Define all possible navigation sections
   
   // Dashboard section - Combined Home dashboard and Profile
+  // Regular dashboard section for non-coach users
   const dashboardSection: NavSection = {
     id: "dashboard",
     label: "Dashboard",
@@ -93,6 +94,18 @@ const getNavigationConfig = (user: any): NavSection[] => {
       { to: "/", label: "My Dashboard", icon: Home },
       { to: "/user-profile", label: "Profile", icon: User },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
+    ]
+  };
+  
+  // Special dashboard section for coaches - includes profile
+  const coachDashboardSection: NavSection = {
+    id: "dashboard",
+    label: "Dashboard",
+    icon: Home,
+    coach: true,
+    items: [
+      { to: "/coach-dashboard?tab=dashboard", label: "Dashboard", icon: Home },
+      { to: "/user-profile", label: "Profile", icon: User }
     ]
   };
   
@@ -223,26 +236,33 @@ const getNavigationConfig = (user: any): NavSection[] => {
   };
 
   // Create the navigation array based on user role
-  let navSections = [
-    dashboardSection
-  ];
+  let navSections = [];
   
-  // Add the Sessions section for coaches right after Dashboard
+  // Add appropriate dashboard section based on user role
   if (user?.userType === 'coach') {
-    navSections.push(sessionsSection);
+    // For coaches, add the coach dashboard section and sessions section only
+    navSections.push(coachDashboardSection, sessionsSection);
+  } else {
+    // For regular users, add the standard dashboard section
+    navSections.push(dashboardSection);
   }
   
-  // Add other sections
-  navSections.push(
-    learningSection,
-    developmentSection
-  );
+  // Add other sections - Learning and Development are optional for coaches
+  if (user?.userType !== 'coach') {
+    // Regular users get full learning and development sections
+    navSections.push(
+      learningSection,
+      developmentSection
+    );
+  }
   
   // Notes & Actions is now included in Coaching section for all users
   // We no longer need to add a separate section
   
-  // Add coaching section for all users (both learners and coaches)
-  navSections.push(coachingSection);
+  // Add coaching section only for non-coach users
+  if (user?.userType !== 'coach') {
+    navSections.push(coachingSection);
+  }
   
   // Add admin sections for admin users
   if (isAdmin) {
