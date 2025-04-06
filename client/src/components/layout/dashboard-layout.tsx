@@ -423,15 +423,15 @@ const SectionButton = ({
       className={cn(
         "relative flex items-center gap-2 px-5 py-2 text-sm transition-all duration-200",
         isActive
-          ? "text-primary font-medium"
-          : "text-gray-500 hover:text-primary"
+          ? "text-white font-medium"
+          : "text-white/70 hover:text-white"
       )}
       onClick={onClick}
     >
-      <section.icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-gray-400")} />
+      <section.icon className={cn("h-4 w-4", isActive ? "text-white" : "text-white/70")} />
       <span>{section.label}</span>
       {isActive && (
-        <span className="absolute inset-x-0 -bottom-px h-[2px] bg-primary" />
+        <span className="absolute inset-x-0 -bottom-px h-[2px] bg-white" />
       )}
     </Button>
   );
@@ -450,7 +450,7 @@ const MobileNavigation = ({
       <div className="px-6 mb-8">
         <Link to="/" className="cursor-pointer" onClick={onClose}>
           <div className="p-2 rounded-md inline-block">
-            <img src="/attached_assets/Logo horizontal.png" alt="A3CEND" className="h-9" />
+            <img src="/attached_assets/Ascend Logo-06.jpg" alt="A3CEND" className="h-9 rounded" />
           </div>
         </Link>
       </div>
@@ -592,14 +592,14 @@ export default function DashboardLayout({
     <div className="min-h-screen bg-gradient-to-br from-white via-primary/5 to-white">
       {/* Top Header Bar - Only show if hideTopMenu is not true */}
       {!hideTopMenu && (
-        <header className="h-20 sticky top-0 z-50 bg-white shadow-sm border-b border-gray-100">
+        <header className="h-20 sticky top-0 z-50 bg-primary text-white shadow-sm">
           <div className="flex items-center justify-between h-full max-w-[1400px] mx-auto px-6 py-3">
             {/* Left side - Logo and mobile menu */}
             <div className="flex items-center">
               {/* Mobile Navigation Menu */}
               <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
                 <SheetTrigger asChild className="lg:hidden">
-                  <Button variant="ghost" size="icon" className="mr-2 text-gray-500 hover:text-primary hover:bg-transparent">
+                  <Button variant="ghost" size="icon" className="mr-2 text-white hover:text-white/80 hover:bg-primary-dark">
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
@@ -613,8 +613,8 @@ export default function DashboardLayout({
               
               {/* A3CEND Logo */}
               <Link to="/" className="flex items-center">
-                <div className="h-8 pl-1">
-                  <img src="/attached_assets/Logo horizontal.png" alt="A3CEND" className="h-full" />
+                <div className="h-9 pl-1">
+                  <img src="/attached_assets/Ascend Logo-06.jpg" alt="A3CEND" className="h-full rounded" />
                 </div>
               </Link>
             </div>
@@ -670,25 +670,25 @@ export default function DashboardLayout({
             {user && (
               <div className="flex items-center">
                 <div className="flex flex-col">
-                  <div className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-gray-50 transition-colors">
-                    <Avatar className="h-9 w-9 ring-1 ring-gray-100">
+                  <div className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-primary-dark transition-colors">
+                    <Avatar className="h-9 w-9 ring-1 ring-white/20">
                       <AvatarImage src={user.profileImage || undefined} />
-                      <AvatarFallback className="bg-gray-50 text-primary">
+                      <AvatarFallback className="bg-white text-primary">
                         {user.displayName?.[0] || user.username[0]}
                       </AvatarFallback>
                     </Avatar>
                     <div className="md:flex flex-col">
-                      <span className="text-sm font-medium leading-none text-gray-700">
+                      <span className="text-sm font-medium leading-none text-white">
                         {user.displayName || user.username}
                       </span>
-                      <span className="text-xs text-gray-500 mt-1">
+                      <span className="text-xs text-white/80 mt-1">
                         {user.isAdmin ? 'Administrator' : user.userType === 'coach' ? 'Coach' : 'Learner'}
                       </span>
                       <Button
                         onClick={handleLogout}
                         variant="ghost"
                         size="sm"
-                        className="mt-1 text-xs text-red-500 hover:text-red-600 hover:bg-red-50 h-6 px-2 py-0"
+                        className="mt-1 text-xs text-white hover:text-white hover:bg-primary-dark h-6 px-2 py-0"
                         disabled={logoutMutation.isPending}
                       >
                         {logoutMutation.isPending ? (
@@ -709,7 +709,7 @@ export default function DashboardLayout({
 
       {/* Main Content Area with Sidebar and Content */}
       <div className={`flex max-w-[1400px] mx-auto ${hideTopMenu ? 'min-h-screen' : 'min-h-[calc(100vh-5rem)]'}`}>
-        {/* Sidebar Navigation with Pink Color Scheme */}
+        {/* Sidebar Navigation with Blue Color Scheme */}
         <aside className="hidden lg:block w-64 border-r pt-10 bg-gradient-to-b from-white to-primary/10">
           {currentSection && (
             <div className="px-6 space-y-6">
