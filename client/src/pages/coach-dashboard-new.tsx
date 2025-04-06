@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
-import { Navigate, Link, useLocation } from 'react-router-dom';
+import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -44,7 +44,15 @@ import {
   SearchX,
   History,
   X,
-  PenLine as NotebookPen
+  PenLine as NotebookPen,
+  FileText,
+  FileCheck,
+  Check,
+  Circle as CircleDashed,
+  CheckCircle as CheckCircle2,
+  AlertTriangle,
+  Link as LinkIcon,
+  ExternalLink
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
 import { cn } from '@/lib/utils';
@@ -110,11 +118,13 @@ interface SessionNote {
   sessionId: number;
   authorId: number;
   content: string;
-  noteType?: 'note' | 'action_item';
+  noteType?: 'note' | 'action_item' | 'feedback' | 'goal' | 'progress' | 'action_plan' | 'review';
+  progressStage?: string;
   timestamp: string;
   isPrivate: boolean;
   isAction?: boolean;
   actionDueDate?: string;
+  resourceLink?: string;
   actionCompleted?: boolean;
   author?: {
     id: number;
@@ -126,6 +136,7 @@ interface SessionNote {
     topic?: string;
     scheduledAt: string;
   };
+  createdAt?: string;
 }
 
 // Define the navigation section structure
@@ -1135,35 +1146,116 @@ export default function CoachDashboard() {
 
   // Notes tab component - redirects to the notes-and-actions page for consistency
   const NotesTab = () => {
-    const [notesActiveTab, setNotesActiveTab] = useState("all-notes");
+    // State for tabs
+    const [activeTab, setActiveTab] = useState("all-notes");
+    const [selectedAction, setSelectedAction] = useState<SessionNote | null>(null);
+    const navigate = useNavigate();
     
-    // Filter notes by different types
+    // Helper function to determine if a date is within 7 days
+    const isDateSoon = (date: Date): boolean => {
+      const today = new Date();
+      const nextWeek = new Date(today);
+      nextWeek.setDate(today.getDate() + 7);
+      return date > today && date < nextWeek;
+    };
+    
+    // Helper function to get initials from a name
+    const getInitials = (name: string): string => {
+      return name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase();
+    };
+    
+    // Get notes from the API response
     const allNotes = sessionNotes || [];
-    const actionItems = allNotes.filter(note => note.noteType === 'action_item' || note.isAction === true);
-    const pendingActions = actionItems.filter(action => !action.actionCompleted);
-    const completedActions = actionItems.filter(action => action.actionCompleted);
+    
+    // Filter and sort actions by completion status and due date
+    const actionItems = allNotes
+      .filter(note => note.noteType === 'action_item' || note.isAction)
+      .sort((a, b) => {
+        // First sort by completion status
+        if ((a.actionCompleted || false) !== (b.actionCompleted || false)) {
+          return (a.actionCompleted || false) ? 1 : -1; // Incomplete items first
+        }
+        
+        // For incomplete items, prioritize those with due dates
+        if (!(a.actionCompleted || false) && !(b.actionCompleted || false)) {
+          // If both have due dates, sort by closest due date first
+          if (a.actionDueDate && b.actionDueDate) {
+            return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
+          }
+          
+          // If only one has a due date, prioritize it
+          if (a.actionDueDate && !b.actionDueDate) return -1; // a comes first
+          if (!a.actionDueDate && b.actionDueDate) return 1;  // b comes first
+        }
+        
+        // For completed items or items without due dates, sort by timestamp (most recent first)
+        return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+      });
+    
+    // Filter incomplete action items and sort by due date (most urgent first)
+    const pendingActions = actionItems
+      .filter(note => !(note.actionCompleted || false))
+      .sort((a, b) => {
+        // If both items have due dates, sort by due date (most urgent first)
+        if (a.actionDueDate && b.actionDueDate) {
+          return new Date(a.actionDueDate).getTime() - new Date(b.actionDueDate).getTime();
+        }
+        
+        // If only one has a due date, prioritize it
+        if (a.actionDueDate && !b.actionDueDate) return -1; // a comes first
+        if (!a.actionDueDate && b.actionDueDate) return 1;  // b comes first
+        
+        // If neither has a due date, sort by timestamp (most recent first)
+        return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+      });
+      
+    // Filter completed action items
+    const completedActions = actionItems.filter(note => note.actionCompleted || false);
+    
+    // Filter non-action notes
+    const regularNotes = allNotes
+      .filter(note => !(note.noteType === 'action_item' || note.isAction))
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    
+    // Filter upcoming sessions
+    const upcomingSessions = coachSessions 
+      ? coachSessions
+          .filter(session => new Date(session.scheduledAt) > new Date() && session.status !== 'cancelled')
+          .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+      : [];
+    
+    // Handle toggle completion
+    const handleToggleComplete = (id: number, currentStatus: boolean) => {
+      toggleActionCompleteMutation.mutate({ 
+        id, 
+        completed: !currentStatus 
+      });
+    };
     
     return (
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h2 className="text-2xl font-semibold">Coaching Notes & Actions</h2>
+        <div className="flex flex-col gap-2 mb-6">
+          <h1 className="text-2xl font-bold tracking-tight">Coaching Notes & Actions</h1>
+          <p className="text-muted-foreground">
+            View and manage your notes and action items from all coaching sessions
+          </p>
         </div>
-        
-        <p className="text-muted-foreground">
-          View and manage your notes and action items from all coaching sessions
-        </p>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Main content area */}
           <div className="md:col-span-2">
-            <Tabs defaultValue="all-notes" value={notesActiveTab} onValueChange={setNotesActiveTab}>
+            <Tabs defaultValue="all-notes" value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="grid grid-cols-3 mb-6">
                 <TabsTrigger value="all-notes">Notes</TabsTrigger>
                 <TabsTrigger value="action-items">Action Items</TabsTrigger>
                 <TabsTrigger value="upcoming">Upcoming Sessions</TabsTrigger>
               </TabsList>
               
-              {/* Notes Tab - All notes */}
+              {/* Notes Tab - Non-Action Items Only */}
               <TabsContent value="all-notes" className="space-y-4">
                 <h2 className="text-lg font-semibold mb-4">Recent Notes</h2>
                 
@@ -1180,288 +1272,423 @@ export default function CoachDashboard() {
                       </div>
                     </CardContent>
                   </Card>
-                ) : allNotes.length === 0 ? (
+                ) : regularNotes.length === 0 ? (
                   <Card>
                     <CardContent className="py-12 text-center">
-                      <NotebookPen className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-                      <h3 className="text-lg font-medium mb-2">No Notes Found</h3>
-                      <p className="text-muted-foreground max-w-md mx-auto mb-6">
-                        You haven't created any coaching session notes yet.
+                      <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+                      <h3 className="text-lg font-medium mb-2">No notes found</h3>
+                      <p className="text-muted-foreground mb-6">
+                        You haven't taken any notes in your coaching sessions yet.
                       </p>
+                      <Link to="/coaching/sessions">
+                        <Button variant="outline">View Coaching Sessions</Button>
+                      </Link>
                     </CardContent>
                   </Card>
                 ) : (
-                  allNotes.map((note) => (
-                    <Card key={note.id} className="mb-4 overflow-hidden">
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <Badge variant={note.isAction ? "default" : "secondary"}>
-                                {note.isAction ? "Action Item" : "Note"}
-                              </Badge>
-                              <span className="text-sm text-muted-foreground">
-                                {new Date(note.timestamp).toLocaleDateString()}
-                              </span>
-                            </div>
-                            <p className="mb-2">{note.content}</p>
-                            {note.session && (
-                              <div className="text-sm text-muted-foreground">
-                                Session: {note.session.topic || `Session ${note.sessionId}`}
+                  <div className="space-y-4">
+                    {regularNotes.map(note => (
+                      <Card key={note.id} className="border-l-4 border-l-gray-200">
+                        <CardHeader className="pb-2">
+                          <div className="flex justify-between items-start">
+                            <div className="flex items-center">
+                              <Avatar className="h-8 w-8 mr-2">
+                                <AvatarImage src={note.author?.profileImage || undefined} />
+                                <AvatarFallback>{getInitials(note.author?.displayName || 'User')}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <div className="font-medium">{note.author?.displayName || 'User'}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  {new Date(note.timestamp).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric',
+                                    hour: 'numeric',
+                                    minute: 'numeric',
+                                    hour12: true
+                                  })}
+                                </div>
                               </div>
-                            )}
+                            </div>
+                            <div className="flex gap-2">
+                              {note.isPrivate && (
+                                <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
+                                  Private
+                                </Badge>
+                              )}
+                            </div>
                           </div>
-                          {note.isAction && (
-                            <Checkbox 
-                              checked={note.actionCompleted || false}
-                              onCheckedChange={(checked) => 
-                                toggleActionCompleteMutation.mutate({ 
-                                  id: note.id, 
-                                  completed: checked === true 
-                                })
-                              }
-                              disabled={toggleActionCompleteMutation.isPending}
-                            />
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))
+                        </CardHeader>
+                        <CardContent>
+                          <p className="whitespace-pre-wrap">{note.content}</p>
+                        </CardContent>
+                        <CardFooter className="pt-0 pb-3">
+                          <div className="text-xs text-muted-foreground flex items-center">
+                            <Link to={`/coaching-sessions/${note.sessionId}`} className="flex items-center hover:underline">
+                              <Video className="h-3.5 w-3.5 mr-1" />
+                              {note.session?.topic || `Session ${note.sessionId}`}
+                            </Link>
+                          </div>
+                        </CardFooter>
+                      </Card>
+                    ))}
+                  </div>
                 )}
               </TabsContent>
               
               {/* Action Items Tab */}
               <TabsContent value="action-items" className="space-y-4">
                 <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-lg font-semibold">Action Items</h2>
+                  <h2 className="text-lg font-semibold">Your Action Items</h2>
+                  <Badge variant="outline" className="flex items-center gap-1">
+                    <CircleDashed className="h-3.5 w-3.5" />
+                    <span>{pendingActions.length} pending</span>
+                  </Badge>
                 </div>
                 
                 {notesLoading ? (
                   <Card>
                     <CardContent className="py-6">
-                      <div className="animate-pulse space-y-4">
-                        <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                        <div className="h-20 bg-gray-200 rounded w-full"></div>
-                        <div className="h-20 bg-gray-200 rounded w-full"></div>
+                      <div className="flex items-center justify-center">
+                        <div className="animate-pulse flex flex-col gap-4 w-full">
+                          <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                          <div className="h-20 bg-gray-200 rounded w-full"></div>
+                          <div className="h-20 bg-gray-200 rounded w-full"></div>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
-                ) : pendingActions.length === 0 && completedActions.length === 0 ? (
+                ) : actionItems.length === 0 ? (
                   <Card>
                     <CardContent className="py-12 text-center">
-                      <CheckSquare className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-                      <h3 className="text-lg font-medium mb-2">No Action Items</h3>
-                      <p className="text-muted-foreground max-w-md mx-auto mb-6">
-                        You don't have any action items from your coaching sessions.
+                      <FileCheck className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+                      <h3 className="text-lg font-medium mb-2">No action items</h3>
+                      <p className="text-muted-foreground mb-6">
+                        You don't have any action items from your coaching sessions yet.
                       </p>
                     </CardContent>
                   </Card>
                 ) : (
-                  <>
+                  <div className="space-y-8">
+                    {/* Pending Actions */}
                     {pendingActions.length > 0 && (
-                      <div className="mb-8">
-                        <h3 className="text-md font-medium mb-4">Pending Actions</h3>
-                        {pendingActions.map((action) => (
-                          <Card key={action.id} className="mb-4 overflow-hidden border-l-4 border-primary">
-                            <CardContent className="p-4">
-                              <div className="flex items-start justify-between">
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <Badge>Action Item</Badge>
+                      <>
+                        <h3 className="text-md font-medium text-muted-foreground">Pending</h3>
+                        <div className="space-y-3">
+                          {pendingActions.map(action => (
+                            <Card 
+                              key={action.id} 
+                              className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
+                              onClick={() => setSelectedAction(action)}
+                            >
+                              <CardHeader className="pb-2">
+                                <div className="flex justify-between items-start">
+                                  <div className="flex items-center">
+                                    <Avatar className="h-8 w-8 mr-2">
+                                      <AvatarImage src={action.author?.profileImage || undefined} />
+                                      <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                      <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                                      <div className="text-xs text-muted-foreground">
+                                        {new Date(action.timestamp).toLocaleDateString('en-US', {
+                                          month: 'short',
+                                          day: 'numeric',
+                                          year: 'numeric',
+                                          hour: 'numeric',
+                                          minute: 'numeric',
+                                          hour12: true
+                                        })}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                                      Action Item
+                                    </Badge>
                                     {action.actionDueDate && (
-                                      <Badge variant="outline" className="font-normal">
+                                      <Badge variant="outline" className={
+                                        isDateSoon(new Date(action.actionDueDate)) 
+                                          ? "bg-red-50 text-red-700 border-red-200" 
+                                          : "bg-amber-50 text-amber-700 border-amber-200"
+                                      }>
                                         Due: {new Date(action.actionDueDate).toLocaleDateString()}
                                       </Badge>
                                     )}
                                   </div>
-                                  <p className="mb-2">{action.content}</p>
-                                  {action.session && (
-                                    <div className="text-sm text-muted-foreground">
-                                      From: {action.session.topic || `Session ${action.sessionId}`}
-                                    </div>
-                                  )}
                                 </div>
-                                <Checkbox 
-                                  checked={action.actionCompleted || false}
-                                  onCheckedChange={(checked) => 
-                                    toggleActionCompleteMutation.mutate({ 
-                                      id: action.id, 
-                                      completed: checked === true 
-                                    })
-                                  }
-                                  disabled={toggleActionCompleteMutation.isPending}
-                                />
-                              </div>
-                            </CardContent>
-                          </Card>
-                        ))}
-                      </div>
+                              </CardHeader>
+                              <CardContent className="pb-2">
+                                <p className="mb-2">{action.content}</p>
+                                {action.resourceLink && (
+                                  <div className="flex items-center text-xs text-blue-600 mb-2">
+                                    <LinkIcon className="h-3.5 w-3.5 mr-1" />
+                                    <a href={action.resourceLink} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                      {action.resourceLink}
+                                    </a>
+                                  </div>
+                                )}
+                              </CardContent>
+                              <CardFooter className="pt-0 pb-2 flex justify-between">
+                                <div className="text-xs text-muted-foreground flex items-center">
+                                  <Link to={`/coaching-sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                    <Video className="h-3.5 w-3.5 mr-1" />
+                                    {action.session?.topic || `Session ${action.sessionId}`}
+                                  </Link>
+                                </div>
+                                <div>
+                                  <Button 
+                                    size="sm" 
+                                    variant="ghost" 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleComplete(action.id, action.actionCompleted || false);
+                                    }}
+                                  >
+                                    <Check className="h-4 w-4 mr-1" />
+                                    Mark Complete
+                                  </Button>
+                                </div>
+                              </CardFooter>
+                            </Card>
+                          ))}
+                        </div>
+                      </>
                     )}
                     
+                    {/* Completed Actions */}
                     {completedActions.length > 0 && (
-                      <div>
-                        <h3 className="text-md font-medium mb-4">Completed Actions</h3>
-                        {completedActions.map((action) => (
-                          <Card key={action.id} className="mb-4 overflow-hidden border-l-4 border-muted">
-                            <CardContent className="p-4">
-                              <div className="flex items-start justify-between">
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <Badge variant="outline">Completed</Badge>
-                                    {action.actionDueDate && (
-                                      <span className="text-sm text-muted-foreground">
-                                        Due: {new Date(action.actionDueDate).toLocaleDateString()}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="mb-2 text-muted-foreground">{action.content}</p>
-                                  {action.session && (
-                                    <div className="text-sm text-muted-foreground">
-                                      From: {action.session.topic || `Session ${action.sessionId}`}
+                      <>
+                        <h3 className="text-md font-medium text-muted-foreground">Completed</h3>
+                        <div className="space-y-3">
+                          {completedActions.map(action => (
+                            <Card 
+                              key={action.id} 
+                              className="border-l-4 border-l-green-500 cursor-pointer hover:bg-gray-50 transition-colors"
+                              onClick={() => setSelectedAction(action)}
+                            >
+                              <CardHeader className="pb-2">
+                                <div className="flex justify-between items-start">
+                                  <div className="flex items-center">
+                                    <Avatar className="h-8 w-8 mr-2">
+                                      <AvatarImage src={action.author?.profileImage || undefined} />
+                                      <AvatarFallback>{getInitials(action.author?.displayName || 'User')}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                      <div className="font-medium">{action.author?.displayName || 'User'}</div>
+                                      <div className="text-xs text-muted-foreground">
+                                        {new Date(action.timestamp).toLocaleDateString('en-US', {
+                                          month: 'short',
+                                          day: 'numeric',
+                                          year: 'numeric',
+                                          hour: 'numeric',
+                                          minute: 'numeric',
+                                          hour12: true
+                                        })}
+                                      </div>
                                     </div>
-                                  )}
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                                      Completed
+                                    </Badge>
+                                  </div>
                                 </div>
-                                <Checkbox 
-                                  checked={action.actionCompleted || false}
-                                  onCheckedChange={(checked) => 
-                                    toggleActionCompleteMutation.mutate({ 
-                                      id: action.id, 
-                                      completed: checked === true 
-                                    })
-                                  }
-                                  disabled={toggleActionCompleteMutation.isPending}
-                                />
-                              </div>
-                            </CardContent>
-                          </Card>
-                        ))}
-                      </div>
+                              </CardHeader>
+                              <CardContent className="pb-2">
+                                <p className="mb-2">{action.content}</p>
+                                {action.resourceLink && (
+                                  <div className="flex items-center text-xs text-blue-600 mb-2">
+                                    <LinkIcon className="h-3.5 w-3.5 mr-1" />
+                                    <a href={action.resourceLink} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                      {action.resourceLink}
+                                    </a>
+                                  </div>
+                                )}
+                              </CardContent>
+                              <CardFooter className="pt-0 pb-2 flex justify-between">
+                                <div className="text-xs text-muted-foreground flex items-center">
+                                  <Link to={`/coaching-sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                    <Video className="h-3.5 w-3.5 mr-1" />
+                                    {action.session?.topic || `Session ${action.sessionId}`}
+                                  </Link>
+                                </div>
+                                <div>
+                                  <Button 
+                                    size="sm" 
+                                    variant="ghost"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleToggleComplete(action.id, action.actionCompleted || false);
+                                    }}
+                                  >
+                                    <X className="h-4 w-4 mr-1" />
+                                    Mark Incomplete
+                                  </Button>
+                                </div>
+                              </CardFooter>
+                            </Card>
+                          ))}
+                        </div>
+                      </>
                     )}
-                  </>
+                  </div>
                 )}
               </TabsContent>
               
               {/* Upcoming Sessions Tab */}
               <TabsContent value="upcoming" className="space-y-4">
-                <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-lg font-semibold">Upcoming Sessions</h2>
-                </div>
+                <h2 className="text-lg font-semibold mb-4">Upcoming Coaching Sessions</h2>
                 
                 {sessionsLoading ? (
                   <Card>
                     <CardContent className="py-6">
-                      <div className="animate-pulse space-y-4">
-                        <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-                        <div className="h-20 bg-gray-200 rounded w-full"></div>
-                        <div className="h-20 bg-gray-200 rounded w-full"></div>
+                      <div className="flex items-center justify-center">
+                        <div className="animate-pulse flex flex-col gap-4 w-full">
+                          <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+                          <div className="h-20 bg-gray-200 rounded w-full"></div>
+                          <div className="h-20 bg-gray-200 rounded w-full"></div>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
-                ) : coachSessions && coachSessions.filter(s => s.status !== 'completed').length > 0 ? (
-                  coachSessions
-                    .filter(s => s.status !== 'completed')
-                    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
-                    .map(session => (
-                      <Card key={session.id} className="mb-4 overflow-hidden">
-                        <CardContent className="p-4">
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <h3 className="font-medium mb-1">{session.topic || 'Coaching Session'}</h3>
-                              <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                                <span>{new Date(session.scheduledAt).toLocaleDateString()} at {new Date(session.scheduledAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                                <span>{session.duration} minutes</span>
-                                <Badge variant="outline" className="capitalize">{session.status}</Badge>
-                              </div>
-                              <p className="mt-2 text-sm">{session.description}</p>
-                            </div>
-                            <Button variant="outline" size="sm" asChild>
-                              <Link to={`/coaching-sessions/${session.id}`}>
-                                View Details
-                              </Link>
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))
-                ) : (
+                ) : upcomingSessions.length === 0 ? (
                   <Card>
                     <CardContent className="py-12 text-center">
                       <CalendarDays className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-                      <h3 className="text-lg font-medium mb-2">No Upcoming Sessions</h3>
+                      <h3 className="text-lg font-medium mb-2">No upcoming sessions</h3>
                       <p className="text-muted-foreground max-w-md mx-auto mb-6">
                         You don't have any upcoming coaching sessions scheduled.
                       </p>
+                      <Button variant="outline" asChild>
+                        <Link to="/coaching/sessions">Manage Sessions</Link>
+                      </Button>
                     </CardContent>
                   </Card>
+                ) : (
+                  <div className="space-y-3">
+                    {upcomingSessions.map(session => (
+                      <Card key={session.id} className="border-l-4 border-l-purple-500">
+                        <CardHeader className="pb-2">
+                          <div className="flex justify-between items-start">
+                            <CardTitle className="text-lg">{session.topic || "Coaching Session"}</CardTitle>
+                            <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+                              {session.status || "Scheduled"}
+                            </Badge>
+                          </div>
+                          <CardDescription>
+                            {new Date(session.scheduledAt).toLocaleDateString('en-US', {
+                              weekday: 'long',
+                              month: 'long',
+                              day: 'numeric',
+                              year: 'numeric',
+                              hour: 'numeric',
+                              minute: 'numeric',
+                              hour12: true
+                            })}
+                            <span className="ml-2">({session.duration} minutes)</span>
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="flex items-center">
+                            <Avatar className="h-8 w-8 mr-2">
+                              <AvatarFallback>{coachProfile?.name?.charAt(0) || "C"}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="text-sm font-medium">You (Coach)</div>
+                            </div>
+                          </div>
+                        </CardContent>
+                        <CardFooter className="flex justify-end">
+                          <Link to={`/coaching-sessions/${session.id}`}>
+                            <Button size="sm">View Details</Button>
+                          </Link>
+                        </CardFooter>
+                      </Card>
+                    ))}
+                  </div>
                 )}
               </TabsContent>
             </Tabs>
           </div>
           
-          {/* Summary panel */}
+          {/* Summary Card */}
           <div>
             <Card className="mb-6">
               <CardHeader>
                 <CardTitle>Summary</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Due soon actions */}
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
                     <div className="bg-red-100 p-2 rounded-full mr-3">
-                      <AlertCircle className="h-5 w-5 text-red-600" />
+                      <AlertTriangle className="h-5 w-5 text-red-600" />
                     </div>
                     <span>Due Soon</span>
                   </div>
-                  <Badge variant="destructive">
-                    {pendingActions.filter(a => a.actionDueDate && new Date(a.actionDueDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)).length}
+                  <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+                    {pendingActions.filter(a => 
+                      a.actionDueDate && isDateSoon(new Date(a.actionDueDate))
+                    ).length}
                   </Badge>
                 </div>
+                
+                {/* Pending actions */}
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
-                    <div className="bg-yellow-100 p-2 rounded-full mr-3">
-                      <Clock className="h-5 w-5 text-yellow-600" />
+                    <div className="bg-blue-100 p-2 rounded-full mr-3">
+                      <CircleDashed className="h-5 w-5 text-blue-600" />
                     </div>
                     <span>Pending Actions</span>
                   </div>
-                  <Badge variant="secondary">
+                  <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
                     {pendingActions.length}
                   </Badge>
                 </div>
+                
+                {/* Completed actions */}
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
                     <div className="bg-green-100 p-2 rounded-full mr-3">
-                      <CheckCircle className="h-5 w-5 text-green-600" />
+                      <CheckCircle2 className="h-5 w-5 text-green-600" />
                     </div>
                     <span>Completed Actions</span>
                   </div>
-                  <Badge variant="secondary">
+                  <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                     {completedActions.length}
                   </Badge>
                 </div>
+                
+                {/* Upcoming sessions */}
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
                     <div className="bg-purple-100 p-2 rounded-full mr-3">
-                      <CalendarDays className="h-5 w-5 text-purple-600" />
+                      <Calendar className="h-5 w-5 text-purple-600" />
                     </div>
                     <span>Upcoming Sessions</span>
                   </div>
-                  <Badge variant="secondary">
-                    {coachSessions ? coachSessions.filter(s => s.status !== 'completed').length : 0}
+                  <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+                    {upcomingSessions.length}
                   </Badge>
                 </div>
+                
+                {/* Regular notes */}
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
                     <div className="bg-gray-100 p-2 rounded-full mr-3">
-                      <NotebookPen className="h-5 w-5 text-gray-600" />
+                      <FileText className="h-5 w-5 text-gray-600" />
                     </div>
-                    <span>Total Notes</span>
+                    <span>Regular Notes</span>
                   </div>
-                  <Badge variant="secondary">{allNotes.length}</Badge>
+                  <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+                    {regularNotes.length}
+                  </Badge>
                 </div>
               </CardContent>
             </Card>
             
-            {/* Quick Actions */}
+            {/* Quick links card */}
             <Card>
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>
@@ -1469,7 +1696,13 @@ export default function CoachDashboard() {
               <CardContent className="space-y-2">
                 <Button variant="outline" className="w-full justify-start" asChild>
                   <Link to="/coaching/sessions">
-                    <CalendarDays className="mr-2 h-4 w-4" />
+                    <Calendar className="mr-2 h-4 w-4" />
+                    View All Sessions
+                  </Link>
+                </Button>
+                <Button variant="outline" className="w-full justify-start" asChild>
+                  <Link to="/coaching/sessions/new">
+                    <Calendar className="mr-2 h-4 w-4" />
                     Schedule New Session
                   </Link>
                 </Button>
