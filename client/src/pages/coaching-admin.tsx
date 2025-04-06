@@ -1259,6 +1259,15 @@ export default function CoachingAdmin() {
             </div>
           </TabsContent>
         </Tabs>
+        
+        {/* Assign Learners Dialog */}
+        {selectedCoach && (
+          <AssignLearnersDialog
+            open={assignLearnersDialogOpen}
+            onOpenChange={setAssignLearnersDialogOpen}
+            coach={selectedCoach}
+          />
+        )}
       </div>
     </DashboardLayout>
   );
