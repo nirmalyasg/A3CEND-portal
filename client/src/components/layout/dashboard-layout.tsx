@@ -611,16 +611,22 @@ export default function DashboardLayout({
                 </SheetContent>
               </Sheet>
               
-              {/* A3CEND Logo */}
-              <Link to="/" className="flex items-center">
-                <div className="h-9 pl-1">
-                  <img src="/attached_assets/Logo%20horizontal.png" alt="A3CEND" className="h-full" />
-                </div>
-              </Link>
+              {/* Empty space where logo used to be */}
+              <div className="h-9 pl-1"></div>
             </div>
 
-            {/* Center - Main Navigation Tabs */}
+            {/* Center - Logo and Main Navigation Tabs */}
             <nav className="hidden md:flex items-center absolute left-1/2 transform -translate-x-1/2">
+              {/* A3CEND Logo in center */}
+              <div className="h-10 px-4 flex items-center mr-4">
+                <img 
+                  src="/attached_assets/Logo%20horizontal.png" 
+                  alt="A3CEND" 
+                  className="h-full" 
+                  style={{maxHeight: "40px"}}
+                />
+              </div>
+              
               {/* Dashboard button always first and guaranteed to be visible */}
               <SectionButton
                 key="dashboard"
