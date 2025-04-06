@@ -36,23 +36,14 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
       // Log each learner's details
       if (data.success && data.data && data.data.length > 0) {
         console.log(`Found ${data.data.length} learners from API`);
-        data.data.slice(0, 3).forEach((learner: any, index: number) => {
-          console.log(`Learner ${index+1}:`, {
-            id: learner.id,
-            username: learner.username,
-            displayName: learner.displayName,
-            userType: learner.userType
-          });
-        });
+        console.log("First 3 learners:", JSON.stringify(data.data.slice(0, 3), null, 2));
       } else {
         console.log("No learners returned from API or API error!");
+        console.log("API Response:", JSON.stringify(data, null, 2));
       }
       
-      // Make sure we're returning User objects
-      const learners = data.data || [];
-      
-      // Filter out any users that aren't actually learners - this provides an extra safety check
-      return learners.filter((user: User) => user.userType === 'learner');
+      // Important: Make sure we're returning the learners array from the API response
+      return data.data || [];
     },
     enabled: open // Only fetch when dialog is open
   });
@@ -317,8 +308,14 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
                 
                 {/* Show all available learners regardless of any filters for debugging */}
                 <div className="p-2 border-b border-border text-xs text-muted-foreground">
-                  Debug: {availableLearners.length} available learners total
+                  Debug: {availableLearners.length} available learners | {filteredLearners.length} filtered
                 </div>
+                
+                {learners && learners.length > 0 && (
+                  <div className="p-2 border-b border-border text-xs text-muted-foreground">
+                    All users from API: {learners.length}
+                  </div>
+                )}
                 
                 {filteredLearners.length > 0 ? (
                   // No additional filtering here
