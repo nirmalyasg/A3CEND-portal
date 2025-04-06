@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1149,6 +1150,10 @@ export default function CoachDashboard() {
     // State for tabs
     const [activeTab, setActiveTab] = useState("all-notes");
     const [selectedAction, setSelectedAction] = useState<SessionNote | null>(null);
+    const [isEditingAction, setIsEditingAction] = useState(false);
+    const [selectedResource, setSelectedResource] = useState("");
+    const [editedContent, setEditedContent] = useState("");
+    const [editedDueDate, setEditedDueDate] = useState<Date | undefined>(undefined);
     const navigate = useNavigate();
     
     // Helper function to determine if a date is within 7 days
@@ -1235,6 +1240,69 @@ export default function CoachDashboard() {
         completed: !currentStatus 
       });
     };
+
+    // For action editing
+    useEffect(() => {
+      if (selectedAction) {
+        setEditedContent(selectedAction.content);
+        setEditedDueDate(selectedAction.actionDueDate ? new Date(selectedAction.actionDueDate) : undefined);
+        setSelectedResource(selectedAction.resourceLink || "");
+      }
+    }, [selectedAction]);
+
+    // Update action item
+    const updateActionMutation = useMutation({
+      mutationFn: async (updatedAction: Partial<SessionNote>) => {
+        const response = await fetch(`/api/notes/${selectedAction?.id}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updatedAction),
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to update action item');
+        }
+        
+        return response.json();
+      },
+      onSuccess: () => {
+        // Refetch notes data after successful update
+        queryClient.invalidateQueries({ queryKey: ['/api/coach/notes'] });
+        toast({
+          title: "Action item updated",
+          description: "The action has been updated successfully",
+        });
+        setSelectedAction(null);
+        setIsEditingAction(false);
+      },
+      onError: (error) => {
+        console.error("Error updating action item:", error);
+        toast({
+          title: "Update failed",
+          description: "There was a problem updating the action item",
+          variant: "destructive",
+        });
+      },
+    });
+
+    const handleUpdateAction = () => {
+      if (!selectedAction) return;
+      
+      updateActionMutation.mutate({
+        id: selectedAction.id,
+        content: editedContent,
+        actionDueDate: editedDueDate ? format(editedDueDate, 'yyyy-MM-dd') : undefined,
+        resourceLink: selectedResource || undefined
+      });
+    };
+
+    // Check if user is a coach
+    const isCoach = user?.userType === 'coach';
+    
+    // Get the current date for calendar highlighting
+    const today = new Date();
     
     return (
       <div className="space-y-6">
@@ -1379,7 +1447,10 @@ export default function CoachDashboard() {
                             <Card 
                               key={action.id} 
                               className="border-l-4 border-l-blue-500 cursor-pointer hover:bg-gray-50 transition-colors"
-                              onClick={() => setSelectedAction(action)}
+                              onClick={() => {
+                                setSelectedAction(action);
+                                setIsEditingAction(false);
+                              }}
                             >
                               <CardHeader className="pb-2">
                                 <div className="flex justify-between items-start">
@@ -1436,19 +1507,37 @@ export default function CoachDashboard() {
                                     {action.session?.topic || `Session ${action.sessionId}`}
                                   </Link>
                                 </div>
-                                <div>
-                                  <Button 
-                                    size="sm" 
-                                    variant="ghost" 
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleToggleComplete(action.id, action.actionCompleted || false);
-                                    }}
-                                  >
-                                    <Check className="h-4 w-4 mr-1" />
-                                    Mark Complete
-                                  </Button>
-                                </div>
+                                {!isCoach && (
+                                  <div>
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost" 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleComplete(action.id, action.actionCompleted || false);
+                                      }}
+                                    >
+                                      <Check className="h-4 w-4 mr-1" />
+                                      Mark Complete
+                                    </Button>
+                                  </div>
+                                )}
+                                {isCoach && (
+                                  <div>
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost" 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedAction(action);
+                                        setIsEditingAction(true);
+                                      }}
+                                    >
+                                      <PencilIcon className="h-4 w-4 mr-1" />
+                                      Edit
+                                    </Button>
+                                  </div>
+                                )}
                               </CardFooter>
                             </Card>
                           ))}
@@ -1465,7 +1554,10 @@ export default function CoachDashboard() {
                             <Card 
                               key={action.id} 
                               className="border-l-4 border-l-green-500 cursor-pointer hover:bg-gray-50 transition-colors"
-                              onClick={() => setSelectedAction(action)}
+                              onClick={() => {
+                                setSelectedAction(action);
+                                setIsEditingAction(false);
+                              }}
                             >
                               <CardHeader className="pb-2">
                                 <div className="flex justify-between items-start">
@@ -1513,19 +1605,37 @@ export default function CoachDashboard() {
                                     {action.session?.topic || `Session ${action.sessionId}`}
                                   </Link>
                                 </div>
-                                <div>
-                                  <Button 
-                                    size="sm" 
-                                    variant="ghost"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleToggleComplete(action.id, action.actionCompleted || false);
-                                    }}
-                                  >
-                                    <X className="h-4 w-4 mr-1" />
-                                    Mark Incomplete
-                                  </Button>
-                                </div>
+                                {!isCoach && (
+                                  <div>
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleComplete(action.id, action.actionCompleted || false);
+                                      }}
+                                    >
+                                      <X className="h-4 w-4 mr-1" />
+                                      Mark Incomplete
+                                    </Button>
+                                  </div>
+                                )}
+                                {isCoach && (
+                                  <div>
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost" 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedAction(action);
+                                        setIsEditingAction(true);
+                                      }}
+                                    >
+                                      <PencilIcon className="h-4 w-4 mr-1" />
+                                      Edit
+                                    </Button>
+                                  </div>
+                                )}
                               </CardFooter>
                             </Card>
                           ))}
@@ -1612,9 +1722,205 @@ export default function CoachDashboard() {
             </Tabs>
           </div>
           
-          {/* Summary Card */}
-          <div>
-            <Card className="mb-6">
+          {/* Side Panel */}
+          <div className="space-y-4">
+            {/* Action Details Dialog */}
+            {selectedAction && (
+              <Dialog open={!!selectedAction} onOpenChange={(open) => {
+                if (!open) {
+                  setSelectedAction(null);
+                  setIsEditingAction(false);
+                }
+              }}>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {isEditingAction ? "Edit Action Item" : "Action Item Details"}
+                    </DialogTitle>
+                  </DialogHeader>
+                  
+                  {isEditingAction ? (
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="content">Description</Label>
+                        <Textarea 
+                          id="content" 
+                          value={editedContent}
+                          onChange={(e) => setEditedContent(e.target.value)}
+                          className="min-h-[100px]"
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="dueDate">Due Date</Label>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className="w-full justify-start text-left font-normal"
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {editedDueDate ? format(editedDueDate, 'PPP') : <span>Pick a date</span>}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0">
+                            <Calendar
+                              mode="single"
+                              selected={editedDueDate}
+                              onSelect={setEditedDueDate}
+                              initialFocus
+                              disabled={(date) => date < today}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="resourceLink">Resource Link</Label>
+                        <div className="flex gap-2">
+                          <Input 
+                            id="resourceLink" 
+                            value={selectedResource}
+                            onChange={(e) => setSelectedResource(e.target.value)}
+                            placeholder="Add link to relevant resource"
+                          />
+                          <Button variant="outline" type="button">Browse</Button>
+                        </div>
+                      </div>
+                      
+                      <DialogFooter>
+                        <Button 
+                          variant="outline" 
+                          onClick={() => {
+                            setIsEditingAction(false);
+                            setEditedContent(selectedAction.content);
+                            setEditedDueDate(selectedAction.actionDueDate ? new Date(selectedAction.actionDueDate) : undefined);
+                            setSelectedResource(selectedAction.resourceLink || "");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button type="submit" onClick={handleUpdateAction}>
+                          Save Changes
+                        </Button>
+                      </DialogFooter>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="py-4 space-y-4">
+                        <div className="flex justify-between items-start">
+                          <div className="flex items-center">
+                            <Avatar className="h-10 w-10 mr-3">
+                              <AvatarImage src={selectedAction.author?.profileImage || undefined} />
+                              <AvatarFallback>{getInitials(selectedAction.author?.displayName || 'User')}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-medium text-lg">{selectedAction.author?.displayName}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {new Date(selectedAction.timestamp).toLocaleDateString('en-US', {
+                                  weekday: 'long',
+                                  month: 'long',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                  hour: 'numeric',
+                                  minute: 'numeric',
+                                  hour12: true
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                          <Badge variant="outline" className={
+                            selectedAction.actionCompleted
+                              ? "bg-green-50 text-green-700 border-green-200"
+                              : "bg-blue-50 text-blue-700 border-blue-200"
+                          }>
+                            {selectedAction.actionCompleted ? 'Completed' : 'Pending'}
+                          </Badge>
+                        </div>
+                        
+                        <div className="border-t border-b py-4 my-4">
+                          <h3 className="font-medium mb-2">Description</h3>
+                          <p className="whitespace-pre-wrap">{selectedAction.content}</p>
+                        </div>
+                        
+                        {selectedAction.actionDueDate && (
+                          <div className="flex items-center">
+                            <Calendar className="h-5 w-5 mr-2 text-muted-foreground" />
+                            <span>
+                              Due: <span className="font-medium">{new Date(selectedAction.actionDueDate).toLocaleDateString('en-US', {
+                                weekday: 'long',
+                                month: 'long',
+                                day: 'numeric',
+                                year: 'numeric'
+                              })}</span>
+                            </span>
+                          </div>
+                        )}
+                        
+                        {selectedAction.resourceLink && (
+                          <div className="flex items-center">
+                            <LinkIcon className="h-5 w-5 mr-2 text-muted-foreground" />
+                            <a 
+                              href={selectedAction.resourceLink} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:underline"
+                            >
+                              {selectedAction.resourceLink}
+                            </a>
+                          </div>
+                        )}
+                        
+                        <div className="flex items-center">
+                          <Video className="h-5 w-5 mr-2 text-muted-foreground" />
+                          <Link 
+                            to={`/coaching-sessions/${selectedAction.sessionId}`}
+                            className="hover:underline"
+                          >
+                            {selectedAction.session?.topic || `Session ${selectedAction.sessionId}`}
+                          </Link>
+                        </div>
+                      </div>
+                      
+                      <DialogFooter>
+                        {isCoach ? (
+                          <Button onClick={() => setIsEditingAction(true)}>
+                            <PencilIcon className="h-4 w-4 mr-2" />
+                            Edit Action
+                          </Button>
+                        ) : (
+                          !selectedAction.actionCompleted ? (
+                            <Button 
+                              onClick={() => {
+                                handleToggleComplete(selectedAction.id, selectedAction.actionCompleted || false);
+                                setSelectedAction(null);
+                              }}
+                            >
+                              <Check className="h-4 w-4 mr-2" />
+                              Mark Complete
+                            </Button>
+                          ) : (
+                            <Button 
+                              variant="outline"
+                              onClick={() => {
+                                handleToggleComplete(selectedAction.id, selectedAction.actionCompleted || false);
+                                setSelectedAction(null);
+                              }}
+                            >
+                              <X className="h-4 w-4 mr-2" />
+                              Mark Incomplete
+                            </Button>
+                          )
+                        )}
+                      </DialogFooter>
+                    </>
+                  )}
+                </DialogContent>
+              </Dialog>
+            )}
+            
+            {/* Summary Card */}
+            <Card>
               <CardHeader>
                 <CardTitle>Summary</CardTitle>
               </CardHeader>
@@ -1664,7 +1970,7 @@ export default function CoachDashboard() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center">
                     <div className="bg-purple-100 p-2 rounded-full mr-3">
-                      <Calendar className="h-5 w-5 text-purple-600" />
+                      <CalendarIcon className="h-5 w-5 text-purple-600" />
                     </div>
                     <span>Upcoming Sessions</span>
                   </div>
@@ -1688,7 +1994,7 @@ export default function CoachDashboard() {
               </CardContent>
             </Card>
             
-            {/* Quick links card */}
+            {/* Quick actions card */}
             <Card>
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>
@@ -1696,13 +2002,13 @@ export default function CoachDashboard() {
               <CardContent className="space-y-2">
                 <Button variant="outline" className="w-full justify-start" asChild>
                   <Link to="/coaching/sessions">
-                    <Calendar className="mr-2 h-4 w-4" />
+                    <CalendarIcon className="mr-2 h-4 w-4" />
                     View All Sessions
                   </Link>
                 </Button>
                 <Button variant="outline" className="w-full justify-start" asChild>
                   <Link to="/coaching/sessions/new">
-                    <Calendar className="mr-2 h-4 w-4" />
+                    <Plus className="mr-2 h-4 w-4" />
                     Schedule New Session
                   </Link>
                 </Button>
