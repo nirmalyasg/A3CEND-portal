@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -101,7 +101,81 @@ function extractYouTubeUrl(content: string): string | null {
   return match ? match[0] : null;
 }
 
-// We will use the standard navigation from DashboardLayout instead of defining custom sections
+// Define the coach navigation sections for consistency with coach dashboard
+// This is similar to the structure in coach-dashboard.tsx
+interface NavItem {
+  to: string;
+  label: string;
+  icon: any;
+  onClick?: () => void;
+  active?: boolean;
+  items?: NavItem[];
+}
+
+interface NavSection {
+  id: string;
+  label: string;
+  icon: any;
+  items: NavItem[];
+}
+
+// Function to create coach navigation sections - matches the one in coach-dashboard.tsx
+const createCoachNavSections = (activeSection: string) => {
+  // Return the navigation sections with updated active states
+  return [
+    {
+      id: "dashboard",
+      label: "Dashboard",
+      icon: Home,
+      items: [
+        { 
+          to: "/coach-dashboard?tab=dashboard", 
+          label: "Coach Dashboard", 
+          icon: Home,
+          active: activeSection === 'dashboard'
+        },
+      ]
+    },
+    {
+      id: "profile",
+      label: "Profile",
+      icon: UserIcon,
+      items: [
+        { 
+          to: "/coach-dashboard?tab=profile", 
+          label: "My Profile", 
+          icon: UserIcon,
+          active: activeSection === 'profile'
+        },
+      ]
+    },
+    {
+      id: "sessions",
+      label: "Sessions",
+      icon: Calendar,
+      items: [
+        { 
+          to: "/coach-dashboard?tab=sessions", 
+          label: "Upcoming Sessions", 
+          icon: Calendar,
+          active: false
+        },
+        { 
+          to: "/coach-dashboard?tab=notes", 
+          label: "Notes & Actions", 
+          icon: ClipboardListIcon,
+          active: activeSection === 'sessions' // Active for actions too
+        },
+        { 
+          to: "/coach-dashboard?tab=availability", 
+          label: "Manage Availability", 
+          icon: Clock,
+          active: activeSection === 'availability'
+        },
+      ]
+    }
+  ];
+};
 
 interface ResourceSummary {
   isCourseContent: boolean;
@@ -434,10 +508,16 @@ export default function ActionDetailsPage() {
   // for non-coaches it should be "coaching" since Notes & Actions is now under Coaching
   const initialActiveSection = isCoach ? "sessions" : "coaching";
 
+  // Create the appropriate nav sections for coach users to ensure consistent navigation
+  const coachNavSections = isCoach ? createCoachNavSections('sessions') : undefined;
+
   // If no action is found, show not found message
   if (!loadingAllNotes && !action) {
     return (
-      <DashboardLayout initialActiveSection={initialActiveSection}>
+      <DashboardLayout 
+        initialActiveSection={initialActiveSection}
+        navSections={coachNavSections}
+      >
         <div className="container mx-auto py-6">
           <Button variant="ghost" onClick={handleBack} className="mb-4">
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -460,7 +540,10 @@ export default function ActionDetailsPage() {
   }
 
   return (
-    <DashboardLayout initialActiveSection={initialActiveSection}>
+    <DashboardLayout 
+      initialActiveSection={initialActiveSection}
+      navSections={coachNavSections}
+    >
       <div className="container mx-auto py-6">
         <Button variant="ghost" onClick={handleBack} className="mb-4">
           <ArrowLeft className="h-4 w-4 mr-2" />
