@@ -90,7 +90,6 @@ const getNavigationConfig = (user: any): NavSection[] => {
     icon: Home,
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: User },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
@@ -157,26 +156,9 @@ const getNavigationConfig = (user: any): NavSection[] => {
       { to: "/coaching", label: "Find Coaches", icon: Users2 },
       // Items only visible for coaches
       { to: "/coach-dashboard?tab=dashboard", label: "Coach Dashboard", icon: Home, coach: true },
-      { 
-        to: "/coach-dashboard?tab=sessions", 
-        label: "Sessions", 
-        icon: Calendar, 
-        coach: true,
-        items: [
-          { to: "/coach-dashboard?tab=sessions", label: "My Coach Sessions", icon: Calendar },
-          { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: Calendar },
-        ]
-      },
-      { 
-        to: "/coach-dashboard?tab=notes", 
-        label: "Notes & Actions", 
-        icon: CheckSquare, 
-        coach: true,
-        items: [
-          { to: "/coach-dashboard?tab=notes", label: "Session Notes", icon: FileText },
-          { to: "/coaching/action-details", label: "Action Items", icon: CheckSquare },
-        ]
-      },
+      { to: "/coach-dashboard?tab=sessions", label: "My Coach Sessions", icon: Calendar, coach: true },
+      { to: "/coach-dashboard?tab=notes", label: "Coaching Notes", icon: CheckSquare, coach: true },
+      { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: Calendar, coach: true },
       { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
     ]
   };
@@ -564,8 +546,7 @@ export default function DashboardLayout({
     label: "Dashboard",
     icon: Home,
     items: [
-      { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: User }
+      { to: "/", label: "My Dashboard", icon: Home }
     ]
   };
   
@@ -620,8 +601,7 @@ export default function DashboardLayout({
                 label: "Dashboard",
                 icon: Home,
                 items: [
-                  { to: "/", label: "My Dashboard", icon: Home },
-                  { to: "/user-profile", label: "My Profile", icon: User }
+                  { to: "/", label: "My Dashboard", icon: Home }
                 ]
               }}
               isActive={activeSection === "dashboard"}
