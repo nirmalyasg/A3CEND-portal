@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -9,8 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Loader2, ChevronRight, Users, LineChart, BrainCircuit, Sparkles } from "lucide-react";
 
 export default function AuthPage() {
   const [location, navigate] = useLocation();
@@ -34,7 +33,6 @@ export default function AuthPage() {
   });
 
   useEffect(() => {
-    // If user is already logged in, redirect to home page
     if (user) {
       navigate("/");
     }
@@ -43,7 +41,6 @@ export default function AuthPage() {
   const handleLogin = async (data: { username: string; password: string }) => {
     try {
       await loginMutation.mutateAsync(data);
-      // The useEffect above will handle navigation once the user state is updated
     } catch (error) {
       console.error('Login failed:', error);
     }
@@ -59,13 +56,11 @@ export default function AuthPage() {
   }) => {
     try {
       await registerMutation.mutateAsync(data);
-      // The useEffect above will handle navigation once the user state is updated
     } catch (error) {
       console.error('Registration failed:', error);
     }
   };
 
-  // If we're already logged in and waiting for navigation, show loading state
   if (user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -75,26 +70,97 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Left Section - Login/Register Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-white to-primary/5">
-        <div className="w-full max-w-md">
-          <div className="mb-8 text-center">
-            <img 
-              src="/images/Logo horizontal.png" 
-              alt="A3CEND Learning" 
-              className="h-12 mx-auto mb-6"
-            />
-            <h1 className="text-3xl font-bold gradient-text mb-2">Welcome to A3CEND</h1>
-            <p className="text-gray-600">Sign in or create an account to access your personalized learning experience</p>
+    <div className="min-h-screen flex flex-col md:flex-row bg-gradient-to-br from-primary/5 to-white">
+      {/* Left Section - Value Proposition */}
+      <div className="md:w-1/2 p-10 flex flex-col justify-center">
+        <div className="max-w-lg mx-auto">
+          <div className="mb-10">
+            <h1 className="text-5xl font-bold text-gray-900 leading-tight mb-4">
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-blue-700">A3CEND</span>
+              <span className="block mt-2">Learning Platform</span>
+            </h1>
+            <p className="text-xl text-gray-600 my-6">
+              Transform your workforce with AI-powered skill assessment and personalized learning experiences.
+            </p>
+          </div>
+
+          <div className="space-y-6">
+            <div className="flex items-start gap-4">
+              <div className="bg-primary/10 p-3 rounded-xl">
+                <Users className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-800">Collaborative Learning</h3>
+                <p className="text-gray-600 mt-1">Create a culture of continuous improvement through team collaboration.</p>
+              </div>
+            </div>
+            
+            <div className="flex items-start gap-4">
+              <div className="bg-primary/10 p-3 rounded-xl">
+                <LineChart className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-800">Skill Assessment</h3>
+                <p className="text-gray-600 mt-1">Identify gaps and opportunities for targeted professional development.</p>
+              </div>
+            </div>
+            
+            <div className="flex items-start gap-4">
+              <div className="bg-primary/10 p-3 rounded-xl">
+                <BrainCircuit className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-800">AI-Powered Insights</h3>
+                <p className="text-gray-600 mt-1">Advanced analytics and personalized recommendations for optimal growth.</p>
+              </div>
+            </div>
+            
+            <div className="flex items-start gap-4">
+              <div className="bg-primary/10 p-3 rounded-xl">
+                <Sparkles className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-800">Personalized Learning</h3>
+                <p className="text-gray-600 mt-1">Customized learning paths tailored to individual needs and goals.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Section - Authentication */}
+      <div className="md:w-1/2 bg-gradient-to-br from-primary to-blue-700 p-10 flex items-center justify-center relative overflow-hidden">
+        <div className="absolute inset-0 bg-white/10 backdrop-blur-sm"></div>
+        
+        {/* Abstract background pattern */}
+        <div className="absolute inset-0 opacity-20">
+          <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-white/20"></div>
+          <div className="absolute bottom-20 left-20 w-60 h-60 rounded-full bg-white/10"></div>
+          <div className="absolute top-1/2 left-1/4 w-20 h-20 rounded-full bg-white/20"></div>
+        </div>
+        
+        <div className="relative z-10 w-full max-w-md">
+          <div className="text-white mb-8 text-center">
+            <h2 className="text-3xl font-bold">Welcome</h2>
+            <p className="mt-2 text-white/80">Sign in to access your personalized learning experience</p>
           </div>
           
-          <Card className="border-0 shadow-lg">
+          <Card className="border-0 shadow-xl bg-white/10 backdrop-blur-md">
             <CardContent className="pt-6">
               <Tabs defaultValue="login">
-                <TabsList className="grid w-full grid-cols-2 mb-6 bg-gray-100">
-                  <TabsTrigger value="login" className="data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-none rounded-md transition-all py-3">Login</TabsTrigger>
-                  <TabsTrigger value="register" className="data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-none rounded-md transition-all py-3">Register</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 mb-6 bg-white/20">
+                  <TabsTrigger 
+                    value="login" 
+                    className="data-[state=active]:bg-white data-[state=active]:text-primary data-[state=inactive]:text-white/90 data-[state=active]:shadow-none rounded-md transition-all py-3"
+                  >
+                    Login
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="register" 
+                    className="data-[state=active]:bg-white data-[state=active]:text-primary data-[state=inactive]:text-white/90 data-[state=active]:shadow-none rounded-md transition-all py-3"
+                  >
+                    Register
+                  </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="login">
@@ -105,16 +171,16 @@ export default function AuthPage() {
                         name="username"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-gray-700">Username</FormLabel>
+                            <FormLabel className="text-white font-medium">Username</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
                                 autoComplete="username" 
-                                className="h-11 border-gray-200 focus-visible:ring-primary/30"
+                                className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Enter your username" 
                               />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-red-200" />
                           </FormItem>
                         )}
                       />
@@ -123,29 +189,30 @@ export default function AuthPage() {
                         name="password"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-gray-700">Password</FormLabel>
+                            <FormLabel className="text-white font-medium">Password</FormLabel>
                             <FormControl>
                               <Input 
                                 type="password" 
                                 {...field} 
                                 autoComplete="current-password" 
-                                className="h-11 border-gray-200 focus-visible:ring-primary/30"
+                                className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Enter your password"
                               />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-red-200" />
                           </FormItem>
                         )}
                       />
                       <Button 
                         type="submit" 
-                        className="w-full h-11 mt-6 font-medium text-base shadow-md hover:opacity-90"
+                        className="w-full h-11 mt-6 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"
                         disabled={loginMutation.isPending}
                       >
                         {loginMutation.isPending ? (
                           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                         ) : null}
                         Sign In
+                        <ChevronRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </Button>
                     </form>
                   </Form>
@@ -154,27 +221,26 @@ export default function AuthPage() {
                 <TabsContent value="register">
                   <Form {...registerForm}>
                     <form onSubmit={registerForm.handleSubmit((data) => {
-                        // Cast the userType to the expected literal type
                         const formattedData = {
                           ...data,
                           userType: data.userType as 'learner' | 'coach' | 'admin'
                         };
                         handleRegister(formattedData);
-                      })} className="space-y-5">
+                      })} className="space-y-4">
                       <FormField
                         control={registerForm.control}
                         name="displayName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-gray-700">Full Name</FormLabel>
+                            <FormLabel className="text-white font-medium">Full Name</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
-                                className="h-11 border-gray-200 focus-visible:ring-primary/30"
+                                className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Enter your full name"
                               />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-red-200" />
                           </FormItem>
                         )}
                       />
@@ -183,17 +249,17 @@ export default function AuthPage() {
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-gray-700">Email</FormLabel>
+                            <FormLabel className="text-white font-medium">Email</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
                                 type="email"
                                 autoComplete="email" 
-                                className="h-11 border-gray-200 focus-visible:ring-primary/30" 
+                                className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Enter your email address"
                               />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-red-200" />
                           </FormItem>
                         )}
                       />
@@ -202,16 +268,16 @@ export default function AuthPage() {
                         name="username"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-gray-700">Username</FormLabel>
+                            <FormLabel className="text-white font-medium">Username</FormLabel>
                             <FormControl>
                               <Input 
                                 {...field} 
                                 autoComplete="username" 
-                                className="h-11 border-gray-200 focus-visible:ring-primary/30" 
+                                className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Choose a username"
                               />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-red-200" />
                           </FormItem>
                         )}
                       />
@@ -220,17 +286,17 @@ export default function AuthPage() {
                         name="password"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-gray-700">Password</FormLabel>
+                            <FormLabel className="text-white font-medium">Password</FormLabel>
                             <FormControl>
                               <Input 
                                 type="password" 
                                 {...field} 
                                 autoComplete="new-password" 
-                                className="h-11 border-gray-200 focus-visible:ring-primary/30"
+                                className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
                                 placeholder="Create a password"
                               />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-red-200" />
                           </FormItem>
                         )}
                       />
@@ -239,44 +305,45 @@ export default function AuthPage() {
                         name="userType"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-gray-700">Account Type</FormLabel>
+                            <FormLabel className="text-white font-medium">Account Type</FormLabel>
                             <div className="flex gap-4 mt-2">
                               <div
                                 className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
                                   field.value === 'learner'
-                                    ? 'border-primary bg-primary/5'
-                                    : 'border-gray-200 hover:border-gray-300'
+                                    ? 'border-white bg-white/30 text-white'
+                                    : 'border-white/30 text-white/80 hover:bg-white/10'
                                 }`}
                                 onClick={() => field.onChange('learner')}
                               >
                                 <div className="font-medium">Learner</div>
-                                <div className="text-xs text-gray-500 mt-1">Take courses & assessments</div>
+                                <div className="text-xs text-white/80 mt-1">Take courses & assessments</div>
                               </div>
                               <div
                                 className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
                                   field.value === 'coach'
-                                    ? 'border-primary bg-primary/5'
-                                    : 'border-gray-200 hover:border-gray-300'
+                                    ? 'border-white bg-white/30 text-white'
+                                    : 'border-white/30 text-white/80 hover:bg-white/10'
                                 }`}
                                 onClick={() => field.onChange('coach')}
                               >
                                 <div className="font-medium">Coach</div>
-                                <div className="text-xs text-gray-500 mt-1">Mentor & guide learners</div>
+                                <div className="text-xs text-white/80 mt-1">Mentor & guide learners</div>
                               </div>
                             </div>
-                            <FormMessage />
+                            <FormMessage className="text-red-200" />
                           </FormItem>
                         )}
                       />
                       <Button 
                         type="submit" 
-                        className="w-full h-11 mt-6 font-medium text-base shadow-md hover:opacity-90"
+                        className="w-full h-11 mt-6 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"
                         disabled={registerMutation.isPending}
                       >
                         {registerMutation.isPending ? (
                           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                         ) : null}
                         Create Account
+                        <ChevronRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </Button>
                     </form>
                   </Form>
@@ -284,77 +351,6 @@ export default function AuthPage() {
               </Tabs>
             </CardContent>
           </Card>
-        </div>
-      </div>
-
-      {/* Right Section - Interactive Features Showcase */}
-      <div className="hidden md:flex flex-1 flex-col bg-gradient-to-br from-primary to-secondary overflow-hidden">
-        <div className="flex-1 p-12 flex flex-col">
-          <div className="mt-8 mb-12">
-            <h1 className="text-4xl font-bold text-white leading-tight">
-              Transform Your Workforce With Smart Learning
-            </h1>
-            <p className="text-white/90 text-lg mt-4">
-              A3CEND Learning Management System delivers AI-powered skill assessment and personalized learning experiences.
-            </p>
-          </div>
-          
-          {/* Features with Images */}
-          <div className="grid gap-8 mt-auto">
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 shadow-lg">
-              <div className="flex flex-col md:flex-row gap-6 items-center">
-                <div className="w-full md:w-1/2 rounded-lg overflow-hidden">
-                  <img src="/images/4.png" alt="Collaborative Learning" className="w-full h-auto object-cover rounded-lg shadow-md" />
-                </div>
-                <div className="w-full md:w-1/2 text-white">
-                  <h3 className="text-xl font-semibold mb-2">Collaborative Learning</h3>
-                  <p className="text-white/80">Teams collaborate on learning paths and skill development, creating a culture of continuous improvement.</p>
-                  <div className="flex gap-2 mt-4">
-                    <Badge className="bg-white/20 hover:bg-white/30 text-white">Teams</Badge>
-                    <Badge className="bg-white/20 hover:bg-white/30 text-white">Collaboration</Badge>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 shadow-lg">
-              <div className="flex flex-col md:flex-row gap-6 items-center">
-                <div className="w-full md:w-1/2 text-white order-2 md:order-1">
-                  <h3 className="text-xl font-semibold mb-2">Skill Assessment</h3>
-                  <p className="text-white/80">Intelligent skill evaluations identify gaps and opportunities for targeted professional development.</p>
-                  <div className="flex gap-2 mt-4">
-                    <Badge className="bg-white/20 hover:bg-white/30 text-white">AI Analysis</Badge>
-                    <Badge className="bg-white/20 hover:bg-white/30 text-white">Skills</Badge>
-                  </div>
-                </div>
-                <div className="w-full md:w-1/2 rounded-lg overflow-hidden order-1 md:order-2">
-                  <img src="/images/7.png" alt="Skill Assessment" className="w-full h-auto object-cover rounded-lg shadow-md" />
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          {/* Bottom Features Icons */}
-          <div className="grid grid-cols-2 gap-6 mt-8 text-white">
-            <div className="flex items-start gap-3">
-              <div className="rounded-full bg-white/20 p-2 mt-1">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-              </div>
-              <div>
-                <h3 className="font-semibold">Personalized Learning</h3>
-                <p className="text-sm text-white/80">Tailored to individual needs</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="rounded-full bg-white/20 p-2 mt-1">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"></path></svg>
-              </div>
-              <div>
-                <h3 className="font-semibold">AI-Powered Insights</h3>
-                <p className="text-sm text-white/80">Advanced analytics and recommendations</p>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
