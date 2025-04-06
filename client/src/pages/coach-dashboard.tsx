@@ -866,10 +866,17 @@ export default function CoachDashboard() {
       const sessionDate = new Date(session.scheduledAt);
       const now = new Date();
       const isToday = sessionDate.toDateString() === now.toDateString();
-      const canJoin = isToday && showJoin;
+      
+      // Check if session is within 15 minutes of start time or is in progress
+      const fifteenMinBefore = new Date(sessionDate.getTime() - 15 * 60000);
+      const thirtyMinAfter = new Date(sessionDate.getTime() + session.duration * 60000 + 30 * 60000);
+      const canJoin = showJoin && now >= fifteenMinBefore && now <= thirtyMinAfter;
       
       // Check if session is upcoming (scheduled for future)
       const isUpcoming = sessionDate >= now;
+      
+      // Find the associated notes for this session
+      const sessionHasNotes = sessionNotes?.some(note => note.sessionId === session.id);
       
       // Status badge styling
       const getStatusBadge = () => {
@@ -907,13 +914,30 @@ export default function CoachDashboard() {
                     <span className="text-muted-foreground">({session.duration} min)</span>
                   </div>
                   
-                  {/* Display learner information */}
-                  <div className="flex items-center mt-2 mb-1">
-                    <UserIcon className="h-3.5 w-3.5 text-primary mr-1.5" />
-                    <span className="text-sm font-medium">
-                      Learner: {session.learner?.name || session.learnerName || 'Unknown Learner'}
-                    </span>
+                  {/* Enhanced learner information with styling */}
+                  <div className="flex items-center mt-2 mb-1 bg-slate-50 p-2 rounded-md">
+                    <UserIcon className="h-4 w-4 text-primary mr-2" />
+                    <div className="text-sm">
+                      <span className="font-medium">
+                        {session.learner?.name || session.learnerName || 'Unknown Learner'}
+                      </span>
+                      {session.learner?.email && (
+                        <span className="text-muted-foreground ml-2">({session.learner.email})</span>
+                      )}
+                    </div>
                   </div>
+                  
+                  {/* Session joining info for scheduled sessions */}
+                  {session.status === 'scheduled' && (
+                    <div className="flex items-center mt-2 mb-1 bg-blue-50 p-2 rounded-md">
+                      <Video className="h-4 w-4 text-blue-600 mr-2" />
+                      <div className="text-xs text-blue-700">
+                        <span className="font-medium">
+                          {canJoin ? 'Ready to join now' : 'Join will be available 15 minutes before the session'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div>
                   {getStatusBadge()}
@@ -921,6 +945,18 @@ export default function CoachDashboard() {
               </div>
               
               <div className="flex justify-end gap-2 mt-3">
+                {/* Show view notes button for completed or cancelled sessions that have notes */}
+                {(session.status === 'completed' || session.status === 'cancelled') && sessionHasNotes && (
+                  <Button variant="outline" size="sm" asChild className="h-8 px-3 py-1 text-xs">
+                    <Link to={`/coach-dashboard?tab=notes&session=${session.id}`}>
+                      <span className="flex items-center gap-1">
+                        <ClipboardListIcon className="h-3.5 w-3.5" />
+                        View Notes
+                      </span>
+                    </Link>
+                  </Button>
+                )}
+                
                 <Button variant="outline" size="sm" asChild className="h-8 px-3 py-1 text-xs">
                   <Link to={`/coaching/sessions/${session.id}`}>
                     <span className="flex items-center gap-1">
@@ -929,6 +965,7 @@ export default function CoachDashboard() {
                     </span>
                   </Link>
                 </Button>
+                
                 {canJoin && (
                   <Button size="sm" asChild className="h-8 px-3 py-1 text-xs bg-primary hover:bg-primary/90">
                     <Link to={`/coaching/sessions/${session.id}`}>
