@@ -86,12 +86,12 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     }
     
     return true;
-  });
+  }) || [];
   
-  console.log('Available learners after filtering:', availableLearners?.length);
+  console.log('Available learners after filtering:', availableLearners.length);
   
   // Then apply search query filter
-  const filteredLearners = availableLearners?.filter(learner => {
+  const filteredLearners = availableLearners.filter(learner => {
     if (!searchQuery) return true;
     
     const query = searchQuery.toLowerCase();
@@ -104,11 +104,12 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
 
   // Add all available learners
   const addAllLearners = () => {
-    if (!availableLearners) return;
+    if (availableLearners.length === 0) return;
     setSelectedLearners(prev => {
       const availableIds = availableLearners.map(learner => learner.id);
-      // Combine current selected with all available
-      return [...new Set([...prev, ...availableIds])];
+      // Combine current selected with all available (remove duplicates)
+      const combined = [...prev, ...availableIds];
+      return combined.filter((value, index) => combined.indexOf(value) === index);
     });
   };
   
@@ -233,7 +234,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
                 variant="outline" 
                 size="sm" 
                 onClick={addAllLearners} 
-                disabled={!availableLearners || availableLearners.length === 0}
+                disabled={availableLearners.length === 0}
               >
                 Add All Available
               </Button>
@@ -298,7 +299,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
                 <SelectValue placeholder="Select a learner" />
               </SelectTrigger>
               <SelectContent>
-                {filteredLearners && filteredLearners.length > 0 ? (
+                {filteredLearners.length > 0 ? (
                   filteredLearners
                     .filter(learner => !selectedLearners.includes(learner.id))
                     .map(learner => (
