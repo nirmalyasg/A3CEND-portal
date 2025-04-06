@@ -604,10 +604,10 @@ export default function CoachDashboard() {
                             </CardContent>
                             <CardFooter className="p-4 pt-0 flex justify-end gap-2">
                               <Button variant="outline" size="sm" asChild>
-                                <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
+                                <Link to={`/coaching/sessions/${session.id}`}>View Details</Link>
                               </Button>
                               <Button size="sm" asChild>
-                                <Link to={`/coaching-sessions/${session.id}`}>Join Session</Link>
+                                <Link to={`/coaching/sessions/${session.id}`}>Join Session</Link>
                               </Button>
                             </CardFooter>
                           </div>
@@ -661,7 +661,7 @@ export default function CoachDashboard() {
                             </CardHeader>
                             <CardFooter className="p-4 pt-0 flex justify-end gap-2">
                               <Button variant="outline" size="sm" asChild>
-                                <Link to={`/coaching-sessions/${session.id}`}>View Notes</Link>
+                                <Link to={`/coaching/sessions/${session.id}`}>View Notes</Link>
                               </Button>
                             </CardFooter>
                           </div>
@@ -728,7 +728,7 @@ export default function CoachDashboard() {
                             {note.session && (
                               <div className="mt-2">
                                 <Button variant="link" size="sm" className="p-0 h-auto" asChild>
-                                  <Link to={`/coaching-sessions/${note.session.id}`}>
+                                  <Link to={`/coaching/sessions/${note.session.id}`}>
                                     View Session
                                   </Link>
                                 </Button>
@@ -790,7 +790,7 @@ export default function CoachDashboard() {
                             {action.session && (
                               <div className="mt-2">
                                 <Button variant="link" size="sm" className="p-0 h-auto" asChild>
-                                  <Link to={`/coaching-sessions/${action.session.id}`}>
+                                  <Link to={`/coaching/sessions/${action.session.id}`}>
                                     View Session
                                   </Link>
                                 </Button>

@@ -864,7 +864,7 @@ export default function CoachDashboard() {
               
               <div className="flex justify-end gap-2 mt-3">
                 <Button variant="outline" size="sm" asChild className="h-8 px-3 py-1 text-xs">
-                  <Link to={`/coaching-sessions/${session.id}`}>
+                  <Link to={`/coaching/sessions/${session.id}`}>
                     <span className="flex items-center gap-1">
                       <Eye className="h-3.5 w-3.5" />
                       View Details
@@ -873,7 +873,7 @@ export default function CoachDashboard() {
                 </Button>
                 {canJoin && (
                   <Button size="sm" asChild className="h-8 px-3 py-1 text-xs bg-primary hover:bg-primary/90">
-                    <Link to={`/coaching-sessions/${session.id}`}>
+                    <Link to={`/coaching/sessions/${session.id}`}>
                       <span className="flex items-center gap-1">
                         <Video className="h-3.5 w-3.5" />
                         Join Session
@@ -1408,7 +1408,7 @@ export default function CoachDashboard() {
                         </CardContent>
                         <CardFooter className="pt-0 pb-3">
                           <div className="text-xs text-muted-foreground flex items-center">
-                            <Link to={`/coaching-sessions/${note.sessionId}`} className="flex items-center hover:underline">
+                            <Link to={`/coaching/sessions/${note.sessionId}`} className="flex items-center hover:underline">
                               <Video className="h-3.5 w-3.5 mr-1" />
                               {note.session?.topic || `Session ${note.sessionId}`}
                             </Link>
@@ -1518,7 +1518,7 @@ export default function CoachDashboard() {
                               </CardContent>
                               <CardFooter className="pt-0 pb-2 flex justify-between">
                                 <div className="text-xs text-muted-foreground flex items-center">
-                                  <Link to={`/coaching-sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                  <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
                                     <Video className="h-3.5 w-3.5 mr-1" />
                                     {action.session?.topic || `Session ${action.sessionId}`}
                                   </Link>
@@ -1616,7 +1616,7 @@ export default function CoachDashboard() {
                               </CardContent>
                               <CardFooter className="pt-0 pb-2 flex justify-between">
                                 <div className="text-xs text-muted-foreground flex items-center">
-                                  <Link to={`/coaching-sessions/${action.sessionId}`} className="flex items-center hover:underline">
+                                  <Link to={`/coaching/sessions/${action.sessionId}`} className="flex items-center hover:underline">
                                     <Video className="h-3.5 w-3.5 mr-1" />
                                     {action.session?.topic || `Session ${action.sessionId}`}
                                   </Link>
@@ -1726,7 +1726,7 @@ export default function CoachDashboard() {
                           </div>
                         </CardContent>
                         <CardFooter className="flex justify-end">
-                          <Link to={`/coaching-sessions/${session.id}`}>
+                          <Link to={`/coaching/sessions/${session.id}`}>
                             <Button size="sm">View Details</Button>
                           </Link>
                         </CardFooter>
@@ -1890,7 +1890,7 @@ export default function CoachDashboard() {
                         <div className="flex items-center">
                           <Video className="h-5 w-5 mr-2 text-muted-foreground" />
                           <Link 
-                            to={`/coaching-sessions/${selectedAction.sessionId}`}
+                            to={`/coaching/sessions/${selectedAction.sessionId}`}
                             className="hover:underline"
                           >
                             {selectedAction.session?.topic || `Session ${selectedAction.sessionId}`}
@@ -2307,10 +2307,10 @@ export default function CoachDashboard() {
                         </CardHeader>
                         <CardFooter className="p-4 pt-0 flex justify-end gap-2">
                           <Button variant="outline" size="sm" asChild>
-                            <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
+                            <Link to={`/coaching/sessions/${session.id}`}>View Details</Link>
                           </Button>
                           <Button size="sm" asChild>
-                            <Link to={`/coaching-sessions/${session.id}`}>Join Session</Link>
+                            <Link to={`/coaching/sessions/${session.id}`}>Join Session</Link>
                           </Button>
                         </CardFooter>
                       </div>

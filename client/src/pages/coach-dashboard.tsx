@@ -804,7 +804,7 @@ export default function CoachDashboard() {
           </CardContent>
           <CardFooter>
             <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link to="/coaching-sessions">View All Sessions</Link>
+              <Link to="/coaching/sessions">View All Sessions</Link>
             </Button>
           </CardFooter>
         </Card>
@@ -1490,7 +1490,7 @@ export default function CoachDashboard() {
               <div className="text-center">
                 <p className="text-muted-foreground mb-4">No session notes found</p>
                 <Button variant="outline" asChild>
-                  <Link to="/coaching-sessions">Go to Sessions</Link>
+                  <Link to="/coaching/sessions">Go to Sessions</Link>
                 </Button>
               </div>
             </CardContent>
@@ -1828,10 +1828,10 @@ export default function CoachDashboard() {
                         </CardHeader>
                         <CardFooter className="p-4 pt-0 flex justify-end gap-2">
                           <Button variant="outline" size="sm" asChild>
-                            <Link to={`/coaching-sessions/${session.id}`}>View Details</Link>
+                            <Link to={`/coaching/sessions/${session.id}`}>View Details</Link>
                           </Button>
                           <Button size="sm" asChild>
-                            <Link to={`/coaching-sessions/${session.id}`}>Join Session</Link>
+                            <Link to={`/coaching/sessions/${session.id}`}>Join Session</Link>
                           </Button>
                         </CardFooter>
                       </div>
