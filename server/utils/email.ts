@@ -4,15 +4,23 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 // Email transporter configuration
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-  port: parseInt(process.env.EMAIL_PORT || '587'),
-  secure: process.env.EMAIL_SECURE === 'true',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD,
-  },
-});
+export function createEmailTransporter() {
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || process.env.EMAIL_HOST || 'smtp.gmail.com',
+    port: parseInt(process.env.SMTP_PORT || process.env.EMAIL_PORT || '587'),
+    secure: process.env.SMTP_SECURE === 'true' || process.env.EMAIL_SECURE === 'true',
+    auth: {
+      user: process.env.SMTP_USER || process.env.EMAIL_USER,
+      pass: process.env.SMTP_PASS || process.env.EMAIL_PASSWORD,
+    },
+    tls: {
+      // Do not fail on invalid certificates (helpful for some Office 365 configs)
+      rejectUnauthorized: false
+    }
+  });
+}
+
+const transporter = createEmailTransporter();
 
 // Email templates
 const emailTemplates = {
@@ -130,7 +138,7 @@ export async function sendRegistrationEmail(
     
     // Send email
     await transporter.sendMail({
-      from: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
       to: email,
       subject: template.subject,
       html: template.html,
@@ -163,7 +171,7 @@ export async function sendPasswordResetEmail(
     
     // Send email
     await transporter.sendMail({
-      from: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
       to: email,
       subject: template.subject,
       html: template.html,
@@ -197,7 +205,7 @@ export async function sendWelcomeEmail(
     
     // Send email
     await transporter.sendMail({
-      from: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
       to: email,
       subject: template.subject,
       html: template.html,
@@ -208,5 +216,110 @@ export async function sendWelcomeEmail(
   } catch (error) {
     console.error('[Email] Error sending welcome email:', error);
     return false;
+  }
+}
+
+/**
+ * Sends an assessment invitation email to respondents
+ */
+export async function sendAssessmentInvitation(
+  name: string,
+  email: string,
+  relationship: string,
+  assessmentTitle: string,
+  assesseeName: string,
+  invitationLink: string
+): Promise<{success: boolean, message?: string}> {
+  try {
+    const relationshipText = relationship.charAt(0).toUpperCase() + relationship.slice(1);
+    
+    // Send email
+    const result = await transporter.sendMail({
+      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      to: email,
+      subject: `You've been invited to provide feedback for ${assesseeName}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+          </div>
+          <h2 style="color: #333; text-align: center;">Assessment Invitation</h2>
+          <p>Hello ${name},</p>
+          <p>You have been invited as a <strong>${relationshipText}</strong> to provide feedback for <strong>${assesseeName}</strong> on the <strong>${assessmentTitle}</strong>.</p>
+          <p>Your feedback is valuable and will help ${assesseeName} understand their strengths and areas for development.</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${invitationLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Complete Assessment</a>
+          </div>
+          <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
+          <p style="word-break: break-all; font-size: 14px;">${invitationLink}</p>
+          <p>Thank you for your participation!</p>
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+            <p style="font-size: 12px; color: #666; text-align: center;">
+              This is an automated email, please do not reply to this message.
+            </p>
+          </div>
+        </div>
+      `,
+    });
+    
+    console.log(`[Email] Assessment invitation sent to ${email} for ${assesseeName}`);
+    return { success: true };
+  } catch (error) {
+    console.error('[Email] Error sending assessment invitation:', error);
+    return { 
+      success: false, 
+      message: error instanceof Error ? error.message : 'Unknown error occurred' 
+    };
+  }
+}
+
+/**
+ * Sends an assessment reminder email to respondents
+ */
+export async function sendAssessmentReminder(
+  name: string,
+  email: string,
+  assessmentTitle: string,
+  assesseeName: string,
+  invitationLink: string
+): Promise<{success: boolean, message?: string}> {
+  try {
+    // Send email
+    const result = await transporter.sendMail({
+      from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      to: email,
+      subject: `Reminder: Your feedback for ${assesseeName} is pending`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+          </div>
+          <h2 style="color: #333; text-align: center;">Assessment Reminder</h2>
+          <p>Hello ${name},</p>
+          <p>This is a friendly reminder that your feedback for <strong>${assesseeName}</strong> on the <strong>${assessmentTitle}</strong> is still pending.</p>
+          <p>Your feedback is valuable and will help ${assesseeName} understand their strengths and areas for development.</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${invitationLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Complete Assessment</a>
+          </div>
+          <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
+          <p style="word-break: break-all; font-size: 14px;">${invitationLink}</p>
+          <p>Thank you for your participation!</p>
+          <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+            <p style="font-size: 12px; color: #666; text-align: center;">
+              This is an automated email, please do not reply to this message.
+            </p>
+          </div>
+        </div>
+      `,
+    });
+    
+    console.log(`[Email] Assessment reminder sent to ${email} for ${assesseeName}`);
+    return { success: true };
+  } catch (error) {
+    console.error('[Email] Error sending assessment reminder:', error);
+    return { 
+      success: false, 
+      message: error instanceof Error ? error.message : 'Unknown error occurred' 
+    };
   }
 }

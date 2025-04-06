@@ -5,10 +5,10 @@
  * Also adding passwordChangeRequired field if it doesn't exist
  */
 
-const { sql, eq } = require('drizzle-orm');
-const { drizzle } = require('drizzle-orm/postgres-js');
-const postgres = require('postgres');
-const dotenv = require('dotenv');
+import { sql, eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import dotenv from 'dotenv';
 
 dotenv.config();
 
