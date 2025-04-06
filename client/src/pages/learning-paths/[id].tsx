@@ -4,13 +4,15 @@ import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
-import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2, Lightbulb } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
+import { useParams, useNavigate } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 
 export default function LearningPathDetails() {
   const { user } = useAuth();
@@ -29,6 +31,12 @@ export default function LearningPathDetails() {
     onError: (error) => {
       console.error("Error loading learning path details:", error);
     }
+  });
+
+  // Load skills for the skill badges
+  const { data: skills } = useQuery({
+    queryKey: ['/api/skills'],
+    enabled: !!pathData && !!pathData.skillIds && pathData.skillIds.length > 0,
   });
 
   const path = pathData as LearningPath & { 
@@ -127,96 +135,163 @@ export default function LearningPathDetails() {
   return (
     <DashboardLayout>
       <div className="container mx-auto py-8">
-        <div className="flex justify-between items-start mb-8">
+        {/* Header Area */}
+        <div className="flex justify-between items-start mb-4">
           <div className="flex items-center">
             <Button variant="ghost" onClick={() => navigate("/learning-paths")} className="mr-4">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back
             </Button>
             <div>
-              <h1 className="text-2xl font-bold">{path.title}</h1>
-              <p className="text-muted-foreground">{path.description}</p>
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl font-bold">{path.title}</h1>
+                <Badge variant={path.status === 'published' ? 'default' : 'secondary'}>
+                  {path.status}
+                </Badge>
+              </div>
+              <p className="text-muted-foreground mt-1">{path.description}</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <Badge variant={path.status === 'published' ? 'default' : 'secondary'}>
-              {path.status}
-            </Badge>
             {user?.isAdmin && <AssignLearningPathDialog pathId={path.id} />}
           </div>
         </div>
 
-        <div className="mb-4">
-          <Badge variant="outline" className="flex items-center gap-1 text-sm px-3 py-1 bg-primary/5 text-primary border-primary/20">
-            <Users className="h-3.5 w-3.5 mr-1" />
-            Target: {path.targetAudience || "Not specified"}
-          </Badge>
-        </div>
+        {/* Main Content Area */}
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Left Sidebar */}
+          <div className="lg:col-span-1 space-y-6">
+            {/* Target Audience */}
+            <Card className="bg-white border border-primary/10 overflow-hidden">
+              <div className="h-1 bg-primary/20"></div>
+              <CardHeader className="pb-2">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-primary" />
+                  <CardTitle className="text-sm">Target Audience</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm">{path.targetAudience || "Not specified"}</p>
+              </CardContent>
+            </Card>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          <Card className="bg-white border border-primary/10">
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <Clock className="h-5 w-5 text-primary" />
-                <CardTitle>Duration</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p>{path.estimatedDuration ? `${path.estimatedDuration} hours` : "Not specified"}</p>
-            </CardContent>
-          </Card>
+            {/* Quick Info Panel */}
+            <Card className="bg-white border border-primary/10 overflow-hidden">
+              <div className="h-1 bg-primary/20"></div>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Quick Info</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Duration */}
+                <div className="flex items-center gap-2">
+                  <div className="bg-primary/10 p-1.5 rounded-full flex-shrink-0">
+                    <Clock className="h-3.5 w-3.5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Duration</p>
+                    <p className="text-sm">{path.estimatedDuration ? `${path.estimatedDuration} hours` : "Not specified"}</p>
+                  </div>
+                </div>
+                
+                {/* Completion Criteria */}
+                <div className="flex items-center gap-2">
+                  <div className="bg-primary/10 p-1.5 rounded-full flex-shrink-0">
+                    <Award className="h-3.5 w-3.5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Minimum Score</p>
+                    <p className="text-sm">{path.completionCriteria?.minimumScore || 70}%</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <div className="bg-primary/10 p-1.5 rounded-full flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Time Limit</p>
+                    <p className="text-sm">{path.completionCriteria?.timeLimit || 30} days</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-          <Card className="bg-white border border-primary/10">
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-primary" />
-                <CardTitle>Completion Criteria</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <p>Minimum Score: {path.completionCriteria?.minimumScore || 70}%</p>
-                <p>Time Limit: {path.completionCriteria?.timeLimit || 30} days</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+            {/* Skills */}
+            {path.skillIds && path.skillIds.length > 0 ? (
+              <Card className="bg-white border border-primary/10 overflow-hidden">
+                <div className="h-1 bg-primary/20"></div>
+                <CardHeader className="pb-2">
+                  <div className="flex items-center gap-2">
+                    <Lightbulb className="h-4 w-4 text-primary" />
+                    <CardTitle className="text-sm">Skills</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {path.skillIds.map((skillId, index) => (
+                      <Badge key={skillId} variant="outline" className="bg-primary/5 text-primary border-primary/20">
+                        {skills?.find(s => s.id === skillId)?.name || `Skill ${skillId}`}
+                      </Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="bg-white border border-primary/10 overflow-hidden">
+                <div className="h-1 bg-primary/20"></div>
+                <CardHeader className="pb-2">
+                  <div className="flex items-center gap-2">
+                    <Lightbulb className="h-4 w-4 text-primary" />
+                    <CardTitle className="text-sm">Skills</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">No skills specified</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
 
-        {path.objectives && path.objectives.length > 0 && (
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>Learning Objectives</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="list-disc list-inside space-y-2">
-                {path.objectives.map((objective, index) => (
-                  <li key={index}>{objective}</li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        )}
+          {/* Main Content and Assignments */}
+          <div className="lg:col-span-3 space-y-6">
+            {/* Learning Objectives */}
+            {path.objectives && path.objectives.length > 0 && (
+              <Card className="bg-white border border-primary/10 overflow-hidden">
+                <div className="h-1 bg-primary/20"></div>
+                <CardHeader className="pb-3">
+                  <CardTitle>Learning Objectives</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="list-disc list-inside space-y-2 text-sm">
+                    {path.objectives.map((objective, index) => (
+                      <li key={index}>{objective}</li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
+            {/* Learning Path Components */}
             {console.log("Path components:", path.components)}
             {path.components?.sequence && path.components.sequence.length > 0 ? (
-              <Card>
-                <CardHeader>
+              <Card className="bg-white border border-primary/10 overflow-hidden">
+                <div className="h-1 bg-primary/20"></div>
+                <CardHeader className="pb-3">
                   <CardTitle>Learning Path Components</CardTitle>
                   <CardDescription>Required components are marked with a checkmark</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ScrollArea className="h-[500px] pr-4">
-                    <div className="space-y-4">
+                  <ScrollArea className="h-[350px] pr-2">
+                    <div className="space-y-3">
                       {console.log("Components sequence:", path.components.sequence)}
                       {path.components.sequence.map((component, index) => {
                         console.log(`Processing component ${index}:`, component);
                         const details = getComponentDetails(component);
                         const title = details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
                         return (
-                          <div key={`${component.type}-${component.componentId}-${index}`} className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors">
-                            <div className="flex-shrink-0">
+                          <div key={`${component.type}-${component.componentId}-${index}`} 
+                               className="flex items-start space-x-3 p-3 border rounded-lg hover:bg-accent/5 transition-colors">
+                            <div className="flex-shrink-0 bg-primary/10 p-2 rounded-full">
                               {getComponentIcon(component.type)}
                             </div>
                             <div className="flex-grow">
@@ -230,9 +305,14 @@ export default function LearningPathDetails() {
                                 {details?.description && (
                                   <p className="mb-1">{details.description}</p>
                                 )}
-                                <div className="flex items-center gap-4 mt-2">
-                                  <span className="text-sm">
-                                    {component.estimatedDuration} minutes • {component.type.replace('_', ' ')}
+                                <div className="flex items-center gap-4 mt-1">
+                                  <span className="text-xs inline-flex items-center gap-1">
+                                    <Clock className="h-3 w-3 text-muted-foreground" />
+                                    {component.estimatedDuration} minutes
+                                  </span>
+                                  <span className="text-xs inline-flex items-center gap-1">
+                                    <BookOpen className="h-3 w-3 text-muted-foreground" />
+                                    {component.type.replace('_', ' ')}
                                   </span>
                                 </div>
                               </div>
@@ -245,83 +325,86 @@ export default function LearningPathDetails() {
                 </CardContent>
               </Card>
             ) : (
-              <Card>
-                <CardHeader>
+              <Card className="bg-white border border-primary/10 overflow-hidden">
+                <div className="h-1 bg-primary/20"></div>
+                <CardHeader className="pb-3">
                   <CardTitle>Learning Path Components</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="py-8 text-center text-muted-foreground">
+                  <div className="py-6 text-center text-muted-foreground">
                     No components found for this learning path
                   </div>
                 </CardContent>
               </Card>
             )}
+
+            {/* Assignments */}
+            {user?.isAdmin && path.assignments && (
+              <Card className="bg-white border border-primary/10 overflow-hidden">
+                <div className="h-1 bg-primary/20"></div>
+                <CardHeader className="pb-3">
+                  <CardTitle>Assignments</CardTitle>
+                  <CardDescription>Employees and cohorts assigned to this path</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ScrollArea className="h-[300px] pr-2">
+                    {path.assignments.employeeAssignments?.length > 0 && (
+                      <>
+                        <h3 className="font-semibold mb-3 text-sm">Individual Assignments</h3>
+                        <div className="space-y-3">
+                          {path.assignments.employeeAssignments.map((assignment: any) => (
+                            <div key={assignment.id} className="p-3 border rounded-lg bg-card">
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <p className="font-medium">{assignment.employee.name}</p>
+                                  <p className="text-xs text-muted-foreground">{assignment.employee.email}</p>
+                                </div>
+                                <Progress value={assignment.progress || 0} className="w-16 h-2" />
+                              </div>
+                              <div className="mt-2 text-xs text-muted-foreground flex items-center gap-3">
+                                <span>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</span>
+                                {assignment.completedAt && (
+                                  <span>Completed: {new Date(assignment.completedAt).toLocaleDateString()}</span>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {path.assignments.cohortAssignments?.length > 0 && (
+                      <>
+                        <Separator className="my-4" />
+                        <h3 className="font-semibold mb-3 text-sm">Cohort Assignments</h3>
+                        <div className="space-y-3">
+                          {path.assignments.cohortAssignments.map((assignment: any) => (
+                            <div key={assignment.id} className="p-3 border rounded-lg bg-card">
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <p className="font-medium">{assignment.cohort.name}</p>
+                                  <p className="text-xs text-muted-foreground">{assignment.cohort.description}</p>
+                                </div>
+                              </div>
+                              <div className="mt-2 text-xs text-muted-foreground">
+                                <span>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {(!path.assignments.employeeAssignments?.length && !path.assignments.cohortAssignments?.length) && (
+                      <div className="text-center py-6 text-muted-foreground">
+                        No assignments found for this learning path
+                      </div>
+                    )}
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            )}
           </div>
-
-          {user?.isAdmin && path.assignments && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Assignments</CardTitle>
-                <CardDescription>Employees and cohorts assigned to this path</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-[500px] pr-4">
-                  {path.assignments.employeeAssignments?.length > 0 && (
-                    <>
-                      <h3 className="font-semibold mb-4">Individual Assignments</h3>
-                      <div className="space-y-4">
-                        {path.assignments.employeeAssignments.map((assignment: any) => (
-                          <div key={assignment.id} className="p-4 border rounded-lg">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="font-medium">{assignment.employee.name}</p>
-                                <p className="text-sm text-muted-foreground">{assignment.employee.email}</p>
-                              </div>
-                              <Progress value={assignment.progress || 0} className="w-20" />
-                            </div>
-                            <div className="mt-2 text-sm">
-                              <p>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</p>
-                              {assignment.completedAt && (
-                                <p>Completed: {new Date(assignment.completedAt).toLocaleDateString()}</p>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-
-                  {path.assignments.cohortAssignments?.length > 0 && (
-                    <>
-                      <Separator className="my-6" />
-                      <h3 className="font-semibold mb-4">Cohort Assignments</h3>
-                      <div className="space-y-4">
-                        {path.assignments.cohortAssignments.map((assignment: any) => (
-                          <div key={assignment.id} className="p-4 border rounded-lg">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="font-medium">{assignment.cohort.name}</p>
-                                <p className="text-sm text-muted-foreground">{assignment.cohort.description}</p>
-                              </div>
-                            </div>
-                            <div className="mt-2 text-sm">
-                              <p>Assigned: {new Date(assignment.assignedAt).toLocaleDateString()}</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-
-                  {(!path.assignments.employeeAssignments?.length && !path.assignments.cohortAssignments?.length) && (
-                    <div className="text-center py-8 text-muted-foreground">
-                      No assignments found for this learning path
-                    </div>
-                  )}
-                </ScrollArea>
-              </CardContent>
-            </Card>
-          )}
         </div>
       </div>
     </DashboardLayout>
