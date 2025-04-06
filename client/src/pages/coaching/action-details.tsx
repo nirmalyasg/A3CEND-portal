@@ -421,12 +421,18 @@ export default function ActionDetailsPage() {
 
   // Handle back navigation
   const handleBack = () => {
-    navigate('/coaching/notes-and-actions');
+    // For coaches, direct back to coach dashboard notes tab
+    // For regular users, go to the coaching notes and actions page
+    if (isCoach) {
+      navigate('/coach-dashboard?tab=notes');
+    } else {
+      navigate('/coaching/notes-and-actions');
+    }
   };
 
-  // Set active section for the navigation - for coaches, this should be "sessions" 
-  // which contains the Notes & Actions item
-  const initialActiveSection = isCoach ? "sessions" : "notes-actions";
+  // Set active section for the navigation - for coaches, this should be "sessions",
+  // for non-coaches it should be "coaching" since Notes & Actions is now under Coaching
+  const initialActiveSection = isCoach ? "sessions" : "coaching";
 
   // If no action is found, show not found message
   if (!loadingAllNotes && !action) {

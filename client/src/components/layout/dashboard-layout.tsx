@@ -84,7 +84,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
   const isAdmin = user?.isAdmin || false;
   // Define all possible navigation sections
   
-  // Dashboard section - Home dashboard and Profile
+  // Dashboard section - Combined Home dashboard and Profile
   const dashboardSection: NavSection = {
     id: "dashboard",
     label: "Dashboard",
@@ -147,7 +147,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   });
   
-  // Sessions section for coaches - includes availability and notes
+  // Combined Sessions section for coaches - includes Availability and Notes & Actions
   const sessionsSection: NavSection = {
     id: "sessions",
     label: "Sessions",
@@ -169,6 +169,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     items: [
       // Items for all users
       { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
+      { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: CheckSquare },
       { to: "/coaching", label: "Find Coaches", icon: Users2 },
       // Items only visible for coaches but not in the main navigation (moved to Sessions section)
       { to: "/coach-dashboard?tab=dashboard", label: "Coach Dashboard", icon: Home, coach: true }
@@ -237,10 +238,8 @@ const getNavigationConfig = (user: any): NavSection[] => {
     developmentSection
   );
   
-  // Only add Notes & Actions for non-coaches and non-admin users
-  if (!isAdmin && user?.userType !== 'coach') {
-    navSections.push(getNotesAndActionsSection(user));
-  }
+  // Notes & Actions is now included in Coaching section for all users
+  // We no longer need to add a separate section
   
   // Add coaching section for all users (both learners and coaches)
   navSections.push(coachingSection);
