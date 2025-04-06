@@ -612,8 +612,10 @@ export default function DashboardLayout({
                 </SheetContent>
               </Sheet>
               
-              {/* Empty space where logo used to be */}
-              <div className="h-9 pl-1"></div>
+              {/* A3CEND PORTAL Text */}
+              <div className="pl-1">
+                <span className="text-xl font-bold text-white">A3CEND PORTAL</span>
+              </div>
             </div>
 
             {/* Center - Logo and Main Navigation Tabs */}
@@ -665,13 +667,8 @@ export default function DashboardLayout({
               ))}
             </nav>
 
-            {/* Right side - A3CEND PORTAL text, User Profile and Logout */}
+            {/* Right side - User Profile and Logout */}
             <div className="flex items-center">
-              {/* A3CEND PORTAL Text */}
-              <div className="mr-6">
-                <span className="text-xl font-bold text-white">A3CEND PORTAL</span>
-              </div>
-              
               {/* User profile and logout if user is logged in */}
               {user && (
                 <div className="flex items-center">
