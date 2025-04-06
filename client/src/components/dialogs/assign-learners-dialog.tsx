@@ -33,17 +33,32 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
       }
       const data = await response.json();
       
-      // Log each learner's details
+      // Log the full API response
+      console.log("FULL API RESPONSE:", data);
+      
       if (data.success && data.data && data.data.length > 0) {
         console.log(`Found ${data.data.length} learners from API`);
-        console.log("First 3 learners:", JSON.stringify(data.data.slice(0, 3), null, 2));
+        // Log each record with its data type
+        data.data.slice(0, 3).forEach((learner, index) => {
+          console.log(`Learner ${index + 1}:`, learner);
+          console.log(`- id: ${learner.id} (${typeof learner.id})`);
+          console.log(`- username: ${learner.username} (${typeof learner.username})`);
+          console.log(`- userType: ${learner.userType} (${typeof learner.userType})`);
+        });
+        
+        // Let's force the correct type for debugging
+        const typedLearners = data.data.map(learner => ({
+          ...learner,
+          id: Number(learner.id) // Ensure ID is a number
+        }));
+        
+        console.log("Typed learners:", typedLearners.slice(0, 3));
+        return typedLearners;
       } else {
         console.log("No learners returned from API or API error!");
         console.log("API Response:", JSON.stringify(data, null, 2));
+        return [];
       }
-      
-      // Important: Make sure we're returning the learners array from the API response
-      return data.data || [];
     },
     enabled: open // Only fetch when dialog is open
   });
