@@ -6,6 +6,8 @@ import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
+import { generateResetToken, validatePassword, isTokenValid } from "./utils/auth-utils";
+import { sendRegistrationEmail, sendPasswordResetEmail, sendWelcomeEmail } from "./utils/email";
 
 declare global {
   namespace Express {
@@ -116,17 +118,64 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Username already exists" });
       }
 
+      // Validate email and user type
+      if (!req.body.email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      if (!req.body.userType || !['learner', 'coach', 'admin'].includes(req.body.userType)) {
+        return res.status(400).json({ message: "Valid user type is required" });
+      }
+
+      // Generate password reset token if password change is required
+      let resetToken = null;
+      let resetTokenExpiry = null;
+
+      if (req.body.passwordChangeRequired) {
+        const { token, expiresAt } = generateResetToken();
+        resetToken = token;
+        resetTokenExpiry = expiresAt;
+      }
+
       const hashedPassword = await hashPassword(req.body.password);
       console.log("[Auth] Creating new user with username:", req.body.username);
 
       const user = await storage.createUser({
         ...req.body,
         password: hashedPassword,
+        resetToken,
+        resetTokenExpiry,
       });
+
+      // Send registration email if password change is required
+      if (req.body.passwordChangeRequired && resetToken) {
+        await sendRegistrationEmail(
+          req.body.email,
+          req.body.displayName || req.body.username,
+          req.body.username,
+          resetToken
+        );
+      } else {
+        // Send a welcome email if no password change is required
+        try {
+          await sendWelcomeEmail(
+            req.body.email,
+            {
+              username: req.body.username,
+              displayName: req.body.displayName || req.body.username,
+              userType: req.body.userType
+            }
+          );
+          console.log("[Auth] Welcome email sent to", req.body.email);
+        } catch (emailError) {
+          console.error("[Auth] Error sending welcome email:", emailError);
+          // Continue even if the welcome email fails
+        }
+      }
 
       req.login(user, (err) => {
         if (err) return next(err);
-        const { password, ...userWithoutPassword } = user;
+        const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } = user;
         res.status(201).json(userWithoutPassword);
       });
     } catch (error) {
@@ -146,8 +195,19 @@ export function setupAuth(app: Express) {
       }
       req.login(user, (err) => {
         if (err) return next(err);
-        const { password, ...userWithoutPassword } = user;
-        res.json(userWithoutPassword);
+        // Extract password and other sensitive data
+        const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } = user;
+        
+        // Add passwordChangeRequired flag to the response
+        const passwordChangeRequired = user.passwordChangeRequired === true;
+        
+        res.json({
+          ...userWithoutPassword,
+          passwordChangeRequired,
+          message: passwordChangeRequired ? 
+            "Please change your password to continue using the platform." : 
+            "Login successful"
+        });
       });
     })(req, res, next);
   });
@@ -168,7 +228,157 @@ export function setupAuth(app: Express) {
     if (!req.user) {
       return res.sendStatus(401);
     }
-    const { password, ...userWithoutPassword } = req.user;
-    res.json(userWithoutPassword);
+    
+    // Extract password and sensitive data
+    const { password, resetToken, resetTokenExpiry, ...userWithoutPassword } = req.user;
+    
+    // Include passwordChangeRequired flag in the response
+    const passwordChangeRequired = req.user.passwordChangeRequired === true;
+    
+    res.json({
+      ...userWithoutPassword,
+      passwordChangeRequired
+    });
+  });
+
+  // Password reset request endpoint
+  app.post("/api/request-password-reset", async (req, res) => {
+    try {
+      const { username, email } = req.body;
+
+      if (!username && !email) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Either username or email is required" 
+        });
+      }
+
+      // Find user by username or email
+      let user;
+      if (username) {
+        user = await storage.getUserByUsername(username);
+      } else if (email) {
+        user = await storage.getUserByEmail(email);
+      }
+
+      if (!user) {
+        // For security reasons, don't reveal whether the user exists
+        return res.json({ 
+          success: true, 
+          message: "If an account exists with this information, a password reset link has been sent." 
+        });
+      }
+
+      // Generate reset token
+      const { token, expiresAt } = generateResetToken();
+      
+      // Update user with reset token
+      await storage.updateUser(user.id, {
+        resetToken: token,
+        resetTokenExpiry: expiresAt
+      });
+
+      // Send password reset email
+      await sendPasswordResetEmail(
+        user.email,
+        user.displayName || user.username,
+        user.username,
+        token
+      );
+
+      res.json({ 
+        success: true, 
+        message: "Password reset email sent" 
+      });
+    } catch (error) {
+      console.error("[Auth] Password reset request error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "An error occurred while processing your request" 
+      });
+    }
+  });
+
+  // Password reset endpoint
+  app.post("/api/reset-password", async (req, res) => {
+    try {
+      const { username, token, password } = req.body;
+
+      if (!username || !password) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Username and password are required" 
+        });
+      }
+
+      // Get user by username
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(400).json({ 
+          success: false, 
+          message: "Invalid username" 
+        });
+      }
+
+      // Check if reset is from a required password change (first login)
+      const isPasswordChangeRequired = user.passwordChangeRequired === true;
+
+      // If this is not a required password change, validate the token
+      if (!isPasswordChangeRequired) {
+        // Validate token
+        if (!token) {
+          return res.status(400).json({ 
+            success: false, 
+            message: "Reset token is required" 
+          });
+        }
+
+        if (user.resetToken !== token) {
+          return res.status(400).json({ 
+            success: false, 
+            message: "Invalid reset token" 
+          });
+        }
+
+        // Check if token is expired
+        if (!isTokenValid(user.resetTokenExpiry)) {
+          return res.status(400).json({ 
+            success: false, 
+            message: "Reset token has expired" 
+          });
+        }
+      }
+
+      // Validate password
+      const passwordValidation = validatePassword(password);
+      if (!passwordValidation.isValid) {
+        return res.status(400).json({ 
+          success: false, 
+          message: passwordValidation.message 
+        });
+      }
+
+      // Hash new password
+      const hashedPassword = await hashPassword(password);
+
+      // Update user
+      await storage.updateUser(user.id, {
+        password: hashedPassword,
+        resetToken: null,
+        resetTokenExpiry: null,
+        passwordChangeRequired: false
+      });
+
+      res.json({ 
+        success: true, 
+        message: "Password has been reset successfully" 
+      });
+    } catch (error) {
+      console.error("[Auth] Password reset error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "An error occurred while resetting your password" 
+      });
+    }
   });
 }

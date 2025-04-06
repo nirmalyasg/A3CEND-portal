@@ -1,272 +1,212 @@
-import nodemailer from "nodemailer";
+import nodemailer from 'nodemailer';
+import dotenv from 'dotenv';
 
-interface EmailOptions {
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-}
+dotenv.config();
+
+// Email transporter configuration
+const transporter = nodemailer.createTransport({
+  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+  port: parseInt(process.env.EMAIL_PORT || '587'),
+  secure: process.env.EMAIL_SECURE === 'true',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASSWORD,
+  },
+});
+
+// Email templates
+const emailTemplates = {
+  registration: (userName: string, resetLink: string) => ({
+    subject: 'Welcome to A3CEND Learning Platform - Complete Your Registration',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+        </div>
+        <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
+        <p>Hello ${userName},</p>
+        <p>Thank you for registering with A3CEND Learning Platform. We're excited to have you join our community of learners and professionals.</p>
+        <p>To ensure the security of your account, please set up a secure password by clicking the button below:</p>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${resetLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Set Your Password</a>
+        </div>
+        <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
+        <p style="word-break: break-all; font-size: 14px;">${resetLink}</p>
+        <p>This link will expire in 24 hours for security reasons.</p>
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+          <p style="font-size: 12px; color: #666; text-align: center;">
+            If you did not register for an account, please ignore this email or contact support.
+          </p>
+        </div>
+      </div>
+    `,
+  }),
+  
+  passwordReset: (userName: string, resetLink: string) => ({
+    subject: 'A3CEND Learning - Password Reset Request',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+        </div>
+        <h2 style="color: #333; text-align: center;">Password Reset</h2>
+        <p>Hello ${userName},</p>
+        <p>We received a request to reset your password for your A3CEND Learning account. Click the button below to create a new password:</p>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${resetLink}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Reset Password</a>
+        </div>
+        <p>If the button above doesn't work, you can also copy and paste the following link into your browser:</p>
+        <p style="word-break: break-all; font-size: 14px;">${resetLink}</p>
+        <p>This link will expire in 24 hours for security reasons.</p>
+        <p>If you did not request a password reset, please ignore this email or contact our support team.</p>
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+          <p style="font-size: 12px; color: #666; text-align: center;">
+            This is an automated email, please do not reply to this message.
+          </p>
+        </div>
+      </div>
+    `,
+  }),
+  
+  welcome: (userName: string, userType: string) => ({
+    subject: 'Welcome to A3CEND Learning Platform',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <img src="https://a3cend-kb.s3.ap-south-1.amazonaws.com/branding/a3cend-logo.png" alt="A3CEND Learning" style="max-width: 200px;">
+        </div>
+        <h2 style="color: #333; text-align: center;">Welcome to A3CEND Learning!</h2>
+        <p>Hello ${userName},</p>
+        <p>Thank you for joining A3CEND Learning Platform. Your account has been successfully created as a <strong>${userType}</strong>.</p>
+        <p>With A3CEND, you can:</p>
+        <ul style="margin-bottom: 20px;">
+          ${userType === 'learner' ? 
+          `<li>Access personalized learning paths</li>
+          <li>Take assessments to identify your skill gaps</li>
+          <li>Enroll in courses and webinars</li>
+          <li>Connect with coaches for personalized guidance</li>` 
+          : 
+          userType === 'coach' ? 
+          `<li>Connect with learners assigned to you</li>
+          <li>Schedule and manage coaching sessions</li>
+          <li>Track progress and provide feedback</li>
+          <li>Access coaching resources and tools</li>` 
+          : 
+          `<li>Manage users and their permissions</li>
+          <li>Configure learning content and assessments</li>
+          <li>Track platform usage and analytics</li>
+          <li>Administer all aspects of the platform</li>`}
+        </ul>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${process.env.BASE_URL || 'http://localhost:3000'}" style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Get Started Now</a>
+        </div>
+        <p>Please change your temporary password when you first log in to ensure your account security.</p>
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eaeaea;">
+          <p style="font-size: 12px; color: #666; text-align: center;">
+            If you have any questions or need assistance, please contact our support team.
+          </p>
+        </div>
+      </div>
+    `,
+  }),
+};
 
 /**
- * Creates an email transporter for sending emails
+ * Sends a registration confirmation email with a password setup link
  */
-export function createEmailTransporter() {
-  // Check if SMTP environment variables are set
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.warn("Missing SMTP configuration");
-    return null;
-  }
-
-  const port = parseInt(process.env.SMTP_PORT || "587");
-  const secure = port === 465;
-  
-  // Log SMTP configuration details
-  console.log("SMTP Configuration:");
-  console.log(`- Host: ${process.env.SMTP_HOST}`);
-  console.log(`- Port: ${port}`);
-  console.log(`- Secure: ${secure}`);
-  console.log(`- User: ${process.env.SMTP_USER}`);
-  
+export async function sendRegistrationEmail(
+  email: string, 
+  displayName: string, 
+  username: string, 
+  token: string
+): Promise<boolean> {
   try {
-    // Create a basic transporter with minimal options for maximum compatibility
-    const transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: port,
-      secure: secure,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS
-      }
+    // Generate reset link
+    const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+    const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
+    
+    // Get email template
+    const template = emailTemplates.registration(displayName || username, resetLink);
+    
+    // Send email
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      to: email,
+      subject: template.subject,
+      html: template.html,
     });
     
-    return transport;
+    console.log(`[Email] Registration email sent to ${email}`);
+    return true;
   } catch (error) {
-    console.error("Error creating email transporter:", error);
-    return null;
+    console.error('[Email] Error sending registration email:', error);
+    return false;
   }
 }
 
 /**
- * Sends an email using the configured SMTP settings
- * With enhanced error logging and debugging
+ * Sends a password reset email
  */
-export async function sendEmail(options: EmailOptions): Promise<{
-  success: boolean;
-  message: string;
-  details?: any;
-}> {
-  console.log(`Starting to send email to: ${options.to}`);
-  console.log(`Email subject: ${options.subject}`);
-  
+export async function sendPasswordResetEmail(
+  email: string, 
+  displayName: string, 
+  username: string, 
+  token: string
+): Promise<boolean> {
   try {
-    // Create transporter with configured settings
-    const transporter = createEmailTransporter();
-    if (!transporter) {
-      console.error("Email transporter creation failed. Missing SMTP configuration.");
-      return {
-        success: false,
-        message: "Failed to create email transporter. Check SMTP configuration."
-      };
-    }
-
-    // Log the SMTP configuration being used
-    console.log(`SMTP Host: ${process.env.SMTP_HOST}`);
-    console.log(`SMTP User: ${process.env.SMTP_USER}`);
-    console.log(`Using App Base URL: ${process.env.BASE_URL || "Not configured"}`);
+    // Generate reset link
+    const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+    const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
     
-    // Verify connection to SMTP server before attempting to send
-    try {
-      console.log("Verifying SMTP connection...");
-      await transporter.verify();
-      console.log("SMTP verification successful");
-    } catch (verifyError) {
-      console.error("SMTP verification failed:", verifyError);
-      // Add more detailed error information for debugging
-      let errorDetail = "Unknown error";
-      
-      if (verifyError instanceof Error) {
-        errorDetail = verifyError.message;
-        console.error("Error details:", verifyError.stack);
-      }
-      
-      return {
-        success: false,
-        message: "SMTP verification failed. Please check your email configuration.",
-        details: {
-          error: errorDetail,
-          host: process.env.SMTP_HOST,
-          port: process.env.SMTP_PORT || "587",
-          user: process.env.SMTP_USER,
-          secure: process.env.SMTP_PORT === "465" ? "true" : "false"
-        }
-      };
-    }
-
-    // Prepare email with message ID for tracking
-    const emailContent = {
-      from: `"LMS System" <${process.env.SMTP_USER}>`,
-      ...options,
-      messageId: `${Date.now()}.${Math.random().toString(36).substring(2)}@${process.env.SMTP_HOST?.split('.').slice(-2).join('.')}`
-    };
+    // Get email template
+    const template = emailTemplates.passwordReset(displayName || username, resetLink);
     
-    console.log("Sending email with configuration:", {
-      to: emailContent.to,
-      from: emailContent.from,
-      subject: emailContent.subject,
-      messageId: emailContent.messageId
-    });
-
-    // Attempt to send the email
-    const info = await transporter.sendMail(emailContent);
-
-    console.log("Email sent successfully:", {
-      messageId: info.messageId,
-      response: info.response,
-      envelope: info.envelope
+    // Send email
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      to: email,
+      subject: template.subject,
+      html: template.html,
     });
     
-    return {
-      success: true,
-      message: "Email sent successfully",
-      details: {
-        messageId: info.messageId,
-        response: info.response,
-        envelope: info.envelope,
-        accepted: info.accepted,
-        rejected: info.rejected
-      }
-    };
+    console.log(`[Email] Password reset email sent to ${email}`);
+    return true;
   } catch (error) {
-    console.error("Error sending email:", error);
-    
-    // Enhanced error reporting
-    let errorMessage = "Unknown error";
-    let errorStack = "";
-    
-    if (error instanceof Error) {
-      errorMessage = error.message;
-      errorStack = error.stack || "";
-      console.error("Error stack:", errorStack);
-    }
-    
-    return {
-      success: false,
-      message: "Failed to send email: " + errorMessage,
-      details: {
-        error: errorMessage,
-        stack: errorStack,
-        recipient: options.to,
-        subject: options.subject
-      }
-    };
+    console.error('[Email] Error sending password reset email:', error);
+    return false;
   }
 }
 
 /**
- * Send assessment invitation email with a link to complete the assessment
+ * Sends a welcome email to newly registered users
  */
-export async function sendAssessmentInvitation(
-  name: string,
+export async function sendWelcomeEmail(
   email: string,
-  relationship: string,
-  assessmentTitle: string,
-  assesseeDisplayName: string,
-  invitationLink: string
-): Promise<{ success: boolean; message: string }> {
-  const subject = `360° Assessment Invitation: Provide feedback for ${assesseeDisplayName}`;
-  
-  const text = `
-Hello ${name},
-
-You have been invited to provide feedback for ${assesseeDisplayName} as part of a 360° Assessment titled "${assessmentTitle}".
-
-Your relationship to the assessee: ${relationship}
-
-Please click the link below to complete the assessment:
-${invitationLink}
-
-Your feedback is valuable and will help in the professional development of your colleague.
-
-Thank you for your participation.
-`;
-
-  const html = `
-<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-  <h2 style="color: #1c64f2;">360° Assessment Invitation</h2>
-  <p>Hello ${name},</p>
-  <p>You have been invited to provide feedback for <strong>${assesseeDisplayName}</strong> as part of a 360° Assessment titled "<strong>${assessmentTitle}</strong>".</p>
-  <p><strong>Your relationship to the assessee:</strong> ${relationship}</p>
-  <div style="margin: 20px 0;">
-    <a href="${invitationLink}" style="background-color: #1c64f2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">
-      Complete Assessment
-    </a>
-  </div>
-  <p>Your feedback is valuable and will help in the professional development of your colleague.</p>
-  <p>If the button doesn't work, copy and paste this link into your browser:</p>
-  <p style="word-break: break-all; font-size: 12px;">${invitationLink}</p>
-  <p style="color: #666; font-size: 12px; margin-top: 30px;">
-    Thank you for your participation.
-  </p>
-</div>
-`;
-
-  return sendEmail({
-    to: email,
-    subject,
-    text,
-    html
-  });
-}
-
-/**
- * Send assessment reminder email
- */
-export async function sendAssessmentReminder(
-  name: string,
-  email: string,
-  assessmentTitle: string,
-  assesseeDisplayName: string,
-  invitationLink: string
-): Promise<{ success: boolean; message: string }> {
-  const subject = `Reminder: 360° Assessment for ${assesseeDisplayName}`;
-  
-  const text = `
-Hello ${name},
-
-This is a reminder that you have been invited to provide feedback for ${assesseeDisplayName} as part of a 360° Assessment titled "${assessmentTitle}".
-
-Your feedback is still pending. Please click the link below to complete the assessment:
-${invitationLink}
-
-Your input is valuable and will help in the professional development of your colleague.
-
-Thank you for your participation.
-`;
-
-  const html = `
-<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-  <h2 style="color: #1c64f2;">360° Assessment Reminder</h2>
-  <p>Hello ${name},</p>
-  <p>This is a reminder that you have been invited to provide feedback for <strong>${assesseeDisplayName}</strong> as part of a 360° Assessment titled "<strong>${assessmentTitle}</strong>".</p>
-  <p><strong>Your feedback is still pending.</strong></p>
-  <div style="margin: 20px 0;">
-    <a href="${invitationLink}" style="background-color: #1c64f2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">
-      Complete Assessment
-    </a>
-  </div>
-  <p>Your input is valuable and will help in the professional development of your colleague.</p>
-  <p>If the button doesn't work, copy and paste this link into your browser:</p>
-  <p style="word-break: break-all; font-size: 12px;">${invitationLink}</p>
-  <p style="color: #666; font-size: 12px; margin-top: 30px;">
-    Thank you for your participation.
-  </p>
-</div>
-`;
-
-  return sendEmail({
-    to: email,
-    subject,
-    text,
-    html
-  });
+  userData: {
+    username: string;
+    displayName: string;
+    userType: string;
+  }
+): Promise<boolean> {
+  try {
+    // Get email template
+    const template = emailTemplates.welcome(
+      userData.displayName || userData.username,
+      userData.userType
+    );
+    
+    // Send email
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || 'noreply@a3cend.com',
+      to: email,
+      subject: template.subject,
+      html: template.html,
+    });
+    
+    console.log(`[Email] Welcome email sent to ${email}`);
+    return true;
+  } catch (error) {
+    console.error('[Email] Error sending welcome email:', error);
+    return false;
+  }
 }

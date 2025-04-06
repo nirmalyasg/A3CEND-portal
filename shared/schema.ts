@@ -69,6 +69,9 @@ export const users = pgTable("users", {
   }>(),
   isAdmin: boolean("is_admin").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
+  resetToken: text("reset_token"),
+  resetTokenExpiry: timestamp("reset_token_expiry"),
+  passwordChangeRequired: boolean("password_change_required").default(false),
   lastLoginAt: timestamp("last_login_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at"),
@@ -1369,6 +1372,8 @@ export type AssessmentReport = typeof assessmentReports.$inferSelect;
 
 export const insertUserSchema = createInsertSchema(users).extend({
   userType: z.enum(['learner', 'coach', 'admin']).default('learner'),
+  email: z.string().email("Please enter a valid email address"),
+  passwordChangeRequired: z.boolean().default(true),
 });
 export const insertDepartmentSchema = createInsertSchema(departments);
 export const insertRoleSchema = createInsertSchema(roles);

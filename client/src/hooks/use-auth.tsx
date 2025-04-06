@@ -18,6 +18,8 @@ type RegisterData = {
   password: string;
   email: string;
   displayName?: string;
+  userType: 'learner' | 'coach' | 'admin';
+  passwordChangeRequired: boolean;
 };
 
 type AuthContextType = {

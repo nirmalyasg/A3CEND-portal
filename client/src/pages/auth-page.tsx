@@ -23,7 +23,14 @@ export default function AuthPage() {
 
   const registerForm = useForm({
     resolver: zodResolver(insertUserSchema),
-    defaultValues: { username: "", password: "", displayName: "" },
+    defaultValues: { 
+      username: "", 
+      password: "", 
+      displayName: "", 
+      email: "", 
+      userType: "learner",
+      passwordChangeRequired: true
+    },
   });
 
   useEffect(() => {
@@ -42,7 +49,14 @@ export default function AuthPage() {
     }
   };
 
-  const handleRegister = async (data: { username: string; password: string; displayName: string }) => {
+  const handleRegister = async (data: { 
+    username: string; 
+    password: string; 
+    displayName: string;
+    email: string;
+    userType: 'learner' | 'coach' | 'admin';
+    passwordChangeRequired: boolean;
+  }) => {
     try {
       await registerMutation.mutateAsync(data);
       // The useEffect above will handle navigation once the user state is updated
@@ -159,6 +173,25 @@ export default function AuthPage() {
                       />
                       <FormField
                         control={registerForm.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-gray-700">Email</FormLabel>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                type="email"
+                                autoComplete="email" 
+                                className="h-11 border-gray-200 focus-visible:ring-primary/30" 
+                                placeholder="Enter your email address"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={registerForm.control}
                         name="username"
                         render={({ field }) => (
                           <FormItem>
@@ -190,6 +223,40 @@ export default function AuthPage() {
                                 placeholder="Create a password"
                               />
                             </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={registerForm.control}
+                        name="userType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-gray-700">Account Type</FormLabel>
+                            <div className="flex gap-4 mt-2">
+                              <div
+                                className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
+                                  field.value === 'learner'
+                                    ? 'border-primary bg-primary/5'
+                                    : 'border-gray-200 hover:border-gray-300'
+                                }`}
+                                onClick={() => field.onChange('learner')}
+                              >
+                                <div className="font-medium">Learner</div>
+                                <div className="text-xs text-gray-500 mt-1">Take courses & assessments</div>
+                              </div>
+                              <div
+                                className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
+                                  field.value === 'coach'
+                                    ? 'border-primary bg-primary/5'
+                                    : 'border-gray-200 hover:border-gray-300'
+                                }`}
+                                onClick={() => field.onChange('coach')}
+                              >
+                                <div className="font-medium">Coach</div>
+                                <div className="text-xs text-gray-500 mt-1">Mentor & guide learners</div>
+                              </div>
+                            </div>
                             <FormMessage />
                           </FormItem>
                         )}

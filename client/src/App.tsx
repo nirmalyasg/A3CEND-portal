@@ -16,6 +16,7 @@ import { ProtectedRoute } from "@/lib/protected-route";
 
 // Import all page components
 import AuthPage from "@/pages/auth-page";
+import ResetPasswordPage from "@/pages/reset-password";
 import HomePage from "@/pages/home-page";
 import CoursesPage from "@/pages/courses-page";
 import CourseDetailsPage from "@/pages/course-details";
@@ -80,6 +81,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/auth" element={<AuthPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route 
         path="/" 
         element={
