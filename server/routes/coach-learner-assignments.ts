@@ -3,6 +3,14 @@ import { storage } from "../storage";
 import { insertCoachLearnerAssignmentSchema } from "@shared/schema";
 import { authenticateAdmin, authenticateCoach } from "../middleware/coach-auth";
 import { requireAuth } from "../middleware/auth";
+import { z } from "zod";
+
+// Schema for bulk assignment
+const bulkAssignmentSchema = z.object({
+  coachId: z.number(),
+  learnerIds: z.array(z.number()),
+  assignedById: z.number()
+});
 
 const router = express.Router();
 
@@ -264,6 +272,70 @@ router.delete("/:id", authenticateAdmin, async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to delete coach-learner assignment",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
+
+// Bulk assign learners to a coach (admin only)
+router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
+  try {
+    console.log("[Coach-Learner] Processing bulk assignment request:", req.body);
+    
+    // Validate request data
+    const parsedData = bulkAssignmentSchema.safeParse(req.body);
+    if (!parsedData.success) {
+      console.error("[Coach-Learner] Validation error for bulk assignment:", parsedData.error);
+      return res.status(400).json({
+        success: false,
+        message: "Invalid request data",
+        errors: parsedData.error.errors
+      });
+    }
+
+    const { coachId, learnerIds, assignedById } = parsedData.data;
+    
+    // Get existing assignments for this coach
+    const existingAssignments = await storage.getCoachLearnerAssignmentsByCoach(coachId);
+    const existingLearnerIds = existingAssignments.map(a => a.learnerId);
+    
+    // Identify learners to add and remove
+    const learnersToAdd = learnerIds.filter(id => !existingLearnerIds.includes(id));
+    const assignmentsToRemove = existingAssignments.filter(a => !learnerIds.includes(a.learnerId));
+    
+    console.log(`[Coach-Learner] Bulk assignment: Adding ${learnersToAdd.length} learners, removing ${assignmentsToRemove.length} assignments`);
+    
+    // Create new assignments
+    const newAssignments = [];
+    for (const learnerId of learnersToAdd) {
+      const assignment = await storage.createCoachLearnerAssignment({
+        coachId,
+        learnerId,
+        assignedById,
+        status: "active"
+      });
+      newAssignments.push(assignment);
+    }
+    
+    // Remove existing assignments
+    for (const assignment of assignmentsToRemove) {
+      await storage.deleteCoachLearnerAssignment(assignment.id);
+    }
+    
+    return res.status(200).json({
+      success: true,
+      message: `Successfully assigned learners to coach`,
+      data: {
+        added: newAssignments.length,
+        removed: assignmentsToRemove.length,
+        total: learnerIds.length
+      }
+    });
+  } catch (error) {
+    console.error("[Coach-Learner] Error in bulk assignment:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to process bulk assignment",
       error: error instanceof Error ? error.message : "Unknown error"
     });
   }

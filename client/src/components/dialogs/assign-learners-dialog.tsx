@@ -139,104 +139,64 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
     mutationFn: async (learnerIds: number[]) => {
       console.log(`[AssignLearnersDialog] Processing ${learnerIds.length} learner assignments for coach ${coach.id}`);
       
-      // Get current user (admin) ID for assignedBy field
-      const currentUserResponse = await fetch("/api/users/me");
-      const currentUser = await currentUserResponse.json();
-      
-      if (!currentUser?.id) {
-        throw new Error("Failed to get current user ID for assignment");
-      }
-      
-      // Find new assignments to create
-      const newAssignments = learnerIds
-        .filter(learnerId => !assignedLearnerIds.includes(learnerId))
-        .map(learnerId => ({
+      try {
+        // Get current user (admin) ID for assignedBy field
+        const meResponse = await apiRequest("/api/users/me");
+        if (!meResponse.ok) {
+          throw new Error("Failed to get current user information");
+        }
+        const currentUser = await meResponse.json();
+        
+        if (!currentUser?.id) {
+          throw new Error("Failed to get current user ID for assignment");
+        }
+
+        // Prepare data for bulk assignment
+        const assignmentData = {
           coachId: coach.id,
-          learnerId,
-          assignedById: currentUser.id,
-          status: "active" as const
-        }));
-      
-      // Find assignments to remove
-      const assignmentsToRemove = existingAssignments?.filter(
-        assignment => !learnerIds.includes(assignment.learnerId)
-      ) || [];
-      
-      console.log(`[AssignLearnersDialog] Creating ${newAssignments.length} new assignments, removing ${assignmentsToRemove.length}`);
+          learnerIds: learnerIds,
+          assignedById: currentUser.id
+        };
+        
+        console.log("[AssignLearnersDialog] Sending assignment data:", assignmentData);
+        
+        // Instead of processing one by one, we'll send a single request with all assignments
+        const response = await apiRequest("/api/coach-learner-assignments/bulk-assign", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(assignmentData)
+        });
 
-      // Process new assignments
-      for (const assignment of newAssignments) {
-        console.log(`[AssignLearnersDialog] Creating assignment: coach ${assignment.coachId} - learner ${assignment.learnerId}`);
-        try {
-          const response = await fetch("/api/coach-learner-assignments", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify(assignment)
-          });
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("[AssignLearnersDialog] Failed to assign learners:", errorText);
           
-          if (!response.ok) {
-            let errorMessage;
-            const responseText = await response.text();
+          // Try to parse error as JSON, but handle case where it might be HTML
+          let errorMessage = "Unknown error occurred";
+          if (errorText.includes("<!DOCTYPE") || errorText.includes("<html")) {
+            errorMessage = "Server error occurred - received HTML response";
+          } else {
             try {
-              // Check if the response is HTML (possibly an error page)
-              if (responseText.includes("<!DOCTYPE") || responseText.includes("<html")) {
-                errorMessage = "Server returned an HTML error page";
-              } else {
-                // Try to parse as JSON
-                const errorData = JSON.parse(responseText);
-                errorMessage = errorData.message || errorData.error || "Unknown error";
-              }
-            } catch (e) {
-              // If JSON parsing fails, use the raw text
-              errorMessage = responseText || "Unknown error";
+              const errorJson = JSON.parse(errorText);
+              errorMessage = errorJson.message || errorJson.error || "Unknown error";
+            } catch {
+              errorMessage = errorText || "Failed to assign learners";
             }
-            console.error("[AssignLearnersDialog] API error creating assignment:", errorMessage);
-            throw new Error(`Failed to assign learner ${assignment.learnerId}: ${errorMessage}`);
           }
-        } catch (error) {
-          console.error("[AssignLearnersDialog] Assignment creation error:", error);
-          const errorMessage = error instanceof Error ? error.message : String(error);
-          throw new Error(`Failed to assign learner ${assignment.learnerId}: ${errorMessage}`);
-        }
-      }
-
-      // Process removals
-      for (const assignment of assignmentsToRemove) {
-        console.log(`[AssignLearnersDialog] Removing assignment ${assignment.id}`);
-        try {
-          const response = await fetch(`/api/coach-learner-assignments/${assignment.id}`, {
-            method: "DELETE"
-          });
           
-          if (!response.ok) {
-            let errorMessage;
-            const responseText = await response.text();
-            try {
-              // Check if the response is HTML (possibly an error page)
-              if (responseText.includes("<!DOCTYPE") || responseText.includes("<html")) {
-                errorMessage = "Server returned an HTML error page";
-              } else {
-                // Try to parse as JSON
-                const errorData = JSON.parse(responseText);
-                errorMessage = errorData.message || errorData.error || "Unknown error";
-              }
-            } catch (e) {
-              // If JSON parsing fails, use the raw text
-              errorMessage = responseText || "Unknown error";
-            }
-            console.error("[AssignLearnersDialog] API error removing assignment:", errorMessage);
-            throw new Error(`Failed to remove assignment ${assignment.id}: ${errorMessage}`);
-          }
-        } catch (error: unknown) {
-          console.error("[AssignLearnersDialog] Assignment removal error:", error);
-          const errorMessage = error instanceof Error ? error.message : String(error);
-          throw new Error(`Failed to remove assignment ${assignment.id}: ${errorMessage}`);
+          throw new Error(errorMessage);
         }
-      }
 
-      return "Success";
+        const result = await response.json();
+        console.log("[AssignLearnersDialog] Assignment result:", result);
+        return result;
+      } catch (error) {
+        console.error("[AssignLearnersDialog] Assignment error:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        throw new Error(`Failed to assign learners: ${errorMessage}`);
+      }
     },
     onSuccess: () => {
       // Invalidate queries to refresh data
