@@ -167,32 +167,60 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
       // Process new assignments
       for (const assignment of newAssignments) {
         console.log(`[AssignLearnersDialog] Creating assignment: coach ${assignment.coachId} - learner ${assignment.learnerId}`);
-        const response = await fetch("/api/coach-learner-assignments", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(assignment)
-        });
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("[AssignLearnersDialog] API error creating assignment:", errorText);
-          throw new Error(`Failed to assign learner ${assignment.learnerId}: ${errorText}`);
+        try {
+          const response = await fetch("/api/coach-learner-assignments", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(assignment)
+          });
+          
+          if (!response.ok) {
+            let errorMessage;
+            try {
+              // Try to parse as JSON first
+              const errorData = await response.json();
+              errorMessage = errorData.message || errorData.error || "Unknown error";
+            } catch (e) {
+              // If JSON parsing fails, get as text
+              errorMessage = await response.text();
+            }
+            console.error("[AssignLearnersDialog] API error creating assignment:", errorMessage);
+            throw new Error(`Failed to assign learner ${assignment.learnerId}: ${errorMessage}`);
+          }
+        } catch (error) {
+          console.error("[AssignLearnersDialog] Assignment creation error:", error);
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          throw new Error(`Failed to assign learner ${assignment.learnerId}: ${errorMessage}`);
         }
       }
 
       // Process removals
       for (const assignment of assignmentsToRemove) {
         console.log(`[AssignLearnersDialog] Removing assignment ${assignment.id}`);
-        const response = await fetch(`/api/coach-learner-assignments/${assignment.id}`, {
-          method: "DELETE"
-        });
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("[AssignLearnersDialog] API error removing assignment:", errorText);
-          throw new Error(`Failed to remove assignment ${assignment.id}: ${errorText}`);
+        try {
+          const response = await fetch(`/api/coach-learner-assignments/${assignment.id}`, {
+            method: "DELETE"
+          });
+          
+          if (!response.ok) {
+            let errorMessage;
+            try {
+              // Try to parse as JSON first
+              const errorData = await response.json();
+              errorMessage = errorData.message || errorData.error || "Unknown error";
+            } catch (e) {
+              // If JSON parsing fails, get as text
+              errorMessage = await response.text();
+            }
+            console.error("[AssignLearnersDialog] API error removing assignment:", errorMessage);
+            throw new Error(`Failed to remove assignment ${assignment.id}: ${errorMessage}`);
+          }
+        } catch (error: unknown) {
+          console.error("[AssignLearnersDialog] Assignment removal error:", error);
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          throw new Error(`Failed to remove assignment ${assignment.id}: ${errorMessage}`);
         }
       }
 
@@ -217,7 +245,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
   const handleSaveAssignments = async () => {
     try {
       await assignLearnersMutation.mutateAsync(selectedLearnerIds);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("[AssignLearnersDialog] Failed to save assignments:", error);
     }
   };
