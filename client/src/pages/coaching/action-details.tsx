@@ -119,7 +119,7 @@ interface NavSection {
   items: NavItem[];
 }
 
-// Function to create coach navigation sections - matches the one in coach-dashboard.tsx
+// Function to create coach navigation sections for the top menu
 const createCoachNavSections = (activeSection: string) => {
   // Return the navigation sections with updated active states
   return [
@@ -158,14 +158,28 @@ const createCoachNavSections = (activeSection: string) => {
           to: "/coach-dashboard?tab=sessions", 
           label: "Upcoming Sessions", 
           icon: Calendar,
-          active: false
+          active: activeSection === 'sessions' && false // Not active for actions page
         },
+      ]
+    },
+    {
+      id: "notes_actions",
+      label: "Notes & Actions",
+      icon: ClipboardListIcon,
+      items: [
         { 
           to: "/coach-dashboard?tab=notes", 
           label: "Notes & Actions", 
           icon: ClipboardListIcon,
           active: activeSection === 'sessions' // Active for actions too
         },
+      ]
+    },
+    {
+      id: "availability",
+      label: "Availability",
+      icon: Clock,
+      items: [
         { 
           to: "/coach-dashboard?tab=availability", 
           label: "Manage Availability", 
@@ -515,7 +529,7 @@ export default function ActionDetailsPage() {
   if (!loadingAllNotes && !action) {
     return (
       <DashboardLayout 
-        initialActiveSection={initialActiveSection}
+        initialActiveSection={"notes_actions"}
         navSections={coachNavSections}
       >
         <div className="container mx-auto py-6">
@@ -541,58 +555,15 @@ export default function ActionDetailsPage() {
 
   return (
     <DashboardLayout 
-      initialActiveSection={initialActiveSection}
+      initialActiveSection={"notes_actions"}
       navSections={coachNavSections}
     >
-      {/* Top navigation menu for coach pages */}
-      <div className="bg-white border-b">
-        <div className="container mx-auto flex items-center">
-          <Link 
-            to="/coach-dashboard?tab=dashboard" 
-            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
-          >
-            <Home className="h-4 w-4" />
-            Dashboard
+      <div className="container mx-auto">
+        <div className="flex items-center py-4">
+          <Link to="/coach-dashboard?tab=notes" className="flex items-center text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Notes & Actions
           </Link>
-          <Link 
-            to="/coach-dashboard?tab=profile" 
-            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
-          >
-            <FileText className="h-4 w-4" />
-            Profile
-          </Link>
-          <Link 
-            to="/coach-dashboard?tab=sessions" 
-            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
-          >
-            <Calendar className="h-4 w-4" />
-            Sessions
-          </Link>
-          <Link 
-            to="/coach-dashboard?tab=notes" 
-            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-primary hover:text-primary"
-            style={{ borderBottom: '2px solid #FF8BA8' }}
-          >
-            <FileText className="h-4 w-4" />
-            Notes & Actions
-          </Link>
-          <Link 
-            to="/coach-dashboard?tab=availability" 
-            className="px-4 py-4 flex items-center gap-1 font-medium text-sm transition-colors relative text-muted-foreground hover:text-foreground"
-          >
-            <CalendarDays className="h-4 w-4" />
-            Availability
-          </Link>
-        </div>
-      </div>
-
-      <div className="border-b">
-        <div className="container mx-auto">
-          <div className="flex items-center py-4">
-            <Link to="/coach-dashboard?tab=notes" className="text-sm text-muted-foreground hover:text-foreground">
-              Back to Notes & Actions
-            </Link>
-          </div>
         </div>
       </div>
 
