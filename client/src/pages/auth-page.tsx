@@ -11,7 +11,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import a3cendLogo from "../assets/a3cend-logo.png";
 
 export default function AuthPage() {
   const [location, navigate] = useLocation();
@@ -82,7 +81,7 @@ export default function AuthPage() {
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <img 
-              src={a3cendLogo} 
+              src="/attached_assets/Logo horizontal.png" 
               alt="A3CEND Learning" 
               className="h-12 mx-auto mb-6"
             />

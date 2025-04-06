@@ -58,7 +58,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import a3cendLogo from "../../assets/a3cend-logo.png";
 
 // Define the navigation item interface for better type safety
 interface NavItem {
@@ -451,7 +450,7 @@ const MobileNavigation = ({
       <div className="px-6 mb-8">
         <Link to="/" className="cursor-pointer" onClick={onClose}>
           <div className="p-2 rounded-md inline-block">
-            <img src={a3cendLogo} alt="A3CEND" className="h-10 object-contain" />
+            <img src="/a3cend-logo-horizontal.png" alt="A3CEND" className="h-9" />
           </div>
         </Link>
       </div>
@@ -615,7 +614,7 @@ export default function DashboardLayout({
               {/* A3CEND Logo */}
               <Link to="/" className="flex items-center">
                 <div className="h-8 pl-1">
-                  <img src={a3cendLogo} alt="A3CEND" className="h-10 object-contain" />
+                  <img src="/attached_assets/Logo horizontal.png" alt="A3CEND" className="h-full" />
                 </div>
               </Link>
             </div>

@@ -11,7 +11,6 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Loader2, User, LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
-import a3cendLogo from "../../assets/a3cend-logo.png";
 
 export default function Navbar() {
   const { user, logoutMutation } = useAuth();
@@ -21,9 +20,9 @@ export default function Navbar() {
       <div className="h-full flex items-center justify-between">
         <div className="font-bold text-xl">
           <img 
-            src={a3cendLogo} 
+            src="/attached_assets/Logo horizontal.png" 
             alt="A3CEND" 
-            className="h-10 object-contain" 
+            className="h-8" 
           />
         </div>
 
