@@ -276,7 +276,7 @@ router.delete("/:id", authenticateAdmin, async (req, res) => {
   }
 });
 
-// Bulk assign learners to a coach (admin only)
+// Bulk assign learners to a coach (admin only) - Using direct SQL for reliability
 router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
   try {
     console.log("[Coach-Learner] Processing bulk assignment request:", req.body);
@@ -295,40 +295,114 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
     const { coachId, learnerIds } = parsedData.data;
     const assignedById = req.user!.id; // Use the authenticated user's ID
     
-    // Get existing assignments for this coach
-    const existingAssignments = await storage.getCoachLearnerAssignmentsByCoach(coachId);
-    const existingLearnerIds = existingAssignments.map(a => a.learnerId);
+    // Import db from server/db
+    const { db } = require('../db');
     
-    // Identify learners to add and remove
-    const learnersToAdd = learnerIds.filter(id => !existingLearnerIds.includes(id));
-    const assignmentsToRemove = existingAssignments.filter(a => !learnerIds.includes(a.learnerId));
+    // First, delete existing assignments that are not in the new list
     
-    console.log(`[Coach-Learner] Bulk assignment: Adding ${learnersToAdd.length} learners, removing ${assignmentsToRemove.length} assignments`);
-    console.log(`[Coach-Learner] Assignment performed by user ID: ${assignedById}`);
-    
-    // Create new assignments
-    const newAssignments = [];
-    for (const learnerId of learnersToAdd) {
-      const assignment = await storage.createCoachLearnerAssignment({
-        coachId,
-        learnerId,
-        assignedById,
-        status: "active"
-      });
-      newAssignments.push(assignment);
+    // Delete assignments for learners not in the list anymore
+    if (learnerIds.length > 0) {
+      const placeholders = learnerIds.map((_, i) => `$${i + 2}`).join(',');
+      const deleteQuery = `
+        DELETE FROM coach_learner_assignments 
+        WHERE coach_id = $1 AND learner_id NOT IN (${placeholders})
+      `;
+      await db.query(deleteQuery, [coachId, ...learnerIds]);
+    } else {
+      // Delete all assignments for this coach if learnerIds is empty
+      await db.query('DELETE FROM coach_learner_assignments WHERE coach_id = $1', [coachId]);
     }
     
-    // Remove existing assignments
-    for (const assignment of assignmentsToRemove) {
-      await storage.deleteCoachLearnerAssignment(assignment.id);
+    // Now use a more direct approach to insert new assignments
+    // Explicitly check if coach_learner_assignments table exists, if not, create it
+    let addedCount = 0;
+    
+    if (learnerIds.length > 0) {
+      try {
+        // First, check if table exists
+        const tableCheckResult = await db.query(`
+          SELECT EXISTS (
+            SELECT FROM information_schema.tables 
+            WHERE table_name = 'coach_learner_assignments'
+          );
+        `);
+        
+        const tableExists = tableCheckResult.rows[0].exists;
+        console.log(`[Coach-Learner] Table coach_learner_assignments exists: ${tableExists}`);
+        
+        if (!tableExists) {
+          console.log(`[Coach-Learner] Creating coach_learner_assignments table`);
+          await db.query(`
+            CREATE TABLE coach_learner_assignments (
+              id SERIAL PRIMARY KEY,
+              coach_id INTEGER NOT NULL,
+              learner_id INTEGER NOT NULL,
+              assigned_by_id INTEGER NOT NULL,
+              status VARCHAR(50) NOT NULL DEFAULT 'active',
+              created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+              updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+              UNIQUE(coach_id, learner_id)
+            );
+          `);
+        }
+        
+        // Start transaction
+        await db.query('BEGIN');
+        
+        console.log(`[Coach-Learner] Starting transaction for coach ID ${coachId}`);
+        
+        // Get existing learner IDs to avoid duplicates
+        const existingResult = await db.query(
+          'SELECT learner_id FROM coach_learner_assignments WHERE coach_id = $1',
+          [coachId]
+        );
+        const existingLearnerIds = existingResult.rows.map(row => row.learner_id);
+        console.log(`[Coach-Learner] Found ${existingLearnerIds.length} existing assignments: ${JSON.stringify(existingLearnerIds)}`);
+        
+        // Filter out learners that already have assignments
+        const learnersToAdd = learnerIds.filter(id => !existingLearnerIds.includes(id));
+        console.log(`[Coach-Learner] Preparing to add ${learnersToAdd.length} new assignments: ${JSON.stringify(learnersToAdd)}`);
+        
+        // Insert new assignments for each learner
+        for (const learnerId of learnersToAdd) {
+          try {
+            console.log(`[Coach-Learner] Inserting assignment for coach ${coachId}, learner ${learnerId}`);
+            const insertQuery = `
+              INSERT INTO coach_learner_assignments (coach_id, learner_id, assigned_by_id, status, created_at, updated_at)
+              VALUES ($1, $2, $3, $4, NOW(), NOW())
+              ON CONFLICT (coach_id, learner_id) DO NOTHING
+            `;
+            const result = await db.query(insertQuery, [coachId, learnerId, assignedById, 'active']);
+            console.log(`[Coach-Learner] Insert result: ${JSON.stringify(result.rowCount)}`);
+            if (result.rowCount > 0) {
+              addedCount++;
+            }
+          } catch (insertError) {
+            console.error(`[Coach-Learner] Error inserting assignment:`, insertError);
+            // Continue with other inserts
+          }
+        }
+        
+        // Commit transaction
+        await db.query('COMMIT');
+        console.log(`[Coach-Learner] Transaction committed successfully, added ${addedCount} assignments`);
+      } catch (error) {
+        // Rollback transaction on error
+        try {
+          await db.query('ROLLBACK');
+        } catch (rollbackError) {
+          console.error(`[Coach-Learner] Error during rollback:`, rollbackError);
+        }
+        console.error(`[Coach-Learner] Transaction failed, rolling back:`, error);
+        throw error;
+      }
     }
     
     return res.status(200).json({
       success: true,
       message: `Successfully assigned learners to coach`,
       data: {
-        added: newAssignments.length,
-        removed: assignmentsToRemove.length,
+        added: addedCount,
         total: learnerIds.length
       }
     });
