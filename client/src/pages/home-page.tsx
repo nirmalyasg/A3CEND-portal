@@ -133,6 +133,43 @@ export default function HomePage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
   
+  // Get user stats data for the personal stats section
+  const { data: userStatsResponse } = useQuery<{
+    success: boolean;
+    data: {
+      goals: {
+        total: number;
+        completed: number;
+        inProgress: number;
+        status: string;
+        averageProgress: number;
+      };
+      plans: {
+        total: number;
+        active: number;
+        completed: number;
+        inProgress: number;
+      };
+    };
+  }>({
+    queryKey: ["/api/user-stats"],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+  
+  // Get assessment assignments data
+  const { data: assessmentAssignmentsData } = useQuery<{
+    success: boolean;
+    data: {
+      id: number;
+      status: string;
+      createdAt: string;
+      completedAt?: string;
+    }[];
+  }>({
+    queryKey: ["/api/assessment-assignments"],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+  
   // For debugging - get all courses to make sure we have them available
   const { data: allCourses, isLoading: loadingAllCourses } = useQuery<{
     success: boolean;
@@ -441,37 +478,63 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Progress Overview */}
+              {/* Personal Stats (formerly Learning Progress) */}
               <div className="bg-white p-5 rounded-xl shadow-sm">
                 <h3 className="font-semibold mb-4 flex items-center gap-2">
                   <Target className="h-5 w-5 text-primary" />
-                  <span>Learning Progress</span>
+                  <span>Personal Stats</span>
                 </h3>
                 <div className="space-y-4">
-                  <div>
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="text-muted-foreground">Course Completion</span>
-                      <span className="font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
-                        {Math.round(
-                          (enrollments?.filter((e) => e.type === 'course' && e.progress === 100).length || 0) /
-                            (enrollments?.filter(e => e.type === 'course').length || 1) *
-                            100
-                        )}%
+                  {/* 360° Assessment */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">360° Assessment</span>
+                      <span className="font-medium">
+                        {(assessmentAssignmentsData?.data?.some(a => a.status === "completed") 
+                          ? "Completed" 
+                          : assessmentAssignmentsData?.data?.some(a => a.status === "in_progress") 
+                            ? "In Progress" 
+                            : "Not Started")}
                       </span>
                     </div>
-                    <Progress
+                    <Progress 
                       value={
-                        (enrollments?.filter((e) => e.type === 'course' && e.progress === 100).length || 0) /
-                        (enrollments?.filter(e => e.type === 'course').length || 1) *
-                        100
-                      }
+                        assessmentAssignmentsData?.data?.some(a => a.status === "completed")
+                          ? 100 
+                          : assessmentAssignmentsData?.data?.some(a => a.status === "in_progress")
+                            ? 50 
+                            : 0
+                      } 
                       className="h-2 bg-primary/10"
                     />
                   </div>
                   
-                  <div className="mt-4 flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">Active Enrollments</span>
-                    <span className="font-medium">{enrollments?.filter(e => e.type === 'course').length || 0} courses</span>
+                  {/* Goals Progress */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Goals Progress</span>
+                      <span className="font-medium">{userStatsResponse?.data?.goals.status || "In Progress"}</span>
+                    </div>
+                    <Progress 
+                      value={userStatsResponse?.data?.goals.averageProgress || 0} 
+                      className="h-2 bg-primary/10"
+                    />
+                  </div>
+                  
+                  {/* Development Plans */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Development Plans</span>
+                      <span className="font-medium">
+                        {userStatsResponse?.data?.plans.active ? `${userStatsResponse.data.plans.active} Active` : "None"}
+                      </span>
+                    </div>
+                    <Progress 
+                      value={userStatsResponse?.data?.plans.total ? 
+                        Math.round((userStatsResponse.data.plans.inProgress / userStatsResponse.data.plans.total) * 100) : 0
+                      } 
+                      className="h-2 bg-primary/10"
+                    />
                   </div>
                 </div>
               </div>
