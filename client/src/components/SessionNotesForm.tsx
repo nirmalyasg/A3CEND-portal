@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '@/lib/queryClient';
+import { useAuth } from '@/hooks/use-auth';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
@@ -13,160 +14,145 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from '@/components/ui/select';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger 
-} from '@/components/ui/dialog';
-import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
-import { 
-  Popover, 
-  PopoverContent, 
-  PopoverTrigger 
-} from '@/components/ui/popover';
-import { Badge } from '@/components/ui/badge';
-import { 
-  CalendarIcon, 
-  LinkIcon, 
-  BookOpen,
-  Plus 
-} from 'lucide-react';
-import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import CourseBrowser from './CourseBrowser';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { CalendarIcon, FileText, Link2 } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+
+// Form schema for validation
+const sessionNoteSchema = z.object({
+  content: z.string()
+    .min(3, "Note content must be at least 3 characters"),
+  noteType: z.enum(['note', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review']),
+  isPrivate: z.boolean().default(false),
+  isAction: z.boolean().optional(),
+  actionDueDate: z.date().optional().nullable(),
+  resourceLink: z.string().url("Please enter a valid URL").optional().or(z.literal('')),
+});
+
+type SessionNoteFormValues = z.infer<typeof sessionNoteSchema>;
 
 interface SessionNotesFormProps {
   sessionId: number;
+  onSuccess?: () => void;
 }
 
-interface Resource {
-  id: number;
-  title: string;
-  url: string;
-  courseId: number;
-  courseName: string;
-  type: string;
-}
-
-// Form schema validation
-const formSchema = z.object({
-  content: z.string().min(1, 'Note content is required'),
-  noteType: z.string({
-    required_error: 'Please select a note type',
-  }),
-  isPrivate: z.boolean().default(false),
-  actionDueDate: z.date().nullable().optional(),
-  actionAssignee: z.string().nullable().optional(),
-});
-
-export default function SessionNotesForm({ sessionId }: SessionNotesFormProps) {
+export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesFormProps) {
+  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
-  const [resourceDialogOpen, setResourceDialogOpen] = useState(false);
   
-  // Initialize form
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  // Form setup with default values
+  const form = useForm<SessionNoteFormValues>({
+    resolver: zodResolver(sessionNoteSchema),
     defaultValues: {
       content: '',
       noteType: 'note',
       isPrivate: false,
+      isAction: false,
       actionDueDate: null,
-      actionAssignee: '',
+      resourceLink: '',
     },
   });
-  
-  // Watch for note type changes to conditionally render fields
+
+  // Watch the noteType value to conditionally show action item fields
   const noteType = form.watch('noteType');
   const isActionItem = noteType === 'action_item';
   
-  // Handle form submission
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    try {
-      // Prepare the data for submission
-      const submitData = {
-        ...values,
-        sessionId,
-        resourceLink: selectedResource?.url || null,
-      };
-      
-      // Submit the form
-      await apiRequest('/api/coaching-sessions/notes', {
-        method: 'POST',
-        data: submitData,
-      });
-      
-      // Reset form and selected resource
-      form.reset();
-      setSelectedResource(null);
-      
-      // Invalidate queries to refetch session notes
-      queryClient.invalidateQueries({
-        queryKey: [`/api/coaching-sessions/${sessionId}/notes`],
-      });
-      
-      // Show success toast
+  // Create note mutation
+  const createMutation = useMutation({
+    mutationFn: async (data: SessionNoteFormValues) => {
+      try {
+        // Transform data for API
+        const payload = {
+          ...data,
+          sessionId,
+          authorId: user?.id,
+          actionDueDate: data.actionDueDate ? data.actionDueDate.toISOString() : undefined,
+          // Set isAction based on noteType for backward compatibility
+          isAction: data.noteType === 'action_item',
+        };
+        
+        const response = await fetch(`/api/coaching-sessions/${sessionId}/notes`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+        
+        const result = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(result.message || 'Failed to create note');
+        }
+        
+        return result;
+      } catch (error) {
+        console.error('Error creating session note:', error);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      // Invalidate and refetch the session notes
+      queryClient.invalidateQueries({ queryKey: [`/api/coaching-sessions/${sessionId}/notes`] });
+      // Show success message
       toast({
-        title: 'Note Added',
-        description: 'Your note has been successfully added to the session.',
+        title: 'Note added successfully',
+        description: 'Your note has been added to the session.',
       });
-    } catch (error) {
-      console.error('Error adding note:', error);
+      // Reset form
+      form.reset({
+        content: '',
+        noteType: 'note',
+        isPrivate: false,
+        isAction: false,
+        actionDueDate: null,
+        resourceLink: '',
+      });
+      // Call onSuccess callback if provided
+      if (onSuccess) {
+        onSuccess();
+      }
+    },
+    onError: (error: Error) => {
       toast({
-        title: 'Error',
-        description: 'Failed to add note. Please try again.',
+        title: 'Failed to add note',
+        description: error.message,
         variant: 'destructive',
       });
-    }
-  };
+    },
+  });
   
-  // Handle resource selection
-  const handleResourceSelect = (resource: Resource) => {
-    setSelectedResource(resource);
-    setResourceDialogOpen(false);
-    toast({
-      title: 'Resource Added',
-      description: `"${resource.title}" has been attached to your note.`,
-    });
-  };
-  
-  // Clear selected resource
-  const clearSelectedResource = () => {
-    setSelectedResource(null);
+  const onSubmit = (data: SessionNoteFormValues) => {
+    createMutation.mutate(data);
   };
   
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
           name="noteType"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Note Type</FormLabel>
-              <Select 
-                onValueChange={field.onChange} 
-                defaultValue={field.value}
-              >
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a note type" />
+                    <SelectValue placeholder="Select the type of note" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -175,8 +161,13 @@ export default function SessionNotesForm({ sessionId }: SessionNotesFormProps) {
                   <SelectItem value="feedback">Feedback</SelectItem>
                   <SelectItem value="goal">Goal</SelectItem>
                   <SelectItem value="progress">Progress Update</SelectItem>
+                  <SelectItem value="action_plan">Action Plan</SelectItem>
+                  <SelectItem value="review">Review</SelectItem>
                 </SelectContent>
               </Select>
+              <FormDescription>
+                Select the type of note to categorize it properly.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -189,10 +180,10 @@ export default function SessionNotesForm({ sessionId }: SessionNotesFormProps) {
             <FormItem>
               <FormLabel>Content</FormLabel>
               <FormControl>
-                <Textarea 
-                  placeholder="Enter your notes here..." 
-                  className="min-h-[120px] resize-y"
-                  {...field} 
+                <Textarea
+                  placeholder="Enter your note here..."
+                  className="min-h-[120px]"
+                  {...field}
                 />
               </FormControl>
               <FormMessage />
@@ -207,14 +198,14 @@ export default function SessionNotesForm({ sessionId }: SessionNotesFormProps) {
               name="actionDueDate"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Due Date (Optional)</FormLabel>
+                  <FormLabel>Due Date</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
                           variant="outline"
                           className={cn(
-                            "pl-3 text-left font-normal",
+                            "w-full pl-3 text-left font-normal",
                             !field.value && "text-muted-foreground"
                           )}
                         >
@@ -232,11 +223,16 @@ export default function SessionNotesForm({ sessionId }: SessionNotesFormProps) {
                         mode="single"
                         selected={field.value || undefined}
                         onSelect={field.onChange}
-                        disabled={(date) => date < new Date()}
+                        disabled={(date) =>
+                          date < new Date(new Date().setHours(0, 0, 0, 0))
+                        }
                         initialFocus
                       />
                     </PopoverContent>
                   </Popover>
+                  <FormDescription>
+                    Select when this action item needs to be completed.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -244,13 +240,23 @@ export default function SessionNotesForm({ sessionId }: SessionNotesFormProps) {
             
             <FormField
               control={form.control}
-              name="actionAssignee"
+              name="resourceLink"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Assignee (Optional)</FormLabel>
+                  <FormLabel>Resource Link (Optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="Name of the person assigned to this task" {...field} />
+                    <div className="flex items-center border rounded-md">
+                      <Link2 className="mx-2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="https://example.com/resource"
+                        className="border-0"
+                        {...field}
+                      />
+                    </div>
                   </FormControl>
+                  <FormDescription>
+                    Add a URL to any relevant resource for this action item.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -258,92 +264,33 @@ export default function SessionNotesForm({ sessionId }: SessionNotesFormProps) {
           </>
         )}
         
-        {/* Resources Dialog */}
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <FormLabel className="text-sm">Attach Resource (Optional)</FormLabel>
-            
-            <Dialog open={resourceDialogOpen} onOpenChange={setResourceDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <Plus className="h-4 w-4 mr-1" />
-                  Browse Resources
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                  <DialogTitle>Select a Resource</DialogTitle>
-                  <DialogDescription>
-                    Browse and select a course or content to attach to this note.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="py-4">
-                  <CourseBrowser onSelectResource={handleResourceSelect} />
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
-          
-          {selectedResource && (
-            <div className="border rounded-md p-3 mb-4 bg-muted/30">
-              <div className="flex justify-between items-start">
-                <div className="flex items-start space-x-3">
-                  <BookOpen className="h-5 w-5 mt-0.5 text-primary/70 flex-shrink-0" />
-                  <div>
-                    <div className="font-medium">{selectedResource.title}</div>
-                    <div className="text-sm text-muted-foreground mt-1">{selectedResource.courseName}</div>
-                    <div className="flex mt-2 space-x-2">
-                      <Badge variant="outline" className="text-xs">
-                        {selectedResource.type || 'Resource'}
-                      </Badge>
-                      <a 
-                        href={selectedResource.url} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-xs flex items-center text-primary hover:underline"
-                      >
-                        <LinkIcon className="h-3 w-3 mr-1" />
-                        View Resource
-                      </a>
-                    </div>
-                  </div>
-                </div>
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  onClick={clearSelectedResource}
-                  className="text-xs h-8"
-                >
-                  Remove
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-        
         <FormField
           control={form.control}
           name="isPrivate"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-              <div className="space-y-0.5">
-                <FormLabel>Private Note</FormLabel>
-                <FormDescription>
-                  Private notes are only visible to you
-                </FormDescription>
-              </div>
+            <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
               <FormControl>
-                <Switch
+                <Checkbox
                   checked={field.value}
                   onCheckedChange={field.onChange}
                 />
               </FormControl>
+              <div className="space-y-1 leading-none">
+                <FormLabel>Private Note</FormLabel>
+                <FormDescription>
+                  If checked, only you will be able to see this note.
+                </FormDescription>
+              </div>
             </FormItem>
           )}
         />
         
-        <Button type="submit" className="w-full">
-          Add Note
+        <Button 
+          type="submit" 
+          className="w-full"
+          disabled={createMutation.isPending}
+        >
+          {createMutation.isPending ? 'Adding Note...' : 'Add Note'}
         </Button>
       </form>
     </Form>

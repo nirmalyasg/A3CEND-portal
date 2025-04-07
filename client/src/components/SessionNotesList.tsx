@@ -1,231 +1,191 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Separator } from '@/components/ui/separator';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import {
-  Calendar,
-  Clock,
-  FileText,
-  Link as LinkIcon,
-  LockIcon,
-  MessageSquare,
-  Target,
-  User,
-  CheckCircle2,
-  AlertCircle
-} from 'lucide-react';
+import { Loader2, Calendar, Clock, MessageCircle, Check, CalendarClock, FileText, Flag } from 'lucide-react';
+import { format, formatDistanceToNow } from 'date-fns';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+interface SessionNoteType {
+  id: number;
+  sessionId: number;
+  authorId: number;
+  content: string;
+  noteType?: 'note' | 'action_item' | 'feedback' | 'goal' | 'progress' | 'action_plan' | 'review';
+  timestamp: string;
+  isPrivate: boolean;
+  isAction?: boolean;
+  actionDueDate?: string;
+  resourceLink?: string;
+  actionCompleted?: boolean;
+  progressStage?: string;
+  author?: {
+    id: number;
+    displayName: string;
+    profileImage?: string;
+  }
+}
 
 interface SessionNotesListProps {
   sessionId: number;
+  filterNoteType?: string;
 }
 
-interface SessionNote {
-  id: number;
-  sessionId: number;
-  userId: number;
-  content: string;
-  createdAt: string;
-  updatedAt: string;
-  isPrivate: boolean;
-  noteType: string;
-  actionDueDate: string | null;
-  resourceLink: string | null;
-  actionAssignee: string | null;
-  userName: string;
-}
-
-// Helper function to get icon for note type
-const getNoteTypeIcon = (noteType: string) => {
-  switch (noteType) {
-    case 'note':
-      return <MessageSquare className="h-4 w-4" />;
-    case 'action_item':
-      return <CheckCircle2 className="h-4 w-4" />;
-    case 'feedback':
-      return <MessageSquare className="h-4 w-4" />;
-    case 'goal':
-      return <Target className="h-4 w-4" />;
-    case 'progress':
-      return <AlertCircle className="h-4 w-4" />;
-    default:
-      return <FileText className="h-4 w-4" />;
-  }
-};
-
-// Helper function to get readable note type label
-const getNoteTypeLabel = (noteType: string) => {
-  switch (noteType) {
-    case 'note':
-      return 'Note';
-    case 'action_item':
-      return 'Action Item';
-    case 'feedback':
-      return 'Feedback';
-    case 'goal':
-      return 'Goal';
-    case 'progress':
-      return 'Progress Update';
-    default:
-      return 'Note';
-  }
-};
-
-export default function SessionNotesList({ sessionId }: SessionNotesListProps) {
-  // Fetch session notes
-  const { data, isLoading, error } = useQuery({
+export default function SessionNotesList({ sessionId, filterNoteType }: SessionNotesListProps) {
+  const [activeTab, setActiveTab] = useState("all");
+  
+  const { data: sessionNotes, isLoading, isError } = useQuery<{success: boolean, data: SessionNoteType[]}>({
     queryKey: [`/api/coaching-sessions/${sessionId}/notes`],
-    queryFn: async () => {
-      const response = await fetch(`/api/coaching-sessions/${sessionId}/notes`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch session notes');
-      }
-      return response.json();
-    },
   });
-
+  
+  // Filter notes based on the active tab
+  const filteredNotes = sessionNotes?.data?.filter(note => {
+    if (activeTab === "all") return true;
+    if (activeTab === "action_items") return note.noteType === 'action_item' || note.isAction;
+    if (activeTab === "notes") return note.noteType === 'note' || (!note.noteType && !note.isAction);
+    if (activeTab === "feedback") return note.noteType === 'feedback';
+    return note.noteType === activeTab;
+  }) || [];
+  
+  // Sort notes by timestamp (newest first)
+  const sortedNotes = [...filteredNotes].sort((a, b) => 
+    new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  );
+  
+  // Function to get icon based on note type
+  function getNoteTypeIcon(note: SessionNoteType) {
+    if (note.noteType === 'action_item' || note.isAction) return <CalendarClock className="h-4 w-4" />;
+    if (note.noteType === 'feedback') return <MessageCircle className="h-4 w-4" />;
+    if (note.noteType === 'goal') return <Flag className="h-4 w-4" />;
+    return <FileText className="h-4 w-4" />;
+  }
+  
+  // Function to get badge color based on note type
+  function getNoteTypeBadge(note: SessionNoteType) {
+    if (note.noteType === 'action_item' || note.isAction) {
+      return note.actionCompleted 
+        ? <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Completed</Badge>
+        : <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">Action Item</Badge>;
+    }
+    if (note.noteType === 'feedback') {
+      return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Feedback</Badge>;
+    }
+    if (note.noteType === 'goal') {
+      return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">Goal</Badge>;
+    }
+    return <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">Note</Badge>;
+  }
+  
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center py-8">
-        <div className="flex flex-col items-center gap-2">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          <p className="text-sm text-muted-foreground">Loading notes...</p>
-        </div>
+      <div className="flex justify-center my-8">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
-
-  if (error) {
-    return (
-      <div className="bg-destructive/10 p-4 rounded-md">
-        <p className="text-sm text-destructive">Error loading notes. Please try again later.</p>
-      </div>
-    );
-  }
-
-  const notes: SessionNote[] = data?.data || [];
-
-  if (notes.length === 0) {
-    return (
-      <div className="text-center py-8 px-4 border border-dashed rounded-md">
-        <FileText className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
-        <h3 className="text-lg font-medium">No Notes Yet</h3>
-        <p className="text-sm text-muted-foreground mt-1 mb-4">
-          Notes and action items from this session will appear here.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <ScrollArea className="h-[550px] pr-4">
-      <div className="space-y-4">
-        {notes.map((note) => (
-          <NoteCard key={note.id} note={note} />
-        ))}
-      </div>
-    </ScrollArea>
-  );
-}
-
-function NoteCard({ note }: { note: SessionNote }) {
-  const formattedDate = note.createdAt
-    ? format(new Date(note.createdAt), 'MMM d, yyyy h:mm a')
-    : '';
   
-  const formattedDueDate = note.actionDueDate
-    ? format(new Date(note.actionDueDate), 'MMM d, yyyy')
-    : null;
-
-  const isActionItem = note.noteType === 'action_item';
-  const hasResource = note.resourceLink !== null;
-
+  if (isError) {
+    return (
+      <Card className="mt-4 border-red-200 bg-red-50">
+        <CardContent className="pt-6">
+          <p className="text-red-700">There was an error loading the session notes. Please try again later.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+  
+  if (sortedNotes.length === 0) {
+    return (
+      <Card className="mt-4 border-gray-200 bg-gray-50">
+        <CardContent className="pt-6">
+          <p className="text-gray-500 text-center">No notes have been added to this session yet.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+  
   return (
-    <Card className={note.isPrivate ? 'border-amber-200 bg-amber-50/30' : ''}>
-      <CardHeader className="pb-2">
-        <div className="flex justify-between items-start">
-          <div className="flex items-center gap-2">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={`https://ui-avatars.com/api/?name=${encodeURIComponent(note.userName)}&background=random`} />
-              <AvatarFallback>{note.userName.charAt(0)}</AvatarFallback>
-            </Avatar>
-            <div>
-              <div className="font-medium text-sm">{note.userName}</div>
-              <div className="text-xs text-muted-foreground flex items-center">
-                <Calendar className="h-3 w-3 mr-1" />
-                {formattedDate}
-              </div>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <Badge variant={isActionItem ? 'destructive' : 'secondary'} className="text-xs">
-              <span className="flex items-center gap-1">
-                {getNoteTypeIcon(note.noteType)}
-                {getNoteTypeLabel(note.noteType)}
-              </span>
-            </Badge>
-            
-            {note.isPrivate && (
-              <Badge variant="outline" className="text-xs">
-                <LockIcon className="h-3 w-3 mr-1" />
-                Private
-              </Badge>
-            )}
-          </div>
-        </div>
-      </CardHeader>
+    <div className="space-y-4">
+      <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid grid-cols-4 mb-4">
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="notes">Notes</TabsTrigger>
+          <TabsTrigger value="action_items">Action Items</TabsTrigger>
+          <TabsTrigger value="feedback">Feedback</TabsTrigger>
+        </TabsList>
+      </Tabs>
       
-      <CardContent>
-        <div className="whitespace-pre-wrap break-words">{note.content}</div>
-        
-        {isActionItem && formattedDueDate && (
-          <div className="mt-3 flex items-center text-sm">
-            <div className="flex items-center text-amber-700 bg-amber-50 px-2 py-1 rounded text-xs">
-              <Clock className="h-3 w-3 mr-1" />
-              <span>Due by {formattedDueDate}</span>
+      {sortedNotes.map((note) => (
+        <Card key={note.id} className="w-full">
+          <CardHeader className="pb-2">
+            <div className="flex justify-between items-start">
+              <div className="flex items-center gap-2">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={note.author?.profileImage} />
+                  <AvatarFallback>
+                    {note.author?.displayName?.charAt(0) || 'U'}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <div className="font-medium">{note.author?.displayName || 'User'}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {format(new Date(note.timestamp), 'MMM d, yyyy h:mm a')}
+                  </div>
+                </div>
+              </div>
+              {getNoteTypeBadge(note)}
             </div>
+          </CardHeader>
+          <CardContent className="pb-2">
+            <div className="whitespace-pre-wrap">{note.content}</div>
             
-            {note.actionAssignee && (
-              <div className="ml-2 flex items-center text-blue-700 bg-blue-50 px-2 py-1 rounded text-xs">
-                <User className="h-3 w-3 mr-1" />
-                <span>Assigned to {note.actionAssignee}</span>
+            {(note.noteType === 'action_item' || note.isAction) && note.actionDueDate && (
+              <div className="mt-2 flex items-center text-sm text-muted-foreground">
+                <Calendar className="h-4 w-4 mr-1" />
+                <span>Due: {format(new Date(note.actionDueDate), 'MMM d, yyyy')}</span>
               </div>
             )}
-          </div>
-        )}
-        
-        {hasResource && (
-          <div className="mt-3">
-            <Separator className="my-3" />
-            <div className="flex items-start gap-2">
-              <LinkIcon className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-              <div>
-                <div className="text-sm font-medium">Attached Resource</div>
+            
+            {note.resourceLink && (
+              <div className="mt-2">
                 <a 
-                  href={note.resourceLink || '#'} 
+                  href={note.resourceLink} 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="text-xs text-primary hover:underline block mt-0.5"
+                  className="text-sm text-blue-600 hover:text-blue-800 hover:underline flex items-center"
                 >
-                  {note.resourceLink}
+                  <FileText className="h-4 w-4 mr-1" />
+                  Resource Link
                 </a>
               </div>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+            )}
+          </CardContent>
+          {(note.noteType === 'action_item' || note.isAction) && (
+            <CardFooter className="pt-0 pb-3">
+              <Button 
+                variant={note.actionCompleted ? "outline" : "default"} 
+                size="sm" 
+                className={note.actionCompleted ? "text-green-700" : ""}
+                disabled // This would normally toggle completion status in a real implementation
+              >
+                {note.actionCompleted ? (
+                  <>
+                    <Check className="h-4 w-4 mr-1" />
+                    Completed
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-4 w-4 mr-1" />
+                    Mark as Complete
+                  </>
+                )}
+              </Button>
+            </CardFooter>
+          )}
+        </Card>
+      ))}
+    </div>
   );
 }
