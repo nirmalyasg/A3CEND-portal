@@ -93,6 +93,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
       { to: "/user-profile", label: "Profile", icon: User },
+      { to: "/development-plan", label: "Development Plan", icon: Target },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
