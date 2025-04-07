@@ -445,12 +445,12 @@ export default function HomePage() {
               <div className="bg-white p-5 rounded-xl shadow-sm">
                 <h3 className="font-semibold mb-4 flex items-center gap-2">
                   <Target className="h-5 w-5 text-primary" />
-                  <span>Learning Progress</span>
+                  <span>Development Plan Progress</span>
                 </h3>
                 <div className="space-y-4">
                   <div>
                     <div className="flex justify-between text-sm mb-2">
-                      <span className="text-muted-foreground">Course Completion</span>
+                      <span className="text-muted-foreground">Goal Completion</span>
                       <span className="font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
                         {Math.round(
                           (enrollments?.filter((e) => e.type === 'course' && e.progress === 100).length || 0) /

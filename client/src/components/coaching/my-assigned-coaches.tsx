@@ -23,14 +23,21 @@ export default function MyAssignedCoaches() {
 
   // Fetch coach-learner assignments for this learner
   const { data: assignments, isLoading: loadingAssignments } = useQuery<CoachLearnerAssignment[]>({
-    queryKey: ["/api/coach-learner-assignments/learner", userId],
+    queryKey: ["/api/coach-learner-assignments/my-coaches"],
     queryFn: async () => {
-      const response = await apiRequest(`/api/coach-learner-assignments/learner/${userId}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch coach assignments");
+      try {
+        const response = await apiRequest(`/api/coach-learner-assignments/my-coaches`);
+        if (!response.ok) {
+          console.error("Failed to fetch coach assignments:", await response.text());
+          throw new Error("Failed to fetch coach assignments");
+        }
+        const data = await response.json();
+        console.log("Coach assignments received:", data);
+        return data.data || [];
+      } catch (error) {
+        console.error("Error fetching coach assignments:", error);
+        throw error;
       }
-      const data = await response.json();
-      return data.data || [];
     },
     enabled: !!userId
   });
@@ -39,24 +46,39 @@ export default function MyAssignedCoaches() {
   const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
     queryKey: ["/api/coaches"],
     queryFn: async () => {
-      const response = await apiRequest("/api/coaches");
-      if (!response.ok) {
-        throw new Error("Failed to fetch coaches");
+      try {
+        const response = await apiRequest("/api/coaches");
+        if (!response.ok) {
+          console.error("Failed to fetch coaches:", await response.text());
+          throw new Error("Failed to fetch coaches");
+        }
+        const data = await response.json();
+        console.log("Coaches data received:", data);
+        return data.data || [];
+      } catch (error) {
+        console.error("Error fetching coaches:", error);
+        throw error;
       }
-      const data = await response.json();
-      return data.data || [];
     },
     enabled: assignments && assignments.length > 0
   });
 
   // Get detailed coach information for each assignment
   const assignedCoaches = assignments?.map(assignment => {
+    console.log(`Processing assignment for coachId: ${assignment.coachId}`);
     const coach = coaches?.find(c => c.id === assignment.coachId);
+    console.log(`Found coach for assignment:`, coach);
     return {
       ...assignment,
       coachDetails: coach
     };
-  }).filter(assignment => assignment.coachDetails) || [];
+  }).filter(assignment => {
+    // Log if an assignment is being filtered out due to missing coach details
+    if (!assignment.coachDetails) {
+      console.log(`Filtering out assignment with coachId ${assignment.coachId} due to missing coach details`);
+    }
+    return assignment.coachDetails;
+  }) || [];
 
   const isLoading = loadingAssignments || loadingCoaches;
 
