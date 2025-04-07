@@ -130,6 +130,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     items: [
       { to: "/assessments", label: "Assessments", icon: Award },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 }
+      // Removed "Development Plan" from here as it's now in the Dashboard section
     ]
   };
   
