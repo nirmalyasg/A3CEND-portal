@@ -36,6 +36,7 @@ import { userAssessmentInsightsRouter } from "./routes/user-assessment-insights"
 import minimalDevelopmentPlansRouter from "./routes/minimal-development-plans"; // Minimal schema-compatible version
 import userStatsRouter from "./routes/user-stats"; // User statistics for profile page
 import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // Routes for session notes
+import { registerContentRoutes } from "./routes/content-routes"; // Routes for course content search
 import { registerAllNotesRoutes } from "./routes/all-notes-routes"; // Routes for accessing all session notes
 import { registerResourceSummaryRoutes } from "./routes/resource-summary"; // Routes for resource link summaries
 import jitsiRouter from "./routes/jitsi"; // JWT token generation for Jitsi
@@ -403,6 +404,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register session notes routes
   registerSessionNotesRoutes(app);
+  
+  // Register course content search routes
+  registerContentRoutes(app);
   
   // Register all notes routes for the notes dashboard
   registerAllNotesRoutes(app);

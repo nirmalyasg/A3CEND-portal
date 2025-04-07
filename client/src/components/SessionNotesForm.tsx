@@ -46,7 +46,8 @@ const sessionNoteSchema = z.object({
   actionDueDate: z.date().optional().nullable(),
   actionAssignee: z.string().optional(),
   actionCompleted: z.boolean().default(false),
-  resourceLink: z.string().url("Please enter a valid URL").optional().or(z.literal('')),
+  resourceLink: z.string().optional().or(z.literal('')),
+  sessionStructure: z.any().optional(),
 });
 
 type SessionNoteFormValues = z.infer<typeof sessionNoteSchema>;
@@ -116,9 +117,9 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
 
   // Fetch course content for a specific course
   const { data: courseContents, refetch: refetchCourseContents } = useQuery({
-    queryKey: ['/api/course-content', searchQuery],
+    queryKey: ['/api/course-content/search', searchQuery],
     queryFn: async () => {
-      const response = await fetch(`/api/course-content?query=${encodeURIComponent(searchQuery)}`);
+      const response = await fetch(`/api/course-content/search?query=${encodeURIComponent(searchQuery)}`);
       if (!response.ok) {
         throw new Error('Failed to fetch course content');
       }
@@ -134,12 +135,19 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
       try {
         // Transform data for API
         const payload = {
-          ...data,
           sessionId,
           authorId: user?.id,
-          actionDueDate: data.actionDueDate ? data.actionDueDate.toISOString() : undefined,
-          // Set isAction based on noteType for backward compatibility
+          content: data.content,
+          noteType: data.noteType,
+          progressStage: data.progressStage || 1,
+          timestamp: data.timestamp ? data.timestamp.toISOString() : new Date().toISOString(),
+          isPrivate: data.isPrivate || false,
           isAction: data.noteType === 'action_item',
+          actionDueDate: data.actionDueDate ? data.actionDueDate.toISOString() : undefined,
+          actionAssignee: data.actionAssignee,
+          actionCompleted: data.actionCompleted || false,
+          resourceLink: data.resourceLink || '',
+          sessionStructure: data.sessionStructure || null
         };
         
         console.log('Submitting note with payload:', payload);
