@@ -92,8 +92,10 @@ calendarRouter.post('/webinar/:id/calendar-invite', checkCalendarCredentials, as
     
     // Combine all attendees including the admin user
     const validAttendees = [
-      // Include current admin user first to ensure they're the meeting organizer
-      { email: currentUser?.email || process.env.SMTP_USER || 'admin@example.com' },
+      // Include coaching manager email as a default recipient
+      { email: "nirmalya.sengupta@a3cend.com" },
+      // Include current admin user if available
+      { email: currentUser?.email || process.env.SMTP_USER },
       // Include all other attendees
       ...attendees
         .flat()
@@ -268,8 +270,9 @@ calendarRouter.post('/coaching-session/:id/calendar-invite', requireAuth, async 
     
     // Ensure all relevant people are included in the meeting
     const attendees = [
-      // Include current admin user who is creating the meeting
-      { email: currentUser.email || process.env.SMTP_USER || 'admin@example.com' },
+      // Include coaching manager email as a default recipient
+      { email: "nirmalya.sengupta@a3cend.com" },
+      { email: currentUser.email || process.env.SMTP_USER },
       { email: coach.email },
       { email: user.email }
     ].filter((a): a is { email: string } => Boolean(a.email))
