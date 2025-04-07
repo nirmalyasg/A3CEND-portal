@@ -1138,8 +1138,13 @@ export default function CoachingSessionsPage() {
     ?.filter(s => isFuture(new Date(s.scheduledAt)) && s.status !== 'cancelled')
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   
+  // Mark past sessions as completed for display purposes
   const pastSessions = sessions
     ?.filter(s => isPast(new Date(s.scheduledAt)) && s.status !== 'cancelled')
+    .map(session => ({
+      ...session,
+      status: 'completed' // Override status for past sessions
+    }))
     .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
   
   const cancelledSessions = sessions
