@@ -200,6 +200,52 @@ export default function HomePage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
   
+  // Fetch user statistics
+  const { data: userStatsResponse, isLoading: isLoadingStats } = useQuery<{ 
+    success: boolean, 
+    data: {
+      assessments: {
+        total: number,
+        completed: number,
+        status: string
+      },
+      plans: {
+        total: number,
+        draft: number,
+        inProgress: number,
+        completed: number,
+        active: number
+      },
+      goals: {
+        total: number,
+        notStarted: number,
+        inProgress: number,
+        completed: number,
+        averageProgress: number,
+        status: string
+      }
+    }
+  }>({
+    queryKey: ['/api/user-stats'],
+    enabled: !!user?.id,
+  });
+  
+  // Fetch user's 360 assessment assignments
+  const { data: assessmentAssignmentsData, isLoading: isLoadingAssessments } = useQuery<{ 
+    success: boolean, 
+    data: Array<{
+      id: number;
+      status: string;
+      completedAt?: string;
+      report?: {
+        id: number;
+      }
+    }>
+  }>({
+    queryKey: ['/api/assessments-360/user/assignments'],
+    enabled: !!user?.id,
+  });
+  
   // Mutation for toggling action item completion status
   const toggleActionCompleteMutation = useMutation({
     mutationFn: async ({ id, completed }: { id: number, completed: boolean }) => {
@@ -237,7 +283,8 @@ export default function HomePage() {
   });
 
   const isLoading = loadingEnrollments || loadingComponents || loadingEmployees ||
-                    loadingCohorts || loadingCourses || loadingPaths || loadingNotes;
+                    loadingCohorts || loadingCourses || loadingPaths || loadingNotes ||
+                    isLoadingStats || isLoadingAssessments || loadingCoachingSessions;
 
   if (isLoading) {
     return (
@@ -394,37 +441,63 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Progress Overview */}
+              {/* Personal Stats */}
               <div className="bg-white p-5 rounded-xl shadow-sm">
                 <h3 className="font-semibold mb-4 flex items-center gap-2">
                   <Target className="h-5 w-5 text-primary" />
-                  <span>Learning Progress</span>
+                  <span>Personal Stats</span>
                 </h3>
                 <div className="space-y-4">
-                  <div>
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="text-muted-foreground">Course Completion</span>
-                      <span className="font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
-                        {Math.round(
-                          (enrollments?.filter((e) => e.type === 'course' && e.progress === 100).length || 0) /
-                            (enrollments?.filter(e => e.type === 'course').length || 1) *
-                            100
-                        )}%
+                  {/* Assessment Completion */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">360° Assessment</span>
+                      <span className="font-medium">
+                        {(assessmentAssignmentsData?.data?.some(a => a.status === "completed") 
+                          ? "Completed" 
+                          : assessmentAssignmentsData?.data?.some(a => a.status === "in_progress") 
+                            ? "In Progress" 
+                            : "Not Started")}
                       </span>
                     </div>
-                    <Progress
+                    <Progress 
                       value={
-                        (enrollments?.filter((e) => e.type === 'course' && e.progress === 100).length || 0) /
-                        (enrollments?.filter(e => e.type === 'course').length || 1) *
-                        100
-                      }
+                        assessmentAssignmentsData?.data?.some(a => a.status === "completed")
+                          ? 100 
+                          : assessmentAssignmentsData?.data?.some(a => a.status === "in_progress")
+                            ? 50 
+                            : 0
+                      } 
                       className="h-2 bg-primary/10"
                     />
                   </div>
                   
-                  <div className="mt-4 flex justify-between items-center text-sm">
-                    <span className="text-muted-foreground">Active Enrollments</span>
-                    <span className="font-medium">{enrollments?.filter(e => e.type === 'course').length || 0} courses</span>
+                  {/* Goals Progress */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Goals Progress</span>
+                      <span className="font-medium">{userStatsResponse?.data?.goals.status || "In Progress"}</span>
+                    </div>
+                    <Progress 
+                      value={userStatsResponse?.data?.goals.averageProgress || 0} 
+                      className="h-2 bg-primary/10"
+                    />
+                  </div>
+                  
+                  {/* Development Plans */}
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Development Plans</span>
+                      <span className="font-medium">
+                        {userStatsResponse?.data?.plans.active ? `${userStatsResponse.data.plans.active} Active` : "None"}
+                      </span>
+                    </div>
+                    <Progress 
+                      value={userStatsResponse?.data?.plans.total ? 
+                        Math.round((userStatsResponse.data.plans.inProgress / userStatsResponse.data.plans.total) * 100) : 0
+                      } 
+                      className="h-2 bg-primary/10"
+                    />
                   </div>
                 </div>
               </div>

@@ -393,68 +393,6 @@ export default function UserProfilePage() {
           
           {/* Sidebar - 2 columns */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Personal Stats */}
-            <Card className="shadow-md">
-              <CardHeader>
-                <CardTitle className="text-base">Personal Stats</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {/* Assessment Completion */}
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">360° Assessment</span>
-                      <span className="font-medium">
-                        {mostRecentAssignment 
-                          ? "Completed" 
-                          : hasInProgressAssessment 
-                            ? "In Progress" 
-                            : "Not Started"}
-                      </span>
-                    </div>
-                    <Progress 
-                      value={
-                        mostRecentAssignment 
-                          ? 100 
-                          : hasInProgressAssessment 
-                            ? 50 
-                            : 0
-                      } 
-                      className="h-2" 
-                    />
-                  </div>
-                  
-                  {/* Goals Progress */}
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">Goals Progress</span>
-                      <span className="font-medium">{userStats?.goals.status || "None"}</span>
-                    </div>
-                    <Progress 
-                      value={userStats?.goals.averageProgress || 0} 
-                      className="h-2" 
-                    />
-                  </div>
-                  
-                  {/* Development Plans */}
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">Development Plans</span>
-                      <span className="font-medium">
-                        {userStats?.plans.active ? `${userStats.plans.active} Active` : "None"}
-                      </span>
-                    </div>
-                    <Progress 
-                      value={userStats?.plans.total ? 
-                        Math.round((userStats.plans.inProgress / userStats.plans.total) * 100) : 0
-                      } 
-                      className="h-2" 
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
             {/* Quick Actions */}
             <Card className="shadow-md">
               <CardHeader>
