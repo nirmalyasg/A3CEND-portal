@@ -304,48 +304,49 @@ export default function CoachingSessionDetailsPage() {
                     <TabsTrigger value="overview">Overview</TabsTrigger>
                     <TabsTrigger value="notes">Notes & Actions</TabsTrigger>
                   </TabsList>
+                
+                  <CardContent className="pt-4">
+                    <TabsContent value="overview" className="mt-0">
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="font-medium text-lg mb-2">Session Topic</h3>
+                          <p>{sessionData.topic || 'No specific topic set for this session.'}</p>
+                        </div>
+                        
+                        {sessionData.notes && (
+                          <div>
+                            <h3 className="font-medium text-lg mb-2">Pre-Session Notes</h3>
+                            <p className="whitespace-pre-wrap">{sessionData.notes}</p>
+                          </div>
+                        )}
+                        
+                        {!sessionData.notes && (
+                          <div className="text-muted-foreground italic">
+                            No additional notes were provided for this session.
+                          </div>
+                        )}
+                      </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="notes" className="mt-0">
+                      <div className="space-y-6">
+                        {/* Only show form if session is not cancelled and user is authorized */}
+                        {!isCancelled && (isCoach || isSessionOwner) && (
+                          <div className="mb-8">
+                            <h3 className="font-medium text-lg mb-4">Add Note</h3>
+                            <SessionNotesForm sessionId={sessionId} />
+                          </div>
+                        )}
+                        
+                        <div>
+                          <h3 className="font-medium text-lg mb-4">Session Notes</h3>
+                          <SessionNotesList sessionId={sessionId} />
+                        </div>
+                      </div>
+                    </TabsContent>
+                  </CardContent>
                 </Tabs>
               </CardHeader>
-              <CardContent className="pt-4">
-                <TabsContent value="overview" className="mt-0">
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="font-medium text-lg mb-2">Session Topic</h3>
-                      <p>{sessionData.topic || 'No specific topic set for this session.'}</p>
-                    </div>
-                    
-                    {sessionData.notes && (
-                      <div>
-                        <h3 className="font-medium text-lg mb-2">Pre-Session Notes</h3>
-                        <p className="whitespace-pre-wrap">{sessionData.notes}</p>
-                      </div>
-                    )}
-                    
-                    {!sessionData.notes && (
-                      <div className="text-muted-foreground italic">
-                        No additional notes were provided for this session.
-                      </div>
-                    )}
-                  </div>
-                </TabsContent>
-                
-                <TabsContent value="notes" className="mt-0">
-                  <div className="space-y-6">
-                    {/* Only show form if session is not cancelled and user is authorized */}
-                    {!isCancelled && (isCoach || isSessionOwner) && (
-                      <div className="mb-8">
-                        <h3 className="font-medium text-lg mb-4">Add Note</h3>
-                        <SessionNotesForm sessionId={sessionId} />
-                      </div>
-                    )}
-                    
-                    <div>
-                      <h3 className="font-medium text-lg mb-4">Session Notes</h3>
-                      <SessionNotesList sessionId={sessionId} />
-                    </div>
-                  </div>
-                </TabsContent>
-              </CardContent>
             </Card>
           </div>
         </div>
