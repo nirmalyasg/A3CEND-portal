@@ -104,6 +104,12 @@ export default function AssessmentsPage() {
   }>({
     queryKey: [`/api/learning-paths/components/${user?.id}`],
     enabled: !!user?.id,
+    onSuccess: (data) => {
+      console.log("Learning path components received:", data);
+    },
+    onError: (error) => {
+      console.error("Error fetching learning path components:", error);
+    }
   });
 
   // Get all standard assessments (admin only)
