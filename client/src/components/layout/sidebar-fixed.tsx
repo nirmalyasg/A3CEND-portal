@@ -27,7 +27,8 @@ import {
   ClipboardList,
   Clock,
   UserCircle,
-  User
+  User,
+  Target
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";

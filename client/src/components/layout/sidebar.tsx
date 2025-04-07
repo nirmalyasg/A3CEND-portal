@@ -27,7 +27,8 @@ import {
   ClipboardList,
   Clock,
   UserCircle,
-  User
+  User,
+  Target
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -69,9 +70,19 @@ type NavItemType = NavItemWithChildren | NavItemWithoutChildren;
 // Define common navigation structure
 const navItems: NavItemType[] = [
   {
-    title: "Dashboard",
+    title: "My Dashboard",
     icon: Layout,
     href: "/",
+  },
+  {
+    title: "My Profile",
+    icon: User,
+    href: "/user-profile",
+  },
+  {
+    title: "My Development Plan",
+    icon: Target,
+    href: "/development-plan",
   },
   {
     title: "Skills & Competencies",
@@ -111,8 +122,8 @@ const navItems: NavItemType[] = [
         href: "/assessments",
       },
       {
-        title: "Development Plan",
-        icon: GraduationCap,
+        title: "My Development Plan",
+        icon: Target,
         href: "/development-plan",
       },
       {

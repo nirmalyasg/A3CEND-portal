@@ -170,6 +170,27 @@ export default function HomePage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
   
+  // Get 360-degree assessment assignments specifically
+  const { data: assessment360AssignmentsData } = useQuery<{
+    success: boolean;
+    data: {
+      id: number;
+      status: string;
+      createdAt: string;
+      expiresAt?: string;
+      completedAt?: string;
+      assessment?: {
+        id: number;
+        title: string;
+        description?: string;
+        type: string;
+      };
+    }[];
+  }>({
+    queryKey: ["/api/assessments-360/user/assignments"],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+  
   // For debugging - get all courses to make sure we have them available
   const { data: allCourses, isLoading: loadingAllCourses } = useQuery<{
     success: boolean;
@@ -485,19 +506,21 @@ export default function HomePage() {
                   <span>Development Stats</span>
                 </h3>
                 <div className="space-y-4">
-                  {/* 360° Assessment */}
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">360° Assessment</span>
-                      <span className="font-medium">
-                        In Progress
-                      </span>
+                  {/* 360° Assessment - only show if assigned */}
+                  {assessment360AssignmentsData?.success && assessment360AssignmentsData.data.length > 0 ? (
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">360° Assessment</span>
+                        <span className="font-medium">
+                          {assessment360AssignmentsData.data[0].status === 'pending' ? 'Pending' : 'In Progress'}
+                        </span>
+                      </div>
+                      <Progress 
+                        value={assessment360AssignmentsData.data[0].status === 'pending' ? 0 : 50} 
+                        className="h-2 bg-primary/10"
+                      />
                     </div>
-                    <Progress 
-                      value={50} 
-                      className="h-2 bg-primary/10"
-                    />
-                  </div>
+                  ) : null}
                   
                   {/* Goals Progress */}
                   <div className="space-y-1.5">
@@ -824,8 +847,9 @@ export default function HomePage() {
                   
                   {/* Assessments & Webinars Tab */}
                   <TabsContent value="assessments" className="space-y-8">
-                    {/* Assessments - only show if assigned to user */}
-                    {userComponents?.assessments && userComponents.assessments.length > 0 ? (
+                    {/* Check if user has either regular assessments or 360 assessments */}
+                    {((userComponents?.assessments && userComponents.assessments.length > 0) || 
+                      (assessment360AssignmentsData?.success && assessment360AssignmentsData.data.length > 0)) ? (
                       <div className="space-y-4">
                         <h4 className="font-medium flex items-center gap-2 text-base">
                           <div className="bg-primary/5 p-1 rounded-md">
@@ -834,7 +858,44 @@ export default function HomePage() {
                           <span>Pending Assessments</span>
                         </h4>
                         <div className="grid gap-3">
-                          {userComponents.assessments.map((assessment) => (
+                          {/* 360-degree assessments */}
+                          {assessment360AssignmentsData?.success && assessment360AssignmentsData.data
+                            .filter(assignment => assignment.status === 'pending' || assignment.status === 'in_progress')
+                            .map((assignment) => (
+                              <div key={`360-${assignment.id}`} className="border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
+                                <div className="flex justify-between items-center mb-2">
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <p className="font-medium">{assignment.assessment?.title || "360° Leadership Assessment"}</p>
+                                      <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">360°</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground line-clamp-1">
+                                      {assignment.assessment?.description || "Comprehensive leadership evaluation"}
+                                    </p>
+                                  </div>
+                                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border border-amber-200">
+                                    {assignment.status === 'pending' ? 'Pending' : 'In Progress'}
+                                  </Badge>
+                                </div>
+                                <div className="mt-2">
+                                  <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                                    <span>Progress</span>
+                                    <span>{assignment.status === 'pending' ? '0%' : '50%'}</span>
+                                  </div>
+                                  <Progress value={assignment.status === 'pending' ? 0 : 50} className="h-2" />
+                                </div>
+                                <div className="mt-3 flex justify-end">
+                                  <Link to={`/assessment-assignments/${assignment.id}`}>
+                                    <Button variant="outline" size="sm" className="border-primary/20 hover:bg-primary/5 hover:text-primary">
+                                      {assignment.status === 'pending' ? 'Start' : 'Continue'}
+                                    </Button>
+                                  </Link>
+                                </div>
+                              </div>
+                          ))}
+
+                          {/* Regular assessments from learning paths */}
+                          {userComponents?.assessments && userComponents.assessments.map((assessment) => (
                             <div key={assessment.id} className="flex justify-between items-center border border-primary/5 p-3 rounded-lg bg-white hover:shadow-sm">
                               <div>
                                 <p className="font-medium">{assessment.title}</p>
