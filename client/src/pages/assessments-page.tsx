@@ -93,23 +93,26 @@ export default function AssessmentsPage() {
   // Get learning path components including assessments
   const { data: userComponents, isLoading: isLoadingComponents } = useQuery<{
     success: boolean;
-    data: {
-      assessments: {
-        id: number;
-        title: string;
-        description: string;
-        type: string;
-      }[];
-    };
+    courses: {
+      id: number;
+      title: string;
+      description: string;
+    }[];
+    assessments: {
+      id: number;
+      title: string;
+      description: string;
+      type: string;
+    }[];
+    webinars: {
+      id: number;
+      title: string;
+      description: string;
+    }[];
+    coachingTopics: any[];
   }>({
     queryKey: [`/api/learning-paths/components/${user?.id}`],
-    enabled: !!user?.id,
-    onSuccess: (data) => {
-      console.log("Learning path components data:", data);
-      if (data?.data?.assessments) {
-        console.log("Learning path assessments:", data.data.assessments);
-      }
-    }
+    enabled: !!user?.id
   });
 
   // Get all standard assessments (admin only)
@@ -606,11 +609,11 @@ export default function AssessmentsPage() {
                 {/* Count total assessments from all sources */}
                 {((assessmentAssignments?.data?.length || 0) + 
                   (standardAssignments?.data?.length || 0) + 
-                  (userComponents?.data?.assessments?.length || 0)) > 0 && (
+                  (userComponents?.assessments?.length || 0)) > 0 && (
                   <Badge className="ml-2" variant="default">
                     {(assessmentAssignments?.data?.length || 0) + 
                      (standardAssignments?.data?.length || 0) + 
-                     (userComponents?.data?.assessments?.length || 0)}
+                     (userComponents?.assessments?.length || 0)}
                   </Badge>
                 )}
               </h2>
@@ -632,7 +635,7 @@ export default function AssessmentsPage() {
               </div>
             ) : (!assessmentAssignments?.data || assessmentAssignments.data.length === 0) && 
                  (!standardAssignments?.data || standardAssignments.data.length === 0) && 
-                 (!userComponents?.data?.assessments || userComponents.data.assessments.length === 0) ? (
+                 (!userComponents?.assessments || userComponents.assessments.length === 0) ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground">
                   You don't have any assessments assigned to you
@@ -750,8 +753,8 @@ export default function AssessmentsPage() {
                 {/* Assessments from learning paths - for learning path components we can't filter by status
                     since they don't have a status field in the same way as the assignments, so we show them
                     only for "all" and "not_started" filters */}
-                {userComponents?.data?.assessments && 
-                  userComponents.data.assessments
+                {userComponents?.assessments && 
+                  userComponents.assessments
                     .filter((assessment) => {
                       // For learning path assessments, show based on the status filter
                       // Since learning path assessments don't have a direct status field,
