@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, Request, Response } from "express";
 import { storage } from "../storage";
 import { eq } from "drizzle-orm";
 import { LearningPath, hrmsProfiles, employeeCohorts, learningPaths } from "@shared/schema";

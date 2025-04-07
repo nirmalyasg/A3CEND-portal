@@ -77,7 +77,7 @@ export default function AuthPage() {
           <div className="mb-10">
             <h1 className="text-5xl font-bold text-gray-900 leading-tight mb-4">
               <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-blue-700">A3CEND</span>
-              <span className="block mt-2">Learning Platform</span>
+              <span className="block mt-2">Development Portal</span>
             </h1>
             <p className="text-xl text-gray-600 my-6">
               Transform your workforce with AI-powered skill assessment and personalized learning experiences.

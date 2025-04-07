@@ -620,7 +620,7 @@ export default function DashboardLayout({
               
               {/* Logo is shown in the left area */}
               <div className="pl-1">
-                <span className="text-xl font-bold text-white">A3CEND PORTAL</span>
+                <span className="text-xl font-bold text-white">A3CEND DEVELOPMENT PORTAL</span>
               </div>
             </div>
 
