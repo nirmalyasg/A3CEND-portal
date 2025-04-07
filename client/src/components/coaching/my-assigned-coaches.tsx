@@ -5,15 +5,14 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Loader2, UserIcon, Calendar, ExternalLink, AlertCircle } from "lucide-react";
+import { Loader2, UserIcon, Calendar, ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 export default function MyAssignedCoaches() {
   const { toast } = useToast();
   const [expanded, setExpanded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   
   // Get current user ID
   const { data: currentUser } = useQuery<{ id: number; displayName: string; username: string; userType: string }>({
@@ -23,57 +22,47 @@ export default function MyAssignedCoaches() {
   const userId = currentUser?.id;
 
   // Fetch coach-learner assignments for this learner
-  const { data: assignments, isLoading: loadingAssignments, error: assignmentsError } = useQuery<{
-    success: boolean;
-    data: CoachLearnerAssignment[];
-  }>({
-    queryKey: ["/api/coach-learner-assignments/my-coaches"],
-    enabled: !!userId
-  });
-
-  // Get detailed info for each assigned coach - only if we have assignments
-  const { data: coachesResponse, isLoading: loadingCoaches, error: coachesError } = useQuery<{
-    success: boolean;
-    data: Coach[];
-  }>({
-    queryKey: ["/api/coaches"],
-    enabled: !!userId
-  });
-
-  useEffect(() => {
-    // Reset error when data changes
-    setError(null);
-    
-    if (assignmentsError) {
-      console.error("Error loading coach assignments:", assignmentsError);
-      setError("Unable to load your assigned coaches");
-    }
-    
-    if (coachesError) {
-      console.error("Error loading coaches:", coachesError);
-      setError("Unable to load coach information");
-    }
-  }, [assignmentsError, coachesError]);
-
-  // Process assignments to get full coach details
-  const assignedCoaches = assignments?.success && coachesResponse?.success ? 
-    (assignments.data || []).map(assignment => {
-      const coach = (coachesResponse.data || []).find(c => c.id === assignment.coachId);
-      if (!coach) {
-        console.log(`No coach found for assignment with coachId ${assignment.coachId}`);
+  const { data: assignments, isLoading: loadingAssignments } = useQuery<CoachLearnerAssignment[]>({
+    queryKey: ["/api/coach-learner-assignments/learner", userId],
+    queryFn: async () => {
+      const response = await apiRequest(`/api/coach-learner-assignments/learner/${userId}`);
+      if (!response.ok) {
+        throw new Error("Failed to fetch coach assignments");
       }
-      return {
-        ...assignment,
-        coachDetails: coach
-      };
-    }).filter(assignment => !!assignment.coachDetails) : [];
+      const data = await response.json();
+      return data.data || [];
+    },
+    enabled: !!userId
+  });
+
+  // Get detailed info for each assigned coach
+  const { data: coaches, isLoading: loadingCoaches } = useQuery<Coach[]>({
+    queryKey: ["/api/coaches"],
+    queryFn: async () => {
+      const response = await apiRequest("/api/coaches");
+      if (!response.ok) {
+        throw new Error("Failed to fetch coaches");
+      }
+      const data = await response.json();
+      return data.data || [];
+    },
+    enabled: assignments && assignments.length > 0
+  });
+
+  // Get detailed coach information for each assignment
+  const assignedCoaches = assignments?.map(assignment => {
+    const coach = coaches?.find(c => c.id === assignment.coachId);
+    return {
+      ...assignment,
+      coachDetails: coach
+    };
+  }).filter(assignment => assignment.coachDetails) || [];
 
   const isLoading = loadingAssignments || loadingCoaches;
 
   // Only show a preview when not expanded
-  const displayedCoaches = !assignedCoaches ? [] : 
-    expanded ? assignedCoaches : assignedCoaches.slice(0, 3);
-  const hasMore = !expanded && assignedCoaches && assignedCoaches.length > 3;
+  const displayedCoaches = expanded ? assignedCoaches : assignedCoaches.slice(0, 3);
+  const hasMore = !expanded && assignedCoaches.length > 3;
 
   if (isLoading) {
     return (
@@ -93,36 +82,16 @@ export default function MyAssignedCoaches() {
     );
   }
 
-  if (error) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UserIcon className="h-5 w-5" />
-            My Coaches
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center gap-2 p-4 text-destructive">
-            <AlertCircle className="h-5 w-5" />
-            <span>{error}</span>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UserIcon className="h-5 w-5" />
-          My Coaches {assignedCoaches && assignedCoaches.length > 0 && 
-            <Badge variant="secondary">{assignedCoaches.length}</Badge>}
+          My Coaches {assignedCoaches.length > 0 && <Badge variant="secondary">{assignedCoaches.length}</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {!assignedCoaches || assignedCoaches.length === 0 ? (
+        {assignedCoaches.length === 0 ? (
           <div className="text-center p-4 text-muted-foreground">
             You don't have any assigned coaches yet.
           </div>
@@ -153,7 +122,7 @@ export default function MyAssignedCoaches() {
                     Schedule
                   </Button>
                 </Link>
-                <Link to={`/coaching/profile/${assignment.coachId}`}>
+                <Link to={`/coaches/${assignment.coachId}`}>
                   <Button variant="ghost" size="sm" className="px-2">
                     <ExternalLink className="h-4 w-4" />
                   </Button>

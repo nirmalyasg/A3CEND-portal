@@ -92,8 +92,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     icon: Home,
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "My Profile", icon: User },
-      { to: "/development-plan", label: "Development Plan", icon: Target },
+      { to: "/user-profile", label: "Profile", icon: User },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
@@ -122,15 +121,15 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   };
   
-  // Development section - Assessments and Assessment Analysis
+  // Development section - Assessments, Development Plan
   const developmentSection: NavSection = {
     id: "development",
     label: "Development",
     icon: Trophy,
     items: [
       { to: "/assessments", label: "Assessments", icon: Award },
+      { to: "/development-plan", label: "Development Plan", icon: Target },
       { to: "/assessment-analysis", label: "Assessment Analysis", icon: BarChart2 }
-      // Removed "Development Plan" from here as it's now in the Dashboard section
     ]
   };
   

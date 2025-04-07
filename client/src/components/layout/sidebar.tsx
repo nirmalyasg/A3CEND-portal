@@ -72,23 +72,6 @@ const navItems: NavItemType[] = [
     title: "Dashboard",
     icon: Layout,
     href: "/",
-    items: [
-      {
-        title: "My Dashboard", 
-        icon: Home,
-        href: "/",
-      },
-      {
-        title: "My Profile",
-        icon: User,
-        href: "/user-profile",
-      },
-      {
-        title: "Development Plan",
-        icon: GraduationCap,
-        href: "/development-plan",
-      }
-    ]
   },
   {
     title: "Skills & Competencies",
@@ -126,6 +109,11 @@ const navItems: NavItemType[] = [
         title: "Assessments",
         icon: FileCheck,
         href: "/assessments",
+      },
+      {
+        title: "Development Plan",
+        icon: GraduationCap,
+        href: "/development-plan",
       },
       {
         title: "Assessment Analysis",
