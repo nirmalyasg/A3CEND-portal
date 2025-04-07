@@ -51,7 +51,7 @@ interface CoachLearnerAssignment {
   learner?: User;
 }
 
-interface LearnerSessionsListProps {
+interface CoacheeSessionsListProps {
   coachId: number;
   sessions: CoachSession[];
   assignments?: CoachLearnerAssignment[];
@@ -59,13 +59,13 @@ interface LearnerSessionsListProps {
   error: unknown;
 }
 
-export default function LearnerSessionsList({ 
+export default function CoacheeSessionsList({ 
   coachId, 
   sessions, 
   assignments,
   isLoading, 
   error 
-}: LearnerSessionsListProps) {
+}: CoacheeSessionsListProps) {
   // Filter sessions to show only those with assigned learners
   const getFilteredSessions = () => {
     if (!assignments || assignments.length === 0) {
@@ -117,7 +117,7 @@ export default function LearnerSessionsList({
         <CardHeader>
           <CardTitle>Coaching Sessions</CardTitle>
           <CardDescription>
-            Sessions with your assigned learners
+            Sessions with your assigned coachees
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -134,7 +134,7 @@ export default function LearnerSessionsList({
       <CardHeader>
         <CardTitle>Upcoming Sessions</CardTitle>
         <CardDescription>
-          You have {filteredSessions.length} upcoming sessions with your learners
+          You have {filteredSessions.length} upcoming sessions with your coachees
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -170,10 +170,10 @@ export default function LearnerSessionsList({
                         <Avatar className="h-6 w-6">
                           <AvatarImage 
                             src={session.learner?.profileImage} 
-                            alt={session.learner?.name || session.learnerName || 'Learner'} 
+                            alt={session.learner?.name || session.learnerName || 'Coachee'} 
                           />
                           <AvatarFallback>
-                            {(session.learner?.name || session.learnerName || 'L').substring(0, 1)}
+                            {(session.learner?.name || session.learnerName || 'C').substring(0, 1)}
                           </AvatarFallback>
                         </Avatar>
                         <span className="text-sm">
@@ -201,7 +201,7 @@ export default function LearnerSessionsList({
         ) : (
           // No sessions
           <div className="text-center py-8 text-muted-foreground">
-            <p>No upcoming sessions with your assigned learners.</p>
+            <p>No upcoming sessions with your assigned coachees.</p>
             <Button 
               variant="outline" 
               size="sm" 

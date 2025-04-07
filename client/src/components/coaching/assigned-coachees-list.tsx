@@ -29,11 +29,11 @@ interface CoachLearnerAssignment {
   learner?: User;
 }
 
-interface AssignedLearnersListProps {
+interface AssignedCoacheesListProps {
   coachId: number;
 }
 
-export default function AssignedLearnersList({ coachId }: AssignedLearnersListProps) {
+export default function AssignedCoacheesList({ coachId }: AssignedCoacheesListProps) {
   // Fetch the coach's assigned learners
   const {
     data: assignmentsResponse,
@@ -50,14 +50,14 @@ export default function AssignedLearnersList({ coachId }: AssignedLearnersListPr
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Assigned Learners</CardTitle>
+          <CardTitle>Assigned Coachees</CardTitle>
           <CardDescription>
-            Manage your assigned learners
+            Manage your assigned coachees
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="text-destructive">
-            Error loading assigned learners: {(error as Error).message}
+            Error loading assigned coachees: {(error as Error).message}
             <Button 
               variant="secondary" 
               size="sm" 
@@ -78,9 +78,9 @@ export default function AssignedLearnersList({ coachId }: AssignedLearnersListPr
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle>Assigned Learners</CardTitle>
+        <CardTitle>Assigned Coachees</CardTitle>
         <CardDescription>
-          You have {assignments?.length || 0} assigned learners
+          You have {assignments?.length || 0} assigned coachees
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -98,7 +98,7 @@ export default function AssignedLearnersList({ coachId }: AssignedLearnersListPr
             ))}
           </div>
         ) : assignments && assignments.length > 0 ? (
-          // Display assigned learners
+          // Display assigned coachees
           <div className="space-y-4">
             {assignments.map((assignment) => (
               <div 
@@ -109,14 +109,14 @@ export default function AssignedLearnersList({ coachId }: AssignedLearnersListPr
                   <Avatar>
                     <AvatarImage 
                       src={assignment.learner?.profileImage || ''} 
-                      alt={assignment.learner?.displayName || 'Learner'} 
+                      alt={assignment.learner?.displayName || 'Coachee'} 
                     />
                     <AvatarFallback>
-                      {(assignment.learner?.displayName || 'L').substring(0, 1)}
+                      {(assignment.learner?.displayName || 'C').substring(0, 1)}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <div className="font-medium">{assignment.learner?.displayName || 'Unknown Learner'}</div>
+                    <div className="font-medium">{assignment.learner?.displayName || 'Unknown Coachee'}</div>
                     <div className="text-sm text-muted-foreground">{assignment.learner?.email || ''}</div>
                   </div>
                 </div>
@@ -135,9 +135,9 @@ export default function AssignedLearnersList({ coachId }: AssignedLearnersListPr
             ))}
           </div>
         ) : (
-          // No assigned learners
+          // No assigned coachees
           <div className="text-center py-8 text-muted-foreground">
-            <p>You don't have any assigned learners yet.</p>
+            <p>You don't have any assigned coachees yet.</p>
           </div>
         )}
       </CardContent>

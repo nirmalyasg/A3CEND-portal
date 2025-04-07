@@ -31,7 +31,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import AssignLearnersDialog from "@/components/dialogs/assign-learners-dialog";
-import AssignedLearnersList from "@/components/coaching/assigned-learners-list";
+import AssignedCoacheesList from "@/components/coaching/assigned-coachees-list";
 
 /**
  * Interface that matches the Coach schema from shared/schema.ts with
@@ -1378,7 +1378,7 @@ export default function CoachingProfilePage({ params }: { params?: { id: string 
                       </CardHeader>
                       <CardContent className="pt-4">
                         {coach?.id && (
-                          <AssignedLearnersList coachId={coach.id} />
+                          <AssignedCoacheesList coachId={coach.id} />
                         )}
                       </CardContent>
                     </Card>

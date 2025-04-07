@@ -1,8 +1,9 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Grid } from '@/components/ui/grid';
-import AssignedLearnersList from './assigned-learners-list';
-import LearnerSessionsList from './learner-sessions-list';
+import AssignedCoacheesList from './assigned-coachees-list';
+import CoacheeSessionsList from './coachee-sessions-list';
+import { User } from '@shared/schema';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -10,13 +11,7 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-// Define a simplified learner interface that matches what we need
-interface Learner {
-  id: number;
-  displayName: string;
-  email: string;
-  profileImage?: string;
-}
+
 
 interface CoachLearnerAssignment {
   id: number;
@@ -26,7 +21,7 @@ interface CoachLearnerAssignment {
   status: string;
   createdAt: string;
   updatedAt: string;
-  learner?: Learner;
+  learner?: User;
 }
 
 interface CoachProfile {
@@ -66,12 +61,12 @@ interface CoachSession {
   learnerName?: string;
 }
 
-interface LearnersTabProps {
+interface CoacheesTabProps {
   coachProfile: CoachProfile | null;
   coachSessions: CoachSession[] | null;
 }
 
-export default function LearnersTab({ coachProfile, coachSessions }: LearnersTabProps) {
+export default function CoacheesTab({ coachProfile, coachSessions }: CoacheesTabProps) {
   // If coach profile isn't loaded, we can't get the coach ID
   if (!coachProfile) {
     return <div>Loading coach profile...</div>;
@@ -92,17 +87,17 @@ export default function LearnersTab({ coachProfile, coachSessions }: LearnersTab
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">My Learners</h1>
+      <h1 className="text-2xl font-bold">My Coachees</h1>
       <p className="text-muted-foreground">
-        View and manage your assigned learners and their coaching sessions.
+        View and manage your assigned coachees and their coaching sessions.
       </p>
 
       <Grid columns={2} className="gap-6">
-        {/* Assigned Learners List */}
-        <AssignedLearnersList coachId={coachProfile.id} />
+        {/* Assigned Coachees List */}
+        <AssignedCoacheesList coachId={coachProfile.id} />
 
-        {/* Sessions with Learners */}
-        <LearnerSessionsList 
+        {/* Sessions with Coachees */}
+        <CoacheeSessionsList 
           coachId={coachProfile.id} 
           sessions={coachSessions || []}
           assignments={assignments}
