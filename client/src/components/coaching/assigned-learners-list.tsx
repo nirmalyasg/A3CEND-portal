@@ -1,145 +1,143 @@
-import { useQuery } from "@tanstack/react-query";
-import { User, CoachLearnerAssignment } from "@shared/schema";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Loader2, Users } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { 
+  Card, 
+  CardContent, 
+  CardDescription, 
+  CardHeader, 
+  CardTitle 
+} from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { User } from '@shared/schema';
+
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+}
+
+interface CoachLearnerAssignment {
+  id: number;
+  coachId: number;
+  learnerId: number;
+  assignedById: number;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  learner?: User;
+}
 
 interface AssignedLearnersListProps {
   coachId: number;
 }
 
 export default function AssignedLearnersList({ coachId }: AssignedLearnersListProps) {
-  const { toast } = useToast();
-  const [expanded, setExpanded] = useState(false);
-
-  // Fetch coach-learner assignments for this coach
-  const { data: assignments, isLoading: loadingAssignments } = useQuery<CoachLearnerAssignment[]>({
-    queryKey: ["/api/coach-learner-assignments/coach", coachId],
-    queryFn: async () => {
-      const response = await apiRequest(`/api/coach-learner-assignments/coach/${coachId}`);
-      if (!response.ok) {
-        throw new Error("Failed to fetch learner assignments");
-      }
-      const data = await response.json();
-      return data.data || [];
-    },
+  // Fetch the coach's assigned learners
+  const {
+    data: assignmentsResponse,
+    isLoading,
+    error,
+    refetch
+  } = useQuery<ApiResponse<CoachLearnerAssignment[]>>({
+    queryKey: [`/api/coach-learner-assignments/coach/${coachId}`],
     enabled: !!coachId
   });
 
-  // Get detailed info for each assigned learner
-  const { data: learners, isLoading: loadingLearners } = useQuery<User[]>({
-    queryKey: ["/api/users", { userType: "learner" }],
-    queryFn: async () => {
-      const response = await apiRequest("/api/users?userType=learner");
-      if (!response.ok) {
-        throw new Error("Failed to fetch learners");
-      }
-      const data = await response.json();
-      return data.data || [];
-    },
-    enabled: assignments && assignments.length > 0
-  });
-
-  // Get detailed learner information for each assignment
-  const assignedLearners = assignments?.map(assignment => {
-    const learner = learners?.find(l => l.id === assignment.learnerId);
-    return {
-      ...assignment,
-      learnerDetails: learner
-    };
-  }).filter(assignment => assignment.learnerDetails) || [];
-
-  const isLoading = loadingAssignments || loadingLearners;
-
-  // Only show a preview when not expanded
-  const displayedLearners = expanded ? assignedLearners : assignedLearners.slice(0, 5);
-  const hasMore = !expanded && assignedLearners.length > 5;
-
-  if (isLoading) {
+  // Handle errors gracefully
+  if (error) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
-            Assigned Learners
-          </CardTitle>
+          <CardTitle>Assigned Learners</CardTitle>
+          <CardDescription>
+            Manage your assigned learners
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex justify-center p-4">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <div className="text-destructive">
+            Error loading assigned learners: {(error as Error).message}
+            <Button 
+              variant="secondary" 
+              size="sm" 
+              className="ml-2"
+              onClick={() => refetch()}
+            >
+              Retry
+            </Button>
           </div>
         </CardContent>
       </Card>
     );
   }
 
+  // Extract the assignments data
+  const assignments = assignmentsResponse?.success ? assignmentsResponse.data : [];
+
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Users className="h-5 w-5" />
-          Assigned Learners {assignedLearners.length > 0 && <Badge variant="secondary">{assignedLearners.length}</Badge>}
-        </CardTitle>
+        <CardTitle>Assigned Learners</CardTitle>
+        <CardDescription>
+          You have {assignments?.length || 0} assigned learners
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        {assignedLearners.length === 0 ? (
-          <div className="text-center p-4 text-muted-foreground">
-            No learners assigned to this coach yet.
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {displayedLearners.map(assignment => (
-              <div key={assignment.id} className="flex items-center gap-3 p-2 hover:bg-secondary/40 rounded-md">
-                <Avatar className="h-9 w-9">
-                  {assignment.learnerDetails?.profileImage ? (
-                    <AvatarImage src={assignment.learnerDetails.profileImage} alt={assignment.learnerDetails.displayName || ""} />
-                  ) : (
-                    <AvatarFallback>
-                      {(assignment.learnerDetails?.displayName || assignment.learnerDetails?.username || "").substring(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  )}
-                </Avatar>
-                <div>
-                  <div className="font-medium">
-                    {assignment.learnerDetails?.displayName || assignment.learnerDetails?.username}
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {assignment.learnerDetails?.email}
-                  </div>
+        {isLoading ? (
+          // Loading skeleton
+          <div className="space-y-4">
+            {Array(3).fill(0).map((_, i) => (
+              <div key={i} className="flex items-center space-x-4">
+                <Skeleton className="h-12 w-12 rounded-full" />
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-[150px]" />
+                  <Skeleton className="h-4 w-[100px]" />
                 </div>
-                <Badge 
-                  variant={assignment.status === "active" ? "default" : "secondary"}
-                  className="ml-auto"
-                >
-                  {assignment.status}
-                </Badge>
               </div>
             ))}
-            
-            {hasMore && (
-              <Button 
-                variant="ghost" 
-                className="w-full text-center mt-2" 
-                onClick={() => setExpanded(true)}
+          </div>
+        ) : assignments && assignments.length > 0 ? (
+          // Display assigned learners
+          <div className="space-y-4">
+            {assignments.map((assignment) => (
+              <div 
+                key={assignment.id} 
+                className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 transition-colors"
               >
-                Show all {assignedLearners.length} learners
-              </Button>
-            )}
-            
-            {expanded && assignedLearners.length > 5 && (
-              <Button 
-                variant="ghost" 
-                className="w-full text-center mt-2" 
-                onClick={() => setExpanded(false)}
-              >
-                Show less
-              </Button>
-            )}
+                <div className="flex items-center space-x-4">
+                  <Avatar>
+                    <AvatarImage 
+                      src={assignment.learner?.profileImage || ''} 
+                      alt={assignment.learner?.displayName || 'Learner'} 
+                    />
+                    <AvatarFallback>
+                      {(assignment.learner?.displayName || 'L').substring(0, 1)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="font-medium">{assignment.learner?.displayName || 'Unknown Learner'}</div>
+                    <div className="text-sm text-muted-foreground">{assignment.learner?.email || ''}</div>
+                  </div>
+                </div>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  className="text-primary"
+                  onClick={() => {
+                    // Implement navigation to learner details or session creation
+                    // window.location.href = `/coaching/sessions/new?learnerId=${assignment.learnerId}`;
+                  }}
+                >
+                  Create Session
+                </Button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          // No assigned learners
+          <div className="text-center py-8 text-muted-foreground">
+            <p>You don't have any assigned learners yet.</p>
           </div>
         )}
       </CardContent>

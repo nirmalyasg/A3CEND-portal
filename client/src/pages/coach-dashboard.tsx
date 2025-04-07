@@ -48,6 +48,7 @@ import {
   X
 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/dashboard-layout';
+import LearnersTab from '@/components/coaching/learners-tab';
 import { cn } from '@/lib/utils';
 
 // Define types for the API responses
@@ -167,6 +168,20 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
           label: "My Profile", 
           icon: UserIcon,
           active: activeTab === 'profile'
+        },
+      ]
+    },
+    {
+      id: "learners",
+      label: "My Learners",
+      icon: UsersIcon,
+      items: [
+        { 
+          to: "#", 
+          onClick: () => setTabFn('learners'), 
+          label: "Assigned Learners", 
+          icon: UsersIcon,
+          active: activeTab === 'learners'
         },
       ]
     },
@@ -1788,6 +1803,8 @@ export default function CoachDashboard() {
         return <NotesTab />;
       case 'availability':
         return <AvailabilityTab />;
+      case 'learners':
+        return <LearnersTab coachProfile={coachProfile} coachSessions={coachSessions} />;
       default:
         // Dashboard is the default view
         return (
@@ -1879,6 +1896,13 @@ export default function CoachDashboard() {
             Profile
           </Link>
           <Link 
+            to="/coach-dashboard?tab=learners" 
+            className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'learners' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
+            onClick={() => handleTopMenuClick('learners')}
+          >
+            My Learners
+          </Link>
+          <Link 
             to="/coach-dashboard?tab=sessions" 
             className={`px-4 py-2 font-medium text-sm transition-colors relative ${activeTab === 'sessions' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'}`}
             onClick={() => handleTopMenuClick('sessions')}
@@ -1907,6 +1931,7 @@ export default function CoachDashboard() {
           <h1 className="text-3xl font-bold">
             {activeTab === 'dashboard' && 'Coach Dashboard'}
             {activeTab === 'profile' && 'My Profile'}
+            {activeTab === 'learners' && 'My Learners'}
             {activeTab === 'sessions' && 'Coaching Sessions'}
             {activeTab === 'notes' && 'Session Notes & Actions'}
             {activeTab === 'availability' && 'Manage Availability'}
