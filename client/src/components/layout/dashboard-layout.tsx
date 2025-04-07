@@ -122,10 +122,10 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   };
   
-  // Development section - Assessments, Development Plan
+  // Assessments section - Assessments, Development Plan
   const developmentSection: NavSection = {
     id: "development",
-    label: "Development",
+    label: "Assessments",
     icon: Trophy,
     items: [
       { to: "/assessments", label: "Assessments", icon: Award },

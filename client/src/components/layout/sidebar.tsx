@@ -101,7 +101,7 @@ const navItems: NavItemType[] = [
     ]
   },
   {
-    title: "Development",
+    title: "Assessments",
     icon: GraduationCap,
     href: "/development",
     items: [
