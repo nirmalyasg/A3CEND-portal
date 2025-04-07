@@ -165,44 +165,76 @@ export default function WebinarsPage() {
   const competencyAreas = ["Management", "Technical", "Leadership", "Business"];
 
   // Process webinar enrollments if available
-  const enrollmentWebinars = useMemo(() => {
-    if (!enrollments || !enrollments.length) return [];
+  const [enrollmentWebinarDetails, setEnrollmentWebinarDetails] = useState<any[]>([]);
+  
+  useEffect(() => {
+    if (!enrollments || !enrollments.length) return;
     
     // Filter to get only webinar enrollments
     const webinarEnrollments = enrollments.filter(enrollment => enrollment.type === 'webinar');
-    
     console.log("Webinar enrollments found:", webinarEnrollments);
     
-    // We need to fetch the actual webinar details using the webinarId
-    // For now, let's create skeleton webinar objects that can be displayed
-    return webinarEnrollments.map(enrollment => {
-      // Log the enrollment to see its structure
-      console.log("Processing enrollment:", enrollment);
+    // Fetch details for each enrolled webinar
+    const fetchWebinarDetails = async () => {
+      const webinarPromises = webinarEnrollments.map(async (enrollment) => {
+        console.log("Processing enrollment:", enrollment);
+        
+        // If webinar data is already included in the enrollment, use it
+        if (enrollment.webinar && enrollment.webinar.title) {
+          return enrollment.webinar;
+        }
+        
+        // Otherwise fetch the webinar data from the API
+        try {
+          const response = await fetch(`/api/webinars/${enrollment.webinarId}`);
+          if (!response.ok) {
+            console.error(`Failed to fetch webinar ${enrollment.webinarId}:`, response.statusText);
+            return {
+              id: enrollment.webinarId,
+              title: `Webinar #${enrollment.webinarId}`, // Fallback title
+              description: "Unable to load webinar details",
+              scheduledAt: enrollment.assignedAt || new Date().toISOString(),
+              format: "live",
+              status: "upcoming",
+              duration: 60,
+              enrollmentId: enrollment.id,
+            };
+          }
+          
+          const webinarData = await response.json();
+          console.log(`Fetched webinar ${enrollment.webinarId}:`, webinarData);
+          
+          // Add the enrollment ID to the webinar data for reference
+          return {
+            ...webinarData,
+            enrollmentId: enrollment.id
+          };
+        } catch (error) {
+          console.error(`Error fetching webinar ${enrollment.webinarId}:`, error);
+          return {
+            id: enrollment.webinarId,
+            title: `Webinar #${enrollment.webinarId}`, // Fallback title
+            description: "Error loading webinar details",
+            scheduledAt: enrollment.assignedAt || new Date().toISOString(),
+            format: "live",
+            status: "upcoming",
+            duration: 60,
+            enrollmentId: enrollment.id,
+          };
+        }
+      });
       
-      // If the webinar is already included in the enrollment, use it
-      if (enrollment.webinar) {
-        return enrollment.webinar;
-      }
-      
-      // Otherwise, create a minimal webinar object from the enrollment data
-      return {
-        id: enrollment.webinarId,
-        title: `Webinar #${enrollment.webinarId}`, // This is a fallback title
-        description: "Loading webinar details...",
-        scheduledAt: enrollment.assignedAt || new Date().toISOString(),
-        format: "live",
-        status: "upcoming",
-        duration: 60,
-        enrollmentId: enrollment.id,
-        // Add any other necessary fields with default values
-      };
-    }).filter(Boolean);
+      const fetchedWebinars = await Promise.all(webinarPromises);
+      setEnrollmentWebinarDetails(fetchedWebinars.filter(Boolean));
+    };
+    
+    fetchWebinarDetails();
   }, [enrollments]);
   
   // Use the appropriate webinars based on user type, combining both sources for regular users
   const webinars = user?.isAdmin 
     ? allWebinars 
-    : [...(learningPathComponents?.webinars || []), ...enrollmentWebinars];
+    : [...(learningPathComponents?.webinars || []), ...enrollmentWebinarDetails];
     
   // Make sure we have a unique set of webinars by ID
   const uniqueWebinars = useMemo(() => {
