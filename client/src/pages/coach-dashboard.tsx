@@ -197,6 +197,13 @@ const createCoachNavSections = (activeTab: string, setTabFn: (tab: string) => vo
           icon: CalendarIcon,
           active: activeTab === 'sessions'
         },
+        { 
+          to: "#", 
+          onClick: () => setTabFn('learners'), 
+          label: "My Coachees", 
+          icon: UsersIcon,
+          active: activeTab === 'learners'
+        },
       ]
     },
     {
