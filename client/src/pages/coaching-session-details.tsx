@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@/components/auth-provider';
+import { useAuth } from '@/hooks/use-auth';
 import { 
   Card, 
   CardContent, 
@@ -27,8 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import DashboardLayout from '@/components/layout/dashboard-layout';
-import SessionNotesList from '@/components/SessionNotesList';
-import SessionNotesForm from '@/components/SessionNotesForm';
+import { SessionNotesList, SessionNotesForm } from '@/components';
 
 // Coaching session interface
 interface CoachingSession {
@@ -174,7 +173,7 @@ export default function CoachingSessionDetailsPage() {
               )}
               
               {isCompleted && (
-                <Badge variant="success" className="bg-green-100 text-green-800 border-green-200">
+                <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">
                   Completed
                 </Badge>
               )}

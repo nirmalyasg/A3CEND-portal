@@ -25,11 +25,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CalendarIcon, FileText, Link2 } from 'lucide-react';
+import { CalendarIcon, FileText, Link2, FileCheck } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import CourseBrowser from '@/components/CourseBrowser';
 
 // Form schema for validation
 const sessionNoteSchema = z.object({
@@ -70,6 +71,27 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
   // Watch the noteType value to conditionally show action item fields
   const noteType = form.watch('noteType');
   const isActionItem = noteType === 'action_item';
+  
+  // State for selected course resource
+  const [selectedResource, setSelectedResource] = useState<{
+    id: number;
+    title: string;
+    url: string;
+    courseId: number;
+    courseName: string;
+  } | null>(null);
+  
+  // Handle when a resource is selected from the course browser
+  const handleSelectResource = (resource: {
+    id: number;
+    title: string;
+    url: string;
+    courseId: number;
+    courseName: string;
+  }) => {
+    setSelectedResource(resource);
+    form.setValue('resourceLink', resource.url);
+  };
   
   // Create note mutation
   const createMutation = useMutation({
@@ -122,6 +144,8 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
         actionDueDate: null,
         resourceLink: '',
       });
+      // Reset the selected resource
+      setSelectedResource(null);
       // Call onSuccess callback if provided
       if (onSuccess) {
         onSuccess();
@@ -254,8 +278,26 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
                       />
                     </div>
                   </FormControl>
+                  <div className="mt-2">
+                    <CourseBrowser 
+                      onSelectResource={handleSelectResource}
+                      buttonLabel="Browse Course Resources" 
+                    />
+                    
+                    {selectedResource && (
+                      <div className="mt-2 p-2 bg-blue-50 border border-blue-100 rounded flex items-start">
+                        <FileCheck className="h-4 w-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium truncate">{selectedResource.title}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            From: {selectedResource.courseName}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <FormDescription>
-                    Add a URL to any relevant resource for this action item.
+                    Add a URL to any relevant resource for this action item, or browse course resources.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
