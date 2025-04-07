@@ -441,11 +441,11 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Personal Stats */}
+              {/* Learning Progress */}
               <div className="bg-white p-5 rounded-xl shadow-sm">
                 <h3 className="font-semibold mb-4 flex items-center gap-2">
                   <Target className="h-5 w-5 text-primary" />
-                  <span>Personal Stats</span>
+                  <span>Learning Progress</span>
                 </h3>
                 <div className="space-y-4">
                   {/* Assessment Completion */}
