@@ -12,7 +12,7 @@ import {
   CheckCircle, Save, FileSearch, Check, AlertCircle,
   AlertTriangle, ChevronDown, Info as InfoIcon, Trophy,
   Target, BarChart3, ArrowUpRight, ExternalLink, Star,
-  ThumbsUp, Lightbulb
+  ThumbsUp, Lightbulb, Pencil, X
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { UserGoals } from "@/components/user-goals";
 import { AssessmentInsightsCard } from "@/components/assessment-insights";
+import { apiRequest } from "@/lib/queryClient";
 
 // Define combined profile interface
 interface CombinedProfile {
@@ -91,6 +92,15 @@ export default function UserProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
+  // State for edit mode
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState({
+    phone: "",
+    careerAspirations: "",
+    skills: [] as string[]
+  });
+  const [newSkill, setNewSkill] = useState("");
+  
   // Get navigation function from react-router
   const navigate = useNavigate();
   const location = useLocation();
@@ -105,6 +115,102 @@ export default function UserProfilePage() {
     queryKey: [`/api/enhanced-profile/${profileId}`],
     enabled: !!profileId
   });
+  
+  // Initialize form data when profile data changes
+  React.useEffect(() => {
+    if (profile) {
+      setFormData({
+        phone: profile.hrms?.phone || "",
+        careerAspirations: profile.tms?.careerAspirations || "",
+        skills: profile.tms?.skills || []
+      });
+    }
+  }, [profile]);
+  
+  // Mutation for updating user profile
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest(`/api/user-profile/${user?.id}`, {
+        method: 'PATCH',
+        data
+      });
+    },
+    onSuccess: () => {
+      // Invalidate and refetch profile data
+      queryClient.invalidateQueries({ queryKey: [`/api/enhanced-profile/${profileId}`] });
+      setIsEditing(false);
+      toast({
+        title: "Profile updated",
+        description: "Your profile has been updated successfully.",
+        variant: "default",
+      });
+    },
+    onError: (error) => {
+      console.error("Error updating profile:", error);
+      toast({
+        title: "Error updating profile",
+        description: "There was an error updating your profile. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Handler for toggling edit mode
+  const handleEdit = () => {
+    setIsEditing(true);
+  };
+  
+  // Handler for canceling edit mode
+  const handleCancel = () => {
+    // Reset form data to current profile values
+    if (profile) {
+      setFormData({
+        phone: profile.hrms?.phone || "",
+        careerAspirations: profile.tms?.careerAspirations || "",
+        skills: profile.tms?.skills || []
+      });
+    }
+    setIsEditing(false);
+  };
+  
+  // Handler for saving profile changes
+  const handleSave = () => {
+    updateProfileMutation.mutate({
+      phone: formData.phone,
+      careerAspirations: formData.careerAspirations,
+      skills: formData.skills
+    });
+  };
+  
+  // Handler for adding a new skill
+  const handleAddSkill = () => {
+    if (newSkill.trim() === "") return;
+    
+    // Check if skill already exists
+    if (formData.skills.includes(newSkill.trim())) {
+      toast({
+        title: "Skill already exists",
+        description: "This skill is already in your profile.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Add new skill
+    setFormData({
+      ...formData,
+      skills: [...formData.skills, newSkill.trim()]
+    });
+    setNewSkill("");
+  };
+  
+  // Handler for removing a skill
+  const handleRemoveSkill = (skillToRemove: string) => {
+    setFormData({
+      ...formData,
+      skills: formData.skills.filter(skill => skill !== skillToRemove)
+    });
+  };
 
   const { data: documents, isLoading: isLoadingDocuments } = useQuery<Document[]>({
     queryKey: ['/api/documents'],
@@ -208,88 +314,258 @@ export default function UserProfilePage() {
             
             {/* Section 1: Profile Information */}
             <Card className="shadow-md">
-              <CardHeader>
-                <CardTitle>Profile</CardTitle>
-                <CardDescription>
-                  Employee details and information
-                </CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle>Profile</CardTitle>
+                  <CardDescription>
+                    Employee details and information
+                  </CardDescription>
+                </div>
+                {/* Edit/Save buttons */}
+                {profileId === user?.id && (
+                  <div>
+                    {isEditing ? (
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={handleCancel}
+                        >
+                          <X className="h-4 w-4 mr-1" />
+                          Cancel
+                        </Button>
+                        <Button 
+                          variant="default" 
+                          size="sm" 
+                          onClick={handleSave}
+                          disabled={updateProfileMutation.isPending}
+                        >
+                          {updateProfileMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                          ) : (
+                            <Save className="h-4 w-4 mr-1" />
+                          )}
+                          Save
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={handleEdit}
+                      >
+                        <Pencil className="h-4 w-4 mr-1" />
+                        Edit Profile
+                      </Button>
+                    )}
+                  </div>
+                )}
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <div className="space-y-4">
-                      <div className="flex items-start gap-3">
-                        <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
-                          <Briefcase className="h-6 w-6 text-primary" />
-                        </Badge>
-                        <div>
-                          <h3 className="text-sm font-medium text-gray-500">Job Title</h3>
-                          <p className="font-medium">{profile?.hrms?.jobTitle || "Not specified"}</p>
+                {/* Display mode */}
+                {!isEditing && (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <div className="space-y-4">
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Briefcase className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div>
+                              <h3 className="text-sm font-medium text-gray-500">Job Title</h3>
+                              <p className="font-medium">{profile?.hrms?.jobTitle || "Not specified"}</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Building2 className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div>
+                              <h3 className="text-sm font-medium text-gray-500">Department</h3>
+                              <p className="font-medium">{profile?.hrms?.department || "Not specified"}</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Mail className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div>
+                              <h3 className="text-sm font-medium text-gray-500">Email</h3>
+                              <p className="font-medium">{profile?.hrms?.email || "Not specified"}</p>
+                            </div>
+                          </div>
                         </div>
                       </div>
                       
-                      <div className="flex items-start gap-3">
-                        <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
-                          <Building2 className="h-6 w-6 text-primary" />
-                        </Badge>
-                        <div>
-                          <h3 className="text-sm font-medium text-gray-500">Department</h3>
-                          <p className="font-medium">{profile?.hrms?.department || "Not specified"}</p>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-start gap-3">
-                        <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
-                          <Mail className="h-6 w-6 text-primary" />
-                        </Badge>
-                        <div>
-                          <h3 className="text-sm font-medium text-gray-500">Email</h3>
-                          <p className="font-medium">{profile?.hrms?.email || "Not specified"}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <div className="space-y-4">
-                      <div className="flex items-start gap-3">
-                        <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
-                          <Phone className="h-6 w-6 text-primary" />
-                        </Badge>
-                        <div>
-                          <h3 className="text-sm font-medium text-gray-500">Phone</h3>
-                          <p className="font-medium">{profile?.hrms?.phone || "Not specified"}</p>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-start gap-3">
-                        <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
-                          <GraduationCap className="h-6 w-6 text-primary" />
-                        </Badge>
-                        <div>
-                          <h3 className="text-sm font-medium text-gray-500">Skills</h3>
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {profile?.tms?.skills && profile.tms.skills.length > 0 ? (
-                              profile.tms.skills.map((skill, index) => (
-                                <Badge key={index} variant="secondary" className="text-xs">
-                                  {skill}
-                                </Badge>
-                              ))
-                            ) : (
-                              <span className="text-gray-500 text-sm">No skills specified</span>
-                            )}
+                      <div>
+                        <div className="space-y-4">
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Phone className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div>
+                              <h3 className="text-sm font-medium text-gray-500">Phone</h3>
+                              <p className="font-medium">{profile?.hrms?.phone || "Not specified"}</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <GraduationCap className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div>
+                              <h3 className="text-sm font-medium text-gray-500">Skills</h3>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {profile?.tms?.skills && profile.tms.skills.length > 0 ? (
+                                  profile.tms.skills.map((skill, index) => (
+                                    <Badge key={index} variant="secondary" className="text-xs">
+                                      {skill}
+                                    </Badge>
+                                  ))
+                                ) : (
+                                  <span className="text-gray-500 text-sm">No skills specified</span>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-                
-                {/* Career aspirations */}
-                {profile?.tms?.careerAspirations && (
-                  <div className="mt-6 pt-4 border-t">
-                    <h3 className="font-medium mb-2">Career Aspirations</h3>
-                    <p className="text-gray-700">{profile.tms.careerAspirations}</p>
+                    
+                    {/* Career aspirations */}
+                    {profile?.tms?.careerAspirations && (
+                      <div className="mt-6 pt-4 border-t">
+                        <h3 className="font-medium mb-2">Career Aspirations</h3>
+                        <p className="text-gray-700">{profile.tms.careerAspirations}</p>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Edit mode */}
+                {isEditing && (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <div className="space-y-4">
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Briefcase className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div className="flex-1">
+                              <h3 className="text-sm font-medium text-gray-500">Job Title</h3>
+                              <p className="font-medium">{profile?.hrms?.jobTitle || "Not specified"}</p>
+                              <p className="text-xs text-gray-500 mt-1">Job title cannot be edited</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Building2 className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div className="flex-1">
+                              <h3 className="text-sm font-medium text-gray-500">Department</h3>
+                              <p className="font-medium">{profile?.hrms?.department || "Not specified"}</p>
+                              <p className="text-xs text-gray-500 mt-1">Department cannot be edited</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Mail className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div className="flex-1">
+                              <h3 className="text-sm font-medium text-gray-500">Email</h3>
+                              <p className="font-medium">{profile?.hrms?.email || "Not specified"}</p>
+                              <p className="text-xs text-gray-500 mt-1">Email cannot be edited</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <div className="space-y-4">
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Phone className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div className="flex-1">
+                              <Label htmlFor="phone" className="text-sm font-medium text-gray-500">Phone</Label>
+                              <Input 
+                                id="phone"
+                                placeholder="Enter your phone number"
+                                value={formData.phone}
+                                onChange={e => setFormData({...formData, phone: e.target.value})}
+                                className="mt-1"
+                              />
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <GraduationCap className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div className="flex-1">
+                              <Label htmlFor="skills" className="text-sm font-medium text-gray-500">Skills</Label>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {formData.skills && formData.skills.length > 0 ? (
+                                  formData.skills.map((skill, index) => (
+                                    <Badge key={index} variant="secondary" className="text-xs group">
+                                      {skill}
+                                      <button 
+                                        onClick={() => handleRemoveSkill(skill)}
+                                        className="ml-1 rounded-full bg-gray-300 w-4 h-4 inline-flex items-center justify-center text-xs text-gray-700 hover:bg-gray-400 focus:outline-none"
+                                      >
+                                        ✕
+                                      </button>
+                                    </Badge>
+                                  ))
+                                ) : (
+                                  <span className="text-gray-500 text-sm">No skills specified</span>
+                                )}
+                              </div>
+                              <div className="flex gap-2 mt-2">
+                                <Input 
+                                  placeholder="Add new skill"
+                                  value={newSkill}
+                                  onChange={e => setNewSkill(e.target.value)}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleAddSkill();
+                                    }
+                                  }}
+                                  className="text-sm"
+                                />
+                                <Button 
+                                  type="button" 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={handleAddSkill}
+                                >
+                                  Add
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Career aspirations */}
+                    <div className="mt-6 pt-4 border-t">
+                      <Label htmlFor="careerAspirations" className="font-medium mb-2">Career Aspirations</Label>
+                      <Textarea 
+                        id="careerAspirations"
+                        placeholder="Describe your career aspirations..."
+                        value={formData.careerAspirations}
+                        onChange={e => setFormData({...formData, careerAspirations: e.target.value})}
+                        className="mt-1 min-h-[100px]"
+                      />
+                    </div>
                   </div>
                 )}
               </CardContent>
