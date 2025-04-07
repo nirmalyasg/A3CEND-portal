@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/use-auth';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -25,20 +25,27 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CalendarIcon, FileText, Link2 } from 'lucide-react';
+import { CalendarIcon, FileText, Link2, Search } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
-// Form schema for validation
+// Form schema for validation - matches the server-side schema
 const sessionNoteSchema = z.object({
   content: z.string()
     .min(3, "Note content must be at least 3 characters"),
-  noteType: z.enum(['note', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review']),
+  noteType: z.enum(['note', 'key_point', 'action_item', 'feedback', 'goal', 'progress', 'action_plan', 'review']),
+  progressStage: z.number().default(1),
+  timestamp: z.date().default(() => new Date()),
   isPrivate: z.boolean().default(false),
-  isAction: z.boolean().optional(),
+  isAction: z.boolean().default(false),
   actionDueDate: z.date().optional().nullable(),
+  actionAssignee: z.string().optional(),
+  actionCompleted: z.boolean().default(false),
   resourceLink: z.string().url("Please enter a valid URL").optional().or(z.literal('')),
 });
 
@@ -49,10 +56,28 @@ interface SessionNotesFormProps {
   onSuccess?: () => void;
 }
 
+interface Course {
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+}
+
+interface CourseContent {
+  id: number;
+  courseId: number;
+  title: string;
+  description: string;
+  url: string;
+}
+
 export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesFormProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [isCourseBrowserOpen, setIsCourseBrowserOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedResource, setSelectedResource] = useState<CourseContent | null>(null);
   
   // Form setup with default values
   const form = useForm<SessionNoteFormValues>({
@@ -60,9 +85,13 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
     defaultValues: {
       content: '',
       noteType: 'note',
+      progressStage: 1,
+      timestamp: new Date(),
       isPrivate: false,
       isAction: false,
       actionDueDate: null,
+      actionAssignee: undefined,
+      actionCompleted: false,
       resourceLink: '',
     },
   });
@@ -70,6 +99,34 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
   // Watch the noteType value to conditionally show action item fields
   const noteType = form.watch('noteType');
   const isActionItem = noteType === 'action_item';
+  
+  // Fetch courses for the resource browser
+  const { data: courses } = useQuery({
+    queryKey: ['/api/courses'],
+    queryFn: async () => {
+      const response = await fetch('/api/courses');
+      if (!response.ok) {
+        throw new Error('Failed to fetch courses');
+      }
+      const data = await response.json();
+      return data.data || [];
+    },
+    enabled: isCourseBrowserOpen, // Only fetch when browser is open
+  });
+
+  // Fetch course content for a specific course
+  const { data: courseContents, refetch: refetchCourseContents } = useQuery({
+    queryKey: ['/api/course-content', searchQuery],
+    queryFn: async () => {
+      const response = await fetch(`/api/course-content?query=${encodeURIComponent(searchQuery)}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch course content');
+      }
+      const data = await response.json();
+      return data.data || [];
+    },
+    enabled: isCourseBrowserOpen && searchQuery.length > 2, // Only fetch when browser is open and search query is long enough
+  });
   
   // Create note mutation
   const createMutation = useMutation({
@@ -85,6 +142,8 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
           isAction: data.noteType === 'action_item',
         };
         
+        console.log('Submitting note with payload:', payload);
+        
         const response = await fetch(`/api/coaching-sessions/${sessionId}/notes`, {
           method: 'POST',
           headers: {
@@ -96,6 +155,7 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
         const result = await response.json();
         
         if (!response.ok) {
+          console.error('API error response:', result);
           throw new Error(result.message || 'Failed to create note');
         }
         
@@ -117,11 +177,17 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
       form.reset({
         content: '',
         noteType: 'note',
+        progressStage: 1,
+        timestamp: new Date(),
         isPrivate: false,
         isAction: false,
         actionDueDate: null,
+        actionAssignee: undefined,
+        actionCompleted: false,
         resourceLink: '',
       });
+      // Reset selected resource
+      setSelectedResource(null);
       // Call onSuccess callback if provided
       if (onSuccess) {
         onSuccess();
@@ -135,6 +201,18 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
       });
     },
   });
+  
+  const handleSearch = () => {
+    if (searchQuery.length > 2) {
+      refetchCourseContents();
+    }
+  };
+  
+  const selectResource = (content: CourseContent) => {
+    setSelectedResource(content);
+    form.setValue('resourceLink', content.url);
+    setIsCourseBrowserOpen(false);
+  };
   
   const onSubmit = (data: SessionNoteFormValues) => {
     createMutation.mutate(data);
@@ -158,6 +236,7 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
                 <SelectContent>
                   <SelectItem value="note">General Note</SelectItem>
                   <SelectItem value="action_item">Action Item</SelectItem>
+                  <SelectItem value="key_point">Key Point</SelectItem>
                   <SelectItem value="feedback">Feedback</SelectItem>
                   <SelectItem value="goal">Goal</SelectItem>
                   <SelectItem value="progress">Progress Update</SelectItem>
@@ -244,16 +323,80 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Resource Link (Optional)</FormLabel>
-                  <FormControl>
-                    <div className="flex items-center border rounded-md">
-                      <Link2 className="mx-2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        placeholder="https://example.com/resource"
-                        className="border-0"
-                        {...field}
-                      />
+                  <div className="flex gap-2">
+                    <FormControl>
+                      <div className="flex items-center border rounded-md flex-1">
+                        <Link2 className="mx-2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          placeholder="https://example.com/resource"
+                          className="border-0"
+                          {...field}
+                        />
+                      </div>
+                    </FormControl>
+                    
+                    <Dialog open={isCourseBrowserOpen} onOpenChange={setIsCourseBrowserOpen}>
+                      <DialogTrigger asChild>
+                        <Button 
+                          type="button" 
+                          variant="outline"
+                          onClick={() => setIsCourseBrowserOpen(true)}
+                        >
+                          Browse Courses
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-[800px] max-h-[80vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle>Browse Course Resources</DialogTitle>
+                        </DialogHeader>
+                        
+                        <div className="mt-4">
+                          <div className="flex gap-2 mb-4">
+                            <Input
+                              placeholder="Search for course content..."
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              className="flex-1"
+                            />
+                            <Button type="button" onClick={handleSearch}>
+                              <Search className="h-4 w-4 mr-2" />
+                              Search
+                            </Button>
+                          </div>
+                          
+                          <div className="grid gap-4">
+                            {courseContents?.length > 0 ? (
+                              courseContents.map((content: CourseContent) => (
+                                <Card key={content.id} className="cursor-pointer hover:bg-slate-50" onClick={() => selectResource(content)}>
+                                  <CardHeader className="py-3">
+                                    <div className="flex items-start justify-between">
+                                      <CardTitle className="text-base">{content.title}</CardTitle>
+                                      <Badge variant="outline">Course Resource</Badge>
+                                    </div>
+                                    <CardDescription>{content.description}</CardDescription>
+                                  </CardHeader>
+                                </Card>
+                              ))
+                            ) : (
+                              <div className="text-center p-4 text-muted-foreground">
+                                {searchQuery.length > 2 
+                                  ? "No matching course content found. Try a different search term." 
+                                  : "Enter at least 3 characters to search for course content."}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                  
+                  {selectedResource && (
+                    <div className="mt-2 p-2 bg-slate-50 rounded-md">
+                      <div className="font-medium text-sm">{selectedResource.title}</div>
+                      <div className="text-xs text-muted-foreground truncate">{selectedResource.url}</div>
                     </div>
-                  </FormControl>
+                  )}
+                  
                   <FormDescription>
                     Add a URL to any relevant resource for this action item.
                   </FormDescription>
