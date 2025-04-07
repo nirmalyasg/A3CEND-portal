@@ -76,6 +76,7 @@ export default function AssessmentsPage() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("assigned");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   // Get user's direct 360-degree assessment assignments
   const { data: assessmentAssignments, isLoading: isLoadingAssignments } = useQuery<{success: boolean, data: AssessmentAssignment[]}>({
@@ -591,11 +592,11 @@ export default function AssessmentsPage() {
             </TabsContent>
           </Tabs>
         ) : (
-          /* Regular user view - just assigned assessments */
+          /* Regular user view - assessments with status filtering */
           <>
             <div className="mb-4">
               <h2 className="text-xl font-medium flex items-center">
-                Assigned Assessments
+                My Assessments
                 {/* Count total assessments from all sources */}
                 {((assessmentAssignments?.data?.length || 0) + 
                   (standardAssignments?.data?.length || 0) + 
@@ -609,6 +610,16 @@ export default function AssessmentsPage() {
               </h2>
             </div>
             
+            {/* Status filter tabs for regular users */}
+            <Tabs defaultValue="all" className="w-full mb-6">
+              <TabsList>
+                <TabsTrigger value="all" onClick={() => setStatusFilter("all")}>All</TabsTrigger>
+                <TabsTrigger value="not_started" onClick={() => setStatusFilter("not_started")}>Not Started</TabsTrigger>
+                <TabsTrigger value="in_progress" onClick={() => setStatusFilter("in_progress")}>In Progress</TabsTrigger>
+                <TabsTrigger value="completed" onClick={() => setStatusFilter("completed")}>Completed</TabsTrigger>
+              </TabsList>
+            </Tabs>
+
             {(isLoadingAssignments || isLoadingStandardAssignments || isLoadingComponents) ? (
               <div className="flex justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -623,133 +634,156 @@ export default function AssessmentsPage() {
               </div>
             ) : (
               <div className="grid gap-6 md:grid-cols-2">
-                {/* 360-degree assessments */}
-                {assessmentAssignments?.data && assessmentAssignments.data.map((assignment) => (
-                  <Card
-                    key={`360-${assignment.id}`}
-                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                    onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
-                  >
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
+                {/* 360-degree assessments - filtered by status */}
+                {assessmentAssignments?.data && assessmentAssignments.data
+                  .filter(assignment => {
+                    if (statusFilter === "all") return true;
+                    if (statusFilter === "not_started") return assignment.status === "pending";
+                    if (statusFilter === "in_progress") return assignment.status === "in_progress";
+                    if (statusFilter === "completed") return assignment.status === "completed";
+                    return true;
+                  })
+                  .map((assignment) => (
+                    <Card
+                      key={`360-${assignment.id}`}
+                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                      onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
+                    >
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
+                          <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">360°</Badge>
+                        </div>
+                        <CardDescription>{assignment.assessment?.description || "No description available"}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex-1">
+                        <div className="space-y-4">
+                          <div className="flex flex-col gap-2">
+                            <div className="text-sm font-medium">Status</div>
+                            <div>{getStatusBadge(assignment.status)}</div>
+                          </div>
+                          {assignment.expiresAt && (
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">Due Date</div>
+                              <div className="text-sm">{formatDate(assignment.expiresAt)}</div>
+                            </div>
+                          )}
+                          <div className="flex flex-col gap-2">
+                            <div className="text-sm font-medium">Assigned On</div>
+                            <div className="text-sm">{formatDate(assignment.createdAt)}</div>
+                          </div>
+                        </div>
+                      </CardContent>
+                      <CardFooter>
+                        <Button 
+                          variant="outline" 
+                          className="w-full"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/assessment-assignments/${assignment.id}`);
+                          }}
+                        >
+                          {assignment.status === "pending" ? "Start Assessment" : "View Assessment"}
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  ))}
+                
+                {/* Standard assessment assignments - filtered by status */}
+                {standardAssignments?.data && standardAssignments.data
+                  .filter(assignment => {
+                    if (statusFilter === "all") return true;
+                    if (statusFilter === "not_started") return assignment.status === "pending";
+                    if (statusFilter === "in_progress") return assignment.status === "in_progress";
+                    if (statusFilter === "completed") return assignment.status === "completed";
+                    return true;
+                  })
+                  .map((assignment) => (
+                    <Card
+                      key={`standard-${assignment.id}`}
+                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                      onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
+                    >
+                      <CardHeader>
                         <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
-                        <Badge className="bg-blue-50 text-blue-600 hover:bg-blue-50 border border-blue-200">360°</Badge>
-                      </div>
-                      <CardDescription>{assignment.assessment?.description || "No description available"}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                      <div className="space-y-4">
-                        <div className="flex flex-col gap-2">
-                          <div className="text-sm font-medium">Status</div>
-                          <div>{getStatusBadge(assignment.status)}</div>
-                        </div>
-                        {assignment.expiresAt && (
+                        <CardDescription>{assignment.assessment?.description || "No description available"}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex-1">
+                        <div className="space-y-4">
                           <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Due Date</div>
-                            <div className="text-sm">{formatDate(assignment.expiresAt)}</div>
+                            <div className="text-sm font-medium">Status</div>
+                            <div>{getStatusBadge(assignment.status)}</div>
                           </div>
-                        )}
-                        <div className="flex flex-col gap-2">
-                          <div className="text-sm font-medium">Assigned On</div>
-                          <div className="text-sm">{formatDate(assignment.createdAt)}</div>
-                        </div>
-                      </div>
-                    </CardContent>
-                    <CardFooter>
-                      <Button 
-                        variant="outline" 
-                        className="w-full"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/assessment-assignments/${assignment.id}`);
-                        }}
-                      >
-                        {assignment.status === "pending" ? "Start Assessment" : "View Assessment"}
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
-                
-                {/* Standard assessment assignments */}
-                {standardAssignments?.data && standardAssignments.data.map((assignment) => (
-                  <Card
-                    key={`standard-${assignment.id}`}
-                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                    onClick={() => navigate(`/assessment-assignments/${assignment.id}`)}
-                  >
-                    <CardHeader>
-                      <CardTitle>{assignment.assessment?.title || "Untitled Assessment"}</CardTitle>
-                      <CardDescription>{assignment.assessment?.description || "No description available"}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                      <div className="space-y-4">
-                        <div className="flex flex-col gap-2">
-                          <div className="text-sm font-medium">Status</div>
-                          <div>{getStatusBadge(assignment.status)}</div>
-                        </div>
-                        {assignment.expiresAt && (
+                          {assignment.expiresAt && (
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">Due Date</div>
+                              <div className="text-sm">{formatDate(assignment.expiresAt)}</div>
+                            </div>
+                          )}
                           <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Due Date</div>
-                            <div className="text-sm">{formatDate(assignment.expiresAt)}</div>
+                            <div className="text-sm font-medium">Assigned On</div>
+                            <div className="text-sm">{formatDate(assignment.createdAt)}</div>
                           </div>
-                        )}
-                        <div className="flex flex-col gap-2">
-                          <div className="text-sm font-medium">Assigned On</div>
-                          <div className="text-sm">{formatDate(assignment.createdAt)}</div>
                         </div>
-                      </div>
-                    </CardContent>
-                    <CardFooter>
-                      <Button 
-                        variant="outline" 
-                        className="w-full"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/assessment-assignments/${assignment.id}`);
-                        }}
-                      >
-                        {assignment.status === "completed" ? "View Results" : "Start Assessment"}
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
+                      </CardContent>
+                      <CardFooter>
+                        <Button 
+                          variant="outline" 
+                          className="w-full"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/assessment-assignments/${assignment.id}`);
+                          }}
+                        >
+                          {assignment.status === "completed" ? "View Results" : "Start Assessment"}
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  ))}
                 
-                {/* Assessments from learning paths */}
-                {userComponents?.data?.assessments && userComponents.data.assessments.map((assessment) => (
-                  <Card
-                    key={`learning-path-${assessment.id}`}
-                    className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                    onClick={() => navigate(`/assessments/${assessment.id}`)}
-                  >
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle>{assessment.title || "Untitled Assessment"}</CardTitle>
-                        <Badge className="bg-green-50 text-green-600 hover:bg-green-50 border border-green-200">Learning Path</Badge>
-                      </div>
-                      <CardDescription>{assessment.description || "No description available"}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1">
-                      <div className="space-y-4">
-                        <div className="flex flex-col gap-2">
-                          <div className="text-sm font-medium">Type</div>
-                          <div className="text-sm capitalize">{assessment.type || "Standard"}</div>
+                {/* Assessments from learning paths - for learning path components we can't filter by status
+                    since they don't have a status field in the same way as the assignments, so we show them
+                    only for "all" and "not_started" filters */}
+                {userComponents?.data?.assessments && (statusFilter === "all" || statusFilter === "not_started") && 
+                  userComponents.data.assessments.map((assessment) => (
+                    <Card
+                      key={`learning-path-${assessment.id}`}
+                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                      onClick={() => navigate(`/assessments/${assessment.id}`)}
+                    >
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <CardTitle>{assessment.title || "Untitled Assessment"}</CardTitle>
+                          <Badge className="bg-green-50 text-green-600 hover:bg-green-50 border border-green-200">Learning Path</Badge>
                         </div>
-                      </div>
-                    </CardContent>
-                    <CardFooter>
-                      <Button 
-                        variant="outline" 
-                        className="w-full"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/assessments/${assessment.id}`);
-                        }}
-                      >
-                        Start Assessment
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
+                        <CardDescription>{assessment.description || "No description available"}</CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex-1">
+                        <div className="space-y-4">
+                          <div className="flex flex-col gap-2">
+                            <div className="text-sm font-medium">Type</div>
+                            <div className="text-sm capitalize">{assessment.type || "Standard"}</div>
+                          </div>
+                          <div className="flex flex-col gap-2">
+                            <div className="text-sm font-medium">Status</div>
+                            <div>{getStatusBadge("pending")}</div>
+                          </div>
+                        </div>
+                      </CardContent>
+                      <CardFooter>
+                        <Button 
+                          variant="outline" 
+                          className="w-full"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/assessments/${assessment.id}`);
+                          }}
+                        >
+                          Start Assessment
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  ))}
               </div>
             )}
           </>
