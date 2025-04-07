@@ -1,17 +1,18 @@
 import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
-import { Coach, Skill } from "@shared/schema";
+import { Coach, CoachingSession, Skill } from "@shared/schema";
 import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Loader2, Calendar } from "lucide-react";
+import { Loader2, Calendar, Clock, Video, Eye, Edit, AlertCircle, CheckCircle, AlertTriangle } from "lucide-react";
 import { useCoachCheck } from "@/components/coaching/coach-check";
 import MyCoach from "@/components/coaching/my-coach";
+import { format, isFuture, isPast } from "date-fns";
 
 export default function CoachingPage() {
   const { user } = useAuth();
@@ -158,18 +159,8 @@ export default function CoachingPage() {
           </TabsContent>
           
           <TabsContent value="sessions">
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">
-                You don't have any scheduled sessions yet.
-              </p>
-              <Button 
-                variant="outline" 
-                className="mt-4"
-                onClick={() => navigate("/coaching/sessions")}
-              >
-                View All Sessions
-              </Button>
-            </div>
+            {/* Load and display sessions */}
+            <SessionsList />
           </TabsContent>
         </Tabs>
       </div>
