@@ -234,6 +234,9 @@ router.post("/:id/assign", async (req, res) => {
         return res.status(404).json({ message: "Employee not found" });
       }
       
+      // Make sure we have the correct employee ID format
+      console.log(`Preparing to assign learning path to employee with employee ID: ${employee[0].employeeId}`);
+      
       assignment = await storage.assignLearningPathToEmployee({
         learningPathId: pathId,
         employeeId: employee[0].employeeId,
@@ -261,9 +264,15 @@ router.post("/:id/assign", async (req, res) => {
         return res.status(404).json({ message: "Cohort not found" });
       }
       
+      // Make sure we have the correct cohort ID format before assigning
+      console.log(`Preparing to assign learning path to cohort with ID: ${assigneeId}, type: ${typeof assigneeId}`);
+      
+      // Convert the assigneeId to a number if it isn't already
+      const cohortIdNum = typeof assigneeId === 'string' ? parseInt(assigneeId) : assigneeId;
+      
       assignment = await storage.assignLearningPathToCohort({
         learningPathId: pathId,
-        cohortId: assigneeId,
+        cohortId: cohortIdNum,
         assignedAt: new Date(),
         dueDate: dueDate ? new Date(dueDate) : null,
       });

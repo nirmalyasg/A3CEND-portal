@@ -4087,14 +4087,43 @@ Format your response as a structured JSON with the following fields:
 
   async assignLearningPathToEmployee(assignment: Omit<LearningPathAssignment, "id">): Promise<LearningPathAssignment> {
     try {
-      console.log("Assigning learning path to employee with data:", assignment);
+      console.log("Assigning learning path to employee with data:", JSON.stringify(assignment, null, 2));
+      
+      // Check if assignment already exists for this employee and learning path
+      const existingAssignments = await db
+        .select()
+        .from(learningPathAssignments)
+        .where(and(
+          eq(learningPathAssignments.employeeId, assignment.employeeId),
+          eq(learningPathAssignments.learningPathId, assignment.learningPathId)
+        ));
+      
+      console.log(`Checked for existing assignments: found ${existingAssignments.length}`);
+      
+      if (existingAssignments.length > 0) {
+        console.log("Assignment already exists for this employee and learning path");
+        return existingAssignments[0];
+      }
+      
+      // Create an object with only the fields defined in the database schema
+      const cleanedAssignment = {
+        learningPathId: assignment.learningPathId,
+        employeeId: assignment.employeeId,
+        assignedAt: assignment.assignedAt,
+        dueDate: assignment.dueDate,
+        status: assignment.status || 'in_progress',
+        progress: assignment.progress || 0,
+        completedAt: assignment.completedAt
+      };
+      
+      console.log("Using cleaned assignment data:", JSON.stringify(cleanedAssignment, null, 2));
+      
       const [created] = await db
         .insert(learningPathAssignments)
-        .values({
-          ...assignment
-          // Remove createdAt and updatedAt as they don't exist in the database schema
-        })
+        .values(cleanedAssignment)
         .returning();
+      
+      console.log("Successfully created employee learning path assignment:", JSON.stringify(created, null, 2));
       return created;
     } catch (error) {
       console.error("Error in assignLearningPathToEmployee:", error);
@@ -4104,14 +4133,40 @@ Format your response as a structured JSON with the following fields:
 
   async assignLearningPathToCohort(assignment: Omit<CohortLearningPathAssignment, "id">): Promise<CohortLearningPathAssignment> {
     try {
-      console.log("Assigning learning path to cohort with data:", assignment);
+      console.log("Assigning learning path to cohort with data:", JSON.stringify(assignment, null, 2));
+      
+      // Check if assignment already exists for this cohort and learning path
+      const existingAssignments = await db
+        .select()
+        .from(cohortLearningPathAssignments)
+        .where(and(
+          eq(cohortLearningPathAssignments.cohortId, assignment.cohortId),
+          eq(cohortLearningPathAssignments.learningPathId, assignment.learningPathId)
+        ));
+      
+      console.log(`Checked for existing cohort assignments: found ${existingAssignments.length}`);
+      
+      if (existingAssignments.length > 0) {
+        console.log("Assignment already exists for this cohort and learning path");
+        return existingAssignments[0];
+      }
+      
+      // Create a clean object with only the allowed fields
+      const cleanedAssignment = {
+        learningPathId: assignment.learningPathId,
+        cohortId: assignment.cohortId,
+        assignedAt: assignment.assignedAt,
+        dueDate: assignment.dueDate
+      };
+      
+      console.log("Using cleaned assignment data:", JSON.stringify(cleanedAssignment, null, 2));
+      
       const [created] = await db
         .insert(cohortLearningPathAssignments)
-        .values({
-          ...assignment
-          // Remove createdAt and updatedAt as they don't exist in the database schema
-        })
+        .values(cleanedAssignment)
         .returning();
+      
+      console.log("Successfully created cohort learning path assignment:", JSON.stringify(created, null, 2));
       return created;
     } catch (error) {
       console.error("Error in assignLearningPathToCohort:", error);
