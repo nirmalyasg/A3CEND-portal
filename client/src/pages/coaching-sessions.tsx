@@ -330,7 +330,8 @@ function SessionCard({ session, onEditSession }: {
                 </div>
                 <div className="flex gap-2">
                   {/* For Teams meetings, only show "Join Meeting" button */}
-                  {session.meetingType === 'teams' ? (
+                  {/* For all meeting types, directly use the meeting URL */}
+                  {session.meetingUrl ? (
                     <a 
                       href={session.meetingUrl} 
                       target="_blank" 
@@ -340,12 +341,11 @@ function SessionCard({ session, onEditSession }: {
                       Join Meeting
                     </a>
                   ) : (
-                    /* For Jitsi or other meeting types */
                     <Link
-                      to={`/coaching/sessions/${session.id}`}
+                      to={`/coaching-session-details/${session.id}`}
                       className="inline-flex h-8 items-center justify-center rounded-md bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 focus-visible:outline-none"
                     >
-                      Open Meeting
+                      View Details
                     </Link>
                   )}
                 </div>
