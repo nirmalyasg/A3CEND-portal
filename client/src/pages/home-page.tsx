@@ -490,21 +490,11 @@ export default function HomePage() {
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">360° Assessment</span>
                       <span className="font-medium">
-                        {(assessmentAssignmentsData?.data?.some(a => a.status === "completed") 
-                          ? "Completed" 
-                          : assessmentAssignmentsData?.data?.some(a => a.status === "in_progress") 
-                            ? "In Progress" 
-                            : "Not Started")}
+                        In Progress
                       </span>
                     </div>
                     <Progress 
-                      value={
-                        assessmentAssignmentsData?.data?.some(a => a.status === "completed")
-                          ? 100 
-                          : assessmentAssignmentsData?.data?.some(a => a.status === "in_progress")
-                            ? 50 
-                            : 0
-                      } 
+                      value={50} 
                       className="h-2 bg-primary/10"
                     />
                   </div>
