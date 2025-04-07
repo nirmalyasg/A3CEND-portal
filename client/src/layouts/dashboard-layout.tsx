@@ -43,6 +43,16 @@ const navItems: NavItem[] = [
     icon: Home,
   },
   {
+    title: "User Profile",
+    href: "/user-profile",
+    icon: User,
+  },
+  {
+    title: "Development Plan",
+    href: "/development-plan", 
+    icon: Trophy,
+  },
+  {
     title: "Courses",
     href: "/courses",
     icon: BookOpen,
