@@ -104,6 +104,24 @@ export default function UserProfilePage() {
     companyName: ""
   });
   const [newSkill, setNewSkill] = useState("");
+  const [availableSkills, setAvailableSkills] = useState<Array<{id: number, name: string, description: string}>>([]);
+  const [isSkillsDropdownOpen, setIsSkillsDropdownOpen] = useState(false);
+  const [filteredSkills, setFilteredSkills] = useState<Array<{id: number, name: string, description: string}>>([]);
+  const skillsDropdownRef = useRef<HTMLDivElement>(null);
+  
+  // Click outside handler for skills dropdown
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (skillsDropdownRef.current && !skillsDropdownRef.current.contains(event.target as Node)) {
+        setIsSkillsDropdownOpen(false);
+      }
+    }
+    
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
   
   // Get navigation function from react-router
   const navigate = useNavigate();
@@ -119,6 +137,19 @@ export default function UserProfilePage() {
     queryKey: [`/api/enhanced-profile/${profileId}`],
     enabled: !!profileId
   });
+  
+  // Fetch available skills for dropdown
+  const { data: skillsData } = useQuery<Array<{id: number, name: string, description: string}>>({
+    queryKey: ['/api/skill-framework/skills']
+  });
+  
+  // Set available skills when data is loaded
+  useEffect(() => {
+    if (skillsData) {
+      setAvailableSkills(skillsData);
+      setFilteredSkills(skillsData);
+    }
+  }, [skillsData]);
   
   // Initialize form data when profile data changes
   useEffect(() => {
@@ -218,6 +249,37 @@ export default function UserProfilePage() {
       skills: [...formData.skills, newSkill.trim()]
     });
     setNewSkill("");
+    setIsSkillsDropdownOpen(false);
+  };
+  
+  // Handler for skills input change
+  const handleSkillInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target.value;
+    setNewSkill(input);
+    
+    // Filter available skills based on input
+    if (input.trim() === "") {
+      setFilteredSkills(availableSkills);
+      return;
+    }
+    
+    const filtered = availableSkills.filter(skill => 
+      skill.name.toLowerCase().includes(input.toLowerCase())
+    );
+    setFilteredSkills(filtered);
+    setIsSkillsDropdownOpen(true);
+  };
+  
+  // Handler for selecting a skill from dropdown
+  const handleSelectSkill = (skillName: string) => {
+    if (!formData.skills.includes(skillName)) {
+      setFormData({
+        ...formData,
+        skills: [...formData.skills, skillName]
+      });
+    }
+    setNewSkill("");
+    setIsSkillsDropdownOpen(false);
   };
   
   // Handler for removing a skill
@@ -579,27 +641,49 @@ export default function UserProfilePage() {
                                   <span className="text-gray-500 text-sm">No skills specified</span>
                                 )}
                               </div>
-                              <div className="flex gap-2 mt-2">
-                                <Input 
-                                  placeholder="Add new skill"
-                                  value={newSkill}
-                                  onChange={e => setNewSkill(e.target.value)}
-                                  onKeyDown={e => {
-                                    if (e.key === 'Enter') {
-                                      e.preventDefault();
-                                      handleAddSkill();
-                                    }
-                                  }}
-                                  className="text-sm"
-                                />
-                                <Button 
-                                  type="button" 
-                                  variant="outline" 
-                                  size="sm"
-                                  onClick={handleAddSkill}
-                                >
-                                  Add
-                                </Button>
+                              <div className="flex flex-col gap-2 mt-2 relative">
+                                <div className="flex gap-2">
+                                  <Input 
+                                    placeholder="Add new skill"
+                                    value={newSkill}
+                                    onChange={handleSkillInputChange}
+                                    onKeyDown={e => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleAddSkill();
+                                      }
+                                    }}
+                                    onFocus={() => setIsSkillsDropdownOpen(true)}
+                                    className="text-sm"
+                                  />
+                                  <Button 
+                                    type="button" 
+                                    variant="outline" 
+                                    size="sm"
+                                    onClick={handleAddSkill}
+                                  >
+                                    Add
+                                  </Button>
+                                </div>
+                                
+                                {isSkillsDropdownOpen && filteredSkills && filteredSkills.length > 0 && (
+                                  <div 
+                                    ref={skillsDropdownRef}
+                                    className="absolute top-full left-0 w-full mt-1 bg-white shadow-lg rounded-md border border-gray-200 z-10 max-h-48 overflow-y-auto"
+                                  >
+                                    <ul className="py-1">
+                                      {filteredSkills.map(skill => (
+                                        <li 
+                                          key={skill.id} 
+                                          className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm"
+                                          onClick={() => handleSelectSkill(skill.name)}
+                                        >
+                                          {skill.name}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </div>
