@@ -446,8 +446,10 @@ export function registerSessionNotesRoutes(app: Express) {
       }
 
       // Validate request body using the insert schema
+      console.log("Request body for note creation:", JSON.stringify(req.body));
       const validationResult = insertSessionNoteSchema.safeParse(req.body);
       if (!validationResult.success) {
+        console.error("Validation failed:", JSON.stringify(validationResult.error.errors));
         return res.status(400).json({
           success: false,
           message: "Invalid request body",
