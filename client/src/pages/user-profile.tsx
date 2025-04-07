@@ -482,9 +482,14 @@ export default function UserProfilePage() {
                               <Briefcase className="h-6 w-6 text-primary" />
                             </Badge>
                             <div className="flex-1">
-                              <h3 className="text-sm font-medium text-gray-500">Job Title</h3>
-                              <p className="font-medium">{profile?.hrms?.jobTitle || "Not specified"}</p>
-                              <p className="text-xs text-gray-500 mt-1">Job title cannot be edited</p>
+                              <Label htmlFor="jobTitle" className="text-sm font-medium text-gray-500">Job Title</Label>
+                              <Input 
+                                id="jobTitle"
+                                placeholder="Enter your job title"
+                                value={formData.jobTitle}
+                                onChange={e => setFormData({...formData, jobTitle: e.target.value})}
+                                className="mt-1"
+                              />
                             </div>
                           </div>
                           
@@ -493,9 +498,14 @@ export default function UserProfilePage() {
                               <Building2 className="h-6 w-6 text-primary" />
                             </Badge>
                             <div className="flex-1">
-                              <h3 className="text-sm font-medium text-gray-500">Department</h3>
-                              <p className="font-medium">{profile?.hrms?.department || "Not specified"}</p>
-                              <p className="text-xs text-gray-500 mt-1">Department cannot be edited</p>
+                              <Label htmlFor="department" className="text-sm font-medium text-gray-500">Department</Label>
+                              <Input 
+                                id="department"
+                                placeholder="Enter your department"
+                                value={formData.department}
+                                onChange={e => setFormData({...formData, department: e.target.value})}
+                                className="mt-1"
+                              />
                             </div>
                           </div>
                           
