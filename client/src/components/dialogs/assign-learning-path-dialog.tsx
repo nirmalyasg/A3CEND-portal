@@ -57,20 +57,36 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
         return;
       }
 
-      // Log the request details for debugging
-      console.log(`Sending assignment request for path ${pathId}, type ${assignType}, id ${selectedId}`);
-      
-      // Ensure we have a valid ID
+      // Ensure we have a valid ID before attempting to assign
       if (!pathId || isNaN(Number(pathId))) {
-        throw new Error(`Invalid learning path ID: ${pathId}`);
+        console.error(`Invalid learning path ID: ${pathId}, type: ${typeof pathId}`);
+        toast({
+          title: "Error",
+          description: `Invalid learning path ID: ${pathId}`,
+          variant: "destructive",
+        });
+        return;
       }
+      
+      const numericPathId = Number(pathId);
+      const numericAssigneeId = parseInt(selectedId);
+      
+      // Log the request details for debugging
+      console.log(`Sending assignment request with:`, {
+        pathId: numericPathId,
+        pathIdType: typeof numericPathId, 
+        assignType,
+        assigneeId: numericAssigneeId, 
+        assigneeIdType: typeof numericAssigneeId,
+        dueDate
+      });
       
       const response = await apiRequest("/api/learning-paths/assign", {
         method: 'POST',
         data: {
-          pathId: Number(pathId), // Ensure we send a numeric ID
+          pathId: numericPathId,
           assignType,
-          assigneeId: parseInt(selectedId),
+          assigneeId: numericAssigneeId,
           dueDate: dueDate ? new Date(dueDate).toISOString() : undefined
         }
       });
