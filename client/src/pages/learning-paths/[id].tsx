@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -11,8 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
-import { useParams, useNavigate } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 
 export default function LearningPathDetails() {
   const { user } = useAuth();
@@ -39,6 +37,10 @@ export default function LearningPathDetails() {
     enabled: !!pathData && !!pathData.skillIds && pathData.skillIds.length > 0,
   });
 
+  // Add debugging to see the exact data shape
+  console.log("Path data from API:", pathData);
+  console.log("Path ID from params:", pathId, typeof pathId);
+  
   const path = pathData as LearningPath & { 
     assignments?: { 
       employeeAssignments: any[],
@@ -153,7 +155,13 @@ export default function LearningPathDetails() {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            {user?.isAdmin && <AssignLearningPathDialog pathId={path.id} />}
+            {user?.isAdmin && (
+              <>
+                {/* Add debugging info to see the exact ID value being passed */}
+                <div className="text-xs text-muted-foreground mb-2">Path ID: {path.id} (type: {typeof path.id})</div>
+                <AssignLearningPathDialog pathId={Number(path.id)} />
+              </>
+            )}
           </div>
         </div>
 

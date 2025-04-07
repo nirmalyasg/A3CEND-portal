@@ -83,12 +83,12 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
       
       const response = await apiRequest("/api/learning-paths/assign", {
         method: 'POST',
-        data: {
+        body: JSON.stringify({
           pathId: numericPathId,
           assignType,
           assigneeId: numericAssigneeId,
           dueDate: dueDate ? new Date(dueDate).toISOString() : undefined
-        }
+        })
       });
 
       if (!response.ok) {
