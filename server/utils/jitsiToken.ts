@@ -63,25 +63,38 @@ export function generateJitsiToken(
   // Current time in seconds
   const now = Math.floor(Date.now() / 1000);
 
-  // Extract EXACTLY the app ID part without the domain
-  // For example: "vpaas-magic-cookie-1a2b3c4d5e/example.jitsi.net" => "vpaas-magic-cookie-1a2b3c4d5e"
-  // This MUST match exactly between sub claim and kid header
-  let appIdOnly = appId.trim();
+  // CRITICAL: Extract EXACTLY the app ID part in the correct format
+  // According to Jitsi docs, the "kid" in header MUST match the "sub" claim EXACTLY
   
-  // Handle various formats of app ID that might be provided
+  // Start with clean input (no whitespace, etc.)
+  let appIdOnly = appId.trim().replace(/\s+/g, '').replace(/["']/g, '');
+  
+  // If the app ID includes a domain part (e.g., "vpaas-magic-cookie-xxxx/domain.com"), 
+  // we must extract only the first part for both kid and sub
   if (appIdOnly.includes('/')) {
     appIdOnly = appIdOnly.split('/')[0].trim();
   }
-  
-  // If there's any whitespace, quotes or other characters, remove them
-  appIdOnly = appIdOnly.replace(/\s+/g, '');
   
   // Verify that the app ID starts with the expected prefix
   if (!appIdOnly.startsWith('vpaas-magic-cookie-')) {
     console.warn('WARNING: App ID may be invalid - does not start with "vpaas-magic-cookie-"');
   }
   
+  // Remove any trailing elements we don't need
+  if (appIdOnly.includes(' ')) {
+    appIdOnly = appIdOnly.split(' ')[0].trim();
+  }
+  
   console.log('Using exact appId for both sub and kid:', appIdOnly);
+  
+  // Double-check that our formatted app ID doesn't have any hidden/unexpected characters
+  const appIdChars = appIdOnly.split('');
+  const appIdBytes = appIdChars.map(c => c.charCodeAt(0));
+  if (appIdBytes.some(code => code < 32 || code > 126)) {
+    console.warn('WARNING: AppID contains non-printable characters which may cause JWT validation issues:',
+      appIdBytes.filter(code => code < 32 || code > 126).map(code => `\\u${code.toString(16).padStart(4, '0')}`));
+  }
+  
   
   // Create the JWT payload exactly according to JaaS specification
   // Following the latest Jitsi Meet documentation for JWT tokens
