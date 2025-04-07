@@ -57,14 +57,24 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
         return;
       }
 
-      const response = await apiRequest("POST", `/api/learning-paths/${pathId}/assign`, {
-        assignType,
-        assigneeId: parseInt(selectedId),
-        dueDate: dueDate ? new Date(dueDate).toISOString() : undefined
+      // Log the request details for debugging
+      console.log(`Sending assignment request for path ${pathId}, type ${assignType}, id ${selectedId}`);
+      
+      const response = await apiRequest("/api/learning-paths/assign", {
+        method: 'POST',
+        data: {
+          pathId,
+          assignType,
+          assigneeId: parseInt(selectedId),
+          dueDate: dueDate ? new Date(dueDate).toISOString() : undefined
+        }
       });
 
       if (!response.ok) {
-        throw new Error('Failed to assign learning path');
+        // Try to get more detailed error information
+        const errorData = await response.json().catch(() => null);
+        console.error("API error response:", errorData);
+        throw new Error(errorData?.error || 'Failed to assign learning path');
       }
 
       toast({
@@ -79,7 +89,9 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
       console.error("Assignment error:", error);
       toast({
         title: "Error",
-        description: "Failed to assign learning path",
+        description: error instanceof Error 
+          ? `Failed to assign learning path: ${error.message}` 
+          : "Failed to assign learning path",
         variant: "destructive",
       });
     }

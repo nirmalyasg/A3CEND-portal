@@ -285,9 +285,127 @@ router.post("/:id/assign", async (req, res) => {
     return res.status(201).json({ success: true, assignment });
   } catch (error) {
     console.error("Error assigning learning path:", error);
+    
+    // Log more detailed information about the request
+    console.error("Request details:", {
+      pathId: req.body.pathId,
+      assignType: req.body.assignType,
+      assigneeId: req.body.assigneeId,
+      dueDate: req.body.dueDate,
+      assigneeIdType: typeof req.body.assigneeId
+    });
+    
+    // Provide more detailed error message
     return res.status(500).json({
       message: "Failed to assign learning path",
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : 'Unknown error',
+      details: JSON.stringify(error)
+    });
+  }
+});
+
+// Add a direct assignment endpoint that matches what the client is using
+router.post("/assign", async (req: Request, res: Response) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    const { pathId, assignType, assigneeId, dueDate } = req.body;
+    
+    // Convert IDs to the right format
+    const learningPathId = typeof pathId === 'string' ? parseInt(pathId, 10) : pathId;
+    const assigneeIdValue = typeof assigneeId === 'string' ? parseInt(assigneeId, 10) : assigneeId;
+    
+    console.log(`Assigning learning path ${learningPathId} to ${assignType} ${assigneeIdValue}, dueDate: ${dueDate}`);
+    
+    // Ensure the learning path exists
+    const existingPath = await storage.getLearningPath(learningPathId);
+    if (!existingPath) {
+      return res.status(404).json({ message: "Learning path not found" });
+    }
+
+    let assignment;
+    
+    if (assignType === "employee") {
+      console.log(`Looking up employee with id: ${assigneeIdValue}`);
+      // Get employee record to verify it exists
+      const employee = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.id, assigneeIdValue))
+        .limit(1);
+      
+      console.log(`Employee lookup result:`, employee);
+      
+      if (!employee || employee.length === 0) {
+        console.log(`Employee with id ${assigneeIdValue} not found`);
+        return res.status(404).json({ message: "Employee not found" });
+      }
+      
+      // Make sure we have the correct employee ID format
+      console.log(`Preparing to assign learning path to employee with employee ID: ${employee[0].employeeId}`);
+      
+      assignment = await storage.assignLearningPathToEmployee({
+        learningPathId: learningPathId,
+        employeeId: employee[0].employeeId,
+        assignedAt: new Date(),
+        dueDate: dueDate ? new Date(dueDate) : null,
+        status: "in_progress",
+        progress: 0,
+        completedAt: null
+      });
+      
+      console.log(`Learning path assigned to employee ${employee[0].employeeId}:`, assignment);
+    } else if (assignType === "cohort") {
+      console.log(`Looking up cohort with id: ${assigneeIdValue}`);
+      // Get cohort record to verify it exists
+      const cohort = await db
+        .select()
+        .from(employeeCohorts)
+        .where(eq(employeeCohorts.id, assigneeIdValue))
+        .limit(1);
+      
+      console.log(`Cohort lookup result:`, cohort);
+      
+      if (!cohort || cohort.length === 0) {
+        console.log(`Cohort with id ${assigneeIdValue} not found`);
+        return res.status(404).json({ message: "Cohort not found" });
+      }
+      
+      // Make sure we have the correct cohort ID format before assigning
+      console.log(`Preparing to assign learning path to cohort with ID: ${assigneeIdValue}, type: ${typeof assigneeIdValue}`);
+      
+      assignment = await storage.assignLearningPathToCohort({
+        learningPathId: learningPathId,
+        cohortId: assigneeIdValue,
+        assignedAt: new Date(),
+        dueDate: dueDate ? new Date(dueDate) : null,
+      });
+      
+      console.log(`Learning path assigned to cohort ${assigneeIdValue}:`, assignment);
+    } else {
+      return res.status(400).json({ message: "Invalid assignment type. Must be 'employee' or 'cohort'" });
+    }
+    
+    return res.status(201).json({ success: true, assignment });
+  } catch (error) {
+    console.error("Error assigning learning path:", error);
+    
+    // Log more detailed information about the request
+    console.error("Request details:", {
+      pathId: req.body.pathId,
+      assignType: req.body.assignType,
+      assigneeId: req.body.assigneeId,
+      dueDate: req.body.dueDate,
+      assigneeIdType: typeof req.body.assigneeId
+    });
+    
+    // Provide more detailed error message
+    return res.status(500).json({
+      message: "Failed to assign learning path",
+      error: error instanceof Error ? error.message : 'Unknown error',
+      details: JSON.stringify(error)
     });
   }
 });
