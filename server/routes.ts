@@ -39,6 +39,7 @@ import { registerSessionNotesRoutes } from "./routes/session-notes-routes"; // R
 import { registerAllNotesRoutes } from "./routes/all-notes-routes"; // Routes for accessing all session notes
 import { registerResourceSummaryRoutes } from "./routes/resource-summary"; // Routes for resource link summaries
 import jitsiRouter from "./routes/jitsi"; // JWT token generation for Jitsi
+import jitsiVerificationRouter from "./routes/jitsi-verification"; // Jitsi token verification routes
 import actionItemRouter from "./routes/action-item-routes"; // Action item completion routes
 import coachRoutes from "./routes/coach"; // Coach-specific routes
 import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enrollments
@@ -512,6 +513,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register Jitsi token generation routes
   app.use("/api/jitsi", jitsiRouter);
+  
+  // Register Jitsi token verification routes
+  app.use(jitsiVerificationRouter);
 
   // Courses endpoints
   app.get("/api/courses", async (req, res) => {

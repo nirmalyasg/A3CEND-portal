@@ -36,6 +36,7 @@ interface JitsiJwtHeader {
 
 /**
  * Generate a JWT token for Jitsi as a Service (JaaS)
+ * Based on the official Jitsi JaaS documentation
  * 
  * @param appId - The Jitsi App ID (e.g., vpaas-magic-cookie-...)
  * @param privateKey - The JWT secret key (password or private key)
@@ -65,28 +66,41 @@ export function generateJitsiToken(
   // Extract EXACTLY the app ID part without the domain
   // For example: "vpaas-magic-cookie-1a2b3c4d5e/example.jitsi.net" => "vpaas-magic-cookie-1a2b3c4d5e"
   // This MUST match exactly between sub claim and kid header
-  let appIdOnly = appId;
-  if (appId.includes('/')) {
-    appIdOnly = appId.split('/')[0].trim();
+  let appIdOnly = appId.trim();
+  
+  // Handle various formats of app ID that might be provided
+  if (appIdOnly.includes('/')) {
+    appIdOnly = appIdOnly.split('/')[0].trim();
   }
+  
+  // If there's any whitespace, quotes or other characters, remove them
+  appIdOnly = appIdOnly.replace(/\s+/g, '');
+  
+  // Verify that the app ID starts with the expected prefix
+  if (!appIdOnly.startsWith('vpaas-magic-cookie-')) {
+    console.warn('WARNING: App ID may be invalid - does not start with "vpaas-magic-cookie-"');
+  }
+  
   console.log('Using exact appId for both sub and kid:', appIdOnly);
   
-  // Create the JWT payload according to JaaS specification
+  // Create the JWT payload exactly according to JaaS specification
   // Following the latest Jitsi Meet documentation for JWT tokens
   const payload: JitsiTokenPayload = {
-    // Standard JWT fields - required exactly as specified by JaaS
+    // Required standard JWT fields - exactly as specified by JaaS
     aud: 'jitsi', // Must be exactly 'jitsi'
     iss: 'chat',  // Must be exactly 'chat' for JaaS
-    sub: appIdOnly, // Must be the appId for proper authentication
+    sub: appIdOnly, // Must be the appId without domain for proper authentication
     room: roomName, // The room name (can be "*" for wildcard)
     exp: now + expiresIn,
     nbf: now,
     
-    // User context according to JaaS documentation
+    // Context object with user and features according to JaaS docs
     context: {
       user: {
+        // User identification
         name: userName,
-        email: userEmail || undefined,
+        // Optional fields
+        ...(userEmail ? { email: userEmail } : {}),
         // CRITICAL: moderator must be a string "true" or "false", not a boolean
         moderator: isModerator ? "true" : "false"
       },
@@ -95,7 +109,7 @@ export function generateJitsiToken(
         livestreaming: isModerator ? "true" : "false",
         recording: isModerator ? "true" : "false",
         transcription: "false",
-        // Remove outbound_call - it's causing issues according to the error message
+        // Do not include outbound-call or sip-outbound-call unless needed
       },
       room: {
         regex: false // Exact room name matching, not regex
@@ -120,9 +134,17 @@ export function generateJitsiToken(
       header: {
         alg: algorithm, // Must match the algorithm used
         typ: 'JWT',
-        kid: appIdOnly // Must match the sub value exactly
+        kid: appIdOnly // MUST match the sub value exactly in the payload
       }
     });
+    
+    // Validate the token before returning
+    const analysis = analyzeJwtToken(token);
+    if (!analysis.validity?.isFullyValid) {
+      console.warn('Generated token may have issues:', analysis.analysis?.criticalChecks);
+    } else {
+      console.log('Generated a valid JWT token for Jitsi');
+    }
     
     return token;
   } catch (error) {
@@ -146,15 +168,44 @@ export function analyzeJwtToken(token: string | undefined): any {
     const header = decoded.header || {};
     const payload = decoded.payload || {};
     
-    // Check for critical fields
+    // Check for critical fields based on official JaaS documentation
     const analysis = {
       header: {
         ...header,
-        isValid: !!(header.alg && header.typ && header.kid)
+        isValid: !!(header.alg && header.typ && header.kid),
+        requiredFields: {
+          alg: !!header.alg,
+          typ: !!header.typ,
+          kid: !!header.kid,
+        }
       },
       payload: {
         ...payload,
-        isValid: !!(payload.aud && payload.iss && payload.sub && payload.room)
+        isValid: !!(payload.aud && payload.iss && payload.sub && payload.room && payload.context),
+        requiredFields: {
+          aud: !!payload.aud && payload.aud === 'jitsi',
+          iss: !!payload.iss && payload.iss === 'chat',
+          sub: !!payload.sub && payload.sub.includes('vpaas-magic-cookie'),
+          room: !!payload.room,
+          exp: !!payload.exp,
+          nbf: !!payload.nbf,
+          context: !!payload.context
+        }
+      },
+      context: {
+        user: payload.context?.user ? {
+          ...payload.context.user,
+          requiredFields: {
+            name: !!payload.context.user.name,
+            moderator: payload.context.user.moderator === 'true' || payload.context.user.moderator === 'false',
+          }
+        } : null,
+        features: payload.context?.features ? {
+          ...payload.context.features,
+          valuesAreStrings: Object.values(payload.context.features).every(
+            v => v === 'true' || v === 'false'
+          )
+        } : null
       },
       tokenStructure: {
         length: token.length,
@@ -162,13 +213,15 @@ export function analyzeJwtToken(token: string | undefined): any {
         isValidFormat: token.split('.').length === 3
       },
       criticalChecks: {
+        // THIS IS THE CRITICAL CHECK - kid in header MUST match sub in payload exactly
         headerKidMatchesSub: header.kid === payload.sub,
         issIsChat: payload.iss === 'chat',
         subIsAppId: payload.sub?.includes('vpaas-magic-cookie'),
         audienceIsJitsi: payload.aud === 'jitsi',
         contextHasUser: !!payload.context?.user,
-        contextHasValidFeatures: payload.context?.features ? 
-          !!(typeof payload.context.features === 'object') : false // Features must exist and be an object
+        moderatorIsString: typeof payload.context?.user?.moderator === 'string',
+        featuresValuesAreStrings: payload.context?.features ? 
+          Object.values(payload.context.features).every(v => v === 'true' || v === 'false') : false
       }
     };
     
@@ -180,7 +233,9 @@ export function analyzeJwtToken(token: string | undefined): any {
                                analysis.criticalChecks.issIsChat &&
                                analysis.criticalChecks.subIsAppId &&
                                analysis.criticalChecks.audienceIsJitsi &&
-                               analysis.criticalChecks.contextHasValidFeatures;
+                               analysis.criticalChecks.contextHasUser &&
+                               analysis.criticalChecks.moderatorIsString &&
+                               analysis.criticalChecks.featuresValuesAreStrings;
     
     return { 
       decoded,
