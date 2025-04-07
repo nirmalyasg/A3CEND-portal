@@ -151,13 +151,14 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
         
         console.log("[AssignLearnersDialog] Sending assignment data:", assignmentData);
         
-        // Instead of processing one by one, we'll send a single request with all assignments
-        const response = await apiRequest("/api/coach-learner-assignments/bulk-assign", {
+        // Use direct fetch instead of apiRequest to have better control over error handling
+        const response = await fetch("/api/coach-learner-assignments/bulk-assign", {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(assignmentData)
+          body: JSON.stringify(assignmentData),
+          credentials: "include"
         });
 
         if (!response.ok) {
@@ -186,7 +187,7 @@ export default function AssignLearnersDialog({ open, onOpenChange, coach }: Assi
       } catch (error) {
         console.error("[AssignLearnersDialog] Assignment error:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);
-        throw new Error(`Failed to assign learners: ${errorMessage}`);
+        throw new Error(errorMessage);
       }
     },
     onSuccess: () => {

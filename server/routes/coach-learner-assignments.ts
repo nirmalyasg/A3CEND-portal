@@ -305,31 +305,49 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
     try {
       console.log(`[Coach-Learner] Starting database operations for coach ${coachId}`);
       
-      // First, check if table exists
-      const tableCheckResult = await client.query(`
-        SELECT EXISTS (
-          SELECT FROM information_schema.tables 
-          WHERE table_name = 'coach_learner_assignments'
-        );
-      `);
+      // Check and log the schema
+      console.log("[Coach-Learner] Checking database schema");
       
-      const tableExists = tableCheckResult.rows[0].exists;
-      console.log(`[Coach-Learner] Table coach_learner_assignments exists: ${tableExists}`);
-      
-      if (!tableExists) {
-        console.log(`[Coach-Learner] Creating coach_learner_assignments table`);
-        await client.query(`
-          CREATE TABLE coach_learner_assignments (
-            id SERIAL PRIMARY KEY,
-            coach_id INTEGER NOT NULL,
-            learner_id INTEGER NOT NULL,
-            assigned_by_id INTEGER NOT NULL,
-            status VARCHAR(50) NOT NULL DEFAULT 'active',
-            created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-            updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-            UNIQUE(coach_id, learner_id)
+      try {
+        // First, check if table exists
+        const tableCheckResult = await client.query(`
+          SELECT EXISTS (
+            SELECT FROM information_schema.tables 
+            WHERE table_name = 'coach_learner_assignments'
           );
         `);
+        
+        const tableExists = tableCheckResult.rows[0].exists;
+        console.log(`[Coach-Learner] Table coach_learner_assignments exists: ${tableExists}`);
+        
+        if (!tableExists) {
+          console.log(`[Coach-Learner] Creating coach_learner_assignments table`);
+          await client.query(`
+            CREATE TABLE coach_learner_assignments (
+              id SERIAL PRIMARY KEY,
+              coach_id INTEGER NOT NULL,
+              learner_id INTEGER NOT NULL,
+              assigned_by_id INTEGER NOT NULL,
+              status VARCHAR(50) NOT NULL DEFAULT 'active',
+              created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+              updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+              UNIQUE(coach_id, learner_id)
+            );
+          `);
+        } else {
+          // Check the table columns
+          console.log("[Coach-Learner] Checking table structure");
+          const columnsResult = await client.query(`
+            SELECT column_name, data_type
+            FROM information_schema.columns
+            WHERE table_name = 'coach_learner_assignments';
+          `);
+          
+          console.log("[Coach-Learner] Table columns:", JSON.stringify(columnsResult.rows));
+        }
+      } catch (schemaError) {
+        console.error("[Coach-Learner] Error checking schema:", schemaError);
+        // Continue anyway - we'll catch any issues in the transaction
       }
       
       // Start transaction
@@ -364,13 +382,29 @@ router.post("/bulk-assign", authenticateAdmin, async (req, res) => {
       // Insert new assignments for each learner
       for (const learnerId of learnersToAdd) {
         try {
+          // Modified query to log the actual columns we're inserting
+          console.log(`[Coach-Learner] Inserting: coach_id=${coachId}, learner_id=${learnerId}, assigned_by_id=${assignedById}`);
+          
+          // Simpler insert approach - only use the required fields
           const insertQuery = `
-            INSERT INTO coach_learner_assignments (coach_id, learner_id, assigned_by_id, status, created_at, updated_at)
-            VALUES ($1, $2, $3, $4, NOW(), NOW())
+            INSERT INTO coach_learner_assignments (coach_id, learner_id, assigned_by_id, status)
+            VALUES ($1, $2, $3, $4)
             ON CONFLICT (coach_id, learner_id) DO NOTHING
+            RETURNING id
           `;
+          
+          // Execute the insert query
           const result = await client.query(insertQuery, [coachId, learnerId, assignedById, 'active']);
-          if (result.rowCount > 0) {
+          
+          // Log the result to debug
+          console.log(`[Coach-Learner] Insert result:`, result ? {
+            command: result.command,
+            rowCount: result.rowCount,
+            rows: result.rows
+          } : 'null');
+          
+          // Check if result has rowCount property and it's greater than 0
+          if (result && result.rowCount && result.rowCount > 0) {
             addedCount++;
           }
         } catch (insertError) {
