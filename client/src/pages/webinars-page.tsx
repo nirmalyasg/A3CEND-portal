@@ -89,6 +89,12 @@ export default function WebinarsPage() {
     enabled: !user?.isAdmin && !!user?.id,
   });
 
+  // Get direct webinar enrollments (for non-admin users)
+  const { data: enrollments, isLoading: isLoadingEnrollments } = useQuery<any[]>({
+    queryKey: ['/api/enrollments'],
+    enabled: !user?.isAdmin && !!user?.id,
+  });
+
   // Query for skills and categories
   const { data: skills } = useQuery<Skill[]>({
     queryKey: ['/api/skill-framework/skills'],
@@ -129,15 +135,46 @@ export default function WebinarsPage() {
   // Since competencyArea doesn't exist directly on the skill object, we create a placeholder
   const competencyAreas = ["Management", "Technical", "Leadership", "Business"];
 
-  // Use the appropriate webinars based on user type
-  const webinars = user?.isAdmin ? allWebinars : learningPathComponents?.webinars || [];
-  const isLoading = user?.isAdmin ? isLoadingAllWebinars : isLoadingComponents;
+  // Process webinar enrollments if available
+  const enrollmentWebinars = useMemo(() => {
+    if (!enrollments || !enrollments.length) return [];
+    
+    // Filter to get only webinar enrollments
+    const webinarEnrollments = enrollments.filter(enrollment => enrollment.type === 'webinar');
+    
+    // Extract the webinar data
+    return webinarEnrollments.map(enrollment => enrollment.webinar).filter(Boolean);
+  }, [enrollments]);
+  
+  // Use the appropriate webinars based on user type, combining both sources for regular users
+  const webinars = user?.isAdmin 
+    ? allWebinars 
+    : [...(learningPathComponents?.webinars || []), ...enrollmentWebinars];
+    
+  // Make sure we have a unique set of webinars by ID
+  const uniqueWebinars = useMemo(() => {
+    if (!webinars || !webinars.length) return [];
+    
+    // Use a Map to deduplicate by ID
+    const webinarMap = new Map();
+    webinars.forEach(webinar => {
+      if (webinar && webinar.id) {
+        webinarMap.set(webinar.id, webinar);
+      }
+    });
+    
+    return Array.from(webinarMap.values());
+  }, [webinars]);
+  
+  const isLoading = user?.isAdmin 
+    ? isLoadingAllWebinars 
+    : (isLoadingComponents || isLoadingEnrollments);
 
-  // Apply filters to webinars
-  const filteredWebinars = webinars?.filter(webinar => {
+  // Apply filters to webinars, using the uniqueWebinars set
+  const filteredWebinars = uniqueWebinars.filter(webinar => {
     if (filters.category && webinar.skillIds) {
       const skillsInCategory = skills?.filter(s => s.category === filters.category).map(s => s.id) || [];
-      if (!webinar.skillIds.some(id => skillsInCategory.includes(id))) return false;
+      if (!webinar.skillIds.some((id: number) => skillsInCategory.includes(id))) return false;
     }
     if (filters.competencyArea && webinar.skillIds) {
       // Since we don't have direct competencyArea property on skills, we'll check by associated categories
@@ -154,7 +191,7 @@ export default function WebinarsPage() {
         categoryToAreaMap[s.category || ''] === filters.competencyArea
       ).map(s => s.id) || [];
       
-      if (!webinar.skillIds.some(id => skillsInArea.includes(id))) return false;
+      if (!webinar.skillIds.some((id: number) => skillsInArea.includes(id))) return false;
     }
     if (filters.skillId && webinar.skillIds) {
       if (!webinar.skillIds.includes(filters.skillId)) return false;
@@ -251,7 +288,7 @@ export default function WebinarsPage() {
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "Schedule and manage live learning sessions"
-                : "Your assigned webinars from learning paths"
+                : "All webinars assigned to you from learning paths and direct assignments"
               }
             </p>
           </div>
@@ -622,7 +659,7 @@ export default function WebinarsPage() {
             <p className="text-muted-foreground">
               {user?.isAdmin
                 ? "No webinars have been created yet"
-                : "You don't have any webinars assigned in your learning paths"
+                : "You don't have any webinars assigned to you"
               }
             </p>
           </div>
