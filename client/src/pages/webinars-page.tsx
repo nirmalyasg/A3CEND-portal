@@ -204,10 +204,23 @@ export default function WebinarsPage() {
           const webinarData = await response.json();
           console.log(`Fetched webinar ${enrollment.webinarId}:`, webinarData);
           
-          // Add the enrollment ID to the webinar data for reference
+          // Determine webinar status based on scheduled date
+          const now = new Date();
+          const scheduledAt = new Date(webinarData.scheduledAt);
+          const webinarEndTime = new Date(scheduledAt.getTime() + (webinarData.duration || 60) * 60 * 1000);
+          
+          let status = "upcoming";
+          if (scheduledAt <= now && now <= webinarEndTime) {
+            status = "in-progress";
+          } else if (now > webinarEndTime) {
+            status = "completed";
+          }
+          
+          // Add the enrollment ID and status to the webinar data
           return {
             ...webinarData,
-            enrollmentId: enrollment.id
+            enrollmentId: enrollment.id,
+            status
           };
         } catch (error) {
           console.error(`Error fetching webinar ${enrollment.webinarId}:`, error);
@@ -762,7 +775,26 @@ export default function WebinarsPage() {
                   onClick={() => navigate(`/webinars/${webinar.id}`)}
                 >
                   <CardHeader>
-                    <CardTitle>{webinar.title}</CardTitle>
+                    <div className="flex justify-between items-start">
+                      <CardTitle>{webinar.title}</CardTitle>
+                      {webinar.status && (
+                        <div 
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            webinar.status === 'completed' 
+                              ? 'bg-green-100 text-green-800' 
+                              : webinar.status === 'in-progress' 
+                                ? 'bg-amber-100 text-amber-800' 
+                                : 'bg-blue-100 text-blue-800'
+                          }`}
+                        >
+                          {webinar.status === 'completed' 
+                            ? 'Completed' 
+                            : webinar.status === 'in-progress' 
+                              ? 'In Progress' 
+                              : 'Upcoming'}
+                        </div>
+                      )}
+                    </div>
                     <CardDescription>{webinar.description}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex-1">
