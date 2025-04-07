@@ -32,8 +32,13 @@ function SessionsList() {
     ?.filter(s => isFuture(new Date(s.scheduledAt)) && s.status !== 'cancelled')
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
   
+  // Mark past sessions as completed for display purposes
   const pastSessions = sessions
     ?.filter(s => isPast(new Date(s.scheduledAt)) && s.status !== 'cancelled')
+    .map(session => ({
+      ...session,
+      status: 'completed' // Override status for past sessions
+    }))
     .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
   
   const cancelledSessions = sessions
@@ -137,6 +142,7 @@ function SessionCard({
   const { user } = useAuth();
   const isUpcoming = isFuture(new Date(session.scheduledAt));
   const isCancelled = session.status === 'cancelled';
+  const isCompleted = session.status === 'completed';
   
   // Format the date and time for display
   const formattedDate = format(new Date(session.scheduledAt), 'MMMM d, yyyy');
@@ -148,32 +154,64 @@ function SessionCard({
   const diffMs = sessionTime.getTime() - now.getTime();
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
   
-  return (
-    <div className="border rounded-md bg-white overflow-hidden">
-      <div className="bg-blue-100 p-3">
-        <div className="font-semibold">Session with {session.coachName || "Nirmalya Sengupta"}</div>
-        <div className="flex items-center gap-2 mt-1">
-          <Calendar className="h-4 w-4" />
-          {formattedDate}
-        </div>
-        <div className="flex items-center gap-2 mt-1">
-          <Clock className="h-4 w-4" />
-          {formattedTime}
-          <span className="ml-2">{session.duration} minutes</span>
-        </div>
-        <div className="mt-1 text-sm text-blue-600">
-          {diffDays > 0 && `${diffDays} days remaining`}
-        </div>
+  // Determine status badge color and text
+  let statusBadge = null;
+  if (isCancelled) {
+    statusBadge = (
+      <div className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-red-100 text-red-800 mt-2">
+        <AlertTriangle className="h-3 w-3 mr-1" />
+        Cancelled
       </div>
-      
+    );
+  } else if (isCompleted) {
+    statusBadge = (
+      <div className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800 mt-2">
+        <CheckCircle className="h-3 w-3 mr-1" />
+        Completed
+      </div>
+    );
+  } else {
+    statusBadge = (
+      <div className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800 mt-2">
+        <Calendar className="h-3 w-3 mr-1" />
+        Scheduled
+      </div>
+    );
+  }
+  
+  return (
+    <div className={`border rounded-md overflow-hidden ${
+      isCancelled ? 'bg-gray-50' : 
+      isCompleted ? 'bg-white' : 
+      'bg-white'
+    }`}>
       <div className="p-3">
-        <div className="text-sm">
+        <div className="flex items-center justify-between">
+          <div className="text-lg font-semibold">Session with Coach</div>
+          {statusBadge}
+        </div>
+        
+        <div className="flex gap-1 items-center mt-2">
+          <Calendar className="h-4 w-4 text-gray-500" />
+          <span>{formattedDate}</span>
+          <Clock className="h-4 w-4 text-gray-500 ml-2" />
+          <span>{formattedTime}</span>
+          <span className="ml-1">{session.duration} minutes</span>
+        </div>
+        
+        {isUpcoming && (
+          <div className="mt-1 text-sm text-blue-600">
+            {diffDays > 0 && `${diffDays} days remaining`}
+          </div>
+        )}
+        
+        <div className="text-sm mt-3">
           Meeting Type: {session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
                          session.meetingType === 'teams' ? 'Teams Meeting' : 
                          'Video Meeting'}
         </div>
         
-        <div className="flex mt-3 gap-2">
+        <div className="flex mt-4 gap-2">
           <Button
             variant="secondary"
             size="sm"
@@ -184,15 +222,17 @@ function SessionCard({
             View Details
           </Button>
           
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1"
-            onClick={() => onEditSession && onEditSession(session)}
-          >
-            <Edit className="mr-2 h-4 w-4" />
-            Edit Session
-          </Button>
+          {isUpcoming && onEditSession && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1"
+              onClick={() => onEditSession(session)}
+            >
+              <Edit className="mr-2 h-4 w-4" />
+              Edit Session
+            </Button>
+          )}
         </div>
       </div>
     </div>
