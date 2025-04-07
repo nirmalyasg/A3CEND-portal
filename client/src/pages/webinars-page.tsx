@@ -22,6 +22,7 @@ import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MultiSelect, type Option } from "@/components/ui/multi-select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const WEBINAR_FORMATS = ["live", "recorded", "hybrid"] as const;
 const MEETING_TYPES = ["teams", "zoom", "other"] as const;
@@ -76,6 +77,7 @@ export default function WebinarsPage() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>({});
+  const [activeTab, setActiveTab] = useState<'all' | 'upcoming' | 'completed'>('all');
 
   // Query for all webinars (admin only)
   const { data: allWebinars, isLoading: isLoadingAllWebinars } = useQuery<Webinar[]>({
@@ -270,6 +272,15 @@ export default function WebinarsPage() {
 
   // Apply filters to webinars, using the uniqueWebinars set
   const filteredWebinars = uniqueWebinars.filter(webinar => {
+    // Filter by tab selection first
+    if (activeTab === 'upcoming' && webinar.status !== 'upcoming') {
+      return false;
+    }
+    if (activeTab === 'completed' && webinar.status !== 'completed') {
+      return false;
+    }
+    
+    // Then apply other filters
     if (filters.category && webinar.skillIds) {
       const skillsInCategory = skills?.filter(s => s.category === filters.category).map(s => s.id) || [];
       if (!webinar.skillIds.some((id: number) => skillsInCategory.includes(id))) return false;
@@ -391,6 +402,15 @@ export default function WebinarsPage() {
             </p>
           </div>
           <div className="flex gap-2">
+            {!user?.isAdmin && (
+              <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'all' | 'upcoming' | 'completed')} className="mr-4">
+                <TabsList>
+                  <TabsTrigger value="all">All</TabsTrigger>
+                  <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+                  <TabsTrigger value="completed">Completed</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            )}
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline">
