@@ -171,8 +171,32 @@ export default function WebinarsPage() {
     // Filter to get only webinar enrollments
     const webinarEnrollments = enrollments.filter(enrollment => enrollment.type === 'webinar');
     
-    // Extract the webinar data
-    return webinarEnrollments.map(enrollment => enrollment.webinar).filter(Boolean);
+    console.log("Webinar enrollments found:", webinarEnrollments);
+    
+    // We need to fetch the actual webinar details using the webinarId
+    // For now, let's create skeleton webinar objects that can be displayed
+    return webinarEnrollments.map(enrollment => {
+      // Log the enrollment to see its structure
+      console.log("Processing enrollment:", enrollment);
+      
+      // If the webinar is already included in the enrollment, use it
+      if (enrollment.webinar) {
+        return enrollment.webinar;
+      }
+      
+      // Otherwise, create a minimal webinar object from the enrollment data
+      return {
+        id: enrollment.webinarId,
+        title: `Webinar #${enrollment.webinarId}`, // This is a fallback title
+        description: "Loading webinar details...",
+        scheduledAt: enrollment.assignedAt || new Date().toISOString(),
+        format: "live",
+        status: "upcoming",
+        duration: 60,
+        enrollmentId: enrollment.id,
+        // Add any other necessary fields with default values
+      };
+    }).filter(Boolean);
   }, [enrollments]);
   
   // Use the appropriate webinars based on user type, combining both sources for regular users
