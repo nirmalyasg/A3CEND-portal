@@ -156,6 +156,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     coach: true,
     items: [
       { to: "/coach-dashboard?tab=sessions", label: "Upcoming Sessions", icon: Calendar, coach: true },
+      { to: "/coach-dashboard?tab=learners", label: "My Coachees", icon: Users, coach: true },
       { to: "/coach-dashboard?tab=notes", label: "Notes & Actions", icon: CheckSquare, coach: true },
       { to: "/coach-dashboard?tab=availability", label: "Manage Availability", icon: CalendarDays, coach: true },
       { to: "/coaching/clients", label: "My Clients", icon: Users, coach: true }
