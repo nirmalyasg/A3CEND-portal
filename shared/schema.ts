@@ -800,6 +800,7 @@ export const hrmsProfiles = pgTable("hrms_profiles", {
   phone: text("phone"),
   jobTitle: text("job_title"),
   department: text("department"),
+  companyName: text("company_name"),
   employmentStatus: text("employment_status"),
   hireDate: timestamp("hire_date"),
   userId: integer("user_id").references(() => users.id),

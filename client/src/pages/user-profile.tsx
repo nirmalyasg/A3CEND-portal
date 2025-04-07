@@ -34,6 +34,7 @@ interface CombinedProfile {
     jobTitle?: string;
     email?: string;
     phone?: string;
+    companyName?: string;
   };
   tms: TmsProfile & {
     careerAspirations?: string;
@@ -97,7 +98,10 @@ export default function UserProfilePage() {
   const [formData, setFormData] = useState({
     phone: "",
     careerAspirations: "",
-    skills: [] as string[]
+    skills: [] as string[],
+    jobTitle: "",
+    department: "",
+    companyName: ""
   });
   const [newSkill, setNewSkill] = useState("");
   
@@ -122,7 +126,10 @@ export default function UserProfilePage() {
       setFormData({
         phone: profile.hrms?.phone || "",
         careerAspirations: profile.tms?.careerAspirations || "",
-        skills: profile.tms?.skills || []
+        skills: profile.tms?.skills || [],
+        jobTitle: profile.hrms?.jobTitle || "",
+        department: profile.hrms?.department || "",
+        companyName: profile.hrms?.companyName || ""
       });
     }
   }, [profile]);
@@ -170,7 +177,10 @@ export default function UserProfilePage() {
       setFormData({
         phone: profile.hrms?.phone || "",
         careerAspirations: profile.tms?.careerAspirations || "",
-        skills: profile.tms?.skills || []
+        skills: profile.tms?.skills || [],
+        jobTitle: profile.hrms?.jobTitle || "",
+        department: profile.hrms?.department || "",
+        companyName: profile.hrms?.companyName || ""
       });
     }
     setIsEditing(false);
@@ -181,7 +191,10 @@ export default function UserProfilePage() {
     updateProfileMutation.mutate({
       phone: formData.phone,
       careerAspirations: formData.careerAspirations,
-      skills: formData.skills
+      skills: formData.skills,
+      jobTitle: formData.jobTitle,
+      department: formData.department,
+      companyName: formData.companyName
     });
   };
   
@@ -393,6 +406,16 @@ export default function UserProfilePage() {
                           
                           <div className="flex items-start gap-3">
                             <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Building2 className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div>
+                              <h3 className="text-sm font-medium text-gray-500">Company</h3>
+                              <p className="font-medium">{profile?.hrms?.companyName || "Not specified"}</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
                               <Mail className="h-6 w-6 text-primary" />
                             </Badge>
                             <div>
@@ -473,6 +496,22 @@ export default function UserProfilePage() {
                               <h3 className="text-sm font-medium text-gray-500">Department</h3>
                               <p className="font-medium">{profile?.hrms?.department || "Not specified"}</p>
                               <p className="text-xs text-gray-500 mt-1">Department cannot be edited</p>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-start gap-3">
+                            <Badge variant="outline" className="h-8 w-8 rounded-full p-1 border-primary">
+                              <Building2 className="h-6 w-6 text-primary" />
+                            </Badge>
+                            <div className="flex-1">
+                              <Label htmlFor="companyName" className="text-sm font-medium text-gray-500">Company</Label>
+                              <Input 
+                                id="companyName"
+                                placeholder="Enter your company name"
+                                value={formData.companyName}
+                                onChange={e => setFormData({...formData, companyName: e.target.value})}
+                                className="mt-1"
+                              />
                             </div>
                           </div>
                           

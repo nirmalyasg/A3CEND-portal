@@ -2279,12 +2279,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Unauthorized access to profile" });
       }
 
-      const { phone, skills, careerAspirations } = req.body;
+      const { phone, skills, careerAspirations, jobTitle, department, companyName } = req.body;
 
       const result = await storage.updateUserProfile(userId, {
         phone,
         skills,
-        careerAspirations
+        careerAspirations,
+        jobTitle,
+        department,
+        companyName
       });
 
       if (!result.success) {

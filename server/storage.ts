@@ -4723,7 +4723,10 @@ Format your response as a structured JSON with the following fields:
   async updateUserProfile(
     userId: number, 
     data: { 
-      phone?: string; 
+      phone?: string;
+      jobTitle?: string;
+      department?: string;
+      companyName?: string; 
       skills?: string[]; 
       careerAspirations?: string; 
     }
@@ -4748,15 +4751,23 @@ Format your response as a structured JSON with the following fields:
         .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId));
 
       // Update HRMS profile if needed
-      if (data.phone !== undefined) {
+      const hrmsUpdates: Partial<typeof hrmsProfiles.$inferInsert> = {
+        updatedAt: new Date()
+      };
+      
+      // Add fields to update if they are provided
+      if (data.phone !== undefined) hrmsUpdates.phone = data.phone;
+      if (data.jobTitle !== undefined) hrmsUpdates.jobTitle = data.jobTitle;
+      if (data.department !== undefined) hrmsUpdates.department = data.department;
+      if (data.companyName !== undefined) hrmsUpdates.companyName = data.companyName;
+      
+      // Only perform update if we have fields to update
+      if (Object.keys(hrmsUpdates).length > 1) { // More than just updatedAt
         await db
           .update(hrmsProfiles)
-          .set({
-            phone: data.phone,
-            updatedAt: new Date(),
-          })
+          .set(hrmsUpdates)
           .where(eq(hrmsProfiles.userId, userId));
-        console.log(`Updated phone for user ${userId} to ${data.phone}`);
+        console.log(`Updated HRMS profile for user ${userId}:`, hrmsUpdates);
       }
 
       // Update TMS profile if needed
