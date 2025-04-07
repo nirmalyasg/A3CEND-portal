@@ -92,8 +92,8 @@ const getNavigationConfig = (user: any): NavSection[] => {
     icon: Home,
     items: [
       { to: "/", label: "My Dashboard", icon: Home },
-      { to: "/user-profile", label: "Profile", icon: User },
-      { to: "/development-plan", label: "Development Plan", icon: Target },
+      { to: "/user-profile", label: "My Profile", icon: User },
+      { to: "/development-plan", label: "My Development Plan", icon: Target },
       { to: "/skill-analytics", label: "Analytics", icon: BarChart2, adminOnly: true }
     ]
   };
@@ -578,7 +578,9 @@ export default function DashboardLayout({
     label: "Dashboard",
     icon: Home,
     items: [
-      { to: "/", label: "My Dashboard", icon: Home }
+      { to: "/", label: "My Dashboard", icon: Home },
+      { to: "/user-profile", label: "My Profile", icon: User },
+      { to: "/development-plan", label: "My Development Plan", icon: Target }
     ]
   };
   
@@ -634,7 +636,9 @@ export default function DashboardLayout({
                   label: "Dashboard",
                   icon: Home,
                   items: [
-                    { to: "/", label: "My Dashboard", icon: Home }
+                    { to: "/", label: "My Dashboard", icon: Home },
+                    { to: "/user-profile", label: "My Profile", icon: User },
+                    { to: "/development-plan", label: "My Development Plan", icon: Target }
                   ]
                 }}
                 isActive={activeSection === "dashboard"}
