@@ -105,10 +105,10 @@ export default function AssessmentsPage() {
     queryKey: [`/api/learning-paths/components/${user?.id}`],
     enabled: !!user?.id,
     onSuccess: (data) => {
-      console.log("Learning path components received:", data);
-    },
-    onError: (error) => {
-      console.error("Error fetching learning path components:", error);
+      console.log("Learning path components data:", data);
+      if (data?.data?.assessments) {
+        console.log("Learning path assessments:", data.data.assessments);
+      }
     }
   });
 
@@ -750,46 +750,54 @@ export default function AssessmentsPage() {
                 {/* Assessments from learning paths - for learning path components we can't filter by status
                     since they don't have a status field in the same way as the assignments, so we show them
                     only for "all" and "not_started" filters */}
-                {userComponents?.data?.assessments && (statusFilter === "all" || statusFilter === "not_started") && 
-                  userComponents.data.assessments.map((assessment) => (
-                    <Card
-                      key={`learning-path-${assessment.id}`}
-                      className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
-                      onClick={() => navigate(`/assessments/${assessment.id}`)}
-                    >
-                      <CardHeader>
-                        <div className="flex items-center justify-between">
-                          <CardTitle>{assessment.title || "Untitled Assessment"}</CardTitle>
-                          <Badge className="bg-green-50 text-green-600 hover:bg-green-50 border border-green-200">Learning Path</Badge>
-                        </div>
-                        <CardDescription>{assessment.description || "No description available"}</CardDescription>
-                      </CardHeader>
-                      <CardContent className="flex-1">
-                        <div className="space-y-4">
-                          <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Type</div>
-                            <div className="text-sm capitalize">{assessment.type || "Standard"}</div>
+                {userComponents?.data?.assessments && 
+                  userComponents.data.assessments
+                    .filter((assessment) => {
+                      // For learning path assessments, show based on the status filter
+                      // Since learning path assessments don't have a direct status field,
+                      // we treat them as "not_started" by default
+                      if (statusFilter === "all") return true;
+                      return statusFilter === "not_started";
+                    })
+                    .map((assessment) => (
+                      <Card
+                        key={`learning-path-${assessment.id}`}
+                        className="flex flex-col cursor-pointer hover:shadow-lg transition-shadow bg-gradient-to-br from-white to-blue-50"
+                        onClick={() => navigate(`/assessments/${assessment.id}`)}
+                      >
+                        <CardHeader>
+                          <div className="flex items-center justify-between">
+                            <CardTitle>{assessment.title || "Untitled Assessment"}</CardTitle>
+                            <Badge className="bg-green-50 text-green-600 hover:bg-green-50 border border-green-200">Learning Path</Badge>
                           </div>
-                          <div className="flex flex-col gap-2">
-                            <div className="text-sm font-medium">Status</div>
-                            <div>{getStatusBadge("pending")}</div>
+                          <CardDescription>{assessment.description || "No description available"}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-1">
+                          <div className="space-y-4">
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">Type</div>
+                              <div className="text-sm capitalize">{assessment.type || "Standard"}</div>
+                            </div>
+                            <div className="flex flex-col gap-2">
+                              <div className="text-sm font-medium">Status</div>
+                              <div>{getStatusBadge("pending")}</div>
+                            </div>
                           </div>
-                        </div>
-                      </CardContent>
-                      <CardFooter>
-                        <Button 
-                          variant="outline" 
-                          className="w-full"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/assessments/${assessment.id}`);
-                          }}
-                        >
-                          Start Assessment
-                        </Button>
-                      </CardFooter>
-                    </Card>
-                  ))}
+                        </CardContent>
+                        <CardFooter>
+                          <Button 
+                            variant="outline" 
+                            className="w-full"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/assessments/${assessment.id}`);
+                            }}
+                          >
+                            Start Assessment
+                          </Button>
+                        </CardFooter>
+                      </Card>
+                    ))}
               </div>
             )}
           </>
