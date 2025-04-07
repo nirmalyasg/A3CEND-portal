@@ -163,6 +163,7 @@ const getNavigationConfig = (user: any): NavSection[] => {
     ]
   };
 
+  // Import the dynamic coaching sidebar items function
   // Coaching section for all users with different options based on role
   const coachingSection: NavSection = {
     id: "coaching",
@@ -173,9 +174,8 @@ const getNavigationConfig = (user: any): NavSection[] => {
       { to: "/coaching/sessions", label: "My Coaching Sessions", icon: Calendar },
       { to: "/coaching/notes-and-actions", label: "Notes & Actions", icon: CheckSquare },
       { to: "/coaching", label: "Find Coaches", icon: Users2 },
-      // Coach-specific items that should appear in the coaching section's sidebar (not just top menu)
+      // Coach-specific items
       { to: "/coach-dashboard?tab=learners", label: "My Coachees", icon: Users, coach: true },
-      // Items only visible for coaches but not in the main navigation (moved to Sessions section)
       { to: "/coach-dashboard?tab=dashboard", label: "Coach Dashboard", icon: Home, coach: true }
     ]
   };

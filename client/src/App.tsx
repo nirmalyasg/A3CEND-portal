@@ -37,7 +37,7 @@ import EditLearningPathPage from "@/pages/learning-paths/edit";
 import SkillsPage from "@/pages/skills-page";
 import AssessmentsPage from "@/pages/assessments-page";
 import WebinarsPage from "@/pages/webinars-page";
-import CoachingPage from "@/pages/coaching-page";
+import CoachingPage from "@/pages/coaching/index";
 import CoachingSessionsPage from "@/pages/coaching-sessions";
 import CoachingSessionPage from "@/pages/coaching-session";
 import NotesAndActionsPage from "@/pages/coaching/notes-and-actions";
