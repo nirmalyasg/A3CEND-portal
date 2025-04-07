@@ -79,8 +79,8 @@ const navItems: NavItemType[] = [
     href: "/user-profile",
   },
   {
-    title: "Development Plan",
-    icon: GraduationCap,
+    title: "My Development Plan",
+    icon: Target,
     href: "/development-plan",
   },
   {
