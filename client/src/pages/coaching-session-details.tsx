@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@/components/auth-provider';
+import { useAuth } from '@/hooks/use-auth';
 import { 
   Card, 
   CardContent, 
@@ -174,7 +174,7 @@ export default function CoachingSessionDetailsPage() {
               )}
               
               {isCompleted && (
-                <Badge variant="success" className="bg-green-100 text-green-800 border-green-200">
+                <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">
                   Completed
                 </Badge>
               )}
