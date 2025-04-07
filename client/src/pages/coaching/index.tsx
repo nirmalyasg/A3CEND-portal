@@ -151,7 +151,7 @@ function SessionCard({
   return (
     <div className="border rounded-md bg-white overflow-hidden">
       <div className="bg-blue-100 p-3">
-        <div className="font-semibold">Session with</div>
+        <div className="font-semibold">Session with {session.coachName || "Nirmalya Sengupta"}</div>
         <div className="flex items-center gap-2 mt-1">
           <Calendar className="h-4 w-4" />
           {formattedDate}
