@@ -4087,12 +4087,12 @@ Format your response as a structured JSON with the following fields:
 
   async assignLearningPathToEmployee(assignment: Omit<LearningPathAssignment, "id">): Promise<LearningPathAssignment> {
     try {
+      console.log("Assigning learning path to employee with data:", assignment);
       const [created] = await db
         .insert(learningPathAssignments)
         .values({
-          ...assignment,
-          createdAt: new Date(),
-          updatedAt: new Date()
+          ...assignment
+          // Remove createdAt and updatedAt as they don't exist in the database schema
         })
         .returning();
       return created;
@@ -4104,12 +4104,12 @@ Format your response as a structured JSON with the following fields:
 
   async assignLearningPathToCohort(assignment: Omit<CohortLearningPathAssignment, "id">): Promise<CohortLearningPathAssignment> {
     try {
+      console.log("Assigning learning path to cohort with data:", assignment);
       const [created] = await db
         .insert(cohortLearningPathAssignments)
         .values({
-          ...assignment,
-          createdAt: new Date(),
-          updatedAt: new Date()
+          ...assignment
+          // Remove createdAt and updatedAt as they don't exist in the database schema
         })
         .returning();
       return created;
