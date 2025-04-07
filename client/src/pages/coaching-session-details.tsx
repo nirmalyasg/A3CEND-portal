@@ -1,10 +1,7 @@
-import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { format, isPast } from "date-fns";
-import { useAuth } from "@/hooks/use-auth";
-import { useToast } from "@/hooks/use-toast";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import React, { useState } from 'react';
+import { useParams, Link, useLocation } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/components/auth-provider';
 import { 
   Card, 
   CardContent, 
@@ -12,328 +9,346 @@ import {
   CardFooter, 
   CardHeader, 
   CardTitle 
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { 
-  ArrowLeft, 
-  Clock, 
-  Calendar, 
-  Video, 
-  FileEdit, 
-  CheckSquare,
-  User,
-  MapPin
-} from "lucide-react";
-import SessionNotesList from "@/components/SessionNotesList";
-import SessionNotesForm from "@/components/SessionNotesForm";
-import StructuredSessionNotesList from "@/components/StructuredSessionNotesList";
-import StructuredSessionNotesForm from "@/components/StructuredSessionNotesForm";
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  Video,
+  ChevronLeft,
+  Loader2,
+  AlertTriangle,
+  User
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { format, isAfter, isPast } from 'date-fns';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
+import DashboardLayout from '@/components/layout/dashboard-layout';
+import SessionNotesList from '@/components/SessionNotesList';
+import SessionNotesForm from '@/components/SessionNotesForm';
+
+// Coaching session interface
+interface CoachingSession {
+  id: number;
+  coachId: number;
+  userId: number;
+  status: string;
+  scheduledAt: string;
+  duration: number;
+  meetingType: string;
+  meetingUrl: string | null;
+  meetingNeedsUpdate: boolean;
+  notes: string | null;
+  topic: string | null;
+  createdAt: string;
+  updatedAt: string;
+  coach?: {
+    id: number;
+    name: string;
+    profileImage?: string;
+    expertiseAreas?: string[];
+  };
+  learner?: {
+    id: number;
+    displayName: string;
+    profileImage?: string;
+  };
+}
 
 export default function CoachingSessionDetailsPage() {
-  const { sessionId } = useParams<{ sessionId: string }>();
+  const { id } = useParams();
+  const sessionId = parseInt(id as string);
   const { user } = useAuth();
-  const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("info");
+  const [, navigate] = useLocation();
+  const [activeTab, setActiveTab] = useState("overview");
   
   // Fetch session details
-  const { data: sessionResponse, isLoading } = useQuery<{
-    success: boolean;
-    data: {
-      id: number;
-      coachId: number;
-      userId: number;
-      scheduledAt: string;
-      duration: number;
-      status: string;
-      notes: string;
-      topic: string;
-      meetingType: string;
-      meetingUrl: string;
-      coach?: {
-        id: number;
-        name: string;
-        email: string;
-        specialty: string;
-        profileImage?: string;
-      };
-      user?: {
-        id: number;
-        displayName: string;
-        email: string;
-      };
-    };
-  }>({
+  const { 
+    data: session, 
+    isLoading, 
+    isError 
+  } = useQuery<{ success: boolean, data: CoachingSession }>({
     queryKey: [`/api/coaching-sessions/${sessionId}`],
-    enabled: !!sessionId,
   });
   
-  const session = sessionResponse?.data || null;
+  // Helper function to check if the meeting link should be active
+  const isMeetingLinkActive = (scheduledDateTime: string, duration: number) => {
+    const now = new Date();
+    const sessionDate = new Date(scheduledDateTime);
+    
+    // Allow access 10 minutes before the session
+    const sessionStartWindow = new Date(sessionDate);
+    sessionStartWindow.setMinutes(sessionStartWindow.getMinutes() - 10);
+    
+    // End access 30 minutes after the session ends
+    const sessionEndWindow = new Date(sessionDate);
+    sessionEndWindow.setMinutes(sessionEndWindow.getMinutes() + duration + 30);
+    
+    return isAfter(now, sessionStartWindow) && !isAfter(now, sessionEndWindow);
+  };
   
-  // Check if the session date has passed
-  const isMeetingExpired = session ? isPast(new Date(session.scheduledAt)) : false;
-  
-  // Handle loading state
   if (isLoading) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <DashboardLayout>
         <div className="container py-6">
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+          <div className="flex justify-center items-center min-h-[400px]">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         </div>
       </DashboardLayout>
     );
   }
   
-  // Handle case when session is not found
-  if (!session) {
+  if (isError || !session || !session.data) {
     return (
-      <DashboardLayout initialActiveSection="coaching">
+      <DashboardLayout>
         <div className="container py-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Session not found</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>The coaching session you're looking for doesn't exist or you don't have permission to view it.</p>
-              <Button asChild className="mt-4">
-                <Link to="/coaching/sessions">
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  Return to Sessions
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="flex flex-col items-center justify-center min-h-[400px] text-center max-w-md mx-auto">
+            <AlertTriangle className="h-12 w-12 text-red-500 mb-4" />
+            <h2 className="text-2xl font-bold mb-2">Session Not Found</h2>
+            <p className="text-muted-foreground mb-6">
+              The coaching session you're looking for doesn't exist or you don't have permission to view it.
+            </p>
+            <Button asChild>
+              <Link to="/coaching-sessions">
+                <ChevronLeft className="h-4 w-4 mr-2" />
+                Back to Sessions
+              </Link>
+            </Button>
+          </div>
         </div>
       </DashboardLayout>
     );
   }
   
+  const sessionData = session.data;
+  const isSessionOwner = user?.id === sessionData.userId;
+  const isCoach = user?.id === sessionData.coachId;
+  const sessionDate = new Date(sessionData.scheduledAt);
+  const isPastSession = isPast(new Date(sessionDate.getTime() + sessionData.duration * 60000));
+  const isCancelled = sessionData.status === 'cancelled';
+  const isScheduled = sessionData.status === 'scheduled';
+  const isCompleted = sessionData.status === 'completed';
+  
+  // Determine meeting link validity
+  const meetingLinkActive = sessionData.meetingUrl && 
+    isScheduled && 
+    isMeetingLinkActive(sessionData.scheduledAt, sessionData.duration);
+  
   return (
-    <DashboardLayout initialActiveSection="coaching">
+    <DashboardLayout>
       <div className="container py-6">
-        {/* Back button and header */}
         <div className="mb-6">
-          <Button asChild variant="ghost" size="sm" className="mb-2">
-            <Link to="/coaching/sessions">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Sessions
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            asChild 
+            className="mb-4"
+          >
+            <Link to="/coaching-sessions">
+              <ChevronLeft className="h-4 w-4 mr-1" />
+              Back to All Sessions
             </Link>
           </Button>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+          
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold">{session.topic || 'Coaching Session'}</h1>
-              <div className="flex flex-wrap gap-2 mt-2">
-                <div className="flex items-center text-muted-foreground">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  {format(new Date(session.scheduledAt), "EEEE, MMMM d, yyyy")}
-                </div>
-                <div className="flex items-center text-muted-foreground">
-                  <Clock className="h-4 w-4 mr-2" />
-                  {format(new Date(session.scheduledAt), "h:mm a")} ({session.duration} minutes)
-                </div>
-              </div>
+              <h1 className="text-3xl font-bold tracking-tight">
+                {sessionData.topic || 'Coaching Session'}
+              </h1>
+              <p className="text-muted-foreground">
+                {isCoach ? 'Session with your learner' : 'Session with your coach'}
+              </p>
             </div>
-            <div className="mt-4 md:mt-0">
-              <Badge 
-                className={
-                  session.status === 'scheduled' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100' :
-                  session.status === 'completed' ? 'bg-green-100 text-green-800 hover:bg-green-100' :
-                  session.status === 'cancelled' ? 'bg-red-100 text-red-800 hover:bg-red-100' :
-                  'bg-amber-100 text-amber-800 hover:bg-amber-100'
-                }
-              >
-                {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
-              </Badge>
+            
+            <div className="flex items-center gap-2">
+              {isCancelled && (
+                <Badge variant="destructive">Cancelled</Badge>
+              )}
+              
+              {isPastSession && !isCancelled && !isCompleted && (
+                <Badge variant="outline">Past Session</Badge>
+              )}
+              
+              {isCompleted && (
+                <Badge variant="success" className="bg-green-100 text-green-800 border-green-200">
+                  Completed
+                </Badge>
+              )}
+              
+              {!isPastSession && !isCancelled && (
+                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                  Upcoming
+                </Badge>
+              )}
+              
+              {sessionData.meetingUrl && meetingLinkActive && (
+                <Button asChild size="sm">
+                  <a href={sessionData.meetingUrl} target="_blank" rel="noopener noreferrer">
+                    <Video className="h-4 w-4 mr-1" />
+                    Join Meeting
+                  </a>
+                </Button>
+              )}
+              
+              {sessionData.meetingUrl && !meetingLinkActive && isPastSession && (
+                <Button disabled size="sm" variant="outline">
+                  <Video className="h-4 w-4 mr-1" />
+                  Meeting Expired
+                </Button>
+              )}
             </div>
           </div>
         </div>
         
-        {/* Main content area with tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="info">Information</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
-            <TabsTrigger value="actions">Action Items</TabsTrigger>
-          </TabsList>
-          
-          {/* Information tab */}
-          <TabsContent value="info">
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* Session details card */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Session Details</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <h3 className="font-medium">Topic</h3>
-                    <p>{session.topic || 'Not specified'}</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Left column - Session details */}
+          <div className="md:col-span-1 space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Session Details</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="font-medium">Date & Time</p>
+                    <p className="text-muted-foreground">
+                      {format(sessionDate, "EEEE, MMMM d, yyyy")}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {format(sessionDate, "h:mm a")} - {format(new Date(sessionDate.getTime() + sessionData.duration * 60000), "h:mm a")}
+                    </p>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <h3 className="font-medium">Type</h3>
-                    <p>{session.meetingType.charAt(0).toUpperCase() + session.meetingType.slice(1)} Meeting</p>
+                </div>
+                
+                <div className="flex items-start gap-3">
+                  <Clock className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="font-medium">Duration</p>
+                    <p className="text-muted-foreground">{sessionData.duration} minutes</p>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <h3 className="font-medium">Status</h3>
-                    <Badge 
-                      className={
-                        session.status === 'scheduled' ? 'bg-blue-100 text-blue-800 hover:bg-blue-100' :
-                        session.status === 'completed' ? 'bg-green-100 text-green-800 hover:bg-green-100' :
-                        session.status === 'cancelled' ? 'bg-red-100 text-red-800 hover:bg-red-100' :
-                        'bg-amber-100 text-amber-800 hover:bg-amber-100'
-                      }
-                    >
-                      {session.status.charAt(0).toUpperCase() + session.status.slice(1)}
-                    </Badge>
+                </div>
+                
+                <div className="flex items-start gap-3">
+                  <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="font-medium">Meeting Type</p>
+                    <p className="text-muted-foreground capitalize">{sessionData.meetingType || 'Virtual'}</p>
                   </div>
-                  
-                  {session.notes && (
-                    <div className="space-y-2">
-                      <h3 className="font-medium">Notes</h3>
-                      <p className="text-muted-foreground">{session.notes}</p>
+                </div>
+                
+                {sessionData.meetingUrl && (
+                  <div className="flex items-start gap-3">
+                    <Video className="h-5 w-5 text-muted-foreground mt-0.5" />
+                    <div>
+                      <p className="font-medium">Meeting Link</p>
+                      {meetingLinkActive ? (
+                        <a 
+                          href={sessionData.meetingUrl} 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="text-blue-600 hover:text-blue-800 hover:underline"
+                        >
+                          Join Meeting
+                        </a>
+                      ) : (
+                        isPastSession ? (
+                          <p className="text-muted-foreground">Meeting link expired</p>
+                        ) : (
+                          <p className="text-muted-foreground">Available 10 minutes before session</p>
+                        )
+                      )}
                     </div>
-                  )}
-                </CardContent>
-                <CardFooter>
-                  {session.meetingUrl && !isMeetingExpired ? (
-                    <Button asChild className="w-full">
-                      <Link to={`/coaching/sessions/${sessionId}/meeting`}>
-                        <Video className="mr-2 h-4 w-4" />
-                        Join Meeting
-                      </Link>
-                    </Button>
-                  ) : isMeetingExpired ? (
-                    <Button variant="outline" disabled className="w-full">
-                      <Clock className="mr-2 h-4 w-4" />
-                      Meeting Expired
-                    </Button>
-                  ) : (
-                    <Button variant="outline" disabled className="w-full">
-                      No Meeting Link Available
-                    </Button>
-                  )}
-                </CardFooter>
-              </Card>
-              
-              {/* Participant details card */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Participants</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {/* Coach information */}
-                  {session.coach && (
-                    <div className="flex items-start gap-4">
-                      <Avatar className="h-12 w-12">
-                        <AvatarImage src={session.coach.profileImage} alt={session.coach.name} />
-                        <AvatarFallback>
-                          {session.coach.name.split(' ').map(n => n[0]).join('')}
-                        </AvatarFallback>
-                      </Avatar>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>{isCoach ? 'Learner' : 'Coach'}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16">
+                    <AvatarImage src={isCoach ? sessionData.learner?.profileImage : sessionData.coach?.profileImage} />
+                    <AvatarFallback>
+                      <User className="h-8 w-8" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium text-lg">
+                      {isCoach ? sessionData.learner?.displayName : sessionData.coach?.name}
+                    </p>
+                    {!isCoach && sessionData.coach?.expertiseAreas && (
+                      <p className="text-muted-foreground">
+                        {sessionData.coach.expertiseAreas.join(', ')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+          
+          {/* Right column - Content tabs */}
+          <div className="md:col-span-2 space-y-6">
+            <Card>
+              <CardHeader className="pb-2">
+                <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab}>
+                  <TabsList className="grid grid-cols-2">
+                    <TabsTrigger value="overview">Overview</TabsTrigger>
+                    <TabsTrigger value="notes">Notes & Actions</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </CardHeader>
+              <CardContent className="pt-4">
+                <TabsContent value="overview" className="mt-0">
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="font-medium text-lg mb-2">Session Topic</h3>
+                      <p>{sessionData.topic || 'No specific topic set for this session.'}</p>
+                    </div>
+                    
+                    {sessionData.notes && (
                       <div>
-                        <h3 className="font-medium flex items-center">
-                          <User className="h-4 w-4 mr-2 text-primary" />
-                          Coach
-                        </h3>
-                        <p className="text-lg font-medium">{session.coach.name}</p>
-                        <p className="text-sm text-muted-foreground">{session.coach.email}</p>
-                        {session.coach.specialty && (
-                          <p className="text-sm">Specialty: {session.coach.specialty}</p>
-                        )}
+                        <h3 className="font-medium text-lg mb-2">Pre-Session Notes</h3>
+                        <p className="whitespace-pre-wrap">{sessionData.notes}</p>
                       </div>
-                    </div>
-                  )}
-                  
-                  {/* User/Learner information */}
-                  {session.user && (
-                    <div className="flex items-start gap-4">
-                      <Avatar className="h-12 w-12">
-                        <AvatarFallback>
-                          {session.user.displayName.split(' ').map(n => n[0]).join('')}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <h3 className="font-medium flex items-center">
-                          <User className="h-4 w-4 mr-2 text-primary" />
-                          Learner
-                        </h3>
-                        <p className="text-lg font-medium">{session.user.displayName}</p>
-                        <p className="text-sm text-muted-foreground">{session.user.email}</p>
+                    )}
+                    
+                    {!sessionData.notes && (
+                      <div className="text-muted-foreground italic">
+                        No additional notes were provided for this session.
                       </div>
+                    )}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="notes" className="mt-0">
+                  <div className="space-y-6">
+                    {/* Only show form if session is not cancelled and user is authorized */}
+                    {!isCancelled && (isCoach || isSessionOwner) && (
+                      <div className="mb-8">
+                        <h3 className="font-medium text-lg mb-4">Add Note</h3>
+                        <SessionNotesForm sessionId={sessionId} />
+                      </div>
+                    )}
+                    
+                    <div>
+                      <h3 className="font-medium text-lg mb-4">Session Notes</h3>
+                      <SessionNotesList sessionId={sessionId} />
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-          
-          {/* Notes tab */}
-          <TabsContent value="notes">
-            <div className="grid gap-6 md:grid-cols-3">
-              <div className="md:col-span-2">
-                <SessionNotesList sessionId={parseInt(sessionId as string)} />
-                <StructuredSessionNotesList sessionId={parseInt(sessionId as string)} />
-              </div>
-              <div>
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Add Notes</CardTitle>
-                    <CardDescription>
-                      Take notes for this coaching session
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <SessionNotesForm sessionId={parseInt(sessionId as string)} />
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          </TabsContent>
-          
-          {/* Action Items tab */}
-          <TabsContent value="actions">
-            <div className="grid gap-6 md:grid-cols-3">
-              <div className="md:col-span-2">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Action Items</CardTitle>
-                    <CardDescription>
-                      Track progress on action items from this coaching session
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <SessionNotesList 
-                      sessionId={parseInt(sessionId as string)}
-                      filterNoteType="action_item"
-                    />
-                  </CardContent>
-                </Card>
-              </div>
-              <div>
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Add Action Item</CardTitle>
-                    <CardDescription>
-                      Create a new action item for this session
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <StructuredSessionNotesForm 
-                      sessionId={parseInt(sessionId as string)}
-                      defaultNoteType="action_item"
-                    />
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          </TabsContent>
-        </Tabs>
+                  </div>
+                </TabsContent>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );

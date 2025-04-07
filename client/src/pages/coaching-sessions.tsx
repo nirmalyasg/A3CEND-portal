@@ -379,7 +379,7 @@ function SessionCard({ session, onEditSession }: {
             asChild 
             className="h-8 px-3 py-1 text-xs"
           >
-            <Link to={`/coaching/sessions/${session.id}`}>
+            <Link to={`/coaching-session-details/${session.id}`}>
               <span className="flex items-center gap-1">
                 <Eye className="h-3.5 w-3.5" />
                 View Details
@@ -393,12 +393,21 @@ function SessionCard({ session, onEditSession }: {
               asChild 
               className="h-8 px-3 py-1 text-xs bg-primary hover:bg-primary/90"
             >
-              <Link to={`/coaching/sessions/${session.id}`}>
-                <span className="flex items-center gap-1">
-                  <Video className="h-3.5 w-3.5" />
-                  Join Session
-                </span>
-              </Link>
+              {session.meetingUrl ? (
+                <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer">
+                  <span className="flex items-center gap-1">
+                    <Video className="h-3.5 w-3.5" />
+                    Join Meeting
+                  </span>
+                </a>
+              ) : (
+                <Link to={`/coaching-session-details/${session.id}`}>
+                  <span className="flex items-center gap-1">
+                    <Video className="h-3.5 w-3.5" />
+                    View Session
+                  </span>
+                </Link>
+              )}
             </Button>
           )}
         </div>

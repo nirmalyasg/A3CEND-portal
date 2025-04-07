@@ -216,7 +216,7 @@ function SessionCard({
             variant="secondary"
             size="sm"
             className="flex-1"
-            onClick={() => navigate(`/coaching/sessions/${session.id}`)}
+            onClick={() => navigate(`/coaching-session-details/${session.id}`)}
           >
             <Eye className="mr-2 h-4 w-4" />
             View Details
