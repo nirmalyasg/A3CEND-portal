@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { eq } from "drizzle-orm";
-import { LearningPath, hrmsProfiles, employeeCohorts } from "@shared/schema";
+import { LearningPath, hrmsProfiles, employeeCohorts, learningPaths } from "@shared/schema";
 import { db } from "../db";
 
 const router = Router();
