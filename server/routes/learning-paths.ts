@@ -205,9 +205,10 @@ router.post("/:id/assign", async (req, res) => {
     }
 
     const pathId = parseInt(req.params.id);
+    console.log("Full request body:", JSON.stringify(req.body));
     const { assignType, assigneeId, dueDate } = req.body;
     
-    console.log(`Assigning learning path ${pathId} to ${assignType} ${assigneeId}`);
+    console.log(`Assigning learning path ${pathId} to ${assignType} ${assigneeId}, dueDate: ${dueDate}`);
     
     // Ensure the learning path exists
     const existingPath = await storage.getLearningPath(pathId);
@@ -218,6 +219,7 @@ router.post("/:id/assign", async (req, res) => {
     let assignment;
     
     if (assignType === "employee") {
+      console.log(`Looking up employee with id: ${assigneeId}`);
       // Get employee record to verify it exists
       const employee = await db
         .select()
@@ -225,7 +227,10 @@ router.post("/:id/assign", async (req, res) => {
         .where(eq(hrmsProfiles.id, assigneeId))
         .limit(1);
       
+      console.log(`Employee lookup result:`, employee);
+      
       if (!employee || employee.length === 0) {
+        console.log(`Employee with id ${assigneeId} not found`);
         return res.status(404).json({ message: "Employee not found" });
       }
       
@@ -241,6 +246,7 @@ router.post("/:id/assign", async (req, res) => {
       
       console.log(`Learning path assigned to employee ${employee[0].employeeId}:`, assignment);
     } else if (assignType === "cohort") {
+      console.log(`Looking up cohort with id: ${assigneeId}`);
       // Get cohort record to verify it exists
       const cohort = await db
         .select()
@@ -248,7 +254,10 @@ router.post("/:id/assign", async (req, res) => {
         .where(eq(employeeCohorts.id, assigneeId))
         .limit(1);
       
+      console.log(`Cohort lookup result:`, cohort);
+      
       if (!cohort || cohort.length === 0) {
+        console.log(`Cohort with id ${assigneeId} not found`);
         return res.status(404).json({ message: "Cohort not found" });
       }
       

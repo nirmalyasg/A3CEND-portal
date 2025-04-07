@@ -7,7 +7,7 @@ import { users, User, courses, Course, learningPaths, LearningPath, skills, Skil
   Assessment, webinars, Webinar, coachingTopics, CoachingTopic, coachTopics, CoachTopic, 
   coachCohorts, CoachCohort, cohortCoaches, CohortCoach, hrmsProfiles, HrmsProfile, 
   tmsProfiles, TmsProfile, employeeCohorts, learningPathAssignments, 
-  cohortLearningPathAssignments, LearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument,
+  cohortLearningPathAssignments, LearningPathAssignment, CohortLearningPathAssignment, courseContent, CourseContent, userDocuments, UserDocument,
   assessmentAssignments, AssessmentAssignment, assessmentRespondents, AssessmentRespondent,
   assessmentResponses, AssessmentResponse, assessmentReports, AssessmentReport,
   courseEnrollments, webinarEnrollments, coachLearnerAssignments, CoachLearnerAssignment,
