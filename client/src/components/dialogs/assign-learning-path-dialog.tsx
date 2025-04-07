@@ -60,10 +60,15 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
       // Log the request details for debugging
       console.log(`Sending assignment request for path ${pathId}, type ${assignType}, id ${selectedId}`);
       
+      // Ensure we have a valid ID
+      if (!pathId || isNaN(Number(pathId))) {
+        throw new Error(`Invalid learning path ID: ${pathId}`);
+      }
+      
       const response = await apiRequest("/api/learning-paths/assign", {
         method: 'POST',
         data: {
-          pathId,
+          pathId: Number(pathId), // Ensure we send a numeric ID
           assignType,
           assigneeId: parseInt(selectedId),
           dueDate: dueDate ? new Date(dueDate).toISOString() : undefined

@@ -313,17 +313,35 @@ router.post("/assign", async (req: Request, res: Response) => {
 
     const { pathId, assignType, assigneeId, dueDate } = req.body;
     
-    // Convert IDs to the right format
+    // Convert IDs to the right format and ensure they're valid numbers
     const learningPathId = typeof pathId === 'string' ? parseInt(pathId, 10) : pathId;
     const assigneeIdValue = typeof assigneeId === 'string' ? parseInt(assigneeId, 10) : assigneeId;
     
-    console.log(`Assigning learning path ${learningPathId} to ${assignType} ${assigneeIdValue}, dueDate: ${dueDate}`);
+    console.log(`Assigning learning path with ID ${learningPathId} (type: ${typeof learningPathId}) to ${assignType} ${assigneeIdValue}, dueDate: ${dueDate}`);
     
-    // Ensure the learning path exists
-    const existingPath = await storage.getLearningPath(learningPathId);
-    if (!existingPath) {
+    // Verify we have a valid numeric ID
+    if (isNaN(learningPathId) || learningPathId <= 0) {
+      console.error(`Invalid learning path ID: ${pathId}, converted to ${learningPathId}`);
+      return res.status(400).json({ message: `Invalid learning path ID: ${pathId}` });
+    }
+    
+    console.log(`Looking up learning path with ID: ${learningPathId}`);
+    
+    // Ensure the learning path exists by querying database directly for more reliable results
+    const existingPaths = await db
+      .select()
+      .from(learningPaths)
+      .where(eq(learningPaths.id, learningPathId));
+      
+    console.log(`Found ${existingPaths.length} learning paths with ID ${learningPathId}`);
+      
+    if (!existingPaths || existingPaths.length === 0) {
+      console.error(`Learning path with ID ${learningPathId} not found in database`);
       return res.status(404).json({ message: "Learning path not found" });
     }
+    
+    // Use the found learning path
+    const existingPath = existingPaths[0];
 
     let assignment;
     
