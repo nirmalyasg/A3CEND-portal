@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { eq } from "drizzle-orm";
-import { LearningPath } from "@shared/schema";
+import { LearningPath, hrmsProfiles, employeeCohorts } from "@shared/schema";
+import { db } from "../db";
 
 const router = Router();
 
@@ -191,6 +192,83 @@ router.patch("/:id", async (req, res) => {
     console.error("Error updating learning path:", error);
     return res.status(500).json({
       message: "Failed to update learning path",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Assign learning path to employee or cohort (admin only)
+router.post("/:id/assign", async (req, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+
+    const pathId = parseInt(req.params.id);
+    const { assignType, assigneeId, dueDate } = req.body;
+    
+    console.log(`Assigning learning path ${pathId} to ${assignType} ${assigneeId}`);
+    
+    // Ensure the learning path exists
+    const existingPath = await storage.getLearningPath(pathId);
+    if (!existingPath) {
+      return res.status(404).json({ message: "Learning path not found" });
+    }
+
+    let assignment;
+    
+    if (assignType === "employee") {
+      // Get employee record to verify it exists
+      const employee = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.id, assigneeId))
+        .limit(1);
+      
+      if (!employee || employee.length === 0) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+      
+      assignment = await storage.assignLearningPathToEmployee({
+        learningPathId: pathId,
+        employeeId: employee[0].employeeId,
+        assignedAt: new Date(),
+        dueDate: dueDate ? new Date(dueDate) : null,
+        status: "in_progress",
+        progress: 0,
+        completedAt: null
+      });
+      
+      console.log(`Learning path assigned to employee ${employee[0].employeeId}:`, assignment);
+    } else if (assignType === "cohort") {
+      // Get cohort record to verify it exists
+      const cohort = await db
+        .select()
+        .from(employeeCohorts)
+        .where(eq(employeeCohorts.id, assigneeId))
+        .limit(1);
+      
+      if (!cohort || cohort.length === 0) {
+        return res.status(404).json({ message: "Cohort not found" });
+      }
+      
+      assignment = await storage.assignLearningPathToCohort({
+        learningPathId: pathId,
+        cohortId: assigneeId,
+        assignedAt: new Date(),
+        dueDate: dueDate ? new Date(dueDate) : null,
+      });
+      
+      console.log(`Learning path assigned to cohort ${assigneeId}:`, assignment);
+    } else {
+      return res.status(400).json({ message: "Invalid assignment type. Must be 'employee' or 'cohort'" });
+    }
+    
+    return res.status(201).json({ success: true, assignment });
+  } catch (error) {
+    console.error("Error assigning learning path:", error);
+    return res.status(500).json({
+      message: "Failed to assign learning path",
       error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
