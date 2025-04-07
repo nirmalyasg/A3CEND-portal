@@ -124,7 +124,7 @@ function AppRoutes() {
       <Route path="/coaching" element={<ProtectedRoute><CoachingPage /></ProtectedRoute>} />
       <Route path="/coaching/profile/:id" element={<ProtectedRoute>{withRouteParams(CoachingProfilePage)()}</ProtectedRoute>} />
       <Route path="/coaching/sessions" element={<ProtectedRoute><CoachingSessionsPage /></ProtectedRoute>} />
-      <Route path="/coaching/sessions/:sessionId" element={<ProtectedRoute>{withRouteParams(CoachingSessionDetailsPage)()}</ProtectedRoute>} />
+      <Route path="/coaching-sessions/:id" element={<ProtectedRoute>{withRouteParams(CoachingSessionDetailsPage)()}</ProtectedRoute>} />
       <Route path="/coaching/sessions/:sessionId/meeting" element={<ProtectedRoute>{withRouteParams(CoachingSessionPage)()}</ProtectedRoute>} />
       <Route path="/coaching/notes-and-actions" element={<ProtectedRoute><NotesAndActionsPage /></ProtectedRoute>} />
       <Route path="/coaching/actions/:id" element={<ProtectedRoute>{withRouteParams(ActionDetailsPage)()}</ProtectedRoute>} />

@@ -1,51 +1,25 @@
-import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { TabsList, TabsTrigger, Tabs, TabsContent } from "@/components/ui/tabs";
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { 
+  Card, 
+  CardContent,
+  CardFooter
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   Search, 
-  Loader2, 
-  FileText, 
-  Link as LinkIcon, 
+  BookOpen, 
   Video, 
-  Image, 
-  File, 
-  Check, 
-  Table, 
-  FileCode, 
-  FileX 
-} from "lucide-react";
-
-interface CourseContent {
-  id: number;
-  courseId: number;
-  title: string;
-  description?: string;
-  contentType: string;
-  category: string;
-  url?: string;
-  fileKey?: string;
-  summary?: string;
-  status?: string;
-  isRequired: boolean;
-  metadata?: {
-    fileSize?: number;
-    mimeType?: string;
-    fileName?: string;
-  };
-}
-
-interface Course {
-  id: number;
-  title: string;
-  description: string;
-  content?: CourseContent[];
-}
+  FileText, 
+  ExternalLink,
+  Loader2 
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface CourseBrowserProps {
   onSelectResource: (resource: {
@@ -54,236 +28,213 @@ interface CourseBrowserProps {
     url: string;
     courseId: number;
     courseName: string;
+    type?: string;
   }) => void;
-  buttonLabel?: string;
 }
 
-export default function CourseBrowser({ onSelectResource, buttonLabel = "Browse Content" }: CourseBrowserProps) {
-  const [open, setOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedTab, setSelectedTab] = useState<string>("all");
-  const [selectedCourse, setSelectedCourse] = useState<number | null>(null);
+export default function CourseBrowser({ onSelectResource }: CourseBrowserProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTab, setSelectedTab] = useState('courses');
   
-  // Fetch all courses - always fetch to ensure data is available when dialog opens
-  // For coaches, this API will return all courses as implemented in the backend
-  const { data: coursesData, isLoading: loadingCourses } = useQuery<{ success: boolean, data: Course[] }>({
+  // Fetch courses
+  const { data: courses, isLoading: coursesLoading } = useQuery({
     queryKey: ['/api/courses'],
+    queryFn: async () => {
+      const response = await fetch('/api/courses');
+      if (!response.ok) {
+        throw new Error('Failed to fetch courses');
+      }
+      return response.json();
+    },
   });
   
-  // Fetch content for a selected course - fetch as soon as a course is selected
-  const { data: courseContentData, isLoading: loadingCourseContent } = useQuery<CourseContent[] | { success: boolean, data: CourseContent[] }>({
-    queryKey: [`/api/courses/${selectedCourse}/content`],
-    enabled: !!selectedCourse, // Fetch whenever a course is selected, regardless of dialog state
+  // Fetch course content when a course is selected
+  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
+  const { data: courseContent, isLoading: contentLoading } = useQuery({
+    queryKey: ['/api/courses', selectedCourseId, 'content'],
+    queryFn: async () => {
+      if (!selectedCourseId) return null;
+      const response = await fetch(`/api/courses/${selectedCourseId}/content`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch course content');
+      }
+      return response.json();
+    },
+    enabled: !!selectedCourseId,
   });
-  
-  const courses = coursesData?.data || [];
-  
-  // Handle both response formats (array or {success, data})
-  const courseContent = Array.isArray(courseContentData) 
-    ? courseContentData 
-    : (courseContentData?.data || []);
   
   // Filter courses based on search query
-  const filteredCourses = courses.filter(course => 
+  const filteredCourses = courses?.data?.filter((course: any) => 
     course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     course.description.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  ) || [];
   
-  // Filter course content based on search query
-  const filteredContent = courseContent.filter(content => 
+  // Filter content based on search query
+  const filteredContent = courseContent?.data?.filter((content: any) => 
     content.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (content.description?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false)
-  );
+    (content.description && content.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  ) || [];
   
-  // Helper function to get file icon based on mime type
-  const getFileIcon = (content: CourseContent) => {
-    const mimeType = content.metadata?.mimeType?.toLowerCase() || '';
-    
-    if (mimeType.includes('pdf')) {
-      return <FileText className="h-5 w-5 text-red-500" />;
-    } else if (mimeType.includes('video')) {
-      return <Video className="h-5 w-5 text-blue-500" />;
-    } else if (mimeType.includes('image')) {
-      return <Image className="h-5 w-5 text-green-500" />;
-    } else if (mimeType.includes('word') || mimeType.includes('office')) {
-      return <FileText className="h-5 w-5 text-blue-700" />;
-    } else if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) {
-      return <Table className="h-5 w-5 text-green-700" />;
-    } else if (mimeType.includes('audio')) {
-      return <FileX className="h-5 w-5 text-purple-500" />;
-    } else if (mimeType.includes('code') || mimeType.includes('json') || mimeType.includes('xml')) {
-      return <FileCode className="h-5 w-5 text-yellow-600" />;
-    }
-    
-    return <File className="h-5 w-5 text-slate-500" />;
+  // Content type icons
+  const contentTypeIcons: Record<string, React.ReactNode> = {
+    'document': <FileText className="h-4 w-4" />,
+    'video': <Video className="h-4 w-4" />,
+    'article': <BookOpen className="h-4 w-4" />,
+    'link': <ExternalLink className="h-4 w-4" />,
   };
   
-  // Handle resource selection
-  const handleSelectResource = (content: CourseContent) => {
-    const course = courses.find(c => c.id === content.courseId);
-    if (!course) return;
-    
-    // Determine the URL to use
-    const resourceUrl = content.url || 
-      (content.fileKey ? `/api/content/${content.id}/download` : undefined);
-    
-    if (!resourceUrl) {
-      console.error("No URL available for this resource");
-      return;
-    }
-    
+  // Function to handle course selection
+  const handleCourseSelect = (courseId: number) => {
+    setSelectedCourseId(courseId);
+    setSelectedTab('content');
+  };
+  
+  // Function to handle resource selection
+  const handleResourceSelect = (content: any, courseName: string) => {
     onSelectResource({
       id: content.id,
       title: content.title,
-      url: resourceUrl,
+      url: content.url,
       courseId: content.courseId,
-      courseName: course.title
+      courseName: courseName,
+      type: content.contentType
     });
-    
-    setOpen(false);
   };
   
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="flex items-center" type="button">
-          <FileText className="mr-1 h-4 w-4" />
-          {buttonLabel}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Browse Course Resources</DialogTitle>
-        </DialogHeader>
+    <div className="space-y-4">
+      <div className="relative">
+        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input 
+          placeholder="Search courses and content..." 
+          className="pl-8"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+      </div>
+      
+      <Tabs defaultValue="courses" value={selectedTab} onValueChange={setSelectedTab}>
+        <TabsList className="w-full">
+          <TabsTrigger value="courses" className="flex-1">Courses</TabsTrigger>
+          <TabsTrigger 
+            value="content" 
+            className="flex-1"
+            disabled={!selectedCourseId}
+          >
+            Course Content
+          </TabsTrigger>
+        </TabsList>
         
-        <div className="mb-4">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search courses or content..."
-              className="pl-8"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-        </div>
-        
-        <Tabs defaultValue="all" value={selectedTab} onValueChange={setSelectedTab} className="flex-1 flex flex-col">
-          <TabsList className="grid grid-cols-2">
-            <TabsTrigger value="all">All Courses</TabsTrigger>
-            <TabsTrigger value="content" disabled={!selectedCourse}>
-              {selectedCourse ? "Course Content" : "Select a Course"}
-            </TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="all" className="flex-1 overflow-hidden">
-            <ScrollArea className="h-[50vh]">
-              {loadingCourses ? (
-                <div className="flex justify-center items-center py-8">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : filteredCourses.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">No courses found</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-4 p-1">
-                  {filteredCourses.map(course => (
-                    <Card key={course.id} className={`cursor-pointer hover:border-primary ${selectedCourse === course.id ? 'border-primary border-2' : ''}`} onClick={() => {
-                      setSelectedCourse(course.id);
-                      setSelectedTab("content");
-                    }}>
-                      <CardHeader className="p-4 pb-2">
-                        <CardTitle className="text-base flex justify-between">
-                          {course.title}
-                          {selectedCourse === course.id && <Check className="h-5 w-5 text-primary" />}
-                        </CardTitle>
-                        <CardDescription className="text-xs line-clamp-2">
+        <TabsContent value="courses" className="space-y-4 mt-2">
+          {coursesLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary/70" />
+            </div>
+          ) : filteredCourses.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              {searchQuery ? 'No courses match your search' : 'No courses available'}
+            </div>
+          ) : (
+            <ScrollArea className="h-[300px] pr-4">
+              <div className="space-y-2">
+                {filteredCourses.map((course: any) => (
+                  <Card 
+                    key={course.id} 
+                    className={cn(
+                      "cursor-pointer hover:bg-accent transition-colors",
+                      selectedCourseId === course.id && "border-primary bg-primary/10"
+                    )}
+                    onClick={() => handleCourseSelect(course.id)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="space-y-1">
+                        <div className="font-medium">{course.title}</div>
+                        <div className="text-sm text-muted-foreground line-clamp-2">
                           {course.description}
-                        </CardDescription>
-                      </CardHeader>
-                      <CardFooter className="p-4 pt-2">
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
-                          className="w-full"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedCourse(course.id);
-                            setSelectedTab("content");
-                          }}
-                        >
-                          View Content
-                        </Button>
-                      </CardFooter>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </ScrollArea>
-          </TabsContent>
-          
-          <TabsContent value="content" className="flex-1 overflow-hidden">
-            <div className="mb-3 flex justify-between items-center">
-              <div>
-                {selectedCourse && (
-                  <span className="text-sm font-medium">
-                    Viewing: {courses.find(c => c.id === selectedCourse)?.title}
-                  </span>
-                )}
+                        </div>
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          <Badge variant="outline">{course.format}</Badge>
+                          <Badge variant="outline">{course.category}</Badge>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
+            </ScrollArea>
+          )}
+        </TabsContent>
+        
+        <TabsContent value="content" className="space-y-4 mt-2">
+          {!selectedCourseId ? (
+            <div className="text-center py-8 text-muted-foreground">
+              Select a course to browse content
+            </div>
+          ) : contentLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary/70" />
+            </div>
+          ) : filteredContent.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              {searchQuery ? 'No content matches your search' : 'No content available for this course'}
+            </div>
+          ) : (
+            <ScrollArea className="h-[300px] pr-4">
+              <div className="space-y-2">
+                {filteredContent.map((content: any) => {
+                  const course = filteredCourses.find((c: any) => c.id === content.courseId);
+                  const courseName = course?.title || 'Unknown Course';
+                  
+                  return (
+                    <Card 
+                      key={content.id} 
+                      className="cursor-pointer hover:bg-accent transition-colors"
+                      onClick={() => handleResourceSelect(content, courseName)}
+                    >
+                      <CardContent className="p-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="flex-shrink-0">
+                              {contentTypeIcons[content.contentType] || <FileText className="h-4 w-4" />}
+                            </span>
+                            <span className="font-medium">{content.title}</span>
+                          </div>
+                          {content.description && (
+                            <div className="text-sm text-muted-foreground line-clamp-2 pl-6">
+                              {content.description}
+                            </div>
+                          )}
+                          <div className="flex flex-wrap gap-1 mt-2 pl-6">
+                            <Badge variant="outline">{content.contentType}</Badge>
+                            <Badge variant="secondary" className="text-xs">
+                              {courseName}
+                            </Badge>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          )}
+          
+          {selectedCourseId && (
+            <div className="pt-2">
               <Button 
-                variant="ghost" 
+                variant="outline" 
                 size="sm" 
-                onClick={() => setSelectedTab("all")}
+                onClick={() => {
+                  setSelectedCourseId(null);
+                  setSelectedTab('courses');
+                }}
               >
                 Back to Courses
               </Button>
             </div>
-            
-            <ScrollArea className="h-[46vh]">
-              {loadingCourseContent ? (
-                <div className="flex justify-center items-center py-8">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : filteredContent.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">No content found in this course</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-4 p-1">
-                  {filteredContent.map(content => (
-                    <Card key={content.id} className="hover:bg-muted/20">
-                      <CardHeader className="p-4 pb-2">
-                        <div className="flex items-center gap-2">
-                          {getFileIcon(content)}
-                          <CardTitle className="text-sm">{content.title}</CardTitle>
-                        </div>
-                        {content.description && (
-                          <CardDescription className="text-xs">
-                            {content.description}
-                          </CardDescription>
-                        )}
-                      </CardHeader>
-                      <CardFooter className="p-4 pt-2">
-                        <Button 
-                          size="sm" 
-                          variant="default" 
-                          className="w-full"
-                          onClick={() => handleSelectResource(content)}
-                        >
-                          <LinkIcon className="mr-2 h-4 w-4" />
-                          Select Resource
-                        </Button>
-                      </CardFooter>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </ScrollArea>
-          </TabsContent>
-        </Tabs>
-      </DialogContent>
-    </Dialog>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

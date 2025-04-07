@@ -1,4 +1,6 @@
-// Export components for easier imports
+// UI Components
+export { default as CourseBrowser } from './CourseBrowser';
 export { default as SessionNotesList } from './SessionNotesList';
 export { default as SessionNotesForm } from './SessionNotesForm';
-export { default as CourseBrowser } from './CourseBrowser';
+
+// Add other component exports as needed
