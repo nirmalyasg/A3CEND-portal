@@ -330,6 +330,14 @@ export interface IStorage {
 
   // User Skills Management
   updateUserSkills(userId: number, skills: string[]): Promise<void>;
+  updateUserProfile(
+    userId: number, 
+    data: { 
+      phone?: string; 
+      skills?: string[]; 
+      careerAspirations?: string; 
+    }
+  ): Promise<{ success: boolean; message: string }>;
 
   // Course Chat History Management
   updateCourseChatHistory(courseId: number, chatHistory: { messages: { role: 'user' | 'assistant'; content: string; timestamp: string; }[] }): Promise<void>;
@@ -4708,6 +4716,98 @@ Format your response as a structured JSON with the following fields:
     } catch (error) {
       console.error("Error updating user skills:", error);
       throw error;
+    }
+  }
+
+  // Implement updateUserProfile
+  async updateUserProfile(
+    userId: number, 
+    data: { 
+      phone?: string; 
+      skills?: string[]; 
+      careerAspirations?: string; 
+    }
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      console.log("Updating user profile for userId:", userId, "with data:", data);
+      
+      // Get the user's HRMS profile
+      const [hrmsProfile] = await db
+        .select()
+        .from(hrmsProfiles)
+        .where(eq(hrmsProfiles.userId, userId));
+
+      if (!hrmsProfile) {
+        return { success: false, message: "HRMS profile not found" };
+      }
+
+      // Get TMS profile using employeeId from HRMS profile
+      const [tmsProfile] = await db
+        .select()
+        .from(tmsProfiles)
+        .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId));
+
+      // Update HRMS profile if needed
+      if (data.phone !== undefined) {
+        await db
+          .update(hrmsProfiles)
+          .set({
+            phone: data.phone,
+            updatedAt: new Date(),
+          })
+          .where(eq(hrmsProfiles.userId, userId));
+        console.log(`Updated phone for user ${userId} to ${data.phone}`);
+      }
+
+      // Update TMS profile if needed
+      if (tmsProfile) {
+        const tmsUpdateData: Partial<typeof tmsProfiles.$inferInsert> = {
+          updatedAt: new Date()
+        };
+
+        if (data.skills !== undefined) {
+          tmsUpdateData.skills = data.skills;
+        }
+
+        if (data.careerAspirations !== undefined) {
+          tmsUpdateData.careerAspirations = data.careerAspirations;
+        }
+
+        // Only perform update if we have fields to update
+        if (data.skills !== undefined || data.careerAspirations !== undefined) {
+          await db
+            .update(tmsProfiles)
+            .set(tmsUpdateData)
+            .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId));
+          
+          console.log(`Updated TMS profile for user ${userId}`);
+        }
+      } else {
+        // If TMS profile doesn't exist, create one
+        if (data.skills !== undefined || data.careerAspirations !== undefined) {
+          const newTmsProfile = {
+            hrmsEmployeeId: hrmsProfile.employeeId,
+            userId: userId,
+            skills: data.skills || [],
+            careerAspirations: data.careerAspirations || "",
+            performanceRating: 0,
+            certifications: "[]",
+            createdAt: new Date(),
+            updatedAt: new Date()
+          };
+
+          await db
+            .insert(tmsProfiles)
+            .values(newTmsProfile);
+          
+          console.log(`Created new TMS profile for user ${userId}`);
+        }
+      }
+
+      return { success: true, message: "Profile updated successfully" };
+    } catch (error) {
+      console.error("Error updating user profile:", error);
+      return { success: false, message: `Error updating profile: ${error.message}` };
     }
   }
   // Implement the chat history update method

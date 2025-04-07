@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
@@ -117,7 +117,7 @@ export default function UserProfilePage() {
   });
   
   // Initialize form data when profile data changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (profile) {
       setFormData({
         phone: profile.hrms?.phone || "",
@@ -129,10 +129,13 @@ export default function UserProfilePage() {
   
   // Mutation for updating user profile
   const updateProfileMutation = useMutation({
-    mutationFn: async (data: any) => {
-      return apiRequest(`/api/user-profile/${user?.id}`, {
+    mutationFn: async (profileData: any) => {
+      return apiRequest(`/api/users/${user?.id}/profile`, {
         method: 'PATCH',
-        data
+        body: JSON.stringify(profileData),
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
     },
     onSuccess: () => {

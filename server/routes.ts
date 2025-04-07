@@ -2270,6 +2270,38 @@ export function registerRoutes(app: Express): Server {
       res.status(500).json({ message: "Failed to fetch profile" });
     }
   });
+
+  // Update user profile
+  app.patch("/api/users/:userId/profile", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (!req.user || req.user.id !== userId) {
+        return res.status(403).json({ message: "Unauthorized access to profile" });
+      }
+
+      const { phone, skills, careerAspirations } = req.body;
+
+      const result = await storage.updateUserProfile(userId, {
+        phone,
+        skills,
+        careerAspirations
+      });
+
+      if (!result.success) {
+        return res.status(404).json({ message: result.message });
+      }
+
+      // Fetch the updated profile to return to the client
+      const updatedProfile = await storage.getUserProfile(userId);
+      res.json({
+        message: "Profile updated successfully",
+        profile: updatedProfile
+      });
+    } catch (error) {
+      console.error("Error updating user profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
   
   // Enhanced profile with assessment insights
   app.get("/api/enhanced-profile/:userId", async (req, res) => {
