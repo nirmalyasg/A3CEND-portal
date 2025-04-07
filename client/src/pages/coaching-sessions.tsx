@@ -1147,34 +1147,12 @@ export default function CoachingSessionsPage() {
     .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime());
 
   // Loading state
-  // Create custom navigation section for coaches
-  const createSessionsNavSections = () => {
-    // Only include coach-specific items if user is a coach
-    if (user?.userType === 'coach') {
-      return [
-        {
-          id: "sessions",
-          label: "Sessions",
-          icon: Calendar,
-          items: [
-            { to: "/coaching/sessions", label: "Upcoming Sessions", icon: Calendar },
-            { to: "/coach-dashboard?tab=learners", label: "My Coachees", icon: User }
-          ]
-        }
-      ];
-    }
-    return undefined; // Use default navigation for non-coaches
-  };
-
-  // Get custom navigation sections
-  const customNavSections = createSessionsNavSections();
+  // We don't need custom navigation since the DashboardLayout already has
+  // the My Coachees link in both Sessions and Coaching sections
 
   if (loadingSessions) {
     return (
-      <DashboardLayout 
-        initialActiveSection="coaching"
-        navSections={customNavSections}
-      >
+      <DashboardLayout initialActiveSection="sessions">
         <div className="container py-6">
           <h1 className="text-3xl font-bold tracking-tight mb-6">Coaching Sessions</h1>
           <div className="grid gap-6 md:grid-cols-2">
@@ -1187,10 +1165,7 @@ export default function CoachingSessionsPage() {
   }
 
   return (
-    <DashboardLayout 
-      initialActiveSection="coaching"
-      navSections={customNavSections}
-    >
+    <DashboardLayout initialActiveSection="sessions">
       <div className="container py-6">
         <div className="flex justify-between items-center mb-6">
           <div>
