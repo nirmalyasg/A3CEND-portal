@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Webinar, insertWebinarSchema, type Skill } from "@shared/schema";
@@ -90,10 +90,39 @@ export default function WebinarsPage() {
   });
 
   // Get direct webinar enrollments (for non-admin users)
-  const { data: enrollments, isLoading: isLoadingEnrollments } = useQuery<any[]>({
+  const { data: enrollments, isLoading: isLoadingEnrollments, error: enrollmentsError } = useQuery<any[]>({
     queryKey: ['/api/enrollments'],
     enabled: !user?.isAdmin && !!user?.id,
   });
+  
+  // Debug enrollments data
+  useEffect(() => {
+    console.log("Enrollments data:", enrollments);
+    if (enrollmentsError) {
+      console.error("Error fetching enrollments:", enrollmentsError);
+    }
+    
+    // Direct fetch for debugging
+    if (!user?.isAdmin && user?.id) {
+      fetch('/api/enrollments')
+        .then(res => {
+          console.log("Enrollments fetch status:", res.status);
+          if (!res.ok) {
+            console.error("Enrollments fetch failed:", res.statusText);
+            return res.text().then(text => {
+              try {
+                return JSON.parse(text);
+              } catch (e) {
+                return text;
+              }
+            });
+          }
+          return res.json();
+        })
+        .then(data => console.log("Enrollments fetch result:", data))
+        .catch(err => console.error("Enrollments fetch error:", err));
+    }
+  }, [enrollments, enrollmentsError, user]);
 
   // Query for skills and categories
   const { data: skills } = useQuery<Skill[]>({
