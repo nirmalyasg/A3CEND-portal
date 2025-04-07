@@ -18,7 +18,6 @@ import { format, isFuture, isPast } from "date-fns";
 function SessionsList() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [selectedSession, setSelectedSession] = useState<CoachingSession | null>(null);
 
   // Fetch user's coaching sessions
   const { data: sessionsResponse, isLoading } = useQuery<{ success: boolean, data: CoachingSession[] }>({
@@ -43,7 +42,6 @@ function SessionsList() {
 
   // Handle edit session click
   const handleEditSession = (session: CoachingSession) => {
-    setSelectedSession(session);
     navigate(`/coaching/sessions/${session.id}/edit`);
   };
 
@@ -56,22 +54,25 @@ function SessionsList() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div>
+      <div className="flex justify-between items-center mb-4">
         <h2 className="text-xl font-semibold">My Coaching Sessions</h2>
-        <Button onClick={() => navigate("/coaching/sessions")}>
+        <Button 
+          variant="outline"
+          onClick={() => navigate("/coaching/sessions")}
+        >
           View All Sessions
         </Button>
       </div>
       
-      <Tabs defaultValue="upcoming">
-        <TabsList>
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-          <TabsTrigger value="past">Past</TabsTrigger>
-          <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+      <Tabs defaultValue="upcoming" className="mt-4">
+        <TabsList className="bg-blue-100/70 p-1">
+          <TabsTrigger value="upcoming" className="data-[state=active]:bg-white data-[state=active]:text-blue-600">Upcoming</TabsTrigger>
+          <TabsTrigger value="past" className="data-[state=active]:bg-white data-[state=active]:text-blue-600">Past</TabsTrigger>
+          <TabsTrigger value="cancelled" className="data-[state=active]:bg-white data-[state=active]:text-blue-600">Cancelled</TabsTrigger>
         </TabsList>
         
-        <TabsContent value="upcoming">
+        <TabsContent value="upcoming" className="mt-4">
           {upcomingSessions?.length === 0 ? (
             <div className="text-center py-10">
               <p className="text-muted-foreground">You don't have any upcoming coaching sessions.</p>
@@ -80,7 +81,7 @@ function SessionsList() {
               </Button>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               {upcomingSessions.map((session) => (
                 <SessionCard 
                   key={session.id} 
@@ -92,13 +93,13 @@ function SessionsList() {
           )}
         </TabsContent>
         
-        <TabsContent value="past">
+        <TabsContent value="past" className="mt-4">
           {pastSessions?.length === 0 ? (
             <div className="text-center py-10">
               <p className="text-muted-foreground">You don't have any past coaching sessions.</p>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               {pastSessions.map((session) => (
                 <SessionCard key={session.id} session={session} />
               ))}
@@ -106,13 +107,13 @@ function SessionsList() {
           )}
         </TabsContent>
         
-        <TabsContent value="cancelled">
+        <TabsContent value="cancelled" className="mt-4">
           {cancelledSessions?.length === 0 ? (
             <div className="text-center py-10">
               <p className="text-muted-foreground">You don't have any cancelled coaching sessions.</p>
             </div>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               {cancelledSessions.map((session) => (
                 <SessionCard key={session.id} session={session} />
               ))}
@@ -133,120 +134,68 @@ function SessionCard({
   onEditSession?: (session: CoachingSession) => void;
 }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const isUpcoming = isFuture(new Date(session.scheduledAt));
-  const isPast = !isUpcoming;
   const isCancelled = session.status === 'cancelled';
   
   // Format the date and time for display
-  const formattedDate = format(new Date(session.scheduledAt), 'MMMM do, yyyy');
+  const formattedDate = format(new Date(session.scheduledAt), 'MMMM d, yyyy');
   const formattedTime = format(new Date(session.scheduledAt), 'h:mm a');
   
-  // Determine if joining is allowed (15 minutes before session starts)
+  // Calculate days remaining
   const now = new Date();
   const sessionTime = new Date(session.scheduledAt);
-  const joinTimeWindow = new Date(sessionTime);
-  joinTimeWindow.setMinutes(joinTimeWindow.getMinutes() - 15);
-  const canJoin = now >= joinTimeWindow && now <= sessionTime && !isCancelled;
-  
-  // Calculate days or hours remaining
   const diffMs = sessionTime.getTime() - now.getTime();
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-  const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
   
-  let timeRemainingText = '';
-  if (diffDays > 1) {
-    timeRemainingText = `${diffDays} days remaining`;
-  } else if (diffHours > 1) {
-    timeRemainingText = `${diffHours} hrs remaining`;
-  } else if (diffMs > 0) {
-    const diffMinutes = Math.ceil(diffMs / (1000 * 60));
-    timeRemainingText = `${diffMinutes} mins remaining`;
-  }
-
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-xl">Session with {session.coachName}</CardTitle>
-        <CardDescription>
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="h-4 w-4" />
-            {formattedDate}
-          </span>
-          <span className="ml-3 inline-flex items-center gap-1">
-            <Clock className="h-4 w-4" />
-            {formattedTime}
-          </span>
-          <span className="ml-3">
-            {session.duration} minutes
-          </span>
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pb-2">
-        {isCancelled ? (
-          <div className="flex items-center text-destructive my-1">
-            <AlertCircle className="h-4 w-4 mr-1" />
-            <span>Cancelled</span>
-          </div>
-        ) : isUpcoming ? (
-          <div className="flex items-center text-primary my-1">
-            <CheckCircle className="h-4 w-4 mr-1" />
-            <span>{timeRemainingText}</span>
-          </div>
-        ) : (
-          <div className="flex items-center text-muted-foreground my-1">
-            <CheckCircle className="h-4 w-4 mr-1" />
-            <span>Completed</span>
-          </div>
-        )}
-        
-        <div className="mt-2">
-          <p className="text-sm">
-            <span className="font-medium">Meeting Type:</span>{" "}
-            {session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
-             session.meetingType === 'teams' ? 'Teams Meeting' : 
-             'Video Meeting'}
-          </p>
-          {session.agenda && (
-            <p className="text-sm mt-2">
-              <span className="font-medium">Agenda:</span>{" "}
-              {session.agenda}
-            </p>
-          )}
+    <div className="border rounded-md bg-white overflow-hidden">
+      <div className="bg-blue-100 p-3">
+        <div className="font-semibold">Session with</div>
+        <div className="flex items-center gap-2 mt-1">
+          <Calendar className="h-4 w-4" />
+          {formattedDate}
         </div>
-      </CardContent>
-      <CardFooter className="flex flex-wrap gap-2">
-        {canJoin && (
-          <Button 
-            variant="default" 
+        <div className="flex items-center gap-2 mt-1">
+          <Clock className="h-4 w-4" />
+          {formattedTime}
+          <span className="ml-2">{session.duration} minutes</span>
+        </div>
+        <div className="mt-1 text-sm text-blue-600">
+          {diffDays > 0 && `${diffDays} days remaining`}
+        </div>
+      </div>
+      
+      <div className="p-3">
+        <div className="text-sm">
+          Meeting Type: {session.meetingType === 'jitsi' ? 'Jitsi Meeting' : 
+                         session.meetingType === 'teams' ? 'Teams Meeting' : 
+                         'Video Meeting'}
+        </div>
+        
+        <div className="flex mt-3 gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
             className="flex-1"
-            onClick={() => navigate(`/coaching/sessions/${session.id}/join`)}
+            onClick={() => navigate(`/coaching/sessions/${session.id}`)}
           >
-            <Video className="mr-2 h-4 w-4" />
-            Join Session
+            <Eye className="mr-2 h-4 w-4" />
+            View Details
           </Button>
-        )}
-        
-        <Button
-          variant="outline"
-          className="flex-1"
-          onClick={() => navigate(`/coaching/sessions/${session.id}`)}
-        >
-          <Eye className="mr-2 h-4 w-4" />
-          View Details
-        </Button>
-        
-        {isUpcoming && !isCancelled && onEditSession && (
+          
           <Button
             variant="outline"
+            size="sm"
             className="flex-1"
-            onClick={() => onEditSession(session)}
+            onClick={() => onEditSession && onEditSession(session)}
           >
             <Edit className="mr-2 h-4 w-4" />
             Edit Session
           </Button>
-        )}
-      </CardFooter>
-    </Card>
+        </div>
+      </div>
+    </div>
   );
 }
 
