@@ -330,8 +330,15 @@ function SessionCard({ session, onEditSession }: {
                 </div>
                 <div className="flex gap-2">
                   {/* For Teams meetings, only show "Join Meeting" button */}
-                  {/* For all meeting types, directly use the meeting URL */}
-                  {session.meetingUrl ? (
+                  {/* Handle different meeting types appropriately */}
+                  {session.meetingType === 'jitsi' ? (
+                    <Link
+                      to={`/coaching/sessions/${session.id}/meeting`}
+                      className="inline-flex h-8 items-center justify-center rounded-md bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 focus-visible:outline-none"
+                    >
+                      Open Meeting
+                    </Link>
+                  ) : session.meetingUrl ? (
                     <a 
                       href={session.meetingUrl} 
                       target="_blank" 
@@ -393,7 +400,14 @@ function SessionCard({ session, onEditSession }: {
               asChild 
               className="h-8 px-3 py-1 text-xs bg-primary hover:bg-primary/90"
             >
-              {session.meetingUrl ? (
+              {session.meetingType === 'jitsi' ? (
+                <Link to={`/coaching/sessions/${session.id}/meeting`}>
+                  <span className="flex items-center gap-1">
+                    <Video className="h-3.5 w-3.5" />
+                    Open Meeting
+                  </span>
+                </Link>
+              ) : session.meetingUrl ? (
                 <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer">
                   <span className="flex items-center gap-1">
                     <Video className="h-3.5 w-3.5" />
