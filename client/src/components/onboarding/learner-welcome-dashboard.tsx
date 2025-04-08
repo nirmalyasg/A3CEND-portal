@@ -136,9 +136,9 @@ export function LearnerWelcomeDashboard() {
   // Extract profile from response
   const profile = profileResponse?.success ? profileResponse.data : null;
   
-  // Fetch learning paths - use the dashboard endpoint path
+  // Fetch learning paths from the dashboard API endpoint 
   const { data: learningPathsResponse, isLoading: learningPathsLoading, isError: learningPathsError } = useQuery<{ success: boolean; data: LearningPath[] }>({
-    queryKey: ["/api/learning-paths/assigned", user?.id],
+    queryKey: ["/api/learning-paths-assigned", user?.id],
     enabled: !!user?.id,
   });
   

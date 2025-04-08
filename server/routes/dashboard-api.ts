@@ -168,8 +168,8 @@ router.get("/webinars/enrolled", requireAuth, async (req: Request, res: Response
   }
 });
 
-// GET /api/learning-paths/assigned - Get learning paths assigned to the current user
-router.get("/learning-paths/assigned", requireAuth, async (req: Request, res: Response) => {
+// GET /api/learning-paths/assigned AND /api/learning-paths-assigned - Get learning paths assigned to the current user
+router.get(["/learning-paths/assigned", "/learning-paths-assigned"], requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
     
