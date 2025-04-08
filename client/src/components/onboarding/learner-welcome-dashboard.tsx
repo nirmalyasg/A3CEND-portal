@@ -138,7 +138,7 @@ export function LearnerWelcomeDashboard() {
   
   // Fetch learning paths from the dashboard API endpoint 
   const { data: learningPathsResponse, isLoading: learningPathsLoading, isError: learningPathsError } = useQuery<{ success: boolean; data: LearningPath[] }>({
-    queryKey: ["/learning-paths-assigned", user?.id],
+    queryKey: ["/api/learning-paths-assigned", user?.id],
     enabled: !!user?.id,
   });
   
@@ -148,7 +148,7 @@ export function LearnerWelcomeDashboard() {
   
   // Fetch courses
   const { data: coursesResponse, isLoading: coursesLoading, isError: coursesError } = useQuery<{ success: boolean; data: Course[] }>({
-    queryKey: ["/courses/enrolled", user?.id],
+    queryKey: ["/api/courses/enrolled", user?.id],
     enabled: !!user?.id,
   });
   
@@ -157,7 +157,7 @@ export function LearnerWelcomeDashboard() {
   
   // Fetch assessments
   const { data: assessmentsResponse, isLoading: assessmentsLoading, isError: assessmentsError } = useQuery<{ success: boolean; data: Assessment[] }>({
-    queryKey: ["/assessments/user", user?.id],
+    queryKey: ["/api/assessments/user", user?.id],
     enabled: !!user?.id,
   });
   
@@ -166,7 +166,7 @@ export function LearnerWelcomeDashboard() {
   
   // Fetch coaching sessions
   const { data: coachingSessionsResponse, isLoading: coachingSessionsLoading, isError: coachingSessionsError } = useQuery<{ success: boolean; data: CoachingSession[] }>({
-    queryKey: ["/coaching-sessions/user", user?.id],
+    queryKey: ["/api/coaching-sessions", user?.id],
     enabled: !!user?.id,
   });
   
@@ -176,7 +176,7 @@ export function LearnerWelcomeDashboard() {
   
   // Fetch webinars
   const { data: webinarsResponse, isLoading: webinarsLoading, isError: webinarsError } = useQuery<{ success: boolean; data: Webinar[] }>({
-    queryKey: ["/webinars/enrolled", user?.id],
+    queryKey: ["/api/webinars/enrolled", user?.id],
     enabled: !!user?.id,
   });
   
