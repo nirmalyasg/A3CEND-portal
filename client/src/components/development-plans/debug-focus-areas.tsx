@@ -9,6 +9,8 @@ export interface FocusAreasResponse {
   focusAreas: string[];
   plan_id: number;
   plan_title: string;
+  startDate?: string | null;
+  endDate?: string | null;
   debug?: {
     raw_focus_areas: any;
     after_parsing: string[];
@@ -124,6 +126,12 @@ export function DebugFocusAreas() {
                 <p><strong>Success:</strong> {focusAreasResponse.success ? 'Yes' : 'No'}</p>
                 <p><strong>Plan ID:</strong> {focusAreasResponse.plan_id}</p>
                 <p><strong>Plan Title:</strong> {focusAreasResponse.plan_title}</p>
+                {focusAreasResponse.startDate && (
+                  <p><strong>Start Date:</strong> {new Date(focusAreasResponse.startDate).toLocaleDateString()}</p>
+                )}
+                {focusAreasResponse.endDate && (
+                  <p><strong>End Date:</strong> {new Date(focusAreasResponse.endDate).toLocaleDateString()}</p>
+                )}
                 <p><strong>Focus Areas ({focusAreasResponse.focusAreas.length}):</strong></p>
                 <ul className="list-disc pl-5 mt-2">
                   {focusAreasResponse.focusAreas.map((area: string, index: number) => (

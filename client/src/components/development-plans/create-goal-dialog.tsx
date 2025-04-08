@@ -247,9 +247,25 @@ export default function CreateGoalDialog({
     },
   });
   
-  // Reset form when dialog is opened/closed or when assigned learning path changes
+  // Reset form when dialog is opened/closed or when data is loaded
   useEffect(() => {
     if (open) {
+      // Extract dates from focusAreasResponse if available
+      const focusAreaStartDate = focusAreasResponse?.startDate ? new Date(focusAreasResponse.startDate) : null;
+      const focusAreaEndDate = focusAreasResponse?.endDate ? new Date(focusAreasResponse.endDate) : null;
+      
+      // Prefer focusAreasResponse dates first (since they are specific to this plan)
+      // Then fall back to general plan dates, and finally null if neither is available
+      const startDate = focusAreaStartDate || planStartDate || null;
+      const targetDate = focusAreaEndDate || planEndDate || null;
+      
+      console.log('Setting dates from focusAreasResponse:', {
+        startDate: focusAreaStartDate,
+        endDate: focusAreaEndDate,
+        fallbackStartDate: planStartDate,
+        fallbackEndDate: planEndDate
+      });
+      
       // If user has an assigned learning path, pre-select it in the form
       form.reset({
         title: "",
@@ -258,8 +274,8 @@ export default function CreateGoalDialog({
         planId,
         skillId: null,
         learningPathId: hasAssignedLearningPath ? assignedLearningPathId : null,
-        startDate: null,
-        targetCompletionDate: null,
+        startDate: startDate,
+        targetCompletionDate: targetDate,
         // SMART goal fields
         specificObjective: "",
         measurableOutcome: "",
@@ -268,7 +284,8 @@ export default function CreateGoalDialog({
         isLinkedToCoachingSessions: false,
       });
     }
-  }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId]);
+  }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId, 
+      focusAreasResponse, planStartDate, planEndDate]);
   
   // Watch for skill changes to update the title field
   const selectedSkillId = form.watch("skillId");

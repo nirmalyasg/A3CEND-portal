@@ -1178,7 +1178,25 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
     
     if (assignedLearningPathsResult.rows.length > 0) {
       // Extract ALL learning path IDs regardless of status
-      assignedLearningPathIds = assignedLearningPathsResult.rows.map((row: any) => row.learning_path_id);
+      try {
+        assignedLearningPathIds = assignedLearningPathsResult.rows.map((row: any) => {
+          console.log('[LEARNING PATHS API] Row data:', JSON.stringify(row));
+          // Check if the learning_path_id property exists, otherwise try learningPathId
+          if (row.learning_path_id !== undefined) {
+            return row.learning_path_id;
+          } else if (row.learningPathId !== undefined) {
+            return row.learningPathId;
+          } else if (row.learning_path_ids !== undefined) {
+            return row.learning_path_ids;
+          } else {
+            console.log('[LEARNING PATHS API] Cannot find learning path ID in row:', row);
+            return null;
+          }
+        }).filter(Boolean); // Filter out any null values
+      } catch (err) {
+        console.error('[LEARNING PATHS API] Error mapping learning path IDs:', err);
+        assignedLearningPathIds = [];
+      }
       console.log('User has ALL assigned learning paths (including completed):', assignedLearningPathIds);
       
       // Fetch details for ALL assigned learning paths without filtering by status
