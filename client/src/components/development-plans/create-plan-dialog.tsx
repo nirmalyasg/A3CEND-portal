@@ -48,6 +48,22 @@ interface LearningPath {
   status?: string;
 }
 
+interface Skill {
+  id: number;
+  name: string;
+  description?: string;
+  competency_id?: number;
+}
+
+interface LearningPathsResponse {
+  learningPaths: LearningPath[];
+  assignedLearningPathIds: number[];
+}
+
+interface SkillsResponse {
+  skills: Skill[];
+}
+
 const formSchema = z.object({
   title: z.string().min(2, {
     message: "Title must be at least 2 characters.",
@@ -70,13 +86,13 @@ interface CreatePlanDialogProps {
 
 export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: CreatePlanDialogProps) {
   // Fetch assigned learning paths for the user
-  const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError } = useQuery({
+  const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError } = useQuery<LearningPathsResponse>({
     queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
     enabled: open, // Only fetch when dialog is open
   });
   
   // Fetch user relevant skills
-  const { data: skillsResponse, isLoading: isLoadingSkills, isError: isSkillsError } = useQuery({
+  const { data: skillsResponse, isLoading: isLoadingSkills, isError: isSkillsError } = useQuery<SkillsResponse>({
     queryKey: ['/api/minimal-development-plans/user-relevant-skills'],
     enabled: open, // Only fetch when dialog is open
   });
@@ -90,7 +106,7 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
       
       // Log each learning path to verify all paths are available
       if (learningPathsResponse.learningPaths?.length > 0) {
-        learningPathsResponse.learningPaths.forEach((path, index) => {
+        learningPathsResponse.learningPaths.forEach((path: LearningPath, index: number) => {
           console.log(`Learning path ${index + 1}:`, path);
         });
       }
@@ -295,13 +311,13 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
                       {learningPaths.length > 0 ? (
                         <FormControl>
                           <MultiSelect
-                            options={learningPaths.map(path => ({
+                            options={learningPaths.map((path: LearningPath) => ({
                               value: path.id.toString(),
                               label: path.title
                             }))}
                             selected={field.value?.map(id => ({
                               value: id.toString(),
-                              label: learningPaths.find(p => p.id === id)?.title || id.toString()
+                              label: learningPaths.find((p: LearningPath) => p.id === id)?.title || id.toString()
                             })) || []}
                             onChange={(selected) => {
                               field.onChange(selected.map(option => parseInt(option.value)));
@@ -366,7 +382,7 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
                       {skills.length > 0 ? (
                         <FormControl>
                           <MultiSelect
-                            options={skills.map(skill => ({
+                            options={skills.map((skill: Skill) => ({
                               value: skill.name,
                               label: skill.name
                             }))}

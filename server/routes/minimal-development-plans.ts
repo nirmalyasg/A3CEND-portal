@@ -240,8 +240,8 @@ router.post('/', isAuthenticated, async (req: Request, res: Response) => {
            ${validatedStatus}, 
            ${startDate ? new Date(startDate) : null}, 
            ${targetCompletionDate ? new Date(targetCompletionDate) : null}, 
-           ${validatedLearningPathIds.length > 0 ? sql`${validatedLearningPathIds}` : null}, 
-           ${validatedFocusAreas.length > 0 ? sql`${validatedFocusAreas}` : null}, 
+           ${validatedLearningPathIds.length > 0 ? sql`ARRAY[${validatedLearningPathIds}]::integer[]` : null}, 
+           ${validatedFocusAreas.length > 0 ? sql`ARRAY[${validatedFocusAreas}]::text[]` : null}, 
            ${duration ? Number(duration) : null}, 
            now(), 
            now())
@@ -330,20 +330,21 @@ router.patch('/:id', isAuthenticated, async (req: Request, res: Response) => {
       params.push(targetCompletionDate ? new Date(targetCompletionDate) : null);
     }
     
+    // We'll handle arrays separately with direct SQL instead of the parameterized approach
+    let hasLearningPathIds = false;
+    let validatedIds: number[] = [];
     if (learningPathIds !== undefined) {
-      const validatedIds = validateNumberArrayOrDefault(learningPathIds);
+      validatedIds = validateNumberArrayOrDefault(learningPathIds);
       console.log('Updating learning path IDs:', validatedIds);
-      updateParts.push('learning_path_ids = ?');
-      // Use the array directly, not JSON.stringify - PostgreSQL will handle the array format
-      params.push(validatedIds);
+      hasLearningPathIds = true;
     }
     
+    let hasFocusAreas = false;
+    let validatedAreas: string[] = [];
     if (focusAreas !== undefined) {
-      const validatedAreas = validateStringArrayOrDefault(focusAreas);
+      validatedAreas = validateStringArrayOrDefault(focusAreas);
       console.log('Updating focus areas:', validatedAreas);
-      updateParts.push('focus_areas = ?');
-      // Use the array directly, not JSON.stringify - PostgreSQL will handle the array format
-      params.push(validatedAreas);
+      hasFocusAreas = true;
     }
     
     if (duration !== undefined) {
@@ -370,11 +371,52 @@ router.patch('/:id', isAuthenticated, async (req: Request, res: Response) => {
     params.push(planId);
     params.push(userId);
     
-    // Build the dynamic SQL query using SQL.raw
-    const dynamicSql = sql`${sql.raw(updateSql)}` as any;
+    // We'll build a custom SQL update query with proper array handling
+    let sqlParts = [];
+    let queryParams = [];
+    let paramIndex = 1;
     
-    // Execute the update
-    const result = await db.execute(dynamicSql);
+    for (const part of updateParts) {
+      if (part === 'updated_at = now()') {
+        sqlParts.push('updated_at = now()');
+      } else {
+        const fieldName = part.split(' = ')[0];
+        if (params.length >= paramIndex) {
+          sqlParts.push(`${fieldName} = $${paramIndex}`);
+          queryParams.push(params[paramIndex - 1]);
+          paramIndex++;
+        }
+      }
+    }
+    
+    // Add array fields if they were specified
+    if (hasLearningPathIds) {
+      sqlParts.push(`learning_path_ids = ARRAY[${validatedIds.join(',')}]::integer[]`);
+    }
+    
+    if (hasFocusAreas) {
+      // For a string array, we need to quote each value
+      const quotedAreas = validatedAreas.map(area => `'${area.replace(/'/g, "''")}'`);
+      sqlParts.push(`focus_areas = ARRAY[${quotedAreas.join(',')}]::text[]`);
+    }
+    
+    // Construct the final SQL with proper parameters
+    const finalSql = `
+      UPDATE development_plans 
+      SET ${sqlParts.join(', ')} 
+      WHERE id = $${paramIndex} AND user_id = $${paramIndex + 1}
+      RETURNING *
+    `;
+    
+    // Add the ID and userId to params
+    queryParams.push(planId);
+    queryParams.push(userId);
+    
+    console.log("Update SQL:", finalSql);
+    console.log("Update params:", queryParams);
+    
+    // Execute the update using raw SQL to ensure proper array handling
+    const result = await db.execute(sql`${sql.raw(finalSql)}`); // Don't pass queryParams here - they're already in finalSql
     const updatedPlan = result.rows[0];
     
     if (!updatedPlan) {
