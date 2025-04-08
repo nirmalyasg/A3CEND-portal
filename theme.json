@@ -2,6 +2,7 @@
   "variant": "vibrant",
   "primary": "hsl(210 100% 50%)",
   "secondary": "hsl(216 65% 25%)",
+  "accent": "hsl(350 100% 76%)",
   "appearance": "light",
   "radius": 0.6
 }

@@ -4,6 +4,7 @@ interface LogoProps {
   className?: string;
   height?: number;
   width?: number;
+  showText?: boolean;
 }
 
 /**
@@ -12,7 +13,8 @@ interface LogoProps {
 export const Logo: React.FC<LogoProps> = ({ 
   className = '', 
   height = 40,
-  width
+  width,
+  showText = false
 }) => {
   return (
     <div className={`flex items-center ${className}`}>
@@ -25,6 +27,9 @@ export const Logo: React.FC<LogoProps> = ({
           objectFit: 'contain' 
         }} 
       />
+      {showText && (
+        <span className="ml-2 font-bold text-primary">A3CEND</span>
+      )}
     </div>
   );
 };

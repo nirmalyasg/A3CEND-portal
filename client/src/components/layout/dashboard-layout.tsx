@@ -619,8 +619,10 @@ export default function DashboardLayout({
               </Sheet>
               
               {/* Logo is shown in the left area */}
-              <div className="pl-1">
-                <span className="text-xl font-bold text-white">A3CEND DEVELOPMENT PORTAL</span>
+              <div className="pl-1 flex items-center">
+                <span className="text-xl font-bold text-white">A</span>
+                <span className="text-xl font-bold text-accent">3</span>
+                <span className="text-xl font-bold text-white">CEND</span>
               </div>
             </div>
 
@@ -719,7 +721,7 @@ export default function DashboardLayout({
 
       {/* Main Content Area with Sidebar and Content */}
       <div className={`flex max-w-[1400px] mx-auto ${hideTopMenu ? 'min-h-screen' : 'min-h-[calc(100vh-5rem)]'}`}>
-        {/* Sidebar Navigation with Blue Color Scheme */}
+        {/* Sidebar Navigation with Blue Color Scheme and subtle pink accent */}
         <aside className="hidden lg:block w-64 border-r pt-10 bg-gradient-to-b from-white to-primary/10">
           {currentSection && (
             <div className="px-6 space-y-6">
