@@ -434,11 +434,12 @@ export function registerRoutes(app: Express): Server {
   // Register coach-learner assignment routes
   app.use("/api/coach-learner-assignments", coachLearnerAssignmentsRouter);
   
+  // Register dashboard API routes for learner onboarding
+  // Must be registered before general api/courses route to handle /api/courses/enrolled properly
+  app.use("/api", dashboardApiRouter);
+  
   // Register course and webinar enrollment routes
   app.use("/api/enrollments", enrollmentsRouter);
-  
-  // Register dashboard API routes for learner onboarding
-  app.use("/api", dashboardApiRouter);
   
   // Register test focus areas endpoint for debugging
   app.use("/api/test-focus-areas", testFocusAreasRouter);
@@ -536,8 +537,17 @@ export function registerRoutes(app: Express): Server {
   app.use(jitsiVerificationRouter);
 
   // Courses endpoints
-  app.get("/api/courses", async (req, res) => {
+  app.get("/api/courses", async (req, res, next) => {
     try {
+      // Log the request path to help with debugging route confusion
+      console.log("🔍 ROUTES: Received request at path:", req.path);
+      
+      // Redirect to the proper endpoint for /courses/enrolled to avoid conflict with dashboard API
+      if (req.path === "/api/courses/enrolled") {
+        console.log("🔍 ROUTES: This is a request for /api/courses/enrolled, skipping general courses handler");
+        return next();
+      }
+      
       console.log("Fetching courses for user:", {
         isAuthenticated: req.isAuthenticated(),
         user: req.user,

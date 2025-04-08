@@ -56,6 +56,8 @@ router.get("/assessments/user", requireAuth, async (req: Request, res: Response)
 // GET /api/courses/enrolled - Get courses the current user is enrolled in
 router.get("/courses/enrolled", requireAuth, async (req: Request, res: Response) => {
   try {
+    console.log("🔍 DASHBOARD API: /courses/enrolled endpoint was called");
+    
     const userId = req.user?.id;
     
     if (!userId) {
