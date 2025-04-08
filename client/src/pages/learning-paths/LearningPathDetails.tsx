@@ -88,14 +88,17 @@ export default function LearningPathDetails() {
   
   // Calculate and update the overall progress when dependencies change
   useEffect(() => {
-    // Make sure we have valid data for calculation
-    if (!componentProgress || !pathData || !pathData.components || !pathData.components.sequence) {
+    // Keep this calculation for proper component update functionality even though we don't display the progress bar
+    if (!componentProgress || !pathData) {
       setOverallProgressPercentage(0);
       return;
     }
     
+    const components = pathData.components as { sequence?: any[] } || {};
+    const sequence = components.sequence || [];
+    
     // Use pathData directly instead of path to avoid timing issues
-    const totalComponents = pathData.components.sequence.length || 1;
+    const totalComponents = sequence.length || 1;
     const completedComponents = componentProgress.filter(p => p.completionStatus === 'completed').length;
     const percentage = Math.round((completedComponents / totalComponents) * 100);
     
@@ -410,63 +413,7 @@ export default function LearningPathDetails() {
           </Card>
         )}
 
-        {/* User Progress Summary Card */}
-        {user && !user.isAdmin && (
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>Your Progress</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-sm font-medium">Overall Progress</span>
-                    <span className="text-sm font-medium">
-                      {overallProgressPercentage}%
-                    </span>
-                  </div>
-                  <Progress 
-                    value={overallProgressPercentage} 
-                  />
-                </div>
-                
-                <div className="space-y-4">
-                  <h3 className="text-sm font-medium">Upcoming Actions</h3>
-                  
-                  {path.components?.sequence?.filter(component => {
-                    const status = getComponentStatus(component.type, component.componentId);
-                    return status !== 'completed'; 
-                  }).slice(0, 3).map((component, index) => {
-                    const details = getComponentDetails(component);
-                    const title = details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
-                    const status = getComponentStatus(component.type, component.componentId);
-                    
-                    return (
-                      <div key={`upcoming-${index}`} className="flex items-center justify-between border-b pb-2">
-                        <div className="flex items-center gap-2">
-                          {getComponentIcon(component.type)}
-                          <span className="text-sm">{title}</span>
-                        </div>
-                        <Badge variant={status === 'in_progress' ? 'default' : 'outline'}>
-                          {status === 'in_progress' ? 'In Progress' : 'Not Started'}
-                        </Badge>
-                      </div>
-                    );
-                  })}
-                  
-                  {path.components?.sequence?.filter(component => {
-                    const status = getComponentStatus(component.type, component.componentId);
-                    return status !== 'completed'; 
-                  }).length === 0 && (
-                    <div className="text-sm text-muted-foreground text-center py-2">
-                      No upcoming actions. You've completed all components!
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {/* Progress card removed as requested */}
 
         <div className="grid grid-cols-1 gap-6">
           <div className="w-full">
