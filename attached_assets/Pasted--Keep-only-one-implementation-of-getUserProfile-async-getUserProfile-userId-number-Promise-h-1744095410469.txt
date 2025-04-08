@@ -1,0 +1,102 @@
+// Keep only one implementation of getUserProfile
+async getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined> {
+  try {
+    console.log("Fetching user profile for userId:", userId);
+
+    // Get HRMS profile first
+    const [hrmsProfile] = await db
+      .select()
+      .from(hrmsProfiles)
+      .where(eq(hrmsProfiles.userId, userId));
+
+    console.log("HRMS Profile found:", hrmsProfile);
+
+    // Get TMS profile using employeeId from HRMS profile
+    const [tmsProfile] = hrmsProfile ? await db
+      .select()
+      .from(tmsProfiles)
+      .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId)) : [];
+
+    console.log("TMS Profile found:", tmsProfile);
+
+    // Return default values if profiles are not found
+    return {
+      hrms: hrmsProfile || {
+        employeeId: 'DEFAULT',
+        userId: userId,
+        firstName: "Default",
+        lastName: "User",
+        email: null,
+        phone: null,
+        department: null,
+        jobTitle: null,
+        employmentStatus: "Active",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      tms: tmsProfile || {
+        hrmsEmployeeId: 'DEFAULT',
+        skills: [],
+        certifications: "[]",
+        careerAspirations: "",
+        performanceRating: 0,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+    };
+  } catch (error) {
+    console.error("Error in getUserProfile:", error);
+    throw error;
+  }
+}
+// Replace duplicate implementation with the final one
+async getUserProfile(userId: number): Promise<{ hrms: HrmsProfile, tms: TmsProfile } | undefined> {
+  try {
+    console.log("Fetching user profile for userId:", userId);
+
+    // Get HRMS profile first
+    const [hrmsProfile] = await db
+      .select()
+      .from(hrmsProfiles)
+      .where(eq(hrmsProfiles.userId, userId));
+
+    console.log("HRMS Profile found:", hrmsProfile);
+
+    // Get TMS profile using employeeId from HRMS profile
+    const [tmsProfile] = hrmsProfile ? await db
+      .select()
+      .from(tmsProfiles)
+      .where(eq(tmsProfiles.hrmsEmployeeId, hrmsProfile.employeeId)) : [];
+
+    console.log("TMS Profile found:", tmsProfile);
+
+    // Return default values if profiles are not found
+    return {
+      hrms: hrmsProfile || {
+        employeeId: 'DEFAULT',
+        userId: userId,
+        firstName: "Default",
+        lastName: "User",
+        email: null,
+        phone: null,
+        department: null,
+        jobTitle: null,
+        employmentStatus: "Active",
+        createdAt: new Date(),
+        updatedAt: new Date()
+      },
+      tms: tmsProfile || {
+        hrmsEmployeeId: 'DEFAULT',
+        skills: [],
+        certifications: "[]",
+        careerAspirations: "",
+        performanceRating: 0,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }
+    };
+  } catch (error) {
+    console.error("Error in getUserProfile:", error);
+    throw error;
+  }
+}
