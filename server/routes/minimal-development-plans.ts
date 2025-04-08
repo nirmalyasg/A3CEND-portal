@@ -1241,6 +1241,8 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
     const userId = req.user?.id;
     const planId = parseInt(req.params.planId);
     
+    console.log('🔎 Fetching focus areas for plan ID:', planId, 'User ID:', userId);
+    
     if (!userId) {
       return res.status(401).json({ success: false, message: 'User not authenticated' });
     }
@@ -1256,10 +1258,14 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
         eq(developmentPlans.userId, userId)
       ));
 
+    console.log('🔎 Plan found:', plan.length > 0 ? 'Yes' : 'No');
+    
     if (plan.length === 0) {
       return res.status(404).json({ success: false, message: 'Development plan not found' });
     }
 
+    console.log('🔎 Plan focus areas:', plan[0].focusAreas);
+    
     // Return the focus areas from the plan
     return res.json({
       success: true,

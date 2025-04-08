@@ -166,21 +166,25 @@ export default function CreateGoalDialog({
   // Debug data in console
   useEffect(() => {
     if (open) {
-      console.log('Plan Data:', planData);
-      console.log('Focus Areas Response:', focusAreasResponse);
-      console.log('Focus Areas:', focusAreas);
-      console.log('Skill Options:', skillOptions);
+      console.log('🔍 Plan Data:', planData);
+      console.log('🔍 Plan ID:', planId);
+      console.log('🔍 Focus Areas Response:', focusAreasResponse);
+      console.log('🔍 Focus Areas Array:', focusAreas);
+      console.log('🔍 Focus Areas Length:', focusAreas.length);
+      console.log('🔍 Skill Options:', skillOptions);
+      console.log('🔍 Is Loading Focus Areas:', isLoadingFocusAreas);
+      console.log('🔍 Query Key:', `/api/minimal-development-plans/plan-focus-areas/${planId}`);
       
-      console.log('Learning paths Response:', learningPathsResponse);
-      console.log('Learning paths data:', JSON.stringify(learningPaths));
-      console.log('Learning paths loading:', isLoadingLearningPaths);
-      console.log('Learning paths error:', isLearningPathsError, learningPathsError);
+      console.log('🔍 Learning paths Response:', learningPathsResponse);
+      console.log('🔍 Learning paths data:', JSON.stringify(learningPaths));
+      console.log('🔍 Learning paths loading:', isLoadingLearningPaths);
+      console.log('🔍 Learning paths error:', isLearningPathsError, learningPathsError);
       
       // Check for assigned learning path
-      console.log('Has assigned learning path:', hasAssignedLearningPath);
-      console.log('Assigned learning path ID:', assignedLearningPathId);
+      console.log('🔍 Has assigned learning path:', hasAssignedLearningPath);
+      console.log('🔍 Assigned learning path ID:', assignedLearningPathId);
     }
-  }, [open, planData, focusAreasResponse, focusAreas, skillOptions,
+  }, [open, planId, planData, focusAreasResponse, focusAreas, skillOptions, isLoadingFocusAreas,
       learningPathsResponse, learningPaths, isLoadingLearningPaths, isLearningPathsError, learningPathsError,
       hasAssignedLearningPath, assignedLearningPathId]);
   
