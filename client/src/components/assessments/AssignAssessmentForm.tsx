@@ -103,8 +103,15 @@ const AssignAssessmentForm = ({ assessmentId, onAssignmentSuccess }: AssignAsses
         onAssignmentSuccess();
       }
       
-      // Navigate to the assignment page
-      navigate(`/assessment-assignments/${assessmentId}`);
+      // Navigate to the assignment page with the correct assignment ID from the response
+      const newAssignmentId = data?.data?.id;
+      if (newAssignmentId) {
+        navigate(`/assessment-assignments/${newAssignmentId}`);
+      } else {
+        console.error('No assignment ID in response:', data);
+        // Fallback to showing all assignments
+        navigate('/assessments');
+      }
     },
     onError: (error: Error) => {
       toast({
