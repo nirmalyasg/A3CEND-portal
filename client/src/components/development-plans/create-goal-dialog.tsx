@@ -160,16 +160,8 @@ export default function CreateGoalDialog({
     }
   }, [isFocusAreasError, focusAreasError]);
   
-  // Fetch learning paths relevant to the user
-  const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError, error: learningPathsError } = useQuery<LearningPathsResponse>({
-    queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
-    enabled: open, // Only fetch when dialog is open
-    retry: 3, // Retry failed requests up to 3 times
-    refetchOnWindowFocus: false, // Don't refetch when window regains focus
-    refetchOnMount: true, // Force refresh when component mounts
-    staleTime: 0, // Always consider data stale
-    gcTime: 0, // Don't keep the cache (React Query v5 uses gcTime instead of cacheTime)
-  });
+  // No longer need to fetch learning paths as we'll use the plan's learning path
+  // All learning path references have been removed to prevent unused variable errors
   
   // Extract focus areas from the response
   const focusAreas = focusAreasResponse?.focusAreas || [];
@@ -196,8 +188,7 @@ export default function CreateGoalDialog({
   
   console.log('🔍 Final skill options:', skillOptions);
   
-  // Extract learning paths from response
-  const learningPaths = learningPathsResponse?.learningPaths || [];
+  // Check if plan has an assigned learning path
   const hasAssignedLearningPath = planData?.learningPathIds && planData.learningPathIds.length > 0;
   const assignedLearningPathId = hasAssignedLearningPath && planData?.learningPathIds ? planData.learningPathIds[0] : null;
   
@@ -214,18 +205,12 @@ export default function CreateGoalDialog({
       console.log('🔍 Focus Areas Error:', isFocusAreasError, focusAreasError);
       console.log('🔍 Query Key:', `/api/minimal-development-plans/plan-focus-areas/${planId}`);
       
-      console.log('🔍 Learning paths Response:', learningPathsResponse);
-      console.log('🔍 Learning paths data:', JSON.stringify(learningPaths));
-      console.log('🔍 Learning paths loading:', isLoadingLearningPaths);
-      console.log('🔍 Learning paths error:', isLearningPathsError, learningPathsError);
-      
       // Check for assigned learning path
       console.log('🔍 Has assigned learning path:', hasAssignedLearningPath);
       console.log('🔍 Assigned learning path ID:', assignedLearningPathId);
     }
-  }, [open, planId, planData, focusAreasResponse, focusAreas, skillOptions, isLoadingFocusAreas,
-      learningPathsResponse, learningPaths, isLoadingLearningPaths, isLearningPathsError, learningPathsError,
-      hasAssignedLearningPath, assignedLearningPathId]);
+  }, [open, planId, planData, focusAreasResponse, focusAreas, skillOptions, isLoadingFocusAreas, 
+      isFocusAreasError, focusAreasError, hasAssignedLearningPath, assignedLearningPathId]);
   
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -527,51 +512,21 @@ export default function CreateGoalDialog({
               />
             </div>
             
-            {/* Learning path selection */}
-            <div className="grid gap-4">
-              <FormField
-                control={form.control}
-                name="learningPathId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Learning Path {hasAssignedLearningPath && "(Assigned)"}</FormLabel>
-                    <Select 
-                      onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
-                      value={field.value?.toString() || "0"}
-                      disabled={isLoadingLearningPaths || hasAssignedLearningPath}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select path" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="0">None</SelectItem>
-                        {Array.isArray(learningPaths) && learningPaths.map((path: LearningPath) => (
-                          <SelectItem key={path.id} value={path.id.toString()}>
-                            {path.title || "Unknown path"}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {hasAssignedLearningPath && (
-                      <FormDescription>
-                        You have been assigned to this learning path.
-                      </FormDescription>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              {/* Hidden skillId field - we'll set it based on the selected title */}
-              <input 
-                type="hidden" 
-                name="skillId" 
-                id="skillId" 
-                value={form.watch("skillId")?.toString() || "0"}
-              />
-            </div>
+            {/* Hidden learning path field - will use the plan's learning path */}
+            <input 
+              type="hidden" 
+              name="learningPathId" 
+              id="learningPathId" 
+              value={hasAssignedLearningPath && assignedLearningPathId ? assignedLearningPathId.toString() : ""}
+            />
+            
+            {/* Hidden skillId field - we'll set it based on the selected title */}
+            <input 
+              type="hidden" 
+              name="skillId" 
+              id="skillId" 
+              value={form.watch("skillId")?.toString() || "0"}
+            />
             
             {/* SMART Goal Framework Fields */}
             <div className="space-y-4 mt-6 p-4 border rounded-lg bg-muted/20">
