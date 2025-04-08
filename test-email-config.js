@@ -56,16 +56,11 @@ async function testEmailConfig() {
     const verifyResult = await transporter.verify();
     console.log('SMTP Connection: ✓ Successful');
     
-    // Don't send actual test emails unless specifically requested
-    console.log('\nEmail configuration appears to be valid.');
-    console.log('If you want to test sending actual emails, uncomment the lines at the bottom of this script.');
-    
-    /* Uncomment to test sending an actual email
     // Send a test email
     console.log('\n---- Sending Test Email ----');
     const testResult = await transporter.sendMail({
       from: process.env.SMTP_USER || process.env.EMAIL_FROM || 'noreply@a3cend.com',
-      to: 'test@example.com',  // Replace with your email
+      to: 'srinika.titir@gmail.com',  // Test email for the user
       subject: 'Test Email from A3CEND Learning Platform',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
@@ -77,7 +72,6 @@ async function testEmailConfig() {
       `,
     });
     console.log('Test email sent successfully:', testResult);
-    */
     
   } catch (error) {
     console.error('Error testing email configuration:', error);
