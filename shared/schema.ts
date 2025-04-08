@@ -1696,7 +1696,7 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
   actionDueDate: z.coerce.date().optional(),
   actionAssignee: z.string().optional(),
   actionCompleted: z.boolean().default(false),
-  resourceLink: z.string().url("Must be a valid URL").optional(),
+  resourceLink: z.union([z.string().url("Must be a valid URL"), z.literal('')]).optional(),
   sessionStructure: z.object({
     feedback: z.string().optional(),
     goals: z.string().optional(),
@@ -1706,7 +1706,7 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).extend({
     projectReview: z.string().optional(),
 
     resourceLink: z.string().optional(),
-  }).optional(),
+  }).nullable().optional(),
 });
 
 export const insertMeetingTranscriptSchema = createInsertSchema(meetingTranscripts).extend({
