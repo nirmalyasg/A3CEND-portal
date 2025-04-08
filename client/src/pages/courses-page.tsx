@@ -1,18 +1,18 @@
-import { useState, useEffect } from "react";
+
+import { useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
 import { Course } from "@shared/schema";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { Loader2, BookOpen, GraduationCap, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 export default function CoursesPage() {
   const navigate = useNavigate();
 
-  // Fetch enrolled courses (both from learning paths and direct enrollments)
+  // Fetch only enrolled courses
   const { data: coursesResponse, isLoading } = useQuery<{ success: boolean; data: Course[] }>({
     queryKey: ["/api/courses/enrolled"],
   });
@@ -27,7 +27,7 @@ export default function CoursesPage() {
           <div>
             <h1 className="text-2xl font-bold">My Courses</h1>
             <p className="text-muted-foreground">
-              Access your assigned and enrolled courses
+              Access your enrolled courses
             </p>
           </div>
         </div>
@@ -39,9 +39,9 @@ export default function CoursesPage() {
         ) : courses.length === 0 ? (
           <Card>
             <CardHeader>
-              <CardTitle>No Courses Available</CardTitle>
+              <CardTitle>No Enrolled Courses</CardTitle>
               <CardDescription>
-                You don't have any courses assigned or enrolled yet
+                You don't have any courses enrolled yet
               </CardDescription>
             </CardHeader>
           </Card>
