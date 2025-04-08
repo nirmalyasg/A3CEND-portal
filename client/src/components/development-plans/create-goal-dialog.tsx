@@ -138,10 +138,24 @@ export default function CreateGoalDialog({
   const planEndDate = planData?.targetCompletionDate ? new Date(planData.targetCompletionDate) : null;
 
   // Fetch focus areas (skills) from the development plan
+  const focusAreasQueryKey = [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId];
   const { data: focusAreasResponse, isLoading: isLoadingFocusAreas, isError: isFocusAreasError, error: focusAreasError } = useQuery<FocusAreasResponse>({
-    queryKey: [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId],
+    queryKey: focusAreasQueryKey,
     enabled: open && !!planId, // Only fetch when dialog is open and planId exists
   });
+  
+  // Log focus areas data in a useEffect to avoid TypeScript errors with direct callbacks
+  useEffect(() => {
+    if (focusAreasResponse) {
+      console.log('🎯 Focus areas fetch SUCCESS:', focusAreasResponse);
+    }
+  }, [focusAreasResponse]);
+  
+  useEffect(() => {
+    if (isFocusAreasError) {
+      console.error('🎯 Focus areas fetch ERROR:', focusAreasError);
+    }
+  }, [isFocusAreasError, focusAreasError]);
   
   // Fetch learning paths relevant to the user
   const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError, error: learningPathsError } = useQuery<LearningPathsResponse>({

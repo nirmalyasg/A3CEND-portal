@@ -27,6 +27,9 @@ interface DevelopmentPlan {
   userId: number;
   startDate: string | null;
   targetCompletionDate: string | null;
+  learningPathIds: number[] | null;
+  focusAreas: string[] | null;
+  duration: number | null;
   createdAt: string | null;
   updatedAt: string | null;
   goals: DevelopmentGoal[];
