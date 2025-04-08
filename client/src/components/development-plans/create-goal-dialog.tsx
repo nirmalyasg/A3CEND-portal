@@ -299,6 +299,57 @@ export default function CreateGoalDialog({
       }
     }
   }, [selectedSkillId, skillOptions, form]);
+  
+  // Create a date constraint checker function that will be used by both calendars
+  // This is defined after form to prevent "variable used before declaration" error
+  const isDateDisabled = useMemo(() => {
+    return (date: Date, calendarType: 'start' | 'end'): boolean => {
+      // Always make clean copies of dates to avoid modifying the originals
+      const dateToCheck = startOfDay(new Date(date));
+      
+      // Get selected start date from form if this is the end date calendar
+      let selectedStartDate = null;
+      if (calendarType === 'end') {
+        const formStartDate = form.watch("startDate");
+        if (formStartDate) {
+          selectedStartDate = startOfDay(new Date(formStartDate));
+        }
+      }
+      
+      // Clone plan dates for safe comparison
+      const planStart = planStartDate ? startOfDay(new Date(planStartDate)) : null;
+      const planEnd = planEndDate ? startOfDay(new Date(planEndDate)) : null;
+      
+      // Debug logging to help diagnose any issues
+      console.log(`📅 Checking ${calendarType} date:`, {
+        dateToCheck: dateToCheck.toISOString(),
+        planStart: planStart?.toISOString() || 'null',
+        planEnd: planEnd?.toISOString() || 'null',
+        selectedStartDate: selectedStartDate?.toISOString() || 'null',
+      });
+      
+      // Disable dates before plan start date
+      if (planStart && (isBefore(dateToCheck, planStart) && !isSameDay(dateToCheck, planStart))) {
+        console.log(`📅 DISABLED: ${date.toLocaleDateString()} - Before plan start date`);
+        return true;
+      }
+      
+      // Disable dates after plan end date
+      if (planEnd && (isAfter(dateToCheck, planEnd) && !isSameDay(dateToCheck, planEnd))) {
+        console.log(`📅 DISABLED: ${date.toLocaleDateString()} - After plan end date`);
+        return true;
+      }
+      
+      // For end date calendar, disable dates before the selected start date
+      if (calendarType === 'end' && selectedStartDate && 
+          (isBefore(dateToCheck, selectedStartDate) && !isSameDay(dateToCheck, selectedStartDate))) {
+        console.log(`📅 DISABLED: ${date.toLocaleDateString()} - End date before selected start date`);
+        return true;
+      }
+      
+      return false;
+    };
+  }, [planStartDate, planEndDate, form]);
 
   const handleSubmit = (values: FormData) => {
     onSubmit(values);
@@ -456,38 +507,7 @@ export default function CreateGoalDialog({
                           mode="single"
                           selected={field.value || undefined}
                           onSelect={field.onChange}
-                          disabled={(date) => {
-                            // Create new date objects for comparison to avoid modifying originals
-                            const dateToCheck = new Date(date);
-                            dateToCheck.setHours(0, 0, 0, 0);
-                            
-                            // Clone plan dates to avoid modifying the original objects
-                            let planStart = null;
-                            if (planStartDate) {
-                              planStart = new Date(planStartDate);
-                              planStart.setHours(0, 0, 0, 0);
-                            }
-                            
-                            let planEnd = null;
-                            if (planEndDate) {
-                              planEnd = new Date(planEndDate);
-                              planEnd.setHours(0, 0, 0, 0);
-                            }
-                            
-                            // Disable dates before plan start date
-                            if (planStart && dateToCheck < planStart) {
-                              console.log('📅 Disabling date before plan start:', dateToCheck, 'planStart:', planStart);
-                              return true;
-                            }
-                            
-                            // Disable dates after plan end date
-                            if (planEnd && dateToCheck > planEnd) {
-                              console.log('📅 Disabling date after plan end:', dateToCheck, 'planEnd:', planEnd);
-                              return true;
-                            }
-                            
-                            return false;
-                          }}
+                          disabled={(date) => isDateDisabled(date, 'start')}
                           initialFocus
                         />
                       </PopoverContent>
@@ -526,40 +546,7 @@ export default function CreateGoalDialog({
                           mode="single"
                           selected={field.value || undefined}
                           onSelect={field.onChange}
-                          disabled={(date) => {
-                            // Create new date objects for comparison to avoid modifying originals
-                            const dateToCheck = new Date(date);
-                            dateToCheck.setHours(0, 0, 0, 0);
-                            
-                            // Get selected start date from form
-                            const formStartDate = form.watch("startDate");
-                            let startDate = null;
-                            if (formStartDate) {
-                              startDate = new Date(formStartDate);
-                              startDate.setHours(0, 0, 0, 0);
-                            }
-                            
-                            // Get plan end date (clone to avoid modifying original)
-                            let planEnd = null;
-                            if (planEndDate) {
-                              planEnd = new Date(planEndDate);
-                              planEnd.setHours(0, 0, 0, 0);
-                            }
-                            
-                            // Disable dates before the selected start date
-                            if (startDate && dateToCheck < startDate) {
-                              console.log('📅 Target date before start date:', dateToCheck, 'startDate:', startDate);
-                              return true;
-                            }
-                            
-                            // Disable dates after plan end date
-                            if (planEnd && dateToCheck > planEnd) {
-                              console.log('📅 Target date after plan end:', dateToCheck, 'planEnd:', planEnd);
-                              return true;
-                            }
-                            
-                            return false;
-                          }}
+                          disabled={(date) => isDateDisabled(date, 'end')}
                           initialFocus
                         />
                       </PopoverContent>
