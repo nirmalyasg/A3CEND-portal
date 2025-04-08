@@ -25,9 +25,9 @@ export default function CoursesPage() {
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-2xl font-bold">My Courses</h1>
+            <h1 className="text-2xl font-bold">My Enrolled Courses</h1>
             <p className="text-muted-foreground">
-              Access your enrolled courses
+              Access your enrolled courses and track your progress
             </p>
           </div>
         </div>
