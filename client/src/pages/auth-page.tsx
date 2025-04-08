@@ -10,13 +10,15 @@ import { useForm } from "react-hook-form";
 import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, ChevronRight, Users, LineChart, BrainCircuit, Sparkles, AlertCircle } from "lucide-react";
+import { Loader2, ChevronRight, Users, LineChart, BrainCircuit, Sparkles, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function AuthPage() {
   const navigate = useNavigate();
   const { user, loginMutation, registerMutation } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
+  const [showLoginPassword, setShowLoginPassword] = useState<boolean>(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState<boolean>(false);
 
   const loginForm = useForm({
     resolver: zodResolver(insertUserSchema.pick({ username: true, password: true })),
@@ -204,13 +206,28 @@ export default function AuthPage() {
                           <FormItem>
                             <FormLabel className="text-white font-medium">Password</FormLabel>
                             <FormControl>
-                              <Input 
-                                type="password" 
-                                {...field} 
-                                autoComplete="current-password" 
-                                className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
-                                placeholder="Enter your password"
-                              />
+                              <div className="relative">
+                                <Input 
+                                  type={showLoginPassword ? "text" : "password"} 
+                                  {...field} 
+                                  autoComplete="current-password" 
+                                  className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30 pr-10"
+                                  placeholder="Enter your password"
+                                />
+                                <button
+                                  type="button"
+                                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 hover:text-white transition-colors focus:outline-none"
+                                  onClick={() => setShowLoginPassword(!showLoginPassword)}
+                                  tabIndex={-1}
+                                  aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                                >
+                                  {showLoginPassword ? (
+                                    <EyeOff className="h-5 w-5" />
+                                  ) : (
+                                    <Eye className="h-5 w-5" />
+                                  )}
+                                </button>
+                              </div>
                             </FormControl>
                             <FormMessage className="text-red-200" />
                           </FormItem>
@@ -354,13 +371,28 @@ export default function AuthPage() {
                           <FormItem>
                             <FormLabel className="text-white font-medium">Password</FormLabel>
                             <FormControl>
-                              <Input 
-                                type="password" 
-                                {...field} 
-                                autoComplete="new-password" 
-                                className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
-                                placeholder="Create a password"
-                              />
+                              <div className="relative">
+                                <Input 
+                                  type={showRegisterPassword ? "text" : "password"} 
+                                  {...field} 
+                                  autoComplete="new-password" 
+                                  className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30 pr-10"
+                                  placeholder="Create a password"
+                                />
+                                <button
+                                  type="button"
+                                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 hover:text-white transition-colors focus:outline-none"
+                                  onClick={() => setShowRegisterPassword(!showRegisterPassword)}
+                                  tabIndex={-1}
+                                  aria-label={showRegisterPassword ? "Hide password" : "Show password"}
+                                >
+                                  {showRegisterPassword ? (
+                                    <EyeOff className="h-5 w-5" />
+                                  ) : (
+                                    <Eye className="h-5 w-5" />
+                                  )}
+                                </button>
+                              </div>
                             </FormControl>
                             <FormMessage className="text-red-200" />
                           </FormItem>
