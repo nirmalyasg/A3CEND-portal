@@ -167,11 +167,16 @@ export default function CreateGoalDialog({
   const focusAreas = focusAreasResponse?.focusAreas || [];
 
   // Transform focus areas into skill options for the dropdown
+  console.log('🔍 FOCUS AREAS RESPONSE:', focusAreasResponse);
   console.log('🔍 Raw focus areas:', focusAreas);
+  console.log('🔍 Focus areas type:', typeof focusAreas);
+  console.log('🔍 Is array?', Array.isArray(focusAreas));
+  console.log('🔍 Length:', focusAreas?.length);
   
   // Ensure focusAreas is an array
   const safeSkillsArray = Array.isArray(focusAreas) ? focusAreas : [];
   console.log('🔍 Safe skills array:', safeSkillsArray);
+  console.log('🔍 Safe array length:', safeSkillsArray.length);
   
   const skillOptions = safeSkillsArray.map((skill: string, index: number) => {
     console.log('🔍 Processing skill:', skill, 'index:', index);
