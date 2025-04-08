@@ -244,44 +244,93 @@ export function LearnerWelcomeDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {assessmentsLoading || learningPathsLoading || coursesLoading || webinarsLoading ? (
+              {(coursesLoading && !courses) ? (
                 <div className="space-y-4">
                   <div className="h-4 bg-muted rounded w-full animate-pulse"></div>
                   <div className="h-12 bg-muted rounded w-full animate-pulse"></div>
                 </div>
+              ) : !(courses && courses.length >= 0) && !(assessments && assessments.length >= 0) && 
+                  !(learningPaths && learningPaths.length >= 0) && !(coachingSessions && coachingSessions.length >= 0) ? (
+                <div className="text-center py-2 text-muted-foreground">
+                  <p>Could not load progress data</p>
+                </div>
               ) : (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="text-center p-4 bg-primary/5 rounded-lg">
-                      <div className="text-3xl font-bold mb-1">{assessments?.length || 0}</div>
-                      <div className="text-sm text-muted-foreground">Assessments</div>
-                    </div>
-                    <div className="text-center p-4 bg-primary/5 rounded-lg">
-                      <div className="text-3xl font-bold mb-1">{learningPaths?.length || 0}</div>
-                      <div className="text-sm text-muted-foreground">Learning Paths</div>
-                    </div>
-                    <div className="text-center p-4 bg-primary/5 rounded-lg">
-                      <div className="text-3xl font-bold mb-1">{courses?.length || 0}</div>
-                      <div className="text-sm text-muted-foreground">Courses</div>
-                    </div>
+                    {/* Assessment Card */}
                     <div className="text-center p-4 bg-primary/5 rounded-lg">
                       <div className="text-3xl font-bold mb-1">
-                        {coachingSessions?.filter(s => new Date(s.startTime) > new Date()).length || 0}
+                        {assessmentsLoading ? 
+                          <span className="text-lg opacity-50">Loading...</span> : 
+                          assessmentsError ? 
+                            <span className="text-lg opacity-50">-</span> : 
+                            assessments?.length || 0
+                        }
+                      </div>
+                      <div className="text-sm text-muted-foreground">Assessments</div>
+                    </div>
+                    
+                    {/* Learning Paths Card */}
+                    <div className="text-center p-4 bg-primary/5 rounded-lg">
+                      <div className="text-3xl font-bold mb-1">
+                        {learningPathsLoading ? 
+                          <span className="text-lg opacity-50">Loading...</span> : 
+                          learningPathsError ? 
+                            <span className="text-lg opacity-50">-</span> : 
+                            learningPaths?.length || 0
+                        }
+                      </div>
+                      <div className="text-sm text-muted-foreground">Learning Paths</div>
+                    </div>
+                    
+                    {/* Courses Card */}
+                    <div className="text-center p-4 bg-primary/5 rounded-lg">
+                      <div className="text-3xl font-bold mb-1">
+                        {coursesLoading ? 
+                          <span className="text-lg opacity-50">Loading...</span> : 
+                          coursesError ? 
+                            <span className="text-lg opacity-50">-</span> : 
+                            courses?.length || 0
+                        }
+                      </div>
+                      <div className="text-sm text-muted-foreground">Courses</div>
+                    </div>
+                    
+                    {/* Upcoming Sessions Card */}
+                    <div className="text-center p-4 bg-primary/5 rounded-lg">
+                      <div className="text-3xl font-bold mb-1">
+                        {coachingSessionsLoading ? 
+                          <span className="text-lg opacity-50">Loading...</span> : 
+                          coachingSessionsError ? 
+                            <span className="text-lg opacity-50">-</span> : 
+                            (coachingSessions?.filter(s => new Date(s.startTime) > new Date())?.length || 0)
+                        }
                       </div>
                       <div className="text-sm text-muted-foreground">Upcoming Sessions</div>
                     </div>
                   </div>
                   
-                  {/* Overall Progress Bar */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Overall Development Progress</span>
-                      <span className="font-medium">
-                        {calculateOverallProgress(assessments, learningPaths)}%
-                      </span>
+                  {/* Overall Progress Bar - show only if we have data for assessments OR learning paths */}
+                  {(!assessmentsError || !learningPathsError) && (
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Overall Development Progress</span>
+                        <span className="font-medium">
+                          {calculateOverallProgress(
+                            assessmentsError ? [] : assessments || [], 
+                            learningPathsError ? [] : learningPaths || []
+                          )}%
+                        </span>
+                      </div>
+                      <Progress 
+                        value={calculateOverallProgress(
+                          assessmentsError ? [] : assessments || [], 
+                          learningPathsError ? [] : learningPaths || []
+                        )} 
+                        className="h-2" 
+                      />
                     </div>
-                    <Progress value={calculateOverallProgress(assessments, learningPaths)} className="h-2" />
-                  </div>
+                  )}
                 </div>
               )}
             </CardContent>
