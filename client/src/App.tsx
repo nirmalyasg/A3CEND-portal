@@ -95,6 +95,15 @@ function AppRoutes() {
           </ProtectedRoute>
         } 
       />
+      {/* Add dashboard route that maps to the learner home page */}
+      <Route 
+        path="/dashboard" 
+        element={
+          <ProtectedRoute>
+            <LearnerHomePage />
+          </ProtectedRoute>
+        } 
+      />
       <Route 
         path="/courses" 
         element={
