@@ -100,6 +100,12 @@ interface ExtendedDevelopmentPlan {
 interface FocusAreasResponse {
   success: boolean;
   focusAreas: string[];
+  plan_id?: number;
+  plan_title?: string;
+  debug?: {
+    raw_focus_areas: any;
+    after_parsing: string[];
+  };
 }
 
 interface LearningPathsResponse {
@@ -352,11 +358,20 @@ export default function CreateGoalDialog({
                       {!focusAreas || focusAreas.length === 0 ? (
                         <SelectItem value="-1" disabled>No focus areas available</SelectItem>
                       ) : (
-                        focusAreas.map((skill: string, index: number) => (
-                          <SelectItem key={index} value={index.toString()}>
-                            {skill}
-                          </SelectItem>
-                        ))
+                        // Add direct debugging to see what's happening with the items
+                        <>
+                          {console.log("🛑 Rendering SELECT items with focusAreas:", focusAreas)}
+                          {focusAreas.map((skill: string, index: number) => {
+                            console.log(`🛑 Rendering SELECT item ${index}:`, skill);
+                            return (
+                              <SelectItem key={index} value={index.toString()}>
+                                {skill}
+                              </SelectItem>
+                            );
+                          })}
+                          {/* Add a fallback item to see if the dropdown works at all */}
+                          <SelectItem value="fallback">Test Item (Fallback)</SelectItem>
+                        </>
                       )}
                     </SelectContent>
                   </Select>

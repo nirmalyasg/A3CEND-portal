@@ -1319,14 +1319,19 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
 
     // Use raw SQL query to properly handle PostgreSQL arrays
     const query = `
-      SELECT id, focus_areas 
+      SELECT id, focus_areas, title
       FROM development_plans 
       WHERE id = $1 AND user_id = $2
     `;
     
+    console.log('🚨 FETCHING FOCUS AREAS FOR PLAN:', planId, 'User:', userId);
+    
     // @ts-ignore Type issue with db.execute parameters
     const result = await db.execute(query, [planId, userId]);
-    console.log('🔎 Raw SQL Query result:', JSON.stringify(result.rows, null, 2));
+    console.log('🚨 Raw SQL Query result:', JSON.stringify(result.rows, null, 2));
+    
+    // Log the raw query to help debug
+    console.log('🚨 Raw SQL query executed:', query, 'with params:', [planId, userId]);
     
     if (!result.rows || result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Development plan not found' });
@@ -1361,10 +1366,20 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
     console.log('🔎 Parsed focus areas array:', focusAreasArray);
     
     // Return the focus areas from the plan
-    return res.json({
+    const response = {
       success: true,
-      focusAreas: focusAreasArray
-    });
+      focusAreas: focusAreasArray,
+      plan_id: plan.id,
+      plan_title: plan.title,
+      debug: {
+        raw_focus_areas: plan.focus_areas,
+        after_parsing: focusAreasArray
+      }
+    };
+    
+    console.log('🚨 SENDING RESPONSE:', JSON.stringify(response, null, 2));
+    
+    return res.json(response);
   } catch (error) {
     console.error('Error fetching plan focus areas:', error);
     return res.status(500).json({ success: false, message: 'Failed to fetch focus areas' });
