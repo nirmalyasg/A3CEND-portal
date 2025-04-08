@@ -442,14 +442,35 @@ export default function CreateGoalDialog({
                           selected={field.value || undefined}
                           onSelect={field.onChange}
                           disabled={(date) => {
+                            // Create new date objects for comparison to avoid modifying originals
+                            const dateToCheck = new Date(date);
+                            dateToCheck.setHours(0, 0, 0, 0);
+                            
+                            // Clone plan dates to avoid modifying the original objects
+                            let planStart = null;
+                            if (planStartDate) {
+                              planStart = new Date(planStartDate);
+                              planStart.setHours(0, 0, 0, 0);
+                            }
+                            
+                            let planEnd = null;
+                            if (planEndDate) {
+                              planEnd = new Date(planEndDate);
+                              planEnd.setHours(0, 0, 0, 0);
+                            }
+                            
                             // Disable dates before plan start date
-                            if (planStartDate && date < planStartDate) {
+                            if (planStart && dateToCheck < planStart) {
+                              console.log('📅 Disabling date before plan start:', dateToCheck, 'planStart:', planStart);
                               return true;
                             }
+                            
                             // Disable dates after plan end date
-                            if (planEndDate && date > planEndDate) {
+                            if (planEnd && dateToCheck > planEnd) {
+                              console.log('📅 Disabling date after plan end:', dateToCheck, 'planEnd:', planEnd);
                               return true;
                             }
+                            
                             return false;
                           }}
                           initialFocus
@@ -491,15 +512,37 @@ export default function CreateGoalDialog({
                           selected={field.value || undefined}
                           onSelect={field.onChange}
                           disabled={(date) => {
-                            // Disable dates before start date (if selected)
-                            const startDate = form.watch("startDate");
-                            if (startDate && date < startDate) {
+                            // Create new date objects for comparison to avoid modifying originals
+                            const dateToCheck = new Date(date);
+                            dateToCheck.setHours(0, 0, 0, 0);
+                            
+                            // Get selected start date from form
+                            const formStartDate = form.watch("startDate");
+                            let startDate = null;
+                            if (formStartDate) {
+                              startDate = new Date(formStartDate);
+                              startDate.setHours(0, 0, 0, 0);
+                            }
+                            
+                            // Get plan end date (clone to avoid modifying original)
+                            let planEnd = null;
+                            if (planEndDate) {
+                              planEnd = new Date(planEndDate);
+                              planEnd.setHours(0, 0, 0, 0);
+                            }
+                            
+                            // Disable dates before the selected start date
+                            if (startDate && dateToCheck < startDate) {
+                              console.log('📅 Target date before start date:', dateToCheck, 'startDate:', startDate);
                               return true;
                             }
+                            
                             // Disable dates after plan end date
-                            if (planEndDate && date > planEndDate) {
+                            if (planEnd && dateToCheck > planEnd) {
+                              console.log('📅 Target date after plan end:', dateToCheck, 'planEnd:', planEnd);
                               return true;
                             }
+                            
                             return false;
                           }}
                           initialFocus
