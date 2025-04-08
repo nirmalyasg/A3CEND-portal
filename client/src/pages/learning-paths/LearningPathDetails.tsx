@@ -39,9 +39,15 @@ export default function LearningPathDetails() {
   });
 
   // Fetch component progress if user is logged in
-  const { data: componentProgress } = useQuery({
+  const { 
+    data: componentProgress, 
+    refetch: refetchComponentProgress,
+    isRefetching: isRefetchingProgress 
+  } = useQuery({
     queryKey: [`/api/learning-paths/${pathId}/progress/${user?.id}`],
     enabled: !!pathId && !!user?.id,
+    refetchOnWindowFocus: false,
+    staleTime: 0, // Consider data stale immediately
   });
 
   const path = pathData as LearningPath & { 
@@ -147,10 +153,15 @@ export default function LearningPathDetails() {
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: [`/api/learning-paths/${pathId}/progress/${user?.id}`] });
       queryClient.invalidateQueries({ queryKey: [`/api/learning-paths/${pathId}`] });
+      
+      // Explicitly refetch component progress
+      refetchComponentProgress();
+      
+      console.log("Progress updated successfully:", data);
       
       toast({
         title: "Progress updated",
