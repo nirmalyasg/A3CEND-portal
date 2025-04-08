@@ -356,16 +356,19 @@ export default function LearningPathDetails() {
           </Card>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
+        <div className="grid grid-cols-1 gap-6">
+          <div className="w-full">
             {path.components?.sequence && path.components.sequence.length > 0 ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Learning Path Components</CardTitle>
+              <Card className="shadow-md hover:shadow-lg transition-shadow">
+                <CardHeader className="bg-accent/10 border-b">
+                  <CardTitle className="flex items-center gap-2">
+                    <BookOpen className="h-5 w-5 text-primary" /> 
+                    Learning Path Components
+                  </CardTitle>
                   <CardDescription>Required components are marked with a checkmark</CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <ScrollArea className="h-[500px] pr-4">
+                <CardContent className="p-6">
+                  <ScrollArea className="h-[550px] pr-4">
                     <div className="space-y-4">
                       {path.components.sequence.map((component, index) => {
                         const details = getComponentDetails(component);
@@ -391,86 +394,99 @@ export default function LearningPathDetails() {
                         }
                         
                         const status = getComponentStatus(component.type, component.componentId);
+                        const statusText = 
+                          status === 'completed' ? 'Completed' : 
+                          status === 'in_progress' ? 'In Progress' : 'Not Started';
+                        const statusBadgeVariant = 
+                          status === 'completed' ? 'default' : 
+                          status === 'in_progress' ? 'secondary' : 'outline';
                       
                         return (
                           <div 
                             key={`${component.type}-${component.componentId}-${index}`} 
-                            className={`flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors ${linkPath ? 'cursor-pointer' : ''}`}
-                            onClick={() => linkPath && navigate(linkPath)}
+                            className={`flex flex-col space-y-4 p-5 border border-border rounded-lg hover:border-primary hover:shadow-md transition-all duration-200 ${linkPath ? 'cursor-pointer' : ''}`}
                           >
-                            <div className="flex-shrink-0">
-                              {getComponentIcon(component.type)}
-                            </div>
-                            <div className="flex-grow">
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium">{title}</span>
-                                {linkPath && (
-                                  <HoverCard>
-                                    <HoverCardTrigger>
-                                      <ExternalLink className="h-3.5 w-3.5 text-muted-foreground cursor-pointer" />
-                                    </HoverCardTrigger>
-                                    <HoverCardContent className="w-80">
-                                      <div className="flex justify-between space-x-4">
-                                        <div className="space-y-1">
-                                          <h4 className="text-sm font-semibold">View Details</h4>
-                                          <p className="text-xs text-muted-foreground">
-                                            Click to view the full details of this {component.type.replace('_', ' ')}
-                                          </p>
-                                        </div>
-                                      </div>
-                                    </HoverCardContent>
-                                  </HoverCard>
-                                )}
-                                {component.requiredForCompletion && (
-                                  <HoverCard>
-                                    <HoverCardTrigger>
-                                      <CheckCircle2 className="h-4 w-4 text-primary" />
-                                    </HoverCardTrigger>
-                                    <HoverCardContent className="w-80">
-                                      <p className="text-sm">This component is required for path completion</p>
-                                    </HoverCardContent>
-                                  </HoverCard>
-                                )}
-                                <div className="ml-auto">
-                                  {getStatusIcon(status)}
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className="flex-shrink-0 p-2 bg-primary/10 rounded-md">
+                                  {getComponentIcon(component.type)}
+                                </div>
+                                <div>
+                                  <h3 className="font-medium text-base">{title}</h3>
+                                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <span>{component.type.replace('_', ' ')}</span>
+                                    <span>•</span>
+                                    <span>{component.estimatedDuration} minutes</span>
+                                    {component.requiredForCompletion && (
+                                      <>
+                                        <span>•</span>
+                                        <span className="flex items-center gap-1 text-primary">
+                                          <CheckCircle2 className="h-3 w-3" /> Required
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                              <div className="text-sm text-muted-foreground">
-                                {details?.description && (
-                                  <p className="mb-1">{details.description}</p>
-                                )}
-                                <div className="flex items-center justify-between mt-2">
-                                  <span className="text-sm">
-                                    {component.estimatedDuration} minutes • {component.type.replace('_', ' ')}
-                                  </span>
-                                  
-                                  {/* Progress Update Controls */}
-                                  <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                                    <Button
-                                      variant={status === 'not_started' ? 'outline' : 'ghost'}
-                                      size="sm"
-                                      onClick={(e) => handleUpdateProgress(e, component.type, component.componentId, 'not_started')}
-                                    >
-                                      <Circle className="h-4 w-4 text-gray-400 mr-1" />
-                                      Not Started
-                                    </Button>
-                                    <Button
-                                      variant={status === 'in_progress' ? 'outline' : 'ghost'}
-                                      size="sm"
-                                      onClick={(e) => handleUpdateProgress(e, component.type, component.componentId, 'in_progress')}
-                                    >
-                                      <Circle className="h-4 w-4 text-yellow-500 mr-1" />
-                                      In Progress
-                                    </Button>
-                                    <Button
-                                      variant={status === 'completed' ? 'outline' : 'ghost'}
-                                      size="sm"
-                                      onClick={(e) => handleUpdateProgress(e, component.type, component.componentId, 'completed')}
-                                    >
-                                      <CheckSquare className="h-4 w-4 text-green-500 mr-1" />
-                                      Completed
-                                    </Button>
-                                  </div>
+                              <Badge variant={statusBadgeVariant} className="ml-auto">
+                                {statusText}
+                              </Badge>
+                            </div>
+                            
+                            {details?.description && (
+                              <p className="text-sm text-muted-foreground">{details.description}</p>
+                            )}
+                            
+                            <div className="flex items-center justify-between pt-2 border-t">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                className="gap-1"
+                                onClick={() => linkPath && navigate(linkPath)}
+                              >
+                                <ExternalLink className="h-4 w-4" />
+                                View Details
+                              </Button>
+                              
+                              {/* Progress Update Controls */}
+                              <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1 border rounded-lg overflow-hidden">
+                                  <Button
+                                    variant={status === 'not_started' ? 'default' : 'ghost'}
+                                    size="sm"
+                                    className="rounded-none h-8"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleUpdateProgress(e, component.type, component.componentId, 'not_started');
+                                    }}
+                                  >
+                                    <Circle className="h-3 w-3 mr-1" />
+                                    Not Started
+                                  </Button>
+                                  <Button
+                                    variant={status === 'in_progress' ? 'default' : 'ghost'}
+                                    size="sm"
+                                    className="rounded-none h-8"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleUpdateProgress(e, component.type, component.componentId, 'in_progress');
+                                    }}
+                                  >
+                                    <Circle className="h-3 w-3 text-yellow-500 mr-1" />
+                                    In Progress
+                                  </Button>
+                                  <Button
+                                    variant={status === 'completed' ? 'default' : 'ghost'}
+                                    size="sm"
+                                    className="rounded-none h-8"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleUpdateProgress(e, component.type, component.componentId, 'completed');
+                                    }}
+                                  >
+                                    <CheckSquare className="h-3 w-3 mr-1" />
+                                    Complete
+                                  </Button>
                                 </div>
                               </div>
                             </div>
