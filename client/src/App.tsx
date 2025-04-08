@@ -77,6 +77,7 @@ import CoachDashboard from "@/pages/coach-dashboard-new";
 import LearningPage from "@/pages/learning";
 import DevelopmentPage from "@/pages/development";
 import ReportsPage from "@/pages/reports-page";
+import LearnerHomePage from "@/pages/learner-home-page";
 
 function AppRoutes() {
   console.log("AppRoutes rendering"); // Debug log
@@ -90,7 +91,7 @@ function AppRoutes() {
         path="/" 
         element={
           <ProtectedRoute>
-            <HomePage />
+            <LearnerHomePage />
           </ProtectedRoute>
         } 
       />
