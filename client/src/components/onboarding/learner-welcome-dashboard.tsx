@@ -90,6 +90,35 @@ interface Webinar {
   [key: string]: any;
 }
 
+// Helper function to calculate overall progress
+function calculateOverallProgress(assessments: Assessment[] = [], learningPaths: LearningPath[] = []): number {
+  if (assessments.length === 0 && learningPaths.length === 0) {
+    return 0;
+  }
+  
+  // Calculate assessment progress
+  const assessmentProgress = assessments.reduce((sum, assessment) => {
+    if (assessment.status === "completed") return sum + 100;
+    if (assessment.status === "in_progress") return sum + 50;
+    return sum;
+  }, 0);
+  
+  // Calculate learning path progress
+  const learningPathProgress = learningPaths.reduce((sum, path) => {
+    return sum + (path.progress || 0);
+  }, 0);
+  
+  // Calculate total possible progress
+  const totalAssessmentPossible = assessments.length * 100;
+  const totalLearningPathPossible = learningPaths.length * 100;
+  
+  // Calculate overall percentage
+  const totalProgress = assessmentProgress + learningPathProgress;
+  const totalPossible = totalAssessmentPossible + totalLearningPathPossible;
+  
+  return totalPossible > 0 ? Math.round((totalProgress / totalPossible) * 100) : 0;
+}
+
 export function LearnerWelcomeDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -206,6 +235,62 @@ export function LearnerWelcomeDashboard() {
         
         {/* Progress Tab */}
         <TabsContent value="progress" className="space-y-6">
+          {/* Progress Summary Section */}
+          <Card className="col-span-full mb-2">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg flex items-center">
+                <Award className="mr-2 h-5 w-5 text-primary" />
+                My Development Progress
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {assessmentsLoading || learningPathsLoading || coursesLoading || webinarsLoading ? (
+                <div className="space-y-4">
+                  <div className="h-4 bg-muted rounded w-full animate-pulse"></div>
+                  <div className="h-12 bg-muted rounded w-full animate-pulse"></div>
+                </div>
+              ) : assessmentsError && learningPathsError ? (
+                <div className="text-center py-2 text-muted-foreground">
+                  <p>Could not load progress data</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="text-center p-4 bg-primary/5 rounded-lg">
+                      <div className="text-3xl font-bold mb-1">{assessments?.length || 0}</div>
+                      <div className="text-sm text-muted-foreground">Assessments</div>
+                    </div>
+                    <div className="text-center p-4 bg-primary/5 rounded-lg">
+                      <div className="text-3xl font-bold mb-1">{learningPaths?.length || 0}</div>
+                      <div className="text-sm text-muted-foreground">Learning Paths</div>
+                    </div>
+                    <div className="text-center p-4 bg-primary/5 rounded-lg">
+                      <div className="text-3xl font-bold mb-1">{courses?.length || 0}</div>
+                      <div className="text-sm text-muted-foreground">Courses</div>
+                    </div>
+                    <div className="text-center p-4 bg-primary/5 rounded-lg">
+                      <div className="text-3xl font-bold mb-1">
+                        {coachingSessions?.filter(s => new Date(s.startTime) > new Date()).length || 0}
+                      </div>
+                      <div className="text-sm text-muted-foreground">Upcoming Sessions</div>
+                    </div>
+                  </div>
+                  
+                  {/* Overall Progress Bar */}
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Overall Development Progress</span>
+                      <span className="font-medium">
+                        {calculateOverallProgress(assessments, learningPaths)}%
+                      </span>
+                    </div>
+                    <Progress value={calculateOverallProgress(assessments, learningPaths)} className="h-2" />
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {/* Assessment Progress */}
             <Card>
