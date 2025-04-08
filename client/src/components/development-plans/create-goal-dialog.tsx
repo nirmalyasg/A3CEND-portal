@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,7 +35,7 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
-import { format } from "date-fns";
+import { format, isBefore, isAfter, isSameDay, startOfDay } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -131,9 +131,24 @@ export default function CreateGoalDialog({
     enabled: open && !!planId, // Only fetch when dialog is open and planId exists
   });
 
-  // Extract plan start and end dates
+  // Extract plan start and end dates with debugging
   const planStartDate = planData?.startDate ? new Date(planData.startDate) : null;
   const planEndDate = planData?.targetCompletionDate ? new Date(planData.targetCompletionDate) : null;
+  
+  // Log the plan's date constraints
+  useEffect(() => {
+    if (planStartDate && planEndDate) {
+      console.log('🗓️ Plan date constraints loaded:', { 
+        planId,
+        startDate: planStartDate.toISOString(), 
+        endDate: planEndDate.toISOString(),
+        displayStartDate: planStartDate.toLocaleDateString(),
+        displayEndDate: planEndDate.toLocaleDateString()
+      });
+    }
+  }, [planStartDate, planEndDate, planId]);
+  
+
 
   // Fetch focus areas (skills) from the development plan
   const focusAreasQueryKey = [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId];
