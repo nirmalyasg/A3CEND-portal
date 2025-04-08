@@ -95,40 +95,58 @@ export function LearnerWelcomeDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   
   // Fetch user profile
-  const { data: profile } = useQuery<UserProfile>({
+  const { data: profileResponse } = useQuery<{ success: boolean; data: UserProfile }>({
     queryKey: ["/api/profiles", user?.id],
     enabled: !!user?.id,
   });
   
+  // Extract profile from response
+  const profile = profileResponse?.success ? profileResponse.data : null;
+  
   // Fetch learning paths
-  const { data: learningPaths } = useQuery<LearningPath[]>({
+  const { data: learningPathsResponse } = useQuery<{ success: boolean; data: LearningPath[] }>({
     queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !!user?.id,
   });
   
+  // Extract learning paths from response
+  const learningPaths = learningPathsResponse?.success ? learningPathsResponse.data : [];
+  
   // Fetch courses
-  const { data: courses } = useQuery<Course[]>({
+  const { data: coursesResponse } = useQuery<{ success: boolean; data: Course[] }>({
     queryKey: ["/api/courses/enrolled", user?.id],
     enabled: !!user?.id,
   });
   
+  // Extract courses from response
+  const courses = coursesResponse?.success ? coursesResponse.data : [];
+  
   // Fetch assessments
-  const { data: assessments } = useQuery<Assessment[]>({
+  const { data: assessmentsResponse } = useQuery<{ success: boolean; data: Assessment[] }>({
     queryKey: ["/api/assessments/user", user?.id],
     enabled: !!user?.id,
   });
   
+  // Extract assessments from response
+  const assessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
+  
   // Fetch coaching sessions
-  const { data: coachingSessions } = useQuery<CoachingSession[]>({
+  const { data: coachingSessionsResponse } = useQuery<{ success: boolean; data: CoachingSession[] }>({
     queryKey: ["/api/coaching-sessions/user", user?.id],
     enabled: !!user?.id,
   });
   
+  // Extract coaching sessions from response
+  const coachingSessions = coachingSessionsResponse?.success ? coachingSessionsResponse.data : [];
+  
   // Fetch webinars
-  const { data: webinars } = useQuery<Webinar[]>({
+  const { data: webinarsResponse } = useQuery<{ success: boolean; data: Webinar[] }>({
     queryKey: ["/api/webinars/enrolled", user?.id],
     enabled: !!user?.id,
   });
+  
+  // Extract webinars from response
+  const webinars = webinarsResponse?.success ? webinarsResponse.data : [];
   
   return (
     <div className="space-y-6">
@@ -251,7 +269,7 @@ export function LearnerWelcomeDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {learningPaths?.length > 0 ? (
+                  {learningPaths && learningPaths.length > 0 ? (
                     learningPaths.slice(0, 3).map((path, index) => (
                       <div key={index} className="space-y-2">
                         <div className="flex justify-between text-sm">
@@ -296,7 +314,7 @@ export function LearnerWelcomeDashboard() {
               <CardContent>
                 <div className="space-y-4">
                   {/* Coaching Sessions */}
-                  {coachingSessions?.filter(s => new Date(s.startTime) > new Date()).length > 0 ? (
+                  {coachingSessions && coachingSessions.length > 0 && coachingSessions.filter(s => new Date(s.startTime) > new Date()).length > 0 ? (
                     coachingSessions
                       .filter(s => new Date(s.startTime) > new Date())
                       .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
@@ -318,7 +336,7 @@ export function LearnerWelcomeDashboard() {
                   ) : (
                     <>
                       {/* Webinars as alternative */}
-                      {webinars?.filter(w => new Date(w.date) > new Date()).length > 0 ? (
+                      {webinars && webinars.length > 0 && webinars.filter(w => new Date(w.date) > new Date()).length > 0 ? (
                         webinars
                           .filter(w => new Date(w.date) > new Date())
                           .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
@@ -391,7 +409,7 @@ export function LearnerWelcomeDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {learningPaths?.length > 0 ? (
+                  {learningPaths && learningPaths.length > 0 ? (
                     learningPaths.slice(0, 3).map((path, index) => (
                       <Card key={index} className="cursor-pointer hover:bg-secondary/5" onClick={() => navigate(`/learning-paths/${path.id}`)}>
                         <CardHeader className="p-4">
@@ -422,7 +440,7 @@ export function LearnerWelcomeDashboard() {
                   )}
                 </div>
               </CardContent>
-              {learningPaths?.length > 0 && (
+              {learningPaths && learningPaths.length > 0 && (
                 <CardFooter>
                   <Button variant="outline" className="w-full" onClick={() => navigate("/learning-paths")}>
                     View All Learning Paths
@@ -444,7 +462,7 @@ export function LearnerWelcomeDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {courses?.length > 0 ? (
+                  {courses && courses.length > 0 ? (
                     courses.slice(0, 3).map((course, index) => (
                       <Card key={index} className="cursor-pointer hover:bg-secondary/5" onClick={() => navigate(`/courses/${course.id}`)}>
                         <CardHeader className="p-4">
@@ -475,7 +493,7 @@ export function LearnerWelcomeDashboard() {
                   )}
                 </div>
               </CardContent>
-              {courses?.length > 0 && (
+              {courses && courses.length > 0 && (
                 <CardFooter>
                   <Button variant="outline" className="w-full" onClick={() => navigate("/courses")}>
                     Browse All Content

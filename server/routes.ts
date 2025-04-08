@@ -45,6 +45,7 @@ import actionItemRouter from "./routes/action-item-routes"; // Action item compl
 import coachRoutes from "./routes/coach"; // Coach-specific routes
 import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enrollments
 import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; // Coach-learner assignments
+import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -428,6 +429,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register course and webinar enrollment routes
   app.use("/api/enrollments", enrollmentsRouter);
+  
+  // Register dashboard API routes for learner onboarding
+  app.use("/api", dashboardApiRouter);
   
   // Direct endpoint for accessing notes - only shows notes from sessions the user is part of
   app.get("/api/direct-notes", async (req, res) => {

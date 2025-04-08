@@ -159,7 +159,7 @@ export function LearnerOnboardingGuide() {
       icon: GraduationCap,
       path: "/learning-paths",
       completionCheck: () => {
-        return learningPaths?.length > 0 || false;
+        return Array.isArray(learningPaths) && learningPaths.length > 0 || false;
       }
     },
     {
@@ -177,7 +177,7 @@ export function LearnerOnboardingGuide() {
       icon: Users,
       path: "/coaching",
       completionCheck: () => {
-        return coachingSessions?.length > 0 || false;
+        return Array.isArray(coachingSessions) && coachingSessions.length > 0 || false;
       }
     }
   ];
