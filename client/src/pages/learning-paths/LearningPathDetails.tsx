@@ -99,10 +99,23 @@ export default function LearningPathDetails() {
         throw new Error('Missing path ID or user ID');
       }
       
+      // Make sure componentType matches the expected enum values
+      // Server expects: 'course', 'webinar', 'assessment', 'coaching_cohort'
+      let validComponentType = data.componentType;
+      if (validComponentType !== 'course' && 
+          validComponentType !== 'webinar' && 
+          validComponentType !== 'assessment' && 
+          validComponentType !== 'coaching_cohort') {
+        console.error(`Invalid component type: ${validComponentType}`);
+        throw new Error(`Invalid component type: ${validComponentType}`);
+      }
+      
       const response = await apiRequest(`/api/learning-paths/${pathId}/progress`, {
         method: 'POST',
         data: {
-          ...data,
+          componentType: validComponentType,
+          componentId: data.componentId,
+          completionStatus: data.completionStatus,
           userId: user.id,
           learningPathId: pathId
         }
