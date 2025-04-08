@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useLocation } from "wouter";
+import { useEffect, useState } from "react";
+import { useLocation, Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,11 +9,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useAuth } from "@/hooks/use-auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ChevronRight, Users, LineChart, BrainCircuit, Sparkles } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, ChevronRight, Users, LineChart, BrainCircuit, Sparkles, AlertCircle } from "lucide-react";
 
 export default function AuthPage() {
   const [location, navigate] = useLocation();
   const { user, loginMutation, registerMutation } = useAuth();
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [registerError, setRegisterError] = useState<string | null>(null);
 
   const loginForm = useForm({
     resolver: zodResolver(insertUserSchema.pick({ username: true, password: true })),
@@ -42,10 +45,12 @@ export default function AuthPage() {
   }, [user, navigate]);
 
   const handleLogin = async (data: { username: string; password: string }) => {
+    setLoginError(null); // Clear previous errors
     try {
       await loginMutation.mutateAsync(data);
     } catch (error) {
       console.error('Login failed:', error);
+      setLoginError('Invalid username or password. Please try again.');
     }
   };
 
@@ -60,10 +65,12 @@ export default function AuthPage() {
     department?: string;
     jobTitle?: string;
   }) => {
+    setRegisterError(null); // Clear previous errors
     try {
       await registerMutation.mutateAsync(data);
     } catch (error) {
       console.error('Registration failed:', error);
+      setRegisterError('Registration failed. This username or email may already be in use.');
     }
   };
 
@@ -209,9 +216,17 @@ export default function AuthPage() {
                           </FormItem>
                         )}
                       />
+                      {loginError && (
+                        <Alert className="bg-red-500/20 border-red-500/50 text-white mb-2">
+                          <AlertCircle className="h-4 w-4 text-white" />
+                          <AlertDescription className="text-sm">
+                            {loginError}
+                          </AlertDescription>
+                        </Alert>
+                      )}
                       <Button 
                         type="submit" 
-                        className="w-full h-11 mt-6 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"
+                        className="w-full h-11 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"
                         disabled={loginMutation.isPending}
                       >
                         {loginMutation.isPending ? (
@@ -220,6 +235,14 @@ export default function AuthPage() {
                         Sign In
                         <ChevronRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </Button>
+                      <div className="mt-4 text-center">
+                        <Link 
+                          to="/forgot-password" 
+                          className="text-white/90 hover:text-white text-sm hover:underline transition-colors"
+                        >
+                          Forgot your password?
+                        </Link>
+                      </div>
                     </form>
                   </Form>
                 </TabsContent>
@@ -401,6 +424,14 @@ export default function AuthPage() {
                             )}
                           />
                         </>
+                      )}
+                      {registerError && (
+                        <Alert className="bg-red-500/20 border-red-500/50 text-white mb-2">
+                          <AlertCircle className="h-4 w-4 text-white" />
+                          <AlertDescription className="text-sm">
+                            {registerError}
+                          </AlertDescription>
+                        </Alert>
                       )}
                       <Button 
                         type="submit" 
