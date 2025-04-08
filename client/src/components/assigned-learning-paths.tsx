@@ -55,10 +55,13 @@ export function AssignedLearningPaths({
   const { user } = useAuth();
   
   // Fetch assigned learning paths
-  const { data: learningPaths, isLoading: isLoadingPaths } = useQuery<LearningPath[]>({
+  const { data: learningPathsResponse, isLoading: isLoadingPaths } = useQuery<{ success: boolean; data: LearningPath[] }>({
     queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !!user?.id
   });
+  
+  // Extract learning paths from response
+  const learningPaths = learningPathsResponse?.success ? learningPathsResponse.data : [];
   
   // Fetch components in these learning paths
   const { data: pathComponents, isLoading: isLoadingComponents } = useQuery<Components>({

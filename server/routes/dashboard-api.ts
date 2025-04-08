@@ -186,6 +186,7 @@ router.get("/learning-paths/assigned", requireAuth, async (req: Request, res: Re
     const employee = await storage.getEmployeeByUserId(userId);
     
     if (!employee || !employee.employeeId) {
+      console.log(`No employee profile found for user: ${userId}`);
       return res.status(200).json({ 
         success: true, 
         data: [],
@@ -195,8 +196,20 @@ router.get("/learning-paths/assigned", requireAuth, async (req: Request, res: Re
     
     try {
       // Get learning paths assigned to this employee
+      console.log(`Executing query for learning paths for employee ${employee.employeeId}`);
       const result = await db.execute(
-        sql`SELECT lp.*, lpa.status, lpa.progress, lpa.assigned_at, lpa.due_date
+        sql`SELECT 
+            lp.id, 
+            lp.title, 
+            lp.description, 
+            lp.duration, 
+            lp.category, 
+            lp.difficulty, 
+            lp.components, 
+            lpa.status, 
+            lpa.progress, 
+            lpa.assigned_at, 
+            lpa.due_date
             FROM learning_paths lp
             JOIN learning_path_assignments lpa ON lp.id = lpa.learning_path_id
             WHERE lpa.employee_id = ${employee.employeeId}
@@ -205,9 +218,28 @@ router.get("/learning-paths/assigned", requireAuth, async (req: Request, res: Re
       
       console.log(`Found ${result.rows?.length || 0} assigned learning paths for employee ${employee.employeeId}`);
       
+      // Format the data to ensure it matches the expected structure
+      const formattedPaths = result.rows?.map(path => ({
+        id: path.id,
+        title: path.title,
+        description: path.description,
+        duration: path.duration,
+        category: path.category,
+        difficulty: path.difficulty,
+        components: path.components,
+        status: path.status || 'in_progress',
+        progress: path.progress || 0,
+        assignedAt: path.assigned_at,
+        dueDate: path.due_date
+      })) || [];
+      
+      if (formattedPaths.length > 0) {
+        console.log(`Example path data:`, formattedPaths[0]);
+      }
+      
       return res.status(200).json({
         success: true,
-        data: result.rows || []
+        data: formattedPaths
       });
     } catch (innerError) {
       console.error("Inner error fetching learning paths:", innerError);
@@ -244,7 +276,17 @@ router.get("/coaching-sessions/user", requireAuth, async (req: Request, res: Res
       // Get upcoming coaching sessions for this user
       const result = await db.execute(
         sql`SELECT 
-              cs.*,
+              cs.id,
+              cs.coach_id,
+              cs.user_id,
+              cs.scheduled_at,
+              cs.duration,
+              cs.status,
+              cs.topic,
+              cs.created_at,
+              cs.meeting_id,
+              cs.meeting_url,
+              cs.notes,
               c.name as "coachName",
               c.profile_image as "coachProfileImage",
               cs.scheduled_at as "startTime",
@@ -259,9 +301,30 @@ router.get("/coaching-sessions/user", requireAuth, async (req: Request, res: Res
       
       console.log(`Found ${result.rows?.length || 0} upcoming coaching sessions for user ${userId}`);
       
+      // Format the data to ensure consistent field names
+      const formattedSessions = result.rows?.map(session => ({
+        id: session.id,
+        coachId: session.coach_id,
+        userId: session.user_id,
+        startTime: session.startTime,
+        endTime: session.endTime,
+        duration: session.duration,
+        status: session.status,
+        title: session.title || "Coaching Session",
+        coachName: session.coachName,
+        coachProfileImage: session.coachProfileImage,
+        meetingId: session.meeting_id,
+        meetingUrl: session.meeting_url,
+        notes: session.notes
+      })) || [];
+      
+      if (formattedSessions.length > 0) {
+        console.log(`Example coaching session data:`, formattedSessions[0]);
+      }
+      
       return res.status(200).json({
         success: true,
-        data: result.rows || []
+        data: formattedSessions
       });
     } catch (innerError) {
       console.error("Error in SQL query for coaching sessions:", innerError);

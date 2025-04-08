@@ -144,6 +144,7 @@ export function LearnerWelcomeDashboard() {
   
   // Extract learning paths from response
   const learningPaths = learningPathsResponse?.success ? learningPathsResponse.data : [];
+  console.log("Learning paths loaded:", learningPaths);
   
   // Fetch courses
   const { data: coursesResponse, isLoading: coursesLoading, isError: coursesError } = useQuery<{ success: boolean; data: Course[] }>({
@@ -171,6 +172,7 @@ export function LearnerWelcomeDashboard() {
   
   // Extract coaching sessions from response
   const coachingSessions = coachingSessionsResponse?.success ? coachingSessionsResponse.data : [];
+  console.log("Coaching sessions loaded:", coachingSessions);
   
   // Fetch webinars
   const { data: webinarsResponse, isLoading: webinarsLoading, isError: webinarsError } = useQuery<{ success: boolean; data: Webinar[] }>({
