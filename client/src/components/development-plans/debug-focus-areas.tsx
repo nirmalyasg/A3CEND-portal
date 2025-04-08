@@ -20,14 +20,17 @@ export function DebugFocusAreas() {
   const { data: focusAreasResponse, isLoading, isError, error } = useQuery<FocusAreasResponse>({
     queryKey: focusAreasQueryKey,
     enabled: !!planId, // Only fetch when planId exists
+    retry: 3, // Retry failed requests up to 3 times
+    refetchOnWindowFocus: false, // Don't refetch when window regains focus
   });
 
   // For direct API testing without authentication
   const [testResponse, setTestResponse] = useState<any>(null);
   const [testLoading, setTestLoading] = useState(false);
   const [testError, setTestError] = useState<any>(null);
+  const [authErrorDetails, setAuthErrorDetails] = useState<any>(null);
 
-  // Function to directly test the API using fetch
+  // Function to directly test the API using fetch (no authentication required)
   const testDirectApi = async () => {
     setTestLoading(true);
     try {
@@ -42,6 +45,27 @@ export function DebugFocusAreas() {
       setTestResponse(null);
     } finally {
       setTestLoading(false);
+    }
+  };
+  
+  // Function to test the authenticated API to get more detailed error info
+  const testAuthenticatedApi = async () => {
+    setAuthErrorDetails(null);
+    try {
+      const response = await fetch(`/api/minimal-development-plans/plan-focus-areas/${planId}`);
+      const data = await response.json();
+      console.log('🔒 Authenticated API test response:', data);
+      setAuthErrorDetails({
+        success: true,
+        status: response.status,
+        data
+      });
+    } catch (err) {
+      console.error('🔒 Authenticated API test error:', err);
+      setAuthErrorDetails({
+        success: false,
+        error: err
+      });
     }
   };
 
@@ -62,6 +86,10 @@ export function DebugFocusAreas() {
         
         <Button onClick={testDirectApi} variant="outline">
           Test Direct API
+        </Button>
+        
+        <Button onClick={testAuthenticatedApi} variant="secondary">
+          Test Auth API
         </Button>
       </div>
       
