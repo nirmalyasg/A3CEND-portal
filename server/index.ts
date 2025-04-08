@@ -171,18 +171,10 @@ app.use((req, res, next) => {
     });
   };
 
-  // Try ports 5000, 3000, and 8080 in sequence
-  const ports = [5000, 3000, 8080];
-
-  for (const port of ports) {
-    log(`Attempting to start server on port ${port}...`);
-    const success = await tryPort(port);
-    if (success) {
-      log(`Server is running on port ${port}`);
-      break;
-    } else {
-      log(`Port ${port} is in use, trying next port...`);
-      server.removeAllListeners();
-    }
-  }
+  // Start the server directly on port 5000 for production or port 3000 for development
+  const port = 5000;
+  log(`Starting server on port ${port}...`);
+  server.listen(port, "0.0.0.0", () => {
+    log(`Server is running on port ${port}`);
+  });
 })();
