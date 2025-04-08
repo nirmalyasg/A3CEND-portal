@@ -86,10 +86,39 @@ export default function WebinarsPage() {
   });
 
   // For regular users, get webinars from their learning paths
-  const { data: learningPathComponents, isLoading: isLoadingComponents } = useQuery<LearningPathComponents>({
-    queryKey: [`/api/users/${user?.id}/learning-path-components`],
+  const { data: learningPathComponents, isLoading: isLoadingComponents, error: componentsError } = useQuery<LearningPathComponents>({
+    queryKey: [`/api/learning-paths/components/${user?.id}`],
     enabled: !user?.isAdmin && !!user?.id,
   });
+  
+  // Debug learning path components
+  useEffect(() => {
+    console.log("Learning path components data:", learningPathComponents);
+    if (componentsError) {
+      console.error("Error fetching learning path components:", componentsError);
+    }
+    
+    // Direct fetch for debugging
+    if (!user?.isAdmin && user?.id) {
+      fetch(`/api/learning-paths/components/${user?.id}`)
+        .then(res => {
+          console.log("Learning path components fetch status:", res.status);
+          if (!res.ok) {
+            console.error("Learning path components fetch failed:", res.statusText);
+            return res.text().then(text => {
+              try {
+                return JSON.parse(text);
+              } catch (e) {
+                return text;
+              }
+            });
+          }
+          return res.json();
+        })
+        .then(data => console.log("Learning path components fetch result:", data))
+        .catch(err => console.error("Learning path components fetch error:", err));
+    }
+  }, [learningPathComponents, componentsError, user]);
 
   // Get direct webinar enrollments (for non-admin users)
   const { data: enrollments, isLoading: isLoadingEnrollments, error: enrollmentsError } = useQuery<any[]>({
