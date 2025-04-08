@@ -852,6 +852,21 @@ export const cohortLearningPathAssignments = pgTable("cohort_learning_path_assig
   dueDate: timestamp("due_date"),
 });
 
+// Learning Path Component Progress Tracking
+export const learningPathComponentProgress = pgTable("learning_path_component_progress", {
+  id: serial("id").primaryKey(),
+  learningPathId: integer("learning_path_id").notNull().references(() => learningPaths.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  componentType: text("component_type").notNull(), // 'course', 'webinar', 'assessment', 'coaching_cohort'
+  componentId: integer("component_id").notNull(),
+  completionStatus: text("completion_status").notNull().default('not_started'), // 'not_started', 'in_progress', 'completed'
+  completedAt: timestamp("completed_at"),
+  score: integer("score"), // Optional score for assessments or graded components
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // User development plans and goals
 export const developmentPlans = pgTable("development_plans", {
   id: serial("id").primaryKey(),
@@ -1131,6 +1146,18 @@ export const learningPathsRelations = relations(learningPaths, ({ many }) => ({
   assignments: many(learningPathAssignments),
   cohortAssignments: many(cohortLearningPathAssignments),
   userGoals: many(userGoals),
+  componentProgress: many(learningPathComponentProgress),
+}));
+
+export const learningPathComponentProgressRelations = relations(learningPathComponentProgress, ({ one }) => ({
+  learningPath: one(learningPaths, {
+    fields: [learningPathComponentProgress.learningPathId],
+    references: [learningPaths.id],
+  }),
+  user: one(users, {
+    fields: [learningPathComponentProgress.userId],
+    references: [users.id],
+  }),
 }));
 
 export const assessmentsRelations = relations(assessments, ({ many }) => ({
@@ -1398,6 +1425,7 @@ export type AssessmentRespondent = typeof assessmentRespondents.$inferSelect;
 export type AssessmentResponse = typeof assessmentResponses.$inferSelect;
 export type AssessmentReport = typeof assessmentReports.$inferSelect;
 export type CoachLearnerAssignment = typeof coachLearnerAssignments.$inferSelect;
+export type LearningPathComponentProgress = typeof learningPathComponentProgress.$inferSelect;
 
 // =====================
 // Insert Schemas
@@ -1775,6 +1803,16 @@ export const insertCohortLearningPathAssignmentSchema = createInsertSchema(cohor
   learningPathId: z.number(),
   cohortId: z.number(),
   dueDate: z.coerce.date().optional(),
+});
+
+export const insertLearningPathComponentProgressSchema = createInsertSchema(learningPathComponentProgress).extend({
+  learningPathId: z.number(),
+  userId: z.number(),
+  componentType: z.enum(['course', 'webinar', 'assessment', 'coaching_cohort']),
+  componentId: z.number(),
+  completionStatus: z.enum(['not_started', 'in_progress', 'completed']),
+  score: z.number().optional(),
+  notes: z.string().optional(),
 });
 
 export const insertElearningCourseSchema = createInsertSchema(elearningCourses).extend({

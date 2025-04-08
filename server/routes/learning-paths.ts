@@ -1,7 +1,13 @@
 import { Router, Request, Response } from "express";
 import { storage } from "../storage";
 import { eq } from "drizzle-orm";
-import { LearningPath, hrmsProfiles, employeeCohorts, learningPaths } from "@shared/schema";
+import { 
+  LearningPath, 
+  hrmsProfiles, 
+  employeeCohorts, 
+  learningPaths,
+  insertLearningPathComponentProgressSchema 
+} from "@shared/schema";
 import { db } from "../db";
 
 const router = Router();
@@ -424,6 +430,96 @@ router.post("/assign", async (req: Request, res: Response) => {
       message: "Failed to assign learning path",
       error: error instanceof Error ? error.message : 'Unknown error',
       details: JSON.stringify(error)
+    });
+  }
+});
+
+// Get component progress for a specific learning path and user
+router.get("/:pathId/progress/:userId", async (req, res) => {
+  try {
+    const pathId = parseInt(req.params.pathId);
+    const userId = parseInt(req.params.userId);
+
+    // Only allow users to view their own progress or admins to view any
+    if (!req.user || (req.user.id !== userId && !req.user.isAdmin)) {
+      return res.status(403).json({ message: "Unauthorized access" });
+    }
+
+    const progress = await storage.getLearningPathComponentProgress(pathId, userId);
+    return res.json(progress);
+  } catch (error) {
+    console.error("Error fetching learning path component progress:", error);
+    return res.status(500).json({
+      message: "Failed to fetch learning path component progress",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Update component progress for a learning path
+router.post("/:pathId/progress", async (req, res) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const pathId = parseInt(req.params.pathId);
+    const userId = req.user.id;
+    
+    // Validate request body
+    try {
+      const data = insertLearningPathComponentProgressSchema.parse({
+        ...req.body,
+        learningPathId: pathId,
+        userId
+      });
+      
+      const progress = await storage.updateLearningPathComponentProgress(data);
+      return res.status(201).json(progress);
+    } catch (validationError) {
+      console.error("Validation error:", validationError);
+      return res.status(400).json({ 
+        message: "Invalid data provided", 
+        error: validationError
+      });
+    }
+  } catch (error) {
+    console.error("Error updating learning path component progress:", error);
+    return res.status(500).json({
+      message: "Failed to update learning path component progress",
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Update specific component progress by ID
+router.patch("/progress/:progressId", async (req, res) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const progressId = parseInt(req.params.progressId);
+    
+    // Get existing progress to verify ownership
+    const existingProgress = await storage.getLearningPathComponentProgressById(progressId);
+    
+    if (!existingProgress) {
+      return res.status(404).json({ message: "Progress record not found" });
+    }
+    
+    // Only allow users to update their own progress or admins to update any
+    if (existingProgress.userId !== req.user.id && !req.user.isAdmin) {
+      return res.status(403).json({ message: "Unauthorized access" });
+    }
+    
+    const updatedProgress = await storage.updateLearningPathComponentProgressById(progressId, req.body);
+    return res.json(updatedProgress);
+  } catch (error) {
+    console.error("Error updating component progress:", error);
+    return res.status(500).json({
+      message: "Failed to update component progress",
+      error: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });

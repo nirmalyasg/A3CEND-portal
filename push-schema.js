@@ -1,35 +1,41 @@
-/**
- * Script to push schema changes to the database
- * This will create the missing course_enrollments and webinar_enrollments tables
- */
-import { exec } from 'child_process';
-import fs from 'fs';
+import { config } from 'dotenv';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import postgres from 'postgres';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
 
-// Create a temporary .drizzlerc file to avoid interactive prompts
-const drizzleRcContent = JSON.stringify({
-  "version": "5",
-  "autoConfirm": true
-});
+config();
 
-fs.writeFileSync('.drizzlerc', drizzleRcContent);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
-console.log('Running db:push to create missing tables...');
-
-// Execute the db:push command
-exec('npm run db:push', (error, stdout, stderr) => {
-  if (error) {
-    console.error(`Error executing db:push: ${error.message}`);
-    return;
-  }
-  
-  console.log(`stdout: ${stdout}`);
-  console.error(`stderr: ${stderr}`);
-  console.log('Schema push completed.');
-  
-  // Cleanup
+const main = async () => {
   try {
-    fs.unlinkSync('.drizzlerc');
-  } catch (err) {
-    console.error(`Error cleaning up .drizzlerc: ${err.message}`);
+    // Database connection
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) {
+      console.error('DATABASE_URL environment variable is not set');
+      process.exit(1);
+    }
+    
+    console.log('Connecting to database...');
+    const client = postgres(databaseUrl, { ssl: 'require', max: 1 });
+    const db = drizzle(client);
+    
+    console.log('Starting schema migration...');
+    await migrate(db, { migrationsFolder: join(__dirname, 'migrations') });
+    
+    console.log('Migration completed successfully!');
+    
+    // Close connection
+    await client.end();
+    console.log('Database connection closed.');
+    process.exit(0);
+  } catch (error) {
+    console.error('Error during migration:', error);
+    process.exit(1);
   }
-});
+};
+
+main();

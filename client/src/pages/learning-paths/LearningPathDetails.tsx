@@ -1,10 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LearningPath } from "@shared/schema";
-import { ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, Users2, CheckCircle2, Edit, ExternalLink, Lightbulb } from "lucide-react";
+import { 
+  ArrowLeft, BookOpen, Users, Award, Clock, Video, GraduationCap, 
+  Users2, CheckCircle2, Edit, ExternalLink, Lightbulb, 
+  CheckSquare, Circle, XCircle, AlertCircle
+} from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AssignLearningPathDialog } from "@/components/dialogs/assign-learning-path-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -12,9 +16,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function LearningPathDetails() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const params = useParams<{ id: string }>();
   const navigate = useNavigate();
   const pathId = params?.id ? parseInt(params.id) : null;
@@ -28,6 +36,12 @@ export default function LearningPathDetails() {
   const { data: skills } = useQuery<{id: number, name: string}[]>({
     queryKey: ['/api/skill-framework/skills'],
     enabled: !!pathId
+  });
+
+  // Fetch component progress if user is logged in
+  const { data: componentProgress } = useQuery({
+    queryKey: [`/api/learning-paths/${pathId}/progress/${user?.id}`],
+    enabled: !!pathId && !!user?.id,
   });
 
   const path = pathData as LearningPath & { 
@@ -72,6 +86,77 @@ export default function LearningPathDetails() {
     return result;
   };
 
+  // Mutations for updating component progress
+  const updateComponentProgressMutation = useMutation({
+    mutationFn: async (data: {
+      componentType: string;
+      componentId: number;
+      completionStatus: 'completed' | 'in_progress' | 'not_started';
+      score?: number;
+      notes?: string;
+    }) => {
+      if (!pathId || !user?.id) {
+        throw new Error('Missing path ID or user ID');
+      }
+      
+      const response = await apiRequest(`/api/learning-paths/${pathId}/progress`, {
+        method: 'POST',
+        data: {
+          ...data,
+          userId: user.id,
+          learningPathId: pathId
+        }
+      });
+      
+      return response;
+    },
+    onSuccess: () => {
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: [`/api/learning-paths/${pathId}/progress/${user?.id}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/learning-paths/${pathId}`] });
+      
+      toast({
+        title: "Progress updated",
+        description: "Your progress has been updated successfully.",
+      });
+    },
+    onError: (error) => {
+      console.error('Error updating progress:', error);
+      toast({
+        title: "Failed to update progress",
+        description: "There was an error updating your progress. Please try again.",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Get the completion status of a component
+  const getComponentStatus = (componentType: string, componentId: number) => {
+    if (!componentProgress?.data) return 'not_started';
+    
+    const progress = componentProgress.data.find(
+      (p: any) => p.componentType === componentType && p.componentId === componentId
+    );
+    
+    return progress?.completionStatus || 'not_started';
+  };
+
+  // Handle marking a component as complete
+  const handleUpdateProgress = (
+    e: React.MouseEvent, 
+    componentType: string, 
+    componentId: number, 
+    status: 'completed' | 'in_progress' | 'not_started'
+  ) => {
+    e.stopPropagation(); // Prevent navigation when clicking the status buttons
+    
+    updateComponentProgressMutation.mutate({
+      componentType,
+      componentId,
+      completionStatus: status
+    });
+  };
+
   const getComponentIcon = (type: string) => {
     switch (type) {
       case 'course':
@@ -84,6 +169,20 @@ export default function LearningPathDetails() {
         return <Users2 className="h-5 w-5 text-primary" />;
       default:
         return <BookOpen className="h-5 w-5 text-primary" />;
+    }
+  };
+  
+  // Return status icon based on completion status
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return <CheckSquare className="h-5 w-5 text-green-500" />;
+      case 'in_progress':
+        return <Circle className="h-5 w-5 text-yellow-500" />;
+      case 'not_started':
+        return <Circle className="h-5 w-5 text-gray-300" />;
+      default:
+        return <Circle className="h-5 w-5 text-gray-300" />;
     }
   };
 
@@ -230,6 +329,68 @@ export default function LearningPathDetails() {
           </Card>
         )}
 
+        {/* User Progress Summary Card */}
+        {user && !user.isAdmin && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle>Your Progress</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div>
+                  <div className="flex justify-between mb-2">
+                    <span className="text-sm font-medium">Overall Progress</span>
+                    <span className="text-sm font-medium">
+                      {componentProgress?.data ? 
+                        Math.round((componentProgress.data.filter((p: any) => p.completionStatus === 'completed').length / 
+                        (path.components?.sequence?.length || 1)) * 100) : 0}%
+                    </span>
+                  </div>
+                  <Progress 
+                    value={componentProgress?.data ? 
+                      (componentProgress.data.filter((p: any) => p.completionStatus === 'completed').length / 
+                      (path.components?.sequence?.length || 1)) * 100 : 0} 
+                  />
+                </div>
+                
+                <div className="space-y-4">
+                  <h3 className="text-sm font-medium">Upcoming Actions</h3>
+                  
+                  {path.components?.sequence?.filter(component => {
+                    const status = getComponentStatus(component.type, component.componentId);
+                    return status !== 'completed'; 
+                  }).slice(0, 3).map((component, index) => {
+                    const details = getComponentDetails(component);
+                    const title = details?.title || details?.name || `${component.type.replace('_', ' ')} (ID: ${component.componentId})`;
+                    const status = getComponentStatus(component.type, component.componentId);
+                    
+                    return (
+                      <div key={`upcoming-${index}`} className="flex items-center justify-between border-b pb-2">
+                        <div className="flex items-center gap-2">
+                          {getComponentIcon(component.type)}
+                          <span className="text-sm">{title}</span>
+                        </div>
+                        <Badge variant={status === 'in_progress' ? 'default' : 'outline'}>
+                          {status === 'in_progress' ? 'In Progress' : 'Not Started'}
+                        </Badge>
+                      </div>
+                    );
+                  })}
+                  
+                  {path.components?.sequence?.filter(component => {
+                    const status = getComponentStatus(component.type, component.componentId);
+                    return status !== 'completed'; 
+                  }).length === 0 && (
+                    <div className="text-sm text-muted-foreground text-center py-2">
+                      No upcoming actions. You've completed all components!
+                    </div>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             {path.components?.sequence && path.components.sequence.length > 0 ? (
@@ -264,10 +425,12 @@ export default function LearningPathDetails() {
                             linkPath = "";
                         }
                         
+                        const status = getComponentStatus(component.type, component.componentId);
+                      
                         return (
                           <div 
                             key={`${component.type}-${component.componentId}-${index}`} 
-                            className="flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors cursor-pointer"
+                            className={`flex items-start space-x-4 p-4 border rounded-lg hover:bg-accent/5 transition-colors ${linkPath ? 'cursor-pointer' : ''}`}
                             onClick={() => linkPath && navigate(linkPath)}
                           >
                             <div className="flex-shrink-0">
@@ -303,15 +466,46 @@ export default function LearningPathDetails() {
                                     </HoverCardContent>
                                   </HoverCard>
                                 )}
+                                <div className="ml-auto">
+                                  {getStatusIcon(status)}
+                                </div>
                               </div>
                               <div className="text-sm text-muted-foreground">
                                 {details?.description && (
                                   <p className="mb-1">{details.description}</p>
                                 )}
-                                <div className="flex items-center gap-4 mt-2">
+                                <div className="flex items-center justify-between mt-2">
                                   <span className="text-sm">
                                     {component.estimatedDuration} minutes • {component.type.replace('_', ' ')}
                                   </span>
+                                  
+                                  {/* Progress Update Controls */}
+                                  <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                                    <Button
+                                      variant={status === 'not_started' ? 'outline' : 'ghost'}
+                                      size="sm"
+                                      onClick={(e) => handleUpdateProgress(e, component.type, component.componentId, 'not_started')}
+                                    >
+                                      <Circle className="h-4 w-4 text-gray-400 mr-1" />
+                                      Not Started
+                                    </Button>
+                                    <Button
+                                      variant={status === 'in_progress' ? 'outline' : 'ghost'}
+                                      size="sm"
+                                      onClick={(e) => handleUpdateProgress(e, component.type, component.componentId, 'in_progress')}
+                                    >
+                                      <Circle className="h-4 w-4 text-yellow-500 mr-1" />
+                                      In Progress
+                                    </Button>
+                                    <Button
+                                      variant={status === 'completed' ? 'outline' : 'ghost'}
+                                      size="sm"
+                                      onClick={(e) => handleUpdateProgress(e, component.type, component.componentId, 'completed')}
+                                    >
+                                      <CheckSquare className="h-4 w-4 text-green-500 mr-1" />
+                                      Completed
+                                    </Button>
+                                  </div>
                                 </div>
                               </div>
                             </div>

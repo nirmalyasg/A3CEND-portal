@@ -11,7 +11,7 @@ import { users, User, courses, Course, learningPaths, LearningPath, skills, Skil
   assessmentAssignments, AssessmentAssignment, assessmentRespondents, AssessmentRespondent,
   assessmentResponses, AssessmentResponse, assessmentReports, AssessmentReport,
   courseEnrollments, webinarEnrollments, coachLearnerAssignments, CoachLearnerAssignment,
-  InsertCoachLearnerAssignment } from "@shared/schema";
+  InsertCoachLearnerAssignment, learningPathComponentProgress, LearningPathComponentProgress } from "@shared/schema";
 import { db } from "./db";
 import { and, eq, gt, not, or, inArray, sql, desc } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -293,6 +293,12 @@ export interface IStorage {
     webinars: Webinar[];
     coachingTopics: CoachingTopic[];
   }>;
+  
+  // Learning Path Component Progress Management
+  getLearningPathComponentProgress(pathId: number, userId: number): Promise<LearningPathComponentProgress[]>;
+  getLearningPathComponentProgressById(progressId: number): Promise<LearningPathComponentProgress | undefined>;
+  updateLearningPathComponentProgress(data: Omit<LearningPathComponentProgress, "id" | "createdAt" | "updatedAt">): Promise<LearningPathComponentProgress>;
+  updateLearningPathComponentProgressById(progressId: number, data: Partial<LearningPathComponentProgress>): Promise<LearningPathComponentProgress>;
 
   // Course Content Management
   createCourseContent(content: Omit<CourseContent, "id">): Promise<CourseContent>;
@@ -4713,6 +4719,106 @@ Format your response as a structured JSON with the following fields:
     await db
       .delete(userDocuments)
       .where(eq(userDocuments.id, id));
+  }
+
+  // Learning Path Component Progress
+  async getLearningPathComponentProgress(pathId: number, userId: number): Promise<LearningPathComponentProgress[]> {
+    try {
+      console.log(`Fetching component progress for learning path ${pathId} and user ${userId}`);
+      const progress = await db
+        .select()
+        .from(learningPathComponentProgress)
+        .where(and(
+          eq(learningPathComponentProgress.learningPathId, pathId),
+          eq(learningPathComponentProgress.userId, userId)
+        ));
+      
+      console.log(`Found ${progress.length} component progress records`);
+      return progress;
+    } catch (error) {
+      console.error(`Error fetching learning path component progress:`, error);
+      throw error;
+    }
+  }
+
+  async getLearningPathComponentProgressById(progressId: number): Promise<LearningPathComponentProgress | undefined> {
+    try {
+      const [progress] = await db
+        .select()
+        .from(learningPathComponentProgress)
+        .where(eq(learningPathComponentProgress.id, progressId));
+      return progress;
+    } catch (error) {
+      console.error(`Error fetching component progress by ID:`, error);
+      throw error;
+    }
+  }
+
+  async updateLearningPathComponentProgress(data: Omit<LearningPathComponentProgress, "id" | "createdAt" | "updatedAt">): Promise<LearningPathComponentProgress> {
+    try {
+      console.log(`Updating learning path component progress:`, data);
+      
+      // Check if a record already exists
+      const existing = await db
+        .select()
+        .from(learningPathComponentProgress)
+        .where(and(
+          eq(learningPathComponentProgress.learningPathId, data.learningPathId),
+          eq(learningPathComponentProgress.userId, data.userId),
+          eq(learningPathComponentProgress.componentType, data.componentType),
+          eq(learningPathComponentProgress.componentId, data.componentId)
+        ));
+      
+      if (existing.length > 0) {
+        // Update existing record
+        console.log(`Updating existing progress record ${existing[0].id}`);
+        const [updated] = await db
+          .update(learningPathComponentProgress)
+          .set({
+            ...data,
+            updatedAt: new Date()
+          })
+          .where(eq(learningPathComponentProgress.id, existing[0].id))
+          .returning();
+        return updated;
+      }
+      
+      // Create new record
+      console.log(`Creating new progress record`);
+      const [created] = await db
+        .insert(learningPathComponentProgress)
+        .values({
+          ...data,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+      
+      return created;
+    } catch (error) {
+      console.error(`Error updating learning path component progress:`, error);
+      throw error;
+    }
+  }
+
+  async updateLearningPathComponentProgressById(progressId: number, data: Partial<LearningPathComponentProgress>): Promise<LearningPathComponentProgress> {
+    try {
+      console.log(`Updating learning path component progress with ID ${progressId}:`, data);
+      
+      const [updated] = await db
+        .update(learningPathComponentProgress)
+        .set({
+          ...data,
+          updatedAt: new Date()
+        })
+        .where(eq(learningPathComponentProgress.id, progressId))
+        .returning();
+      
+      return updated;
+    } catch (error) {
+      console.error(`Error updating learning path component progress by ID:`, error);
+      throw error;
+    }
   }
 
   async getAllHrmsProfiles(): Promise<HrmsProfile[]> {
