@@ -2337,7 +2337,7 @@ export function registerRoutes(app: Express): Server {
       
       // Get assessment insights
       console.log(`[DEBUG] Fetching assessment insights for user: ${userId}`);
-      const assessmentInsights = await storage.getUserAssessmentInsights(userId);
+      let assessmentInsights = await storage.getUserAssessmentInsights(userId);
       console.log(`[DEBUG] Assessment insights result:`, assessmentInsights);
       
       // For Ana Garcia (user ID 21), trigger report generation if no assessment insights found
