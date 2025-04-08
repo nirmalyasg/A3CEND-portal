@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { LearnerOnboardingGuide } from "./learner-onboarding-guide";
 import {
+  AlertCircle,
   BookOpen,
   Users,
   Calendar,
@@ -104,7 +105,7 @@ export function LearnerWelcomeDashboard() {
   const profile = profileResponse?.success ? profileResponse.data : null;
   
   // Fetch learning paths
-  const { data: learningPathsResponse } = useQuery<{ success: boolean; data: LearningPath[] }>({
+  const { data: learningPathsResponse, isLoading: learningPathsLoading, isError: learningPathsError } = useQuery<{ success: boolean; data: LearningPath[] }>({
     queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !!user?.id,
   });
@@ -113,7 +114,7 @@ export function LearnerWelcomeDashboard() {
   const learningPaths = learningPathsResponse?.success ? learningPathsResponse.data : [];
   
   // Fetch courses
-  const { data: coursesResponse } = useQuery<{ success: boolean; data: Course[] }>({
+  const { data: coursesResponse, isLoading: coursesLoading, isError: coursesError } = useQuery<{ success: boolean; data: Course[] }>({
     queryKey: ["/api/courses/enrolled", user?.id],
     enabled: !!user?.id,
   });
@@ -122,7 +123,7 @@ export function LearnerWelcomeDashboard() {
   const courses = coursesResponse?.success ? coursesResponse.data : [];
   
   // Fetch assessments
-  const { data: assessmentsResponse } = useQuery<{ success: boolean; data: Assessment[] }>({
+  const { data: assessmentsResponse, isLoading: assessmentsLoading, isError: assessmentsError } = useQuery<{ success: boolean; data: Assessment[] }>({
     queryKey: ["/api/assessments/user", user?.id],
     enabled: !!user?.id,
   });
@@ -131,7 +132,7 @@ export function LearnerWelcomeDashboard() {
   const assessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
   
   // Fetch coaching sessions
-  const { data: coachingSessionsResponse } = useQuery<{ success: boolean; data: CoachingSession[] }>({
+  const { data: coachingSessionsResponse, isLoading: coachingSessionsLoading, isError: coachingSessionsError } = useQuery<{ success: boolean; data: CoachingSession[] }>({
     queryKey: ["/api/coaching-sessions/user", user?.id],
     enabled: !!user?.id,
   });
@@ -140,7 +141,7 @@ export function LearnerWelcomeDashboard() {
   const coachingSessions = coachingSessionsResponse?.success ? coachingSessionsResponse.data : [];
   
   // Fetch webinars
-  const { data: webinarsResponse } = useQuery<{ success: boolean; data: Webinar[] }>({
+  const { data: webinarsResponse, isLoading: webinarsLoading, isError: webinarsError } = useQuery<{ success: boolean; data: Webinar[] }>({
     queryKey: ["/api/webinars/enrolled", user?.id],
     enabled: !!user?.id,
   });
@@ -216,7 +217,34 @@ export function LearnerWelcomeDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {assessments?.length > 0 ? (
+                  {assessmentsLoading ? (
+                    // Loading state
+                    <div className="space-y-4">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="space-y-2">
+                          <div className="flex justify-between">
+                            <div className="h-4 bg-muted rounded w-24 animate-pulse"></div>
+                            <div className="h-4 bg-muted rounded w-16 animate-pulse"></div>
+                          </div>
+                          <div className="h-2 bg-muted rounded w-full animate-pulse"></div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : assessmentsError ? (
+                    // Error state
+                    <div className="text-center py-4 text-muted-foreground">
+                      <AlertCircle className="h-10 w-10 mx-auto mb-2 opacity-50 text-destructive" />
+                      <p>Could not load assessments</p>
+                      <Button 
+                        variant="link" 
+                        className="mt-1"
+                        onClick={() => navigate("/assessments")}
+                      >
+                        Try again
+                      </Button>
+                    </div>
+                  ) : assessments && assessments.length > 0 ? (
+                    // Data available
                     assessments.map((assessment, index) => (
                       <div key={index} className="space-y-2">
                         <div className="flex justify-between text-sm">
@@ -238,6 +266,7 @@ export function LearnerWelcomeDashboard() {
                       </div>
                     ))
                   ) : (
+                    // No data available
                     <div className="text-center py-4 text-muted-foreground">
                       <ClipboardCheck className="h-10 w-10 mx-auto mb-2 opacity-50" />
                       <p>No assessments assigned yet</p>
@@ -269,7 +298,34 @@ export function LearnerWelcomeDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {learningPaths && learningPaths.length > 0 ? (
+                  {learningPathsLoading ? (
+                    // Loading state
+                    <div className="space-y-4">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="space-y-2">
+                          <div className="flex justify-between">
+                            <div className="h-4 bg-muted rounded w-32 animate-pulse"></div>
+                            <div className="h-4 bg-muted rounded w-20 animate-pulse"></div>
+                          </div>
+                          <div className="h-2 bg-muted rounded w-full animate-pulse"></div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : learningPathsError ? (
+                    // Error state
+                    <div className="text-center py-4 text-muted-foreground">
+                      <AlertCircle className="h-10 w-10 mx-auto mb-2 opacity-50 text-destructive" />
+                      <p>Could not load learning paths</p>
+                      <Button 
+                        variant="link" 
+                        className="mt-1"
+                        onClick={() => navigate("/learning-paths")}
+                      >
+                        Try again
+                      </Button>
+                    </div>
+                  ) : learningPaths && learningPaths.length > 0 ? (
+                    // Data available
                     learningPaths.slice(0, 3).map((path, index) => (
                       <div key={index} className="space-y-2">
                         <div className="flex justify-between text-sm">
@@ -282,6 +338,7 @@ export function LearnerWelcomeDashboard() {
                       </div>
                     ))
                   ) : (
+                    // No data available
                     <div className="text-center py-4 text-muted-foreground">
                       <Compass className="h-10 w-10 mx-auto mb-2 opacity-50" />
                       <p>No learning paths assigned</p>
@@ -313,69 +370,108 @@ export function LearnerWelcomeDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {/* Coaching Sessions */}
-                  {coachingSessions && coachingSessions.length > 0 && coachingSessions.filter(s => new Date(s.startTime) > new Date()).length > 0 ? (
-                    coachingSessions
-                      .filter(s => new Date(s.startTime) > new Date())
-                      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
-                      .slice(0, 2)
-                      .map((session, index) => (
-                        <div key={index} className="flex justify-between items-center p-2 rounded-lg border">
-                          <div>
-                            <p className="font-medium text-sm">{session.title || "Coaching Session"}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(session.startTime).toLocaleDateString()} at{" "}
-                              {new Date(session.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </p>
+                  {coachingSessionsLoading || webinarsLoading ? (
+                    // Loading state
+                    <div className="space-y-4">
+                      {[1, 2].map((i) => (
+                        <div key={i} className="flex justify-between items-center p-2 rounded-lg border">
+                          <div className="w-full">
+                            <div className="h-4 bg-muted rounded w-40 mb-2 animate-pulse"></div>
+                            <div className="h-3 bg-muted rounded w-24 animate-pulse"></div>
                           </div>
-                          <Button variant="ghost" size="sm" onClick={() => navigate(`/coaching/sessions/${session.id}`)}>
-                            View
-                          </Button>
+                          <div className="h-8 bg-muted rounded w-16 animate-pulse"></div>
                         </div>
-                      ))
+                      ))}
+                    </div>
+                  ) : coachingSessionsError && webinarsError ? (
+                    // Error state
+                    <div className="text-center py-4 text-muted-foreground">
+                      <AlertCircle className="h-10 w-10 mx-auto mb-2 opacity-50 text-destructive" />
+                      <p>Could not load upcoming events</p>
+                      <div className="flex justify-center gap-2 mt-2">
+                        <Button 
+                          variant="link" 
+                          size="sm"
+                          onClick={() => navigate("/coaching")}
+                        >
+                          Find a coach
+                        </Button>
+                        <Button 
+                          variant="link" 
+                          size="sm"
+                          onClick={() => navigate("/webinars")}
+                        >
+                          Browse webinars
+                        </Button>
+                      </div>
+                    </div>
                   ) : (
                     <>
-                      {/* Webinars as alternative */}
-                      {webinars && webinars.length > 0 && webinars.filter(w => new Date(w.date) > new Date()).length > 0 ? (
-                        webinars
-                          .filter(w => new Date(w.date) > new Date())
-                          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                      {/* Coaching Sessions */}
+                      {coachingSessions && coachingSessions.length > 0 && coachingSessions.filter(s => new Date(s.startTime) > new Date()).length > 0 ? (
+                        coachingSessions
+                          .filter(s => new Date(s.startTime) > new Date())
+                          .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
                           .slice(0, 2)
-                          .map((webinar, index) => (
+                          .map((session, index) => (
                             <div key={index} className="flex justify-between items-center p-2 rounded-lg border">
                               <div>
-                                <p className="font-medium text-sm">{webinar.title}</p>
+                                <p className="font-medium text-sm">{session.title || "Coaching Session"}</p>
                                 <p className="text-xs text-muted-foreground">
-                                  {new Date(webinar.date).toLocaleDateString()} at{" "}
-                                  {new Date(webinar.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  {new Date(session.startTime).toLocaleDateString()} at{" "}
+                                  {new Date(session.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </p>
                               </div>
-                              <Button variant="ghost" size="sm" onClick={() => navigate(`/webinars/${webinar.id}`)}>
+                              <Button variant="ghost" size="sm" onClick={() => navigate(`/coaching/sessions/${session.id}`)}>
                                 View
                               </Button>
                             </div>
                           ))
                       ) : (
-                        <div className="text-center py-4 text-muted-foreground">
-                          <Calendar className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                          <p>No upcoming events</p>
-                          <div className="flex justify-center gap-2 mt-2">
-                            <Button 
-                              variant="link" 
-                              size="sm"
-                              onClick={() => navigate("/coaching")}
-                            >
-                              Find a coach
-                            </Button>
-                            <Button 
-                              variant="link" 
-                              size="sm"
-                              onClick={() => navigate("/webinars")}
-                            >
-                              Browse webinars
-                            </Button>
-                          </div>
-                        </div>
+                        <>
+                          {/* Webinars as alternative */}
+                          {webinars && webinars.length > 0 && webinars.filter(w => new Date(w.date) > new Date()).length > 0 ? (
+                            webinars
+                              .filter(w => new Date(w.date) > new Date())
+                              .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                              .slice(0, 2)
+                              .map((webinar, index) => (
+                                <div key={index} className="flex justify-between items-center p-2 rounded-lg border">
+                                  <div>
+                                    <p className="font-medium text-sm">{webinar.title}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {new Date(webinar.date).toLocaleDateString()} at{" "}
+                                      {new Date(webinar.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    </p>
+                                  </div>
+                                  <Button variant="ghost" size="sm" onClick={() => navigate(`/webinars/${webinar.id}`)}>
+                                    View
+                                  </Button>
+                                </div>
+                              ))
+                          ) : (
+                            <div className="text-center py-4 text-muted-foreground">
+                              <Calendar className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                              <p>No upcoming events</p>
+                              <div className="flex justify-center gap-2 mt-2">
+                                <Button 
+                                  variant="link" 
+                                  size="sm"
+                                  onClick={() => navigate("/coaching")}
+                                >
+                                  Find a coach
+                                </Button>
+                                <Button 
+                                  variant="link" 
+                                  size="sm"
+                                  onClick={() => navigate("/webinars")}
+                                >
+                                  Browse webinars
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
                     </>
                   )}
@@ -409,7 +505,34 @@ export function LearnerWelcomeDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {learningPaths && learningPaths.length > 0 ? (
+                  {learningPathsLoading ? (
+                    // Loading state
+                    <div className="space-y-4">
+                      {[1, 2].map((i) => (
+                        <Card key={i} className="hover:bg-secondary/5">
+                          <CardHeader className="p-4">
+                            <div className="h-5 bg-muted rounded w-40 mb-2 animate-pulse"></div>
+                            <div className="h-4 bg-muted rounded w-full animate-pulse"></div>
+                            <div className="h-4 bg-muted rounded w-3/4 mt-1 animate-pulse"></div>
+                          </CardHeader>
+                          <CardFooter className="p-4 pt-0 flex justify-between">
+                            <div className="h-4 bg-muted rounded w-24 animate-pulse"></div>
+                            <div className="h-8 bg-muted rounded w-24 animate-pulse"></div>
+                          </CardFooter>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : learningPathsError ? (
+                    // Error state
+                    <div className="text-center py-8 text-muted-foreground">
+                      <AlertCircle className="h-12 w-12 mx-auto mb-3 opacity-40 text-destructive" />
+                      <p className="mb-2">Could not load learning paths</p>
+                      <Button onClick={() => navigate("/learning-paths")}>
+                        Browse Learning Paths
+                      </Button>
+                    </div>
+                  ) : learningPaths && learningPaths.length > 0 ? (
+                    // Data available
                     learningPaths.slice(0, 3).map((path, index) => (
                       <Card key={index} className="cursor-pointer hover:bg-secondary/5" onClick={() => navigate(`/learning-paths/${path.id}`)}>
                         <CardHeader className="p-4">
@@ -430,6 +553,7 @@ export function LearnerWelcomeDashboard() {
                       </Card>
                     ))
                   ) : (
+                    // No data available
                     <div className="text-center py-8 text-muted-foreground">
                       <Compass className="h-12 w-12 mx-auto mb-3 opacity-40" />
                       <p className="mb-2">Complete your assessment to get personalized recommendations</p>
@@ -462,7 +586,34 @@ export function LearnerWelcomeDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {courses && courses.length > 0 ? (
+                  {coursesLoading ? (
+                    // Loading state
+                    <div className="space-y-4">
+                      {[1, 2].map((i) => (
+                        <Card key={i} className="hover:bg-secondary/5">
+                          <CardHeader className="p-4">
+                            <div className="h-5 bg-muted rounded w-40 mb-2 animate-pulse"></div>
+                            <div className="h-4 bg-muted rounded w-full animate-pulse"></div>
+                            <div className="h-4 bg-muted rounded w-3/4 mt-1 animate-pulse"></div>
+                          </CardHeader>
+                          <CardFooter className="p-4 pt-0 flex justify-between">
+                            <div className="h-4 bg-muted rounded w-24 animate-pulse"></div>
+                            <div className="h-8 bg-muted rounded w-24 animate-pulse"></div>
+                          </CardFooter>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : coursesError ? (
+                    // Error state
+                    <div className="text-center py-8 text-muted-foreground">
+                      <AlertCircle className="h-12 w-12 mx-auto mb-3 opacity-40 text-destructive" />
+                      <p className="mb-2">Could not load course recommendations</p>
+                      <Button onClick={() => navigate("/courses")}>
+                        Browse All Courses
+                      </Button>
+                    </div>
+                  ) : courses && courses.length > 0 ? (
+                    // Data available
                     courses.slice(0, 3).map((course, index) => (
                       <Card key={index} className="cursor-pointer hover:bg-secondary/5" onClick={() => navigate(`/courses/${course.id}`)}>
                         <CardHeader className="p-4">
@@ -483,6 +634,7 @@ export function LearnerWelcomeDashboard() {
                       </Card>
                     ))
                   ) : (
+                    // No data available
                     <div className="text-center py-8 text-muted-foreground">
                       <BookOpen className="h-12 w-12 mx-auto mb-3 opacity-40" />
                       <p className="mb-2">Create a development plan to get course recommendations</p>
