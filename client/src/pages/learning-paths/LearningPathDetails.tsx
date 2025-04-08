@@ -110,18 +110,42 @@ export default function LearningPathDetails() {
         throw new Error(`Invalid component type: ${validComponentType}`);
       }
       
-      const response = await apiRequest(`/api/learning-paths/${pathId}/progress`, {
-        method: 'POST',
-        data: {
-          componentType: validComponentType,
-          componentId: data.componentId,
-          completionStatus: data.completionStatus,
-          userId: user.id,
-          learningPathId: pathId
-        }
+      // Log exactly what we're sending
+      console.log('Sending progress update with data:', {
+        componentType: validComponentType,
+        componentId: data.componentId,
+        completionStatus: data.completionStatus,
+        userId: user.id,
+        learningPathId: pathId
       });
       
-      return response;
+      // Use fetch directly for debugging
+      try {
+        const response = await fetch(`/api/learning-paths/${pathId}/progress`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            componentType: validComponentType,
+            componentId: data.componentId,
+            completionStatus: data.completionStatus,
+            userId: user.id,
+            learningPathId: pathId
+          })
+        });
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error('API error:', errorData);
+          throw new Error(errorData.message || 'Failed to update progress');
+        }
+        
+        return await response.json();
+      } catch (error) {
+        console.error('Error in fetch:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       // Invalidate queries to refresh data
@@ -163,11 +187,32 @@ export default function LearningPathDetails() {
   ) => {
     e.stopPropagation(); // Prevent navigation when clicking the status buttons
     
-    updateComponentProgressMutation.mutate({
-      componentType,
-      componentId,
-      completionStatus: status
+    console.log('Updating progress with data:', { 
+      componentType, 
+      componentId, 
+      completionStatus: status 
     });
+    
+    // Ensure componentType is one of the valid types
+    let validType = componentType;
+    if (componentType === 'course' || 
+        componentType === 'webinar' || 
+        componentType === 'assessment' || 
+        componentType === 'coaching_cohort') {
+      
+      updateComponentProgressMutation.mutate({
+        componentType: validType,
+        componentId,
+        completionStatus: status
+      });
+    } else {
+      console.error(`Invalid component type: ${componentType}. Valid types are: course, webinar, assessment, coaching_cohort`);
+      toast({
+        title: "Failed to update progress",
+        description: `Invalid component type: ${componentType}`,
+        variant: "destructive"
+      });
+    }
   };
 
   const getComponentIcon = (type: string) => {
