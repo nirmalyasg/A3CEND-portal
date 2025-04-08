@@ -1236,6 +1236,61 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
 });
 
 // Get focus areas (skills) associated with a specific development plan
+// Test endpoint without authentication to debug focus areas
+router.get('/test-focus-areas/:planId', async (req: Request, res: Response) => {
+  try {
+    const planId = parseInt(req.params.planId);
+    
+    console.log('🧪 TEST: Fetching focus areas for plan ID:', planId);
+    
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Use raw SQL query to properly handle PostgreSQL arrays
+    const query = `
+      SELECT id, user_id, focus_areas 
+      FROM development_plans 
+      WHERE id = $1
+    `;
+    
+    // @ts-ignore Type issue with db.execute parameters
+    const result = await db.execute(query, [planId]);
+    console.log('🧪 TEST: Raw SQL Query result:', JSON.stringify(result.rows, null, 2));
+    
+    if (!result.rows || result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    const plan = result.rows[0];
+    console.log('🧪 TEST: Raw focus areas from DB:', plan.focus_areas);
+    
+    // Convert PostgreSQL array format to JavaScript array
+    let focusAreasArray: string[] = [];
+    if (plan.focus_areas) {
+      // Remove the curly braces and parse the array
+      const arrayStr = plan.focus_areas.toString().replace(/^\{|\}$/g, '');
+      // Split by comma, but handle quoted items correctly
+      // This regex splits by comma but not within quotes
+      focusAreasArray = arrayStr.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+      // Remove quotes from the array items
+      focusAreasArray = focusAreasArray.map(item => item.replace(/^"|"$/g, ''));
+    }
+    
+    console.log('🧪 TEST: Parsed focus areas array:', focusAreasArray);
+    
+    // Return the focus areas from the plan
+    return res.json({
+      success: true,
+      focusAreas: focusAreasArray,
+      planUserId: plan.user_id
+    });
+  } catch (error) {
+    console.error('Error in test endpoint:', error);
+    return res.status(500).json({ success: false, message: 'Failed to fetch focus areas' });
+  }
+});
+
 router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
@@ -1258,8 +1313,9 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
       WHERE id = $1 AND user_id = $2
     `;
     
+    // @ts-ignore Type issue with db.execute parameters
     const result = await db.execute(query, [planId, userId]);
-    console.log('🔎 Raw SQL Query result:', result);
+    console.log('🔎 Raw SQL Query result:', JSON.stringify(result.rows, null, 2));
     
     if (!result.rows || result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Development plan not found' });
