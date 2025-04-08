@@ -195,21 +195,21 @@ router.get("/learning-paths/assigned", requireAuth, async (req: Request, res: Re
     }
     
     try {
-      // Get learning paths assigned to this employee
-      console.log(`Executing query for learning paths for employee ${employee.employeeId}`);
+      // Execute raw SQL query instead of using getLearningPath which causes NaN errors
+      console.log(`Querying database directly for employee ${employee.employeeId}`);
       const result = await db.execute(
         sql`SELECT 
             lp.id, 
             lp.title, 
             lp.description, 
-            lp.duration, 
-            lp.category, 
+            lp.estimated_duration as duration, 
             lp.difficulty, 
             lp.components, 
             lpa.status, 
             lpa.progress, 
             lpa.assigned_at, 
-            lpa.due_date
+            lpa.due_date,
+            lp.objectives
             FROM learning_paths lp
             JOIN learning_path_assignments lpa ON lp.id = lpa.learning_path_id
             WHERE lpa.employee_id = ${employee.employeeId}
@@ -223,14 +223,14 @@ router.get("/learning-paths/assigned", requireAuth, async (req: Request, res: Re
         id: path.id,
         title: path.title,
         description: path.description,
-        duration: path.duration,
-        category: path.category,
-        difficulty: path.difficulty,
-        components: path.components,
+        duration: path.duration || 0,
+        difficulty: path.difficulty || 'intermediate',
+        components: path.components || { sequence: [] },
         status: path.status || 'in_progress',
         progress: path.progress || 0,
         assignedAt: path.assigned_at,
-        dueDate: path.due_date
+        dueDate: path.due_date,
+        objectives: path.objectives
       })) || [];
       
       if (formattedPaths.length > 0) {
@@ -273,7 +273,7 @@ router.get("/coaching-sessions/user", requireAuth, async (req: Request, res: Res
     console.log(`Fetching coaching sessions for user: ${userId}`);
     
     try {
-      // Get upcoming coaching sessions for this user
+      // Get upcoming coaching sessions for this user with explicit casting to handle PostgreSQL interval arithmetic
       const result = await db.execute(
         sql`SELECT 
               cs.id,
@@ -287,11 +287,10 @@ router.get("/coaching-sessions/user", requireAuth, async (req: Request, res: Res
               cs.meeting_id,
               cs.meeting_url,
               cs.notes,
-              c.name as "coachName",
-              c.profile_image as "coachProfileImage",
-              cs.scheduled_at as "startTime",
-              (cs.scheduled_at + (cs.duration || 60) * interval '1 minute') as "endTime",
-              cs.topic as "title"
+              c.name as coach_name,
+              c.profile_image as coach_profile_image,
+              cs.scheduled_at as start_time,
+              cs.scheduled_at + ((COALESCE(cs.duration, 60))::integer * interval '1 minute') as end_time
             FROM coaching_sessions cs
             LEFT JOIN coaches c ON cs.coach_id = c.id
             WHERE cs.user_id = ${userId}
@@ -306,16 +305,17 @@ router.get("/coaching-sessions/user", requireAuth, async (req: Request, res: Res
         id: session.id,
         coachId: session.coach_id,
         userId: session.user_id,
-        startTime: session.startTime,
-        endTime: session.endTime,
-        duration: session.duration,
-        status: session.status,
-        title: session.title || "Coaching Session",
-        coachName: session.coachName,
-        coachProfileImage: session.coachProfileImage,
+        startTime: session.start_time,
+        endTime: session.end_time,
+        duration: session.duration || 60,
+        status: session.status || 'scheduled',
+        title: session.topic || "Coaching Session",
+        coachName: session.coach_name || "Your Coach",
+        coachProfileImage: session.coach_profile_image,
         meetingId: session.meeting_id,
         meetingUrl: session.meeting_url,
-        notes: session.notes
+        notes: session.notes,
+        type: 'coaching'
       })) || [];
       
       if (formattedSessions.length > 0) {
