@@ -1182,12 +1182,19 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       console.log('User has ALL assigned learning paths (including completed):', assignedLearningPathIds);
       
       // Fetch details for ALL assigned learning paths without filtering by status
-      const assignedPathsResult = await db.execute(sql`
-        SELECT id, title, description
-        FROM learning_paths
-        WHERE id = ANY(${assignedLearningPathIds})
-        AND is_active = true
-      `);
+      let assignedPathsResult;
+      
+      // Only execute this query if we have learning path IDs
+      if (assignedLearningPathIds.length > 0) {
+        assignedPathsResult = await db.execute(sql`
+          SELECT id, title, description
+          FROM learning_paths
+          WHERE id = ANY(${assignedLearningPathIds})
+          AND is_active = true
+        `);
+      } else {
+        assignedPathsResult = { rows: [] };
+      }
       
       console.log('Fetched learning paths count:', assignedPathsResult.rows.length);
       
@@ -1322,7 +1329,7 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
     
     // Use sql template instead of raw query with parameters
     const result = await db.execute(sql`
-      SELECT id, focus_areas, title
+      SELECT id, focus_areas, title, start_date, target_completion_date
       FROM development_plans 
       WHERE id = ${planId} AND user_id = ${userId}
     `);
@@ -1367,6 +1374,8 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
       focusAreas: focusAreasArray,
       plan_id: plan.id,
       plan_title: plan.title,
+      startDate: plan.start_date,
+      endDate: plan.target_completion_date,
       debug: {
         raw_focus_areas: plan.focus_areas,
         after_parsing: focusAreasArray
