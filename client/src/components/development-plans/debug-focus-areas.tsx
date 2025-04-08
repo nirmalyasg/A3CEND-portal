@@ -4,11 +4,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 // Type definitions
-interface FocusAreasResponse {
+export interface FocusAreasResponse {
   success: boolean;
   focusAreas: string[];
   plan_id: number;
   plan_title: string;
+  debug?: {
+    raw_focus_areas: any;
+    after_parsing: string[];
+  };
 }
 
 export function DebugFocusAreas() {
@@ -17,11 +21,13 @@ export function DebugFocusAreas() {
 
   // Fetch focus areas for the plan
   const focusAreasQueryKey = [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId];
-  const { data: focusAreasResponse, isLoading, isError, error } = useQuery<FocusAreasResponse>({
+  const { data: focusAreasResponse, isLoading, isError, error, refetch } = useQuery<FocusAreasResponse>({
     queryKey: focusAreasQueryKey,
     enabled: !!planId, // Only fetch when planId exists
     retry: 3, // Retry failed requests up to 3 times
     refetchOnWindowFocus: false, // Don't refetch when window regains focus
+    gcTime: 0, // Don't keep the cache (React Query v5 uses gcTime instead of cacheTime)
+    staleTime: 0, // Always consider data stale
   });
 
   // For direct API testing without authentication
@@ -91,6 +97,10 @@ export function DebugFocusAreas() {
         <Button onClick={testAuthenticatedApi} variant="secondary">
           Test Auth API
         </Button>
+        
+        <Button onClick={() => refetch()} variant="default">
+          Refresh React Query
+        </Button>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -116,7 +126,7 @@ export function DebugFocusAreas() {
                 <p><strong>Plan Title:</strong> {focusAreasResponse.plan_title}</p>
                 <p><strong>Focus Areas ({focusAreasResponse.focusAreas.length}):</strong></p>
                 <ul className="list-disc pl-5 mt-2">
-                  {focusAreasResponse.focusAreas.map((area, index) => (
+                  {focusAreasResponse.focusAreas.map((area: string, index: number) => (
                     <li key={index}>{area}</li>
                   ))}
                 </ul>

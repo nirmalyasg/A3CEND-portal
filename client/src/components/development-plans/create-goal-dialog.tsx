@@ -97,16 +97,8 @@ interface ExtendedDevelopmentPlan {
 }
 
 // API response types
-interface FocusAreasResponse {
-  success: boolean;
-  focusAreas: string[];
-  plan_id?: number;
-  plan_title?: string;
-  debug?: {
-    raw_focus_areas: any;
-    after_parsing: string[];
-  };
-}
+// Import type from debug-focus-areas.tsx
+import { FocusAreasResponse } from "./debug-focus-areas";
 
 interface LearningPathsResponse {
   success: boolean;
@@ -151,6 +143,8 @@ export default function CreateGoalDialog({
     retry: 3, // Retry failed requests up to 3 times
     refetchOnWindowFocus: false, // Don't refetch when window regains focus
     refetchOnMount: true, // Force refresh when component mounts
+    staleTime: 0, // Always consider data stale
+    gcTime: 0, // Don't keep the cache (React Query v5 uses gcTime instead of cacheTime)
   });
   
   // Log focus areas data in a useEffect to avoid TypeScript errors with direct callbacks
@@ -173,6 +167,8 @@ export default function CreateGoalDialog({
     retry: 3, // Retry failed requests up to 3 times
     refetchOnWindowFocus: false, // Don't refetch when window regains focus
     refetchOnMount: true, // Force refresh when component mounts
+    staleTime: 0, // Always consider data stale
+    gcTime: 0, // Don't keep the cache (React Query v5 uses gcTime instead of cacheTime)
   });
   
   // Extract focus areas from the response
