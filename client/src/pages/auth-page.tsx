@@ -233,6 +233,43 @@ export default function AuthPage() {
                         };
                         handleRegister(formattedData);
                       })} className="space-y-4">
+                      {/* Account Type Selection - Moved to the top */}
+                      <FormField
+                        control={registerForm.control}
+                        name="userType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-white font-medium">Account Type</FormLabel>
+                            <div className="flex gap-4 mt-2">
+                              <div
+                                className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
+                                  field.value === 'learner'
+                                    ? 'border-white bg-white/30 text-white'
+                                    : 'border-white/30 text-white/80 hover:bg-white/10'
+                                }`}
+                                onClick={() => field.onChange('learner')}
+                              >
+                                <div className="font-medium">Learner</div>
+                                <div className="text-xs text-white/80 mt-1">Take courses & assessments</div>
+                              </div>
+                              <div
+                                className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
+                                  field.value === 'coach'
+                                    ? 'border-white bg-white/30 text-white'
+                                    : 'border-white/30 text-white/80 hover:bg-white/10'
+                                }`}
+                                onClick={() => field.onChange('coach')}
+                              >
+                                <div className="font-medium">Coach</div>
+                                <div className="text-xs text-white/80 mt-1">Mentor & guide learners</div>
+                              </div>
+                            </div>
+                            <FormMessage className="text-red-200" />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Common fields for all account types */}
                       <FormField
                         control={registerForm.control}
                         name="displayName"
@@ -302,40 +339,6 @@ export default function AuthPage() {
                                 placeholder="Create a password"
                               />
                             </FormControl>
-                            <FormMessage className="text-red-200" />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={registerForm.control}
-                        name="userType"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-white font-medium">Account Type</FormLabel>
-                            <div className="flex gap-4 mt-2">
-                              <div
-                                className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
-                                  field.value === 'learner'
-                                    ? 'border-white bg-white/30 text-white'
-                                    : 'border-white/30 text-white/80 hover:bg-white/10'
-                                }`}
-                                onClick={() => field.onChange('learner')}
-                              >
-                                <div className="font-medium">Learner</div>
-                                <div className="text-xs text-white/80 mt-1">Take courses & assessments</div>
-                              </div>
-                              <div
-                                className={`border rounded-lg p-3 flex-1 text-center cursor-pointer transition-all ${
-                                  field.value === 'coach'
-                                    ? 'border-white bg-white/30 text-white'
-                                    : 'border-white/30 text-white/80 hover:bg-white/10'
-                                }`}
-                                onClick={() => field.onChange('coach')}
-                              >
-                                <div className="font-medium">Coach</div>
-                                <div className="text-xs text-white/80 mt-1">Mentor & guide learners</div>
-                              </div>
-                            </div>
                             <FormMessage className="text-red-200" />
                           </FormItem>
                         )}

@@ -120,6 +120,10 @@ export function setupAuth(app: Express) {
   // Auth routes
   app.post("/api/register", async (req, res, next) => {
     try {
+      // Log the full registration request body (exclude password for security)
+      const { password, ...safeData } = req.body;
+      console.log("[Auth] Registration request:", JSON.stringify(safeData));
+      
       const existingUser = await storage.getUserByUsername(req.body.username);
       if (existingUser) {
         return res.status(400).json({ message: "Username already exists" });

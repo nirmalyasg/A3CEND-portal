@@ -418,7 +418,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(user: Omit<User, "id">): Promise<User> {
-    const [created] = await db.insert(users).values(user).returning();
+    // Extract fields that aren't in the users table schema
+    // These will be used for profile creation but not stored in users table
+    const { company, department, jobTitle, ...userData } = user as any;
+    
+    console.log("[Storage] Creating user with fields:", {
+      username: userData.username,
+      email: userData.email,
+      userType: userData.userType,
+      // Log the extracted fields to confirm they exist
+      company,
+      department,
+      jobTitle
+    });
+    
+    const [created] = await db.insert(users).values(userData).returning();
     return created;
   }
 
