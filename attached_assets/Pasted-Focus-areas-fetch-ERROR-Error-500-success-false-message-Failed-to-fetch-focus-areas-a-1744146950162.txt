@@ -1,0 +1,48 @@
+Focus areas fetch ERROR: Error: 500: {"success":false,"message":"Failed to fetch focus areas"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:50:5
+(anonymous) @ create-goal-dialog.tsx:159
+commitHookEffectListMount @ chunk-RPCDYKBN.js?v=78b4bace:16915
+commitPassiveMountOnFiber @ chunk-RPCDYKBN.js?v=78b4bace:18156
+commitPassiveMountEffects_complete @ chunk-RPCDYKBN.js?v=78b4bace:18129
+commitPassiveMountEffects_begin @ chunk-RPCDYKBN.js?v=78b4bace:18119
+commitPassiveMountEffects @ chunk-RPCDYKBN.js?v=78b4bace:18109
+flushPassiveEffectsImpl @ chunk-RPCDYKBN.js?v=78b4bace:19490
+flushPassiveEffects @ chunk-RPCDYKBN.js?v=78b4bace:19447
+commitRootImpl @ chunk-RPCDYKBN.js?v=78b4bace:19416
+commitRoot @ chunk-RPCDYKBN.js?v=78b4bace:19277
+performSyncWorkOnRoot @ chunk-RPCDYKBN.js?v=78b4bace:18895
+flushSyncCallbacks @ chunk-RPCDYKBN.js?v=78b4bace:9119
+(anonymous) @ chunk-RPCDYKBN.js?v=78b4bace:18627
+setTimeout
+scheduleFn @ @tanstack_react-query.js?v=78b4bace:555
+flush @ @tanstack_react-query.js?v=78b4bace:569
+batch @ @tanstack_react-query.js?v=78b4bace:587
+dispatch_fn @ @tanstack_react-query.js?v=78b4bace:996
+onError @ @tanstack_react-query.js?v=78b4bace:861
+reject @ @tanstack_react-query.js?v=78b4bace:465
+(anonymous) @ @tanstack_react-query.js?v=78b4bace:508
+Promise.catch
+run @ @tanstack_react-query.js?v=78b4bace:498
+(anonymous) @ @tanstack_react-query.js?v=78b4bace:519
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=78b4bace:515Understand this errorAI
+create-goal-dialog.tsx:207 🔍 Plan Data: (2) [{…}, {…}]
+create-goal-dialog.tsx:208 🔍 Plan ID: 3
+create-goal-dialog.tsx:209 🔍 Focus Areas Response: undefined
+create-goal-dialog.tsx:210 🔍 Focus Areas Array: []
+create-goal-dialog.tsx:211 🔍 Focus Areas Length: 0
+create-goal-dialog.tsx:212 🔍 Skill Options: []
+create-goal-dialog.tsx:213 🔍 Is Loading Focus Areas: false
+create-goal-dialog.tsx:214 🔍 Focus Areas Error: true Error: 500: {"success":false,"message":"Failed to fetch focus areas"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:50:5
+create-goal-dialog.tsx:215 🔍 Query Key: /api/minimal-development-plans/plan-focus-areas/3
+create-goal-dialog.tsx:217 🔍 Learning paths Response: undefined
+create-goal-dialog.tsx:218 🔍 Learning paths data: []
+create-goal-dialog.tsx:219 🔍 Learning paths loading: false
+create-goal-dialog.tsx:220 🔍 Learning paths error: true Error: 400: {"success":false,"message":"Invalid plan ID"}
+    at throwIfResNotOk (queryClient.ts:6:11)
+    at async queryClient.ts:50:5
+create-goal-dialog.tsx:223 🔍 Has assigned learning path: undefined
+create-goal-dialog.tsx:224 🔍 Assigned learning path ID: null

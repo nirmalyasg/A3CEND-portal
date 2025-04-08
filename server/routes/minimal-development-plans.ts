@@ -1317,21 +1317,17 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
       return res.status(400).json({ success: false, message: 'Invalid plan ID' });
     }
 
-    // Use raw SQL query to properly handle PostgreSQL arrays
-    const query = `
-      SELECT id, focus_areas, title
-      FROM development_plans 
-      WHERE id = $1 AND user_id = $2
-    `;
-    
+    // Use SQL template from drizzle-orm to properly handle parameters
     console.log('🚨 FETCHING FOCUS AREAS FOR PLAN:', planId, 'User:', userId);
     
-    // @ts-ignore Type issue with db.execute parameters
-    const result = await db.execute(query, [planId, userId]);
+    // Use sql template instead of raw query with parameters
+    const result = await db.execute(sql`
+      SELECT id, focus_areas, title
+      FROM development_plans 
+      WHERE id = ${planId} AND user_id = ${userId}
+    `);
+    // Log the query results to help debug
     console.log('🚨 Raw SQL Query result:', JSON.stringify(result.rows, null, 2));
-    
-    // Log the raw query to help debug
-    console.log('🚨 Raw SQL query executed:', query, 'with params:', [planId, userId]);
     
     if (!result.rows || result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Development plan not found' });
