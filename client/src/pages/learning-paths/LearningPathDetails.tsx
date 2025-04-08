@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
+import { useMemo } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -38,17 +39,35 @@ export default function LearningPathDetails() {
     enabled: !!pathId
   });
 
+  // Interface to type our progress data
+  interface ComponentProgress {
+    id: number;
+    learningPathId: number;
+    userId: number;
+    componentType: string;
+    componentId: number;
+    completionStatus: 'not_started' | 'in_progress' | 'completed';
+    score?: number;
+    completedAt?: string;
+    notes?: string;
+  }
+
   // Fetch component progress if user is logged in
   const { 
-    data: componentProgress, 
+    data: componentProgressData, 
     refetch: refetchComponentProgress,
     isRefetching: isRefetchingProgress 
-  } = useQuery({
+  } = useQuery<ComponentProgress[]>({
     queryKey: [`/api/learning-paths/${pathId}/progress/${user?.id}`],
     enabled: !!pathId && !!user?.id,
     refetchOnWindowFocus: false,
     staleTime: 0, // Consider data stale immediately
   });
+  
+  // Create a memoized version of the component progress data to avoid re-renders
+  const componentProgress = useMemo(() => {
+    return componentProgressData || [];
+  }, [componentProgressData]);
 
   const path = pathData as LearningPath & { 
     assignments?: { 
@@ -180,11 +199,18 @@ export default function LearningPathDetails() {
 
   // Get the completion status of a component
   const getComponentStatus = (componentType: string, componentId: number) => {
-    if (!componentProgress?.data) return 'not_started';
+    if (!componentProgress || componentProgress.length === 0) {
+      console.log(`No component progress available for ${componentType}/${componentId}`);
+      return 'not_started';
+    }
     
-    const progress = componentProgress.data.find(
-      (p: any) => p.componentType === componentType && p.componentId === componentId
+    console.log('Component progress data:', componentProgress);
+    
+    const progress = componentProgress.find(
+      (p) => p.componentType === componentType && p.componentId === componentId
     );
+    
+    console.log(`Found progress for ${componentType}/${componentId}:`, progress);
     
     return progress?.completionStatus || 'not_started';
   };
@@ -375,14 +401,14 @@ export default function LearningPathDetails() {
                   <div className="flex justify-between mb-2">
                     <span className="text-sm font-medium">Overall Progress</span>
                     <span className="text-sm font-medium">
-                      {componentProgress?.data ? 
-                        Math.round((componentProgress.data.filter((p: any) => p.completionStatus === 'completed').length / 
+                      {componentProgress.length > 0 ? 
+                        Math.round((componentProgress.filter(p => p.completionStatus === 'completed').length / 
                         (path.components?.sequence?.length || 1)) * 100) : 0}%
                     </span>
                   </div>
                   <Progress 
-                    value={componentProgress?.data ? 
-                      (componentProgress.data.filter((p: any) => p.completionStatus === 'completed').length / 
+                    value={componentProgress.length > 0 ? 
+                      (componentProgress.filter(p => p.completionStatus === 'completed').length / 
                       (path.components?.sequence?.length || 1)) * 100 : 0} 
                   />
                 </div>
