@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
@@ -123,6 +123,9 @@ export function LearnerWelcomeDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
+  
+  // Debugging initial render
+  console.log("LearnerWelcomeDashboard rendering");
   
   // Fetch user profile
   const { data: profileResponse } = useQuery<{ success: boolean; data: UserProfile }>({
