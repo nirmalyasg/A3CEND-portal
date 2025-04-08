@@ -249,10 +249,6 @@ export function LearnerWelcomeDashboard() {
                   <div className="h-4 bg-muted rounded w-full animate-pulse"></div>
                   <div className="h-12 bg-muted rounded w-full animate-pulse"></div>
                 </div>
-              ) : assessmentsError && learningPathsError ? (
-                <div className="text-center py-2 text-muted-foreground">
-                  <p>Could not load progress data</p>
-                </div>
               ) : (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
