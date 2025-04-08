@@ -81,10 +81,19 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
     enabled: open, // Only fetch when dialog is open
   });
 
-  // Log full response to debug
+  // Log full responses to debug
   useEffect(() => {
     if (learningPathsResponse) {
       console.log('Learning paths response:', learningPathsResponse);
+      console.log('Assigned learning paths count:', learningPathsResponse.learningPaths?.length || 0);
+      console.log('All assigned learning path IDs:', learningPathsResponse.assignedLearningPathIds || []);
+      
+      // Log each learning path to verify all paths are available
+      if (learningPathsResponse.learningPaths?.length > 0) {
+        learningPathsResponse.learningPaths.forEach((path, index) => {
+          console.log(`Learning path ${index + 1}:`, path);
+        });
+      }
     }
   }, [learningPathsResponse]);
 

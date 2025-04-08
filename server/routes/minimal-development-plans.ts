@@ -893,49 +893,64 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
         console.log('[SKILLS API] Sample assignment:', JSON.stringify(checkAssignments.rows[0]));
       }
       
-      // Now execute the original query
+      // Get ALL learning path IDs, including completed ones
       assignedLearningPathsResult = await db.execute(sql`
         SELECT lpa.learning_path_id 
         FROM learning_path_assignments lpa
         WHERE lpa.employee_id = ${employeeId}
-        AND lpa.status != 'completed'
-        LIMIT 1
       `);
       
-      console.log(`[SKILLS API] After filtering status, found ${assignedLearningPathsResult.rows.length} active assignments`);
+      console.log(`[SKILLS API] Found ALL ${assignedLearningPathsResult.rows.length} learning path assignments for this employee`);
     }
     
-    let skills = [];
-    let assignedLearningPathId = null;
+    // Define types for our variables
+    interface Skill {
+      id: number;
+      name: string;
+      description: string;
+    }
+    
+    let skills: Skill[] = [];
+    let assignedLearningPathIds: number[] = [];
     
     if (assignedLearningPathsResult.rows.length > 0) {
-      // User has an assigned learning path, get skills mapped to that learning path
-      assignedLearningPathId = assignedLearningPathsResult.rows[0].learning_path_id;
-      console.log('User has assigned learning path:', assignedLearningPathId);
+      // Extract ALL learning path IDs from assignments
+      assignedLearningPathIds = assignedLearningPathsResult.rows.map((row: any) => row.learning_path_id);
+      console.log('User has ALL assigned learning paths:', assignedLearningPathIds);
       
-      // Get learning path details to access skill_ids
+      // Get skills for ALL learning paths
       const learningPathResult = await db.execute(sql`
         SELECT skill_ids
         FROM learning_paths
-        WHERE id = ${assignedLearningPathId}
+        WHERE id = ANY(${assignedLearningPathIds})
         AND is_active = true
       `);
       
-      if (learningPathResult.rows.length > 0 && learningPathResult.rows[0].skill_ids) {
-        const skillIds = learningPathResult.rows[0].skill_ids;
-        console.log('Skills mapped to learning path:', skillIds);
+      // Collect ALL skill IDs from ALL learning paths
+      let allSkillIds: number[] = [];
+      if (learningPathResult.rows.length > 0) {
+        // Aggregate all skill_ids from all learning paths into a single array
+        learningPathResult.rows.forEach(path => {
+          if (path.skill_ids && Array.isArray(path.skill_ids)) {
+            allSkillIds = [...allSkillIds, ...path.skill_ids];
+          }
+        });
         
-        if (skillIds.length > 0) {
-          // Get skills that match the ids from the learning path
+        // Remove duplicates from the skill IDs array
+        allSkillIds = Array.from(new Set(allSkillIds));
+        console.log('All unique skills mapped to ALL learning paths:', allSkillIds);
+        
+        if (allSkillIds.length > 0) {
+          // Get skills that match the ids from ALL learning paths
           const skillsResult = await db.execute(sql`
             SELECT id, name, description
             FROM skills
-            WHERE id = ANY(${skillIds})
+            WHERE id = ANY(${allSkillIds})
             AND is_active = true
             ORDER BY name ASC
           `);
           
-          skills = skillsResult.rows.map(skill => ({
+          skills = skillsResult.rows.map((skill: any): Skill => ({
             id: skill.id,
             name: skill.name,
             description: skill.description
@@ -953,7 +968,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
         ORDER BY name ASC
       `);
       
-      skills = skillResults.rows.map(skill => ({
+      skills = skillResults.rows.map((skill: any): Skill => ({
         id: skill.id,
         name: skill.name,
         description: skill.description
@@ -969,7 +984,7 @@ router.get('/user-relevant-skills', isAuthenticated, async (req: Request, res: R
     const response = {
       skills: skills,
       hasAssignedLearningPath: assignedLearningPathsResult.rows.length > 0,
-      assignedLearningPathId: assignedLearningPathId
+      assignedLearningPathIds: assignedLearningPathIds
     };
     
     res.json(response);
@@ -1081,15 +1096,22 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       }
     }
     
-    let learningPaths = [];
-    let assignedLearningPathIds = [];
+    // Define interfaces for type safety
+    interface LearningPath {
+      id: number;
+      title: string;
+      description: string;
+    }
+    
+    let learningPaths: LearningPath[] = [];
+    let assignedLearningPathIds: number[] = [];
     
     if (assignedLearningPathsResult.rows.length > 0) {
-      // User has assigned learning paths, extract ALL learning path IDs
-      assignedLearningPathIds = assignedLearningPathsResult.rows.map(row => row.learning_path_id);
-      console.log('User has assigned learning paths:', assignedLearningPathIds);
+      // Extract ALL learning path IDs regardless of status
+      assignedLearningPathIds = assignedLearningPathsResult.rows.map((row: any) => row.learning_path_id);
+      console.log('User has ALL assigned learning paths (including completed):', assignedLearningPathIds);
       
-      // Fetch details for ALL assigned learning paths
+      // Fetch details for ALL assigned learning paths without filtering by status
       const assignedPathsResult = await db.execute(sql`
         SELECT id, title, description
         FROM learning_paths
@@ -1097,8 +1119,10 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
         AND is_active = true
       `);
       
+      console.log('Fetched learning paths count:', assignedPathsResult.rows.length);
+      
       if (assignedPathsResult.rows.length > 0) {
-        learningPaths = assignedPathsResult.rows.map(path => ({
+        learningPaths = assignedPathsResult.rows.map((path: any): LearningPath => ({
           id: path.id,
           title: path.title,
           description: path.description
@@ -1115,7 +1139,7 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
         ORDER BY title ASC
       `);
       
-      learningPaths = allPathsResult.rows.map(path => ({
+      learningPaths = allPathsResult.rows.map((path: any): LearningPath => ({
         id: path.id,
         title: path.title,
         description: path.description
