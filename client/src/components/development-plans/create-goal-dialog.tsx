@@ -3,6 +3,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import {
   Dialog,
@@ -51,6 +52,12 @@ const formSchema = z.object({
   priority: z.enum(["low", "medium", "high"]).default("medium"),
   startDate: z.date().nullable().optional(),
   targetCompletionDate: z.date().nullable().optional(),
+  // SMART goal fields
+  specificObjective: z.string().nullable().optional(),
+  measurableOutcome: z.string().nullable().optional(),
+  achievableSteps: z.string().nullable().optional(),
+  relevanceExplanation: z.string().nullable().optional(),
+  isLinkedToCoachingSessions: z.boolean().default(false),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -138,6 +145,12 @@ export default function CreateGoalDialog({
       priority: "medium",
       startDate: null,
       targetCompletionDate: null,
+      // SMART goal fields
+      specificObjective: null,
+      measurableOutcome: null,
+      achievableSteps: null,
+      relevanceExplanation: null,
+      isLinkedToCoachingSessions: false,
     },
   });
   
@@ -156,6 +169,12 @@ export default function CreateGoalDialog({
         priority: "medium",
         startDate: null,
         targetCompletionDate: null,
+        // SMART goal fields
+        specificObjective: null,
+        measurableOutcome: null,
+        achievableSteps: null,
+        relevanceExplanation: null,
+        isLinkedToCoachingSessions: false,
       });
     }
   }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId]);
@@ -173,6 +192,12 @@ export default function CreateGoalDialog({
       priority: "medium",
       startDate: null,
       targetCompletionDate: null,
+      // SMART goal fields
+      specificObjective: null,
+      measurableOutcome: null,
+      achievableSteps: null,
+      relevanceExplanation: null,
+      isLinkedToCoachingSessions: false,
     });
   };
 
@@ -441,6 +466,125 @@ export default function CreateGoalDialog({
                       </FormDescription>
                     )}
                     <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            {/* SMART Goal Framework Fields */}
+            <div className="space-y-4 mt-6 p-4 border rounded-lg bg-muted/20">
+              <div className="mb-2">
+                <h3 className="text-lg font-medium">SMART Goal Framework</h3>
+                <p className="text-sm text-muted-foreground">
+                  Define your goal using the SMART criteria: Specific, Measurable, Achievable, Relevant, and Time-bound
+                </p>
+              </div>
+              
+              <FormField
+                control={form.control}
+                name="specificObjective"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Specific Objective</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="What exactly do you want to accomplish?"
+                        className="resize-none"
+                        {...field}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Clear, detailed description of what you want to achieve
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="measurableOutcome"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Measurable Outcome</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="How will you measure progress and success?"
+                        className="resize-none"
+                        {...field}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Metrics, criteria, or indicators to track progress
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="achievableSteps"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Achievable Steps</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="What steps will you take to achieve this goal?"
+                        className="resize-none"
+                        {...field}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Realistic actions and resources needed
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="relevanceExplanation"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Relevance to Career</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Why is this goal important to your career development?"
+                        className="resize-none"
+                        {...field}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      How this goal aligns with your career aspirations
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="isLinkedToCoachingSessions"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 shadow">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                      <FormLabel>Link to Coaching Sessions</FormLabel>
+                      <FormDescription>
+                        Track this goal in your coaching sessions for accountability and support
+                      </FormDescription>
+                    </div>
                   </FormItem>
                 )}
               />

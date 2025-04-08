@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 
 import {
   Dialog,
@@ -33,8 +34,19 @@ import {
   SelectValue
 } from "@/components/ui/select";
 import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, LayoutGrid } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MultiSelect, Option } from "@/components/ui/multi-select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
+interface LearningPath {
+  id: number;
+  title: string;
+  description?: string;
+  status?: string;
+}
 
 const formSchema = z.object({
   title: z.string().min(2, {
@@ -44,6 +56,8 @@ const formSchema = z.object({
   status: z.enum(["draft", "in_progress", "completed"]).default("draft"),
   startDate: z.date().nullable().optional(),
   targetCompletionDate: z.date().nullable().optional(),
+  learningPathIds: z.array(z.number()).optional(),
+  focusAreas: z.array(z.string()).optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -55,6 +69,14 @@ interface CreatePlanDialogProps {
 }
 
 export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: CreatePlanDialogProps) {
+  // Fetch available learning paths
+  const { data: learningPathsData, isLoading: isLoadingLearningPaths, isError: isLearningPathsError } = useQuery<{data: LearningPath[]}>({
+    queryKey: ['/api/learning-paths'],
+    enabled: open, // Only fetch when dialog is open
+  });
+
+  const learningPaths = learningPathsData?.data || [];
+
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -63,6 +85,8 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
       status: "draft",
       startDate: null,
       targetCompletionDate: null,
+      learningPathIds: [],
+      focusAreas: [],
     },
   });
 
@@ -225,6 +249,107 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
                 )}
               />
             </div>
+            
+            {/* Learning Paths Field */}
+            <FormField
+              control={form.control}
+              name="learningPathIds"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Learning Paths</FormLabel>
+                  {isLoadingLearningPaths ? (
+                    <div className="h-9 w-full bg-muted animate-pulse rounded-md"></div>
+                  ) : isLearningPathsError ? (
+                    <Alert variant="destructive" className="p-3">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertTitle>Error</AlertTitle>
+                      <AlertDescription>
+                        Failed to load learning paths.
+                      </AlertDescription>
+                    </Alert>
+                  ) : (
+                    <>
+                      {learningPaths.length > 0 ? (
+                        <FormControl>
+                          <MultiSelect
+                            options={learningPaths.map(path => ({
+                              value: path.id.toString(),
+                              label: path.title
+                            }))}
+                            selected={field.value?.map(id => ({
+                              value: id.toString(),
+                              label: learningPaths.find(p => p.id === id)?.title || id.toString()
+                            })) || []}
+                            onChange={(selected) => {
+                              field.onChange(selected.map(option => parseInt(option.value)));
+                            }}
+                            placeholder="Select learning paths"
+                            className="w-full"
+                          />
+                        </FormControl>
+                      ) : (
+                        <div className="text-sm text-muted-foreground border rounded-md p-2">
+                          No learning paths available. Create or assign learning paths first.
+                        </div>
+                      )}
+                    </>
+                  )}
+                  <FormDescription>
+                    Link your development plan to specific learning paths for integrated tracking.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            {/* Focus Areas Field */}
+            <FormField
+              control={form.control}
+              name="focusAreas"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Focus Areas</FormLabel>
+                  <div className="flex flex-wrap gap-2">
+                    {field.value?.map((area, index) => (
+                      <Badge key={index} variant="secondary" className="text-xs py-1">
+                        {area}
+                        <button
+                          type="button"
+                          className="ml-1 hover:text-destructive rounded-full"
+                          onClick={() => {
+                            const newAreas = [...(field.value || [])];
+                            newAreas.splice(index, 1);
+                            field.onChange(newAreas);
+                          }}
+                        >
+                          ×
+                        </button>
+                      </Badge>
+                    ))}
+                    <Input
+                      placeholder="Add a focus area..."
+                      className="w-full"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const input = e.currentTarget;
+                          const value = input.value.trim();
+                          if (value) {
+                            field.onChange([...(field.value || []), value]);
+                            input.value = '';
+                          }
+                        }
+                      }}
+                    />
+                  </div>
+                  <FormDescription>
+                    Add key skills or competency areas you want to develop (press Enter to add).
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
             <DialogFooter>
               <Button type="submit">Create Plan</Button>
             </DialogFooter>
