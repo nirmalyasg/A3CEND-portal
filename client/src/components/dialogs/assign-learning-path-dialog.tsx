@@ -90,13 +90,9 @@ export function AssignLearningPathDialog({ pathId }: { pathId: number }) {
           dueDate: dueDate ? new Date(dueDate).toISOString() : undefined
         })
       });
-
-      if (!response.ok) {
-        // Try to get more detailed error information
-        const errorData = await response.json().catch(() => null);
-        console.error("API error response:", errorData);
-        throw new Error(errorData?.error || 'Failed to assign learning path');
-      }
+      
+      // apiRequest already handles throwing errors for non-OK responses
+      // so we don't need to check response.ok here
 
       toast({
         title: "Success",
