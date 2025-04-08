@@ -1407,6 +1407,10 @@ export const insertUserSchema = createInsertSchema(users).extend({
   userType: z.enum(['learner', 'coach', 'admin']).default('learner'),
   email: z.string().email("Please enter a valid email address"),
   passwordChangeRequired: z.boolean().default(true),
+  // Add these fields for learner registration
+  company: z.string().optional(),
+  department: z.string().optional(),
+  jobTitle: z.string().optional(),
 });
 export const insertDepartmentSchema = createInsertSchema(departments);
 export const insertRoleSchema = createInsertSchema(roles);

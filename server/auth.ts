@@ -167,6 +167,13 @@ export function setupAuth(app: Express) {
           const lastName = req.body.displayName && req.body.displayName.split(' ').length > 1 
             ? req.body.displayName.split(' ').slice(1).join(' ') 
             : '';
+
+          // Log the incoming data
+          console.log("[Auth] HRMS profile data:", {
+            company: req.body.company,
+            department: req.body.department,
+            jobTitle: req.body.jobTitle
+          });
             
           const hrmsProfile = await storage.createHrmsProfile({
             employeeId,
