@@ -1235,4 +1235,40 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
   }
 });
 
+// Get focus areas (skills) associated with a specific development plan
+router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const planId = parseInt(req.params.planId);
+    
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
+
+    if (isNaN(planId)) {
+      return res.status(400).json({ success: false, message: 'Invalid plan ID' });
+    }
+
+    // Fetch the development plan and check if it belongs to the user
+    const plan = await db.select().from(developmentPlans)
+      .where(and(
+        eq(developmentPlans.id, planId),
+        eq(developmentPlans.userId, userId)
+      ));
+
+    if (plan.length === 0) {
+      return res.status(404).json({ success: false, message: 'Development plan not found' });
+    }
+
+    // Return the focus areas from the plan
+    return res.json({
+      success: true,
+      focusAreas: plan[0].focusAreas || []
+    });
+  } catch (error) {
+    console.error('Error fetching plan focus areas:', error);
+    return res.status(500).json({ success: false, message: 'Failed to fetch focus areas' });
+  }
+});
+
 export default router;

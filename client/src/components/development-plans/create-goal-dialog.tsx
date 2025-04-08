@@ -46,17 +46,23 @@ const formSchema = z.object({
   description: z.string().nullable().optional(),
   status: z.enum(["not_started", "in_progress", "completed"]).default("not_started"),
   planId: z.number(),
-  skillId: z.number().nullable().optional(),
+  skillId: z.number().nullable().optional(), 
   learningPathId: z.number().nullable().optional(),
-  progress: z.number().min(0).max(100).nullable().optional(),
-  priority: z.enum(["low", "medium", "high"]).default("medium"),
   startDate: z.date().nullable().optional(),
   targetCompletionDate: z.date().nullable().optional(),
   // SMART goal fields
-  specificObjective: z.string().nullable().optional(),
-  measurableOutcome: z.string().nullable().optional(),
-  achievableSteps: z.string().nullable().optional(),
-  relevanceExplanation: z.string().nullable().optional(),
+  specificObjective: z.string().min(2, {
+    message: "Specific objective is required for a SMART goal."
+  }),
+  measurableOutcome: z.string().min(2, {
+    message: "Measurable outcome is required for a SMART goal."
+  }),
+  achievableSteps: z.string().min(2, {
+    message: "Achievable steps are required for a SMART goal."
+  }),
+  relevanceExplanation: z.string().min(2, {
+    message: "Relevance explanation is required for a SMART goal."
+  }),
   isLinkedToCoachingSessions: z.boolean().default(false),
 });
 
@@ -70,6 +76,38 @@ interface CreateGoalDialogProps {
 }
 
 // Interface types for the skills and learning paths
+
+// Import DevelopmentPlan type from schema
+import { DevelopmentPlan } from "../../../../shared/schema";
+
+// Add extension for plan data in the component type
+interface ExtendedDevelopmentPlan {
+  id?: number;
+  userId?: number;
+  title?: string;
+  description?: string;
+  learningPathIds?: number[];
+  status?: "draft" | "in_progress" | "completed";
+  startDate?: Date | string | null;
+  targetCompletionDate?: Date | string | null;
+  duration?: number;
+  focusAreas?: string[];
+  createdAt?: Date | string | null;
+  updatedAt?: Date | string | null;
+}
+
+// API response types
+interface FocusAreasResponse {
+  success: boolean;
+  focusAreas: string[];
+}
+
+interface LearningPathsResponse {
+  success: boolean;
+  learningPaths: LearningPath[];
+  hasAssignedLearningPath?: boolean;
+  assignedLearningPathId?: number | null;
+}
 
 interface Skill {
   id: number;
@@ -89,31 +127,49 @@ export default function CreateGoalDialog({
   planId,
   onSubmit 
 }: CreateGoalDialogProps) {
-  // Fetch skills relevant to the user
-  const { data: skillsResponse, isLoading: isLoadingSkills, isError: isSkillsError, error: skillsError } = useQuery({
-    queryKey: ['/api/minimal-development-plans/user-relevant-skills'],
-    enabled: open, // Only fetch when dialog is open
+  // Fetch the current plan to get its date constraints and focus areas
+  const { data: planData } = useQuery<ExtendedDevelopmentPlan>({
+    queryKey: ['/api/development-plans', planId],
+    enabled: open && !!planId, // Only fetch when dialog is open and planId exists
+  });
+
+  // Extract plan start and end dates
+  const planStartDate = planData?.startDate ? new Date(planData.startDate) : null;
+  const planEndDate = planData?.targetCompletionDate ? new Date(planData.targetCompletionDate) : null;
+
+  // Fetch focus areas (skills) from the development plan
+  const { data: focusAreasResponse, isLoading: isLoadingFocusAreas } = useQuery<FocusAreasResponse>({
+    queryKey: ['/api/minimal-development-plans/plan-focus-areas', planId],
+    enabled: open && !!planId, // Only fetch when dialog is open and planId exists
   });
   
   // Fetch learning paths relevant to the user
-  const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError, error: learningPathsError } = useQuery({
+  const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError, error: learningPathsError } = useQuery<LearningPathsResponse>({
     queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
     enabled: open, // Only fetch when dialog is open
   });
   
-  // Extract data from responses with proper type handling
-  const skills = skillsResponse && 'skills' in skillsResponse ? skillsResponse.skills : [];
-  const learningPaths = learningPathsResponse && 'learningPaths' in learningPathsResponse ? learningPathsResponse.learningPaths : [];
-  const hasAssignedLearningPath = skillsResponse && 'hasAssignedLearningPath' in skillsResponse ? skillsResponse.hasAssignedLearningPath : false;
-  const assignedLearningPathId = skillsResponse && 'assignedLearningPathId' in skillsResponse ? skillsResponse.assignedLearningPathId : null;
+  // Extract focus areas from the response
+  const focusAreas = focusAreasResponse?.focusAreas || [];
+
+  // Transform focus areas into skill options for the dropdown
+  const skillOptions = focusAreas.map((skill: string, index: number) => ({
+    id: index + 1, // Generate temporary IDs for the dropdown
+    name: skill
+  }));
+  
+  // Extract learning paths from response
+  const learningPaths = learningPathsResponse?.learningPaths || [];
+  const hasAssignedLearningPath = planData?.learningPathIds && planData.learningPathIds.length > 0;
+  const assignedLearningPathId = hasAssignedLearningPath && planData?.learningPathIds ? planData.learningPathIds[0] : null;
   
   // Debug data in console
   useEffect(() => {
     if (open) {
-      console.log('Skills Response:', skillsResponse);
-      console.log('Skills data:', JSON.stringify(skills));
-      console.log('Skills loading:', isLoadingSkills);
-      console.log('Skills error:', isSkillsError, skillsError);
+      console.log('Plan Data:', planData);
+      console.log('Focus Areas Response:', focusAreasResponse);
+      console.log('Focus Areas:', focusAreas);
+      console.log('Skill Options:', skillOptions);
       
       console.log('Learning paths Response:', learningPathsResponse);
       console.log('Learning paths data:', JSON.stringify(learningPaths));
@@ -123,12 +179,8 @@ export default function CreateGoalDialog({
       // Check for assigned learning path
       console.log('Has assigned learning path:', hasAssignedLearningPath);
       console.log('Assigned learning path ID:', assignedLearningPathId);
-      
-      // Try testing with sample data if API isn't returning correctly
-      console.log('Skills data type:', typeof skills, Array.isArray(skills));
-      console.log('Learning paths data type:', typeof learningPaths, Array.isArray(learningPaths));
     }
-  }, [open, skillsResponse, skills, isLoadingSkills, isSkillsError, skillsError, 
+  }, [open, planData, focusAreasResponse, focusAreas, skillOptions,
       learningPathsResponse, learningPaths, isLoadingLearningPaths, isLearningPathsError, learningPathsError,
       hasAssignedLearningPath, assignedLearningPathId]);
   
@@ -141,15 +193,13 @@ export default function CreateGoalDialog({
       planId,
       skillId: null,
       learningPathId: null,
-      progress: 0,
-      priority: "medium",
       startDate: null,
       targetCompletionDate: null,
       // SMART goal fields
-      specificObjective: null,
-      measurableOutcome: null,
-      achievableSteps: null,
-      relevanceExplanation: null,
+      specificObjective: "",
+      measurableOutcome: "",
+      achievableSteps: "",
+      relevanceExplanation: "",
       isLinkedToCoachingSessions: false,
     },
   });
@@ -165,19 +215,30 @@ export default function CreateGoalDialog({
         planId,
         skillId: null,
         learningPathId: hasAssignedLearningPath ? assignedLearningPathId : null,
-        progress: 0,
-        priority: "medium",
         startDate: null,
         targetCompletionDate: null,
         // SMART goal fields
-        specificObjective: null,
-        measurableOutcome: null,
-        achievableSteps: null,
-        relevanceExplanation: null,
+        specificObjective: "",
+        measurableOutcome: "",
+        achievableSteps: "",
+        relevanceExplanation: "",
         isLinkedToCoachingSessions: false,
       });
     }
   }, [open, planId, form, hasAssignedLearningPath, assignedLearningPathId]);
+  
+  // Watch for skill changes to update the title field
+  const selectedSkillId = form.watch("skillId");
+  
+  // Update title field when a skill is selected
+  useEffect(() => {
+    if (selectedSkillId) {
+      const selectedSkill = skillOptions.find((skill: Skill) => skill.id === selectedSkillId);
+      if (selectedSkill) {
+        form.setValue("title", `Develop ${selectedSkill.name} competency`);
+      }
+    }
+  }, [selectedSkillId, skillOptions, form]);
 
   const handleSubmit = (values: FormData) => {
     onSubmit(values);
@@ -188,15 +249,13 @@ export default function CreateGoalDialog({
       planId,
       skillId: null,
       learningPathId: null,
-      progress: 0,
-      priority: "medium",
       startDate: null,
       targetCompletionDate: null,
       // SMART goal fields
-      specificObjective: null,
-      measurableOutcome: null,
-      achievableSteps: null,
-      relevanceExplanation: null,
+      specificObjective: "",
+      measurableOutcome: "",
+      achievableSteps: "",
+      relevanceExplanation: "",
       isLinkedToCoachingSessions: false,
     });
   };
@@ -219,10 +278,10 @@ export default function CreateGoalDialog({
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input placeholder="Improve leadership skills" {...field} />
+                    <Input placeholder="Select a skill below to auto-populate" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Name your development goal.
+                    Select a skill below to auto-populate this title, or enter a custom title.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -249,81 +308,8 @@ export default function CreateGoalDialog({
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Status</FormLabel>
-                    <Select 
-                      onValueChange={field.onChange} 
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a status" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="not_started">Not Started</SelectItem>
-                        <SelectItem value="in_progress">In Progress</SelectItem>
-                        <SelectItem value="completed">Completed</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="priority"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Priority</FormLabel>
-                    <Select 
-                      onValueChange={field.onChange} 
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select priority" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            
-            <FormField
-              control={form.control}
-              name="progress"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Progress ({field.value || 0}%)</FormLabel>
-                  <FormControl>
-                    <Slider
-                      min={0}
-                      max={100}
-                      step={5}
-                      defaultValue={[field.value || 0]}
-                      onValueChange={(vals) => field.onChange(vals[0])}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    Track your progress towards this goal.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {/* Hidden status field - we'll set it to not_started by default */}
+            <input type="hidden" name="status" value="not_started" />
             
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -410,27 +396,30 @@ export default function CreateGoalDialog({
                 control={form.control}
                 name="skillId"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Skill</FormLabel>
+                  <FormItem className="border p-4 rounded-md bg-muted/10">
+                    <FormLabel className="text-lg">Select Skill from Development Plan</FormLabel>
                     <Select 
                       onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
                       value={field.value?.toString() || "0"}
-                      disabled={isLoadingSkills}
+                      disabled={isLoadingFocusAreas}
                     >
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select skill" />
+                        <SelectTrigger className="border-primary/50">
+                          <SelectValue placeholder="Select a skill from your development plan" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="0">None</SelectItem>
-                        {Array.isArray(skills) && skills.map((skill: any) => (
+                        {skillOptions.map((skill: Skill) => (
                           <SelectItem key={skill.id} value={skill.id.toString()}>
-                            {skill.name || "Unknown skill"}
+                            {skill.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    <FormDescription>
+                      Choose one of the focus areas you defined in your development plan.
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -453,7 +442,7 @@ export default function CreateGoalDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="0">None</SelectItem>
-                        {Array.isArray(learningPaths) && learningPaths.map((path: any) => (
+                        {Array.isArray(learningPaths) && learningPaths.map((path: LearningPath) => (
                           <SelectItem key={path.id} value={path.id.toString()}>
                             {path.title || "Unknown path"}
                           </SelectItem>
