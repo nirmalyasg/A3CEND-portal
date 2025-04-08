@@ -352,7 +352,23 @@ export default function CreateGoalDialog({
   }, [planStartDate, planEndDate, form]);
 
   const handleSubmit = (values: FormData) => {
-    onSubmit(values);
+    // Map form field names to backend field names for SMART goals
+    const transformedValues = {
+      ...values,
+      // Map SMART goal fields to the names expected by the API
+      specific: values.specificObjective,
+      measurable: values.measurableOutcome,
+      achievable: values.achievableSteps,
+      relevant: values.relevanceExplanation,
+      timeBound: values.targetCompletionDate ? `Goal to be completed by ${format(values.targetCompletionDate, 'PPP')}` : null,
+    };
+    
+    console.log('Submitting goal with SMART fields:', transformedValues);
+    
+    // Submit the transformed values
+    onSubmit(transformedValues);
+    
+    // Reset the form
     form.reset({
       title: "",
       description: "",
