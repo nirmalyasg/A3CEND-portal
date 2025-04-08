@@ -1072,35 +1072,34 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
         console.log('[LEARNING PATHS API] Sample assignment:', JSON.stringify(checkAssignments.rows[0]));
       }
       
-      // Now execute the original query
+      // Now execute the original query but get ALL assigned learning paths
       assignedLearningPathsResult = await db.execute(sql`
         SELECT lpa.learning_path_id 
         FROM learning_path_assignments lpa
         WHERE lpa.employee_id = ${employeeId}
         AND lpa.status != 'completed'
-        LIMIT 1
       `);
       
       console.log(`[LEARNING PATHS API] After filtering status, found ${assignedLearningPathsResult.rows.length} active assignments`);
     }
     
     let learningPaths = [];
-    let assignedLearningPathId = null;
+    let assignedLearningPathIds = [];
     
     if (assignedLearningPathsResult.rows.length > 0) {
-      // User has an assigned learning path, return only that path
-      assignedLearningPathId = assignedLearningPathsResult.rows[0].learning_path_id;
-      console.log('User has assigned learning path:', assignedLearningPathId);
+      // User has assigned learning paths, return all of them
+      assignedLearningPathIds = assignedLearningPathsResult.rows.map(row => row.learning_path_id);
+      console.log('User has assigned learning paths:', assignedLearningPathIds);
       
-      const singlePathResult = await db.execute(sql`
+      const assignedPathsResult = await db.execute(sql`
         SELECT id, title, description
         FROM learning_paths
-        WHERE id = ${assignedLearningPathId}
+        WHERE id = ANY(${assignedLearningPathIds})
         AND is_active = true
       `);
       
-      if (singlePathResult.rows.length > 0) {
-        learningPaths = singlePathResult.rows.map(path => ({
+      if (assignedPathsResult.rows.length > 0) {
+        learningPaths = assignedPathsResult.rows.map(path => ({
           id: path.id,
           title: path.title,
           description: path.description
@@ -1129,11 +1128,11 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       console.log('Sample learning paths:', learningPaths.slice(0, 2));
     }
     
-    // Include information about whether user has an assigned learning path
+    // Include information about whether user has assigned learning paths
     const response = {
       learningPaths: learningPaths,
-      hasAssignedLearningPath: assignedLearningPathsResult.rows.length > 0,
-      assignedLearningPathId: assignedLearningPathId
+      hasAssignedLearningPath: assignedLearningPathIds.length > 0,
+      assignedLearningPathIds: assignedLearningPathIds
     };
     
     res.json(response);
