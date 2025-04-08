@@ -402,7 +402,7 @@ export function registerRoutes(app: Express): Server {
   app.use("/api/development-plans", minimalDevelopmentPlansRouter);
   
   // Mount minimal development plans router for user development plans with learning paths integration
-  app.use("/api/minimal-development-plans", minimalDevPlansRouter);
+  app.use("/api/minimal-development-plans", minimalDevelopmentPlansRouter);
   
   // Mount test focus areas router (no auth required) for debugging
   app.use("/api/test", testFocusAreasRouter);
