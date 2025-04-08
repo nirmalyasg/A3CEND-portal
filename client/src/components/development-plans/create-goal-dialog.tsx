@@ -138,8 +138,8 @@ export default function CreateGoalDialog({
   const planEndDate = planData?.targetCompletionDate ? new Date(planData.targetCompletionDate) : null;
 
   // Fetch focus areas (skills) from the development plan
-  const { data: focusAreasResponse, isLoading: isLoadingFocusAreas } = useQuery<FocusAreasResponse>({
-    queryKey: [`/api/minimal-development-plans/test-focus-areas/${planId}`, planId],
+  const { data: focusAreasResponse, isLoading: isLoadingFocusAreas, isError: isFocusAreasError, error: focusAreasError } = useQuery<FocusAreasResponse>({
+    queryKey: [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId],
     enabled: open && !!planId, // Only fetch when dialog is open and planId exists
   });
   
@@ -184,6 +184,7 @@ export default function CreateGoalDialog({
       console.log('🔍 Focus Areas Length:', focusAreas.length);
       console.log('🔍 Skill Options:', skillOptions);
       console.log('🔍 Is Loading Focus Areas:', isLoadingFocusAreas);
+      console.log('🔍 Focus Areas Error:', isFocusAreasError, focusAreasError);
       console.log('🔍 Query Key:', `/api/minimal-development-plans/plan-focus-areas/${planId}`);
       
       console.log('🔍 Learning paths Response:', learningPathsResponse);

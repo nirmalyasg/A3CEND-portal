@@ -1270,11 +1270,22 @@ router.get('/test-focus-areas/:planId', async (req: Request, res: Response) => {
     if (plan.focus_areas) {
       // Remove the curly braces and parse the array
       const arrayStr = plan.focus_areas.toString().replace(/^\{|\}$/g, '');
-      // Split by comma, but handle quoted items correctly
-      // This regex splits by comma but not within quotes
-      focusAreasArray = arrayStr.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
-      // Remove quotes from the array items
-      focusAreasArray = focusAreasArray.map(item => item.replace(/^"|"$/g, ''));
+      console.log('🧪 TEST: Array string after brace removal:', arrayStr);
+      
+      // Fix for multi-word focus areas
+      // First check if it's already an array in PostgreSQL text[] format with proper quotes
+      if (arrayStr.includes('"')) {
+        // Handle properly quoted PostgreSQL text[] format
+        focusAreasArray = arrayStr
+          .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)  // Split by comma, but not inside quotes
+          .map(item => item.trim().replace(/^"|"$/g, '')); // Trim and remove quotes
+      } else {
+        // Try a different approach for unquoted but comma-separated values
+        // Preserve all text including spaces when the text doesn't have quotes
+        focusAreasArray = arrayStr.split(',').map(item => item.trim());
+      }
+      
+      console.log('🧪 TEST: Array after splitting:', focusAreasArray);
     }
     
     console.log('🧪 TEST: Parsed focus areas array:', focusAreasArray);
@@ -1329,11 +1340,22 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
     if (plan.focus_areas) {
       // Remove the curly braces and parse the array
       const arrayStr = plan.focus_areas.toString().replace(/^\{|\}$/g, '');
-      // Split by comma, but handle quoted items correctly
-      // This regex splits by comma but not within quotes
-      focusAreasArray = arrayStr.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
-      // Remove quotes from the array items
-      focusAreasArray = focusAreasArray.map(item => item.replace(/^"|"$/g, ''));
+      console.log('🔎 Array string after brace removal:', arrayStr);
+      
+      // Fix for multi-word focus areas
+      // First check if it's already an array in PostgreSQL text[] format with proper quotes
+      if (arrayStr.includes('"')) {
+        // Handle properly quoted PostgreSQL text[] format
+        focusAreasArray = arrayStr
+          .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)  // Split by comma, but not inside quotes
+          .map(item => item.trim().replace(/^"|"$/g, '')); // Trim and remove quotes
+      } else {
+        // Try a different approach for unquoted but comma-separated values
+        // Preserve all text including spaces when the text doesn't have quotes
+        focusAreasArray = arrayStr.split(',').map(item => item.trim());
+      }
+      
+      console.log('🔎 Array after splitting:', focusAreasArray);
     }
     
     console.log('🔎 Parsed focus areas array:', focusAreasArray);

@@ -46,6 +46,7 @@ import coachRoutes from "./routes/coach"; // Coach-specific routes
 import enrollmentsRouter from "./routes/enrollments"; // Course and webinar enrollments
 import coachLearnerAssignmentsRouter from "./routes/coach-learner-assignments"; // Coach-learner assignments
 import dashboardApiRouter from "./routes/dashboard-api"; // Dashboard API routes for learner onboarding
+import testFocusAreasRouter from "./routes/test-focus-areas"; // Test focus areas router
 
 import { createKnowledgeBase, testKnowledgeBase } from "./utils/bedrock";
 import { BUCKET_NAME } from "./config"; 
@@ -399,6 +400,9 @@ export function registerRoutes(app: Express): Server {
   
   // Mount minimal development plans router for user development plans with learning paths integration
   app.use("/api/minimal-development-plans", minimalDevPlansRouter);
+  
+  // Mount test focus areas router (no auth required) for debugging
+  app.use("/api/test", testFocusAreasRouter);
   
   // Mount user statistics endpoint for profile page
   app.use("/api/user-stats", userStatsRouter);
