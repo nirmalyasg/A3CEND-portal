@@ -153,25 +153,6 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  const tryPort = async (port: number): Promise<boolean> => {
-    return new Promise((resolve) => {
-      server.once('error', (err: any) => {
-        if (err.code === 'EADDRINUSE') {
-          resolve(false);
-        }
-      });
-
-      server.once('listening', () => {
-        resolve(true);
-      });
-
-      server.listen(port, "0.0.0.0", () => {
-        console.log(`Server listening on 0.0.0.0:${port}`);
-      });
-    });
-  };
-
-  // Start the server directly on port 5000 for production or port 3000 for development
   const port = 5000;
   log(`Starting server on port ${port}...`);
   server.listen(port, "0.0.0.0", () => {
