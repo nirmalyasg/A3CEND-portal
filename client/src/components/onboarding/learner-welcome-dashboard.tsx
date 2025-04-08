@@ -136,7 +136,7 @@ export function LearnerWelcomeDashboard() {
   // Extract profile from response
   const profile = profileResponse?.success ? profileResponse.data : null;
   
-  // Fetch learning paths
+  // Fetch learning paths - use the dashboard endpoint path
   const { data: learningPathsResponse, isLoading: learningPathsLoading, isError: learningPathsError } = useQuery<{ success: boolean; data: LearningPath[] }>({
     queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !!user?.id,
@@ -166,7 +166,7 @@ export function LearnerWelcomeDashboard() {
   
   // Fetch coaching sessions
   const { data: coachingSessionsResponse, isLoading: coachingSessionsLoading, isError: coachingSessionsError } = useQuery<{ success: boolean; data: CoachingSession[] }>({
-    queryKey: ["/api/coaching-sessions/user", user?.id],
+    queryKey: ["/api/coaching-sessions", user?.id],
     enabled: !!user?.id,
   });
   
