@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CalendarIcon, FileText, Link2, Search } from 'lucide-react';
+import { CalendarIcon, ChevronLeftIcon, FileText, Link2, Search } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
@@ -62,6 +62,10 @@ interface Course {
   title: string;
   description: string;
   category: string;
+  format?: string;
+  difficulty?: string;
+  estimatedDuration?: number;
+  isActive?: boolean;
 }
 
 interface CourseContent {
@@ -116,15 +120,30 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
     enabled: isCourseBrowserOpen, // Only fetch when browser is open
   });
 
+  // State for selected course
+  const [selectedCourse, setSelectedCourse] = useState<number | null>(null);
+
   // Fetch course content for a specific course
   const { data: courseContents, refetch: refetchCourseContents } = useQuery({
-    queryKey: ['/api/course-content/search', searchQuery],
+    queryKey: ['/api/course-content/search', searchQuery, selectedCourse],
     queryFn: async () => {
-      console.log('Fetching course content with query:', searchQuery);
+      console.log('Fetching course content with query:', searchQuery, 'course:', selectedCourse);
+      
       let url = '/api/course-content/search';
+      const params = new URLSearchParams();
+      
       if (searchQuery && searchQuery.length > 2) {
-        url += `?query=${encodeURIComponent(searchQuery)}`;
+        params.append('query', searchQuery);
       }
+      
+      if (selectedCourse) {
+        params.append('courseId', selectedCourse.toString());
+      }
+      
+      if (params.toString()) {
+        url += `?${params.toString()}`;
+      }
+      
       const response = await fetch(url);
       if (!response.ok) {
         console.error('Failed to fetch course content:', await response.text());
@@ -134,7 +153,7 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
       console.log('Course content response:', data);
       return data.data || [];
     },
-    enabled: isCourseBrowserOpen, // Always fetch when browser is open, even with empty query
+    enabled: isCourseBrowserOpen && (!!selectedCourse || searchQuery.length > 2), 
   });
   
   // Create note mutation
@@ -363,13 +382,32 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
                       </DialogTrigger>
                       <DialogContent className="sm:max-w-[800px] max-h-[80vh] overflow-y-auto">
                         <DialogHeader>
-                          <DialogTitle>Browse Course Resources</DialogTitle>
+                          <DialogTitle>
+                            {selectedCourse 
+                              ? "Select Course Resource" 
+                              : "Select a Course"}
+                          </DialogTitle>
                         </DialogHeader>
                         
                         <div className="mt-4">
                           <div className="flex gap-2 mb-4">
+                            {selectedCourse && (
+                              <Button 
+                                type="button" 
+                                variant="ghost" 
+                                onClick={() => {
+                                  setSelectedCourse(null);
+                                  setSearchQuery('');
+                                }}
+                                className="mr-2"
+                              >
+                                <ChevronLeftIcon className="h-4 w-4 mr-2" />
+                                Back to Courses
+                              </Button>
+                            )}
+                            
                             <Input
-                              placeholder="Search for course content..."
+                              placeholder={selectedCourse ? "Search for resources..." : "Search for courses..."}
                               value={searchQuery}
                               onChange={(e) => setSearchQuery(e.target.value)}
                               className="flex-1"
@@ -380,27 +418,60 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
                             </Button>
                           </div>
                           
-                          <div className="grid gap-4">
-                            {courseContents?.length > 0 ? (
-                              courseContents.map((content: CourseContent) => (
-                                <Card key={content.id} className="cursor-pointer hover:bg-slate-50" onClick={() => selectResource(content)}>
-                                  <CardHeader className="py-3">
-                                    <div className="flex items-start justify-between">
-                                      <CardTitle className="text-base">{content.title}</CardTitle>
-                                      <Badge variant="outline">{content.content_type || 'Resource'}</Badge>
-                                    </div>
-                                    <CardDescription>{content.description}</CardDescription>
-                                  </CardHeader>
-                                </Card>
-                              ))
-                            ) : (
-                              <div className="text-center p-4 text-muted-foreground">
-                                {searchQuery.length > 0 
-                                  ? "No matching course content found. Try a different search term." 
-                                  : "Loading available course resources..."}
-                              </div>
-                            )}
-                          </div>
+                          {!selectedCourse ? (
+                            // Show courses
+                            <div className="grid gap-4">
+                              {courses?.length > 0 ? (
+                                courses.map((course: Course) => (
+                                  <Card 
+                                    key={course.id} 
+                                    className="cursor-pointer hover:bg-slate-50" 
+                                    onClick={() => {
+                                      setSelectedCourse(course.id);
+                                      setSearchQuery('');
+                                    }}
+                                  >
+                                    <CardHeader className="py-3">
+                                      <div className="flex items-start justify-between">
+                                        <CardTitle className="text-base">{course.title}</CardTitle>
+                                        <Badge variant="outline">{course.category || 'Course'}</Badge>
+                                      </div>
+                                      <CardDescription>{course.description}</CardDescription>
+                                    </CardHeader>
+                                  </Card>
+                                ))
+                              ) : (
+                                <div className="text-center p-4 text-muted-foreground">
+                                  {searchQuery.length > 0 
+                                    ? "No matching courses found. Try a different search term." 
+                                    : "Loading available courses..."}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            // Show course contents
+                            <div className="grid gap-4">
+                              {courseContents?.length > 0 ? (
+                                courseContents.map((content: CourseContent) => (
+                                  <Card key={content.id} className="cursor-pointer hover:bg-slate-50" onClick={() => selectResource(content)}>
+                                    <CardHeader className="py-3">
+                                      <div className="flex items-start justify-between">
+                                        <CardTitle className="text-base">{content.title}</CardTitle>
+                                        <Badge variant="outline">{content.content_type || 'Resource'}</Badge>
+                                      </div>
+                                      <CardDescription>{content.description}</CardDescription>
+                                    </CardHeader>
+                                  </Card>
+                                ))
+                              ) : (
+                                <div className="text-center p-4 text-muted-foreground">
+                                  {searchQuery.length > 0 
+                                    ? "No matching resources found. Try a different search term." 
+                                    : "No resources available for this course."}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </DialogContent>
                     </Dialog>
