@@ -91,34 +91,44 @@ export function LearnerOnboardingGuide() {
   const [currentStep, setCurrentStep] = useState<string>("profile");
   
   // Fetch user profile data
-  const { data: profile } = useQuery<UserProfile>({
+  const { data: profileResponse } = useQuery<{ success: boolean; data: UserProfile }>({
     queryKey: ["/api/profiles", user?.id],
     enabled: !!user?.id,
   });
   
+  const profile = profileResponse?.success ? profileResponse.data : null;
+  
   // Fetch user assessments
-  const { data: assessments } = useQuery<Assessment[]>({
+  const { data: assessmentsResponse } = useQuery<{ success: boolean; data: Assessment[] }>({
     queryKey: ["/api/assessments/user", user?.id],
     enabled: !!user?.id,
   });
   
+  const assessments = assessmentsResponse?.success ? assessmentsResponse.data : [];
+  
   // Fetch development plan
-  const { data: developmentPlan } = useQuery<DevelopmentPlan>({
+  const { data: developmentPlanResponse } = useQuery<{ success: boolean; data: DevelopmentPlan }>({
     queryKey: ["/api/development-plans", user?.id],
     enabled: !!user?.id,
   });
   
+  const developmentPlan = developmentPlanResponse?.success ? developmentPlanResponse.data : null;
+  
   // Fetch assigned learning paths
-  const { data: learningPaths } = useQuery<LearningPath[]>({
+  const { data: learningPathsResponse } = useQuery<{ success: boolean; data: LearningPath[] }>({
     queryKey: ["/api/learning-paths/assigned", user?.id],
     enabled: !!user?.id,
   });
   
+  const learningPaths = learningPathsResponse?.success ? learningPathsResponse.data : [];
+  
   // Fetch coaching sessions
-  const { data: coachingSessions } = useQuery<CoachingSession[]>({
+  const { data: coachingSessionsResponse } = useQuery<{ success: boolean; data: CoachingSession[] }>({
     queryKey: ["/api/coaching-sessions/user", user?.id],
     enabled: !!user?.id,
   });
+  
+  const coachingSessions = coachingSessionsResponse?.success ? coachingSessionsResponse.data : [];
   
   // Define onboarding steps
   const onboardingSteps: OnboardingStep[] = [
