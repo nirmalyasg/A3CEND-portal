@@ -1252,26 +1252,31 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
     }
 
     // Use raw SQL query to properly handle array type
-    const query = `
-      SELECT id, focus_areas 
-      FROM development_plans 
-      WHERE id = $1 AND user_id = $2
-    `;
-    
-    const result = await db.execute(query, [planId, userId]);
+    // Use SQL query with parameter binding
+    const result = await db.query.developmentPlans.findFirst({
+      where: and(
+        eq(developmentPlans.id, planId),
+        eq(developmentPlans.userId, userId)
+      ),
+      columns: {
+        id: true,
+        focusAreas: true,
+      },
+    });
+
     console.log('🔎 Query result:', result);
     
-    if (result.length === 0) {
+    // Check if we got results
+    if (!result) {
       return res.status(404).json({ success: false, message: 'Development plan not found' });
     }
 
-    const plan = result[0];
-    console.log('🔎 Plan focus areas:', plan.focus_areas);
+    console.log('🔎 Plan focus areas:', result.focusAreas);
     
     // Return the focus areas from the plan
     return res.json({
       success: true,
-      focusAreas: plan.focus_areas || []
+      focusAreas: result.focusAreas || []
     });
   } catch (error) {
     console.error('Error fetching plan focus areas:', error);
