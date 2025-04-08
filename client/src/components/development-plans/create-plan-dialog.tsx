@@ -81,6 +81,13 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
     enabled: open, // Only fetch when dialog is open
   });
 
+  // Log full response to debug
+  useEffect(() => {
+    if (learningPathsResponse) {
+      console.log('Learning paths response:', learningPathsResponse);
+    }
+  }, [learningPathsResponse]);
+
   const learningPaths = learningPathsResponse?.learningPaths || [];
   const skills = skillsResponse?.skills || [];
 

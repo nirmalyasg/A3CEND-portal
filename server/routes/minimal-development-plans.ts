@@ -1055,42 +1055,33 @@ router.get('/user-relevant-learning-paths', isAuthenticated, async (req: Request
       console.log('No employee_id found for user:', userId);
     }
     
-    // Check if the user has any assigned learning paths
+    // Get ALL learning paths for the user, including completed ones
     let assignedLearningPathsResult = { rows: [] };
     if (employeeId) {
       console.log(`[LEARNING PATHS API] Checking learning path assignments for employee_id: ${employeeId}`);
       
-      // First, check ALL assignments for this employee to see if they exist at all
-      const checkAssignments = await db.execute(sql`
+      // Get ALL assignments for this employee without filtering by status
+      assignedLearningPathsResult = await db.execute(sql`
         SELECT * 
         FROM learning_path_assignments
         WHERE employee_id = ${employeeId}
       `);
       
-      console.log(`[LEARNING PATHS API] Found ${checkAssignments.rows.length} total learning path assignments for employee`);
-      if (checkAssignments.rows.length > 0) {
-        console.log('[LEARNING PATHS API] Sample assignment:', JSON.stringify(checkAssignments.rows[0]));
+      console.log(`[LEARNING PATHS API] Found ${assignedLearningPathsResult.rows.length} total learning path assignments for employee`);
+      if (assignedLearningPathsResult.rows.length > 0) {
+        console.log('[LEARNING PATHS API] Sample assignment:', JSON.stringify(assignedLearningPathsResult.rows[0]));
       }
-      
-      // Now execute the original query but get ALL assigned learning paths
-      assignedLearningPathsResult = await db.execute(sql`
-        SELECT lpa.learning_path_id 
-        FROM learning_path_assignments lpa
-        WHERE lpa.employee_id = ${employeeId}
-        AND lpa.status != 'completed'
-      `);
-      
-      console.log(`[LEARNING PATHS API] After filtering status, found ${assignedLearningPathsResult.rows.length} active assignments`);
     }
     
     let learningPaths = [];
     let assignedLearningPathIds = [];
     
     if (assignedLearningPathsResult.rows.length > 0) {
-      // User has assigned learning paths, return all of them
+      // User has assigned learning paths, extract ALL learning path IDs
       assignedLearningPathIds = assignedLearningPathsResult.rows.map(row => row.learning_path_id);
       console.log('User has assigned learning paths:', assignedLearningPathIds);
       
+      // Fetch details for ALL assigned learning paths
       const assignedPathsResult = await db.execute(sql`
         SELECT id, title, description
         FROM learning_paths
