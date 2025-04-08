@@ -101,11 +101,11 @@ export default function CreateGoalDialog({
     enabled: open, // Only fetch when dialog is open
   });
   
-  // Extract data from responses
-  const skills = skillsResponse?.skills || [];
-  const learningPaths = learningPathsResponse?.learningPaths || [];
-  const hasAssignedLearningPath = skillsResponse?.hasAssignedLearningPath || false;
-  const assignedLearningPathId = skillsResponse?.assignedLearningPathId || null;
+  // Extract data from responses with proper type handling
+  const skills = skillsResponse && 'skills' in skillsResponse ? skillsResponse.skills : [];
+  const learningPaths = learningPathsResponse && 'learningPaths' in learningPathsResponse ? learningPathsResponse.learningPaths : [];
+  const hasAssignedLearningPath = skillsResponse && 'hasAssignedLearningPath' in skillsResponse ? skillsResponse.hasAssignedLearningPath : false;
+  const assignedLearningPathId = skillsResponse && 'assignedLearningPathId' in skillsResponse ? skillsResponse.assignedLearningPathId : null;
   
   // Debug data in console
   useEffect(() => {
@@ -203,9 +203,9 @@ export default function CreateGoalDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[525px]">
-        <DialogHeader>
-          <DialogTitle>Add Development Goal</DialogTitle>
+      <DialogContent className="sm:max-w-[650px] md:max-w-[750px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="sticky top-0 bg-background z-10 pb-3 mb-2 border-b">
+          <DialogTitle className="text-xl font-bold">Add Development Goal</DialogTitle>
           <DialogDescription>
             Create a new goal for your development plan.
           </DialogDescription>
@@ -590,8 +590,22 @@ export default function CreateGoalDialog({
               />
             </div>
             
-            <DialogFooter>
-              <Button type="submit">Create Goal</Button>
+            <DialogFooter className="sticky bottom-0 bg-background z-10 pt-4 mt-2 border-t">
+              <div className="flex flex-col sm:flex-row gap-2 items-center w-full sm:w-auto sm:justify-end">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => onOpenChange(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  className="w-full sm:w-auto"
+                >
+                  Create Goal
+                </Button>
+              </div>
             </DialogFooter>
           </form>
         </Form>
