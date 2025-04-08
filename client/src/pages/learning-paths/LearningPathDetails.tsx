@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -68,7 +68,8 @@ export default function LearningPathDetails() {
   const componentProgress = useMemo(() => {
     return componentProgressData || [];
   }, [componentProgressData]);
-
+  
+  // Define path before using it in calculations
   const path = pathData as LearningPath & { 
     assignments?: { 
       employeeAssignments: any[],
@@ -81,6 +82,26 @@ export default function LearningPathDetails() {
       coachingTopics: any[]
     }
   };
+  
+  // Track overall progress percentage
+  const [overallProgressPercentage, setOverallProgressPercentage] = useState<number>(0);
+  
+  // Calculate and update the overall progress when dependencies change
+  useEffect(() => {
+    // Make sure we have valid data for calculation
+    if (!componentProgress || !pathData || !pathData.components || !pathData.components.sequence) {
+      setOverallProgressPercentage(0);
+      return;
+    }
+    
+    // Use pathData directly instead of path to avoid timing issues
+    const totalComponents = pathData.components.sequence.length || 1;
+    const completedComponents = componentProgress.filter(p => p.completionStatus === 'completed').length;
+    const percentage = Math.round((completedComponents / totalComponents) * 100);
+    
+    console.log(`Progress calculation: ${completedComponents} completed out of ${totalComponents} = ${percentage}%`);
+    setOverallProgressPercentage(percentage);
+  }, [componentProgress, pathData]);
 
   const getComponentDetails = (component: { type: string; componentId: number }) => {
     if (!path.componentDetails) {
@@ -401,15 +422,11 @@ export default function LearningPathDetails() {
                   <div className="flex justify-between mb-2">
                     <span className="text-sm font-medium">Overall Progress</span>
                     <span className="text-sm font-medium">
-                      {componentProgress.length > 0 ? 
-                        Math.round((componentProgress.filter(p => p.completionStatus === 'completed').length / 
-                        (path.components?.sequence?.length || 1)) * 100) : 0}%
+                      {overallProgressPercentage}%
                     </span>
                   </div>
                   <Progress 
-                    value={componentProgress.length > 0 ? 
-                      (componentProgress.filter(p => p.completionStatus === 'completed').length / 
-                      (path.components?.sequence?.length || 1)) * 100 : 0} 
+                    value={overallProgressPercentage} 
                   />
                 </div>
                 
