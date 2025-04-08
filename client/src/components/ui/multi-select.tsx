@@ -27,6 +27,8 @@ interface MultiSelectProps {
   onChange: (selected: Option[]) => void
   placeholder?: string
   className?: string
+  allowCustomValue?: boolean
+  onCustomValueAdd?: (value: string) => void
 }
 
 export function MultiSelect({
@@ -35,11 +37,22 @@ export function MultiSelect({
   onChange,
   placeholder = "Select options...",
   className,
+  allowCustomValue = false,
+  onCustomValueAdd,
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false)
+  const [inputValue, setInputValue] = React.useState("")
 
   const handleUnselect = (option: Option) => {
     onChange(selected.filter((item) => item.value !== option.value))
+  }
+  
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (allowCustomValue && e.key === "Enter" && inputValue.trim() !== "") {
+      e.preventDefault()
+      onCustomValueAdd?.(inputValue)
+      setInputValue("")
+    }
   }
 
   return (
@@ -97,9 +110,22 @@ export function MultiSelect({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-full p-0">
-        <Command>
-          <CommandInput placeholder="Search..." className="h-9" />
-          <CommandEmpty>No options found.</CommandEmpty>
+        <Command onKeyDown={handleKeyDown}>
+          <CommandInput 
+            placeholder="Search..." 
+            className="h-9"
+            value={inputValue}
+            onValueChange={setInputValue}
+          />
+          <CommandEmpty>
+            {allowCustomValue ? (
+              <div className="py-3 px-2 text-sm text-muted-foreground">
+                No options found. Press Enter to add "{inputValue}" as a custom value.
+              </div>
+            ) : (
+              "No options found."
+            )}
+          </CommandEmpty>
           <CommandGroup className="max-h-64 overflow-auto">
             {options.map((option) => (
               <CommandItem

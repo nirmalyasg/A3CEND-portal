@@ -69,13 +69,20 @@ interface CreatePlanDialogProps {
 }
 
 export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: CreatePlanDialogProps) {
-  // Fetch available learning paths
-  const { data: learningPathsData, isLoading: isLoadingLearningPaths, isError: isLearningPathsError } = useQuery<{data: LearningPath[]}>({
-    queryKey: ['/api/learning-paths'],
+  // Fetch assigned learning paths for the user
+  const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError } = useQuery({
+    queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
+    enabled: open, // Only fetch when dialog is open
+  });
+  
+  // Fetch user relevant skills
+  const { data: skillsResponse, isLoading: isLoadingSkills, isError: isSkillsError } = useQuery({
+    queryKey: ['/api/minimal-development-plans/user-relevant-skills'],
     enabled: open, // Only fetch when dialog is open
   });
 
-  const learningPaths = learningPathsData?.data || [];
+  const learningPaths = learningPathsResponse?.learningPaths || [];
+  const skills = skillsResponse?.skills || [];
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -302,48 +309,92 @@ export default function CreatePlanDialog({ open, onOpenChange, onSubmit }: Creat
               )}
             />
             
-            {/* Focus Areas Field */}
+            {/* Focus Areas Field - Using User Skills */}
             <FormField
               control={form.control}
               name="focusAreas"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Focus Areas</FormLabel>
-                  <div className="flex flex-wrap gap-2">
-                    {field.value?.map((area, index) => (
-                      <Badge key={index} variant="secondary" className="text-xs py-1">
-                        {area}
-                        <button
-                          type="button"
-                          className="ml-1 hover:text-destructive rounded-full"
-                          onClick={() => {
-                            const newAreas = [...(field.value || [])];
-                            newAreas.splice(index, 1);
-                            field.onChange(newAreas);
-                          }}
-                        >
-                          ×
-                        </button>
-                      </Badge>
-                    ))}
-                    <Input
-                      placeholder="Add a focus area..."
-                      className="w-full"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          const input = e.currentTarget;
-                          const value = input.value.trim();
-                          if (value) {
-                            field.onChange([...(field.value || []), value]);
-                            input.value = '';
-                          }
-                        }
-                      }}
-                    />
-                  </div>
+                  {isLoadingSkills ? (
+                    <div className="h-9 w-full bg-muted animate-pulse rounded-md"></div>
+                  ) : isSkillsError ? (
+                    <Alert variant="destructive" className="p-3">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertTitle>Error</AlertTitle>
+                      <AlertDescription>
+                        Failed to load skills for focus areas.
+                      </AlertDescription>
+                    </Alert>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        {field.value?.map((area, index) => (
+                          <Badge key={index} variant="secondary" className="text-xs py-1">
+                            {area}
+                            <button
+                              type="button"
+                              className="ml-1 hover:text-destructive rounded-full"
+                              onClick={() => {
+                                const newAreas = [...(field.value || [])];
+                                newAreas.splice(index, 1);
+                                field.onChange(newAreas);
+                              }}
+                            >
+                              ×
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                      
+                      {skills.length > 0 ? (
+                        <FormControl>
+                          <MultiSelect
+                            options={skills.map(skill => ({
+                              value: skill.name,
+                              label: skill.name
+                            }))}
+                            selected={field.value?.map(area => ({
+                              value: area,
+                              label: area
+                            })) || []}
+                            onChange={(selected) => {
+                              field.onChange(selected.map(option => option.value));
+                            }}
+                            placeholder="Select or add skills as focus areas"
+                            className="w-full"
+                            allowCustomValue={true}
+                            onCustomValueAdd={(value) => {
+                              if (value.trim()) {
+                                field.onChange([...(field.value || []), value.trim()]);
+                              }
+                            }}
+                          />
+                        </FormControl>
+                      ) : (
+                        <div className="text-sm border rounded-md p-2 mb-2">
+                          <div className="text-muted-foreground mb-2">No predefined skills available. Add custom focus areas:</div>
+                          <Input
+                            placeholder="Add a custom focus area..."
+                            className="w-full"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                const input = e.currentTarget;
+                                const value = input.value.trim();
+                                if (value) {
+                                  field.onChange([...(field.value || []), value]);
+                                  input.value = '';
+                                }
+                              }
+                            }}
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
                   <FormDescription>
-                    Add key skills or competency areas you want to develop (press Enter to add).
+                    Select skills or add custom focus areas for your development plan.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
