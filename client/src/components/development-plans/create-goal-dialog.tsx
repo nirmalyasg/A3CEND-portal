@@ -139,7 +139,7 @@ export default function CreateGoalDialog({
 
   // Fetch focus areas (skills) from the development plan
   const { data: focusAreasResponse, isLoading: isLoadingFocusAreas } = useQuery<FocusAreasResponse>({
-    queryKey: ['/api/minimal-development-plans/plan-focus-areas', planId],
+    queryKey: [`/api/minimal-development-plans/plan-focus-areas/${planId}`, planId],
     enabled: open && !!planId, // Only fetch when dialog is open and planId exists
   });
   
