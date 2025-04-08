@@ -70,6 +70,7 @@ interface CourseContent {
   title: string;
   description: string;
   url: string;
+  content_type: string;
 }
 
 export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesFormProps) {
@@ -119,14 +120,21 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
   const { data: courseContents, refetch: refetchCourseContents } = useQuery({
     queryKey: ['/api/course-content/search', searchQuery],
     queryFn: async () => {
-      const response = await fetch(`/api/course-content/search?query=${encodeURIComponent(searchQuery)}`);
+      console.log('Fetching course content with query:', searchQuery);
+      let url = '/api/course-content/search';
+      if (searchQuery && searchQuery.length > 2) {
+        url += `?query=${encodeURIComponent(searchQuery)}`;
+      }
+      const response = await fetch(url);
       if (!response.ok) {
+        console.error('Failed to fetch course content:', await response.text());
         throw new Error('Failed to fetch course content');
       }
       const data = await response.json();
+      console.log('Course content response:', data);
       return data.data || [];
     },
-    enabled: isCourseBrowserOpen && searchQuery.length > 2, // Only fetch when browser is open and search query is long enough
+    enabled: isCourseBrowserOpen, // Always fetch when browser is open, even with empty query
   });
   
   // Create note mutation
@@ -379,7 +387,7 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
                                   <CardHeader className="py-3">
                                     <div className="flex items-start justify-between">
                                       <CardTitle className="text-base">{content.title}</CardTitle>
-                                      <Badge variant="outline">Course Resource</Badge>
+                                      <Badge variant="outline">{content.content_type || 'Resource'}</Badge>
                                     </div>
                                     <CardDescription>{content.description}</CardDescription>
                                   </CardHeader>
@@ -387,9 +395,9 @@ export default function SessionNotesForm({ sessionId, onSuccess }: SessionNotesF
                               ))
                             ) : (
                               <div className="text-center p-4 text-muted-foreground">
-                                {searchQuery.length > 2 
+                                {searchQuery.length > 0 
                                   ? "No matching course content found. Try a different search term." 
-                                  : "Enter at least 3 characters to search for course content."}
+                                  : "Loading available course resources..."}
                               </div>
                             )}
                           </div>

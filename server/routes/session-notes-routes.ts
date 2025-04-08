@@ -461,7 +461,8 @@ export function registerSessionNotesRoutes(app: Express) {
       const sessionIdNum = parseInt(sessionId, 10);
       const authorId = req.user.id;
       const content = validationResult.data.content;
-      const timestamp = new Date(validationResult.data.timestamp || new Date());
+      // Use current timestamp for better consistency
+      const timestamp = new Date();
       const isPrivate = validationResult.data.isPrivate || false;
       const noteType = validationResult.data.noteType || 'note';
       const isAction = validationResult.data.isAction || false;
