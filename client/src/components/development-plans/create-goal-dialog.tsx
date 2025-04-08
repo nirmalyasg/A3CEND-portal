@@ -148,6 +148,9 @@ export default function CreateGoalDialog({
   const { data: focusAreasResponse, isLoading: isLoadingFocusAreas, isError: isFocusAreasError, error: focusAreasError } = useQuery<FocusAreasResponse>({
     queryKey: focusAreasQueryKey,
     enabled: open && !!planId, // Only fetch when dialog is open and planId exists
+    retry: 3, // Retry failed requests up to 3 times
+    refetchOnWindowFocus: false, // Don't refetch when window regains focus
+    refetchOnMount: true, // Force refresh when component mounts
   });
   
   // Log focus areas data in a useEffect to avoid TypeScript errors with direct callbacks
@@ -167,6 +170,9 @@ export default function CreateGoalDialog({
   const { data: learningPathsResponse, isLoading: isLoadingLearningPaths, isError: isLearningPathsError, error: learningPathsError } = useQuery<LearningPathsResponse>({
     queryKey: ['/api/minimal-development-plans/user-relevant-learning-paths'],
     enabled: open, // Only fetch when dialog is open
+    retry: 3, // Retry failed requests up to 3 times
+    refetchOnWindowFocus: false, // Don't refetch when window regains focus
+    refetchOnMount: true, // Force refresh when component mounts
   });
   
   // Extract focus areas from the response

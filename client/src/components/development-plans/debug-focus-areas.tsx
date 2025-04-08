@@ -167,6 +167,32 @@ export function DebugFocusAreas() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Authenticated API Test Results */}
+      {authErrorDetails && (
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle>Authenticated API Test Results</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {authErrorDetails.success ? (
+              <div>
+                <p><strong>Status:</strong> {authErrorDetails.status}</p>
+                <pre className="bg-gray-100 p-2 rounded mt-2 text-xs overflow-auto max-h-60">
+                  {JSON.stringify(authErrorDetails.data, null, 2)}
+                </pre>
+              </div>
+            ) : (
+              <div className="text-red-500">
+                <p>Error testing authenticated API:</p>
+                <pre className="bg-gray-100 p-2 rounded mt-2 text-xs">
+                  {JSON.stringify(authErrorDetails.error, null, 2)}
+                </pre>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
