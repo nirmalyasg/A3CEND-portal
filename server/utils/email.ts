@@ -126,12 +126,16 @@ export async function sendRegistrationEmail(
   email: string, 
   displayName: string, 
   username: string, 
-  token: string
+  token: string,
+  req?: any
 ): Promise<boolean> {
   try {
-    // Generate reset link
-    const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+    // Generate reset link using the more robust base URL function
+    const baseUrl = getBaseUrl(req);
     const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
+    
+    // Log the reset link for debugging
+    console.log(`[Email] Generated registration reset link: ${resetLink}`);
     
     // Get email template
     const template = emailTemplates.registration(displayName || username, resetLink);
@@ -153,18 +157,51 @@ export async function sendRegistrationEmail(
 }
 
 /**
+ * Utility function to determine the appropriate base URL
+ * This function makes determining the base URL more robust for various deployment environments
+ */
+function getBaseUrl(req?: any): string {
+  // If BASE_URL environment variable is set and not an internal IP, use it
+  const envBaseUrl = process.env.BASE_URL;
+  if (envBaseUrl && !envBaseUrl.includes('172.31.') && !envBaseUrl.includes('localhost')) {
+    return envBaseUrl;
+  }
+  
+  // For Replit deployments, use the public domain
+  if (process.env.REPL_SLUG && process.env.REPL_OWNER) {
+    return `https://${process.env.REPL_SLUG}-${process.env.REPL_OWNER}.replit.app`;
+  }
+  
+  // If we have a request object with headers, try to construct the URL from it
+  if (req && req.headers) {
+    const protocol = req.headers['x-forwarded-proto'] || 'http';
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    if (host) {
+      return `${protocol}://${host}`;
+    }
+  }
+  
+  // Fall back to the environment variable or localhost
+  return envBaseUrl || 'http://localhost:3000';
+}
+
+/**
  * Sends a password reset email
  */
 export async function sendPasswordResetEmail(
   email: string, 
   displayName: string, 
   username: string, 
-  token: string
+  token: string,
+  req?: any
 ): Promise<boolean> {
   try {
-    // Generate reset link
-    const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+    // Generate reset link using the more robust base URL function
+    const baseUrl = getBaseUrl(req);
     const resetLink = `${baseUrl}/reset-password?username=${username}&token=${token}`;
+    
+    // Log the reset link for debugging
+    console.log(`[Email] Generated reset link: ${resetLink}`);
     
     // Get email template
     const template = emailTemplates.passwordReset(displayName || username, resetLink);

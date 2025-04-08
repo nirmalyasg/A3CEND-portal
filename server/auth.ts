@@ -346,12 +346,13 @@ export function setupAuth(app: Express) {
         resetTokenExpiry: expiresAt
       });
 
-      // Send password reset email
+      // Send password reset email with request object for URL detection
       await sendPasswordResetEmail(
         user.email,
         user.displayName || user.username,
         user.username,
-        token
+        token,
+        req
       );
 
       res.json({ 
