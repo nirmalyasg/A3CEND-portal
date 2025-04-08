@@ -279,15 +279,31 @@ export default function CreateGoalDialog({
                   <FormLabel>Select Skill to Develop</FormLabel>
                   <Select 
                     onValueChange={(value) => {
-                      // We'll store the actual skill name as title
-                      const selectedSkill = focusAreas.find((skill, index) => (index + 1).toString() === value);
+                      // Find the selected skill from focus areas
+                      const selectedIndex = parseInt(value) - 1;
+                      const selectedSkill = focusAreas[selectedIndex];
+                      
                       if (selectedSkill) {
+                        // Set the title based on the selected skill
                         field.onChange(`Develop ${selectedSkill} competency`);
+                        
+                        // Find the corresponding skill ID and set the hidden skillId field
+                        const matchingSkill = skillOptions.find(s => s.name === selectedSkill);
+                        if (matchingSkill) {
+                          form.setValue("skillId", matchingSkill.id);
+                        }
                       } else {
                         field.onChange("");
+                        form.setValue("skillId", null);
                       }
                     }}
-                    value={field.value ? field.value : ""}
+                    value={
+                      // Try to find the selected value based on the title
+                      field.value 
+                        ? (focusAreas.findIndex(skill => 
+                            field.value.includes(skill)) + 1).toString()
+                        : ""
+                    }
                     disabled={isLoadingFocusAreas}
                   >
                     <FormControl>
@@ -296,11 +312,15 @@ export default function CreateGoalDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {focusAreas.map((skill: string, index: number) => (
-                        <SelectItem key={index} value={(index + 1).toString()}>
-                          {skill}
-                        </SelectItem>
-                      ))}
+                      {focusAreas.length === 0 ? (
+                        <SelectItem value="0" disabled>No skills available</SelectItem>
+                      ) : (
+                        focusAreas.map((skill: string, index: number) => (
+                          <SelectItem key={index} value={(index + 1).toString()}>
+                            {skill}
+                          </SelectItem>
+                        ))
+                      )}
                     </SelectContent>
                   </Select>
                   <FormDescription>
@@ -365,6 +385,17 @@ export default function CreateGoalDialog({
                           mode="single"
                           selected={field.value || undefined}
                           onSelect={field.onChange}
+                          disabled={(date) => {
+                            // Disable dates before plan start date
+                            if (planStartDate && date < planStartDate) {
+                              return true;
+                            }
+                            // Disable dates after plan end date
+                            if (planEndDate && date > planEndDate) {
+                              return true;
+                            }
+                            return false;
+                          }}
                           initialFocus
                         />
                       </PopoverContent>
@@ -403,6 +434,18 @@ export default function CreateGoalDialog({
                           mode="single"
                           selected={field.value || undefined}
                           onSelect={field.onChange}
+                          disabled={(date) => {
+                            // Disable dates before start date (if selected)
+                            const startDate = form.watch("startDate");
+                            if (startDate && date < startDate) {
+                              return true;
+                            }
+                            // Disable dates after plan end date
+                            if (planEndDate && date > planEndDate) {
+                              return true;
+                            }
+                            return false;
+                          }}
                           initialFocus
                         />
                       </PopoverContent>
@@ -413,40 +456,8 @@ export default function CreateGoalDialog({
               />
             </div>
             
-            {/* Skills and learning paths based on user relevance */}
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="skillId"
-                render={({ field }) => (
-                  <FormItem className="border p-4 rounded-md bg-muted/10">
-                    <FormLabel className="text-lg">Select Skill from Development Plan</FormLabel>
-                    <Select 
-                      onValueChange={(value) => field.onChange(value === "0" ? null : Number(value))} 
-                      value={field.value?.toString() || "0"}
-                      disabled={isLoadingFocusAreas}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="border-primary/50">
-                          <SelectValue placeholder="Select a skill from your development plan" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="0">None</SelectItem>
-                        {skillOptions.map((skill: Skill) => (
-                          <SelectItem key={skill.id} value={skill.id.toString()}>
-                            {skill.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormDescription>
-                      Choose one of the focus areas you defined in your development plan.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            {/* Learning path selection */}
+            <div className="grid gap-4">
               <FormField
                 control={form.control}
                 name="learningPathId"
@@ -480,6 +491,14 @@ export default function CreateGoalDialog({
                     <FormMessage />
                   </FormItem>
                 )}
+              />
+              
+              {/* Hidden skillId field - we'll set it based on the selected title */}
+              <input 
+                type="hidden" 
+                name="skillId" 
+                id="skillId" 
+                value={form.watch("skillId")?.toString() || "0"}
               />
             </div>
             
