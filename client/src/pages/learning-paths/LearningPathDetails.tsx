@@ -189,7 +189,7 @@ export default function LearningPathDetails() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="container mx-auto py-8">
+        <div className="w-full py-8 px-4">
           <div className="animate-pulse space-y-4">
             <div className="h-8 w-1/3 bg-muted rounded"></div>
             <div className="h-4 w-1/2 bg-muted rounded"></div>
@@ -207,7 +207,7 @@ export default function LearningPathDetails() {
   if (!path) {
     return (
       <DashboardLayout>
-        <div className="container mx-auto py-8">
+        <div className="w-full py-8 px-4">
           <div className="text-center">
             <h1 className="text-2xl font-bold">Learning Path Not Found</h1>
             <p className="text-muted-foreground mt-2">The requested learning path could not be found.</p>
@@ -224,7 +224,7 @@ export default function LearningPathDetails() {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto py-8">
+      <div className="w-full py-8 px-4">
         <div className="flex justify-between items-start mb-8">
           <div className="flex items-center">
             <Button variant="ghost" onClick={() => navigate("/learning-paths")} className="mr-4">
@@ -254,41 +254,6 @@ export default function LearningPathDetails() {
               </>
             )}
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center space-x-4">
-              <Users className="h-5 w-5 text-primary" />
-              <CardTitle>Target Audience</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>{path.targetAudience || "Not specified"}</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center space-x-4">
-              <Clock className="h-5 w-5 text-primary" />
-              <CardTitle>Duration</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>{path.estimatedDuration ? `${path.estimatedDuration} hours` : "Not specified"}</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center space-x-4">
-              <Award className="h-5 w-5 text-primary" />
-              <CardTitle>Completion Criteria</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <p>Minimum Score: {path.completionCriteria?.minimumScore || 70}%</p>
-                <p>Time Limit: {path.completionCriteria?.timeLimit || 30} days</p>
-              </div>
-            </CardContent>
-          </Card>
         </div>
 
         {path.objectives && path.objectives.length > 0 && (
