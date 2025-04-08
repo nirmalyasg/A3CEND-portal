@@ -188,6 +188,9 @@ export function registerRoutes(app: Express): Server {
   // Mount assessment report summaries router for report summaries
   app.use("/api/assessment-report-summaries", assessmentReportSummariesRouter);
   
+  // Mount test focus areas router for debugging
+  app.use("/api/test-focus-areas", testFocusAreasRouter);
+  
   // Register transcript routes for Teams and Jitsi meeting integration
   registerTranscriptRoutes(app);
   
@@ -436,6 +439,9 @@ export function registerRoutes(app: Express): Server {
   
   // Register dashboard API routes for learner onboarding
   app.use("/api", dashboardApiRouter);
+  
+  // Register test focus areas endpoint for debugging
+  app.use("/api/test-focus-areas", testFocusAreasRouter);
   
   // Direct endpoint for accessing notes - only shows notes from sessions the user is part of
   app.get("/api/direct-notes", async (req, res) => {

@@ -74,6 +74,7 @@ import PdfAnalysisDebug from "@/pages/pdf-analysis-debug";
 import AssessmentAnalysisPage from "@/pages/assessment-analysis";
 import TestDevPaths from "@/test-dev-paths";
 import CoachDashboard from "@/pages/coach-dashboard-new";
+import { DebugFocusAreas } from "@/components/development-plans/debug-focus-areas";
 import LearningPage from "@/pages/learning";
 import DevelopmentPage from "@/pages/development";
 import ReportsPage from "@/pages/reports-page";
@@ -190,6 +191,7 @@ function AppRoutes() {
       <Route path="/pdf-analysis-debug" element={<ProtectedRoute><PdfAnalysisDebug /></ProtectedRoute>} />
       <Route path="/assessment-analysis" element={<ProtectedRoute><AssessmentAnalysisPage /></ProtectedRoute>} />
       <Route path="/test-dev-paths" element={<ProtectedRoute><TestDevPaths /></ProtectedRoute>} />
+      <Route path="/debug-focus-areas" element={<ProtectedRoute><DebugFocusAreas /></ProtectedRoute>} />
       
       {/* Assessment Respondent Route (Not Protected) */}
       <Route path="/respond/:token" element={withRouteParams(AssessmentRespondPage)()} />
