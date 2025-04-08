@@ -173,11 +173,14 @@ export function setupAuth(app: Express) {
             firstName,
             lastName,
             email: req.body.email,
+            phone: null,
             jobTitle: req.body.jobTitle || null,
             department: req.body.department || null,
             companyName: req.body.company || null,
             employmentStatus: 'Active',
+            hireDate: null,
             userId: user.id,
+            extractedSkills: [],
             createdAt: new Date(),
             updatedAt: new Date()
           });
@@ -186,9 +189,9 @@ export function setupAuth(app: Express) {
           console.log("[Auth] Creating TMS profile for learner:", employeeId);
           await storage.createTmsProfile({
             hrmsEmployeeId: employeeId,
-            skills: "[]",
+            skills: [],
             careerAspirations: "",
-            certifications: "[]",
+            certifications: [],
             performanceRating: 0,
             createdAt: new Date(),
             updatedAt: new Date()
