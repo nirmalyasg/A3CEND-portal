@@ -28,7 +28,10 @@ export default function AuthPage() {
       displayName: "", 
       email: "", 
       userType: "learner" as 'learner' | 'coach' | 'admin',
-      passwordChangeRequired: true
+      passwordChangeRequired: true,
+      company: "",
+      department: "",
+      jobTitle: ""
     },
   });
 
@@ -53,6 +56,9 @@ export default function AuthPage() {
     email: string;
     userType: 'learner' | 'coach' | 'admin';
     passwordChangeRequired: boolean;
+    company?: string;
+    department?: string;
+    jobTitle?: string;
   }) => {
     try {
       await registerMutation.mutateAsync(data);
@@ -334,6 +340,65 @@ export default function AuthPage() {
                           </FormItem>
                         )}
                       />
+                      
+                      {/* Additional fields for learner registration */}
+                      {registerForm.watch("userType") === "learner" && (
+                        <>
+                          <FormField
+                            control={registerForm.control}
+                            name="company"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white font-medium">Company</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    {...field} 
+                                    className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
+                                    placeholder="Enter your company name"
+                                  />
+                                </FormControl>
+                                <FormMessage className="text-red-200" />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={registerForm.control}
+                            name="department"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white font-medium">Department</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    {...field} 
+                                    className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
+                                    placeholder="Enter your department"
+                                  />
+                                </FormControl>
+                                <FormMessage className="text-red-200" />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          <FormField
+                            control={registerForm.control}
+                            name="jobTitle"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white font-medium">Job Title</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    {...field} 
+                                    className="h-11 bg-white/20 border-0 text-white placeholder:text-white/60 focus-visible:ring-white/30"
+                                    placeholder="Enter your job title"
+                                  />
+                                </FormControl>
+                                <FormMessage className="text-red-200" />
+                              </FormItem>
+                            )}
+                          />
+                        </>
+                      )}
                       <Button 
                         type="submit" 
                         className="w-full h-11 mt-6 font-medium text-base bg-white text-primary hover:bg-white/90 shadow-md group"

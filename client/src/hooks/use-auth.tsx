@@ -20,6 +20,10 @@ type RegisterData = {
   displayName?: string;
   userType: 'learner' | 'coach' | 'admin';
   passwordChangeRequired: boolean;
+  // Additional fields for learner registration
+  company?: string;
+  department?: string;
+  jobTitle?: string;
 };
 
 type AuthContextType = {

@@ -54,6 +54,10 @@ export interface IStorage {
   updateUser(id: number, data: Partial<User>): Promise<User>;
   getAllUsers(): Promise<User[]>;
   getUsersByType(userType: string): Promise<User[]>;
+  
+  // HRMS and TMS profiles
+  createHrmsProfile(profile: Omit<HrmsProfile, "id">): Promise<HrmsProfile>;
+  createTmsProfile(profile: Omit<TmsProfile, "id">): Promise<TmsProfile>;
 
   // Courses and modules
   createCourse(course: Omit<Course, "id">): Promise<Course>;
@@ -3937,6 +3941,28 @@ Format your response as a structured JSON with the following fields:
       return profile;
     } catch (error) {
       console.error("Error fetching TMS profile:", error);
+      throw error;
+    }
+  }
+  
+  async createHrmsProfile(profile: Omit<HrmsProfile, "id">): Promise<HrmsProfile> {
+    try {
+      console.log("Creating HRMS profile:", profile);
+      const [created] = await db.insert(hrmsProfiles).values(profile).returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating HRMS profile:", error);
+      throw error;
+    }
+  }
+
+  async createTmsProfile(profile: Omit<TmsProfile, "id">): Promise<TmsProfile> {
+    try {
+      console.log("Creating TMS profile:", profile);
+      const [created] = await db.insert(tmsProfiles).values(profile).returning();
+      return created;
+    } catch (error) {
+      console.error("Error creating TMS profile:", error);
       throw error;
     }
   }

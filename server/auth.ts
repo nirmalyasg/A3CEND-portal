@@ -153,6 +153,53 @@ export function setupAuth(app: Express) {
         resetToken,
         resetTokenExpiry,
       });
+      
+      // Create HRMS profile and TMS profile for learners
+      if (req.body.userType === 'learner') {
+        try {
+          console.log("[Auth] Creating HRMS profile for learner:", user.id);
+          
+          // Create a unique employee ID based on username and timestamp
+          const employeeId = `EMP-${req.body.username}-${Date.now()}`;
+          
+          // Create HRMS profile
+          const firstName = req.body.displayName ? req.body.displayName.split(' ')[0] : req.body.username;
+          const lastName = req.body.displayName && req.body.displayName.split(' ').length > 1 
+            ? req.body.displayName.split(' ').slice(1).join(' ') 
+            : '';
+            
+          const hrmsProfile = await storage.createHrmsProfile({
+            employeeId,
+            firstName,
+            lastName,
+            email: req.body.email,
+            jobTitle: req.body.jobTitle || null,
+            department: req.body.department || null,
+            companyName: req.body.company || null,
+            employmentStatus: 'Active',
+            userId: user.id,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+          
+          // Create TMS profile linked to the HRMS profile
+          console.log("[Auth] Creating TMS profile for learner:", employeeId);
+          await storage.createTmsProfile({
+            hrmsEmployeeId: employeeId,
+            skills: "[]",
+            careerAspirations: "",
+            certifications: "[]",
+            performanceRating: 0,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+          
+          console.log("[Auth] Successfully created profiles for learner:", user.id);
+        } catch (profileError) {
+          console.error("[Auth] Error creating profiles for learner:", profileError);
+          // Continue even if profile creation fails
+        }
+      }
 
       // Send registration email if password change is required
       if (req.body.passwordChangeRequired && resetToken) {
