@@ -1251,25 +1251,27 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
       return res.status(400).json({ success: false, message: 'Invalid plan ID' });
     }
 
-    // Fetch the development plan and check if it belongs to the user
-    const plan = await db.select().from(developmentPlans)
-      .where(and(
-        eq(developmentPlans.id, planId),
-        eq(developmentPlans.userId, userId)
-      ));
-
-    console.log('🔎 Plan found:', plan.length > 0 ? 'Yes' : 'No');
+    // Use raw SQL query to properly handle array type
+    const query = `
+      SELECT id, focus_areas 
+      FROM development_plans 
+      WHERE id = $1 AND user_id = $2
+    `;
     
-    if (plan.length === 0) {
+    const result = await db.execute(query, [planId, userId]);
+    console.log('🔎 Query result:', result);
+    
+    if (result.length === 0) {
       return res.status(404).json({ success: false, message: 'Development plan not found' });
     }
 
-    console.log('🔎 Plan focus areas:', plan[0].focusAreas);
+    const plan = result[0];
+    console.log('🔎 Plan focus areas:', plan.focus_areas);
     
     // Return the focus areas from the plan
     return res.json({
       success: true,
-      focusAreas: plan[0].focusAreas || []
+      focusAreas: plan.focus_areas || []
     });
   } catch (error) {
     console.error('Error fetching plan focus areas:', error);
