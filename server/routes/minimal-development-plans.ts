@@ -1251,34 +1251,41 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
       return res.status(400).json({ success: false, message: 'Invalid plan ID' });
     }
 
-    // Use Drizzle ORM with proper field selection
-    const result = await db.query.developmentPlans.findFirst({
-      where: and(
-        eq(developmentPlans.id, planId),
-        eq(developmentPlans.userId, userId)
-      ),
-      columns: {
-        id: true,
-        focusAreas: true,
-      },
-    });
-
-    console.log('🔎 Query result:', result);
+    // Use raw SQL query to properly handle PostgreSQL arrays
+    const query = `
+      SELECT id, focus_areas 
+      FROM development_plans 
+      WHERE id = $1 AND user_id = $2
+    `;
     
-    // Check if we got results
-    if (!result) {
+    const result = await db.execute(query, [planId, userId]);
+    console.log('🔎 Raw SQL Query result:', result);
+    
+    if (!result.rows || result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Development plan not found' });
     }
 
-    console.log('🔎 Plan focus areas:', result.focusAreas);
+    const plan = result.rows[0];
+    console.log('🔎 Raw focus areas from DB:', plan.focus_areas);
     
-    // Ensure we're always returning an array
-    const safeArray = Array.isArray(result.focusAreas) ? result.focusAreas : [];
+    // Convert PostgreSQL array format to JavaScript array
+    let focusAreasArray: string[] = [];
+    if (plan.focus_areas) {
+      // Remove the curly braces and parse the array
+      const arrayStr = plan.focus_areas.toString().replace(/^\{|\}$/g, '');
+      // Split by comma, but handle quoted items correctly
+      // This regex splits by comma but not within quotes
+      focusAreasArray = arrayStr.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+      // Remove quotes from the array items
+      focusAreasArray = focusAreasArray.map(item => item.replace(/^"|"$/g, ''));
+    }
+    
+    console.log('🔎 Parsed focus areas array:', focusAreasArray);
     
     // Return the focus areas from the plan
     return res.json({
       success: true,
-      focusAreas: safeArray
+      focusAreas: focusAreasArray
     });
   } catch (error) {
     console.error('Error fetching plan focus areas:', error);
