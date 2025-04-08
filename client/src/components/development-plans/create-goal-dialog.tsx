@@ -276,12 +276,35 @@ export default function CreateGoalDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Title</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Select a skill below to auto-populate" {...field} />
-                  </FormControl>
+                  <FormLabel>Select Skill to Develop</FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      // We'll store the actual skill name as title
+                      const selectedSkill = focusAreas.find((skill, index) => (index + 1).toString() === value);
+                      if (selectedSkill) {
+                        field.onChange(`Develop ${selectedSkill} competency`);
+                      } else {
+                        field.onChange("");
+                      }
+                    }}
+                    value={field.value ? field.value : ""}
+                    disabled={isLoadingFocusAreas}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="border-primary/50">
+                        <SelectValue placeholder="Select a skill from your development plan" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {focusAreas.map((skill: string, index: number) => (
+                        <SelectItem key={index} value={(index + 1).toString()}>
+                          {skill}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormDescription>
-                    Select a skill below to auto-populate this title, or enter a custom title.
+                    Choose one of the focus areas you defined in your development plan.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
