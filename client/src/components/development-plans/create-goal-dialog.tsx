@@ -291,47 +291,49 @@ export default function CreateGoalDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Select Skill to Develop</FormLabel>
+                  <FormLabel>Select Focus Area</FormLabel>
                   <Select 
                     onValueChange={(value) => {
                       // Find the selected skill from focus areas
-                      const selectedIndex = parseInt(value) - 1;
+                      const selectedIndex = parseInt(value);
                       const selectedSkill = focusAreas[selectedIndex];
+                      
+                      console.log('Selected focus area index:', selectedIndex, 'value:', selectedSkill);
                       
                       if (selectedSkill) {
                         // Set the title based on the selected skill
                         field.onChange(`Develop ${selectedSkill} competency`);
                         
                         // Find the corresponding skill ID and set the hidden skillId field
-                        const matchingSkill = skillOptions.find(s => s.name === selectedSkill);
-                        if (matchingSkill) {
-                          form.setValue("skillId", matchingSkill.id);
-                        }
+                        const skillId = selectedIndex + 1; // Use 1-based index for skill IDs
+                        form.setValue("skillId", skillId);
+                        
+                        console.log('Setting skillId to:', skillId);
                       } else {
                         field.onChange("");
                         form.setValue("skillId", null);
                       }
                     }}
                     value={
-                      // Try to find the selected value based on the title
+                      // If we have a title, try to find the matching focus area
                       field.value 
-                        ? (focusAreas.findIndex(skill => 
-                            field.value.includes(skill)) + 1).toString()
+                        ? focusAreas.findIndex(skill => 
+                            field.value.includes(skill)).toString()
                         : ""
                     }
                     disabled={isLoadingFocusAreas}
                   >
                     <FormControl>
                       <SelectTrigger className="border-primary/50">
-                        <SelectValue placeholder="Select a skill from your development plan" />
+                        <SelectValue placeholder="Select focus area from development plan" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {focusAreas.length === 0 ? (
-                        <SelectItem value="0" disabled>No skills available</SelectItem>
+                      {!focusAreas || focusAreas.length === 0 ? (
+                        <SelectItem value="-1" disabled>No focus areas available</SelectItem>
                       ) : (
                         focusAreas.map((skill: string, index: number) => (
-                          <SelectItem key={index} value={(index + 1).toString()}>
+                          <SelectItem key={index} value={index.toString()}>
                             {skill}
                           </SelectItem>
                         ))
@@ -339,7 +341,7 @@ export default function CreateGoalDialog({
                     </SelectContent>
                   </Select>
                   <FormDescription>
-                    Choose one of the focus areas you defined in your development plan.
+                    Choose a focus area from your development plan to create a goal for.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

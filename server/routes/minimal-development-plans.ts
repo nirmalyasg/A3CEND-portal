@@ -1251,8 +1251,7 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
       return res.status(400).json({ success: false, message: 'Invalid plan ID' });
     }
 
-    // Use raw SQL query to properly handle array type
-    // Use SQL query with parameter binding
+    // Use Drizzle ORM with proper field selection
     const result = await db.query.developmentPlans.findFirst({
       where: and(
         eq(developmentPlans.id, planId),
@@ -1273,10 +1272,13 @@ router.get('/plan-focus-areas/:planId', isAuthenticated, async (req: Request, re
 
     console.log('🔎 Plan focus areas:', result.focusAreas);
     
+    // Ensure we're always returning an array
+    const safeArray = Array.isArray(result.focusAreas) ? result.focusAreas : [];
+    
     // Return the focus areas from the plan
     return res.json({
       success: true,
-      focusAreas: result.focusAreas || []
+      focusAreas: safeArray
     });
   } catch (error) {
     console.error('Error fetching plan focus areas:', error);
