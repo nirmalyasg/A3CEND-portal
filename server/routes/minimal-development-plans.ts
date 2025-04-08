@@ -225,7 +225,11 @@ router.post('/', isAuthenticated, async (req: Request, res: Response) => {
     const validatedLearningPathIds = validateNumberArrayOrDefault(learningPathIds);
     const validatedFocusAreas = validateStringArrayOrDefault(focusAreas);
     
-    // Insert the plan with manually constructed data
+    // Convert arrays to PostgreSQL array format
+    console.log('Learning path IDs before insert:', validatedLearningPathIds);
+    console.log('Focus areas before insert:', validatedFocusAreas);
+    
+    // Insert the plan with properly formatted PostgreSQL arrays
     const result = await db.execute(
       sql`INSERT INTO development_plans 
           (title, description, user_id, status, start_date, target_completion_date, learning_path_ids, focus_areas, duration, created_at, updated_at) 
@@ -236,8 +240,8 @@ router.post('/', isAuthenticated, async (req: Request, res: Response) => {
            ${validatedStatus}, 
            ${startDate ? new Date(startDate) : null}, 
            ${targetCompletionDate ? new Date(targetCompletionDate) : null}, 
-           ${validatedLearningPathIds.length ? JSON.stringify(validatedLearningPathIds) : null}, 
-           ${validatedFocusAreas.length ? JSON.stringify(validatedFocusAreas) : null}, 
+           ${validatedLearningPathIds.length > 0 ? sql`${validatedLearningPathIds}` : null}, 
+           ${validatedFocusAreas.length > 0 ? sql`${validatedFocusAreas}` : null}, 
            ${duration ? Number(duration) : null}, 
            now(), 
            now())
@@ -327,15 +331,19 @@ router.patch('/:id', isAuthenticated, async (req: Request, res: Response) => {
     }
     
     if (learningPathIds !== undefined) {
-      updateParts.push('learning_path_ids = ?');
       const validatedIds = validateNumberArrayOrDefault(learningPathIds);
-      params.push(validatedIds.length ? JSON.stringify(validatedIds) : null);
+      console.log('Updating learning path IDs:', validatedIds);
+      updateParts.push('learning_path_ids = ?');
+      // Use the array directly, not JSON.stringify - PostgreSQL will handle the array format
+      params.push(validatedIds);
     }
     
     if (focusAreas !== undefined) {
-      updateParts.push('focus_areas = ?');
       const validatedAreas = validateStringArrayOrDefault(focusAreas);
-      params.push(validatedAreas.length ? JSON.stringify(validatedAreas) : null);
+      console.log('Updating focus areas:', validatedAreas);
+      updateParts.push('focus_areas = ?');
+      // Use the array directly, not JSON.stringify - PostgreSQL will handle the array format
+      params.push(validatedAreas);
     }
     
     if (duration !== undefined) {
