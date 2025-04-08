@@ -356,7 +356,9 @@ export default function CreateGoalDialog({
                     </FormControl>
                     <SelectContent>
                       {!focusAreas || focusAreas.length === 0 ? (
-                        <SelectItem value="-1" disabled>No focus areas available</SelectItem>
+                        <SelectItem value="-1" disabled>
+                          {isLoadingFocusAreas ? "Loading focus areas..." : "No focus areas available for this plan"}
+                        </SelectItem>
                       ) : (
                         // Add direct debugging to see what's happening with the items
                         <>
@@ -369,8 +371,6 @@ export default function CreateGoalDialog({
                               </SelectItem>
                             );
                           })}
-                          {/* Add a fallback item to see if the dropdown works at all */}
-                          <SelectItem value="fallback">Test Item (Fallback)</SelectItem>
                         </>
                       )}
                     </SelectContent>
